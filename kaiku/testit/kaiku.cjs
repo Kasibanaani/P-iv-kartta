@@ -119,45 +119,45 @@ test('kahden laitteen SHA-konflikti, idempotentti uusintayritys ja muuttumaton k
 
 test('selainkierros, katkaistu verkkoyhteys ja synkronointi Chromiumilla ja WebKitillä', {timeout:150000}, async t => {
   const playwright = require(process.env.KAIKU_PLAYWRIGHT || 'playwright');
-  const assets = {'/kaiku/':['text/html; charset=utf-8',html], '/kaiku/index.html':['text/html; charset=utf-8',html],
-    '/kaiku/offline.js':['text/javascript',readFileSync(join(__dirname,'../offline.js'))]};
-  const server = createServer((request, response) => {
-    const asset = assets[new URL(request.url, 'http://localhost').pathname];
-    if (!asset) { response.writeHead(404).end(); return; }
-    response.writeHead(200, {'Content-Type':asset[0]}).end(asset[1]);
-  });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  try {
-    const url = 'http://127.0.0.1:' + server.address().port + '/kaiku/';
-    for (const name of (process.env.KAIKU_BROWSERS || 'chromium,webkit').split(',')) {
-      await t.test(name, async () => {
-        const executablePath = name === 'chromium' ? process.env.KAIKU_CHROMIUM : undefined;
-        const browser = await playwright[name].launch({executablePath});
-        try {
-          for (const viewport of [{width:320,height:568},{width:390,height:844},{width:820,height:1180},{width:1280,height:900},{width:1440,height:900}]) {
-            const context = await browser.newContext({viewport, colorScheme: viewport.width === 320 ? 'dark' : 'light'});
-            try {
-              await browserFlow(context, url, viewport, name);
-            } finally { await context.close(); }
+  for (const name of (process.env.KAIKU_BROWSERS || 'chromium,webkit').split(',')) {
+    await t.test(name, async () => {
+      const executablePath = name === 'chromium' ? process.env.KAIKU_CHROMIUM : undefined;
+      const browser = await playwright[name].launch({executablePath});
+      try {
+        for (const viewport of [{width:320,height:568},{width:390,height:844},{width:820,height:1180},{width:1280,height:900},{width:1440,height:900}]) {
+          const context = await browser.newContext({viewport, colorScheme: viewport.width === 320 ? 'dark' : 'light'});
+          const fixture = await fixtureServers();
+          try {
+            await browserFlow(context, fixture, viewport, name);
+          } finally {
+            await context.close();
+            await fixture.close();
           }
-        } finally { await browser.close(); }
-      });
-    }
-  } finally { await new Promise(resolve => server.close(resolve)); }
+        }
+      } finally { await browser.close(); }
+    });
+  }
 });
 
-async function browserFlow(context, url, viewport, browserName) {
-  const page = await context.newPage();
-  const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  let remote = md, writes = 0, failWrites = false;
-  const base = 'https://api.github.com/repos/Kasibanaani/vault123';
-  await context.route(base + '**', async route => {
-    const request = route.request();
-    const target = new URL(request.url());
-    const apiPath = target.pathname.slice(new URL(base).pathname.length);
-    assert.equal(request.headers().authorization, 'Bearer fixture-only');
-    const headers = {'access-control-allow-origin':'*'};
+async function listen(server) {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return 'http://127.0.0.1:' + server.address().port;
+}
+
+async function fixtureServers() {
+  const fixture = {remote:md, writes:0, failWrites:false};
+  const api = createServer(async (request, response) => {
+    if (fixture.unreachable) return request.socket.destroy();
+    const headers = {'access-control-allow-origin':'*',
+      'access-control-allow-methods':'GET, PUT, OPTIONS',
+      'access-control-allow-headers':'Authorization, Content-Type, X-GitHub-Api-Version',
+      'content-type':'application/json'};
+    const send = (status, data) => response.writeHead(status, headers).end(JSON.stringify(data));
+    if (request.method === 'OPTIONS') return send(200, {});
+    if (request.headers.authorization !== 'Bearer fixture-only') return send(401, {});
+    const prefix = '/repos/Kasibanaani/vault123';
+    const apiPath = new URL(request.url, 'http://localhost').pathname.slice(prefix.length);
+    const {remote} = fixture;
     const directory = (path, key) => ({tree:[{path,type:'tree',sha:sha(key)}]});
     const data = {
       '':{full_name:'Kasibanaani/vault123',default_branch:'main'},
@@ -171,23 +171,44 @@ async function browserFlow(context, url, viewport, browserName) {
       ['/git/blobs/' + sha(remote)]:file(remote)
     };
     if (apiPath === '/contents/' + path) {
-      if (request.method() === 'PUT') {
-        if (failWrites) { await route.fulfill({status:403,headers,json:{}}); return; }
-        const content = request.postDataJSON();
-        assert.equal(content.sha, sha(remote));
-        remote = Buffer.from(content.content,'base64').toString('utf8');
-        writes++;
-        await route.fulfill({headers,json:{content:{sha:sha(remote)}}});
-        return;
-      }
-      await route.fulfill({headers,json:file(remote)});
-      return;
+      if (request.method !== 'PUT') return send(200, file(remote));
+      if (fixture.failWrites) return send(403, {});
+      const bytes = [];
+      for await (const chunk of request) bytes.push(chunk);
+      const content = JSON.parse(Buffer.concat(bytes).toString('utf8'));
+      if (content.sha !== sha(fixture.remote)) return send(409, {});
+      fixture.remote = Buffer.from(content.content,'base64').toString('utf8');
+      fixture.writes++;
+      return send(200, {content:{sha:sha(fixture.remote)}});
     }
-    assert.ok(data[apiPath], 'Odottamaton GitHub-pyyntö ' + apiPath);
-    await route.fulfill({headers,json:data[apiPath]});
+    return Object.hasOwn(data, apiPath) ? send(200, data[apiPath]) : send(404, {});
   });
+  const origin = await listen(api);
+  // Only the API address differs in the browser fixture; requests use native fetch and CORS.
+  const modelFixture = model.replace('https://api.github.com', origin);
+  const fingerprint = code => createHash('sha256').update(code).digest('base64');
+  assert.ok(html.includes(fingerprint(model)), 'Tuotannon CSP-tiiviste ei vastaa koodia');
+  const testHtml = html.replace(model, modelFixture).replace(fingerprint(model), fingerprint(modelFixture))
+    .replace('connect-src https://api.github.com', 'connect-src ' + origin);
+  const assets = {'/kaiku/':['text/html; charset=utf-8',testHtml], '/kaiku/index.html':['text/html; charset=utf-8',testHtml],
+    '/kaiku/offline.js':['text/javascript',readFileSync(join(__dirname,'../offline.js'))]};
+  const app = createServer((request, response) => {
+    if (fixture.unreachable) return request.socket.destroy();
+    const asset = assets[new URL(request.url, 'http://localhost').pathname];
+    if (!asset) { response.writeHead(404).end(); return; }
+    response.writeHead(200, {'Content-Type':asset[0]}).end(asset[1]);
+  });
+  fixture.url = await listen(app) + '/kaiku/';
+  fixture.close = () => Promise.all([api,app].map(server => new Promise(resolve => server.close(resolve))));
+  return fixture;
+}
 
-  await page.goto(url);
+async function browserFlow(context, fixture, viewport, browserName) {
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+
+  await page.goto(fixture.url);
   const enabled = (id, value = true) => page.waitForFunction(
     ({id,value}) => document.getElementById(id).disabled === !value, {id,value});
   const text = (id, expected) => page.waitForFunction(({id,expected}) => document.getElementById(id).textContent === expected, {id,expected});
@@ -212,8 +233,13 @@ async function browserFlow(context, url, viewport, browserName) {
   // At the narrow mobile size exercise a real offline navigation and IndexedDB restore.
   if (viewport.width === 320) {
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-    await context.setOffline(true);
-    await page.waitForFunction(() => !navigator.onLine);
+    if (browserName === 'webkit') {
+      // WebKit's offline emulation blocks navigation before reaching the service worker.
+      fixture.unreachable = true;
+    } else {
+      await context.setOffline(true);
+      await page.waitForFunction(() => !navigator.onLine);
+    }
   }
   await page.keyboard.press('ArrowLeft');
   await text('claim', thoughts[1]);
@@ -221,10 +247,13 @@ async function browserFlow(context, url, viewport, browserName) {
     await page.reload();
     await visible('round');
     await text('claim', thoughts[1]);
-    assert.equal(writes, 0);
+    assert.equal(fixture.writes, 0);
     assert.equal(await page.locator('#sync-label').textContent(), '1 odottaa');
-    await context.setOffline(false);
-    await page.waitForFunction(() => navigator.onLine);
+    fixture.unreachable = false;
+    if (browserName !== 'webkit') {
+      await context.setOffline(false);
+      await page.waitForFunction(() => navigator.onLine);
+    }
   }
   await page.locator('#undo').click();
   await text('claim', thoughts[0]);
@@ -248,25 +277,25 @@ async function browserFlow(context, url, viewport, browserName) {
   await page.keyboard.press('Escape');
   await page.locator('#holvi-nav').click();
   if (viewport.width === 320) {
-    failWrites = true;
+    fixture.failWrites = true;
     await page.locator('#token').fill('fixture-only');
     await page.locator('#connect-button').click();
     await page.waitForFunction(() => document.getElementById('problem-list').textContent.includes('Kirjoitus estyi'));
-    assert.equal(writes, 0);
+    assert.equal(fixture.writes, 0);
     await page.locator('#holvi summary').last().click();
     await page.locator('#export-text').click();
     const backup = await page.locator('#backup').inputValue();
     assert.equal(JSON.parse(backup).pending.length, 5);
     await page.locator('#import-text').click();
     await text('backup-status','0 tapahtumaa lisätty jonoon.');
-    failWrites = false;
+    fixture.failWrites = false;
   }
   await page.locator('#sync').click();
   await text('sync-label','Synkronoitu');
-  assert.ok(writes >= 1);
-  const persisted = Kaiku.parseBatch(path, remote).events;
+  assert.ok(fixture.writes >= 1);
+  const persisted = Kaiku.parseBatch(path, fixture.remote).events;
   assert.equal(persisted.length, 5);
   assert.ok(persisted.some(event => event.type === 'undo'));
-  assert.ok(!remote.includes('fixture-only'));
+  assert.ok(!fixture.remote.includes('fixture-only'));
   assert.deepEqual(errors, []);
 }
