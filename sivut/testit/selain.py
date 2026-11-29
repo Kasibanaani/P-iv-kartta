@@ -729,6 +729,91 @@ def dock_and_dismiss(browser,width):
     page.close()
 
 
+def dock_during_refresh(browser,width):
+    page,errors=setup(browser,width)
+    simulate_keyboard(page)
+    page.goto(APP+'#tietokanta')
+    add=page.get_by_label('Lisää tietokantaan',exact=True)
+    expect(add).to_be_visible()
+    table=page.locator('.matrix-wrap')
+    props={'version':1,'subjects':[f'Kohde {i}' for i in range(1,51)],
+           'variables':['Hinta'],'values':[]}
+    touch=page.context.new_cdp_session(page) if width<500 and browser.browser_type.name=='chromium' else None
+
+    def press(loc):
+        loc.click(trial=True)
+        box=loc.bounding_box()
+        x,y=box['x']+box['width']/2,box['y']+box['height']/2
+        if touch:
+            touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+        else:
+            page.mouse.move(x,y)
+            page.mouse.down()
+
+    def release():
+        if touch:
+            touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        else:
+            page.mouse.up()
+
+    def tap(loc):
+        (loc.tap if width<500 else loc.click)()
+
+    # Model a Vault pull finishing while the dock button is held down.
+    press(add)
+    page.evaluate('data => { stage(PROPERTIES, JSON.stringify(data)); refreshFromData(); }',props)
+    release()
+    row=page.get_by_role('button',name='Lisää rivi',exact=True)
+    expect(row).to_be_visible(timeout=1500)
+    press(row)
+    page.evaluate('refreshFromData()')
+    release()
+    dialog=page.get_by_role('dialog',name='Lisää rivi')
+    expect(dialog).to_be_visible(timeout=1500)
+    dialog.get_by_role('button',name='Sulje').click()
+    expect(table.get_by_role('rowheader',name='Kohde 1',exact=True)).to_be_visible()
+
+    # A scroll away from a dock menu closes it and keeps the next control usable.
+    tap(add)
+    expect(row).to_be_visible()
+    if touch:
+        box=table.bounding_box()
+        x,y=round(box['x']+box['width']*.65),round(box['y']+box['height']*.55)
+        touch.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+        for offset in (35,70,105,140):
+            touch.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x,'y':y-offset}]})
+        release()
+        touch.detach()
+    elif width<500:
+        table.evaluate('node => { node.scrollTop=170; }')
+    else:
+        box=table.bounding_box()
+        page.mouse.move(box['x']+box['width']*.65,box['y']+box['height']*.55)
+        page.mouse.wheel(0,170)
+    expect(row).to_be_hidden(timeout=1500)
+    assert table.evaluate('node => node.scrollTop')>0
+    page.wait_for_function('scrollTimer === 0')
+    views=page.get_by_label('Tallennetut näkymät',exact=True)
+    tap(views)
+    expect(page.get_by_role('button',name='Uusi näkymä',exact=True)).to_be_visible()
+    tap(add)
+    expect(page.get_by_role('button',name='Uusi näkymä',exact=True)).to_be_hidden()
+    expect(row).to_be_hidden()
+    tap(add)
+    expect(row).to_be_visible()
+    # A keyboard covering the dock also clears its open menu.
+    page.get_by_role('searchbox',name='Hae kohdetta, muuttujaa tai arvoa').focus()
+    page.evaluate('resizeKeyboard(245)')
+    expect(add).to_be_hidden()
+    page.evaluate('resizeKeyboard(0)')
+    expect(add).to_be_visible()
+    expect(row).to_be_hidden()
+    tap(views)
+    expect(page.get_by_role('button',name='Uusi näkymä',exact=True)).to_be_visible()
+    assert not errors,errors
+    page.close()
+
+
 with sync_playwright() as playwright:
     browser=playwright.webkit.launch() if os.environ.get('SIVUT_WEBKIT') else playwright.chromium.launch(executable_path=os.environ.get('SIVUT_CHROMIUM') or None,args=['--no-sandbox'])
     for width in (320,390,1440):
@@ -739,6 +824,7 @@ with sync_playwright() as playwright:
     for width in (320,390,1280,1440):
         database_pagination(browser,width)
         dock_and_dismiss(browser,width)
+        dock_during_refresh(browser,width)
         authoring(browser,width)
         compact_layout(browser,width,os.environ.get('SIVUT_SCREENSHOT') if width==390 else None)
         print(f'Tiivis näkymä ja simuloitu näppäimistö {width} px OK')

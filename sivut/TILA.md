@@ -1,7 +1,9 @@
 # Sivut: tila
 
-**Versio 0.6.2** · **28.11.2026** · [Avaa Sivut](https://kasibanaani.github.io/P-iv-kartta/sivut/)
+**Versio 0.6.3** · **29.11.2026** · [Avaa Sivut](https://kasibanaani.github.io/P-iv-kartta/sivut/)
 
+- **0.6.3.** Vaultin nouto saa valmistua painalluksen aikana. Näkymä päivittyy, kun painallus on päättynyt ja avoin valikko tai ikkuna on suljettu. Tietokannan vieritys sulkee avoimen valikon ja saa jatkua rauhassa. Näppäimistön peittämä valikko sulkeutuu. Napautus valikon ulkopuolelle sulkee päällimmäisen valikon ilman taustalla olevaa toimintoa.
+- Vanhan version ohittunut alapalkin painallus saatiin toistettua. Testit läpäistiin Chromiumilla ja WebKitillä leveyksillä 320, 390, 1280 ja 1440 px. Kosketusvieritys testattiin Chromiumissa ja näppäimistö simuloitiin molemmissa selaimissa. Käyttö oikealla iPhonella on avoin. Valikoiden selainohje tarkistettiin Modern Web Guidancesta.
 - **0.6.2.** Alapalkin vasen painike avaa Sivut-, Tietokanta- ja Muistiinpanot-valinnat. Tietokannan otsikko on yläpalkissa. Arvot-näkymän alapalkissa ovat rivi- ja sarakelisäysten plusvalikko, tallennettujen näkymien valikko ja sivunvaihto. Sivunumerosta voi vaihtaa rivi- ja sarakesivutuksen välillä, kun molemmissa on useita sivuja. Kohde- ja muuttujamäärät näkyvät näkymävalikossa.
 - Vain taulukko vierii. Työkalut ja sivunvaihto pysyvät omilla paikoillaan, ja valikot sekä ikkunat avautuvat taulukon päälle. Taulukon ja valikoiden selainohjeet tarkistettiin Modern Web Guidancesta.
 - Chromium- ja WebKit-testit läpäistiin leveyksillä 320, 390, 1280 ja 1440 px. Alapalkki tarkistettiin myös 320 × 568 px:n näkymässä ja kosketusvieritys simuloitiin Chromiumissa. Käyttö oikealla iPhonella on vielä avoinna.
