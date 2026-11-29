@@ -1,0 +1,12 @@
+# Kyselyt
+
+**Versio 1.0** · **29.11.2026** · [Avaa Kyselyt](https://kasibanaani.github.io/P-iv-kartta/kyselyt/)
+
+- iPad Air M1:n 820 × 1180 CSS-pikselin pystynäkymään mitoitettu erillinen selainappi. Yksi sisältöpalsta, vähintään 48 pikselin pääpainikkeet, sisällön mukana vierivät kortit ja paikallaan pysyvät ylä- ja alapalkit. Lehto ja Hiillos Sivut-apin tapaan.
+- Rakentajassa on 12 elementtityyppiä, ehdolliset jatkokysymykset, tuloskaavat, kortti-, lomake- ja askelnäkymä sekä erillinen esikatselu. Pohjat voi avata ja viedä tiedostoina. Mukana on kuvitteellinen esimerkkikysely. PDF-vienti tuottaa tyhjän A4-lomakkeen tai nykyisen vastauksen koosteen. PDF-tekstissä on länsieurooppalainen merkistö, JSON säilyttää koko merkistön.
+- Sivut-apin jäsennin on peräisin commitista `923c2f1`. Appi laskee rajattuja paikallisia kaavoja, esimerkiksi JOS, SUMMA, TYHJÄ ja SISÄLTÄÄ. Markdown-tuonti tukee omalla rivillä olevia yksirivisiä VALINTA-, KYTKIN-, LIUKUSÄÄDIN-, LUKUKENTTÄ-, TARKISTUSLISTA- ja ASKELLUS-soluja soveltuvin asetuksin sekä nimettyjä laskuja. Tuonti hylkää ulkoiset viittaukset, kuvat ja pysyvästi tallentavat asetukset. Pohjatiedostossa ja vastaustiedostossa on eri muototunnisteet.
+- Appin vastaustila on selaimen eristetyssä työtilassa. Työtila ei käytä selaimen pysyvää tietovarastoa eikä verkkorajapintoja. Service worker tallentaa vain staattiset ohjelmatiedostot offline-käyttöön. Vastaukset pysyvät työmuistissa ja vienti antaa selaimelle käyttäjän pyytämän tiedoston. iPadilla paikallinen vienti käyttää Safarin latauspaikkaa **Omassa iPadissa**. Virheen tai latauksen perumisen jälkeen istunto säilyy auki, kunnes käyttäjä aloittaa uuden tai sulkee täytön.
+- Selaintestit testaavat rakentajan, pakollisuuden, piilotetun arvon poistamisen, nollan ja Ei-vastauksen, JSON/PDF-lataukset, peräkkäiset vastaukset, offline-uudelleenavauksen ja verkkopyynnöt. Chromium ja WebKit läpäisivät koko työnkulun. Offline testattiin Chromiumin offline-tilassa sekä katkaisemalla testipalvelimen yhteys WebKitillä. PDF:n A4-mitat ja tekstin poiminta tarkistettiin luodusta koostetiedostosta. Lomake- ja saavutettavuusohjeet tarkistettu Modern Web Guidancesta. Oikealla iPadilla fyysinen kosketus, latauskansio, Safari ja kotinäytöltä avattava käyttö ovat avoinna.
+- Kun `appi.html`:n skripti muuttuu, aja `python3 kyselyt/testit/paivita-suojaus.py`. Kun offline-paketin tiedosto muuttuu, kasvata `sw.js`:n välimuistiversiota. Testit: `sh kyselyt/testit/aja.sh` (Playwright Chromium; WebKitillä `KYSELYT_ENGINE=webkit`).
+
+## Emilin kommentit
