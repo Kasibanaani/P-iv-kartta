@@ -1,0 +1,1283 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15211f">
+<meta name="description" content="Kaiku on oma korttikirjastosi. Lue yksi ajatus kerrallaan ja arvioi sitä valitsemallasi kysymyksellä.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-/1FSHRZe03PevpDToZHoPio8gFJz6TJZ4mfaRz5Zt+I=' 'sha256-ZQNwNHo6kzFsgWMAYyDs1ajG3aZbXwYMNrkJQpmDRA8='; style-src 'unsafe-inline'; connect-src https://api.github.com; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Kaiku</title>
+<style>
+:root {
+  color-scheme: light dark;
+  font: 100%/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --bg:#eff4f3; --panel:#fbfefd; --ink:#243330; --muted:#536860;
+  --line:#cfded8; --accent:#276f63; --fill:#e0efea; --strong:#fff;
+  --wash:#e8f2ee; --danger:#a53639; --shadow:0 16px 44px #233c3410;
+}
+@media (prefers-color-scheme:dark) {
+  :root { --bg:#15211f; --panel:#21302c; --ink:#e9f4f0; --muted:#b1c7bd;
+    --line:#41584f; --accent:#addbcb; --fill:#2c4640; --strong:#172b24;
+    --wash:#1b2925; --danger:#ffb4b6; --shadow:0 16px 44px #0b141140; }
+}
+*, *::before, *::after { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; min-height:100vh; min-height:100dvh; background:var(--bg); color:var(--ink); }
+button, input, select, textarea { font:inherit; color:inherit; }
+button, select { cursor:pointer; }
+input, select, button, textarea { min-width:0; }
+button { touch-action:manipulation; }
+button:disabled { opacity:.46; cursor:default; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+a { color:var(--accent); }
+h1,h2,p { margin:0; }
+h1,h2 { letter-spacing:-.045em; line-height:1.12; }
+h1 { font-size:clamp(2rem, 5vw, 3.5rem); }
+h2 { font-size:1.55rem; }
+.wrap { width:min(100%, 60rem); margin-inline:auto; padding-inline:max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right)); }
+.top { position:sticky; top:0; z-index:3; padding-top:env(safe-area-inset-top); border-bottom:1px solid var(--line); background:var(--bg); }
+.top .wrap { display:flex; align-items:center; justify-content:space-between; gap:.5rem; min-height:4.25rem; }
+.brand { display:flex; align-items:center; gap:.6rem; padding:0; border:0; background:none; font-size:1.45rem; letter-spacing:-.065em; font-weight:800; }
+.mark { display:grid; place-items:center; width:2rem; height:2rem; border-radius:50%; background:var(--accent); }
+.mark::before { content:""; width:1rem; height:.67rem; border:.12rem solid var(--strong); border-radius:50%; transform:rotate(-35deg); box-shadow:.19rem .15rem 0 -.075rem var(--accent), .19rem .15rem 0 .025rem var(--strong); }
+.top-actions, .lineup { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; }
+.btn { min-height:2.75rem; padding:.55rem .85rem; border:1px solid var(--line); border-radius:.74rem; font-weight:650; background:var(--panel); }
+.btn:not(:disabled):hover, .choice:hover { border-color:var(--accent); }
+.btn.quiet { background:transparent; border-color:transparent; }
+.btn.quiet:hover, .btn[aria-current="page"] { background:var(--fill); border-color:transparent; }
+.btn.primary { background:var(--accent); border-color:var(--accent); color:var(--strong); }
+.btn.primary:not(:disabled):hover { filter:brightness(.94); }
+.connection { display:inline-flex; align-items:center; justify-content:center; gap:.45rem; width:10rem; }
+.connection-short { display:none; }
+.connection::before { content:""; width:.53rem; height:.53rem; border-radius:50%; border:1px solid currentColor; }
+.connection[data-state="good"]::before { background:var(--accent); color:var(--accent); }
+.connection[data-state="error"]::before { background:var(--danger); color:var(--danger); }
+.connection[data-state="waiting"]::before { background:var(--accent); opacity:.55; }
+main { padding-block:clamp(1.65rem, 5vw, 3.75rem) 2.5rem; }
+#storage-error { margin-bottom:1rem; }
+.split { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.48fr); gap:clamp(1.4rem, 5vw, 4.5rem); align-items:start; }
+.heading { display:grid; gap:.85rem; }
+.heading p { max-width:31ch; color:var(--muted); }
+.side-note { margin-top:1.5rem; padding:1.15rem; border:1px solid var(--line); border-radius:1.1rem; background:var(--wash); display:grid; gap:.65rem; }
+.side-note p { font-size:.94rem; }
+.side-note .btn { justify-self:start; }
+fieldset { margin:0; min-width:0; padding:0; border:0; }
+legend, .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.lenses { display:grid; gap:.57rem; }
+.choice { display:grid; grid-template-columns:1.32rem minmax(0, 1fr); align-items:center; gap:.78rem; min-height:4.15rem; padding:.65rem .86rem; background:var(--panel); border:1px solid var(--line); border-radius:.9rem; cursor:pointer; }
+.choice:has(:checked) { border-color:var(--accent); background:var(--fill); }
+.choice:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
+.choice input { width:1.18rem; height:1.18rem; margin:0; accent-color:var(--accent); }
+.choice strong { display:block; font-size:1rem; letter-spacing:-.015em; }
+.choice small { display:block; font-size:.9rem; color:var(--muted); }
+.setup { margin-top:1.1rem; display:grid; gap:.85rem; }
+.settings-row, .filters { display:flex; flex-wrap:wrap; gap:.7rem; }
+.settings-row label, .filters label { display:grid; gap:.21rem; min-width:0; flex:1 1 8rem; }
+label > span, .fine { color:var(--muted); font-size:.88rem; }
+select, input[type="search"], input[type="password"], textarea { width:100%; min-height:2.75rem; padding:.55rem .68rem; border:1px solid var(--line); border-radius:.7rem; background:var(--panel); }
+textarea { min-height:5rem; resize:vertical; }
+.setup .btn { width:100%; }
+#round { max-width:49rem; margin-inline:auto; }
+body[data-view="round"] main { padding-top:clamp(.8rem, 2.7vw, 2rem); padding-bottom:max(0rem, env(safe-area-inset-bottom)); }
+.round-head { display:grid; gap:.5rem; margin-bottom:.85rem; }
+.round-meta { display:flex; align-items:center; justify-content:space-between; gap:.65rem; color:var(--muted); }
+.round-meta strong { color:var(--accent); }
+progress { display:block; width:100%; height:.32rem; overflow:hidden; border:0; border-radius:1rem; color:var(--accent); background:var(--line); appearance:none; }
+progress::-webkit-progress-bar { background:var(--line); }
+progress::-webkit-progress-value { background:var(--accent); }
+progress::-moz-progress-bar { background:var(--accent); }
+.card { min-height:16rem; min-height:clamp(16rem, 48dvh, 34rem); padding:clamp(1.3rem, 5vw, 4rem); display:grid; align-items:center; border-radius:clamp(1.15rem, 3vw, 1.85rem); border:1px solid var(--line); background:var(--panel); box-shadow:var(--shadow); }
+#claim { font-family:ui-serif, Georgia, serif; font-size:clamp(1.65rem, 5.1vw, 3.65rem); line-height:1.15; letter-spacing:-.035em; overflow-wrap:anywhere; }
+#claim[data-long] { font-size:clamp(1.45rem, 3.9vw, 2.85rem); }
+.card[data-new] #claim { animation:appear .19s ease-out; }
+@keyframes appear { from { opacity:.85; transform:translateY(.2rem); } }
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; } }
+.round-controls { position:sticky; bottom:0; z-index:2; display:grid; gap:.44rem; padding-top:.8rem; padding-bottom:max(.55rem, env(safe-area-inset-bottom)); background:var(--bg); }
+.question { text-align:center; color:var(--muted); font-weight:650; font-size:.95rem; }
+.answers { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
+.answers .btn { min-height:3.18rem; font-size:1.03rem; }
+.aux { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.25rem; }
+.aux .btn { padding-inline:.25rem; font-size:.9rem; }
+.btn[aria-pressed="true"] { color:var(--accent); background:var(--fill); border-color:var(--accent); }
+.finish { display:grid; max-width:36rem; margin:1.7rem auto; gap:1.15rem; }
+.lib-head { display:grid; gap:.85rem; margin-bottom:1.15rem; }
+.filters label:first-child { flex-grow:2; }
+.lib-count { margin-block:.8rem; }
+.card-list { display:grid; gap:.55rem; }
+.lib-item { display:block; width:100%; min-height:2.75rem; text-align:left; border:1px solid var(--line); border-radius:.9rem; background:var(--panel); padding:.75rem .95rem; overflow-wrap:anywhere; }
+.lib-item:hover { border-color:var(--accent); }
+.lib-item small { display:block; color:var(--muted); }
+dialog { color:var(--ink); padding:clamp(1rem, 4vw, 1.7rem); border-radius:1.38rem; border:1px solid var(--line); background:var(--panel); width:min(calc(100% - 1.65rem), 32rem); max-height:calc(100% - 1.5rem); overflow:auto; box-shadow:var(--shadow); }
+dialog::backdrop { background:#101e1acc; backdrop-filter:blur(4px); }
+.dialog-head { display:flex; justify-content:space-between; gap:.8rem; align-items:center; margin-bottom:.95rem; }
+.dialog-body, dialog form { display:grid; gap:.75rem; }
+dialog :is(span,p,li) { overflow-wrap:anywhere; }
+dialog input[type="password"] { margin-top:.25rem; }
+dialog summary { padding-block:.45rem; cursor:pointer; }
+dialog details .lineup { margin-block:.6rem; }
+dialog ul { margin-block:.3rem; padding-left:1.35rem; }
+.backup-field { position:relative; overflow:hidden; display:inline-grid; place-items:center; }
+.backup-field:focus-within { outline:2px solid var(--accent); outline-offset:3px; }
+.backup-field input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+.error { color:var(--danger); }
+#detail-text { font:1.5rem/1.35 ui-serif, Georgia, serif; }
+#notice { min-height:1.3rem; width:100%; text-align:center; margin-top:.15rem; }
+@media (max-width:41rem) {
+  .split { grid-template-columns:minmax(0,1fr); gap:1.15rem; }
+  .side-note { margin-top:.85rem; padding:.7rem .85rem; }
+  .heading { gap:.48rem; }
+  .top .wrap { min-height:3.65rem; }
+  .top-actions .btn { padding-inline:.53rem; font-size:.88rem; }
+  .settings-row { gap:.55rem; }
+  #round { display:flex; flex-direction:column; min-height:calc(100dvh - 3.65rem - clamp(.8rem, 2.7vw, 2rem) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.55rem); }
+  .card { flex:1 0 auto; }
+  .connection { width:auto; }
+  #sync-label { display:none; }
+  .connection-short { display:inline; }
+}
+@media (max-height:37rem) {
+  .card { min-height:12.5rem; min-height:max(12.5rem, 39dvh); }
+  .round-controls { padding-top:.5rem; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <button class="brand" id="home" type="button" aria-label="Kaiku, lukutila"><span class="mark" aria-hidden="true"></span>Kaiku</button>
+    <nav class="top-actions" aria-label="Päänäkymät">
+      <button class="btn quiet" id="library-nav" type="button">Kirjasto</button>
+      <button class="btn connection" id="holvi-nav" type="button" aria-haspopup="dialog"><span id="sync-label">Holvi</span><span class="connection-short" aria-hidden="true">Holvi</span></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <p id="storage-error" class="error" role="alert" hidden></p>
+  <section id="setup" class="split" aria-labelledby="setup-title">
+    <div class="heading">
+      <h1 id="setup-title">Valitse kysymys</h1>
+      <p>Sama kysymys kulkee mukana koko kierroksen. Luet yhden ajatuksen kerrallaan.</p>
+      <div class="side-note" id="welcome-state">
+        <p id="welcome-status">Avataan kirjastoa…</p>
+        <button class="btn" type="button" id="welcome-action" hidden>Yhdistä Holvi</button>
+      </div>
+    </div>
+    <div>
+      <fieldset>
+        <legend>Arviointikysymys</legend>
+        <div class="lenses" id="lenses"></div>
+      </fieldset>
+      <div class="setup">
+        <div class="settings-row">
+          <label><span>Kortit</span><select id="pool">
+            <option value="unanswered">Vastaamattomat</option><option value="unseen">Näkemättömät</option><option value="all">Kaikki kortit</option>
+          </select></label>
+          <label><span>Kierroksen koko</span><select id="size">
+            <option value="5">5 korttia</option><option value="10" selected>10 korttia</option><option value="20">20 korttia</option>
+          </select></label>
+          <label><span>Järjestys</span><select id="order">
+            <option value="batch">Eräjärjestys</option><option value="shuffle">Sekoitettu</option>
+          </select></label>
+        </div>
+        <button class="btn primary" type="button" id="start" disabled>Aloita kierros</button>
+      </div>
+    </div>
+  </section>
+  <section id="round" aria-label="Lukukierros" hidden>
+    <div class="round-head">
+      <div class="round-meta">
+        <strong id="round-lens"></strong>
+        <div class="lineup"><span id="position"></span><button class="btn quiet" type="button" id="stop-round">Lopeta</button></div>
+      </div>
+      <progress id="progress" aria-label="Kierroksen eteneminen" value="0" max="1"></progress>
+    </div>
+    <div class="card" id="card"><p id="claim" aria-live="polite" aria-atomic="true" tabindex="-1"></p></div>
+    <div class="round-controls">
+      <p class="question" id="question"></p>
+      <div class="answers" aria-label="Vastaa kysymykseen" role="group">
+        <button class="btn" type="button" id="answer-no" aria-keyshortcuts="ArrowLeft">Ei</button>
+        <button class="btn primary" type="button" id="answer-yes" aria-keyshortcuts="ArrowRight">Kyllä</button>
+      </div>
+      <div class="aux">
+        <button class="btn quiet" type="button" id="undo">Peru vastaus</button>
+        <button class="btn quiet" type="button" id="skip">Ohita</button>
+        <button class="btn quiet" type="button" id="bookmark" aria-pressed="false">Kirjanmerkki</button>
+      </div>
+    </div>
+  </section>
+  <section id="finish" class="finish" aria-labelledby="finish-title" hidden>
+    <h1 id="finish-title" tabindex="-1">Kierros valmis</h1>
+    <p id="finish-summary"></p>
+    <div class="lineup">
+      <button class="btn primary" type="button" id="new-round">Uusi kierros</button>
+      <button class="btn" type="button" id="finish-resume" hidden>Jatka kierrosta</button>
+      <button class="btn" type="button" id="finish-undo">Peru viimeinen vastaus</button>
+    </div>
+  </section>
+  <section id="library" aria-labelledby="library-title" hidden>
+    <div class="lib-head">
+      <h1 id="library-title" tabindex="-1">Kirjasto</h1>
+      <div class="filters">
+        <label><span>Haku</span><input type="search" id="search" placeholder="Hae ajatuksia"></label>
+        <label><span>Kysymys</span><select id="library-lens"></select></label>
+        <label><span>Näytä</span><select id="filter">
+          <option value="all">Kaikki</option><option value="unanswered">Vastaamattomat</option><option value="unseen">Näkemättömät</option>
+          <option value="bookmarked">Kirjanmerkit</option><option value="kylla">Kyllä</option><option value="ei">Ei</option><option value="ohitettu">Ohitetut</option>
+        </select></label>
+      </div>
+    </div>
+    <p class="fine lib-count" id="lib-count" aria-live="polite"></p>
+    <div class="card-list" id="card-list"></div>
+    <div class="lineup" id="lib-pages" hidden>
+      <button class="btn quiet" type="button" id="lib-prev">Edelliset</button>
+      <button class="btn quiet" type="button" id="lib-next">Seuraavat</button>
+    </div>
+  </section>
+  <p id="notice" class="fine" role="status"></p>
+</main>
+<dialog id="holvi" aria-labelledby="holvi-title">
+  <div class="dialog-head">
+    <h2 id="holvi-title">Holvi</h2>
+    <button class="btn quiet" type="button" data-close="holvi">Sulje</button>
+  </div>
+  <div class="dialog-body">
+    <p class="fine">Kasibanaani/vault123</p>
+    <p id="sync-status" role="status"></p>
+    <p id="sync-error" class="error" role="alert" hidden></p>
+    <form id="connect">
+      <label for="token">GitHub-token</label>
+      <input type="password" id="token" autocomplete="off" autocapitalize="off" spellcheck="false" required aria-describedby="token-help">
+      <p class="fine" id="token-help">Anna Holviin rajattu token, jolla on Contents: Read and write. Kaiku pitää tokenin tämän sivun muistissa. Syötä se uudelleen, kun avaat apin uudestaan.</p>
+      <button class="btn primary" id="connect-button" type="submit">Yhdistä ja synkronoi</button>
+    </form>
+    <div class="lineup" id="connected" hidden>
+      <button class="btn primary" id="sync" type="button">Synkronoi nyt</button>
+      <button class="btn quiet" id="disconnect" type="button">Katkaise yhteys</button>
+    </div>
+    <details id="problems" hidden>
+      <summary>Eräkohtaiset ilmoitukset</summary>
+      <ul id="problem-list"></ul>
+    </details>
+    <details>
+      <summary>Synkronoimattomien vastausten varmuuskopio</summary>
+      <p class="fine">Kopio sisältää tällä selaimella odottavat tapahtumat. Käytä sitä vain omilla laitteillasi.</p>
+      <div class="lineup">
+        <button class="btn" type="button" id="export">Vie tiedosto</button>
+        <label class="btn backup-field">Tuo tiedosto<input type="file" accept=".json,application/json" id="import" aria-label="Tuo varmuuskopiotiedosto"></label>
+      </div>
+      <label><span>Varmuuskopio tekstinä</span><textarea id="backup" spellcheck="false"></textarea></label>
+      <div class="lineup">
+        <button class="btn" type="button" id="export-text">Näytä kopio</button>
+        <button class="btn" type="button" id="import-text">Tuo teksti</button>
+      </div>
+      <p class="fine" id="backup-status" role="status"></p>
+    </details>
+  </div>
+</dialog>
+<dialog id="detail" aria-labelledby="detail-title">
+  <div class="dialog-head">
+    <h2 id="detail-title">Ajatus</h2>
+    <button class="btn quiet" type="button" data-close="detail">Sulje</button>
+  </div>
+  <div class="dialog-body">
+    <p id="detail-text"></p>
+    <p id="detail-lens" class="fine"></p>
+    <p id="detail-value"></p>
+    <button class="btn" id="detail-bookmark" type="button" aria-pressed="false">Kirjanmerkki</button>
+  </div>
+</dialog>
+<script id="model">
+'use strict';
+
+const Kaiku = (() => {
+  const ROOT = 'data/kaiku/kortit/';
+  const REPO = 'Kasibanaani/vault123';
+  const BATCH = /^kaiku-\d{4}-\d{2}-\d{2}-[a-f0-9]{8}\.md$/;
+  const CARD = /^(kaiku-\d{4}-\d{2}-\d{2}-[a-f0-9]{8})-([0-9]{3})$/;
+  const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
+  const SHA = /^[a-f0-9]{40}$/;
+  const DATE = /^\d{4}-\d{2}-\d{2}$/;
+  const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
+  const FENCE = String.fromCharCode(96).repeat(3);
+  const ANSWERS = {kylla:'Kyllä', ei:'Ei', ohitettu:'Ohitettu'};
+  const LENSES = {
+    'oivallus-v1': {name:'Oivallus', question:'Avautuiko tästä minulle uusi näkökulma?'},
+    'resonanssi-v1': {name:'Resonanssi', question:'Tuntuuko tämä minulle henkilökohtaisesti merkitykselliseltä?'},
+    'toiminta-v1': {name:'Toiminta', question:'Haluaisinko kokeilla tätä käytännössä?'},
+    'syventyminen-v1': {name:'Syventyminen', question:'Haluaisinko oppia tästä lisää?'},
+    'kannanotto-v1': {name:'Kannanotto', question:'Olenko tästä samaa mieltä?'}
+  };
+
+  function invariant(ok, reason) {
+    if (!ok) throw new Error(reason);
+  }
+
+  function isBatch(path) {
+    return typeof path === 'string' && path.startsWith(ROOT) && BATCH.test(path.slice(ROOT.length));
+  }
+
+  function validDate(value) {
+    const time = Date.parse(value);
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value.slice(0, 10);
+  }
+
+  function object(value) {
+    return value && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function yamlScalar(value) {
+    value = value.trim();
+    if (value.startsWith('"') && value.endsWith('"')) return JSON.parse(value);
+    if (value.startsWith("'") && value.endsWith("'")) return value.slice(1, -1).replaceAll("''", "'");
+    return value;
+  }
+
+  function metadata(lines) {
+    const fields = new Map();
+    for (const line of lines) {
+      if (!line.trim() || line.trimStart().startsWith('#')) continue;
+      const match = line.match(/^([a-z][a-z0-9_-]*):[ \t]*(.*)$/);
+      invariant(match && !fields.has(match[1]), 'Virheellinen tai toistuva YAML-kenttä.');
+      fields.set(match[1], match[2].trim());
+    }
+    const tags = fields.get('tagit')?.match(/^\[(.*)\]$/)?.[1].split(',').map(yamlScalar) || [];
+    invariant(tags.includes('kaiku-kortit') && tags.includes('kaiku-v1'), 'Tagilistasta puuttuu kaiku-kortit tai kaiku-v1.');
+    for (const field of ['tyyppi','otsikko','kuvaus','luotu','lahde']) {
+      invariant(typeof fields.get(field) === 'string' && yamlScalar(fields.get(field)), 'YAML-kenttä puuttuu: ' + field + '.');
+    }
+    const created = yamlScalar(fields.get('luotu'));
+    invariant(yamlScalar(fields.get('tyyppi')) === 'tieto' && DATE.test(created) && validDate(created), 'Tarkista YAML-kentät tyyppi ja luotu.');
+    return yamlScalar(fields.get('otsikko'));
+  }
+
+  function validateEvent(event, hasCard) {
+    invariant(object(event) && typeof event.id === 'string' && UUID.test(event.id)
+      && typeof event.session === 'string' && UUID.test(event.session)
+      && typeof event.at === 'string' && UTC.test(event.at) && validDate(event.at)
+      && typeof event.card === 'string' && hasCard(event.card), 'Virheellinen tapahtumatunnus, aikaleima, kierros tai korttiviite.');
+    if (event.type === 'answer') {
+      invariant(Object.hasOwn(LENSES, event.lens) && LENSES[event.lens].question === event.question
+        && Object.hasOwn(ANSWERS, event.value), 'Vastauksen linssi, kysymys tai arvo on virheellinen.');
+    } else if (event.type === 'undo') {
+      invariant(typeof event.target === 'string' && UUID.test(event.target), 'Perumisen kohdetunnus on virheellinen.');
+    } else {
+      invariant(event.type === 'bookmark' && typeof event.value === 'boolean', 'Tuntematon tapahtuma tai virheellinen kirjanmerkki.');
+    }
+  }
+
+  function canonical(value) {
+    if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+    if (!object(value)) return JSON.stringify(value);
+    return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
+  }
+
+  function addUnique(map, event) {
+    const existing = map.get(event.id);
+    if (existing) {
+      invariant(canonical(existing) === canonical(event), 'Tapahtumatunnuksella ' + event.id + ' on kaksi eri sisältöä.');
+    } else {
+      map.set(event.id, event);
+    }
+  }
+
+  function trimBlank(lines) {
+    let start = 0;
+    let end = lines.length;
+    while (start < end && !lines[start].trim()) start++;
+    while (end > start && !lines[end - 1].trim()) end--;
+    return lines.slice(start, end);
+  }
+
+  function parseBatch(path, raw, sha = '') {
+    invariant(isBatch(path), 'Virheellinen erätiedoston polku.');
+    const batch = path.slice(ROOT.length, -3);
+    const lines = raw.replace(/^\uFEFF/, '').split(/\r?\n/);
+    const endYaml = lines.indexOf('---', 1);
+    invariant(lines[0] === '---' && endYaml > 0, 'YAML-alkutiedot puuttuvat.');
+    const title = metadata(lines.slice(1, endYaml));
+    const body = trimBlank(lines.slice(endYaml + 1));
+    invariant(body.shift() === '# ' + title, 'Erän H1-otsikko puuttuu tai poikkeaa YAML-otsikosta.');
+    const cards = [];
+    const sections = [];
+    let section = null;
+    let repliesAt = -1;
+    for (const [index, line] of body.entries()) {
+      if (line === '## Vastaukset') {
+        repliesAt = index;
+        break;
+      }
+      if (line.startsWith('## ')) {
+        section = {id:line.slice(3), lines:[]};
+        sections.push(section);
+      } else if (section) {
+        section.lines.push(line);
+      } else {
+        invariant(!line.trim(), 'Ylimääräistä tekstiä ennen ensimmäistä korttia.');
+      }
+    }
+    invariant(repliesAt >= 0 && sections.length, 'Kortit tai Vastaukset-osio puuttuvat.');
+    let last = 0;
+    for (const item of sections) {
+      const match = item.id.match(CARD);
+      const number = Number(match?.[2]);
+      invariant(match?.[1] === batch && number > last, 'Virheellinen, toistuva tai väärässä järjestyksessä oleva korttitunnus: ' + item.id + '.');
+      last = number;
+      const paragraph = trimBlank(item.lines);
+      invariant(paragraph.length && paragraph.every(line => line.trim()), 'Kortin ' + item.id + ' tulee sisältää yksi tekstikappale.');
+      invariant(paragraph.every(line => !/^\s*(?:#{1,6}(?:\s|$)|[-+*]\s|\d+[.)]\s|>\s?|[ \t]{4})/.test(line)
+        && !/[\u0060]|!?\[[^\]]+\]\(|\[\[|<\/?[a-z][^>]*>|(\*\*|__|~~)|(?:^|\s)[*_][^*_]+[*_](?=\s|[.,!?;:]|$)/i.test(line)), 'Kortissa ' + item.id + ' on Markdown-muotoilua.');
+      cards.push({id:item.id, text:paragraph.map(line => line.trim()).join(' '), path});
+    }
+    const replies = trimBlank(body.slice(repliesAt + 1));
+    const ids = new Set(cards.map(card => card.id));
+    const events = new Map();
+    const linesWithEvents = replies.length ? replies.slice(1, -1) : [];
+    if (replies.length) {
+      invariant(replies.length >= 2 && replies[0] === FENCE + 'jsonl' && replies.at(-1) === FENCE, 'Vastaukset-osiossa tulee olla yksi jsonl-lohko.');
+    }
+    for (const [index, line] of linesWithEvents.entries()) {
+      let event;
+      try { event = JSON.parse(line); }
+      catch { throw new Error('Vastauslohkon rivillä ' + (index + 1) + ' on virheellinen JSON.'); }
+      validateEvent(event, id => ids.has(id));
+      addUnique(events, event);
+    }
+    validateUndo(events);
+    return {path, sha, title, cards, events:[...events.values()]};
+  }
+
+  function validateUndo(events) {
+    for (const event of events.values()) {
+      if (event.type !== 'undo') continue;
+      const target = events.get(event.target);
+      invariant(target?.type === 'answer' && target.card === event.card
+        && target.session === event.session, 'Peruminen viittaa väärään tai puuttuvaan vastaukseen.');
+    }
+  }
+
+  function sameCards(previous, next) {
+    if (!previous) return;
+    invariant(previous.cards.length === next.cards.length && previous.cards.every((card, i) =>
+      card.id === next.cards[i].id && card.text === next.cards[i].text),
+    'Julkaistun erän kortit muuttuivat. Säilytä alkuperäinen erä ja anna uusille korteille uudet tunnisteet.');
+  }
+
+  function appendEvents(path, raw, batch, pending) {
+    const byId = new Map(batch.events.map(event => [event.id, event]));
+    const ids = new Set(batch.cards.map(card => card.id));
+    const additions = [];
+    for (const event of pending) {
+      validateEvent(event, id => ids.has(id));
+      if (!byId.has(event.id)) additions.push(event);
+      addUnique(byId, event);
+    }
+    validateUndo(byId);
+    if (!additions.length) return raw;
+    const eol = raw.includes('\r\n') ? '\r\n' : '\n';
+    const jsonl = additions.map(event => JSON.stringify(event)).join(eol) + eol;
+    const close = new RegExp('^' + FENCE + '(?=\\r?$)', 'gm');
+    const closingFence = [...raw.matchAll(close)].at(-1);
+    const updated = closingFence
+      ? raw.slice(0, closingFence.index) + jsonl + raw.slice(closingFence.index)
+      : raw + (raw.endsWith('\n') ? '' : eol) + eol + FENCE + 'jsonl' + eol + jsonl + FENCE + eol;
+    parseBatch(path, updated);
+    return updated;
+  }
+
+  function project(events) {
+    const unique = new Map();
+    for (const event of events) addUnique(unique, event);
+    const ordered = [...unique.values()].sort((a,b) => Date.parse(a.at) - Date.parse(b.at)
+      || (a.id < b.id ? -1 : Number(a.id > b.id)));
+    const undone = new Set(ordered.filter(event => event.type === 'undo').map(event => event.target));
+    const seen = new Set();
+    const bookmarks = new Map();
+    const active = new Map();
+    for (const event of ordered) {
+      if (event.type === 'bookmark') bookmarks.set(event.card, event.value);
+      if (event.type !== 'answer') continue;
+      seen.add(event.card);
+      if (!undone.has(event.id)) active.set(event.card + '/' + event.lens, event);
+    }
+    return {bookmarks, seen, active};
+  }
+
+  function backupItems(text) {
+    const backup = JSON.parse(text);
+    invariant(backup?.app === 'kaiku' && backup.version === 1 && Array.isArray(backup.pending), 'Tiedosto ei ole Kaikun v1-varmuuskopio.');
+    const ids = new Map();
+    return backup.pending.filter(item => {
+      invariant(object(item) && isBatch(item.path), 'Varmuuskopiossa on virheellinen eräpolku.');
+      validateEvent(item.event, card => {
+        const match = card.match(CARD);
+        return match && Number(match[2]) > 0 && ROOT + match[1] + '.md' === item.path;
+      });
+      const unseen = !ids.has(item.event.id);
+      addUnique(ids, item.event);
+      return unseen;
+    });
+  }
+
+  // Each browser transaction reads and updates the latest snapshot, including the queue.
+  function openDatabase() {
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open('p-iv-kartta.kaiku.v1', 1);
+      request.onupgradeneeded = () => request.result.createObjectStore('kaiku');
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error('Sulje Kaikun muut välilehdet ja yritä uudelleen.'));
+    });
+  }
+
+  function snapshot(db, update) {
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction('kaiku', update ? 'readwrite' : 'readonly');
+      const store = transaction.objectStore('kaiku');
+      const request = store.get('state');
+      let result, error;
+      request.onsuccess = () => {
+        result = request.result ?? {batches:{}, pending:[], problems:[], round:null, lastSync:null};
+        if (!update) return;
+        try {
+          update(result);
+          store.put(result, 'state');
+        } catch (cause) {
+          error = cause;
+          transaction.abort();
+        }
+      };
+      transaction.oncomplete = () => resolve(result);
+      transaction.onabort = () => reject(error || transaction.error || new Error('Tallennus keskeytyi.'));
+    });
+  }
+
+  class GitHubError extends Error {
+    constructor(response) {
+      super('GitHub palautti virheen ' + response.status + '.');
+      this.status = response.status;
+      this.limited = response.headers.get('x-ratelimit-remaining') === '0' || response.status === 429;
+    }
+  }
+
+  function github(token, fetcher = fetch) {
+    const base = 'https://api.github.com/repos/' + REPO;
+    return async (path, method = 'GET', data) => {
+      const response = await fetcher(base + path, {
+        method, redirect:'error', cache:'no-store', credentials:'omit',
+        signal:AbortSignal.timeout(25000),
+        headers:{Authorization:'Bearer ' + token, Accept:'application/vnd.github+json',
+          'X-GitHub-Api-Version':'2022-11-28', ...(data ? {'Content-Type':'application/json'} : {})},
+        body:data ? JSON.stringify(data) : undefined
+      });
+      if (!response.ok) throw new GitHubError(response);
+      return response.json();
+    };
+  }
+
+  function contentsPath(path, branch) {
+    return '/contents/' + path.split('/').map(encodeURIComponent).join('/')
+      + (branch === undefined ? '' : '?ref=' + encodeURIComponent(branch));
+  }
+
+  function decode(file) {
+    invariant(file?.encoding === 'base64' && typeof file.content === 'string', 'GitHub ei palauttanut luettavaa tiedostoa.');
+    const bytes = Uint8Array.from(atob(file.content.replace(/\s/g, '')), char => char.charCodeAt(0));
+    return new TextDecoder('utf-8', {fatal:true, ignoreBOM:true}).decode(bytes);
+  }
+
+  function encode(raw) {
+    const bytes = new TextEncoder().encode(raw);
+    let binary = '';
+    for (let offset = 0; offset < bytes.length; offset += 16384) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + 16384));
+    }
+    return btoa(binary);
+  }
+
+  async function listBatches(request, branch) {
+    // Git trees expose only the selected level without the Contents listing limit.
+    let ref = branch;
+    let tree;
+    for (const folder of [...ROOT.slice(0, -1).split('/'), null]) {
+      const response = await request('/git/trees/' + encodeURIComponent(ref));
+      invariant(Array.isArray(response.tree) && !response.truncated, 'GitHub ei palauttanut koko kansioluetteloa.');
+      tree = response.tree;
+      if (!folder) break;
+      const entry = tree.find(item => item.path === folder);
+      if (!entry) return [];
+      invariant(entry.type === 'tree' && SHA.test(entry.sha), 'Korttikansion polku ei osoita GitHub-kansioon.');
+      ref = entry.sha;
+    }
+    return tree.filter(item => item.type === 'blob' && /^100(?:644|755)$/.test(item.mode)
+      && BATCH.test(item.path) && SHA.test(item.sha))
+      .map(item => ({path:ROOT + item.path, sha:item.sha}));
+  }
+
+  async function pullBatches(request, branch, previous) {
+    const files = await listBatches(request, branch);
+    const results = [];
+    for (let start = 0; start < files.length; start += 5) {
+      results.push(...await Promise.all(files.slice(start, start + 5).map(async file => {
+        const old = previous[file.path];
+        if (old?.sha === file.sha) return {file, batch:old};
+        const blob = await request('/git/blobs/' + file.sha);
+        try {
+          const batch = parseBatch(file.path, decode(blob), file.sha);
+          sameCards(old, batch);
+          return {file, batch};
+        } catch (error) {
+          return {file, problem:error.message};
+        }
+      })));
+    }
+    const batches = {};
+    const problems = [];
+    const owners = new Map();
+    const collisions = new Set();
+    for (const result of results) {
+      if (result.problem) {
+        problems.push({path:result.file.path, reason:result.problem});
+        continue;
+      }
+      const batch = result.batch;
+      batches[batch.path] = batch;
+      for (const {id} of batch.events) {
+        const owner = owners.get(id);
+        if (owner && owner !== batch.path) {
+          collisions.add(owner);
+          collisions.add(batch.path);
+        }
+        owners.set(id, batch.path);
+      }
+    }
+    for (const path of collisions) {
+      delete batches[path];
+      problems.push({path, reason:'Sama tapahtumatunnus esiintyy useassa erässä.'});
+    }
+    return {batches, problems};
+  }
+
+  async function pushBatch(request, branch, path, events, previous) {
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const remote = await request(contentsPath(path, branch));
+      invariant(SHA.test(remote.sha) && remote.type === 'file', 'GitHub-tiedoston versiotunniste puuttuu.');
+      const raw = decode(remote);
+      const batch = parseBatch(path, raw, remote.sha);
+      sameCards(previous, batch);
+      const updated = appendEvents(path, raw, batch, events);
+      if (updated === raw) return batch;
+      try {
+        const answer = await request(contentsPath(path), 'PUT', {
+          message:'kaiku: lisää vastaustapahtumat',
+          content:encode(updated), sha:remote.sha, branch
+        });
+        invariant(SHA.test(answer.content?.sha), 'GitHub ei vahvistanut tallennettua versiota.');
+        return parseBatch(path, updated, answer.content.sha);
+      } catch (error) {
+        if (![409,422].includes(error.status) || attempt === 3) throw error;
+        await new Promise(resolve => setTimeout(resolve, 180 * (attempt + 1)));
+      }
+    }
+  }
+
+  return {ROOT, REPO, ANSWERS, LENSES, parseBatch, appendEvents, project, addUnique, backupItems, isBatch,
+    openDatabase, snapshot, github, pullBatches, pushBatch};
+})();
+</script>
+<script id="ui">
+'use strict';
+
+(() => {
+  const $ = id => document.getElementById(id);
+  const {LENSES, ANSWERS} = Kaiku;
+  const sections = ['setup', 'round', 'finish', 'library'];
+  const lensEntries = Object.entries(LENSES);
+  const firstLens = lensEntries[0][0];
+  const pageSize = 40;
+  let db, state, token = '', syncTask, syncTimer, detailId;
+  let view = 'setup', busy = false, syncError = '', page = 0, listKey = '';
+
+  const changes = typeof BroadcastChannel === 'function' ? new BroadcastChannel('p-iv-kartta.kaiku.v1') : null;
+  changes?.addEventListener('message', async () => {
+    if (db) await loadState();
+  });
+
+  function element(name, text) {
+    const node = document.createElement(name);
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function storageError(error) {
+    $('storage-error').textContent = 'Selaimen tallennus ei onnistunut. ' + (error.message || 'Yritä uudelleen.');
+    $('storage-error').hidden = false;
+  }
+
+  function notice(text = '') {
+    $('notice').textContent = text;
+  }
+
+  function selectedLens() {
+    return document.querySelector('input[name="lens"]:checked')?.value || firstLens;
+  }
+
+  for (const [id, lens] of lensEntries) {
+    const row = element('label');
+    row.className = 'choice';
+    const input = element('input');
+    input.type = 'radio';
+    input.name = 'lens';
+    input.value = id;
+    input.checked = id === firstLens;
+    const words = element('span');
+    words.append(element('strong', lens.name), element('small', lens.question));
+    row.append(input, words);
+    $('lenses').append(row);
+    const option = element('option', lens.name);
+    option.value = id;
+    $('library-lens').append(option);
+  }
+
+  function currentCards() {
+    return Object.keys(state?.batches || {}).sort().flatMap(path => state.batches[path].cards);
+  }
+
+  function indexEvents() {
+    const batches = Object.values(state?.batches || {});
+    const validIds = new Set(batches.map(batch => batch.path));
+    const remote = batches.flatMap(batch => batch.events);
+    const unique = new Map(remote.map(event => [event.id, event]));
+    for (const {path,event} of state?.pending || []) {
+      // A conflicting queued event remains in the queue and is reported by sync.
+      if (validIds.has(path) && !unique.has(event.id)) unique.set(event.id, event);
+    }
+    const stats = Kaiku.project(unique.values());
+    for (const id of state?.seen || []) stats.seen.add(id);
+    return stats;
+  }
+
+  function filtered(cards, stats, filter, lens) {
+    return cards.filter(card => {
+      const active = stats.active.get(card.id + '/' + lens);
+      if (filter === 'unanswered') return !active;
+      if (filter === 'unseen') return !stats.seen.has(card.id);
+      if (filter === 'bookmarked') return stats.bookmarks.get(card.id) === true;
+      if (filter === 'all') return true;
+      return active?.value === filter;
+    });
+  }
+
+  function setView(next, focus = false) {
+    view = next;
+    render();
+    if (focus) ({setup:$('setup-title'), round:$('claim'), finish:$('finish-title'), library:$('library-title')})[view]?.focus();
+  }
+
+  function renderSetup(cards, stats) {
+    const hasSynced = !!state?.lastSync;
+    if (!state) {
+      $('welcome-status').textContent = 'Avataan kirjastoa…';
+    } else if (cards.length) {
+      $('welcome-status').textContent = cards.length + ' korttia kirjastossa.';
+    } else {
+      $('welcome-status').textContent = hasSynced
+        ? 'Holvissa ei vielä ole Kaikun luettavia kortteja. Tuo korttierä Holviin ja synkronoi.'
+        : 'Yhdistä Holvi, niin Kaiku hakee korttieräsi.';
+    }
+    $('welcome-action').hidden = cards.length > 0 || !state;
+    $('welcome-action').textContent = token ? 'Avaa synkronointi' : 'Yhdistä Holvi';
+    const available = filtered(cards, stats, $('pool').value, selectedLens()).length;
+    $('start').disabled = !available || busy;
+    const count = Math.min(available, Number($('size').value));
+    $('start').textContent = count ? 'Aloita kierros · ' + count + (count === 1 ? ' kortti' : ' korttia')
+      : cards.length ? 'Ei kortteja tällä rajauksella' : 'Aloita kierros';
+  }
+
+  function renderRound(cards, stats) {
+    const round = state.round;
+    const id = round.ids[round.index];
+    const selected = cards.find(item => item.id === id);
+    const lens = LENSES[round.lens];
+    $('round-lens').textContent = lens.name;
+    $('position').textContent = (round.index + 1) + ' / ' + round.ids.length;
+    $('progress').max = round.ids.length;
+    $('progress').value = round.index;
+    $('question').textContent = lens.question;
+    const claim = $('claim');
+    const text = selected?.text || 'Tätä korttia ei ole saatavilla. Tarkista erän tila Holvista.';
+    if (claim.dataset.card !== id || claim.textContent !== text) {
+      claim.dataset.card = id;
+      claim.toggleAttribute('data-long', text.length > 220);
+      claim.textContent = text;
+      const card = $('card');
+      card.removeAttribute('data-new');
+      requestAnimationFrame(() => card.setAttribute('data-new', ''));
+    }
+    for (const key of ['answer-no','answer-yes','skip','bookmark']) $(key).disabled = busy || !selected;
+    $('undo').disabled = busy || !round.history.length || !cards.some(card => card.id === round.ids[round.index - 1]);
+    $('stop-round').disabled = busy;
+    $('bookmark').setAttribute('aria-pressed', String(stats.bookmarks.get(id) === true));
+  }
+
+  function renderFinish(cards) {
+    const round = state.round;
+    const endedEarly = round.index < round.ids.length;
+    $('finish-title').textContent = endedEarly ? 'Kierros tauolla' : 'Kierros valmis';
+    const count = round.history.filter(item => item.value !== 'ohitettu').length;
+    const skipped = round.history.length - count;
+    $('finish-summary').textContent = count + (count === 1 ? ' vastaus' : ' vastausta') + ' ja ' + skipped
+      + (skipped === 1 ? ' ohitus.' : ' ohitusta.');
+    $('finish-resume').hidden = !endedEarly;
+    $('finish-undo').disabled = busy || !round.history.length || !cards.some(card => card.id === round.ids[round.index - 1]);
+    $('new-round').disabled = busy;
+  }
+
+  function renderLibrary(cards, stats) {
+    const lens = $('library-lens').value;
+    const query = $('search').value.trim().toLocaleLowerCase('fi');
+    const found = filtered(cards, stats, $('filter').value, lens)
+      .filter(card => card.text.toLocaleLowerCase('fi').includes(query));
+    const pages = Math.ceil(found.length / pageSize);
+    page = Math.max(0, Math.min(page, pages - 1));
+    const items = found.slice(page * pageSize, (page + 1) * pageSize);
+    const countText = found.length === 1 ? '1 kortti' : found.length + ' korttia';
+    $('lib-count').textContent = pages > 1 ? countText + ' · sivu ' + (page + 1) + ' / ' + pages : countText;
+    $('lib-pages').hidden = pages <= 1;
+    $('lib-prev').disabled = page === 0;
+    $('lib-next').disabled = page + 1 >= pages;
+    const rows = items.map(card => ({...card, saved:stats.bookmarks.get(card.id), value:stats.active.get(card.id + '/' + lens)?.value}));
+    const key = JSON.stringify(rows);
+    if (key !== listKey) {
+      listKey = key;
+      $('card-list').replaceChildren(...rows.map(card => {
+        const row = element('button');
+        row.type = 'button';
+        row.className = 'lib-item';
+        row.dataset.id = card.id;
+        row.append(element('span', card.text), element('small', [card.saved ? 'Kirjanmerkki' : '', ANSWERS[card.value]].filter(Boolean).join(' · ')));
+        return row;
+      }));
+    }
+    if ($('detail').open) renderDetail(cards, stats);
+  }
+
+  function renderDetail(cards, stats) {
+    const card = cards.find(item => item.id === detailId);
+    const lens = $('library-lens').value;
+    $('detail-text').textContent = card?.text || 'Kortti ei ole saatavilla.';
+    $('detail-lens').textContent = LENSES[lens].question;
+    $('detail-value').textContent = ANSWERS[stats.active.get(detailId + '/' + lens)?.value] || 'Vastaamaton';
+    $('detail-bookmark').setAttribute('aria-pressed', String(stats.bookmarks.get(detailId) === true));
+    $('detail-bookmark').disabled = busy || !card;
+  }
+
+  function renderConnection() {
+    const pending = state?.pending.length || 0;
+    const problems = state?.problems || [];
+    const last = state?.lastSync;
+    const status = syncTask ? 'Synkronoidaan' : syncError || problems.length ? 'Tarkista Holvi'
+      : pending ? pending + ' odottaa' : !navigator.onLine ? 'Offline' : token && last ? 'Synkronoitu' : 'Holvi';
+    $('sync-label').textContent = status;
+    $('holvi-nav').dataset.state = syncTask ? 'waiting' : syncError || problems.length ? 'error' : pending ? 'waiting' : token && last && navigator.onLine ? 'good' : '';
+    $('holvi-nav').setAttribute('aria-label', 'Holvi: ' + status);
+    const details = [syncTask ? 'Synkronoidaan…' : !navigator.onLine ? 'Ei verkkoyhteyttä.' : token ? 'Yhteys käytössä.' : 'Yhteys ei ole käytössä.'];
+    if (pending) details.push(pending + (pending === 1 ? ' tapahtuma odottaa synkronointia.' : ' tapahtumaa odottaa synkronointia.'));
+    if (last) details.push('Viimeisin haku ' + new Date(last).toLocaleString('fi', {dateStyle:'short', timeStyle:'short'}) + '.');
+    $('sync-status').textContent = details.join(' ');
+    $('sync-error').hidden = !syncError;
+    $('sync-error').textContent = syncError;
+    $('connect').hidden = !!token;
+    $('connect-button').disabled = !db || !!syncTask;
+    $('connected').hidden = !token;
+    $('sync').disabled = !!syncTask || !navigator.onLine;
+    $('disconnect').disabled = !!syncTask;
+    $('problems').hidden = !problems.length;
+    $('problem-list').replaceChildren(...problems.map(problem => element('li', problem.path + ' · ' + problem.reason)));
+  }
+
+  function roundView() {
+    const round = state?.round;
+    if (!round) return 'setup';
+    return round.paused || round.index >= round.ids.length ? 'finish' : 'round';
+  }
+
+  function render() {
+    if (view !== 'library') view = roundView();
+    document.body.dataset.view = view;
+    for (const section of sections) $(section).hidden = section !== view;
+    $('library-nav').setAttribute('aria-current', view === 'library' ? 'page' : 'false');
+    const cards = currentCards();
+    const stats = indexEvents();
+    if (view === 'setup') renderSetup(cards, stats);
+    if (view === 'round') renderRound(cards, stats);
+    if (view === 'finish') renderFinish(cards);
+    if (view === 'library') renderLibrary(cards, stats);
+    renderConnection();
+  }
+
+  async function loadState() {
+    try {
+      state = await Kaiku.snapshot(db);
+      render();
+    } catch (error) {
+      storageError(error);
+    }
+  }
+
+  async function writeState(update) {
+    state = await Kaiku.snapshot(db, update);
+    changes?.postMessage('changed');
+    render();
+  }
+
+  async function localAction(update, notify = '', shouldSync = true) {
+    if (!db || busy) return false;
+    busy = true;
+    render();
+    try {
+      await writeState(update);
+      $('storage-error').hidden = true;
+      notice(notify);
+      if (shouldSync) queueSync();
+      return true;
+    } catch (error) {
+      storageError(error);
+      await loadState();
+      return false;
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  function makeEvent(type, card, session, fields) {
+    return {id:crypto.randomUUID(), type, card, ...fields, at:new Date().toISOString(), session};
+  }
+
+  function queueSync() {
+    if (!token || !navigator.onLine || syncTimer) return;
+    syncTimer = setTimeout(() => {
+      syncTimer = undefined;
+      if (!syncTask) runSync();
+    }, 2400);
+  }
+
+  function authMessage(error) {
+    if (error.limited) return 'GitHub rajoittaa pyyntöjä tilapäisesti. Vastaukset ovat edelleen jonossa.';
+    if (error.status === 401) return 'GitHub-token on virheellinen tai vanhentunut. Syötä toimiva token.';
+    if (error.status === 403 || error.status === 404) {
+      return 'GitHub ei antanut pääsyä Holviin. Tarkista, että token kattaa vault123-repon ja sillä on Contents-oikeus.';
+    }
+    if (error.name === 'TypeError' || error.name === 'TimeoutError') return 'GitHub-yhteys katkesi. Yritä synkronointia uudelleen.';
+    return error.message || 'Synkronointi epäonnistui.';
+  }
+
+  async function synchronize(secret) {
+    const request = Kaiku.github(secret);
+    const source = await request('');
+    if (source.full_name?.toLowerCase() !== Kaiku.REPO.toLowerCase() || !source.default_branch) {
+      throw new Error('GitHub ei vahvistanut Holvin tietovarastoa.');
+    }
+    const latest = await Kaiku.snapshot(db);
+    const known = latest.known || latest.batches;
+    const pulled = await Kaiku.pullBatches(request, source.default_branch, known);
+    await writeState(next => {
+      next.batches = pulled.batches;
+      next.known = {...known, ...pulled.batches};
+      next.problems = pulled.problems;
+      next.lastSync = Date.now();
+    });
+
+    const grouped = new Map();
+    for (const {path,event} of latest.pending) {
+      if (!grouped.has(path)) grouped.set(path, []);
+      grouped.get(path).push(event);
+    }
+    const failures = [];
+    for (const [path, events] of grouped) {
+      const current = pulled.batches[path];
+      if (!current) {
+        if (!pulled.problems.some(problem => problem.path === path)) {
+          failures.push({path, reason:'Erätiedostoa ei löydy. Paikalliset tapahtumat odottavat.'});
+        }
+        continue;
+      }
+      try {
+        const batch = await Kaiku.pushBatch(request, source.default_branch, path, events, current);
+        const confirmed = new Set(events.map(event => event.id));
+        await writeState(next => {
+          next.batches[path] = batch;
+          next.known[path] = batch;
+          next.pending = next.pending.filter(item => item.path !== path || !confirmed.has(item.event.id));
+        });
+      } catch (error) {
+        failures.push({path, reason:error.status === 403
+          ? 'Kirjoitus estyi. Tarkista tokenin Contents: Read and write -oikeus ja haaran asetukset.' : authMessage(error)});
+        if (error.status === 401) throw error;
+      }
+    }
+    if (failures.length) await writeState(next => next.problems.push(...failures));
+    return {retry:state.pending.some(item => !latest.pending.some(old => old.event.id === item.event.id))};
+  }
+
+  async function runSync() {
+    if (!db || !token || syncTask || !navigator.onLine) return false;
+    clearTimeout(syncTimer);
+    syncTimer = undefined;
+    syncError = '';
+    const secret = token;
+    const work = () => synchronize(secret);
+    syncTask = navigator.locks ? navigator.locks.request('p-iv-kartta.kaiku.sync.v1', work) : work();
+    renderConnection();
+    let retry = false;
+    try {
+      ({retry} = await syncTask);
+      return true;
+    } catch (error) {
+      syncError = authMessage(error);
+      if (!state?.lastSync || (!error.limited && [401,403,404].includes(error.status))) token = '';
+      return false;
+    } finally {
+      syncTask = undefined;
+      render();
+      if (retry) queueSync();
+    }
+  }
+
+  function expectRound(next, previous) {
+    if (!next.round || next.round.id !== previous?.id || next.round.index !== previous.index) {
+      throw new Error('Kierros muuttui toisessa välilehdessä.');
+    }
+    return next.round;
+  }
+
+  function markSeen(next, id) {
+    next.seen ||= [];
+    if (id && !next.seen.includes(id)) next.seen.push(id);
+  }
+
+  $('setup-title').tabIndex = -1;
+  $('home').addEventListener('click', () => setView(roundView(), true));
+  $('library-nav').addEventListener('click', () => {
+    if (view !== 'library') $('library-lens').value = state?.round?.lens || selectedLens();
+    setView('library', true);
+  });
+
+  for (const id of ['lenses','pool','size','order']) $(id).addEventListener('change', render);
+  $('start').addEventListener('click', async () => {
+    const lens = selectedLens();
+    const cards = filtered(currentCards(), indexEvents(), $('pool').value, lens);
+    if ($('order').value === 'shuffle') {
+      for (let i = cards.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [cards[i], cards[j]] = [cards[j], cards[i]];
+      }
+    }
+    const ids = cards.slice(0, Number($('size').value)).map(card => card.id);
+    if (ids.length && await localAction(next => {
+      if (next.round) throw new Error('Kierros on jo käynnissä.');
+      next.round = {id:crypto.randomUUID(), lens, ids, index:0, history:[], paused:false};
+      markSeen(next, ids[0]);
+    }, '', false)) setView('round', true);
+  });
+
+  async function answer(value) {
+    const round = state?.round;
+    const card = currentCards().find(item => item.id === round?.ids[round.index]);
+    if (view !== 'round' || !card) return;
+    const event = makeEvent('answer', card.id, round.id, {lens:round.lens, question:LENSES[round.lens].question, value});
+    if (await localAction(next => {
+      const current = expectRound(next, round);
+      if (current.paused) throw new Error('Kierros on tauolla.');
+      next.pending.push({path:card.path, event});
+      current.history.push({id:event.id, value});
+      current.index++;
+      markSeen(next, current.ids[current.index]);
+    }) && view === 'finish') $('finish-title').focus();
+  }
+
+  async function undo() {
+    const round = state?.round;
+    const last = round?.history.at(-1);
+    const card = currentCards().find(item => item.id === round?.ids[round.index - 1]);
+    if (!last || !card) return;
+    const event = makeEvent('undo', card.id, round.id, {target:last.id});
+    if (await localAction(next => {
+      const current = expectRound(next, round);
+      next.pending.push({path:card.path, event});
+      current.history.pop();
+      current.index--;
+      current.paused = false;
+    }, 'Vastaus peruttu.')) $('claim').focus();
+  }
+
+  function bookmark(id) {
+    const card = currentCards().find(item => item.id === id);
+    if (!card) return;
+    const value = indexEvents().bookmarks.get(id) !== true;
+    const event = makeEvent('bookmark', id, state.round?.id || crypto.randomUUID(), {value});
+    return localAction(next => next.pending.push({path:card.path, event}), value ? 'Kirjanmerkki lisätty.' : 'Kirjanmerkki poistettu.');
+  }
+
+  $('answer-no').addEventListener('click', () => answer('ei'));
+  $('answer-yes').addEventListener('click', () => answer('kylla'));
+  $('skip').addEventListener('click', () => answer('ohitettu'));
+  $('undo').addEventListener('click', undo);
+  $('finish-undo').addEventListener('click', undo);
+  $('bookmark').addEventListener('click', () => bookmark(state.round.ids[state.round.index]));
+  $('detail-bookmark').addEventListener('click', () => bookmark(detailId));
+  $('stop-round').addEventListener('click', async () => {
+    const round = state.round;
+    if (await localAction(next => { expectRound(next, round).paused = true; }, '', false)) setView('finish', true);
+  });
+  $('finish-resume').addEventListener('click', async () => {
+    const round = state.round;
+    if (await localAction(next => { expectRound(next, round).paused = false; }, '', false)) setView('round', true);
+  });
+  $('new-round').addEventListener('click', async () => {
+    const round = state.round;
+    if (await localAction(next => {
+      expectRound(next, round);
+      next.round = null;
+    }, '', false)) setView('setup', true);
+  });
+
+  document.addEventListener('keydown', event => {
+    if (view !== 'round' || busy || event.repeat || event.altKey || event.ctrlKey || event.metaKey
+        || event.shiftKey || document.querySelector('dialog[open]') || event.target.closest?.('input, select, textarea, [contenteditable]')) return;
+    const value = event.key === 'ArrowLeft' ? 'ei' : event.key === 'ArrowRight' ? 'kylla' : null;
+    if (value) {
+      event.preventDefault();
+      answer(value);
+    }
+  });
+
+  function filterLibrary() {
+    page = 0;
+    render();
+  }
+
+  $('search').addEventListener('input', filterLibrary);
+  $('library-lens').addEventListener('change', filterLibrary);
+  $('filter').addEventListener('change', filterLibrary);
+  $('lib-prev').addEventListener('click', () => { page--; render(); $('library-title').focus(); });
+  $('lib-next').addEventListener('click', () => { page++; render(); $('library-title').focus(); });
+  $('card-list').addEventListener('click', event => {
+    const item = event.target.closest('button[data-id]');
+    if (!item) return;
+    detailId = item.dataset.id;
+    renderDetail(currentCards(), indexEvents());
+    $('detail').showModal();
+  });
+
+  function openHolvi() {
+    $('holvi').showModal();
+    if (!token) $('token').focus();
+  }
+
+  $('holvi-nav').addEventListener('click', openHolvi);
+  $('welcome-action').addEventListener('click', openHolvi);
+  document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => $(button.dataset.close).close()));
+  document.querySelectorAll('dialog').forEach(dialog => {
+    let outside = false;
+    const outsideBounds = event => {
+      if (event.target !== dialog) return false;
+      const rect = dialog.getBoundingClientRect();
+      return event.clientX < rect.left || event.clientX >= rect.right || event.clientY < rect.top || event.clientY >= rect.bottom;
+    };
+    dialog.addEventListener('pointerdown', event => { outside = outsideBounds(event); });
+    dialog.addEventListener('click', event => { if (outside && outsideBounds(event)) dialog.close(); });
+  });
+  $('holvi').addEventListener('close', () => { $('token').value = ''; $('backup').value = ''; $('backup-status').textContent = ''; });
+
+  $('connect').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!navigator.onLine) {
+      syncError = 'Verkkoyhteys tarvitaan GitHub-yhteyden avaamiseen.';
+      renderConnection();
+      return;
+    }
+    token = $('token').value.trim();
+    $('token').value = '';
+    if (!token) return;
+    if (await runSync() && !state.problems.length && $('holvi').open) $('holvi').close();
+  });
+  $('sync').addEventListener('click', runSync);
+  $('disconnect').addEventListener('click', () => {
+    token = '';
+    syncError = '';
+    clearTimeout(syncTimer);
+    syncTimer = undefined;
+    render();
+    $('token').focus();
+  });
+
+  function exportPending() {
+    return JSON.stringify({app:'kaiku', version:1, pending:state?.pending || []}, null, 2);
+  }
+
+  $('export-text').addEventListener('click', () => { $('backup').value = exportPending(); });
+  $('export').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([exportPending()], {type:'application/json'}));
+    const download = element('a');
+    download.href = url;
+    download.download = 'kaiku-synkkajono.json';
+    download.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  async function importPending(text) {
+    if (!db || busy) return;
+    try {
+      const items = Kaiku.backupItems(text);
+      let added = 0;
+      await writeState(next => {
+        const existing = new Map(Object.values(next.batches).flatMap(batch => batch.events).map(event => [event.id,event]));
+        for (const item of next.pending) Kaiku.addUnique(existing, item.event);
+        for (const item of items) {
+          const unseen = !existing.has(item.event.id);
+          Kaiku.addUnique(existing, item.event);
+          if (unseen) {
+            next.pending.push(item);
+            added++;
+          }
+        }
+      });
+      $('backup-status').textContent = added + (added === 1 ? ' tapahtuma lisätty jonoon.' : ' tapahtumaa lisätty jonoon.');
+      queueSync();
+    } catch (error) {
+      $('backup-status').textContent = 'Tuonti epäonnistui. ' + error.message;
+    }
+  }
+
+  $('import-text').addEventListener('click', () => importPending($('backup').value));
+  $('import').addEventListener('change', async event => {
+    const file = event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    try { await importPending(await file.text()); }
+    catch { $('backup-status').textContent = 'Varmuuskopiota ei saatu luettua.'; }
+  });
+
+  window.addEventListener('online', () => { render(); runSync(); });
+  window.addEventListener('offline', render);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && token && Date.now() - (state?.lastSync || 0) > 60000) runSync();
+  });
+
+  (async () => {
+    try {
+      db = await Kaiku.openDatabase();
+      await loadState();
+      if (state?.round) document.querySelector('input[name="lens"][value="' + state.round.lens + '"]').checked = true;
+    } catch (error) {
+      storageError(error);
+    }
+    if ('serviceWorker' in navigator && window.isSecureContext) {
+      navigator.serviceWorker.register('./offline.js').catch(() => {});
+    }
+  })();
+})();
+</script>
+</body>
+</html>
