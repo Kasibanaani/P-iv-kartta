@@ -1,0 +1,1871 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual">
+<meta name="theme-color" content="#171a1f">
+<meta name="description" content="Paikallinen työtila projektien, tehtävien ja työskentelyistuntojen suunnitteluun.">
+<title>Projektipöytä</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#191b20; --side:#14161b; --panel:#202329; --surface:#252830; --field:#1a1d22;
+  --border:#30343d; --line:#282c33; --text:#f0efed; --muted:#a8aab4; --dim:#838694;
+  --accent:#f49a80; --accent-ink:#281813; --accent-soft:#f49a801c; --accent-border:#f49a8050;
+  --warning:#ffd18b; --sidebar:206px; --queue:300px; --hour:54px;
+  font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
+  font-synthesis:none; -webkit-tap-highlight-color:transparent;
+}
+*, *::before, *::after{box-sizing:border-box}
+html,body,#app{margin:0;min-width:0;height:100%;height:100dvh}
+body{background:var(--bg);color:var(--text);font-size:15px;overflow:hidden}
+body[data-accent=violet]{--accent:#bba7fa;--accent-ink:#221733;--accent-soft:#bba7fa1c;--accent-border:#bba7fa55}
+body[data-accent=mint]{--accent:#91d6b6;--accent-ink:#10281c;--accent-soft:#91d6b61c;--accent-border:#91d6b655}
+body[data-accent=sky]{--accent:#91c9f1;--accent-ink:#142638;--accent-soft:#91c9f11c;--accent-border:#91c9f155}
+body[data-accent=amber]{--accent:#f1c06f;--accent-ink:#2b1d0e;--accent-soft:#f1c06f1c;--accent-border:#f1c06f55}
+.coral{--tag:#f19a83;--tag-rgb:241,154,131}
+.violet{--tag:#b5a0fc;--tag-rgb:181,160,252}
+.mint{--tag:#91d6b6;--tag-rgb:145,214,182}
+.sky{--tag:#87c8f7;--tag-rgb:135,200,247}
+.amber{--tag:#f1c06f;--tag-rgb:241,192,111}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.48}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:not(:disabled){transition:background-color .15s,border-color .15s,color .15s}
+button svg{flex-shrink:0}
+h1,h2,h3,p{margin:0}
+p{line-height:1.55}
+small{font-size:.79rem}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+#app{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);overflow:hidden}
+.sidebar{min-height:0;background:var(--side);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 13px 14px}
+.brand{border:0;background:none;padding:0 4px 0 6px;display:flex;align-items:center;gap:10px;text-align:left;font-weight:700;letter-spacing:-.025em;font-size:1.08rem}
+.brand-sign{width:35px;height:35px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);border:0;flex-shrink:0}
+.brand small{display:block;margin-top:1px;color:var(--dim);font-size:.60rem;font-weight:700;letter-spacing:.11em}
+.nav{margin-top:34px;display:grid;gap:4px}
+.nav-item{min-height:41px;width:100%;display:flex;align-items:center;gap:11px;text-align:left;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--muted);padding:7px 9px;font-size:.89rem;font-weight:600}
+.nav-item:hover,.side-project:hover{background:#ffffff09;color:var(--text)}
+.nav-item.selected{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-border)}
+.nav-count{font-size:.73rem;margin-left:auto;background:#ffffff0c;padding:2px 6px;border-radius:5px;color:var(--muted)}
+.side-projects{margin-top:28px;overflow:auto;min-height:0;overscroll-behavior:contain}
+.side-heading{padding:0 4px 4px 9px;min-height:31px;display:flex;align-items:center;justify-content:space-between;font-size:.69rem;font-weight:750;letter-spacing:.11em;color:var(--dim)}
+.side-project{display:flex;align-items:center;gap:10px;border:0;background:transparent;width:100%;min-height:37px;border-radius:7px;text-align:left;padding:4px 9px;font-size:.83rem;color:var(--muted)}
+.side-project span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-project.current{color:var(--text);background:#ffffff0b}
+.dot{width:8px;height:8px;background:var(--tag);border-radius:50%;display:inline-block;flex-shrink:0}
+.side-foot{margin-top:auto;padding-top:14px}
+.profile{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:var(--panel);border:1px solid var(--border);border-radius:10px;margin-top:11px;padding:8px}
+.profile:hover{background:var(--surface)}
+.profile>span:nth-child(2){min-width:0;flex:1}
+.profile strong,.profile small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile strong{font-size:.81rem}
+.profile small{color:var(--dim);font-size:.68rem;margin-top:1px}
+.profile>svg{color:var(--dim)}
+.avatar{display:inline-grid;place-items:center;width:31px;height:31px;border-radius:50%;background:#3c2c30;color:#f7b29e;font-size:.69rem;font-weight:800;flex-shrink:0}
+.avatar.mini{width:24px;height:24px;font-size:.58rem;background:#343843;color:#ddd9ee;border:1px solid #ffffff12}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{height:67px;flex-shrink:0;padding:0 24px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);gap:12px}
+.breadcrumb,.top-controls{display:flex;align-items:center;gap:10px;min-width:0}
+.breadcrumb{color:var(--dim);font-size:.85rem;white-space:nowrap}
+.breadcrumb strong{color:var(--text);font-weight:650;overflow:hidden;text-overflow:ellipsis}
+.slash{color:#666a75}
+.top-controls{gap:10px}
+.demo-badge{color:var(--muted);min-height:30px;border:1px solid var(--border);background:var(--panel);font-size:.74rem;border-radius:20px;padding:4px 10px;white-space:nowrap}
+.demo-badge:hover{color:var(--text);border-color:var(--accent-border)}
+.demo-badge>span{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e8b771;margin-right:7px}
+.icon-btn,.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text)}
+.icon-btn{width:36px;flex:0 0 auto;padding:0;color:var(--muted)}
+.icon-btn:hover,.btn.outline:hover{background:var(--surface);border-color:#4b505a;color:var(--text)}
+.icon-btn.subtle,.icon-btn.grip,.icon-btn.small-icon{background:transparent;border-color:transparent}
+.icon-btn.subtle{width:28px;min-height:28px}
+.btn{padding:6px 12px;font-size:.84rem;font-weight:650;white-space:nowrap}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:750}
+.btn.primary:hover{filter:brightness(1.09)}
+.btn.outline{background:#ffffff05}
+.btn.ghost{background:none;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:var(--surface);color:var(--text)}
+.mobile-brand,.mobile-nav,.mobile-profile{display:none}
+.filter-bar{flex-shrink:0;display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:1px solid var(--line);padding:7px 24px}
+.filter{display:flex;align-items:center;gap:7px;min-width:0;padding:0 7px 0 10px;background:var(--panel);border:1px solid var(--border);border-radius:8px;color:var(--muted)}
+.filter>svg{flex-shrink:0}
+.filter select{border:0;background-color:transparent;color:var(--text);font-weight:560;font-size:.82rem;min-height:34px;max-width:190px;padding:3px 19px 3px 0}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%23a8aab4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:12px;background-position:right 3px center;background-repeat:no-repeat}
+select option{background:#252830;color:var(--text)}
+.storage-warning{background:#4b3528;color:#ffd8a1;padding:7px 24px;font-size:.83rem}
+.main-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) var(--queue);min-height:100%}
+.calendar-area{min-width:0;padding:24px 22px 24px 24px}
+.page{padding:26px 24px 36px;max-width:1400px;margin:0 auto}
+.page-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+.page-heading h1{font-size:clamp(1.55rem,2.55vw,2.18rem);font-weight:700;letter-spacing:-.044em;line-height:1.15}
+.page-heading p{color:var(--muted);font-size:.85rem;margin-top:6px}
+.middot{color:var(--dim);padding:0 3px}
+.calendar-shell{border:1px solid var(--border);border-radius:13px;background:var(--panel);overflow:hidden}
+.calendar-toolbar{height:54px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;gap:7px;border-bottom:1px solid var(--border)}
+.date-nav,.segments{display:flex;align-items:center;gap:5px}
+.date-nav .btn,.date-nav .icon-btn{min-height:32px}
+.date-nav .icon-btn{width:31px}
+.segments{background:#181b20;border:1px solid var(--border);border-radius:9px;padding:3px;gap:2px}
+.segments button,.queue-switch button{background:transparent;color:var(--muted);border:1px solid transparent;border-radius:6px;padding:5px 9px;min-height:30px;font-size:.8rem;font-weight:650;white-space:nowrap}
+.segments button:hover,.queue-switch button:hover{color:var(--text)}
+.segments .active,.queue-switch .active{color:var(--text);background:#2d313b;border-color:#393d47}
+.calendar-scroll{overflow:auto;height:max(365px,calc(100dvh - 310px));overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#424754 transparent}
+.calendar-grid{min-width:calc(50px + var(--days)*76px);--gutter:50px}
+.day-heads,.grid-body{display:grid;grid-template-columns:var(--gutter) repeat(var(--days),minmax(0,1fr))}
+.day-heads{position:sticky;top:0;z-index:6;background:var(--panel);min-height:65px;box-shadow:0 1px var(--border)}
+.gutter-head{display:grid;place-items:center;color:var(--dim);font-size:.68rem;border-right:1px solid var(--line)}
+.day-head{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;gap:3px;background:none;border:0;border-right:1px solid var(--line);padding:4px}
+.day-head:hover{background:#ffffff09}
+.day-head>span{font-size:.67rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:650}
+.day-head strong{font-size:.95rem;width:27px;height:27px;display:grid;place-items:center;border-radius:8px}
+.day-head.today{background:var(--accent-soft)}
+.day-head.today span{color:var(--accent)}
+.day-head.today strong{background:var(--accent);color:var(--accent-ink)}
+.grid-body{height:calc(24 * var(--hour))}
+.hour-labels,.day-column{position:relative;min-width:0}
+.hour-labels{border-right:1px solid var(--line);background:#202329;z-index:4;position:sticky;left:0}
+.hour-labels span{position:absolute;top:calc(var(--hour) * var(--idx,0));right:6px;color:var(--dim);font-size:.66rem;font-variant-numeric:tabular-nums;transform:translateY(1px)}
+.day-column{border-right:1px solid var(--line);background:repeating-linear-gradient(to bottom,#ffffff10 0 1px,transparent 1px calc(var(--hour)/2),#ffffff06 calc(var(--hour)/2) calc(var(--hour)/2 + 1px),transparent calc(var(--hour)/2 + 1px) var(--hour)),#1e2127}
+.day-column.today{background-color:#242128}
+.slot-hit{position:absolute;inset:0;width:100%;padding:0;background:none;border:0;z-index:0;cursor:crosshair}
+.slot-hit:hover{background:#ffffff02}
+.now-line{position:absolute;height:1px;background:var(--accent);z-index:2;left:0;right:0;pointer-events:none}
+.now-line::before{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--accent);left:0;top:-2px}
+.session-tile{--tile-line:rgba(var(--tag-rgb),.33);border:1px solid var(--tile-line);border-left:3px solid var(--tag);background:rgba(var(--tag-rgb),.14);backdrop-filter:blur(12px) saturate(.9);-webkit-backdrop-filter:blur(12px) saturate(.9);border-radius:8px;position:relative;min-width:0}
+.session-tile.event{position:absolute;z-index:3;top:var(--top);left:calc(var(--left) + 3px);width:calc(var(--width) - 6px);height:max(12px,calc(var(--height) - 2px));overflow:hidden}
+.session-tile.event:hover,.session-tile.event:focus-within{z-index:5;background:rgba(var(--tag-rgb),.20)}
+.session-tile.mixed{--tag:#ffc36d;--tag-rgb:255,195,109;--tile-line:#ffc36dc4;border-width:2px;border-left-width:4px;box-shadow:0 0 0 1px #271b0a}
+.mixed-alert{display:flex;align-items:center;gap:6px;margin:5px 7px 8px;font-size:.75rem;color:var(--warning)}
+.mixed-alert.prominent{margin:0 0 12px;padding:10px 12px;border:1px solid #f0ad5a88;border-radius:8px;background:#ef9c2c19;font-size:.86rem;line-height:1.45;align-items:flex-start}
+.mixed-alert svg{flex-shrink:0}
+.warn-inline{color:var(--warning)}
+.session-top{display:flex;align-items:flex-start;min-width:0}
+.session-hit{display:block;flex:1;min-width:0;overflow:hidden;text-align:left;background:none;border:0;padding:5px 3px 2px 6px}
+.session-hit>span,.session-hit strong{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.session-hit>span{font-size:.64rem;line-height:1.14;font-weight:700;color:var(--tag);font-variant-numeric:tabular-nums}
+.session-hit strong{font-size:.76rem;line-height:1.22;margin-top:3px;color:var(--text)}
+.session-hit:hover strong{text-decoration:underline;text-underline-offset:2px}
+.session-grip{min-height:26px;width:21px;margin:1px 0 0 -1px;touch-action:none!important}
+.session-grip svg{width:13px}
+.event-task,.event-task-count{background:none;border:0;min-width:0;color:#e0dde0;text-align:left;display:flex;align-items:center;gap:3px;overflow:hidden;white-space:nowrap;width:100%;font-size:.64rem;min-height:14px;line-height:1.05;padding:2px 4px 1px 6px}
+.event-task{display:block;text-overflow:ellipsis}
+.event-task svg{vertical-align:middle;margin-right:4px}
+.event-task:hover,.event-task-count:hover{background:#ffffff16}
+.event-task-count{color:var(--tag);font-weight:650}
+.event.short .event-task-count{padding-top:1px;margin-top:0}
+.event.short .session-hit{padding-top:4px;padding-bottom:1px}
+.event.short .session-hit strong{margin-top:1px}
+.resize{position:absolute;z-index:6;left:0;right:0;width:100%;bottom:0;height:10px;padding:0;border:0;background:transparent;cursor:ns-resize;touch-action:none}
+.resize::after{content:"";position:absolute;left:calc(50% - 8px);width:16px;height:2px;background:var(--tag);opacity:.6;bottom:2px;border-radius:4px}
+.event:focus-within .resize::after,.event:hover .resize::after{opacity:1}
+.inbox-panel{padding:24px 16px 22px;background:#1b1e24;border-left:1px solid var(--border);position:sticky;top:0;max-height:calc(100dvh - 123px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#424754 transparent}
+.queue-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:15px}
+.queue-title h2{display:flex;align-items:center;gap:7px;font-size:1.19rem;letter-spacing:-.02em}
+.queue-title h2>svg{color:var(--accent)}
+.queue-title p{color:var(--dim);font-size:.77rem;margin-top:4px}
+.badge{font-size:.69rem;font-weight:750;background:var(--accent-soft);border:1px solid var(--accent-border);color:var(--accent);border-radius:7px;padding:2px 6px}
+.queue-switch{display:flex;gap:4px;background:#15171c;border:1px solid var(--border);padding:3px;border-radius:9px;margin-bottom:11px}
+.queue-switch button{flex:1}
+.queue-tasks{display:grid;gap:7px;min-height:32px;border-radius:8px}
+.task-card{display:flex;align-items:center;gap:4px;min-width:0;background:#252831;border:1px solid #333744;border-left:3px solid var(--tag);border-radius:9px;min-height:55px;overflow:hidden}
+.task-card.compact{min-height:45px;background:#171a20a6}
+.task-card:hover,.task-card:focus-within{border-color:rgba(var(--tag-rgb),.52)}
+.task-hit{min-width:0;flex:1;display:block;background:none;border:0;text-align:left;padding:6px 0 6px 9px}
+.task-hit strong,.task-hit small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.task-hit strong{font-size:.81rem;line-height:1.2;font-weight:675}
+.task-hit small{color:var(--muted);font-size:.69rem;margin-top:4px;line-height:1.1}
+.task-hit small span{color:var(--dim)}
+.task-card .mini{margin-right:1px}
+.task-grip,.small-icon{min-height:34px;width:25px;color:var(--dim)}
+.grip{cursor:grab;touch-action:none;-webkit-touch-callout:none}
+.grip:active{cursor:grabbing}
+.queue-bottom{margin-top:20px;display:grid;gap:8px}
+.queue-divider{display:flex;align-items:center;justify-content:space-between;gap:3px;border-top:1px solid var(--border);padding-top:12px}
+.queue-divider h3{font-size:.83rem;font-weight:700}
+.queue-divider .icon-btn{width:29px;min-height:28px}
+.draft{border:1px dashed #555161;background:#30263167;border-radius:10px}
+.draft-button{display:flex;gap:9px;align-items:center;min-height:64px;width:100%;background:none;border:0;text-align:left;padding:8px}
+.draft-button:hover{background:var(--accent-soft)}
+.draft-icon{display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);border:1px solid var(--accent-border);border-radius:8px;width:32px;height:32px;flex-shrink:0}
+.draft-button strong,.draft-button small{display:block}
+.draft-button strong{font-size:.83rem}
+.draft-button small{color:var(--muted);font-size:.69rem;margin-top:2px}
+.holding{padding:2px 4px 5px}
+.holding .session-hit{padding-bottom:7px}
+.holding .session-hit strong{font-size:.9rem;white-space:normal}
+.holding .session-grip{width:28px;min-height:30px}
+.holding-tasks{display:grid;gap:4px;padding:0 2px 2px}
+.holding-empty{color:var(--muted);border:1px dashed #ffffff26;border-radius:4px;font-size:.72rem;padding:5px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;min-height:113px;color:var(--dim);font-size:.79rem;padding:14px}
+.empty strong{color:var(--muted);font-size:.85rem}
+.empty-icon{margin-bottom:1px;color:var(--accent);display:grid;place-items:center;width:37px;height:37px;border-radius:10px;background:var(--accent-soft)}
+.inbox-panel.standalone{position:static;max-height:none;overflow:visible;border:1px solid var(--border);border-radius:12px;padding:15px}
+.inbox-page{max-width:830px}
+.inbox-page .queue-tasks{grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.search{display:flex;align-items:center;gap:7px;color:var(--dim);border:1px solid var(--border);background:var(--field);border-radius:8px;padding:0 9px;margin-bottom:10px}
+.search input{width:100%;border:0;background:transparent;min-height:38px;color:var(--text);font-size:1rem;min-width:0}
+.search:focus-within{border-color:var(--accent)}
+.timeline-mode,.table-mode{display:inline-flex;margin-bottom:13px}
+.timeline-body{border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.timeline-day{display:grid;grid-template-columns:116px 1fr;min-height:61px;border-bottom:1px solid var(--border);background:#202329}
+.timeline-day:last-child{border:0}
+.timeline-date{padding:12px 10px;color:var(--muted);font-size:.83rem;border-right:1px solid var(--border)}
+.timeline-day.today .timeline-date{background:var(--accent-soft);color:var(--accent)}
+.timeline-list{display:grid;gap:5px;min-width:0;padding:6px}
+.timeline-row{display:flex;align-items:center;gap:6px;border-left:3px solid var(--tag);border-radius:8px;background:var(--surface);padding:4px;min-height:46px;min-width:0}
+.timeline-task{flex:1;min-width:0;display:block;text-align:left;border:0;background:transparent}
+.timeline-task small,.timeline-task strong{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.timeline-task small{font-size:.7rem;color:var(--muted)}
+.timeline-task strong{font-size:.89rem;font-weight:675}
+.timeline-row .dependency{background:transparent;border-color:transparent;width:29px}
+.dependency.locked{color:var(--warning)}
+.dependency.unlocked{color:#91d6b6}
+.dependency-space{width:29px;flex-shrink:0}
+.timeline-empty{font-size:.8rem;color:var(--dim);padding:9px}
+.project-grid,.note-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr));gap:12px}
+.project-card,.note-card{background:var(--panel);border:1px solid var(--border);border-radius:13px;text-align:left;min-width:0}
+.project-card{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:15px}
+.project-card:hover,.note-card:hover{border-color:var(--accent-border);background:var(--surface)}
+.project-card>strong{font-size:1.13rem}
+.project-card>span{color:var(--muted);font-size:.85rem}
+.project-card .project-card-icon{display:grid;place-items:center;background:rgba(var(--tag-rgb),.15);color:var(--tag);width:41px;height:41px;border-radius:11px}
+.project-card .project-stats{margin-top:auto;color:var(--tag);font-size:.78rem}
+.project-owner{display:flex;align-items:center;gap:5px}
+.note-card{padding:9px 12px 12px}
+.note-hit{padding:2px 0;width:100%;text-align:left;background:none;border:0;min-width:0}
+.note-hit>*{display:block;margin-bottom:5px}
+.note-hit small{color:var(--dim)}
+.note-hit span{white-space:pre-wrap;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;font-size:.87rem;color:var(--muted);line-height:1.43;overflow-wrap:anywhere}
+.table-wrap{border:1px solid var(--border);border-radius:12px;overflow:auto;overscroll-behavior:contain}
+table{width:100%;border-collapse:collapse;font-size:.85rem;background:var(--panel)}
+th,td{padding:10px 12px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);text-align:left;vertical-align:top;min-width:112px}
+th:first-child,td:first-child{min-width:164px}
+th:last-child,td:last-child{border-right:0}
+tr:last-child td,tr:last-child th{border-bottom:0}
+thead th{background:#272a32;color:var(--muted);font-weight:700}
+tbody th{font-weight:600}
+td .project-tag,.cell-link{margin-bottom:2px}
+.cell-link{font-size:.81rem;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-border);border-radius:5px;padding:3px 6px;text-align:left}
+.cell-link:hover{background:#ffffff15}
+.cell-meta{display:block;color:var(--muted)}
+.dash{color:var(--dim)}
+.tag-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.project-tag,.static-tag{display:inline-flex;align-items:center;gap:6px;border-radius:7px;background:var(--surface);border:1px solid var(--border);padding:4px 7px;font-size:.79rem;color:var(--muted)}
+.project-tag:hover{color:var(--text);border-color:var(--accent-border)}
+.toast{position:fixed;z-index:50;right:16px;bottom:16px;max-width:min(390px,calc(100vw - 32px));background:#30363d;border:1px solid #535a65;border-radius:10px;color:var(--text);padding:11px 14px;box-shadow:0 7px 24px #0007;opacity:0;transform:translateY(10px);transition:opacity .15s,transform .15s;pointer-events:none;overflow-wrap:anywhere}
+.toast.visible{opacity:1;transform:translateY(0)}
+.toast.error{border-color:#a06d47;color:#ffd8a1;background:#3d2d24}
+dialog{background:transparent;color:var(--text);border:0;padding:0;overflow:visible;width:min(615px,calc(100% - 24px));max-width:none;max-height:calc(100dvh - 32px);border-radius:15px}
+dialog::backdrop{background:#090b0f9c;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.modal-panel{background:#22252def;border:1px solid #414651;border-radius:15px;box-shadow:0 18px 60px #0008;max-height:inherit;display:flex;flex-direction:column;overflow:hidden;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.modal-header{padding:15px 15px 12px 19px;display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-bottom:1px solid var(--border);background:#22252d}
+.modal-header>div:first-child{min-width:0}
+.modal-title{font-size:1.38rem;line-height:1.23;letter-spacing:-.025em;overflow-wrap:anywhere}
+.modal-buttons{display:flex;gap:5px;flex-shrink:0}
+.eyebrow{color:var(--accent);font-size:.74rem;font-weight:700;margin-bottom:4px}
+.modal-body{overflow:auto;overscroll-behavior:contain;min-height:0;padding:15px 19px 19px;scrollbar-width:thin}
+.modal-body>p{margin:0 0 10px}
+.modal-body .prewrap{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px}
+.detail-section{margin-top:14px;padding-top:11px;border-top:1px solid var(--border)}
+.detail-section-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.detail-section h3,.session-note-field h3{font-size:.91rem}
+.detail-intro p{margin-bottom:9px;color:var(--muted)}
+.detail-intro .tag-row .btn{margin-left:auto}
+.field{display:grid;gap:4px;font-size:.83rem;font-weight:650;min-width:0;margin-bottom:9px;color:var(--muted)}
+.field>span small{color:var(--dim);font-weight:500;float:right;font-size:.72rem}
+.field input,.field textarea,.field select{width:100%;min-width:0;min-height:41px;padding:7px 9px;border:1px solid #3b404c;background-color:var(--field);border-radius:8px;color:var(--text);font-size:1rem;font-weight:500}
+.field select{background-position:right 8px center;padding-right:25px}
+.field textarea{min-height:96px;resize:vertical}
+.field-pair,.field-triple{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.field-triple{grid-template-columns:minmax(115px,1.2fr) minmax(77px,.9fr) minmax(68px,.7fr)}
+.form-actions{display:flex;justify-content:flex-end;align-items:center;gap:7px;flex-wrap:wrap;margin:9px 0 2px}
+.hint{display:flex;align-items:flex-start;gap:5px;color:var(--muted);font-size:.81rem;margin:6px 0;line-height:1.48}
+.hint svg{flex-shrink:0;margin-top:2px}
+.checks{border:1px solid var(--border);border-radius:8px;padding:5px 8px;display:flex;gap:3px 12px;flex-wrap:wrap;margin:0 0 9px;min-width:0}
+.checks legend{font-size:.81rem;color:var(--muted);font-weight:650;padding:0 4px}
+.checks label,.inline-check{display:flex;align-items:center;gap:5px;font-size:.84rem;color:var(--text);min-height:32px}
+.inline-check{margin:2px 0 7px}
+input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;flex-shrink:0;margin:0 3px 0 0}
+.row-button{width:100%;border:1px solid var(--border);border-radius:8px;background:var(--surface);display:flex;align-items:center;justify-content:space-between;gap:7px;text-align:left;padding:7px 9px;min-height:42px;margin-bottom:4px}
+.row-button:hover{border-color:var(--accent-border);background:#2b2e38}
+.row-button>span{min-width:0}
+.row-button strong,.row-button small{display:block;overflow-wrap:anywhere}
+.row-button strong{font-size:.87rem;font-weight:675}
+.row-button small{color:var(--muted);margin-top:2px;font-size:.73rem}
+.row-button>svg{color:var(--dim)}
+td .row-button,th .row-button{background:none;border:0;padding:0;min-height:27px}
+.task-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.project-occurrences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:280px;overflow:auto;padding:2px}
+.extra-fields{display:flex;gap:6px;align-items:center}
+.extra-fields .field{flex:1;margin-bottom:0}
+.extra-fields .btn{align-self:flex-end;min-height:41px}
+.extra-row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);min-height:39px;padding:2px 3px 2px 6px;font-size:.82rem}
+.linked-next{margin:6px 0 10px}
+.session-check-row{display:flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:8px;margin-bottom:4px;padding:4px 5px;background:var(--surface)}
+.complete-btn{display:grid;place-items:center;width:31px;height:31px;border:1px solid #545963;border-radius:7px;background:#1b1e24;color:#b4b6bf;padding:0;flex-shrink:0}
+.complete-btn.checked{border-color:#91d6b680;background:#91d6b626;color:#a2e8ca}
+.complete-btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.check-task-title{background:none;border:0;text-align:left;min-width:0;flex:1;padding:2px}
+.check-task-title strong,.check-task-title small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.check-task-title strong{font-size:.85rem}
+.check-task-title small{font-size:.7rem;color:var(--dim)}
+.is-done strong,.event-task.is-done{text-decoration:line-through;color:var(--muted)}
+.session-note-field{margin-top:12px}
+.session-note-field p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--muted)}
+.swatches{display:flex;gap:8px;margin:8px 0}
+.swatch{display:grid;place-items:center;width:35px;height:35px;border:1px solid #ffffff80;border-radius:9px;background:var(--tag);color:#202329;padding:0}
+.swatch:hover{filter:brightness(1.18)}
+.dragging,.dragging *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
+.drag-ghost{position:fixed;left:0;top:0;z-index:100;pointer-events:none;min-height:45px;max-width:min(245px,50vw);display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;background:#2a2d36;border:1px solid var(--tag);border-radius:9px;padding:6px 9px;box-shadow:0 9px 24px #0008;color:var(--text);font-size:.83rem;font-weight:650}
+.drag-ghost svg{color:var(--tag)}
+.drag-ghost small{flex-basis:100%;color:var(--tag);padding-left:24px}
+.drop-hover{outline:2px solid var(--accent);outline-offset:-2px}
+.drop-marker{position:absolute;left:3px;right:3px;z-index:4;pointer-events:none;border:1px dashed var(--accent);background:var(--accent-soft);border-radius:7px}
+dialog[open] .feedback{position:sticky;bottom:0;background:#3d2d24;color:#ffd8a1;padding:8px 10px;border-radius:8px;font-size:.83rem;z-index:2}
+@media(max-width:1220px){
+  :root{--sidebar:176px;--queue:266px}
+  .sidebar{padding-left:9px;padding-right:9px}
+  .workspace .calendar-area{padding-left:16px;padding-right:14px}
+  .inbox-panel{padding-left:12px;padding-right:12px}
+}
+@media(max-width:1030px){
+  :root{--sidebar:63px;--queue:248px}
+  .sidebar{align-items:center;padding:18px 6px 8px}
+  .brand{padding:0}
+  .brand>span:nth-child(2),.sidebar .nav-item>span,.side-projects,.sidebar .profile>span:not(.avatar),.sidebar .profile>svg{display:none}
+  .sidebar .nav-item,.sidebar .profile{justify-content:center;width:42px;padding:0;min-height:42px}
+  .sidebar .profile{margin-top:5px}
+  .nav{margin-top:27px}
+}
+@media(max-width:865px){
+  :root{--queue:216px}
+  .topbar,.filter-bar{padding-left:13px;padding-right:13px}
+  .workspace .calendar-area{padding-left:12px;padding-right:10px}
+  .inbox-panel{padding-left:8px;padding-right:8px}
+  .calendar-grid:not(.one-day){min-width:calc(41px + 7*64px);--gutter:41px}
+  .task-card .avatar{display:none}
+  .task-hit strong{font-size:.76rem}
+  .task-grip{width:23px}
+  .page{padding-left:15px;padding-right:15px}
+}
+@media (pointer:coarse){
+  .session-grip{min-height:32px;width:26px}
+  .task-grip{min-height:40px;width:32px}
+  .resize{height:14px}
+}
+@media(max-width:700px){
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .sidebar,.top-settings,.calendar-area+.inbox-panel,.breadcrumb>span{display:none}
+  .mobile-brand{display:grid;width:30px;height:30px;border-radius:8px}
+  .mobile-profile{display:grid;place-items:center;border:1px solid var(--border);border-radius:8px;background:var(--panel);width:34px;min-height:35px;padding:0}
+  .mobile-nav{display:grid;grid-template-columns:repeat(5,1fr);padding:4px 4px max(4px,env(safe-area-inset-bottom));background:#15171cef;border-top:1px solid var(--border);z-index:7}
+  .mobile-nav .nav-item{justify-content:center;flex-direction:column;gap:2px;padding:2px;min-width:0;min-height:44px;font-size:.65rem;white-space:nowrap}
+  .topbar{height:53px;padding-inline:9px}
+  .top-controls{gap:4px}
+  .demo-badge{padding:2px 5px;font-size:.61rem;min-height:27px}
+  .demo-badge>span{margin-right:3px}
+  .quick{padding-inline:6px;min-height:34px;font-size:.72rem}
+  .quick svg{width:13px}
+  .filter-bar{min-height:47px;gap:4px;padding:5px 8px}
+  .filter{padding-left:6px;gap:4px}
+  .filter>svg{width:12px}
+  .filter select{font-size:.73rem;width:100%;max-width:128px;min-height:32px}
+  .filter-bar .btn.ghost{font-size:.68rem;padding-inline:4px;gap:2px}
+  .filter-bar .btn.ghost svg{width:12px}
+  .workspace{display:block}
+  .workspace .calendar-area,.page{padding:13px 8px 14px}
+  .page-heading{margin-bottom:11px;gap:6px}
+  .page-heading h1{font-size:1.5rem}
+  .page-heading p{font-size:.76rem;margin-top:3px}
+  .page-heading .btn{font-size:.72rem;padding-inline:5px;gap:4px}
+  .calendar-scroll{height:max(270px,calc(100dvh - 298px))}
+  .calendar-toolbar{height:47px}
+  .timeline-day{grid-template-columns:62px minmax(0,1fr)}
+  .timeline-date{font-size:.71rem;padding:7px 4px}
+  .timeline-list{padding:4px}
+  .timeline-row{gap:1px}
+  .timeline-row .dependency,.timeline-row .dependency-space{width:22px}
+  .timeline-row .grip{width:24px}
+  .toast{bottom:calc(58px + env(safe-area-inset-bottom))}
+  dialog{width:calc(100% - 10px);max-height:calc(100dvh - 12px);margin:auto auto 4px}
+  .modal-header{padding:10px 9px 8px 11px}
+  .modal-body{padding:9px 11px 12px}
+  .project-occurrences{grid-template-columns:minmax(0,1fr)}
+}
+
+.mobile-database{display:none}
+.modal-notice{padding:7px 19px;background:#294039;color:#d1f5e3;font-size:.83rem}
+.modal-notice.notice-error{background:#4d3225;color:#ffd8a1}
+.event.tiny .session-hit{display:flex;align-items:center;min-height:12px;padding:0 2px 0 4px;gap:2px}
+.event.tiny .session-hit .event-time{display:none}
+.event.tiny .session-hit strong{font-size:.61rem;margin:0;line-height:1;flex:1}
+.event.tiny .session-hit .tiny-count{font-size:.59rem;flex-shrink:0}
+.event.tiny .session-grip{width:14px;min-height:12px;margin:0}
+.event.tiny .session-grip svg{width:11px;height:11px}
+.event.tiny .resize{height:4px}
+.event.tiny .resize::after{bottom:1px;height:1px}
+@media(max-width:700px){.mobile-database{display:block;margin-top:10px}}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<dialog id="detail" aria-labelledby="modal-title"></dialog>
+<input id="file-input" type="file" accept=".json,application/json" hidden>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<noscript>Projektipöytä tarvitsee JavaScriptin.</noscript>
+<script>
+"use strict";
+
+const APP = "Projektipöytä";
+const FILE_NAME = "Projektipöytä.json";
+const STORAGE = "projektipoyta.data.v1";
+const TZ = "Europe/Helsinki";
+const COLORS = ["coral", "violet", "mint", "sky", "amber"];
+const TODAY = () => new Intl.DateTimeFormat("sv-SE", {timeZone: TZ, year:"numeric", month:"2-digit", day:"2-digit"}).format(new Date());
+const dateObj = day => new Date(day + "T12:00:00Z");
+const iso = date => date.toISOString().slice(0,10);
+const dayPlus = (day, n) => { const date = dateObj(day); date.setUTCDate(date.getUTCDate()+n); return iso(date); };
+const dayDiff = (a,b) => Math.round((dateObj(a)-dateObj(b))/86400000);
+const monday = day => dayPlus(day, -(dateObj(day).getUTCDay()+6)%7);
+const monthPlus = (day,n) => {
+  const date = dateObj(day), originalDay = date.getUTCDate();
+  date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth()+n);
+  const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth()+1, 0)).getUTCDate();
+  date.setUTCDate(Math.min(last, originalDay));
+  return iso(date);
+};
+const validDay = value => typeof value==="string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !isNaN(dateObj(value)) && iso(dateObj(value)) === value;
+const uid = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+Math.random().toString(36).slice(2);
+const makeState = () => ({
+  version: 1, demo: false, accent: "coral",
+  people: [{id:"owner",name:"Pääkäyttäjä",handle:"paakayttaja",permission:"admin"}],
+  projects: [], templates: [], rules: [], tasks: [], sessions: [], notes: []
+});
+const find = (rows,id) => rows.find(row=>row.id===id);
+const taskTitle = (s,t) => find(s.templates, find(s.rules,t.ruleId)?.templateId)?.title || "Tehtävä";
+const rulesFor = (s,projectId) => s.rules.filter(r=>r.projectId===projectId);
+const taskPerson = (s,t) => t.assignee === undefined ? find(s.rules,t.ruleId)?.assignee || "" : t.assignee;
+const releaseDates = (rule, until) => {
+  const result = new Set();
+  const extras = (rule.extras||[]).filter(validDay);
+  const first = rule.unit==="once" || !extras.some(day=>day<rule.start) ? [rule.start] : [];
+  const anchors = [...new Set([...first,...extras].filter(validDay))].sort();
+  for (const [index, anchor] of anchors.entries()) {
+    if (anchor>until) break;
+    const next = anchors[index+1];
+    const lower = validDay(rule.activeFrom) && rule.activeFrom>anchor ? rule.activeFrom : anchor;
+    if (lower>until || (next && lower>=next)) continue;
+    const steps = rule.unit==="month" ? Math.max(0, Math.floor(dayDiff(lower,anchor)/(31*rule.interval))-1) :
+      (rule.unit==="once" ? 0 : Math.max(0, Math.ceil(dayDiff(lower,anchor)/(rule.interval*(rule.unit==="week"?7:1)))));
+    for (let i=steps; ; i++) {
+      const day = rule.unit==="month" ? monthPlus(anchor,i*rule.interval) : dayPlus(anchor,i*rule.interval*(rule.unit==="week"?7:1));
+      if (day>until || (next && day>=next) || (rule.unit==="once" && i>0)) break;
+      if (day>=lower) result.add(day);
+      if (rule.unit==="once") break;
+    }
+  }
+  return [...result].sort();
+};
+const occurrenceId = (ruleId,day) => ruleId+"@"+day;
+function createOccurrence(s,rule,day,manual=false) {
+  const id = occurrenceId(rule.id,day);
+  const old = find(s.tasks,id);
+  if (old) return old;
+  const task = {id,ruleId:rule.id,projectId:rule.projectId,release:day,done:false,sessionId:"",manual};
+  s.tasks.push(task);
+  return task;
+}
+function materialize(s,today=TODAY()) {
+  let created=0;
+  const ids=new Set(s.tasks.map(t=>t.id));
+  for (const r of s.rules.filter(row=>row.enabled&&!row.pending)) {
+    for (const day of releaseDates(r,today)) {
+      const id=occurrenceId(r.id,day);
+      if (ids.has(id)) continue;
+      s.tasks.push({id,ruleId:r.id,projectId:r.projectId,release:day,done:false,sessionId:"",manual:false});
+      ids.add(id);
+      created++;
+    }
+  }
+  return created;
+}
+function previewOccurrences(s, rule, through=dayPlus(TODAY(),90)) {
+  const list=s.tasks.filter(t=>t.ruleId===rule.id).slice();
+  const ids=new Set(list.map(t=>t.id));
+  if (rule.enabled&&!rule.pending) for (const day of releaseDates(rule,through)) {
+    const id=occurrenceId(rule.id,day);
+    if (day>=TODAY() && !ids.has(id)) list.push({id,ruleId:rule.id,projectId:rule.projectId,release:day,virtual:true,done:false,sessionId:""});
+  }
+  return list.sort((a,b)=>a.release.localeCompare(b.release));
+}
+function resolveTask(s,id) {
+  const existing = find(s.tasks,id);
+  if (existing) return existing;
+  const split=id.lastIndexOf("@");
+  const rule=find(s.rules,id.slice(0,split)), day=id.slice(split+1);
+  if (rule && validDay(day)) return {id,ruleId:rule.id,projectId:rule.projectId,release:day,virtual:true,done:false,sessionId:""};
+}
+function requirements(s,t) {
+  const rule=find(s.rules,t.ruleId);
+  return (rule?.needs || []).map(id=>{
+    const required=find(s.rules,id);
+    if (!required) return null;
+    const generated=required.enabled&&!required.pending ? releaseDates(required,t.release).at(-1) : "";
+    const previous=s.tasks.filter(row=>row.ruleId===id && row.release<=t.release).sort((a,b)=>b.release.localeCompare(a.release))[0];
+    const match=previous && (!generated || previous.release>=generated) ? previous :
+      generated ? resolveTask(s,occurrenceId(id,generated)) : null;
+    return {rule:required,task:match||null};
+  }).filter(Boolean);
+}
+function unlocks(s,t) {
+  return s.rules.filter(rule=>rule.needs?.includes(t.ruleId)).map(rule=>{
+    const dates=rule.enabled&&!rule.pending ? releaseDates(rule,dayPlus(t.release,366)).filter(day=>day>=t.release) : [];
+    const rows=s.tasks.filter(row=>row.ruleId===rule.id && row.release>=t.release).map(row=>row.release);
+    const target=[...dates,...rows].sort().find(day=>requirements(s,resolveTask(s,occurrenceId(rule.id,day))).some(x=>x.task?.id===t.id));
+    return {rule,task:target?resolveTask(s,occurrenceId(rule.id,target)):null};
+  });
+}
+const blocked = (s,t) => requirements(s,t).some(dep=>!dep.task?.done);
+function hasCycle(s,ruleId,needs) {
+  const visited=new Set();
+  function reaches(id){
+    if (id===ruleId) return true;
+    if (visited.has(id)) return false;
+    visited.add(id);
+    return (find(s.rules,id)?.needs||[]).some(reaches);
+  }
+  return needs.some(reaches);
+}
+const sessionTasks = (s,session) => s.tasks.filter(t=>t.sessionId===session.id);
+const sessionProjects = (s,session) => [...new Set([session.projectId,...sessionTasks(s,session).map(t=>t.projectId)].filter(Boolean))];
+const sessionPeople = (s,session) => [...new Set([...session.assignees,...sessionTasks(s,session).map(t=>taskPerson(s,t)).filter(Boolean)])];
+const isAdmin = (s,actor) => find(s.people,actor)?.permission==="admin";
+const canEditProject = (s,actor,id) => isAdmin(s,actor) || (find(s.people,actor)?.permission==="project" && find(s.projects,id)?.owner===actor);
+function canEditTask(s,actor,t) {
+  if (isAdmin(s,actor)) return true;
+  const member=find(s.people,actor), rule=find(s.rules,t.ruleId);
+  if (!member || member.permission==="read") return false;
+  return taskPerson(s,t)===actor || rule?.editors?.includes(actor) || canEditProject(s,actor,t.projectId);
+}
+function canEditSession(s,actor,session) {
+  if (isAdmin(s,actor)) return true;
+  const member=find(s.people,actor);
+  if (!member || member.permission==="read") return false;
+  const projects=sessionProjects(s,session);
+  return session.creator===actor || session.assignees.includes(actor) ||
+    (projects.length>0 && projects.every(id=>canEditProject(s,actor,id)));
+}
+const makeSession = (actor,overrides={}) => ({id:uid(),title:"Työskentelyistunto",day:"",start:540,duration:60,assignees:[],projectId:"",notes:"",creator:actor,...overrides});
+function mentionedProjects(s,text) {
+  return s.projects.filter(p=>{
+    const quoted=p.name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    return new RegExp("(^|[^\\p{L}\\p{N}])"+quoted+"(?=$|[^\\p{L}\\p{N}])","iu").test(text);
+  });
+}
+function mentionedPeople(s,text) {
+  const handles=[...text.matchAll(/(?:^|[^\p{L}\p{N}_.+-])@([\p{L}\p{N}_-]+)/giu)].map(m=>m[1].toLocaleLowerCase("fi"));
+  return s.people.filter(p=>handles.includes(p.handle));
+}
+function normalizeState(raw) {
+  if (!raw || raw.version!==1) throw new Error("Tiedosto ei ole Projektipöydän JSON-varmuuskopio (versio 1).");
+  const s=makeState();
+  for (const key of ["people","projects","templates","rules","tasks","sessions","notes"]) {
+    if (!Array.isArray(raw[key]) || raw[key].some(x=>!x || typeof x.id!=="string") || new Set(raw[key].map(x=>x.id)).size!==raw[key].length)
+      throw new Error("Varmuuskopion rakenne on virheellinen.");
+    s[key]=raw[key];
+  }
+  const str=(...values)=>values.every(v=>typeof v==="string");
+  const list=(items,rows)=>Array.isArray(items)&&items.every(id=>find(rows,id));
+  const person=id=>id===""||Boolean(find(s.people,id));
+  const project=id=>id===""||Boolean(find(s.projects,id));
+  const broken = s.people.some(p=>!str(p.name,p.handle)||!["admin","own","project","read"].includes(p.permission)) ||
+    !s.people.some(p=>p.permission==="admin") ||
+    s.projects.some(p=>!str(p.name,p.description,p.owner)||!person(p.owner)||!COLORS.includes(p.color)) ||
+    s.templates.some(t=>!str(t.title,t.description)) ||
+    s.rules.some(r=>!find(s.projects,r.projectId)||!find(s.templates,r.templateId)||!validDay(r.start)||!["once","day","week","month"].includes(r.unit)||
+      !Number.isInteger(r.interval)||r.interval<1||r.interval>365||typeof r.enabled!=="boolean"||!person(r.assignee)||
+      !Array.isArray(r.extras)||!r.extras.every(validDay)||!list(r.editors,s.people)||!list(r.needs,s.rules)||hasCycle(s,r.id,r.needs)||
+      r.needs.some(id=>find(s.rules,id).projectId!==r.projectId)) ||
+    s.sessions.some(x=>!str(x.title,x.day,x.notes,x.creator)||(!x.day?false:!validDay(x.day))||!project(x.projectId)||
+      !list(x.assignees,s.people)||!person(x.creator)||!Number.isInteger(x.start)||!Number.isInteger(x.duration)||
+      x.start<0||x.duration<15||x.start+x.duration>1440) ||
+    s.tasks.some(t=>!find(s.rules,t.ruleId)||find(s.rules,t.ruleId).projectId!==t.projectId||!validDay(t.release)||
+      t.id!==occurrenceId(t.ruleId,t.release)||typeof t.done!=="boolean"||!str(t.sessionId)||
+      (t.sessionId&&!find(s.sessions,t.sessionId))||(t.assignee!==undefined&&!person(t.assignee))) ||
+    s.notes.some(n=>!str(n.title,n.body,n.author)||!person(n.author)||!validDay(n.day)||
+      (n.targetId && !({task:find(s.tasks,n.targetId),session:find(s.sessions,n.targetId),project:find(s.projects,n.targetId)})[n.targetType]));
+  if (broken) throw new Error("Varmuuskopiossa on virheellinen arvo tai puuttuva viittaus.");
+  s.accent=COLORS.includes(raw.accent)?raw.accent:"coral";
+  s.demo=raw.demo===true;
+  return s;
+}
+function demoState(today=TODAY()) {
+  const s=makeState(), week=monday(today), plus=n=>dayPlus(week,n);
+  s.demo=true;
+  s.people.push({id:"aino",name:"Aino Lehto",handle:"aino",permission:"own"},{id:"mika",name:"Mika Niemi",handle:"mika",permission:"project"});
+  s.projects=[
+    {id:"design",name:"Designjärjestelmä",description:"Yhtenäistetään tuotteen komponentit ja dokumentoidaan käyttö.",owner:"owner",color:"coral"},
+    {id:"release",name:"Tuotejulkaisu",description:"Valmistellaan seuraava julkaisu ja kootaan palautteet.",owner:"aino",color:"violet"},
+    {id:"library",name:"Materiaalipankki",description:"Kootaan ja päivitetään yhteiset materiaalit.",owner:"mika",color:"mint"}
+  ];
+  const titles=[
+    ["audit","Komponenttien auditointi","Käy läpi yleisimmät komponentit ja kirjaa poikkeamat."],
+    ["review","Viikkokatsaus","Käy läpi eteneminen, riskit ja seuraavat askeleet."],
+    ["copy","Päivitä ohjetekstit","Tarkista kielen yhdenmukaisuus ja päivitä vanhat ohjeet."],
+    ["feedback","Kerää käyttäjäpalaute","Kokoa tärkeimmät palautteet yhteen."],
+    ["publish","Valmistele julkaisumuistio","Kirjaa tehdyt muutokset ja seuraavat askeleet."],
+    ["refresh","Päivitä materiaaliluettelo","Tarkista omistajat ja puuttuvat linkit."],
+    ["outline","Tarkenna toteutussuunnitelmaa","Jaa seuraava vaihe pienempiin osiin."],
+    ["draw","Piirrä komponenttimallit","Tee auditoinnin pohjalta ensimmäinen ehdotus."]
+  ];
+  s.templates=titles.map(([id,title,description])=>({id,title,description}));
+  const config=[
+    ["d-a","design","audit","owner",plus(0),"week",2,[]],
+    ["d-r","design","review","owner",plus(0),"week",1,[]],
+    ["d-c","design","copy","owner",plus(0),"month",1,[]],
+    ["r-f","release","feedback","aino",plus(0),"week",1,[]],
+    ["r-p","release","publish","aino",plus(0),"once",1,["r-f"]],
+    ["l-m","library","refresh","mika",plus(0),"week",2,[]],
+    ["l-r","library","review","mika",plus(0),"week",1,[]],
+    ["r-o","release","outline","owner",plus(0),"week",1,[]],
+    ["d-d","design","draw","owner",plus(0),"once",1,["d-a"]]
+  ];
+  s.rules=config.map(([id,projectId,templateId,assignee,start,unit,interval,needs])=>({id,projectId,templateId,assignee,start,unit,interval,needs,extras:[],editors:[],enabled:true}));
+  materialize(s,today);
+  const schedule=[
+    ["s-one","Komponenttityö",0,540,90,"design",["owner"],["d-a"],"Tarkista painikkeet ja lomakkeet."],
+    ["s-two","Julkaisun valmistelu",1,630,105,"release",["aino"],["r-f","r-p"],""],
+    ["s-three","Materiaalien läpikäynti",2,540,75,"library",["mika"],["l-r"],""],
+    ["s-four","Suunnittelun työrauha",3,750,60,"design",["owner"],["d-d"],""]
+  ];
+  for (const [id,title,offset,start,duration,projectId,assignees,rules,notes] of schedule) {
+    s.sessions.push(makeSession("owner",{id,title,day:plus(offset),start,duration,projectId,assignees,notes}));
+    for (const ruleId of rules) find(s.tasks,occurrenceId(ruleId,plus(0))).sessionId=id;
+  }
+  s.notes=[{id:"note1",title:"Seuraavan julkaisun valmistelu",body:"Tuotejulkaisu: @aino kokoaa palautteen ennen julkaisumuistiota.",day:today,author:"owner",targetId:"",targetType:""}];
+  return s;
+}
+
+const icons={
+  logo:'<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="m15 18 2 2 4-5"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18m-13 5h2m4 0h2"/>',
+  inbox:'<path d="m3 13 4-8h10l4 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zm0 0h6l1 2h4l1-2h6"/>',
+  timeline:'<path d="M4 4v16M8 7h12M8 12h8M8 17h10"/><path d="M2 7h4m-4 5h4m-4 5h4"/>',
+  table:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18m-18 4h18M9 5v14"/>',
+  notes:'<path d="M14 21H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10zM14 21v-6h6M8 8h8m-8 4h6"/>',
+  folder:'<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="m10 3-.6 2a8 8 0 0 0-1.7 1L5.6 5.5l-2 3.5 1.5 1.5a8 8 0 0 0 0 2l-1.5 1.5 2 3.5 2.1-.5a8 8 0 0 0 1.7 1l.6 2h4l.6-2a8 8 0 0 0 1.7-1l2.1.5 2-3.5-1.5-1.5a8 8 0 0 0 0-2L20.4 9l-2-3.5-2.1.5a8 8 0 0 0-1.7-1L14 3z"/>',
+  plus:'<path d="M12 5v14m-7-7h14"/>',
+  left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>',down:'<path d="m6 9 6 6 6-6"/>',
+  x:'<path d="m6 6 12 12M18 6 6 18"/>',
+  users:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m5 9v-2a4 4 0 0 0-3-4"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/>',
+  unlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
+  key:'<circle cx="8" cy="8" r="4"/><path d="m11 11 9 9m-4-4 3-3m-1 5 2-2"/>',
+  grip:'<path stroke-width="2.7" d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  warning:'<path d="m12 3 10 17H2zM12 9v4m0 3h.01"/>',
+  download:'<path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4"/>',
+  repeat:'<path d="M4 11V8a3 3 0 0 1 3-3h12m-3-3 3 3-3 3m4 5v3a3 3 0 0 1-3 3H5m3-3-3 3 3 3"/>',
+  search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>',
+  box:'<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 10h16M8 7.5h.01"/>'
+};
+const icon=(name,size=19)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>';
+const h=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const attr=h;
+const option=(value,text,selected)=>'<option value="'+h(value)+'"'+(value===selected?' selected':'')+'>'+h(text)+'</option>';
+const btn=(action,label,glyph="",cls="",id="")=>'<button type="button" class="btn '+cls+'" data-action="'+action+'"'+(id?' data-id="'+attr(id)+'"':'')+'>'+ (glyph?icon(glyph,17):"")+h(label)+'</button>';
+const iconBtn=(action,glyph,label,id="",cls="")=>'<button type="button" class="icon-btn '+cls+'" aria-label="'+h(label)+'" title="'+h(label)+'" data-action="'+action+'"'+(id?' data-id="'+attr(id)+'"':'')+'>'+icon(glyph,17)+'</button>';
+const fmtDay=(day,opts={day:"numeric",month:"numeric"})=>validDay(day)?new Intl.DateTimeFormat("fi-FI",{...opts,timeZone:"UTC"}).format(dateObj(day)):"";
+const mins=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+const asMin=s=>s?Number(s.slice(0,2))*60+Number(s.slice(3,5)):NaN;
+const cap=text=>text.charAt(0).toLocaleUpperCase("fi")+text.slice(1);
+const initials=name=>name.split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase();
+const weekNumber=day=>{const thursday=dayPlus(monday(day),3);return Math.ceil((dayDiff(thursday,thursday.slice(0,4)+"-01-01")+1)/7);};
+const ruleLabel=r=>r.unit==="once"?"Kerran":(r.interval===1?({day:"Joka päivä",week:"Viikoittain",month:"Kuukausittain"})[r.unit]:
+  "Joka "+r.interval+"."+({day:" päivä",week:" viikko",month:" kuukausi"})[r.unit]);
+const pName=id=>find(state.people,id)?.name||"Ei tekijää";
+const projectName=id=>find(state.projects,id)?.name||"";
+const projectColor=id=>find(state.projects,id)?.color||"coral";
+const colorDot=id=>'<span class="dot '+projectColor(id)+'"></span>';
+const projectTag=id=>'<button type="button" class="project-tag" data-action="project" data-id="'+attr(id)+'">'+colorDot(id)+h(projectName(id))+'</button>';
+const field=(label,markup,extra="")=>'<label class="field '+extra+'"><span>'+h(label)+'</span>'+markup+'</label>';
+const input=(name,value="",type="text",attrs="")=>'<input name="'+name+'" type="'+type+'" value="'+attr(value)+'" '+attrs+'>';
+const textarea=(name,value="",placeholder="")=>'<textarea name="'+name+'" placeholder="'+attr(placeholder)+'">'+h(value)+'</textarea>';
+const select=(name,opts,attrs="")=>'<select name="'+name+'" '+attrs+'>'+opts+'</select>';
+const peopleOpts=(id="",empty=true)=> (empty?option("","Ei tekijää",id):"")+state.people.map(p=>option(p.id,p.name,id)).join("");
+const projectOpts=(id="",empty=true)=> (empty?option("","Ei projektia",id):"")+state.projects.map(p=>option(p.id,p.name,id)).join("");
+const checks=(name,rows,selected,caption)=>rows.length?'<fieldset class="checks"><legend>'+h(caption)+'</legend>'+rows.map(row=>'<label><input type="checkbox" name="'+name+'" value="'+attr(row.id)+'"'+(selected.includes(row.id)?" checked":"")+'><span>'+h(row.name)+'</span></label>').join("")+'</fieldset>':"";
+const rowButton=(action,id,title,sub="",glyph="right")=>'<button type="button" class="row-button" data-action="'+action+'" data-id="'+attr(id)+'"><span><strong>'+h(title)+'</strong>'+(sub?'<small>'+h(sub)+'</small>':"")+'</span>'+icon(glyph,16)+'</button>';
+const empty=(title,sub="",glyph="inbox")=>'<div class="empty"><span class="empty-icon">'+icon(glyph,23)+'</span><strong>'+h(title)+'</strong>'+(sub?'<span>'+h(sub)+'</span>':"")+'</div>';
+const avatar=(id,size="")=>'<span class="avatar '+size+'" title="'+h(pName(id))+'">'+h(initials(pName(id)))+'</span>';
+const readOnly='<p class="hint">'+icon("lock",15)+' Sinulla on katseluoikeus tähän kohteeseen.</p>';
+const permissionLabel={admin:"Pääkäyttäjä",own:"Omat ja myönnetyt tehtävät",project:"Omat ja vastuuprojektit",read:"Vain katselu"};
+const root=document.getElementById("app");
+const dialog=document.getElementById("detail");
+const fileInput=document.getElementById("file-input");
+let storageIssue="";
+let persisted="";
+let state;
+try {
+  persisted=localStorage.getItem(STORAGE)||"";
+  state=persisted?normalizeState(JSON.parse(persisted)):makeState();
+} catch {
+  state=makeState();
+  storageIssue=persisted?"Selaimen tallenne ei auennut. Voit palauttaa JSON-varmuuskopion asetuksissa.":"Selaintallennus on estetty. Vie JSON ennen sulkemista.";
+}
+let actor=state.people.find(p=>p.permission==="admin").id;
+let view=matchMedia("(max-width: 700px)").matches?"inbox":"calendar";
+let week=monday(TODAY()), focusedDay=TODAY(), period="week";
+let projectFilter="", personFilter="", inboxMode="open", timelineMode="all", tableMode="templates", search="";
+let activeModal=null, modalReturn=null, paneState={}, draftUpdates=false, trackedFile=null;
+let lastDay=TODAY(), messageTimer;
+function fileHandleStore(action,handle){
+  return new Promise((resolve,reject)=>{
+    if(!window.indexedDB){resolve(null);return;}
+    const request=indexedDB.open("projektipoyta-files",1);
+    request.onupgradeneeded=()=>request.result.createObjectStore("files");
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>{
+      const db=request.result, transaction=db.transaction("files",action==="get"?"readonly":"readwrite");
+      const box=transaction.objectStore("files");
+      const call=action==="get"?box.get("backup"):action==="delete"?box.delete("backup"):box.put(handle,"backup");
+      transaction.oncomplete=()=>{db.close();resolve(call.result);};
+      transaction.onerror=()=>{db.close();reject(transaction.error);};
+      transaction.onabort=()=>{db.close();reject(transaction.error);};
+    };
+  });
+}
+if(typeof window.showSaveFilePicker==="function") fileHandleStore("get").then(handle=>{trackedFile ||= handle||null;}).catch(()=>{});
+
+const isWritable=()=>find(state.people,actor)?.permission!=="read";
+const byPerson=id=>!personFilter||(personFilter==="~"?!id:id===personFilter);
+const byFilter=t=>(!projectFilter||t.projectId===projectFilter)&&byPerson(taskPerson(state,t));
+function bySession(session) {
+  const projects=sessionProjects(state,session), people=sessionPeople(state,session);
+  return (!projectFilter||projects.includes(projectFilter))&&(!personFilter||(personFilter==="~"?!people.length:people.includes(personFilter)));
+}
+const inboxItems=()=>state.tasks.filter(t=>!t.sessionId && (inboxMode==="done"?t.done:!t.done && t.release<=TODAY()) && byFilter(t) &&
+  (!search||(taskTitle(state,t)+" "+projectName(t.projectId)+" "+pName(taskPerson(state,t))).toLocaleLowerCase("fi").includes(search.toLocaleLowerCase("fi"))))
+  .sort((a,b)=>a.release.localeCompare(b.release)||taskTitle(state,a).localeCompare(taskTitle(state,b),"fi"));
+function notifyUser(message,error=false){
+  const toast=document.getElementById("toast");
+  toast.textContent=message;
+  toast.classList.toggle("error",error);
+  toast.classList.add("visible");
+  const notice=dialog.open ? dialog.querySelector(".modal-notice") : null;
+  if(notice){
+    notice.hidden=false;
+    notice.textContent=message;
+    notice.classList.toggle("notice-error",error);
+  }
+  clearTimeout(messageTimer);
+  messageTimer=setTimeout(()=>{toast.classList.remove("visible");if(notice)notice.hidden=true;},3800);
+}
+function persist(force=false) {
+  if (!force && persisted && storageIssue) return;
+  try {
+    const value=JSON.stringify(state);
+    const latest=localStorage.getItem(STORAGE)||"";
+    if(!force && latest!==persisted && latest!==value){
+      storageIssue="Työtila muuttui toisella välilehdellä. Vie tämän välilehden JSON ennen sivun lataamista uudelleen.";
+      return;
+    }
+    localStorage.setItem(STORAGE,value);
+    persisted=value;
+    storageIssue="";
+  } catch {storageIssue="Selaintallennus ei onnistunut. Vie JSON ennen sulkemista.";}
+}
+function change(refreshModal=true) {
+  materialize(state);
+  persist();
+  render();
+  if (activeModal && refreshModal) drawModal();
+}
+const navItems=[["calendar","Kalenteri","calendar"],["inbox","Inbox","inbox"],["timeline","Aikajana","timeline"],["projects","Projektit","folder"],["data","Tietokanta","table"],["notes","Muistiinpanot","notes"]];
+const navButton=([id,label,glyph],mobile=false)=>'<button type="button" class="nav-item '+(view===id?"selected":"")+'" data-action="view" aria-label="'+h(label)+'" data-id="'+id+'" '+(view===id?'aria-current="page"':"")+'>'+icon(glyph,mobile?21:18)+'<span>'+label+'</span>'+(!mobile&&id==="inbox"?'<span class="nav-count">'+inboxItems().length+'</span>':"")+'</button>';
+function side(){
+  const member=find(state.people,actor);
+  return '<aside class="sidebar"><button type="button" class="brand" aria-label="Projektipöydän kalenteri" data-action="view" data-id="calendar"><span class="brand-sign">'+icon("logo",23)+'</span><span>Projektipöytä<small>TYÖTILA</small></span></button>'+
+    '<nav class="nav" aria-label="Työtila">'+navItems.map(item=>navButton(item)).join("")+'</nav>'+
+    '<div class="side-projects"><div class="side-heading"><span>PROJEKTIT</span>'+(isAdmin(state,actor)?iconBtn("new-project","plus","Uusi projekti","", "subtle"):"")+'</div>'+
+    state.projects.map(p=>'<button type="button" class="side-project '+(projectFilter===p.id?"current":"")+'" data-action="jump-project" data-id="'+attr(p.id)+'">'+colorDot(p.id)+'<span>'+h(p.name)+'</span></button>').join("")+'</div>'+
+    '<div class="side-foot"><button type="button" class="nav-item" aria-label="Asetukset" data-action="settings">'+icon("settings",18)+'<span>Asetukset</span></button>'+
+    '<button type="button" class="profile" aria-label="Vaihda käyttäjää" data-action="profile">'+avatar(actor)+'<span><strong>'+h(member.name)+'</strong><small>'+h(permissionLabel[member.permission])+'</small></span>'+icon("down",15)+'</button></div></aside>';
+}
+function header(){
+  const title=navItems.find(item=>item[0]===view)?.[1]||"Projektit";
+  return '<header class="topbar"><div class="breadcrumb"><button type="button" class="mobile-brand brand-sign" aria-label="Asetukset" data-action="settings">'+icon("logo",20)+'</button><span>Työtila</span><span class="slash">/</span><strong>'+title+'</strong></div>'+
+    '<div class="top-controls">'+(state.demo?'<button class="demo-badge" type="button" data-action="settings"><span></span>Esimerkkiaineisto</button>':"")+
+    '<button type="button" class="mobile-profile" aria-label="Vaihda käyttäjää" data-action="profile">'+avatar(actor,"mini")+'</button>'+
+    iconBtn("settings","settings","Asetukset","","top-settings")+(isWritable()?btn("quick","Luo uusi","plus","primary quick"):"")+'</div></header>';
+}
+function filters(){
+  return '<div class="filter-bar"><label class="filter">'+icon("folder",16)+select("project-filter",option("","Kaikki projektit",projectFilter)+projectOpts(projectFilter,false),'aria-label="Suodata projektin mukaan"')+'</label>'+
+    '<label class="filter">'+icon("users",16)+select("person-filter",option("","Kaikki tekijät",personFilter)+peopleOpts(personFilter,false)+option("~","Ilman tekijää",personFilter),'aria-label="Suodata työntekijän mukaan"')+'</label>'+
+    ((projectFilter||personFilter)?btn("clear-filters","Tyhjennä","x","ghost"):"")+'</div>';
+}
+function taskCard(t,compact=false){
+  const member=taskPerson(state,t), locked=blocked(state,t), status=t.done?"Tehty":t.virtual||t.release>TODAY()?"Tulossa":"", showDrag=!t.done&&canEditTask(state,actor,t);
+  return '<div class="task-card '+(t.done?"is-done ":"")+(compact?"compact ":"") + projectColor(t.projectId)+'">'+
+    '<button type="button" class="task-hit" data-action="task" data-id="'+attr(t.id)+'"><strong>'+h(taskTitle(state,t))+'</strong><small>'+
+    (compact?fmtDay(t.release):h(projectName(t.projectId)))+(status?' <span>· '+status+'</span>':"")+'</small></button>'+
+    (locked?iconBtn("deps","lock","Odottavat edellytykset",t.id,"small-icon"):"")+(member&&!compact?avatar(member,"mini"):"")+
+    (showDrag?'<button type="button" class="icon-btn grip task-grip" data-action="place" data-id="'+attr(t.id)+'" data-drag="task" data-payload="'+attr(t.id)+'" aria-label="Siirrä tehtävä" title="Raahaa tai valitse istunto">'+icon("grip",16)+'</button>':"")+'</div>';
+}
+function sessionTile(session,calendar=false,geometry=""){
+  const allTasks=sessionTasks(state,session), tasks=allTasks.filter(byFilter), colors=sessionProjects(state,session), mix=colors.length>1, used=colors[0]||"", short=calendar&&session.duration<65, tiny=calendar&&session.duration<45;
+  const canDrag=canEditSession(state,actor,session);
+  const count=tasks.length===allTasks.length?String(tasks.length):tasks.length+"/"+allTasks.length;
+  const label=calendar?mins(session.start)+"–"+mins(session.start+session.duration):(allTasks.length?count+" tehtävää":"Lisää tehtäviä");
+  return '<article class="session-tile '+projectColor(used)+(mix?' mixed':'')+(calendar?' event':' holding')+(short?' short':'')+(tiny?' tiny':'')+'" data-drop-session="'+attr(session.id)+'"'+(geometry?' style="'+geometry+'"':"")+'>'+
+    '<div class="session-top"><button type="button" class="session-hit" data-action="session" data-id="'+attr(session.id)+'"><span class="event-time">'+label+(mix?' <span class="warn-inline">· Useita projekteja</span>':"")+'</span><strong>'+h(session.title)+'</strong>'+(tiny?'<span class="tiny-count" aria-label="'+count+' tehtävää">'+count+'</span>':"")+'</button>'+
+    (canDrag?'<button type="button" class="icon-btn grip session-grip" data-action="session" data-id="'+attr(session.id)+'" data-drag="session" data-payload="'+attr(session.id)+'" aria-label="Siirrä istunto" title="Raahaa istunto tästä">'+icon("grip",17)+'</button>':"")+'</div>'+
+    (calendar?(tiny?"":short||tasks.length!==allTasks.length||tasks.length>Math.max(1,Math.floor((session.duration*.9-43)/16))?
+      '<button type="button" class="event-task-count" data-action="session" data-id="'+attr(session.id)+'">'+count+' tehtävää'+(tasks.some(t=>t.done)?" · "+tasks.filter(t=>t.done).length+" tehty":"")+'</button>':
+      tasks.map(t=>'<button type="button" class="event-task '+(t.done?"is-done":"")+'" data-action="task" data-id="'+attr(t.id)+'">'+icon(t.done?"check":"box",12)+h(taskTitle(state,t))+'</button>').join(""))
+      :'<div class="holding-tasks">'+(tasks.length?tasks.map(t=>taskCard(t,true)).join(""):allTasks.length?'<span class="holding-empty">Tehtävät rajattu pois</span>':'<span class="holding-empty">Pudota tehtävä tähän</span>')+'</div>')+
+    (mix&&!calendar?'<div class="mixed-alert">'+icon("warning",15)+' Samassa istunnossa on useita projekteja.</div>':"")+
+    (calendar&&canDrag?'<button type="button" class="resize" data-action="session" data-id="'+attr(session.id)+'" data-drag="resize" data-payload="'+attr(session.id)+'" aria-label="Muuta istunnon kestoa" title="Muuta kestoa raahaamalla"></button>':"")+'</article>';
+}
+function inboxPanel(standalone=false){
+  const tasks=inboxItems();
+  const holding=state.sessions.filter(s=>!s.day&&bySession(s));
+  return '<aside class="inbox-panel '+(standalone?"standalone":"")+'" aria-label="Inbox">'+
+    (standalone?"":'<div class="queue-title"><div><h2>'+icon("inbox",21)+' Inbox <span class="badge">'+tasks.length+'</span></h2><p>Aikataulutettavat tehtävät</p></div>'+iconBtn("view","right","Avaa Inbox","inbox")+'</div>')+
+    '<div class="queue-switch"><button type="button" data-action="inbox-mode" data-id="open" class="'+(inboxMode==="open"?"active":"")+'">Avoimet</button><button type="button" data-action="inbox-mode" data-id="done" class="'+(inboxMode==="done"?"active":"")+'">Tehdyt</button></div>'+
+    (standalone?'<label class="search">'+icon("search",17)+input("inbox-search",search,"search",'placeholder="Hae tehtävää" aria-label="Hae tehtävää"')+'</label>':"")+
+    '<div class="queue-tasks" data-drop-inbox="yes">'+(tasks.length?tasks.map(t=>taskCard(t)).join(""):empty(inboxMode==="open"?"Inbox on tyhjä":"Ei kuitattuja tehtäviä",inboxMode==="open"?"Tehtävät ilmestyvät tänne julkaisupäivänään.":""))+'</div>'+
+    '<div class="queue-bottom"><div class="queue-divider"><h3>Istunnot ilman aikaa</h3>'+(isWritable()?iconBtn("new-session","plus","Uusi istunto"):"")+'</div>'+
+    (isWritable()?'<div class="draft" data-drop-session="new"><button type="button" data-action="new-session" class="draft-button"><span class="draft-icon">'+icon("plus",19)+'</span><span><strong>Uusi istunto</strong><small>Pudota tehtävä tai avaa istunto</small></span></button></div>':"")+
+    holding.map(s=>sessionTile(s)).join("")+'</div></aside>';
+}
+function eventLayout(sessions){
+  const sorted=sessions.slice().sort((a,b)=>a.start-b.start||b.duration-a.duration);
+  const groups=[];
+  let current=null;
+  for (const session of sorted) {
+    if (!current || current.end<=session.start) {
+      current={rows:[],ends:[],end:0};
+      groups.push(current);
+    }
+    let lane=current.ends.findIndex(end=>end<=session.start);
+    if(lane<0) lane=current.ends.length;
+    current.ends[lane]=session.start+session.duration;
+    current.rows.push({session,lane});
+    current.end=Math.max(current.end,session.start+session.duration);
+  }
+  return groups.flatMap(g=>g.rows.map(({session,lane})=>sessionTile(session,true,
+    '--top:'+session.start/14.4+'%;--height:'+session.duration/14.4+'%;--left:'+lane/g.ends.length*100+'%;--width:'+100/g.ends.length+'%'))).join("");
+}
+const weekRange=()=>fmtDay(week)+"–"+fmtDay(dayPlus(week,6),{day:"numeric",month:"numeric",year:"numeric"});
+const rangeLabel=()=>period==="day"?fmtDay(focusedDay,{day:"numeric",month:"long",year:"numeric"}):weekRange();
+function calendar(){
+  const days=period==="day"?[focusedDay]:Array.from({length:7},(_,i)=>dayPlus(week,i));
+  const now=TODAY(), sessions=state.sessions.filter(s=>s.day&&bySession(s));
+  const localTime = new Intl.DateTimeFormat("fi-FI",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date()).replace(".",":");
+  return '<div class="workspace"><section class="calendar-area"><div class="page-heading"><div><h1>'+(period==="day"?"Päiväkalenteri":"Viikkokalenteri")+'</h1><p>Viikko '+weekNumber(week)+' <span class="middot">·</span> '+h(rangeLabel())+'</p></div>'+
+    (isWritable()?btn("new-calendar-session","Uusi istunto","plus","outline"):"")+'</div>'+
+    '<div class="calendar-shell"><div class="calendar-toolbar"><div class="date-nav">'+btn("today","Tänään","","outline")+
+    iconBtn("prev","left","Edellinen ajanjakso")+iconBtn("next","right","Seuraava ajanjakso")+'</div><div class="segments" aria-label="Kalenterin tarkkuus"><button type="button" data-action="period" data-id="day" class="'+(period==="day"?"active":"")+'">Päivä</button><button type="button" data-action="period" data-id="week" class="'+(period==="week"?"active":"")+'">Viikko</button></div></div>'+
+    '<div class="calendar-scroll" data-pane="calendar" style="--days:'+days.length+'"><div class="calendar-grid '+(period==="day"?"one-day":"")+'"><div class="day-heads"><div class="gutter-head">Aika</div>'+
+    days.map(d=>'<button type="button" class="day-head '+(d===now?"today":"")+'" data-action="focus-day" data-id="'+d+'"><span>'+fmtDay(d,{weekday:"short"}).replace(".","")+'</span><strong>'+fmtDay(d,{day:"numeric"}).replace(".","")+'</strong></button>').join("")+'</div>'+
+    '<div class="grid-body"><div class="hour-labels">'+Array.from({length:24},(_,i)=>'<span style="--idx:'+i+'">'+mins(i*60)+'</span>').join("")+'</div>'+
+    days.map(d=>'<div class="day-column '+(d===now?"today":"")+'" data-calendar-day="'+d+'">'+
+      (isWritable()?'<button type="button" class="slot-hit" tabindex="-1" aria-label="Lisää istunto" data-action="slot" data-id="'+d+'"></button>':"")+
+      (d===now&&Number.isFinite(asMin(localTime))?'<div class="now-line" style="top:'+(asMin(localTime)/14.4)+'%"></div>':"")+
+      eventLayout(sessions.filter(s=>s.day===d))+'</div>').join("")+'</div></div></div></div></section>'+
+    inboxPanel()+'</div>';
+}
+const pageHeading=(title,description,actions="")=>'<div class="page-heading"><div><h1>'+h(title)+'</h1>'+(description?'<p>'+h(description)+'</p>':"")+'</div>'+actions+'</div>';
+function timeline(){
+  const days=Array.from({length:7},(_,i)=>dayPlus(week,i)), final=days.at(-1);
+  const raw=state.rules.flatMap(r=>previewOccurrences(state,r,final)).filter(byFilter);
+  const plannedDay=t=>find(state.sessions,t.sessionId)?.day||t.release;
+  const inWeek=raw.filter(t=>days.includes(plannedDay(t)));
+  const statuses={all:"Kaikki",open:"Avoimet",done:"Tehdyt"};
+  const group=day=>inWeek.filter(t=>plannedDay(t)===day && (timelineMode==="all" || (timelineMode==="done"?t.done:!t.done)))
+    .sort((a,b)=>(find(state.sessions,a.sessionId)?.start??1441)-(find(state.sessions,b.sessionId)?.start??1441)||taskTitle(state,a).localeCompare(taskTitle(state,b),"fi"));
+  let rows=days.map(day=>'<section class="timeline-day '+(day===TODAY()?"today":"")+'" data-drop-day="'+day+'"><div class="timeline-date"><strong>'+h(cap(fmtDay(day,{weekday:"short",day:"numeric",month:"numeric"})))+'</strong></div><div class="timeline-list">'+
+    (group(day).map(t=>{
+      const requirementsList=requirements(state,t), locked=requirementsList.some(dep=>!dep.task?.done);
+      const successor=state.rules.some(r=>r.needs.includes(t.ruleId));
+      const session=find(state.sessions,t.sessionId), person=taskPerson(state,t);
+      return '<article class="timeline-row '+projectColor(t.projectId)+' '+(t.done?"is-done":"")+'">'+
+        (requirementsList.length?iconBtn("deps",locked?"lock":"unlock",locked?"Katso edellytykset":"Edellytykset valmiina",t.id,locked?"dependency locked":"dependency unlocked"):'<span class="dependency-space"></span>')+
+        '<button type="button" class="timeline-task" data-action="task" data-id="'+attr(t.id)+'"><small>'+h(projectName(t.projectId))+(session?.day?' · '+mins(session.start):t.virtual?' · Tulossa':"")+'</small><strong>'+h(taskTitle(state,t))+'</strong></button>'+
+        (person?avatar(person,"mini"):"")+(canEditTask(state,actor,t)&&!t.done?'<button type="button" class="icon-btn grip" data-action="place" data-id="'+attr(t.id)+'" data-drag="'+(session?.day?"session":"task")+'" data-payload="'+attr(session?.day?session.id:t.id)+'" aria-label="Siirrä aikajanalla">'+icon("grip",16)+'</button>':"")+
+        (successor?iconBtn("unlocks","key","Katso avattavat tehtävät",t.id,"dependency unlocked"):'<span class="dependency-space"></span>')+'</article>';
+    }).join("")||'<span class="timeline-empty">Ei tehtäviä</span>')+'</div></section>').join("");
+  return '<div class="page">'+pageHeading("Aikajana","Viikko "+weekNumber(week)+" · "+weekRange(),'<div class="date-nav">'+btn("today","Tänään","","outline")+iconBtn("prev","left","Edellinen viikko")+iconBtn("next","right","Seuraava viikko")+'</div>')+
+    '<div class="segments timeline-mode">'+Object.entries(statuses).map(([id,label])=>'<button type="button" class="'+(timelineMode===id?"active":"")+'" data-action="timeline-mode" data-id="'+id+'">'+label+'</button>').join("")+'</div>'+
+    '<div class="timeline-body">'+rows+'</div></div>';
+}
+function projectsPage(){
+  const projects=state.projects.filter(p=>(!projectFilter||p.id===projectFilter)&&(!personFilter||p.owner===personFilter||
+    rulesFor(state,p.id).some(r=>r.assignee===personFilter)||state.tasks.some(t=>t.projectId===p.id&&taskPerson(state,t)===personFilter)||
+    state.sessions.some(s=>sessionProjects(state,s).includes(p.id)&&sessionPeople(state,s).includes(personFilter))));
+  return '<div class="page">'+pageHeading("Projektit","Tehtäväpohjat, työskentelyistunnot ja muistiinpanot.",isAdmin(state,actor)?btn("new-project","Uusi projekti","plus","primary"):"")+
+    '<div class="project-grid">'+(projects.map(p=>{
+      const rules=rulesFor(state,p.id), sessions=state.sessions.filter(s=>sessionProjects(state,s).includes(p.id));
+      return '<button type="button" class="project-card '+p.color+'" data-action="project" data-id="'+attr(p.id)+'"><span class="project-card-icon">'+icon("folder",22)+'</span><strong>'+h(p.name)+'</strong><span>'+h(p.description||"")+'</span><span class="project-stats">'+rules.length+' tehtäväpohjaa · '+sessions.length+' istuntoa</span><span class="project-owner">'+(p.owner?avatar(p.owner,"mini"):"")+h(pName(p.owner))+'</span></button>';
+    }).join("")||empty("Ei projekteja","Luo projekti ja liitä siihen tehtäväpohjia.","folder"))+'</div></div>';
+}
+function table(){
+  const modes=[["templates","Tehtäväpohjat"],["projects","Projektit"],["people","Työntekijät"]];
+  const projects=state.projects.filter(p=>!projectFilter||p.id===projectFilter);
+  const projectIds=new Set(projects.map(p=>p.id));
+  const rules=state.rules.filter(r=>projectIds.has(r.projectId)&&(!personFilter||(personFilter==="~"?!r.assignee:r.assignee===personFilter)||
+    state.tasks.some(t=>t.ruleId===r.id&&taskPerson(state,t)===personFilter)));
+  const ruleLink=r=>'<button type="button" class="cell-link" data-action="rule" data-id="'+attr(r.id)+'">'+h(find(state.templates,r.templateId)?.title||"")+'</button>';
+  let columns=[], rows=[];
+  if (tableMode==="templates"){
+    columns=["Tehtäväpohja",...projects.map(p=>p.name)];
+    rows=state.templates.filter(t=>(!projectFilter&&!personFilter)||rules.some(r=>r.templateId===t.id)).map(t=>[
+      rowButton("template",t.id,t.title,t.description),
+      ...projects.map(p=>{
+        const r=rules.find(rule=>rule.templateId===t.id&&rule.projectId===p.id);
+        const used=state.rules.some(rule=>rule.templateId===t.id&&rule.projectId===p.id);
+        return r?'<button type="button" class="cell-link" data-action="rule" data-id="'+attr(r.id)+'">'+h(ruleLabel(r))+'</button>'+
+          '<small class="cell-meta">'+h(pName(r.assignee))+(r.enabled?"":" · Tauolla")+'</small>':
+          (!used&&canEditProject(state,actor,p.id)?iconBtn("attach-template","plus","Liitä pohja projektiin",p.id+"|"+t.id):'<span class="dash">–</span>');
+      })
+    ]);
+  } else if (tableMode==="projects"){
+    columns=["Projekti","Vastuuhenkilö","Tehtäväpohjat","Istunnot"];
+    rows=projects.filter(p=>!personFilter||p.owner===personFilter||rules.some(r=>r.projectId===p.id)||
+      state.sessions.some(s=>sessionProjects(state,s).includes(p.id)&&bySession(s))).map(p=>[
+      rowButton("project",p.id,p.name),h(pName(p.owner)),rules.filter(r=>r.projectId===p.id).map(ruleLink).join(" "),
+      state.sessions.filter(s=>sessionProjects(state,s).includes(p.id)&&bySession(s)).map(s=>'<button type="button" class="cell-link" data-action="session" data-id="'+attr(s.id)+'">'+h(s.title)+'</button>').join(" ")
+    ]);
+  } else {
+    columns=["Työntekijä","Vastuuprojektit","Tehtäväpohjat","Istunnot","Käyttöoikeus"];
+    rows=state.people.filter(p=>!personFilter||p.id===personFilter).map(p=>[
+      rowButton("person",p.id,p.name,"@"+p.handle),projects.filter(x=>x.owner===p.id).map(x=>projectTag(x.id)).join(" "),
+      rules.filter(r=>r.assignee===p.id||r.editors.includes(p.id)||state.tasks.some(t=>t.ruleId===r.id&&taskPerson(state,t)===p.id)).map(ruleLink).join(" "),
+      state.sessions.filter(s=>bySession(s)&&sessionPeople(state,s).includes(p.id)).map(s=>'<button type="button" class="cell-link" data-action="session" data-id="'+attr(s.id)+'">'+h(s.title)+'</button>').join(" "),h(permissionLabel[p.permission])
+    ]);
+  }
+  return '<div class="page">'+pageHeading("Tietokanta","Samat tiedot tehtäväpohjan, projektin tai työntekijän mukaan.",isAdmin(state,actor)?btn(tableMode==="people"?"new-person":tableMode==="projects"?"new-project":"new-template",tableMode==="people"?"Uusi työntekijä":tableMode==="projects"?"Uusi projekti":"Uusi tehtäväpohja","plus","primary"):"")+
+    '<div class="segments table-mode">'+modes.map(([id,label])=>'<button type="button" class="'+(tableMode===id?"active":"")+'" data-action="table-mode" data-id="'+id+'">'+label+'</button>').join("")+'</div>'+
+    '<div class="table-wrap"><table><thead><tr>'+columns.map(c=>'<th scope="col">'+h(c)+'</th>').join("")+'</tr></thead><tbody>'+
+    (rows.map(row=>'<tr>'+row.map((c,i)=>i===0?'<th scope="row">'+c+'</th>':'<td>'+c+'</td>').join("")+'</tr>').join("")||'<tr><td colspan="'+columns.length+'">'+empty("Ei rivejä tässä näkymässä","","table")+'</td></tr>')+'</tbody></table></div></div>';
+}
+function noteProjects(n){
+  const ids=[...(n.projectLinks||[]),...mentionedProjects(state,n.title+"\n"+n.body).map(p=>p.id)];
+  if(n.targetType==="project") ids.push(n.targetId);
+  if(n.targetType==="task") ids.push(find(state.tasks,n.targetId)?.projectId);
+  if(n.targetType==="session"){
+    const session=find(state.sessions,n.targetId);
+    if(session) ids.push(...sessionProjects(state,session));
+  }
+  return [...new Set(ids.filter(Boolean))];
+}
+function notesPage(){
+  const notes=state.notes.filter(n=>(!projectFilter||noteProjects(n).includes(projectFilter))&&(!personFilter||n.author===personFilter||mentionedPeople(state,n.body).some(p=>p.id===personFilter)));
+  const sessions=state.sessions.filter(s=>s.notes.trim()&&bySession(s));
+  return '<div class="page">'+pageHeading("Muistiinpanot","Projektien kirjaukset ja työskentelyistuntojen muistiinpanot.",isWritable()?btn("new-note","Uusi muistiinpano","plus","primary"):"")+
+    '<div class="note-grid">'+(notes.slice().reverse().map(n=>'<article class="note-card"><button type="button" class="note-hit" data-action="note" data-id="'+attr(n.id)+'"><small>'+fmtDay(n.day)+' · '+h(pName(n.author))+'</small><strong>'+h(n.title)+'</strong><span>'+h(n.body)+'</span></button><div class="tag-row">'+noteProjects(n).map(projectTag).join("")+'</div></article>').join("")+
+    sessions.map(s=>'<article class="note-card"><button type="button" class="note-hit" data-action="session" data-id="'+attr(s.id)+'"><small>Istunto'+(s.day?' · '+fmtDay(s.day):"")+'</small><strong>'+h(s.title)+'</strong><span>'+h(s.notes)+'</span></button><div class="tag-row">'+sessionProjects(state,s).map(projectTag).join("")+'</div></article>').join("")||empty("Ei muistiinpanoja","","notes"))+'</div></div>';
+}
+function render(){
+  for (const pane of root.querySelectorAll("[data-pane]")) paneState[pane.dataset.pane]=[pane.scrollTop,pane.scrollLeft];
+  const width=window.innerWidth;
+  const content=view==="calendar"?calendar():view==="inbox"?'<div class="page inbox-page">'+pageHeading("Inbox","Tehtävät, jotka odottavat työskentelyaikaa.")+inboxPanel(true)+'</div>':view==="timeline"?timeline():view==="projects"?projectsPage():view==="data"?table():notesPage();
+  document.body.dataset.accent=state.accent;
+  root.innerHTML=side()+'<main class="main">'+header()+filters()+(storageIssue?'<div class="storage-warning" role="status">'+h(storageIssue)+'</div>':"")+
+    '<div class="main-scroll" data-pane="main">'+content+'</div></main>'+
+    '<nav class="mobile-nav" aria-label="Päänäkymät">'+[navItems[1],navItems[0],navItems[2],navItems[3],navItems[5]].map(item=>navButton(item,true)).join("")+'</nav>';
+  for(const pane of root.querySelectorAll("[data-pane]")){
+    const saved=paneState[pane.dataset.pane];
+    pane.scrollTop=saved?.[0]??(pane.dataset.pane==="calendar"?7.5*54:0);
+    pane.scrollLeft=saved?.[1]??0;
+  }
+  if(width<=700&&view==="calendar"){
+    const current=root.querySelector(".day-head.today");
+    if(current&&!paneState.calendar) root.querySelector(".calendar-scroll").scrollLeft=Math.max(0,current.offsetLeft-96);
+  }
+}
+const paneTitle=(heading,content,actions="")=>'<section class="detail-section"><div class="detail-section-heading"><h3>'+h(heading)+'</h3>'+actions+'</div>'+content+'</section>';
+const saveFooter=(label="Tallenna",actions="")=>'<div class="form-actions">'+actions+'<button class="btn primary" type="submit">'+h(label)+'</button></div>';
+const form=(kind,id,body)=>'<form data-form="'+kind+'" data-id="'+attr(id||"")+'">'+body+'</form>';
+const pair=(a,b)=>'<div class="field-pair">'+a+b+'</div>';
+const selectedColor=id=>COLORS.map(color=>option(color,({coral:"Koralli",violet:"Violetti",mint:"Minttu",sky:"Sininen",amber:"Meripihka"})[color],id)).join("");
+const prioritySessionDay=s=>s.day||"9999-12-31";
+const names=list=>list.length?list.map(pName).join(", "):"Ei tekijää";
+const stateLabel=t=>t.done?"Tehty":find(state.sessions,t.sessionId)?.day?"Ajastettu":t.sessionId?"Istunnossa ilman aikaa":t.release>TODAY()?"Tulossa":"Inboxissa";
+function openModal(kind,id="",options={},replace=false) {
+  if (!activeModal) modalReturn=document.activeElement;
+  const previous=replace ? activeModal?.previous||null : activeModal;
+  activeModal={kind,id,previous,...options};
+  drawModal();
+  if (!dialog.open) dialog.showModal();
+  dialog.querySelector(".modal-body").scrollTop=0;
+  dialog.querySelector(".modal-title")?.focus({preventScroll:true});
+}
+function backModal(){
+  if(!activeModal?.previous) return closeModal();
+  activeModal=activeModal.previous;
+  drawModal();
+  dialog.querySelector(".modal-title")?.focus({preventScroll:true});
+}
+function closeModal(){
+  if(dialog.open) dialog.close();
+  activeModal=null;
+  if(modalReturn?.isConnected) modalReturn.focus({preventScroll:true});
+  modalReturn=null;
+}
+function projectOccurrences(r) {
+  const through=dayPlus(TODAY(),90);
+  const list=previewOccurrences(state,r,through);
+  const known=new Set(list.map(t=>t.id));
+  if(r.enabled&&!r.pending){
+    for(const day of [r.start,...r.extras]){
+      if(day<=through || (r.unit!=="once"&&day===r.start&&r.extras.some(extra=>extra<r.start))) continue;
+      const id=occurrenceId(r.id,day);
+      if(!known.has(id)){list.push(resolveTask(state,id));known.add(id);}
+    }
+  }
+  return list.sort((a,b)=>a.release.localeCompare(b.release));
+}
+function infoProject(p){
+  if(!p) return null;
+  const edit=canEditProject(state,actor,p.id);
+  const rules=rulesFor(state,p.id).filter(r=>!personFilter||
+    byPerson(r.assignee)||state.tasks.some(t=>t.ruleId===r.id&&byPerson(taskPerson(state,t))));
+  const tasks=rules.flatMap(r=>projectOccurrences(r).filter(t=>byPerson(taskPerson(state,t)))).sort((a,b)=>a.release.localeCompare(b.release));
+  const sessions=state.sessions.filter(x=>sessionProjects(state,x).includes(p.id)&&(!personFilter||
+    (personFilter==="~"?!sessionPeople(state,x).length:sessionPeople(state,x).includes(personFilter)))).sort((a,b)=>prioritySessionDay(a).localeCompare(prioritySessionDay(b))||a.start-b.start);
+  const notes=state.notes.filter(n=>noteProjects(n).includes(p.id));
+  return {title:p.name,eyebrow:"Projekti",body:
+    '<div class="detail-intro">'+(p.description?'<p>'+h(p.description)+'</p>':"")+'<div class="tag-row"><span class="static-tag">'+avatar(p.owner,"mini")+' Vastuuhenkilö · '+h(pName(p.owner))+'</span>'+
+    (edit?btn("edit-project","Muokkaa","","outline",p.id):"")+'</div></div>'+
+    paneTitle("Tehtäväpohjat",rules.map(r=>rowButton("rule",r.id,find(state.templates,r.templateId).title,ruleLabel(r)+" · "+pName(r.assignee)+(r.enabled?"":" · Tauolla"),"repeat")).join("")||
+      '<p class="hint">Projektiin ei ole vielä liitetty tehtäväpohjia.</p>',edit?btn("add-rule","Liitä tehtävä","plus","outline",p.id):"")+
+    paneTitle("Tehtävien aikataulu",tasks.length?'<div class="project-occurrences">'+tasks.map(t=>taskCard(t,true)).join("")+'</div>':'<p class="hint">Tehtäväkertoja ei ole tällä rajauksella.</p>')+
+    paneTitle("Työskentelyistunnot",sessions.map(s=>rowButton("session",s.id,s.title,(s.day?fmtDay(s.day)+" · "+mins(s.start):"Ilman aikaa")+" · "+sessionTasks(state,s).length+" tehtävää")).join("")||
+      '<p class="hint">Ei istuntoja.</p>',edit?btn("new-project-session","Lisää istunto","plus","outline",p.id):"")+
+    paneTitle("Muistiinpanot",notes.map(n=>rowButton("note",n.id,n.title,fmtDay(n.day))).join("")||
+      '<p class="hint">Ei linkitettyjä muistiinpanoja.</p>',isWritable()?btn("new-project-note","Kirjoita","plus","outline",p.id):"")};
+}
+function projectForm(p){
+  return {title:p?"Muokkaa projektia":"Uusi projekti",eyebrow:"Projekti",body:form("project",p?.id,
+    field("Projektin nimi",input("title",p?.name,"text","required maxlength='100'"))+
+    field("Kuvaus",textarea("description",p?.description))+
+    pair(field("Vastuuhenkilö",select("assignee",peopleOpts(p?.owner??actor))),field("Projektin väri",select("color",selectedColor(p?.color??"coral"))))+
+    field("Tai kirjoita käyttäjätunnus",input("mention","","text",'placeholder="@tekijä"'))+saveFooter(p?"Tallenna":"Luo projekti"))};
+}
+function attachForm(id,preferred=""){
+  const p=find(state.projects,id);
+  const available=state.templates.filter(t=>!state.rules.some(r=>r.projectId===id&&r.templateId===t.id));
+  return {title:"Liitä tehtävä projektiin",eyebrow:p.name,body:form("attach",id,
+    (available.length?field("Käytä tehtäväkirjaston pohjaa",select("template",option("","Valitse tehtäväpohja",preferred)+available.map(t=>option(t.id,t.title,preferred)).join(""))):"")+
+    field(available.length?"Tai kirjoita uuden pohjan otsikko":"Uuden tehtäväpohjan otsikko",input("title","","text","maxlength='150'"))+
+    field("Uuden pohjan kuvaus",textarea("description"))+
+    '<p class="hint">Samanniminen otsikko käyttää olemassa olevaa pohjaa. Seuraavaksi voit säätää tekijän ja toistuvuuden tässä projektissa.</p>'+
+    saveFooter("Liitä ja määritä"))};
+}
+function templateForm(t){
+  const edit=isAdmin(state,actor);
+  const rules=t?state.rules.filter(r=>r.templateId===t.id):[];
+  const available=t?state.projects.filter(p=>canEditProject(state,actor,p.id)&&!rules.some(r=>r.projectId===p.id)):[];
+  return {title:t?.title||"Uusi tehtäväpohja",eyebrow:"Tehtäväkirjasto",body:
+    (edit?form("template",t?.id,field("Yhteinen otsikko",input("title",t?.title,"text","required maxlength='150'"))+
+    field("Kuvaus",textarea("description",t?.description))+saveFooter()):(t?.description?'<p>'+h(t.description)+'</p>':""))+
+    (t?paneTitle("Projektit",rules.map(r=>rowButton("rule",r.id,projectName(r.projectId),ruleLabel(r)+" · "+pName(r.assignee))).join("")||
+      '<p class="hint">Pohjaa ei ole vielä liitetty projektiin.</p>'):"")+
+    (available.length?paneTitle("Liitä projektiin",available.map(p=>rowButton("attach-template",p.id+"|"+t.id,p.name)).join("")):"")};
+}
+function ruleForm(r){
+  if(!r) return null;
+  const p=find(state.projects,r.projectId), t=find(state.templates,r.templateId), edit=canEditProject(state,actor,p.id);
+  const next=projectOccurrences(r).find(o=>o.release>=TODAY()&&!o.done);
+  const depOptions=rulesFor(state,p.id).filter(rule=>rule.id!==r.id).map(rule=>({id:rule.id,name:find(state.templates,rule.templateId).title}));
+  const schedule=edit?form("rule",r.id,
+    pair(field("Ensimmäinen inbox-päivä",input("start",r.start,"date","required")),
+      field("Toistuvuus",select("unit",[["once","Kertapäivä"],["day","Päivinä"],["week","Viikkoina"],["month","Kuukausina"]].map(([id,label])=>option(id,label,r.unit)).join(""))))+
+    pair(field("Väli valitussa yksikössä",input("interval",r.interval,"number","min='1' max='365' required")),
+      field("Oletustekijä tässä projektissa",select("assignee",peopleOpts(r.assignee))))+
+    field("Tai kirjoita käyttäjätunnus",input("mention","","text",'placeholder="@tekijä"'))+
+    '<label class="inline-check"><input type="checkbox" name="enabled" '+(r.enabled?"checked":"")+'> Luo tehtäväkerrat automaattisesti</label>'+
+    checks("editors",state.people.filter(person=>person.permission!=="admin"&&person.permission!=="read"),r.editors,"Lisämuokkaajat")+
+    checks("needs",depOptions,r.needs,"Tehtävät, joiden pitää valmistua ensin")+saveFooter("Tallenna asetukset")):
+    '<p class="hint">'+h(ruleLabel(r))+' · '+h(pName(r.assignee))+'</p>'+readOnly;
+  const extras=(r.extras||[]).map(day=>'<div class="extra-row"><time datetime="'+day+'">'+fmtDay(day,{day:"numeric",month:"numeric",year:"numeric"})+'</time>'+
+    (edit&&day>=TODAY()?iconBtn("remove-extra","x","Poista lisäpäivä",r.id+"|"+day):"")+'</div>').join("");
+  return {title:t.title,eyebrow:p.name+" · Projektin tehtäväasetukset",body:
+    (t.description?'<p class="hint">'+h(t.description)+'</p>':"")+
+    (next?'<div class="linked-next">'+rowButton("task",next.id,"Seuraava avoin tehtäväkerta",fmtDay(next.release)+" · "+stateLabel(next))+'</div>':"")+
+    schedule+paneTitle("Ylimääräiset inbox-päivät",(extras||'')+(edit?form("extra",r.id,
+    '<div class="extra-fields">'+field("Lisäpäivä",input("date",TODAY(),"date","required"))+'<button type="submit" class="btn outline">'+icon("plus",17)+' Lisää</button></div>'+
+    '<p class="hint">Lisäpäivä luo oman tehtäväkerran. Tulevasta lisäpäivästä alkaa uusi toistumisrytmi.</p>'):""))};
+}
+function assigneeMention(data,fallback=""){
+  const raw=String(data.get("mention")||"").trim();
+  if(!raw) return fallback;
+  const people=mentionedPeople(state,raw.startsWith("@")?raw:"@"+raw);
+  if(people.length!==1) throw new Error("Kirjoita yksi tunnettu käyttäjätunnus, esimerkiksi @paakayttaja.");
+  return people[0].id;
+}
+function detailTask(t){
+  if(!t) return null;
+  const can=canEditTask(state,actor,t), r=find(state.rules,t.ruleId), template=find(state.templates,r.templateId), session=find(state.sessions,t.sessionId);
+  const deps=requirements(state,t), next=state.rules.some(x=>x.needs.includes(r.id));
+  return {title:template.title,eyebrow:projectName(t.projectId)+" · Tehtäväkerta",body:
+    '<div class="tag-row"><span class="static-tag">'+icon(t.done?"check":session?"calendar":"inbox",16)+h(stateLabel(t))+'</span><span class="static-tag">'+icon("clock",15)+' Inbox '+fmtDay(t.release)+'</span></div>'+
+    (template.description?'<p>'+h(template.description)+'</p>':"")+
+    '<div class="task-actions">'+(can?btn("place",t.done?"Katso ajastus":"Aikatauluta","calendar","outline",t.id):"")+
+    (can&&!t.virtual?btn("toggle-done",t.done?"Palauta avoimeksi":"Kuittaa tehdyksi","check","primary",t.id):"")+
+    (deps.length?btn("deps","Edellytykset",blocked(state,t)?"lock":"unlock","outline",t.id):"")+
+    (next?btn("unlocks","Avattavat tehtävät","key","outline",t.id):"")+'</div>'+
+    (session?paneTitle("Työskentelyistunto",rowButton("session",session.id,session.title,session.day?fmtDay(session.day)+" · "+mins(session.start):"Ilman aikaa")):"")+
+    paneTitle("Tekijä",can&&canEditProject(state,actor,t.projectId)?form("task-assignee",t.id,
+      field("Tekijä tällä kerralla",select("assignee",peopleOpts(taskPerson(state,t))))+field("Tai kirjoita käyttäjätunnus",input("mention","","text",'placeholder="@tekijä"'))+saveFooter("Tallenna tekijä")):h(pName(taskPerson(state,t))))+
+    paneTitle("Projektin asetukset",rowButton("rule",r.id,ruleLabel(r),"Toistuvuus ja lisäpäivät","repeat"))};
+}
+function depsModal(t,key){
+  if(!t) return null;
+  const rows=key?unlocks(state,t):requirements(state,t);
+  return {title:key?"Avattavat tehtävät":"Tehtävän edellytykset",eyebrow:taskTitle(state,t),body:
+    (rows.length?rows.map(({rule,task})=>{
+      const label=find(state.templates,rule.templateId).title;
+      return task?rowButton("task",task.id,label,fmtDay(task.release)+" · "+stateLabel(task),key?"key":task.done?"unlock":"lock"):
+        rowButton("rule",rule.id,label,"Sopivaa tehtäväkertaa ei ole vielä muodostunut",key?"key":"lock");
+    }).join(""):empty(key?"Ei avattavia tehtäviä":"Ei edellytyksiä","","key"))};
+}
+function alternateRules(t){
+  const current=find(state.rules,t.ruleId);
+  return state.rules.filter(r=>r.id!==t.ruleId&&r.templateId===current.templateId&&canEditProject(state,actor,r.projectId));
+}
+function placeModal(t){
+  if(!t) return null;
+  if(!canEditTask(state,actor,t)) return {title:"Ajastus",eyebrow:taskTitle(state,t),body:readOnly};
+  const current=find(state.sessions,t.sessionId);
+  const defaultDay=current?.day|| (t.release>TODAY()?t.release:TODAY());
+  const candidates=state.sessions.filter(x=>canEditSession(state,actor,x)).sort((a,b)=>Number(!sessionProjects(state,a).includes(t.projectId))-Number(!sessionProjects(state,b).includes(t.projectId))||
+    prioritySessionDay(a).localeCompare(prioritySessionDay(b))||a.start-b.start);
+  return {title:"Aikatauluta tehtävä",eyebrow:taskTitle(state,t),body:form("place",t.id,
+    field("Kohdeprojekti",select("rule",option(t.ruleId,projectName(t.projectId),t.ruleId)+alternateRules(t).map(r=>option(r.id,projectName(r.projectId),t.ruleId)).join(""),t.done?"disabled":""))+
+    field("Työskentelyistunto",select("session",option("new","Luo uusi istunto",current?.id||"new")+candidates.map(s=>option(s.id,s.title+(s.day?" · "+fmtDay(s.day)+" klo "+mins(s.start):" · ilman aikaa")+
+      (sessionProjects(state,s).some(id=>id!==t.projectId)?" · ⚠ eri projekti":""),current?.id||"new")).join("")))+
+    '<div data-place-new '+(current?"hidden":"")+'>'+pair(field("Päivä",input("day",defaultDay,"date","required")),field("Kello",input("time",current?mins(current.start):"09:00","time","required")))+
+    field("Istunnon nimi",input("title",taskTitle(state,t),"text","maxlength='120'"))+'</div>'+
+    (alternateRules(t).length?'<p class="hint">Toisen projektin valinta aikatauluttaa saman pohjan erillisen tehtäväkerran siinä projektissa.</p>':"")+saveFooter("Sijoita tehtävä",t.sessionId?btn("to-inbox","Palauta Inboxiin","inbox","outline",t.id):""))};
+}
+function sessionForm(s){
+  const edit=canEditSession(state,actor,s), all=sessionTasks(state,s), mixed=sessionProjects(state,s).length>1;
+  const tasks=all.filter(byFilter);
+  const complete=all.filter(t=>t.done).length;
+  const checklist=tasks.length?tasks.map(t=>{
+    const checkable=canEditTask(state,actor,t), lock=blocked(state,t);
+    return '<div class="session-check-row '+(t.done?"is-done":"")+'">'+
+      '<button type="button" class="complete-btn '+(t.done?"checked":"")+'" data-action="toggle-done" data-id="'+attr(t.id)+'" aria-pressed="'+t.done+'" aria-label="'+h((t.done?"Palauta avoimeksi: ":"Kuittaa tehdyksi: ")+taskTitle(state,t))+'" '+(!checkable?"disabled":"")+'>'+icon(t.done?"check":lock?"lock":"check",16)+'</button>'+
+      '<button type="button" class="check-task-title" data-action="task" data-id="'+attr(t.id)+'"><strong>'+h(taskTitle(state,t))+'</strong><small>'+h(projectName(t.projectId))+' · '+h(pName(taskPerson(state,t)))+'</small></button>'+
+      (lock?iconBtn("deps","lock","Katso edellytykset",t.id):"")+
+      (!t.done&&checkable?iconBtn("place","calendar","Siirrä tehtävä",t.id):"")+'</div>';
+  }).join(""):'<p class="hint">'+(all.length?"Nykyisillä suodattimilla ei näy tehtäviä.":"Liitä tehtäviä tai pudota niitä istuntoon Inboxista.")+'</p>';
+  const heading=edit?form("session",s.id,
+    field("Istunnon nimi",input("title",s.title,"text","required maxlength='120'"))+
+    field("Projekti",select("project",projectOpts(s.projectId)))+
+    '<div class="field-triple">'+field("Päivä",input("day",s.day,"date"))+field("Alkaa",input("time",mins(s.start),"time","required"))+
+    field("Kesto (min)",input("duration",s.duration,"number","min='15' max='1440' step='1' required"))+'</div>'+
+    checks("assignees",state.people,s.assignees,"Istunnon tekijät")+
+    field("Lisää tekijä @-maininnalla",input("mention","","text",'placeholder="@tekijä"'))+
+    saveFooter("Tallenna istunto",s.day?btn("unplan","Poista kalenteriaika","inbox","outline",s.id):"")):
+    '<div class="tag-row"><span class="static-tag">'+icon("calendar",16)+(s.day?fmtDay(s.day)+" · "+mins(s.start)+"–"+mins(s.start+s.duration):"Ilman aikaa")+'</span>'+
+    '<span class="static-tag">'+icon("users",16)+h(names(s.assignees))+'</span></div>'+readOnly;
+  const note=edit?'<label class="field session-note-field"><span>Istuntomuistiinpano <small>Tallentuu kirjoittaessa</small></span><textarea data-session-note="'+attr(s.id)+'" placeholder="Päätökset, ideat ja seuraavat askeleet…">'+h(s.notes)+'</textarea></label>':
+    '<div class="session-note-field"><h3>Istuntomuistiinpano</h3><p>'+h(s.notes||"Ei kirjauksia.")+'</p></div>';
+  return {title:s.title,eyebrow:"Työskentelyistunto",body:
+    (mixed?'<div class="mixed-alert prominent">'+icon("warning",20)+' <span><strong>Usean projektin istunto</strong><br>'+h(sessionProjects(state,s).map(projectName).join(" · "))+'</span></div>':"")+
+    paneTitle("Tehtävät · "+complete+"/"+all.length,checklist,edit?btn("session-add-tasks","Liitä tehtäviä","plus","outline",s.id):"")+
+    note+paneTitle("Istunnon tiedot",heading)};
+}
+function newSessionForm(modal){
+  const day=modal.day??"",start=modal.start??540,project=modal.project??projectFilter;
+  return {title:"Uusi työskentelyistunto",eyebrow:day?"Kalenteri":"Inbox",body:form("new-session","",
+    field("Istunnon nimi",input("title","Työskentelyistunto","text","required maxlength='120'"))+
+    field("Projekti",select("project",projectOpts(project)))+
+    '<div class="field-triple">'+field("Päivä",input("day",day,"date"))+field("Alkaa",input("time",mins(start),"time","required"))+
+    field("Kesto (min)",input("duration",Math.min(60,1440-start),"number","min='15' max='1440' step='1' required"))+'</div>'+
+    checks("assignees",state.people,isAdmin(state,actor)?[]:[actor],"Istunnon tekijät")+
+    field("Lisää tekijä @-maininnalla",input("mention","","text",'placeholder="@tekijä"'))+saveFooter("Luo istunto"))};
+}
+function addTasksModal(s){
+  if(!s) return null;
+  const candidates=state.rules.flatMap(r=>previewOccurrences(state,r,dayPlus(TODAY(),60))).filter(t=>!t.done&&t.sessionId!==s.id&&canEditTask(state,actor,t)&&byFilter(t));
+  const selectedProject=sessionProjects(state,s);
+  const groups=[candidates.filter(t=>!selectedProject.length||selectedProject.includes(t.projectId)),candidates.filter(t=>selectedProject.length&&!selectedProject.includes(t.projectId))];
+  return {title:"Liitä tehtäviä istuntoon",eyebrow:s.title,body:
+    groups.map((list,index)=>list.length?paneTitle(index?"Muut projektit":"Tehtävät",list.slice().sort((a,b)=>a.release.localeCompare(b.release)).map(t=>
+      rowButton("link-task",s.id+"|"+t.id,taskTitle(state,t),projectName(t.projectId)+" · "+fmtDay(t.release)+" · "+stateLabel(t),"plus")).join("")):"").join("")||
+      empty("Ei liitettäviä tehtäviä","Tarkista suodattimet tai lisää tehtävä projektiin.")};
+}
+function noteModal(n,modal){
+  const allowed=isWritable()&&(!n||n.author===actor||isAdmin(state,actor));
+  const candidates=[...state.projects.map(p=>["project",p.id,p.name]),
+    ...state.sessions.map(s=>["session",s.id,s.title+" · "+(s.day?fmtDay(s.day):"ilman aikaa")]),
+    ...state.tasks.filter(t=>!t.done||n?.targetId===t.id).map(t=>["task",t.id,taskTitle(state,t)+" · "+projectName(t.projectId)+" "+fmtDay(t.release)])];
+  const target=n?.targetId?n.targetType+"|"+n.targetId:modal.project?"project|"+modal.project:"";
+  const links=n?'<div class="tag-row">'+noteProjects(n).map(projectTag).join("")+
+    mentionedPeople(state,n.body).map(p=>'<span class="static-tag">@'+h(p.handle)+'</span>').join("")+'</div>':"";
+  return {title:n?.title||"Uusi muistiinpano",eyebrow:"Muistiinpanot",body:links+
+    (allowed?form("note",n?.id,field("Otsikko",input("title",n?.title,"text","required maxlength='160'"))+
+      field("Muistiinpano",textarea("body",n?.body,modal.project?projectName(modal.project):"Kirjoita projektin nimi linkittääksesi muistiinpanon."))+
+      field("Liitä kohteeseen",select("target",option("","Vain tekstin projektilinkit",target)+candidates.map(([kind,id,label])=>option(kind+"|"+id,({project:"Projekti",session:"Istunto",task:"Tehtävä"})[kind]+" · "+label,target)).join("")))+
+      '<label class="inline-check"><input type="checkbox" name="assign"> Aseta tekstin @maininta liitetyn kohteen tekijäksi</label>'+
+      '<p class="hint">Projektin nimi linkittyy automaattisesti. Tekijän asettaminen edellyttää yhtä @mainintaa ja muokkausoikeutta kohteeseen.</p>'+saveFooter()):'<p class="prewrap">'+h(n.body)+'</p>'+readOnly)};
+}
+function personModal(person){
+  const can=isAdmin(state,actor);
+  if(!can) return {title:person.name,eyebrow:"Työntekijä",body:'<p>@'+h(person.handle)+' · '+h(permissionLabel[person.permission])+'</p>'+readOnly};
+  return {title:person?.name||"Uusi työntekijä",eyebrow:"Paikalliset käyttäjäprofiilit",body:form("person",person?.id,
+    pair(field("Nimi",input("title",person?.name,"text","required maxlength='100'")),field("Käyttäjätunnus",input("handle",person?.handle,"text","required maxlength='35' placeholder='esim. aino'")))+
+    field("Käyttöoikeus",select("permission",Object.entries(permissionLabel).filter(([id])=>person?.id==="owner"?id==="admin":id!=="admin")
+      .map(([id,label])=>option(id,label,person?.permission||"own")).join("")))+
+    '<p class="hint">Omat ja myönnetyt: jäsen voi kuitata ja siirtää itselleen osoitetut tehtävät sekä ne, joihin hänelle on annettu lisämuokkausoikeus.</p>'+
+    '<p class="hint">Vastuuprojektit: lisäksi jäsen voi muokata vastuulleen annettujen projektien tietoja ja tehtäväasetuksia.</p>'+saveFooter())};
+}
+function settingsModal(){
+  const admin=isAdmin(state,actor);
+  return {title:"Asetukset",eyebrow:APP,body:
+    paneTitle("Hiillos · aksenttiväri",'<div class="swatches">'+COLORS.map(color=>'<button type="button" class="swatch '+color+'" aria-label="'+({coral:"Koralli",violet:"Violetti",mint:"Minttu",sky:"Sininen",amber:"Meripihka"})[color]+'" aria-pressed="'+(state.accent===color)+'" data-action="accent" data-id="'+color+'">'+(state.accent===color?icon("check",20):"")+'</button>').join("")+'</div>')+
+    '<div class="mobile-database">'+btn("jump-data","Avaa tietokanta","table","outline")+'</div>'+
+    paneTitle("Käyttäjät",state.people.map(p=>rowButton("person",p.id,p.name,"@"+p.handle+" · "+permissionLabel[p.permission])).join(""),
+      admin?btn("new-person","Lisää","plus","outline"):"")+
+    (admin?paneTitle("Paikallinen varmuuskopio",'<p class="hint">Kaikki Projektipöydän tiedot yhdessä tiedostossa. Nimi on aina '+FILE_NAME+'. Jos selain avaa latauksen, valitse Tiedostoissa olemassa olevan kopion korvaaminen.</p>'+
+      '<div class="tag-row">'+btn("backup","Tallenna JSON","download","outline")+btn("import","Palauta JSON","inbox","outline")+'</div>'+
+      (trackedFile?'<p class="hint">Tallennuskohde: '+h(trackedFile.name)+'</p>':"")):"")+
+    (admin?paneTitle(state.demo?"Oma työtila":"Esimerkkiaineisto",state.demo?
+      '<p class="hint">Aloita tyhjästä, kun olet tutustunut esimerkkiprojekteihin.</p>'+btn("confirm-reset","Aloita tyhjä työtila","","outline"):
+      '<p class="hint">Voit kokeilla työnkulkua valmiilla tehtävillä. Esimerkit korvaavat nykyisen paikallisen työtilan.</p>'+btn("confirm-demo","Lataa esimerkkiaineisto","","outline")):"")};
+}
+function modalContent(modal){
+  const {kind,id}=modal;
+  switch(kind){
+    case "quick": return {title:"Luo uusi",eyebrow:APP,body:[
+      ...(isAdmin(state,actor)?[["new-project","Projekti","Rajaa työ ja nimeä vastuuhenkilö","folder"],["new-template","Tehtäväpohja","Käytä samaa pohjaa eri projekteissa","box"]]:[]),
+      ...(projectFilter&&canEditProject(state,actor,projectFilter)?[["add-rule","Tehtävä projektiin",projectName(projectFilter),"repeat",projectFilter]]:[]),
+      ["new-session","Työskentelyistunto","Kokoa tehtäviä ja varaa niille aika","calendar"],["new-note","Muistiinpano","Kirjoita ja linkitä projektiin","notes"]
+    ].map(([action,title,sub,glyph,target])=>rowButton(action,target||"",title,sub,glyph)).join("")};
+    case "profile": return {title:"Vaihda käyttäjää",eyebrow:"Paikalliset profiilit",body:state.people.map(p=>rowButton("switch-person",p.id,p.name,permissionLabel[p.permission],actor===p.id?"check":"users")).join("")+
+      '<p class="hint">Käyttäjävalinta toimii ilman salasanaa. Se vaihtaa näkymän ja sovelluksen muokkausoikeudet samalla laitteella.</p>'};
+    case "settings": return settingsModal();
+    case "project": return infoProject(find(state.projects,id));
+    case "new-project": return projectForm();
+    case "edit-project": return projectForm(find(state.projects,id));
+    case "attach": return attachForm(id,modal.preferred);
+    case "template": return templateForm(find(state.templates,id));
+    case "new-template": return templateForm();
+    case "rule": return ruleForm(find(state.rules,id));
+    case "task": return detailTask(resolveTask(state,id));
+    case "deps": return depsModal(resolveTask(state,id),false);
+    case "unlocks": return depsModal(resolveTask(state,id),true);
+    case "place": return placeModal(resolveTask(state,id));
+    case "session": {const s=find(state.sessions,id);return s?sessionForm(s):null;}
+    case "new-session": return newSessionForm(modal);
+    case "session-add-tasks": return addTasksModal(find(state.sessions,id));
+    case "note": return noteModal(find(state.notes,id),modal);
+    case "new-note": return noteModal(null,modal);
+    case "person": return personModal(find(state.people,id));
+    case "new-person": return personModal();
+    case "confirm-reset":case "confirm-demo":case "confirm-import": return {title:kind==="confirm-import"?"Palauta työtila?":kind==="confirm-demo"?"Lataa esimerkkiaineisto?":"Aloita tyhjä työtila?",eyebrow:"Paikalliset tiedot",
+      body:'<p>Toiminto korvaa nykyisen työtilan ja sen tiedot. Tarvittaessa tallenna nykyinen varmuuskopio ensin.</p><div class="tag-row">'+
+      btn("backup","Tallenna nykyinen JSON","download","outline")+btn("apply-replace","Korvaa työtila","","primary")+'</div>'};
+  }
+  return null;
+}
+function drawModal(){
+  if(!activeModal) return;
+  const spec=modalContent(activeModal);
+  if(!spec){closeModal();return;}
+  const scroll=dialog.querySelector(".modal-body")?.scrollTop||0;
+  dialog.innerHTML='<div class="modal-panel"><div class="modal-header"><div><div class="eyebrow">'+h(spec.eyebrow)+'</div><h2 id="modal-title" class="modal-title" tabindex="-1">'+h(spec.title)+'</h2></div>'+
+    '<div class="modal-buttons">'+(activeModal.previous?iconBtn("back","left","Takaisin"):"")+iconBtn("close","x","Sulje")+'</div></div><div class="modal-notice" role="status" hidden></div><div class="modal-body">'+spec.body+'</div></div>';
+  dialog.querySelector(".modal-body").scrollTop=scroll;
+}
+function ensure(condition,message="Sinulla ei ole muokkausoikeutta tähän kohteeseen."){
+  if(!condition) throw new Error(message);
+}
+function checkedValue(data,key){return String(data.get(key)??"").trim();}
+const nameKey=s=>s.trim().replace(/\s+/g," ").toLocaleLowerCase("fi");
+function assignTask(t,person){
+  ensure(canEditProject(state,actor,t.projectId));
+  const actual=t.virtual?createOccurrence(state,find(state.rules,t.ruleId),t.release,true):t;
+  actual.assignee=person;
+}
+function transferTask(id,session,create=false){
+  const t=resolveTask(state,id);
+  ensure(t&&canEditTask(state,actor,t));
+  ensure(!t.done||t.sessionId===session.id,"Palauta tehtävä avoimeksi ennen siirtämistä.");
+  ensure(canEditSession(state,actor,session));
+  const actual=t.virtual?createOccurrence(state,find(state.rules,t.ruleId),t.release,true):t;
+  if(create) state.sessions.push(session);
+  actual.sessionId=session.id;
+  const mixed=sessionProjects(state,session).length>1;
+  return mixed?"Huomio: istuntoon kuuluu nyt useita projekteja.":"Tehtävä lisätty istuntoon.";
+}
+function returnTask(id){
+  const t=find(state.tasks,id);
+  ensure(t&&canEditTask(state,actor,t));
+  t.sessionId="";
+  change();
+  notifyUser(t.done?"Tehtävä siirretty Inboxin Tehdyt-listalle.":t.release>TODAY()?"Tehtävä odottaa nyt omaa inbox-päiväänsä.":"Tehtävä palautettu Inboxiin.");
+}
+function toggleDone(id){
+  const t=find(state.tasks,id);
+  ensure(t&&canEditTask(state,actor,t));
+  ensure(t.done||!blocked(state,t),"Kuittaa ensin tehtävän edellytykset.");
+  t.done=!t.done;
+  t.completed=t.done?TODAY():"";
+  const sessionForm=dialog.querySelector('form[data-form="session"]');
+  const keep=sessionForm?new FormData(sessionForm):null;
+  change();
+  if(keep){
+    const refreshed=dialog.querySelector('form[data-form="session"]');
+    for (const control of refreshed?.elements||[]) {
+      if(!control.name) continue;
+      if(control.type==="checkbox") control.checked=keep.getAll(control.name).includes(control.value);
+      else if(keep.has(control.name)) control.value=keep.get(control.name);
+    }
+    [...dialog.querySelectorAll('[data-action="toggle-done"]')].find(btn=>btn.dataset.id===id)?.focus({preventScroll:true});
+  }
+  notifyUser(t.done?"Tehtävä kuitattu.":"Tehtävä palautettu avoimeksi.");
+}
+function editSessionData(data){
+  const title=checkedValue(data,"title"),day=checkedValue(data,"day");
+  const start=asMin(data.get("time")), duration=Number(data.get("duration"));
+  ensure(title&&(!day||validDay(day))&&Number.isInteger(start)&&Number.isInteger(duration)&&start>=0&&duration>=15&&start+duration<=1440,
+    "Tarkista nimi ja aika. Istunnon keston on oltava vähintään 15 minuuttia ja päätyttävä samana päivänä.");
+  const people=data.getAll("assignees"), mention=assigneeMention(data);
+  if(mention) people.push(mention);
+  return {title,day,start,duration,projectId:checkedValue(data,"project"),assignees:[...new Set(people)]};
+}
+function onSubmit(event){
+  if(!event.target.matches("[data-form]")) return;
+  event.preventDefault();
+  const {form:kind,id}=event.target.dataset;
+  const d=new FormData(event.target);
+  const val=k=>checkedValue(d,k);
+  const title=val("title");
+  try {
+    switch(kind){
+      case "project": {
+        const project=find(state.projects,id);
+        ensure(project?canEditProject(state,actor,id):isAdmin(state,actor));
+        ensure(title,"Kirjoita projektin nimi.");
+        ensure(!state.projects.some(p=>p.id!==id&&nameKey(p.name)===nameKey(title)),"Samanniminen projekti on jo olemassa.");
+        const before=project?.name;
+        const updated={name:title,description:val("description"),owner:assigneeMention(d,val("assignee")),color:val("color")};
+        if(project){
+          Object.assign(project,updated);
+          if(before!==title){
+            for(const note of state.notes) if(mentionedProjects({projects:[{name:before}]},note.title+"\n"+note.body).length) {
+              note.projectLinks=[...new Set([...(note.projectLinks||[]),project.id])];
+            }
+          }
+        } else state.projects.push({id:uid(),...updated});
+        change(false);
+        openModal("project",project?.id||state.projects.at(-1).id,{},true);
+        notifyUser(project?"Projekti tallennettu.":"Projekti luotu.");
+        break;
+      }
+      case "template": {
+        ensure(isAdmin(state,actor));
+        ensure(title,"Kirjoita tehtäväpohjan otsikko.");
+        ensure(!state.templates.some(t=>t.id!==id&&nameKey(t.title)===nameKey(title)),"Samanniminen tehtäväpohja on jo kirjastossa.");
+        const template=find(state.templates,id)||{id:uid()};
+        if(!id) state.templates.push(template);
+        Object.assign(template,{title,description:val("description")});
+        change(false);openModal("template",template.id,{},true);notifyUser("Tehtäväpohja tallennettu.");
+        break;
+      }
+      case "attach": {
+        ensure(canEditProject(state,actor,id));
+        ensure(val("template")||title,"Valitse tehtäväpohja tai kirjoita otsikko.");
+        let t=title?state.templates.find(x=>nameKey(x.title)===nameKey(title)):find(state.templates,val("template"));
+        if(!t){t={id:uid(),title,description:val("description")};state.templates.push(t);}
+        ensure(!state.rules.some(r=>r.projectId===id&&r.templateId===t.id),"Tämä tehtäväpohja on jo projektissa.");
+        const rule={id:uid(),projectId:id,templateId:t.id,start:TODAY(),extras:[],interval:1,unit:"once",enabled:true,assignee:find(state.projects,id).owner,editors:[],needs:[]};
+        // Wait for the first schedule save before generating the initial occurrence.
+        rule.pending=true;
+        state.rules.push(rule);
+        change(false);openModal("rule",rule.id,{},true);notifyUser("Tehtäväpohja liitetty. Tallenna vielä sen aikataulu.");
+        break;
+      }
+      case "rule": {
+        const r=find(state.rules,id);
+        ensure(r&&canEditProject(state,actor,r.projectId));
+        const start=val("start"), unit=val("unit"), interval=unit==="once"?1:Number(d.get("interval")),needs=d.getAll("needs");
+        ensure(validDay(start)&&Number.isInteger(interval)&&interval>=1&&interval<=365,"Tarkista päivämäärä ja toistoväli.");
+        ensure(!hasCycle(state,id,needs),"Riippuvuus muodostaisi kehän. Valitse toinen edellytys.");
+        const rhythmChanged=r.start!==start||r.unit!==unit||r.interval!==interval;
+        const changes={start,unit,interval,enabled:d.has("enabled"),assignee:assigneeMention(d,val("assignee")),editors:d.getAll("editors"),needs};
+        if(rhythmChanged&&state.tasks.some(t=>t.ruleId===id)&&unit!=="once") changes.activeFrom=TODAY();
+        if((rhythmChanged&&unit==="once")||!state.tasks.some(t=>t.ruleId===id)) delete r.activeFrom;
+        delete r.pending;
+        Object.assign(r,changes);
+        change();notifyUser("Projektin tehtäväasetukset tallennettu.");
+        break;
+      }
+      case "extra": {
+        const r=find(state.rules,id),day=val("date");
+        ensure(r&&canEditProject(state,actor,r.projectId));
+        ensure(validDay(day),"Valitse kelvollinen päivämäärä.");
+        ensure(day>=TODAY(),"Valitse tänään tai tuleva inbox-päivä.");
+        if(!r.extras.includes(day)) r.extras.push(day);
+        r.extras.sort();
+        if(day<=TODAY()||!r.enabled||r.pending) createOccurrence(state,r,day,true);
+        change();notifyUser("Lisäpäivä tallennettu.");
+        break;
+      }
+      case "task-assignee": {
+        const t=resolveTask(state,id);
+        ensure(t);
+        assignTask(t,assigneeMention(d,val("assignee")));
+        change();notifyUser("Tekijä tallennettu tälle tehtäväkerralle.");
+        break;
+      }
+      case "session":case "new-session": {
+        const session=find(state.sessions,id);
+        ensure(session?canEditSession(state,actor,session):isWritable());
+        const updates=editSessionData(d);
+        if(session) Object.assign(session,updates);
+        else state.sessions.push(makeSession(actor,updates));
+        const current=session||state.sessions.at(-1);
+        change(false);openModal("session",current.id,{},true);notifyUser("Istunto tallennettu.");
+        break;
+      }
+      case "place": {
+        const source=resolveTask(state,id);
+        ensure(source&&canEditTask(state,actor,source));
+        const other=alternateRules(source).find(r=>r.id===val("rule"));
+        const existingSession=find(state.sessions,val("session"));
+        const preferredDay=existingSession?.day || val("day") || source.release;
+        const t=other ? (projectOccurrences(other).find(o=>o.release>=preferredDay&&!o.done&&!o.sessionId) ||
+          resolveTask(state,occurrenceId(other.id,preferredDay))) : source;
+        let s=existingSession;
+        const create=!s;
+        if(!s){
+          const day=val("day"),start=asMin(d.get("time"));
+          ensure(validDay(day)&&Number.isInteger(start)&&start<=1425,"Valitse päivä ja kelvollinen aloitusaika.");
+          s=makeSession(actor,{title:title||taskTitle(state,t),day,start,duration:Math.min(60,1440-start),projectId:t.projectId,assignees:taskPerson(state,t)?[taskPerson(state,t)]:[]});
+        }
+        const msg=transferTask(t.id,s,create);
+        change(false);openModal("session",s.id,{},true);notifyUser(msg,msg.startsWith("Huomio"));
+        break;
+      }
+      case "person": {
+        ensure(isAdmin(state,actor));
+        const handle=val("handle").replace(/^@/,"").toLocaleLowerCase("fi"), permission=id==="owner"?"admin":val("permission");
+        ensure(title&&/^[\p{L}\p{N}_-]{1,35}$/u.test(handle),"Kirjoita nimi ja käyttäjätunnus ilman välilyöntejä.");
+        ensure(!state.people.some(p=>p.id!==id&&p.handle===handle),"Käyttäjätunnus on jo käytössä.");
+        ensure(["admin","own","project","read"].includes(permission));
+        const person=find(state.people,id);
+        if(person) Object.assign(person,{name:title,handle,permission});
+        else state.people.push({id:uid(),name:title,handle,permission});
+        change(false);openModal("settings", "", {},true);notifyUser("Käyttäjä tallennettu.");
+        break;
+      }
+      case "note": {
+        const existing=find(state.notes,id);
+        ensure(isWritable()&&(!existing||existing.author===actor||isAdmin(state,actor)));
+        ensure(title,"Kirjoita muistiinpanon otsikko.");
+        const [targetType="",targetId=""]=val("target").split("|"),body=String(d.get("body")??"");
+        if(d.has("assign")){
+          const people=mentionedPeople(state,body);
+          ensure(people.length===1,"Kirjoita tekstiin yksi tunnettu @käyttäjätunnus.");
+          ensure(targetId,"Valitse tehtävä, istunto tai projekti, jolle haluat asettaa tekijän.");
+          const member=people[0].id;
+          if(targetType==="task") assignTask(find(state.tasks,targetId),member);
+          if(targetType==="project") {
+            ensure(canEditProject(state,actor,targetId));
+            find(state.projects,targetId).owner=member;
+          }
+          if(targetType==="session") {
+            const s=find(state.sessions,targetId);
+            ensure(s&&canEditSession(state,actor,s));
+            s.assignees=[...new Set([...s.assignees,member])];
+          }
+        }
+        const projectLinks=mentionedProjects(state,title+"\n"+body).map(p=>p.id);
+        const note=existing||{id:uid(),author:actor,day:TODAY()};
+        Object.assign(note,{title,body,targetType,targetId,projectLinks});
+        if(!existing) state.notes.push(note);
+        change(false);openModal("note",note.id,{},true);notifyUser("Muistiinpano tallennettu.");
+        break;
+      }
+    }
+  } catch(error){notifyUser(error.message||"Tallennus epäonnistui.",true);}
+}
+function downloadBackup(text){
+  const link=document.createElement("a");
+  link.download=FILE_NAME;
+  link.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
+  document.body.append(link);
+  link.click();
+  setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove();},1000);
+}
+async function backup(){
+  if(!isAdmin(state,actor)) return;
+  const json=JSON.stringify(state,null,2);
+  try {
+    if(typeof window.showSaveFilePicker==="function"){
+      if(trackedFile?.queryPermission && await trackedFile.queryPermission({mode:"readwrite"})!=="granted" &&
+        await trackedFile.requestPermission({mode:"readwrite"})!=="granted") return;
+      if(!trackedFile) trackedFile=await window.showSaveFilePicker({suggestedName:FILE_NAME,id:"projektipoyta",types:[{description:"Projektipöydän JSON",accept:{"application/json":[".json"]}}]});
+      const stream=await trackedFile.createWritable();
+      await stream.write(json);
+      await stream.close();
+      void fileHandleStore("put",trackedFile).catch(()=>{});
+      notifyUser("Varmuuskopio tallennettu.");
+      return;
+    }
+  } catch(error){
+    if(error.name==="AbortError") return;
+    trackedFile=null;
+    void fileHandleStore("delete").catch(()=>{});
+  }
+  const backupFile=new File([json],FILE_NAME,{type:"application/json"});
+  if(navigator.canShare?.({files:[backupFile]})){
+    try {
+      await navigator.share({files:[backupFile]});
+      notifyUser("JSON jaettu laitteen tallennusvalikkoon.");
+      return;
+    } catch(error) {if(error.name==="AbortError") return;}
+  }
+  downloadBackup(json);
+  notifyUser("JSON valmis. Korvaa tarvittaessa samanniminen tiedosto Tiedostoissa.");
+}
+function setView(id){
+  if(view===id) return;
+  view=id;
+  render();
+  root.querySelector(".main-scroll").scrollTop=0;
+}
+function adjustPeriod(amount){
+  if(view==="timeline"||period==="week"){
+    week=dayPlus(week,amount*7);
+    focusedDay=dayPlus(focusedDay,amount*7);
+  } else {
+    focusedDay=dayPlus(focusedDay,amount);
+    week=monday(focusedDay);
+  }
+  render();
+}
+function clickAction(event){
+  if(document.body.dataset.suppressClick==="yes"){event.preventDefault();event.stopPropagation();return;}
+  const control=event.target.closest("[data-action]");
+  if(!control) return;
+  const {action,id=""}=control.dataset;
+  const details=["quick","settings","profile","project","edit-project","new-project","new-template","template","rule","task","session","note","person","new-person","deps","unlocks","place","confirm-reset","confirm-demo","session-add-tasks"];
+  try {
+    if(details.includes(action)) {openModal(action,id);return;}
+    switch(action){
+      case "view":setView(id);break;
+      case "jump-data":closeModal();setView("data");break;
+      case "jump-project":projectFilter=id;setView("projects");render();openModal("project",id);break;
+      case "close":closeModal();break;
+      case "back":backModal();break;
+      case "clear-filters":projectFilter="";personFilter="";render();break;
+      case "switch-person":actor=id;personFilter=isAdmin(state,actor)?"":id;closeModal();render();notifyUser("Käyttäjä: "+pName(actor));break;
+      case "inbox-mode":inboxMode=id;render();break;
+      case "timeline-mode":timelineMode=id;render();break;
+      case "table-mode":tableMode=id;render();break;
+      case "period":period=id;if(id==="day"&&monday(focusedDay)!==week)focusedDay=week;render();break;
+      case "prev":adjustPeriod(-1);break;
+      case "next":adjustPeriod(1);break;
+      case "today":week=monday(TODAY());focusedDay=TODAY();render();break;
+      case "focus-day":focusedDay=id;week=monday(id);period=period==="day"?"week":"day";render();break;
+      case "new-session":openModal("new-session");break;
+      case "new-calendar-session":openModal("new-session","",{day:period==="day"?focusedDay:(monday(TODAY())===week?TODAY():week)});break;
+      case "new-project-session":openModal("new-session","",{project:id});break;
+      case "slot": {
+        const rect=control.parentElement.getBoundingClientRect();
+        const start=event.detail?Math.max(0,Math.min(1425,Math.floor((event.clientY-rect.top)/rect.height*96)*15)):540;
+        openModal("new-session","",{day:id,start});break;
+      }
+      case "add-rule":openModal("attach",id);break;
+      case "attach-template": { const [pid,tid]=id.split("|");openModal("attach",pid,{preferred:tid});break; }
+      case "new-note":openModal("new-note","",{project:projectFilter});break;
+      case "new-project-note":openModal("new-note","",{project:id});break;
+      case "toggle-done":toggleDone(id);break;
+      case "to-inbox":returnTask(id);closeModal();break;
+      case "unplan": {
+        const s=find(state.sessions,id);
+        ensure(s&&canEditSession(state,actor,s));
+        s.day="";
+        change();notifyUser("Istunto siirretty Inboxiin.");break;
+      }
+      case "link-task": {
+        const [sessionId, taskId]=id.split("|");
+        const msg=transferTask(taskId,find(state.sessions,sessionId));
+        change(false);backModal();notifyUser(msg,msg.startsWith("Huomio"));break;
+      }
+      case "remove-extra": {
+        const [ruleId,day]=id.split("|"),r=find(state.rules,ruleId);
+        ensure(r&&canEditProject(state,actor,r.projectId));
+        const task=find(state.tasks,occurrenceId(r.id,day));
+        ensure(!task||!task.sessionId&&!task.done&&task.release>TODAY()&&task.assignee===undefined,
+          "Lisäpäivällä on jo tehtäväkerta. Sen tietoja tai kuittausta ei poisteta.");
+        r.extras=r.extras.filter(x=>x!==day);
+        if(task) state.tasks=state.tasks.filter(t=>t!==task);
+        change();notifyUser("Lisäpäivä poistettu.");break;
+      }
+      case "accent":if(isAdmin(state,actor)){state.accent=id;change();}break;
+      case "backup":void backup();break;
+      case "import":if(isAdmin(state,actor))fileInput.click();break;
+      case "apply-replace":{
+        ensure(isAdmin(state,actor));
+        const kind=activeModal?.kind;
+        ensure(["confirm-demo","confirm-reset","confirm-import"].includes(kind));
+        state=kind==="confirm-import"?activeModal.imported:kind==="confirm-demo"?demoState():makeState();
+        actor=state.people.find(p=>p.permission==="admin").id;
+        projectFilter="";personFilter="";inboxMode="open";search="";trackedFile=null;
+        materialize(state);
+        persist(true);
+        closeModal();render();notifyUser("Työtila avattu.");break;
+      }
+    }
+  } catch(error){notifyUser(error.message||"Toiminto epäonnistui.",true);}
+}
+root.addEventListener("click",clickAction);
+dialog.addEventListener("click",event=>{
+  if(event.target===dialog){closeModal();return;}
+  clickAction(event);
+});
+dialog.addEventListener("cancel",event=>{event.preventDefault();closeModal();});
+dialog.addEventListener("submit",onSubmit);
+dialog.addEventListener("change",event=>{
+  if(event.target.name==="session"&&event.target.form?.dataset.form==="place")
+    dialog.querySelector("[data-place-new]").hidden=event.target.value!=="new";
+});
+dialog.addEventListener("input",event=>{
+  const id=event.target.dataset.sessionNote;
+  if (!id) return;
+  const session=find(state.sessions,id);
+  if(session&&canEditSession(state,actor,session)){
+    session.notes=event.target.value;
+    persist();
+    draftUpdates=true;
+  }
+});
+dialog.addEventListener("close",()=>{if(draftUpdates){draftUpdates=false;render();}});
+root.addEventListener("change",event=>{
+  if(event.target.name==="project-filter") {projectFilter=event.target.value;render();root.querySelector('[name="project-filter"]').focus();}
+  if(event.target.name==="person-filter") {personFilter=event.target.value;render();root.querySelector('[name="person-filter"]').focus();}
+});
+root.addEventListener("input",event=>{
+  if(event.target.name==="inbox-search"){
+    search=event.target.value;
+    const cards=root.querySelector(".standalone .queue-tasks"), tasks=inboxItems();
+    cards.innerHTML=tasks.length?tasks.map(t=>taskCard(t)).join(""):empty("Ei tuloksia","Kokeile toista hakusanaa.");
+    const number=root.querySelector(".nav-count");
+    if(number) number.textContent=tasks.length;
+  }
+});
+fileInput.addEventListener("change",async()=>{
+  const file=fileInput.files[0];
+  fileInput.value="";
+  if(!file||!isAdmin(state,actor)) return;
+  try{
+    const parsed=normalizeState(JSON.parse(await file.text()));
+    if(isAdmin(state,actor)) openModal("confirm-import","",{imported:parsed});
+  } catch(error){notifyUser(error.message||"JSON-tiedoston lukeminen epäonnistui.",true);}
+});
+let drag=null;
+function calendarTarget(x,y,offset=0){
+  const element=document.elementFromPoint(x,y);
+  const column=element?.closest("[data-calendar-day]");
+  if(!column) return null;
+  const rect=column.getBoundingClientRect();
+  const exact=(y-rect.top)/rect.height*1440;
+  return {column,day:column.dataset.calendarDay,start:Math.max(0,Math.min(1425,Math.round((exact-offset)/15)*15)),exact};
+}
+function dragTarget(){
+  const {x,y,type,id,offset}=drag;
+  const hover=document.elementFromPoint(x,y);
+  if(!hover) return null;
+  if(type==="task"){
+    const s=hover.closest("[data-drop-session]");
+    if(s) return {kind:"session",el:s,id:s.dataset.dropSession};
+    const q=hover.closest("[data-drop-inbox]");
+    if(q) return {kind:"inbox",el:q};
+  }
+  const timelineDay=hover.closest("[data-drop-day]");
+  if(timelineDay&&type!=="resize") return {kind:"timeline",el:timelineDay,day:timelineDay.dataset.dropDay};
+  if(type==="session"){
+    const queue=hover.closest(".queue-bottom");
+    if(queue) return {kind:"hold",el:queue};
+  }
+  const slot=calendarTarget(x,y,offset);
+  if(slot) return {...slot,kind:"calendar",el:slot.column};
+  if(type==="resize"&&drag.column){
+    const rect=drag.column.getBoundingClientRect();
+    return {kind:"calendar",el:drag.column,day:drag.column.dataset.calendarDay,exact:(y-rect.top)/rect.height*1440};
+  }
+  return null;
+}
+function startDrag(event){
+  if(drag||activeModal||event.button!==0) return;
+  const handle=event.target.closest("[data-drag]");
+  if(!handle) return;
+  const type=handle.dataset.drag,id=handle.dataset.payload;
+  const session=type==="task"?null:find(state.sessions,id);
+  const t=type==="task"?resolveTask(state,id):null;
+  if(t?!canEditTask(state,actor,t):!session||!canEditSession(state,actor,session))return;
+  const article=handle.closest(".session-tile");
+  const calendarEl=handle.closest("[data-calendar-day]");
+  const pxPerMinute=calendarEl?calendarEl.getBoundingClientRect().height/1440:1;
+  const offset=type==="session"&&calendarEl&&article?Math.max(0,(event.clientY-article.getBoundingClientRect().top)/pxPerMinute):0;
+  drag={type,id,session,task:t,handle,column:calendarEl,pointer:event.pointerId,x:event.clientX,y:event.clientY,ox:event.clientX,oy:event.clientY,offset,started:false};
+}
+function showDrag(){
+  drag.started=true;
+  drag.handle.setPointerCapture?.(drag.pointer);
+  drag.element=document.createElement("div");
+  drag.element.className="drag-ghost "+(drag.task?projectColor(drag.task.projectId):projectColor(sessionProjects(state,drag.session)[0]));
+  drag.element.innerHTML=icon(drag.type==="task"?"box":"calendar",17)+'<span>'+h(drag.task?taskTitle(state,drag.task):drag.session.title)+'</span><small></small>';
+  document.body.append(drag.element);
+  document.body.classList.add("dragging");
+  drag.frame=requestAnimationFrame(dragFrame);
+}
+function dragFrame(){
+  if(!drag?.started) return;
+  const {x,y}=drag;
+  const under=document.elementFromPoint(x,y);
+  const scroll=under?.closest(".calendar-scroll,.inbox-panel,.main-scroll");
+  if(scroll){
+    const rect=scroll.getBoundingClientRect();
+    if(y>rect.bottom-40) scroll.scrollTop+=Math.min(18,rect.bottom>y?(y-(rect.bottom-40))/2:0);
+    if(y<rect.top+54) scroll.scrollTop-=Math.min(18,y>=rect.top?(rect.top+54-y)/2:0);
+    if(scroll.classList.contains("calendar-scroll")){
+      if(x>rect.right-42) scroll.scrollLeft+=Math.min(16,(x-(rect.right-42))/2);
+      if(x<rect.left+45) scroll.scrollLeft-=Math.min(16,(rect.left+45-x)/2);
+    }
+  }
+  paintDrag();
+  drag.frame=requestAnimationFrame(dragFrame);
+}
+function paintDrag(){
+  const target=dragTarget();
+  const prior=drag.hover;
+  if(prior!==target?.el){prior?.classList.remove("drop-hover");target?.el.classList.add("drop-hover");}
+  drag.hover=target?.el;
+  const ghost=drag.element;
+  ghost.style.transform="translate3d("+Math.min(drag.x+14,window.innerWidth-200)+"px,"+Math.max(3,drag.y-26)+"px,0)";
+  let message="";
+  const existing=drag.session;
+  if(target?.kind==="calendar"){
+    if(drag.type==="resize") {
+      const end=Math.max(existing.start+15,Math.min(1440,Math.round(target.exact/15)*15));
+      message=mins(existing.start)+"–"+mins(end);
+      existing && drag.handle.closest(".event")?.style.setProperty("--height",(end-existing.start)/14.4+"%");
+    } else {
+      const start=existing?Math.min(target.start,1440-existing.duration):target.start;
+      message=fmtDay(target.day)+" · "+mins(start);
+      if(!drag.marker){
+        drag.marker=document.createElement("div");
+        drag.marker.className="drop-marker";
+      }
+      if(drag.marker.parentNode!==target.column) target.column.append(drag.marker);
+      drag.marker.style.top=start/14.4+"%";
+      drag.marker.style.height=(existing?.duration||Math.min(60,1440-start))/14.4+"%";
+    }
+  } else if(target?.kind==="timeline") message=fmtDay(target.day);
+  else if(target?.kind==="session") message=target.id==="new"?"Uusi istunto":find(state.sessions,target.id)?.title||"";
+  else if(target?.kind==="inbox"||target?.kind==="hold") message="Inbox";
+  if(target?.kind!=="calendar") drag.marker?.remove();
+  ghost.querySelector("small").textContent=message;
+}
+function moveDrag(event){
+  if(!drag||event.pointerId!==drag.pointer) return;
+  drag.x=event.clientX;drag.y=event.clientY;
+  if(!drag.started&&Math.hypot(drag.x-drag.ox,drag.y-drag.oy)>=5) showDrag();
+  if(drag.started){event.preventDefault();paintDrag();}
+}
+function dropDrag(event,cancel=false){
+  if(!drag||event.pointerId!==drag.pointer) return;
+  if(!drag.started){drag=null;return;}
+  drag.x=event.clientX;drag.y=event.clientY;
+  const target=cancel?null:dragTarget(), current=drag;
+  drag=null;
+  cancelAnimationFrame(current.frame);
+  current.element.remove();
+  current.marker?.remove();
+  current.hover?.classList.remove("drop-hover");
+  document.body.classList.remove("dragging");
+  document.body.dataset.suppressClick="yes";
+  setTimeout(()=>delete document.body.dataset.suppressClick,100);
+  if(!target){render();return;}
+  const {id,type,task,session}=current;
+  try {
+    if(type==="task"){
+      if(target.kind==="inbox"){returnTask(id);return;}
+      let s,create=false;
+      if(target.kind==="session"){
+        create=target.id==="new";
+        s=create?makeSession(actor,{projectId:task.projectId,assignees:taskPerson(state,task)?[taskPerson(state,task)]:[]}):find(state.sessions,target.id);
+      } else if(target.kind==="calendar"||target.kind==="timeline") {
+        create=true;
+        const start=target.start??540;
+        s=makeSession(actor,{title:taskTitle(state,task),projectId:task.projectId,assignees:taskPerson(state,task)?[taskPerson(state,task)]:[],day:target.day,start,duration:Math.min(60,1440-start)});
+      }
+      if(s){const msg=transferTask(id,s,create);change();notifyUser(msg,msg.startsWith("Huomio"));}
+    } else {
+      ensure(session&&canEditSession(state,actor,session));
+      if(type==="resize"){
+        const end=Math.max(session.start+15,Math.min(1440,Math.round(target.exact/15)*15));
+        if(Number.isFinite(end)) session.duration=end-session.start;
+      } else if(target.kind==="calendar"||target.kind==="timeline") {
+        session.day=target.day;
+        session.start=Math.min(target.start??session.start,1440-session.duration);
+      } else if(target.kind==="hold") session.day="";
+      change();notifyUser(type==="resize"?"Istunnon kesto päivitetty.":"Istunto siirretty.");
+    }
+  } catch(error){render();notifyUser(error.message||"Siirtäminen epäonnistui.",true);}
+}
+root.addEventListener("pointerdown",startDrag);
+document.addEventListener("pointermove",moveDrag,{passive:false});
+document.addEventListener("pointerup",dropDrag);
+document.addEventListener("pointercancel",event=>dropDrag(event,true));
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&drag){event.preventDefault();dropDrag({pointerId:drag.pointer},true);}
+});
+function checkReleases(){
+  if(drag||activeModal) return;
+  const today=TODAY();
+  if(lastDay!==today){lastDay=today;change();}
+}
+window.addEventListener("focus",checkReleases);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkReleases();});
+setInterval(checkReleases,45000);
+window.addEventListener("storage",event=>{
+  if(event.key!==STORAGE||!event.newValue||event.newValue===persisted) return;
+  if(drag||activeModal){
+    // Prevent an open editor in this tab from silently overwriting newer edits.
+    storageIssue="Työtila muuttui toisella välilehdellä. Vie tämän välilehden JSON ennen sivun lataamista uudelleen.";
+    notifyUser(storageIssue,true);
+    return;
+  }
+  try{
+    const next=normalizeState(JSON.parse(event.newValue));
+    state=next;persisted=event.newValue;storageIssue="";
+    if(!find(state.people,actor)) actor=state.people.find(p=>p.permission==="admin").id;
+    if(projectFilter&&!find(state.projects,projectFilter)) projectFilter="";
+    if(personFilter&&personFilter!=="~"&&!find(state.people,personFilter)) personFilter="";
+    render();
+  } catch {}
+});
+materialize(state);
+persist();
+render();
+
+</script>
+</body>
+</html>
