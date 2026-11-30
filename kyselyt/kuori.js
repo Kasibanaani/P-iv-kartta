@@ -1,11 +1,50 @@
 'use strict';
 const frame = document.getElementById('kysely');
-const resize = () => {
-  if (window.visualViewport?.scale === 1) frame.style.height = Math.round(window.visualViewport.height) + 'px';
-};
-window.visualViewport?.addEventListener('resize', resize);
-window.addEventListener('resize', resize);
+const shell = document.getElementById('viewport');
+const visual = window.visualViewport;
+const viewport = document.querySelector('meta[name=viewport]');
+const viewportDefault = viewport.content;
+const templateKey = 'kyselyt-pohjat-v2';
+let inputFocused = false, stableHeight = 0, lastWidth = 0, pending = 0, lastGeometry = '';
+function layout() {
+  pending = 0;
+  if (!visual || Math.abs(visual.scale-1)>.01) return;
+  const {height,width,offsetTop} = visual;
+  if (Math.abs(width-lastWidth)>15) {stableHeight=height;lastWidth=width;}
+  if (!inputFocused) stableHeight=Math.max(height,stableHeight);
+  const keyboard=stableHeight-height>120;
+  shell.style.height=Math.round(height)+'px';
+  // The keyboard can pan Safari's outer viewport even though only the inner page scrolls.
+  shell.style.transform=keyboard ? 'translateY('+Math.round(Math.max(0,offsetTop))+'px)' : '';
+  const styles=getComputedStyle(shell);
+  const geometry={type:'kyselyt-geometry',keyboard,height:keyboard ? Math.round(height) : 0};
+  for (const edge of ['top','right','bottom','left']) geometry[edge]=parseFloat(styles.getPropertyValue('--safe-'+edge))||0;
+  if (keyboard) geometry.bottom=0;
+  const signature=JSON.stringify(geometry);
+  if (signature!==lastGeometry) {
+    frame.contentWindow.postMessage(geometry,'*');
+    lastGeometry=signature;
+  }
+}
+function resize() {
+  if (!pending) pending=requestAnimationFrame(layout);
+}
+visual?.addEventListener('resize',resize);
+visual?.addEventListener('scroll',resize);
+window.addEventListener('resize',resize);
 resize();
+function templates() {
+  try {
+    const saved=JSON.parse(localStorage.getItem(templateKey)||'[]');
+    return Array.isArray(saved) ? saved.slice(-60) : [];
+  } catch (_) {return [];}
+}
+frame.addEventListener('load',()=>{
+  if (!frame.hasAttribute('srcdoc')) return;
+  lastGeometry='';
+  resize();
+  frame.contentWindow.postMessage({type:'kyselyt-templates',templates:templates()},'*');
+});
 
 if ('serviceWorker' in navigator) {
   const ready = () => {
@@ -25,12 +64,38 @@ fetch('./appi.html', {credentials:'omit'}).then(response => {
   document.getElementById('virhe').hidden = false;
 });
 
-// Only explicit file exports cross the frame boundary. This adapter lets Safari
-// download from the top-level page. It never reads, stores or transmits file bytes.
+// The workspace sends viewport state, explicitly saved templates and explicit exports.
 window.addEventListener('message', event => {
+  if (event.source !== frame.contentWindow || event.origin !== 'null') return;
   const file = event.data;
-  if (event.source !== frame.contentWindow || event.origin !== 'null' ||
-      file?.type !== 'kyselyt-download' || typeof file.name !== 'string' ||
+  if (file?.type==='kyselyt-input-focus') {
+    inputFocused=file.focused===true;
+    resize();
+    return;
+  }
+  if (file?.type==='kyselyt-fill-lock') {
+    const locked=file.locked===true;
+    document.documentElement.toggleAttribute('data-respondent-lock',locked);
+    viewport.content=viewportDefault+(locked?', maximum-scale=1, user-scalable=no':'');
+    return;
+  }
+  if (file?.type==='kyselyt-save-template') {
+    const t=file.template;
+    let ok=false;
+    try {
+      if (t?.muoto==='kyselypohja' && t.versio===2 && typeof t.pohja?.id==='string' &&
+          Array.isArray(t.pohja.questions) && Array.isArray(t.pohja.results) && Array.isArray(t.pohja.sections) &&
+          JSON.stringify(t).length<=500000) {
+        const updated=templates().filter(saved=>saved?.pohja?.id!==t.pohja.id);
+        if (updated.length>=60) throw Error('Kyselypohjien tallennustila on täynnä.');
+        localStorage.setItem(templateKey,JSON.stringify([...updated,t]));
+        ok=true;
+      }
+    } catch (_) {/* An explicit file export is available if local storage is full. */}
+    frame.contentWindow.postMessage({type:'kyselyt-template-saved',ok},'*');
+    return;
+  }
+  if (file?.type !== 'kyselyt-download' || typeof file.name !== 'string' ||
       !(file.blob instanceof Blob) || file.blob.size > 20_000_000) return;
   const json = /^kysely(?:vastaus|pohja)-[0-9a-f]{12,16}\.json$/.test(file.name) &&
     file.blob.type === 'application/json';

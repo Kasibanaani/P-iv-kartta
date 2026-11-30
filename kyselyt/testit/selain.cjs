@@ -55,6 +55,23 @@ async function flow(browser,base,save,engine) {
   await app.getByRole('radio',{name:'Kyllä',exact:true}).check();
   const hidden=app.getByRole('textbox',{name:'Mikä auttoi sinua kokeilemaan?'});
   await hidden.fill('Ei saa jäädä vientiin');
+  await page.evaluate(()=>{
+    const vv=window.visualViewport;
+    Object.defineProperty(vv,'height',{configurable:true,value:780});
+    Object.defineProperty(vv,'offsetTop',{configurable:true,value:90});
+    vv.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForFunction(()=>getComputedStyle(document.getElementById('viewport')).transform!=='none');
+  assert.equal(await page.locator('#viewport').evaluate(el=>Math.round(el.getBoundingClientRect().height)),780);
+  await app.locator('[data-keyboard]').waitFor({state:'attached'});
+  assert.equal(await frame.evaluate(()=>document.querySelector('header').getBoundingClientRect().top),0);
+  await page.evaluate(()=>{
+    const vv=window.visualViewport;
+    delete vv.height;
+    delete vv.offsetTop;
+    vv.dispatchEvent(new Event('resize'));
+  });
+  await app.locator('[data-keyboard]').waitFor({state:'detached'});
   await app.getByRole('radio',{name:'Ei',exact:true}).check();
   assert.equal(await hidden.count(),0);
   await app.getByRole('radio',{name:'Kyllä',exact:true}).check();
@@ -138,6 +155,109 @@ async function builder(browser,base) {
   assert.equal(JSON.parse(raw).vastaukset[1].tila,'ohitettu');
   await page.close();
 }
+async function sectionsAndLock(browser,base) {
+  const page=await browser.newPage({viewport:{width:320,height:680},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
+  const failures=[];
+  page.setDefaultTimeout(9000);
+  page.on('pageerror',error=>failures.push(error.message));
+  await page.goto(base);
+  const app=page.frameLocator('#kysely');
+  const dialog=app.getByRole('dialog');
+  await button(app,'Avaa esimerkkikysely').click();
+  await button(app,'Lisää välitulos').click();
+  await app.getByLabel('Tuloksen otsikko').fill('Pisteet testissä');
+  await app.getByLabel('Lisää funktio',{exact:true}).selectOption('KESKIARVO');
+  await app.getByLabel('Lisää viite',{exact:true}).selectOption('hyoty');
+  assert.equal(await app.getByLabel('Sivut-kaava').inputValue(),'=KESKIARVO(hyoty)');
+  await button(app,'Valmis').click();
+  await button(app,'Lisää osio').click();
+  await app.getByLabel('Aloita ennen kysymystä').selectOption('mieleen');
+  await button(app,'Lisää jakoviiva').click();
+  await app.getByLabel('Osion nimi').fill('Jatko');
+  await app.getByLabel('Avaa osio, kun').fill('=osio1.tulos1 >= 5');
+  await app.getByLabel('Ohita osio, kun').fill('=kokeilu = false');
+  await button(dialog,'Valmis').click();
+
+  await button(app,'Lisää osio').click();
+  await app.getByLabel('Aloita ennen kysymystä').selectOption('palaute');
+  await button(app,'Lisää jakoviiva').click();
+  await app.getByLabel('Osion nimi').fill('Lopetus');
+  await button(dialog,'Valmis').click();
+  const divider=app.locator('.survey-section').filter({hasText:'Jatko'});
+  const grip=button(divider,'Siirrä osion jakoviivaa');
+  for (const before of ['auttoi','mieleen']) {
+    const target=app.locator('[data-before="'+before+'"]');
+    await target.evaluate(row=>{
+      const main=document.getElementById('main');
+      main.scrollTop+=row.getBoundingClientRect().top-main.getBoundingClientRect().top-218;
+    });
+    const from=await grip.boundingBox(), to=await target.boundingBox();
+    assert.ok(from && to);
+    await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
+    await page.mouse.down();
+    await page.mouse.move(to.x+20,to.y,{steps:10});
+    if (await divider.evaluate(row=>row.nextElementSibling.dataset.before)!==before) {
+      await app.locator('[data-before="'+before+'"].divider-target').waitFor({state:'attached'});
+    }
+    await page.mouse.up();
+    assert.equal(await divider.evaluate(row=>row.nextElementSibling.dataset.before),before);
+  }
+  await button(app,'Lisää tulos').click();
+  await app.getByLabel('Tuloksen otsikko').fill('Kaikki pisteet');
+  await app.getByLabel('Sivut-kaava').fill('=osio1."Pisteet testissä" + hyoty');
+  await button(app,'Valmis').click();
+
+  await button(app,'Kyselyt').click();
+  await button(dialog,'Tallenna tähän selaimeen').click();
+  await dialog.getByText('Kyselypohja tallennettu tähän selaimeen.').waitFor();
+  await button(dialog,'Uusi kysely').click();
+  await app.getByRole('heading',{name:'Uusi kysely',exact:true}).waitFor();
+  await page.reload();
+  await button(app,'Kyselyt').click();
+  await button(dialog,'Harjoituksen palaute').click();
+  await button(app,'Lukittu täyttö').click();
+  const pin=await dialog.locator('.pin').textContent();
+  await button(dialog,'Aloita lukittuna').click();
+  assert.equal(await button(app,'Kyselyt').count(),0);
+  assert.equal(await button(app,'Sulje täyttö').count(),0);
+  assert.equal(await button(app,'Seuraava osio').isDisabled(),true);
+  assert.equal(await app.getByText('Pisteet testissä:',{exact:true}).count(),0);
+  await app.locator('.scale .choice').filter({hasText:/^6$/}).tap();
+  await app.getByRole('radio',{name:'Kyllä',exact:true}).check();
+  const branch=app.getByRole('textbox',{name:'Mikä auttoi sinua kokeilemaan?'});
+  await branch.fill('Pohjakirjastoon ei kuulu tämä vastaus');
+  await button(app,'Seuraava osio').click();
+  await app.getByRole('heading',{name:'Jatko',exact:true}).waitFor();
+  await app.getByRole('checkbox',{name:'Kuva',exact:true}).check();
+  await button(app,'Edellinen').click();
+  await app.getByRole('radio',{name:'Ei',exact:true}).check();
+  await button(app,'Seuraava osio').click();
+  await app.getByRole('heading',{name:'Lopetus',exact:true}).waitFor();
+  assert.equal(await app.getByRole('heading',{name:'Jatko',exact:true}).count(),0);
+  await app.getByRole('textbox',{name:'Mitä haluaisit tehdä seuraavalla kerralla?'}).fill('Vain vientiin');
+  if (process.env.KYSELYT_SCREENSHOTS==='1') await page.screenshot({path:'/tmp/kysely-puhelin.png'});
+  await button(app,'Valmis').click();
+  await app.getByText('Pisteet testissä:',{exact:true}).waitFor();
+  assert.equal(await app.getByText('Kaikki pisteet:',{exact:true}).locator('..').getByText('12',{exact:true}).count(),1);
+  assert.equal(await button(app,'Vie JSON').count(),0);
+  await button(app,'Avaa lukitus').click();
+  await app.getByLabel('Avauskoodi').fill(pin==='0000'?'1111':'0000');
+  await button(dialog,'Avaa').click();
+  assert.equal(await dialog.isVisible(),true);
+  await app.getByLabel('Avauskoodi').fill(pin);
+  await button(dialog,'Avaa').click();
+  const [,raw]=await download(page,app,'Vie JSON');
+  const record=JSON.parse(raw);
+  assert.deepEqual(record.tulokset.map(r=>[r.tunnus,r.arvo]),[['tulos1',6],['pisteet',6],['tulos2',12]]);
+  assert.equal(record.vastaukset.find(q=>q.tunnus==='mieleen').tila,'piilotettu');
+  assert.equal(record.vastaukset.find(q=>q.tunnus==='auttoi').arvo,null);
+  assert.equal(await page.evaluate(()=>JSON.stringify(localStorage).includes('Vain vientiin')),false);
+  assert.equal(await frameFor(page).evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.setViewportSize({width:390,height:720});
+  assert.equal(await frameFor(page).evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  assert.deepEqual(failures,[]);
+  await page.close();
+}
 (async()=>{
   await new Promise(done=>server.listen(0,'127.0.0.1',done));
   const base='http://127.0.0.1:'+server.address().port+'/kyselyt/';
@@ -145,8 +265,8 @@ async function builder(browser,base) {
   const use=custom?.default||custom;
   for(const [name,type] of (process.env.KYSELYT_ENGINE==='webkit' ? [['WebKit',webkit]] : [['Chromium',chromium]])) {
     const browser=await type.launch(use ? {executablePath:await use.executablePath(),args:use.args} : {});
-    try {await flow(browser,base,process.env.KYSELYT_SCREENSHOTS==='1',name);await builder(browser,base);}
+    try {await flow(browser,base,process.env.KYSELYT_SCREENSHOTS==='1',name);await builder(browser,base);await sectionsAndLock(browser,base);}
     finally {await browser.close();}
-    console.log(name+' — rakentaminen, ehdot, JSON/PDF, offline, leveydet ja verkkoliikenne OK.');
+    console.log(name+' — rakentaminen, osiot, lukitus, JSON/PDF, offline, leveydet ja verkkoliikenne OK.');
   }
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.close());

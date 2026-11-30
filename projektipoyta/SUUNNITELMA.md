@@ -13,3 +13,7 @@ Käyttäjällä olisi oma viestilaatikko sekä mahdollisuus aloittaa keskustelu 
 - Käyttäjien väliseen toimintaan tarvitaan jaettu tallennus, tunnistettavat käyttäjät ja käyttöoikeudet. Nykyiset selaimeen tallentuvat paikalliset profiilit tarjoavat pohjan käyttöliittymän kokeilemiseen.
 
 Tila 30.11.2026: kirjattu ideaksi. Toteutus avoin.
+
+## Tuleva idea – Projektipöydän kyselyt
+
+Projektipöytään on tarkoitus sovittaa [Kyselyt-apin](../kyselyt/TILA.md) käyttöliittymää ja logiikkaa. Lähtökohtia ovat kosketuksella toimiva rakentaja, osiot ja niiden ehdot, laskettavat tulokset sekä rauhallinen vastausnäkymä. Projektipöydän käyttötarkoitus, työnkulku ja tietomalli täsmennetään omassa suunnittelussa. Toteutus on avoin.

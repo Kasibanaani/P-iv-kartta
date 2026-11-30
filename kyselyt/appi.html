@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W9R/qg2Nb65VooBOJYX5Om0DpxVUrwMpSGAbFdAWfs4='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-637f3Rj9yzhMZhQLz+FcpjsGkgghm4w7MU8zT7oWEFI='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <title>Kyselyt</title>
 <style>
 :root{color-scheme:light;--bg:#f7f3ec;--surface:#fffdf9;--soft:#eee8de;--text:#26231f;--muted:#655d54;--line:#ded6c9;--field:#8d8072;--accent:#3b5b82;--on:#fff;--fill:#e7eaf0;--danger:#992532;--shadow:0 7px 28px #3329170b;--frame:720px;--pad:clamp(16px,4.8vw,46px);--heading:"Avenir Next",Avenir,system-ui,sans-serif}
@@ -13,14 +13,18 @@
 :root[data-theme=hiillos][data-accent=green]{--accent:#acd8bb;--fill:#334639}:root[data-theme=hiillos][data-accent=plum]{--accent:#e2bce9;--fill:#47394a}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{height:100%;margin:0;overflow:hidden}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+html[data-respondent-lock],html[data-respondent-lock] :is(#main,dialog){touch-action:pan-y}
+html[data-respondent-lock] input[type=range]{touch-action:none}
 body{font:1rem/1.52 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--text)}
 #app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 #app>header,#app>footer{background:var(--surface);z-index:1}
 #app>header{border-bottom:1px solid var(--line)}
-#app>footer{border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+#app>footer{border-top:1px solid var(--line);padding-bottom:var(--safe-bottom,0px)}
+#app>header,#app>footer{padding-left:var(--safe-left,0px);padding-right:var(--safe-right,0px)}
 .band{max-width:calc(var(--frame) + 2 * var(--pad));margin:auto;padding:9px var(--pad);display:flex;align-items:center;justify-content:space-between;gap:8px}
-header .band{min-height:64px;padding-top:max(8px,env(safe-area-inset-top))}
+header .band{min-height:calc(64px + var(--safe-top,0px) + 10px);padding-top:calc(10px + var(--safe-top,0px) + 6px)}
 footer .band{min-height:72px}
 .toolbar,.actions,.inline,.controls{display:flex;align-items:center;gap:8px}
 .actions,.controls{flex-wrap:wrap}
@@ -29,7 +33,7 @@ footer .band{min-height:72px}
 .mode,.muted{color:var(--muted)}
 .mode{font-size:.86rem;text-align:right}
 #main{overflow:auto;overscroll-behavior:contain;scroll-padding:24px 0 70px}
-.content{width:100%;max-width:calc(var(--frame) + 2 * var(--pad));margin:0 auto;padding:clamp(23px,5vh,58px) var(--pad) 36px}
+.content{width:100%;max-width:calc(var(--frame) + 2 * var(--pad));margin:0 auto;padding:clamp(23px,5vw,58px) max(var(--pad),var(--safe-left,0px)) 36px;padding-right:max(var(--pad),var(--safe-right,0px))}
 h1,h2,h3,p,fieldset,dl,dd{margin:0}
 h1,h2,h3{font-family:var(--heading);line-height:1.17;letter-spacing:-.03em;overflow-wrap:anywhere}
 h1{font-size:clamp(1.95rem,4.9vw,3.4rem);font-weight:750}
@@ -127,10 +131,54 @@ dialog::backdrop{background:#151b2375;backdrop-filter:blur(4px)}
 .dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .dialog-body .actions{justify-content:flex-end}
 dialog p{font-size:.95rem}
+.survey-menu{font:inherit;letter-spacing:inherit;padding-inline:0 6px;text-align:left}
+.survey-menu svg:last-child{width:18px;height:18px;background:none;padding:0}
+.survey-list{max-height:42vh;overflow:auto;gap:7px}
+.survey-list button{justify-content:flex-start;overflow-wrap:anywhere}
+.survey-list button[aria-current]{background:var(--fill);color:var(--accent)}
+.survey-section{display:flex;align-items:center;gap:5px;border-top:2px solid var(--line);padding-top:3px;min-width:0}
+.survey-section .section-label{margin-right:auto;min-width:0;overflow-wrap:anywhere;text-align:left;justify-content:flex-start}
+.survey-section.compact-section{border-top:0;padding:0}
+.survey-section.compact-section .section-label{color:var(--muted);font-size:.9rem}
+.survey-section .muted{font-size:.83rem}
+.divider-handle{cursor:grab;touch-action:none;color:var(--accent);flex:none}
+.builder-question{position:relative}
+.drag-divider [data-before]::before{content:"";position:absolute;z-index:2;pointer-events:none;left:8px;right:8px;top:-7px;border-top:2px dashed var(--line)}
+.drag-divider .divider-target::before{border-top:4px solid var(--accent)}
+.formula-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:7px}
+.formula-number{display:flex;align-items:end;gap:8px;margin-top:8px}
+.formula-number .field{flex:1}
+.fill-section{margin:0 0 15px}
+.response-controls{margin-inline-start:auto}
+#content>.summary{margin-top:13px}
+.result-line{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.summary .result-line dd{margin:0}
+.pin{font:750 2rem var(--heading);letter-spacing:.25em;text-align:center}
+[data-keyboard] #app>footer{padding-bottom:0}
+[data-keyboard] footer .band{min-height:55px;padding-block:3px}
 .complete{margin-bottom:15px}
-@media(min-width:720px) and (orientation:portrait){.content{padding-top:46px}.question{padding-top:23px;padding-bottom:17px}.scale .choice{min-height:54px}h1{max-width:18ch}}
+@media(min-width:720px) and (max-width:1050px){.content{padding-top:46px}.question{padding-top:23px;padding-bottom:17px}.scale .choice{min-height:54px}h1{max-width:18ch}}
 @media(max-width:560px){.desktop-label{display:none}.toolbar{gap:3px}.band{padding-inline:12px}.mode{font-size:.75rem}.mark{gap:6px}.hero{padding-bottom:20px}.section-head{margin-top:17px}.row{padding-left:12px}.row-menu{gap:0}.row-menu button{width:44px}.status{max-width:38%}footer .band{min-height:64px}.grid{grid-template-columns:1fr}.grid.three{gap:7px}.grid.three label{font-size:.84rem}}
-@media(max-height:590px){header .band,footer .band{min-height:55px;padding-block:3px}.content{padding-top:17px}}
+@media(max-height:590px){html:not([data-keyboard]) footer .band{min-height:55px;padding-block:3px}}
+@media(max-width:560px){
+  header .band{min-height:calc(54px + var(--safe-top,0px) + 6px);padding-top:calc(6px + var(--safe-top,0px) + 3px)}
+  .content{padding-bottom:23px}
+  .survey-actions button{flex:1 1 auto}
+  .survey-actions .primary{flex-basis:100%}
+  .fill-hero.followup{gap:9px;padding-bottom:12px;margin-bottom:16px}
+  .fill-hero.followup h1{font-size:1.13rem;color:var(--muted)}
+  .fill-hero.followup>p{display:none}
+  .section-head h2{font-size:1.22rem}
+  .survey-section .muted{display:none}
+  .summary .result-line dd{min-width:0}
+  footer .actions{flex-wrap:nowrap;min-width:0}
+  footer .actions button{padding-inline:9px}
+}
+@media(max-width:365px){footer .status{font-size:.72rem;max-width:28%}}
+@media(min-width:561px) and (max-height:470px){
+  html:not([data-keyboard]) header .band{min-height:48px;padding-block:0}
+  html:not([data-keyboard]) .content{padding-top:14px}
+}
 @media(prefers-reduced-motion:no-preference){button,.choice{transition:background-color .12s,border-color .12s}}
 </style>
 </head>
@@ -288,7 +336,7 @@ const defaults = (type, id) => ({
 });
 const blank = () => ({
   id: firstId(), revision: 1, title: 'Uusi kysely', intro: '', theme: 'lehto', accent: 'blue',
-  layout: 'cards', size: 'normal', questions: [], results: []
+  layout: 'cards', size: 'normal', questions: [], results: [], sections:[firstSection()]
 });
 function demo() {
   return {...blank(), title: 'Harjoituksen palaute', intro: 'Pieni esimerkkikysely harjoituskerran jälkeen.',
@@ -299,7 +347,7 @@ function demo() {
       {...defaults('many', 'mieleen'), title: 'Mikä jäi mieleesi?', options: ['Ohje', 'Kuva', 'Yhdessä harjoittelu']},
       {...defaults('long', 'palaute'), title: 'Mitä haluaisit tehdä seuraavalla kerralla?'}
     ],
-    results: [{id:'pisteet', title:'Harjoituksen hyödyllisyys', formula:'=hyoty', include:true}]
+    results: [{id:'pisteet', title:'Harjoituksen hyödyllisyys', formula:'=hyoty', include:true,section:'',showDuring:false}]
   };
 }
 const FUNCTIONS = {JOS:[3,3], JA:[1,99], TAI:[1,99], EI:[1,1], TYHJÄ:[1,1], JOSPUUTTUU:[2,2],
@@ -312,10 +360,21 @@ function cleanError(error) {
 }
 function compile(source, names) {
   const ast = KAAVA.parse(source);
+  const lookup = name => names instanceof Map ? names.get(name) : names.has(name) ? name : undefined;
+  function reference(node,name,label = name) {
+    const id = lookup(name);
+    if (!id) throw Error('Tuntematon tai moniselitteinen viite: ' + label);
+    node.type = 'name';
+    node.name = id;
+  }
   function check(node) {
     if (node.type === 'value') return;
     if (node.type === 'name') {
-      if (!['true','false'].includes(node.name) && !names.has(node.name)) throw Error('Tuntematon viite: ' + node.name);
+      if (!['true','false'].includes(node.name)) reference(node,node.name);
+      return;
+    }
+    if (node.type === 'observationSet') {
+      reference(node,sectionRef(node.subject,node.variable),node.subject+'.'+node.variable);
       return;
     }
     if (node.type === 'rules') {
@@ -329,7 +388,9 @@ function compile(source, names) {
       if (node.args.length < limit[0] || node.args.length > limit[1]) throw Error('Tarkista funktion ' + node.name + ' argumentit.');
       if (node.name === 'NIMETTY') {
         const ref = node.args[0];
-        if (ref.type !== 'value' || typeof ref.value !== 'string' || !names.has(alias(ref.value))) throw Error('NIMETTY tarvitsee kyselyn aiemman viitteen lainausmerkeissä.');
+        if (ref.type !== 'value' || typeof ref.value !== 'string') throw Error('NIMETTY tarvitsee kyselyn aiemman viitteen lainausmerkeissä.');
+        reference(node,namedKey(ref.value),ref.value);
+        return;
       }
       node.args.forEach(check);
       return;
@@ -406,12 +467,88 @@ function evaluate(ast, fields) {
   }
   throw Error('Kaavaa ei voitu laskea.');
 }
+const firstSection = () => ({id:'osio1', start:null, title:'', showTitle:true, activate:'', exclude:''});
+const sectionName = s => s.title.trim() || s.id;
+function groupsOf(t) {
+  const sections = t.sections?.length ? t.sections : [firstSection()];
+  const groups = new Map(sections.map(s => [s.id,{section:s,questions:[],results:[]}]));
+  const first = groups.get(sections[0].id);
+  const starts = new Map(sections.slice(1).map(s => [s.start,groups.get(s.id)]));
+  const ordered = [first];
+  let group = first;
+  for (const q of t.questions) {
+    if (starts.has(q.id)) {group = starts.get(q.id);ordered.push(group);}
+    group.questions.push(q);
+  }
+  for (const r of t.results) groups.get(r.section)?.results.push(r);
+  return ordered;
+}
+const finalResults = t => t.results.filter(r => !r.section);
+const namedPiece = value => String(value).trim().replace(/[“”„]/g,'"').replace(/\s+/g,' ');
+const namedKey = value => alias(namedPiece(value));
+const sectionRef = (section, result) => namedKey(section) + '\u0000' + namedKey(result);
+function nameRefs(item, s) {
+  if (!s) return [namedKey(item.title)];
+  return [namedKey(item.title), ...[s.id,s.title].map(namedPiece).filter(Boolean).flatMap(name =>
+    [item.id,item.title].map(namedPiece).filter(Boolean).map(result => sectionRef(name,result)))];
+}
+function referenceIndex(entries) {
+  const refs = new Map(entries.map(({item}) => [alias(item.id),alias(item.id)]));
+  const keys = new Map();
+  for (const {item,section} of entries) {
+    const id = alias(item.id);
+    for (const key of nameRefs(item,section).filter(Boolean)) {
+      if (!keys.has(key)) keys.set(key,id);
+      else if (keys.get(key)!==id) keys.set(key,null);
+    }
+  }
+  for (const [key,id] of keys) if (id && !refs.has(key)) refs.set(key,id);
+  return refs;
+}
+function entriesBefore(t, target, type, groups = groupsOf(t)) {
+  const entries = [];
+  for (const {section,questions,results} of groups) {
+    if (type==='section' && target===section) return entries;
+    for (const item of questions) {
+      if (target===item) return entries;
+      if (item.type!=='info') entries.push({item});
+    }
+    for (const item of results) {
+      if (target===item) return entries;
+      entries.push({item,section});
+    }
+  }
+  for (const item of finalResults(t)) {
+    if (target===item) return entries;
+    entries.push({item});
+  }
+  return entries;
+}
 function instructions(t, draft = false) {
   if (!draft && !t.title.trim()) throw Error('Anna kyselylle nimi.');
-  const ids = new Set(), known = new Set(), conditions = new Map(), results = new Map();
+  const ids = new Set(), conditions = new Map(), results = new Map(), routes = new Map();
+  const sections = t.sections || [firstSection()];
+  const questionIds = new Set(t.questions.map(q=>q.id));
+  const sectionIds = new Set(), starts = new Set();
+  for (const [i,s] of sections.entries()) {
+    if (!isId(s.id) || sectionIds.has(alias(s.id)) || (i===0 ? s.start!==null :
+        !questionIds.has(s.start) || s.start===t.questions[0]?.id || starts.has(s.start))) throw Error('Tarkista osioiden jakoviivat.');
+    sectionIds.add(alias(s.id));
+    starts.add(s.start);
+  }
+  const register = (item, message) => {
+    if (!isId(item.id) || ids.has(alias(item.id))) throw Error(message);
+    ids.add(alias(item.id));
+  };
+  const groups = groupsOf(t);
+  const refs = (item,type) => referenceIndex(entriesBefore(t,item,type,groups));
+  const parse = (source, known, label) => {
+    if (!source.trim()) return null;
+    try {return compile(source,known);}
+    catch (e) {throw Error(label + ': ' + cleanError(e));}
+  };
   for (const [i,q] of t.questions.entries()) {
-    if (!isId(q.id) || ids.has(alias(q.id))) throw Error('Tarkista kysymyksen ' + (i+1) + ' yksilöllinen viite.');
-    ids.add(alias(q.id));
+    register(q,'Tarkista kysymyksen ' + (i+1) + ' yksilöllinen viite.');
     if (!draft && !q.title.trim()) throw Error('Kirjoita kysymyksen ' + (i+1) + ' teksti.');
     if ((!draft || q.options.length) && ['one','many'].includes(q.type)
         && (q.options.length < 2 || new Set(q.options.map(alias)).size !== q.options.length))
@@ -421,57 +558,61 @@ function instructions(t, draft = false) {
          || Math.abs((q.max-q.min)/q.step - Math.round((q.max-q.min)/q.step)) > 1e-8
          || (q.max-q.min)/q.step > (q.type === 'scale' ? 20 : 1000)))
       throw Error('Tarkista kysymyksen ' + (i+1) + ' asteikon rajat ja askel.');
-    if (q.when.trim()) {
-      try {conditions.set(q.id, compile(q.when, known));}
-      catch (e) {throw Error('Kysymyksen ' + (i+1) + ' ehto: ' + cleanError(e));}
-    }
-    if (q.type !== 'info') known.add(alias(q.id));
+    if (q.when.trim()) conditions.set(q.id,parse(q.when,refs(q),'Kysymyksen ' + (i+1) + ' ehto'));
   }
   for (const r of t.results) {
-    if (!isId(r.id) || ids.has(alias(r.id))) throw Error('Tarkista tuloksen yksilöllinen viite.');
+    register(r,'Tarkista tuloksen yksilöllinen viite.');
+    if (r.section && !sections.some(s=>s.id===r.section)) throw Error('Tuloksen osio puuttuu.');
     if (!draft && (!r.title.trim() || !r.formula.trim())) throw Error('Anna tulokselle otsikko ja kaava.');
-    ids.add(alias(r.id));
-    if (r.formula.trim()) {
-      try {results.set(r.id, compile(r.formula, known));}
-      catch (e) {throw Error('Tuloksen ' + (r.title || r.id) + ' kaava: ' + cleanError(e));}
-    }
-    known.add(alias(r.id));
+    if (r.formula.trim()) results.set(r.id,parse(r.formula,refs(r),'Tuloksen ' + (r.title || r.id) + ' kaava'));
   }
-  return {conditions, results};
+  for (const {section:s} of groups.slice(1)) {
+    const known = refs(s,'section');
+    routes.set(s.id,{
+      activate:parse(s.activate,known,'Osion ' + sectionName(s) + ' avaamisehto'),
+      exclude:parse(s.exclude,known,'Osion ' + sectionName(s) + ' poissulku')
+    });
+  }
+  return {conditions, results, routes, groups};
 }
 function snapshot(t, session, program) {
-  const fields = new Map(), shown = new Set(), errors = new Map();
-  for (const q of t.questions) {
-    const condition = program.conditions.get(q.id);
-    try {
-      if (condition && evaluate(condition, fields) !== true) {
-        session.values.delete(q.id);
-        session.skipped.delete(q.id);
-        continue;
-      }
-    } catch(e) {
-      errors.set(q.id, cleanError(e));
-      session.values.delete(q.id);
-      session.skipped.delete(q.id);
-      continue;
-    }
-    shown.add(q.id);
-    if (q.type !== 'info') fields.set(alias(q.id), session.values.get(q.id) ?? null);
-  }
-  const totals = new Map();
-  for (const r of t.results) {
+  const fields = new Map(), shown = new Set(), errors = new Map(), totals = new Map(), active = [];
+  const test = (node,key) => {
+    try {return evaluate(node,fields) === true;}
+    catch (e) {errors.set(key,cleanError(e));return false;}
+  };
+  const calc = r => {
     const node = program.results.get(r.id);
     try {
-      const result = node ? evaluate(node, fields) : null;
-      fields.set(alias(r.id), result);
-      totals.set(r.id, result);
-    } catch(e) {
-      errors.set(r.id, cleanError(e));
-      fields.set(alias(r.id), null);
+      const result = node ? evaluate(node,fields) : null;
+      fields.set(alias(r.id),result);
+      totals.set(r.id,result);
+    } catch (e) {
+      errors.set(r.id,cleanError(e));
     }
+  };
+  for (const group of program.groups) {
+    const {section,questions,results} = group;
+    const route = program.routes.get(section.id);
+    if ((route?.exclude && test(route.exclude,'osio:'+section.id)) ||
+        (route?.activate && !test(route.activate,'osio:'+section.id))) continue;
+    active.push(group);
+    for (const q of questions) {
+      const condition = program.conditions.get(q.id);
+      if (condition && !test(condition,q.id)) continue;
+      shown.add(q.id);
+      if (q.type !== 'info') fields.set(alias(q.id),session.values.get(q.id) ?? null);
+    }
+    results.forEach(calc);
   }
-  return {shown, totals, errors};
+  for (const q of t.questions) if (!shown.has(q.id)) {
+    session.values.delete(q.id);
+    session.skipped.delete(q.id);
+  }
+  finalResults(t).forEach(calc);
+  return {shown, totals, errors, active};
 }
+const visibleResults = (t,view) => [...view.active.flatMap(group => group.results),...finalResults(t)];
 function response(t, session, view) {
   const questions = t.questions.filter(q => q.type !== 'info').map(q => {
     const value = session.values.get(q.id) ?? null;
@@ -479,17 +620,17 @@ function response(t, session, view) {
     return {tunnus:q.id, kysymys:q.title, tyyppi:TYPES[q.type], tila:state, arvo:state === 'vastattu' ? value : null};
   });
   const data = {muoto:'kysely-vastaus', versio:1, kysely:{tunnus:t.id, versio:t.revision, nimi:t.title}, vastaukset:questions};
-  const totals = t.results.filter(r => r.include).map(r => ({
-    tunnus:r.id, otsikko:r.title, arvo:view.totals.get(r.id) ?? null, ...(view.errors.has(r.id) ? {virhe:view.errors.get(r.id)} : {})
+  const totals = visibleResults(t,view).filter(r => r.include).map(r => ({
+    tunnus:r.id, otsikko:r.title, ...(r.section ? {osio:r.section} : {}), arvo:view.totals.get(r.id) ?? null, ...(view.errors.has(r.id) ? {virhe:view.errors.get(r.id)} : {})
   }));
   if (totals.length) data.tulokset = totals;
   return data;
 }
 function readTemplate(data) {
-  if (data?.muoto !== 'kyselypohja' || data.versio !== 1) throw Error('Valitse Kyselyt-apin version 1 pohja tai Sivujen Markdown-tiedosto.');
+  if (data?.muoto !== 'kyselypohja' || ![1,2].includes(data.versio)) throw Error('Valitse Kyselyt-apin version 1 tai 2 pohja tai Sivujen Markdown-tiedosto.');
   const t = data.pohja;
   if (!t || !isId(t.id) || !Number.isSafeInteger(t.revision) || t.revision < 1 || !Array.isArray(t.questions)
-      || t.questions.length > 100 || !Array.isArray(t.results) || t.results.length > 20) throw Error('Pohjan rakenne ei kelpaa.');
+      || t.questions.length > 100 || !Array.isArray(t.results) || t.results.length > 100) throw Error('Pohjan rakenne ei kelpaa.');
   const model = {...blank(), id:t.id, revision:t.revision, title:textOf(t.title,160), intro:textOf(t.intro,3000),
     theme:['lehto','hiillos','laite'].includes(t.theme) ? t.theme : 'lehto',
     accent:['blue','green','plum'].includes(t.accent) ? t.accent : 'blue',
@@ -500,7 +641,15 @@ function readTemplate(data) {
       options:Array.isArray(q.options) ? q.options.slice(0,30).map(x => textOf(x,140).trim()).filter(Boolean) : [],
       min:q.min, max:q.max, step:q.step, low:textOf(q.low,100), high:textOf(q.high,100)};
   });
-  model.results = t.results.map(r => ({id:r?.id,title:textOf(r?.title,160), formula:textOf(r?.formula,4096), include:r?.include === true}));
+  if (data.versio===2) {
+    if (!Array.isArray(t.sections) || !t.sections.length || t.sections.length>20) throw Error('Pohjan osiot eivät kelpaa.');
+    model.sections = t.sections.map(s=>({
+      id:s?.id, start:s?.start, title:textOf(s?.title,160), showTitle:s?.showTitle!==false,
+      activate:textOf(s?.activate,4096), exclude:textOf(s?.exclude,4096)
+    }));
+  }
+  model.results = t.results.map(r => ({id:r?.id,title:textOf(r?.title,160), formula:textOf(r?.formula,4096),
+    include:r?.include === true, section:data.versio===2 ? textOf(r?.section,60) : '', showDuring:data.versio===2 && r?.showDuring===true}));
   instructions(model, true);
   return model;
 }
@@ -609,11 +758,14 @@ function pdf(t, view, record) {
   paragraph(t.title||'Kysely',24,true,10);
   paragraph(record?'Vastauskooste':'Kyselylomake',12,false,14);
   if (t.intro) paragraph(t.intro);
-  if (record) for (const r of t.results) {
-    paragraph(r.title,12,true,2);
+  if (record) for (const r of visibleResults(t,view)) {
+    paragraph(r.title + (r.section ? ' · ' + sectionName(t.sections.find(s=>s.id===r.section)) : ''),12,true,2);
     paragraph(view.errors.get(r.id)||pretty(view.totals.get(r.id))||'Ei tulosta');
   }
+  const groupStarts = new Map(groupsOf(t).filter(g=>g.section.showTitle && g.section.title && g.questions.length)
+    .map(g=>[g.questions.find(q=>shown.has(q.id))?.id,g.section.title]));
   for(const q of t.questions.filter(item=>shown.has(item.id))){
+    if (groupStarts.has(q.id)) paragraph(groupStarts.get(q.id),17,true,8);
     if (y<margin+90) next();
     paragraph(q.title||'Kysymys',13,true,3);
     if (q.hint) paragraph(q.hint,10,false,6);
@@ -672,13 +824,16 @@ function start() {
   const dark = matchMedia('(prefers-color-scheme: dark)');
   const hostOrigin = new URL(document.baseURI).origin;
   let t = blank(), editing = '', mode = 'builder', session, program, view;
-  let stepId = '', dirty = false, offline = false, downloaded = false;
+  let stepId = '', sectionId = '', offline = false, downloaded = false;
+  const library = new Map();
   const cards = new Map(), fieldErrors = new Map();
   const icons = {
     mark:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="m7 9 1 1 2-2m2 1h5m-10 6 1 1 2-2m2 1h5"/>',
     plus:'<path d="M12 5v14M5 12h14"/>', settings:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--surface)"/><circle cx="15" cy="17" r="3" fill="var(--surface)"/>',
+    grip:'<path d="M5 8h14M5 12h14M5 16h14"/>', chevron:'<path d="m7 10 5 5 5-5"/>',
     dots:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     play:'<path d="m9 5 11 7-11 7V5Z"/>', file:'<path d="M5 11V5a1 1 0 0 1 1-1h7l5 5v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-3m8-12v5h5M2 13h10m-3-3 3 3-3 3"/>',
+    lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
     close:'<path d="m6 6 12 12M6 18 18 6"/>', download:'<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>'
   };
   function node(tag, attrs = {}, ...children) {
@@ -718,9 +873,9 @@ function start() {
     attrs.accent = t.accent;
     attrs.layout = mode === 'builder' ? 'cards' : t.layout;
     attrs.size = mode === 'builder' ? 'normal' : t.size;
+    document.documentElement.toggleAttribute('data-respondent-lock',!!session?.pin);
   }
   dark.addEventListener?.('change',theme);
-  $('mark').append(icon('mark'),'Kyselyt');
   $('app').hidden = false;
   const status = node('div',{class:'status',role:'status'},node('i',{class:'privacy-dot','aria-hidden':'true'}),node('span',{},'Paikallinen työtila'));
   function setOffline() {
@@ -728,24 +883,60 @@ function start() {
     status.lastChild.textContent = 'Valmis offline-käyttöön';
   }
   window.addEventListener('message',event => {
-    if (event.source === window.parent && event.origin === hostOrigin && event.data === 'kyselyt-offline-ready') setOffline();
-  });
-  window.addEventListener('pagehide',event => {
-    if (event.persisted && mode !== 'builder') {
-      session = program = view = undefined;
-      renderBuilder(true);
+    if (event.source !== window.parent || event.origin !== hostOrigin) return;
+    if (event.data === 'kyselyt-offline-ready') setOffline();
+    const data=event.data;
+    if (data?.type==='kyselyt-geometry') {
+      const root=document.documentElement;
+      for (const edge of ['top','right','bottom','left']) {
+        root.style.setProperty('--safe-'+edge,Math.min(100,Math.max(0,Number(data[edge])||0))+'px');
+      }
+      root.toggleAttribute('data-keyboard',data.keyboard===true);
+      if (data.keyboard===true) requestAnimationFrame(keepFocusedFieldVisible);
     }
+    if (data?.type==='kyselyt-templates' && Array.isArray(data.templates)) {
+      for (const candidate of data.templates) {
+        try {
+          const template=readTemplate(candidate);
+          if (!library.has(template.id)) library.set(template.id,template);
+        } catch (_) {/* An incompatible saved template can still be imported from a file. */}
+      }
+    }
+    if (data?.type==='kyselyt-template-saved' && mode==='builder') {
+      const message = data.ok ? 'Kyselypohja tallennettu tähän selaimeen.' : 'Selain ei voinut tallentaa pohjaa. Voit viedä sen tiedostoksi.';
+      if (dialog.open) dialogBody.append(node('p',{class:'notice',role:'status'},message));
+      else status.lastChild.textContent=message;
+    }
+  });
+  const keyboardField = el => el?.matches('textarea, input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=date],[type=time])');
+  function keepFocusedFieldVisible() {
+    const field=document.activeElement;
+    if (!keyboardField(field)) return;
+    const scroller=field.closest('dialog') || main;
+    const box=scroller.getBoundingClientRect(), input=field.getBoundingClientRect();
+    const margin=10;
+    if (input.top<box.top+margin) scroller.scrollTop+=input.top-box.top-margin;
+    else if (input.bottom>box.bottom-margin) {
+      scroller.scrollTop+=Math.min(input.bottom-box.bottom+margin,input.top-box.top-margin);
+    }
+  }
+  const signalFocus = () => window.parent.postMessage({type:'kyselyt-input-focus',focused:!!keyboardField(document.activeElement)},hostOrigin);
+  document.addEventListener('focusin',signalFocus);
+  document.addEventListener('focusout',()=>requestAnimationFrame(signalFocus));
+  window.addEventListener('pagehide',event => {
+    if (event.persisted && mode !== 'builder') clearSession();
   });
   function jump() {
     main.scrollTop = 0;
     content.querySelector('h1')?.focus({preventScroll:true});
   }
-  function savedChange() {t.revision++;dirty = true;}
+  function savedChange() {t.revision++;library.set(t.id,t);}
   function showDialog(title, ...body) {
     dialogBody.replaceChildren(node('div',{class:'dialog-head'},node('h2',{id:'dialog-title'},title),
       btn('Sulje',()=>dialog.close(),'','close',true)),...body);
     dialog.setAttribute('aria-labelledby','dialog-title');
     if (!dialog.open) dialog.showModal();
+    dialog.scrollTop=0;
   }
   dialog.addEventListener('click',e => {
     if (e.target !== dialog) return;
@@ -756,14 +947,39 @@ function start() {
     const go = btn(text,()=>{dialog.close();action();},'primary');
     showDialog(title,node('p',{},desc),node('div',{class:'actions'},btn('Peruuta',()=>dialog.close(),'outline'),go));
   }
-  function replaceTemplate(action) {
-    if (dirty) confirmAction('Vaihda kyselypohja?', 'Nykyisen pohjan muutokset katoavat. Voit ensin viedä sen tiedostoksi.', action, 'Vaihda pohja');
-    else action();
+  function renderMark() {
+    const mark = $('mark');
+    mark.replaceChildren(mode==='builder' ? node('button',{
+      class:'survey-menu',type:'button','aria-haspopup':'dialog',onclick:surveyMenu
+    },icon('mark'),'Kyselyt',icon('chevron')) : node('span',{class:'inline'},icon('mark'),'Kyselyt'));
   }
+  function surveyMenu() {
+    const surveys = [...library.values()].reverse();
+    showDialog('Kyselyt',
+      node('div',{class:'actions'},
+        btn('Uusi kysely',()=>{dialog.close();loadTemplate(blank());},'primary','plus'),
+        btn('Avaa tiedosto',()=>file.click(),'outline','file')),
+      surveys.length ? node('div',{class:'stack survey-list'},surveys.map(template=>{
+        const current = template.id===t.id;
+        const open = btn(template.title.trim() || 'Nimetön kysely',()=>{
+          dialog.close();
+          if (!current) loadTemplate(template);
+        },'outline');
+        if (current) open.setAttribute('aria-current','true');
+        return open;
+      })) : null,
+      t.questions.length ? btn('Tallenna tähän selaimeen',()=>{
+        try {
+          instructions(t,true);
+          window.parent.postMessage({type:'kyselyt-save-template',template:templateData()},hostOrigin);
+        } catch(e) {notice(cleanError(e),dialogBody);}
+      },'outline') : null);
+  }
+  const templateData = () => ({muoto:'kyselypohja',versio:2,pohja:t});
   function loadTemplate(template) {
     t = template;
+    if (t.questions.length) library.set(t.id,t);
     editing = '';
-    dirty = false;
     renderBuilder(true);
   }
   function download(blob, name) {
@@ -773,7 +989,7 @@ function start() {
   function exportTemplate() {
     try {
       instructions(t,true);
-      download(json({muoto:'kyselypohja',versio:1,pohja:t}),'kyselypohja-'+t.id.slice(-12)+'.json');
+      download(json(templateData()),'kyselypohja-'+t.id.slice(-12)+'.json');
       dialog.close();
       // The browser does not report whether the user kept the download.
       status.lastChild.textContent = 'Pohjan lataus avattu';
@@ -791,7 +1007,8 @@ function start() {
       const text = await item.text();
       const template = /\.m(?:d|arkdown)$/i.test(item.name) ? readMarkdown(text) : readTemplate(JSON.parse(text.replace(/^\uFEFF/,'')));
       dialog.close();
-      replaceTemplate(()=>loadTemplate(template));
+      if (library.has(template.id)) template.id=firstId();
+      loadTemplate(template);
     } catch(e) {
       dialog.close();
       notice(e instanceof SyntaxError ? 'Tiedostossa on virheellinen JSON-rakenne.' : cleanError(e));
@@ -803,7 +1020,7 @@ function start() {
   };
   function line(label,id,value,change,opts = {}) {
     const {area=false, ...properties} = opts;
-    const input = node(area?'textarea':'input',{value,autocomplete:'off',...properties,oninput:e=>change(e.target.value)});
+    const input = node(area?'textarea':'input',{value,autocomplete:'off',autocorrect:'off',...properties,oninput:e=>change(e.target.value)});
     return field(label,input,id);
   }
   function select(label,id,values,selected,change) {
@@ -814,6 +1031,168 @@ function start() {
   function flag(label,on,change) {
     return node('label',{class:'check'},node('input',{type:'checkbox',checked:on,onchange:e=>change(e.target.checked)}),label);
   }
+  function formulaField(label,id,source,change,entries) {
+    const formula = line(label,id,source,change,{area:true,maxlength:4096,spellcheck:'false',autocapitalize:'none'});
+    const input = formula.querySelector('textarea');
+    input.rows = 2;
+    const insert = (before,after='') => {
+      const start = input.selectionStart, end = input.selectionEnd, value = input.value;
+      const prefix = !value.trim() ? '=' : '';
+      const inner = after ? value.slice(start,end) : '';
+      if (value.length - (end-start) + prefix.length + before.length + inner.length + after.length > input.maxLength) return;
+      input.setRangeText(prefix+before+inner+after,start,end,'end');
+      if (after) input.setSelectionRange(start+prefix.length+before.length+inner.length,start+prefix.length+before.length+inner.length);
+      change(input.value);
+    };
+    const picker = (caption,key,options,add) => {
+      const el = node('select',{},node('option',{value:''},caption),...options.map(([value,name])=>node('option',{value},name)));
+      el.addEventListener('change',()=>{if (el.value) add(el.value);el.value='';});
+      el.setAttribute('aria-label',caption);
+      el.id=id+'-'+key;
+      return el;
+    };
+    const refs = entries.map(({item,section})=>[item.id,
+      (section ? sectionName(section)+' · ' : '') + (item.title || item.id) + ' ('+item.id+')']);
+    const operators = [[' + ','+  Plus'],[' - ','−  Miinus'],[' * ','×  Kertaa'],[' / ','÷  Jako'],
+      [' = ','=  Yhtä suuri'],[' != ','≠  Eri suuri'],[' > ','>  Suurempi'],[' >= ','≥  Vähintään'],
+      [' < ','<  Pienempi'],[' <= ','≤  Enintään'],['(','('],[')',')'],['; ',';  Erota argumentit'],
+      ['true','Kyllä / tosi'],['false','Ei / epätosi']];
+    const literals = line('Luku',id+'-number','',()=>{},{type:'number',step:'any',inputmode:'decimal'});
+    const number = literals.querySelector('input');
+    const plusNumber = btn('Lisää luku',()=>{
+      if (!Number.isFinite(number.valueAsNumber)) {number.focus();return;}
+      insert(number.value);number.value='';
+    },'outline small');
+    number.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();plusNumber.click();}});
+    const tools = node('div',{class:'formula-tools'},
+      refs.length ? picker('Lisää viite','reference',refs,ref=>insert(ref)) : null,
+      picker('Laskumerkki tai ehto','operator',operators,op=>insert(op)),
+      picker('Lisää funktio','function',Object.keys(FUNCTIONS).filter(name=>name!=='NIMETTY').map(x=>[x,x]),name=>insert(name+'(',')')));
+    const info = node('details',{},node('summary',{},'Kaavan ohje ja luvut'),
+      node('p',{class:'muted'},'Valitse viitteet ja laskumerkit valikoista. Funktioissa kuten KESKIARVO(k1; k2) puolipiste erottaa arvot. Voit kirjoittaa myös NIMETTY("Kysymyksen nimi") tai "Osion nimi"."Tuloksen nimi". Sulkujen sisään voi lisätä viitteitä heti funktion valinnan jälkeen.'),
+      node('div',{class:'formula-number'},literals,plusNumber));
+    return node('div',{class:'stack'},formula,tools,info);
+  }
+  let drag = null;
+  function dividerDrag(event,section) {
+    if (!event.isPrimary || event.button!==0) return;
+    const handle = event.currentTarget;
+    const startY = event.clientY;
+    handle.setPointerCapture(event.pointerId);
+    let active = false, target, tick = 0, pointerY = startY;
+    const canDrop = row => row && (row.dataset.before===section.start ||
+      !t.sections.some(s=>s.start===row.dataset.before));
+    function paint() {
+      const edge = main.getBoundingClientRect();
+      const overshoot = pointerY < edge.top+34 ? pointerY-edge.top-34 :
+        pointerY > edge.bottom-34 ? pointerY-edge.bottom+34 : 0;
+      if (overshoot) main.scrollTop+=Math.sign(overshoot)*Math.min(14,Math.ceil(Math.abs(overshoot)/4));
+      const rows = [...content.querySelectorAll('[data-before]')];
+      const row = rows.find(row=>{
+        const bounds = row.getBoundingClientRect();
+        return bounds.top>=edge.top-6 && bounds.top<=edge.bottom && Math.abs(pointerY-bounds.top)<23;
+      });
+      const next = canDrop(row) ? row : null;
+      if (next!==target) {
+        target?.classList.remove('divider-target');
+        next?.classList.add('divider-target');
+        target=next;
+      }
+      tick=requestAnimationFrame(paint);
+    }
+    function move(e) {
+      pointerY=e.clientY;
+      if (!active && Math.abs(startY-pointerY)>7) {
+        active=true;
+        content.classList.add('drag-divider');
+        paint();
+      }
+    }
+    function finish(e) {
+      handle.removeEventListener('pointermove',move);
+      handle.removeEventListener('pointerup',finish);
+      handle.removeEventListener('pointercancel',finish);
+      handle.removeEventListener('lostpointercapture',finish);
+      cancelAnimationFrame(tick);
+      content.classList.remove('drag-divider');
+      target?.classList.remove('divider-target');
+      drag=active ? section.id : null;
+      if (drag) setTimeout(()=>{drag=null;},300);
+      if (active && target && e.type==='pointerup' && section.start!==target.dataset.before) {
+        section.start=target.dataset.before;
+        savedChange();
+        renderBuilder(false);
+      }
+    }
+    handle.addEventListener('pointermove',move);
+    handle.addEventListener('pointerup',finish);
+    handle.addEventListener('pointercancel',finish);
+    handle.addEventListener('lostpointercapture',finish);
+  }
+  function sectionPositions(section) {
+    return Object.fromEntries(t.questions.slice(1).flatMap((q,i)=>
+      t.sections.some(s=>s!==section && s.start===q.id) ? [] : [[q.id,(i+2)+'. '+(q.title || 'Nimetön kysymys')]]));
+  }
+  function newSection() {
+    if (t.sections.length>=20) {notice('Kyselyssä voi olla enintään 20 osiota.');return;}
+    const positions = sectionPositions();
+    const [first] = Object.keys(positions);
+    if (!first) {notice('Lisää kysymys, jonka kohdalta haluat aloittaa uuden osion.');return;}
+    let start = first;
+    showDialog('Lisää osio',
+      select('Aloita ennen kysymystä','new-section-start',positions,start,v=>{start=v;}),
+      node('div',{class:'actions'},btn('Lisää jakoviiva',()=>{
+        const s={...firstSection(),id:fallbackId(t.sections,'osio'),start};
+        t.sections.push(s);savedChange();dialog.close();renderBuilder(false);sectionSettings(s);
+      },'primary')));
+  }
+  function sectionSettings(s) {
+    const wasOpen=dialog.open;
+    const patch = key=>value=>{s[key]=value;savedChange();};
+    const refs = entriesBefore(t,s,'section');
+    showDialog('Osion asetukset',
+      line('Osion nimi','section-name',s.title,patch('title'),{maxlength:160}),
+      flag('Näytä otsikko täyttäjälle',s.showTitle,patch('showTitle')),
+      s.start ? select('Siirrä jakoviiva kysymyksen eteen','section-start',sectionPositions(s),s.start,v=>{patch('start')(v);sectionSettings(s);$('section-start')?.focus({preventScroll:true});}) : null,
+      s.start ? node('p',{class:'muted'},'Tyhjä avaamisehto ottaa osion mukaan. Poissulku ohittaa avaamisehdon. Käytä edeltävien osioiden kysymyksiä ja tuloksia.') : null,
+      s.start ? formulaField('Avaa osio, kun','section-activate',s.activate,patch('activate'),refs) : null,
+      s.start ? formulaField('Ohita osio, kun','section-exclude',s.exclude,patch('exclude'),refs) : null,
+      node('div',{class:'actions'},
+        s.start ? btn('Poista jakoviiva',()=>{
+          if (t.results.some(r=>r.section===s.id)) {notice('Poista tai siirrä osion välitulokset ennen jakoviivan poistamista.',dialogBody);return;}
+          t.sections.splice(t.sections.indexOf(s),1);savedChange();dialog.close();
+        },'danger') : null,btn('Valmis',()=>dialog.close(),'primary')));
+    if (!wasOpen) dialog.addEventListener('close',()=>renderBuilder(false),{once:true});
+  }
+  function addResult(section='') {
+    if (t.results.length>=100) {notice('Kyselyssä voi olla enintään 100 tulosta.');return;}
+    const r={id:fallbackId(t.questions.concat(t.results),'tulos'),title:'',formula:'',include:true,section,showDuring:false};
+    t.results.push(r);savedChange();editing=r.id;renderBuilder(false);revealEditor();
+  }
+  function buildGroup(group,count) {
+    const {section:s,questions,results} = group;
+    const handle = s.start ? btn('Siirrä osion jakoviivaa',()=>{
+      if (drag!==s.id) sectionSettings(s);
+    },'divider-handle','grip',true) : null;
+    handle?.addEventListener('pointerdown',e=>dividerDrag(e,s));
+    const show = count>1 || s.title || results.length;
+    return [
+      questions.length ? node('div',{class:'survey-section '+(show?'':'compact-section')},handle,
+        btn(show ? sectionName(s) : 'Osion asetukset',()=>sectionSettings(s),'section-label'),
+        s.activate || s.exclude ? node('span',{class:'muted'},'Ehdollinen') : null,
+        btn('Lisää välitulos',()=>addResult(s.id),'small','plus')) : null,
+      ...questions.map(q=>{
+        const i=t.questions.indexOf(q);
+        return node('div',{class:'builder-question','data-before':i>0?q.id:null},editorRow(q,t.questions,i));
+      }),
+      ...results.map(r=>editorRow(r,t.results,t.results.indexOf(r)))
+    ];
+  }
+  function revealEditor() {
+    // Typing on touch begins with a tap, so opening a card never opens the keyboard.
+    $('editor')?.scrollIntoView({block:'nearest'});
+    if (matchMedia('(pointer:fine)').matches) $('edit-title')?.focus({preventScroll:true});
+  }
   function settings() {
     const patch = (key,value) => {t[key] = value;savedChange();theme();};
     showDialog('Kyselyn asetukset',
@@ -822,7 +1201,7 @@ function start() {
       node('div',{class:'grid'},
         select('Teema','theme',{lehto:'Lehto',hiillos:'Hiillos',laite:'Laitteen mukaan'},t.theme,v=>patch('theme',v)),
         select('Aksenttiväri','accent',{blue:'Sininen',green:'Vihreä',plum:'Luumu'},t.accent,v=>patch('accent',v)),
-        select('Vastausnäkymä','layout',{cards:'Kortit',list:'Lomake',step:'Yksi kysymys kerrallaan'},t.layout,v=>patch('layout',v)),
+        select('Vastausnäkymä','layout',{cards:'Monta kerralla · kortit',list:'Monta kerralla · lomake',step:'Yksi kysymys kerrallaan'},t.layout,v=>patch('layout',v)),
         select('Vastausteksti','size',{normal:'Tavallinen',large:'Suuri'},t.size,v=>patch('size',v))),
       node('div',{class:'actions'},btn('Valmis',()=>dialog.close(),'primary')));
     dialog.addEventListener('close',()=>renderBuilder(false),{once:true});
@@ -831,8 +1210,8 @@ function start() {
     showDialog('Pohjat ja tiedostot',
       node('div',{class:'actions'},btn('Avaa pohja',()=>file.click(),'outline','file'),
         btn('Vie pohja',exportTemplate,'outline','download'),
-        btn('Tyhjä pohja',()=>{dialog.close();replaceTemplate(()=>loadTemplate(blank()));},'outline'),
-        btn('Esimerkkikysely',()=>{dialog.close();replaceTemplate(()=>loadTemplate(demo()));},'outline')),
+        btn('Tyhjä pohja',()=>{dialog.close();loadTemplate(blank());},'outline'),
+        btn('Esimerkkikysely',()=>{dialog.close();loadTemplate(demo());},'outline')),
       node('p',{class:'muted'},'Avaa Kyselyt-pohja (.json) tai tuettu Sivut-teksti (.md). Pohjaan tallentuvat kysymykset ja asetukset.'),
       node('div',{class:'actions'},btn('Lataa tyhjä A4-PDF',()=>download(pdf(t,null),'kyselylomake.pdf'),'outline','download')),
       node('p',{class:'notice'},offline ? 'Valmis offline-käyttöön tässä selaimessa. Pidä pohjat omina tiedostoinasi.' : 'Avaa appi verkossa kerran ja odota offline-tilan valmistumista. Pidä pohjat omina tiedostoinasi.'));
@@ -843,28 +1222,37 @@ function start() {
       const q = defaults(type,fallbackId(t.questions.concat(t.results)));
       t.questions.push(q);
       savedChange();editing = q.id;dialog.close();renderBuilder(false);
-      $('edit-title')?.focus();
+      revealEditor();
     },'outline'));
     showDialog('Lisää kysymys',node('div',{class:'grid'},options));
   }
   function itemMenu(item, list, index) {
     const actions = [];
+    const peers = item.type ? list : list.filter(r=>(r.section || '')===(item.section || ''));
+    const at = peers.indexOf(item);
     const move = offset => {
-      const next = index + offset;
+      const next = list.indexOf(peers[at+offset]);
+      const positions = item.type ? t.sections.slice(1).map(s=>[s,list.findIndex(q=>q.id===s.start)]) : [];
       [list[index],list[next]] = [list[next],list[index]];
+      for (const [s,i] of positions) s.start=list[i].id;
       savedChange();dialog.close();renderBuilder(false);
-      $('row-'+item.id)?.focus();
+      $('row-'+item.id)?.focus({preventScroll:true});
     };
-    if (index > 0) actions.push(btn('Siirrä ylemmäs',()=>move(-1),'outline'));
-    if (index < list.length - 1) actions.push(btn('Siirrä alemmas',()=>move(1),'outline'));
-    if (list.length < (item.type ? 100 : 20)) actions.push(btn('Kopioi',()=>{
+    if (at > 0) actions.push(btn('Siirrä ylemmäs',()=>move(-1),'outline'));
+    if (at < peers.length - 1) actions.push(btn('Siirrä alemmas',()=>move(1),'outline'));
+    if (list.length < 100) actions.push(btn('Kopioi',()=>{
       const copy = structuredClone(item);
       copy.id = fallbackId(t.questions.concat(t.results),item.type ? 'k' : 'tulos');
       list.splice(index+1,0,copy);savedChange();editing = copy.id;
-      dialog.close();renderBuilder(false);$('edit-title')?.focus();
+      dialog.close();renderBuilder(false);revealEditor();
     },'outline'));
     actions.push(btn('Poista',()=>{
       confirmAction('Poista tämä kohta?', 'Muut kysymykset ja tulokset säilyvät.',()=>{
+        if (item.type && t.sections.length>1) {
+          const g=groupsOf(t).find(group=>group.questions.includes(item));
+          if (g.questions.length===1) {notice('Osiossa pitää olla vähintään yksi kysymys. Siirrä tai poista jakoviiva ensin.');return;}
+          if (g.section.start===item.id) g.section.start=list[index+1].id;
+        }
         list.splice(index,1);editing = '';savedChange();renderBuilder(false);
       },'Poista');
     },'danger'));
@@ -892,23 +1280,27 @@ function start() {
       }
       if (item.type !== 'info') group.append(flag('Pakollinen vastaus',item.required,bind('required')));
     } else {
-      group.append(line('Sivut-kaava','result-formula',item.formula,bind('formula'),{area:true,maxlength:4096,spellcheck:'false',autocapitalize:'none'}),
-        node('p',{class:'muted'},'Esim. =SUMMA(k1; k2). Viitteet näkyvät kysymyskorteissa.'),
+      const scopes = {'':'Kyselyn lopputulos'};
+      for (const {section:s} of groupsOf(t)) scopes[s.id]=sectionName(s);
+      group.append(select('Tuloksen sijainti','result-scope',scopes,item.section || '',v=>{
+        p('section',v);renderBuilder(false);$('result-scope')?.focus({preventScroll:true});
+      }),formulaField('Sivut-kaava','result-formula',item.formula,bind('formula'),entriesBefore(t,item)),
         flag('Sisällytä JSON-vientiin',item.include,bind('include')));
+      if (item.section) group.append(flag('Näytä myös osion aikana',item.showDuring,bind('showDuring')));
     }
-    const earlier = t.questions.slice(0,isQ ? index : t.questions.length).filter(q=>q.type !== 'info');
+    const earlier = entriesBefore(t,item);
     const extra = node('div',{class:'stack'},
       line('Viite kaavoissa','item-id',item.id,v=>{
         const id = v.trim();
         if (isId(id) && !t.questions.concat(t.results).some(q=>q!==item && alias(q.id)===alias(id))) {
+          const section=t.sections.find(s=>s.start===item.id);
+          if (section) section.start=id;
           p('id',id);editing=id;$('item-id').setCustomValidity('');
         } else $('item-id').setCustomValidity('Anna yksilöllinen viite ilman välilyöntejä.');
       },{maxlength:60,spellcheck:'false',autocapitalize:'none'}));
     if (isQ) {
-      extra.append(line('Näytä vain, kun ehto täyttyy','condition',item.when,bind('when'),{area:true,maxlength:4096,spellcheck:'false',autocapitalize:'none'}),
-        node('p',{class:'muted'},earlier.length ? 'Aiemmat viitteet: '+earlier.map(q=>q.id).join(', ')+'. Esim. ='+earlier[0].id+' = true' : 'Ehto voi viitata aiempaan kysymykseen.'));
+      extra.append(formulaField('Näytä vain, kun ehto täyttyy','condition',item.when,bind('when'),earlier));
     }
-    if (!isQ && earlier.length) extra.append(node('p',{class:'muted'},'Kysymysten viitteet: '+earlier.map(q=>q.id).join(', ')));
     const details = node('details',{class:'hr',open:isQ && !!item.when},node('summary',{},isQ?'Ehto ja kaavaviite':'Kaavaviite'),extra);
     section.append(details,node('div',{class:'actions'},
       btn('Valmis',()=>{if (!$('item-id').reportValidity()) {details.open=true;$('item-id').focus();return;}editing='';renderBuilder(false);$('row-'+item.id)?.focus();},'primary'),
@@ -918,51 +1310,94 @@ function start() {
   function editorRow(item,list,index) {
     if (editing === item.id) return editor(item,list,index);
     const open = node('button',{type:'button',id:'row-'+item.id,class:'row-open',onclick:()=>{
-      editing=item.id;renderBuilder(false);$('edit-title')?.focus();
+      editing=item.id;renderBuilder(false);revealEditor();
     }},node('small',{},(item.type ? TYPES[item.type] : 'Kaava')+' · '+item.id+(item.when?' · Ehdollinen':'')),
       node('strong',{},item.title || (item.type?'Nimetön kysymys':'Nimetön tulos')));
     return node('div',{class:'card row'},open,node('div',{class:'row-menu'},btn('Kohdan toiminnot',()=>itemMenu(item,list,index),'','dots',true)));
   }
   function renderBuilder(reset) {
     const scroll = reset ? 0 : main.scrollTop;
-    mode = 'builder';theme();
+    mode = 'builder';theme();renderMark();
     cards.clear();fieldErrors.clear();
     top.replaceChildren(btn('Kyselyn asetukset',settings,'','settings',true),btn('Pohjat ja tiedostot',files,'','dots',true));
-    const primary = node('div',{class:'actions'},btn('Aloita täyttö',()=>startSession(false),'primary','play'),btn('Esikatsele',()=>startSession(true),'outline'));
+    const primary = node('div',{class:'actions survey-actions'},
+      btn('Aloita täyttö',()=>startSession(false),'primary','play'),
+      btn('Lukittu täyttö',startLocked,'outline','lock'),
+      btn('Esikatsele',()=>startSession(true),'outline'));
     if (!t.questions.length) primary.hidden = true;
-    const questionList = t.questions.length ? t.questions.map((q,i)=>editorRow(q,t.questions,i)) :
-      [block('Lisää ensimmäinen kysymys','Valitse vastaustyyppi alapalkista.'),btn('Avaa esimerkkikysely',()=>replaceTemplate(()=>loadTemplate(demo())),'outline')];
+    const groups = groupsOf(t);
+    const questionList = t.questions.length ? groups.flatMap(g=>buildGroup(g,groups.length)) :
+      [block('Lisää ensimmäinen kysymys','Valitse vastaustyyppi alapalkista.'),btn('Avaa esimerkkikysely',()=>loadTemplate(demo()),'outline')];
     const list = [hero(t.title || 'Uusi kysely',t.intro || '',primary),
-      node('div',{class:'section-head'},node('h2',{},'Kysymykset')),
+      node('div',{class:'section-head'},node('h2',{},'Kysymykset'),
+        t.questions.length>1 ? btn('Lisää osio',newSection,'outline small','plus') : null),
       node('div',{class:'stack'},questionList)];
-    if (t.questions.some(q=>q.type!=='info') || t.results.length) {
-      list.push(node('div',{class:'section-head'},node('h2',{},'Tulokset'),
-        btn('Lisää kaava',()=>{
-          if (t.results.length >= 20) {notice('Kyselyssä voi olla enintään 20 tulosta.');return;}
-          const r={id:fallbackId(t.questions.concat(t.results),'tulos'),title:'',formula:'',include:false};
-          t.results.push(r);savedChange();editing=r.id;renderBuilder(false);$('edit-title')?.focus();
-        },'small','plus')),node('div',{class:'stack'},t.results.map((r,i)=>editorRow(r,t.results,i))));
+    const finals = finalResults(t);
+    if (t.questions.some(q=>q.type!=='info') || finals.length) {
+      list.push(node('div',{class:'section-head'},node('h2',{},'Lopputulokset'),
+        btn('Lisää tulos',()=>addResult(),'outline small','plus')),
+        node('div',{class:'stack'},finals.map(r=>editorRow(r,t.results,t.results.indexOf(r)))));
     }
     content.replaceChildren(...list);
     bar.replaceChildren(status,btn('Lisää kysymys',addQuestion,'primary','plus'));
     main.scrollTop = scroll;
     if (reset) jump();
   }
-  function startSession(preview) {
+  function setFillLock(pin) {
+    if (session) session.pin=pin;
+    window.parent.postMessage({type:'kyselyt-fill-lock',locked:!!pin},hostOrigin);
+    document.documentElement.toggleAttribute('data-respondent-lock',!!pin);
+  }
+  function prepareFill() {
+    if (!t.questions.some(q=>q.type!=='info')) throw Error('Lisää vähintään yksi vastattava kysymys.');
+    return instructions(t);
+  }
+  function startLocked() {
+    try {prepareFill();} catch(e) {notice(cleanError(e));return;}
+    const pin=String(crypto.getRandomValues(new Uint32Array(1))[0]%9000+1000);
+    showDialog('Lukittu täyttö',node('p',{},'Muista tämä avauskoodi. Tarvitset sen, kun palaat muokkaamaan kyselyä tai viet vastaukset.'),
+      node('p',{class:'notice pin'},pin),
+      node('div',{class:'actions'},btn('Aloita lukittuna',()=>{dialog.close();startSession(false,pin);},'primary','lock')));
+  }
+  function unlock() {
+    if (!session?.pin) return;
+    let input;
+    const go = () => {
+      if (input.value!==session.pin) {
+        input.setCustomValidity('Kokeile avauskoodia uudelleen.');
+        input.reportValidity();
+        return;
+      }
+      dialog.close();setFillLock('');
+      if (mode==='summary') showSummary(false);
+      else renderFill(false);
+    };
+    const fieldset = line('Avauskoodi','unlock-code','',()=>input.setCustomValidity(''),
+      {type:'password',inputmode:'numeric',pattern:'[0-9]{4}',maxlength:4});
+    input=fieldset.querySelector('input');
+    input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
+    showDialog('Avaa lukitus',fieldset,node('div',{class:'actions'},btn('Avaa',go,'primary')));
+  }
+  function responseToolbar(label) {
+    top.replaceChildren(node('span',{class:'mode'},label),
+      session.pin ? btn('Avaa lukitus',unlock,'','lock',true) : btn('Sulje täyttö',exitSession,'','close',true));
+  }
+  function startSession(preview,pin='') {
     try {
-      const next = instructions(t);
-      if (!t.questions.some(q=>q.type!=='info')) throw Error('Lisää vähintään yksi vastattava kysymys.');
-      program = next;
+      program = prepareFill();
     } catch(e) {notice(cleanError(e));return;}
     session = {values:new Map(),skipped:new Set(),preview,id:uid()};
-    stepId='';downloaded=false;mode='fill';renderFill(true);
+    setFillLock(pin);
+    stepId='';sectionId='';downloaded=false;mode='fill';renderFill(true);
   }
   function clearSession() {
+    if (session?.pin) setFillLock('');
     session = program = view = undefined;
     downloaded = false;
     renderBuilder(true);
   }
   function exitSession() {
+    if (session.pin) return;
     if (!session.preview && !downloaded && (session.values.size || session.skipped.size)) {
       confirmAction('Hylätäänkö vastaus?','Viemätön vastaus tyhjennetään.',clearSession,'Hylkää vastaus');
     } else clearSession();
@@ -1035,7 +1470,7 @@ function start() {
     } else if (q.type !== 'info') {
       const type = ({number:'number',date:'date',time:'time'})[q.type]||'text';
       const ctl = node(q.type==='long'?'textarea':'input',{
-        type,step:type==='number'?'any':null,name:q.id,required,'aria-labelledby':labelId,'aria-describedby':hintId+' '+errId,
+        type,step:type==='number'?'any':null,inputmode:type==='number'?'decimal':null,name:q.id,required,'aria-labelledby':labelId,'aria-describedby':hintId+' '+errId,
         autocomplete:'off',autocorrect:'off',spellcheck:'false',maxlength:q.type==='short'?750:q.type==='long'?8000:null,rows:q.type==='long'?5:null,
         oninput:e=>{
           const el=e.target;
@@ -1067,41 +1502,63 @@ function start() {
     }
     return {section,sync,focus,error};
   }
-  let fillMeta, fillProgress, fillProgressBar, fillNext, fillBack, fillEmpty;
-  const activeQuestions = () => t.questions.filter(q=>view.shown.has(q.id));
+  let fillMeta, fillProgress, fillProgressBar, fillNext, fillBack, fillEmpty, fillHead, fillHeading, fillDuring;
+  const activeGroup = () => view.active.find(group=>group.section.id===sectionId) || view.active[0];
+  const activeQuestions = () => activeGroup().questions.filter(q=>view.shown.has(q.id));
+  const answered = q => !empty(valueOf(q)) || session.skipped.has(q.id);
+  const usesSections = () => t.sections.length>1;
   function renderFill(reset) {
-    mode='fill';theme();cards.clear();
-    top.replaceChildren(node('span',{class:'mode'},session.preview?'Esikatselu':'Täyttö käynnissä'),btn('Sulje täyttö',exitSession,'','close',true));
+    mode='fill';theme();renderMark();cards.clear();
+    responseToolbar(session.preview?'Esikatselu':session.pin?'':'Täyttö käynnissä');
     fillMeta=node('span',{class:'muted'});
+    fillHeading=node('h2',{class:'fill-section',tabindex:'-1',hidden:true});
+    fillDuring=node('div',{class:'card summary stack',hidden:true});
     fillProgressBar=node('span');
     fillProgress=node('div',{class:'progress',role:'progressbar','aria-label':'Vastaamisen eteneminen','aria-valuemin':0,'aria-valuemax':100},fillProgressBar);
-    fillEmpty=block('Ei näkyviä kysymyksiä','Voit siirtyä yhteenvetoon.');
+    fillEmpty=block('Ei näkyviä kysymyksiä','Voit jatkaa seuraavaan vaiheeseen.');
     for (const q of t.questions) cards.set(q.id,renderQuestion(q));
-    const head=hero(t.title,t.intro,node('div',{class:'stack'},fillMeta,fillProgress));
-    content.replaceChildren(head,fillEmpty,node('div',{class:'stack'},[...cards.values()].map(c=>c.section)));
+    fillHead=hero(t.title,t.intro,node('div',{class:'stack'},fillMeta,fillProgress));
+    fillHead.classList.add('fill-hero');
+    content.replaceChildren(fillHead,fillHeading,fillEmpty,node('div',{class:'stack'},[...cards.values()].map(c=>c.section)),fillDuring);
     fillNext=btn('Valmis',finish,'primary');
-    fillBack=btn('Edellinen',()=>moveStep(-1),'outline');
-    bar.replaceChildren(node('span',{class:'status'},session.preview?'Harjoitustäyttö':'Vastaukset vain tässä istunnossa'),
-      node('div',{class:'actions'},fillBack,fillNext));
+    fillBack=btn('Edellinen',goBack,'outline');
+    bar.replaceChildren(node('span',{class:'status'},session.preview?'Harjoitustäyttö':session.pin?'':'Vastaukset vain tässä istunnossa'),
+      node('div',{class:'actions response-controls'},fillBack,fillNext));
     updateFill();
     if (reset) jump();
   }
+  function resultLine(r) {
+    const error=view.errors.get(r.id);
+    return node('div',{class:'result-line'},node('dt',{},r.title+':'),
+      node('dd',{class:error?'error':''},error||display(view.totals.get(r.id))||'Ei tulosta'));
+  }
   function updateFill() {
     view = snapshot(t,session,program);
+    const group=activeGroup(), section=group.section;
+    sectionId=section.id;
     const active = activeQuestions(), questions=active.filter(q=>q.type!=='info');
-    const counted=questions.filter(q=>!empty(valueOf(q))||session.skipped.has(q.id)).length;
+    const counted=questions.filter(answered).length;
     const step = t.layout==='step';
     if (step && !active.some(q=>q.id===stepId)) stepId=active[0]?.id ?? '';
-    const index=active.findIndex(q=>q.id===stepId);
+    const index=active.findIndex(q=>q.id===stepId), sectionIndex=view.active.indexOf(group);
+    const hasNext=view.active.length>sectionIndex+1;
+    fillHead.classList.toggle('followup',sectionIndex>0);
+    fillHeading.hidden=!section.showTitle || !section.title.trim();
+    fillHeading.textContent=section.title;
     fillEmpty.hidden=active.length>0;
-    fillMeta.textContent=step && active.length ? (index+1)+' / '+active.length+' kohtaa' : counted+' / '+questions.length+' käsitelty';
+    const prefix=usesSections()?'Osio '+(sectionIndex+1)+' · ':'';
+    fillMeta.textContent=prefix+(step && active.length ? (index+1)+' / '+active.length+' kohtaa' :
+      counted+' / '+questions.length+' käsitelty');
     const progress=questions.length ? Math.round(counted/questions.length*100) : 0;
     fillProgress.setAttribute('aria-valuenow',progress);
     fillProgressBar.style.width=progress+'%';
-    fillBack.hidden=!step||index<=0;
-    fillNext.textContent=step&&index<active.length-1?'Seuraava':'Valmis';
+    fillBack.hidden=sectionIndex===0 && (!step || index<=0);
+    const stepNext=step && index<active.length-1;
+    fillNext.textContent=stepNext?'Seuraava':hasNext?'Seuraava osio':'Valmis';
+    fillNext.disabled=usesSections() && !step && counted<questions.length;
+    const activeIds = new Set(active.map(q=>q.id));
     for(const [id,c] of cards) {
-      const visible=view.shown.has(id) && (!step || id===stepId);
+      const visible=activeIds.has(id) && (!step || id===stepId);
       c.section.hidden=!visible;
       c.sync();
       c.error.textContent=fieldErrors.get(id)||'';
@@ -1111,14 +1568,30 @@ function start() {
         else input.removeAttribute('aria-invalid');
       }
     }
+    const shown=group.results.filter(r=>r.showDuring && (view.totals.get(r.id)!=null || view.errors.has(r.id)));
+    fillDuring.hidden=!shown.length;
+    if (shown.length) fillDuring.replaceChildren(node('dl',{},shown.map(resultLine)));
   }
-  function moveStep(direction) {
-    const active = activeQuestions(), target = active[active.findIndex(q=>q.id===stepId)+direction];
-    if (!target) return;
-    stepId=target.id;updateFill();
-    const heading=cards.get(stepId).section.querySelector('legend');
-    heading.focus({preventScroll:true});
-    cards.get(stepId).section.scrollIntoView({block:'nearest'});
+  function focusStep() {
+    const card=cards.get(stepId)?.section;
+    card?.querySelector('legend').focus({preventScroll:true});
+    card?.scrollIntoView({block:'nearest'});
+  }
+  function goSection(group,last=false) {
+    sectionId=group.section.id;
+    stepId=last ? group.questions.filter(q=>view.shown.has(q.id)).at(-1)?.id : '';
+    updateFill();
+    jump();
+    if (!fillHeading.hidden) fillHeading.focus({preventScroll:true});
+  }
+  function goBack() {
+    const active=activeQuestions(), index=active.findIndex(q=>q.id===stepId);
+    if (t.layout==='step' && index>0) {
+      stepId=active[index-1].id;updateFill();focusStep();
+    } else {
+      const previous=view.active[view.active.indexOf(activeGroup())-1];
+      if (previous) goSection(previous,true);
+    }
   }
   function validate(q) {
     if (!q?.required || !empty(valueOf(q))) return true;
@@ -1128,41 +1601,55 @@ function start() {
     return false;
   }
   function finish() {
-    const active=activeQuestions();
+    let active=activeQuestions();
     if (t.layout==='step') {
       const at=active.findIndex(q=>q.id===stepId);
       if (!validate(active[at])) return;
-      if (at<active.length-1) {moveStep(1);return;}
+      if (usesSections() && active[at] && active[at].type!=='info' && !answered(active[at])) {
+        answer(active[at],null,true);
+        active=activeQuestions();
+      }
+      if (at<active.length-1) {stepId=active[at+1].id;updateFill();focusStep();return;}
     }
     if (!validate(active.find(q=>q.required && q.type!=='info' && empty(valueOf(q))))) return;
+    if (usesSections()) {
+      const unhandled=active.find(q=>q.type!=='info' && !answered(q));
+      if (unhandled) {
+        stepId=unhandled.id;updateFill();focusStep();return;
+      }
+    }
+    const next=view.active[view.active.indexOf(activeGroup())+1];
+    if (next) {goSection(next);return;}
     showSummary();
   }
   function showSummary(reset=true) {
-    mode='summary';theme();cards.clear();
+    mode='summary';theme();renderMark();cards.clear();
     const record=response(t,session,view);
     const byId=new Map(record.vastaukset.map(x=>[x.tunnus,x]));
     const formats={ohitettu:'Ohitettu',vastaamaton:'Vastaamaton'};
-    top.replaceChildren(node('span',{class:'mode'},session.preview?'Esikatselu':'Yhteenveto'),btn('Sulje täyttö',exitSession,'','close',true));
+    responseToolbar(session.preview?'Esikatselu':session.pin?'':'Yhteenveto');
     const buttons=node('div',{class:'actions'},btn('Muokkaa vastauksia',()=>renderFill(true),'outline'),
-      !session.preview?btn('Lataa A4-PDF',()=>download(pdf(t,view,record),'kyselykooste-'+session.id+'.pdf'),'outline','download'):null);
+      !session.preview&&!session.pin?btn('Lataa A4-PDF',()=>download(pdf(t,view,record),'kyselykooste-'+session.id+'.pdf'),'outline','download'):null);
     const form=t.questions.filter(q=>q.type!=='info' && view.shown.has(q.id)).map(q=>{
       const value=byId.get(q.id);
       return node('div',{},node('dt',{},q.title),node('dd',{class:value.tila==='vastattu'?'':'muted'},
         value.tila==='vastattu'?display(value.arvo):formats[value.tila]));
     });
-    const totals=t.results.map(r=>node('div',{},node('dt',{},r.title),
-      node('dd',{class:view.errors.has(r.id)?'error':''},
-        view.errors.get(r.id)||display(view.totals.get(r.id))||'Ei tulosta')));
+    const resultGroup = (title, items) => items.length ? node('section',{class:'card summary stack'},
+      node('h2',{},title),node('dl',{},items.map(resultLine))) : null;
+    const totals = [resultGroup('Tulokset',finalResults(t)),
+      ...view.active.map(({section,results})=>resultGroup('Välitulokset · '+sectionName(section),results))];
     const intro=session.preview?'Voit palata rakentajaan tai kokeilla kyselyä uudelleen.':
-      'Tarkista yksi täyttökerta ja vie vastaukset tiedostoksi. Paikalliseen vientiin valitse Safarin lataussijainniksi Omassa iPadissa.';
+      session.pin?'': 'Tarkista täyttökerta ja vie vastaukset tiedostoksi.';
     const feedback=downloaded ? node('p',{class:'notice complete',role:'status'},
       'Lataus avattu. Tarkista tiedoston sijainti ennen uuden vastauksen aloittamista.') : null;
     content.replaceChildren(hero('Vastaukset',intro,buttons),...(feedback?[feedback]:[]),
       node('div',{class:'stack'},
-        totals.length ? node('section',{class:'card summary stack'},node('h2',{},'Tulokset'),node('dl',{},totals)) : null,
+        totals,
         node('section',{class:'card summary stack'},node('h2',{},t.title),
           form.length ? node('dl',{},form) : node('p',{class:'muted'},'Ei näkyviä kysymyksiä.'))));
     if (session.preview) bar.replaceChildren(btn('Palaa rakentajaan',clearSession,'primary'),btn('Kokeile uudelleen',()=>startSession(true),'outline'));
+    else if (session.pin) bar.replaceChildren(node('span',{class:'status'},'Täyttö valmis'));
     else {
       const next=btn('Uusi vastaus',()=>{
         confirmAction('Aloita uusi vastaus?',downloaded ? 'Aloita, kun olet tarkistanut että lataus jäi talteen. Nykyinen vastaus tyhjennetään.' :
