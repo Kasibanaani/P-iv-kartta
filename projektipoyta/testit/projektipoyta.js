@@ -94,15 +94,88 @@ selection.append("templates","feedback");
 addPickedTasks(draft,selection);
 check(sessionTasks(d,draft).length===2&&sessionProjects(d,draft).length===0,"batch selection accepts multiple unscoped task types");
 check(normalizeState(JSON.parse(JSON.stringify(d))).sessions.some(s=>s.id===draft.id&&s.duration===5),"new optional fields and five-minute sessions round-trip");
-check(timeline().includes("Katso avattavat tehtävät")&&timeline().includes("Edellytykset valmiina"),"timeline renders key and opened lock");
+check(timelineList().includes("Katso avattavat tehtävät")&&timelineList().includes("Edellytykset valmiina"),"timeline renders key and opened lock");
 check(table().includes("Tehtäväpohja")&&table().includes("Työntekijät"),"database modes render");
 check(notesPage().includes("Tuotejulkaisu"),"linked project renders in notes");
 check(placeModal(find(d.tasks,"d-r@2026-11-30")).body.includes('value="l-r"'),"same template can be scheduled in another project");
 check(Object.keys(d).includes("accent"),"accent included in app state");
+const planState=makeState();
+const baseline="2026-11-30";
+const moveDay=n=>dayPlus(baseline,n);
+const bounded={id:"planning",name:"Suunnitteluprojekti",description:"",color:"mint",owner:"owner",start:baseline,end:moveDay(100)};
+const blueprint={id:"checkin",title:"Palaveri",description:"Yhteinen ohje",unit:"week",interval:1,bufferDays:7};
+const weekRule={id:"weekly",projectId:bounded.id,templateId:blueprint.id,start:moveDay(7),unit:"week",interval:1,
+  enabled:true,inheritRhythm:true,planMode:"cadence",extras:[],editors:[],needs:[],assignee:"owner",description:"Paikallinen ohje"};
+planState.projects.push(bounded);
+planState.templates.push(blueprint);
+planState.rules.push(weekRule);
+check(plannedEntries(planState,weekRule,moveDay(-1))[0].status==="future"&&materialize(planState,moveDay(-1))===0,"weekly booking stays out of Inbox before the buffer opens");
+check(materialize(planState,baseline)===1&&materialize(planState,baseline)===0,"weekly booking enters Inbox once on the buffer date");
+const firstPlanTask=planState.tasks[0];
+check(inboxReady(planState,firstPlanTask,baseline)&&firstPlanTask.release===moveDay(7),"buffer and required booking date are independent");
+const planSession=makeSession("owner",{id:"weekly-booking",day:moveDay(5),notes:"Säilyvä muistiinpano"});
+planState.sessions.push(planSession);
+firstPlanTask.sessionId=planSession.id;
+let entries=plannedEntries(planState,weekRule,baseline);
+check(entries[0].status==="booked"&&entries[1].start===moveDay(12)&&entries[1].status==="future","an early booking fulfils the deadline and sets the next cadence from the booked date");
+check(!inboxReady(planState,firstPlanTask,baseline),"booked recurrence is removed from Inbox");
+planSession.day=moveDay(10);
+entries=plannedEntries(planState,weekRule,moveDay(8));
+check(entries[0].status==="late"&&entries[0].key!==firstPlanTask.planKey&&materialize(planState,moveDay(8))===1,
+  "a late future booking does not hide the earlier uncovered cadence gap");
+check(plannedEntries(planState,weekRule,moveDay(11))[0].status==="missed","an elapsed gap between bookings stays visible as history");
+planSession.day=moveDay(5);
+state=planState;actor="owner";
+planSession.locked=true;
+denied=false;
+try {deleteSession(planSession.id);}catch {denied=true;}
+check(denied&&firstPlanTask.sessionId===planSession.id,"locked sessions reject deletion without detaching tasks");
+planSession.locked=false;
+deleteSession(planSession.id);
+check(!firstPlanTask.sessionId&&inboxReady(planState,firstPlanTask,baseline)&&planState.notes.some(n=>n.body==="Säilyvä muistiinpano"&&n.projectLinks.includes(bounded.id)),
+  "deletion returns the open occurrence according to its schedule and keeps the session note");
+const completedSession=makeSession("owner",{id:"previously-booked",day:moveDay(7)});
+planState.sessions.push(completedSession);
+firstPlanTask.sessionId=completedSession.id;
+firstPlanTask.done=true;
+deleteSession(completedSession.id);
+check(firstPlanTask.done&&!firstPlanTask.sessionId&&firstPlanTask.performedOn===moveDay(7)&&plannedEntries(planState,weekRule,baseline)[0].status==="booked",
+  "deletion preserves completed occurrences and their booked date");
+const windowRule={...weekRule,id:"windowed",planMode:"windows",bufferDays:14,windows:[
+  {id:"jan",start:moveDay(20),end:moveDay(32)},{id:"may",start:moveDay(50),end:moveDay(55)},{id:"jun",start:moveDay(75),end:moveDay(84)}
+]};
+planState.rules.push(windowRule);
+const intervalRows=plannedEntries(planState,windowRule,moveDay(6));
+check(eq(intervalRows.map(e=>e.status),["reserve","future","future"])&&intervalRows[0].inboxAt===moveDay(6),
+  "three windows activate independently from start date minus buffer");
+const windowTask=planTask(windowRule,intervalRows[0]);
+check(!fitsTaskDate(planState,windowTask,moveDay(19))&&fitsTaskDate(planState,windowTask,moveDay(20))&&fitsTaskDate(planState,windowTask,moveDay(32))&&
+  !fitsTaskDate(planState,windowTask,moveDay(33)),"window dates include both boundary days");
+const windowedSession=makeSession(actor,{id:"window-session",day:moveDay(22)});
+planState.sessions.push(windowedSession);
+transferTask(windowTask,windowedSession);
+check(plannedEntries(planState,windowRule,moveDay(23))[0].status==="booked"&&!sessionFitsDate(planState,windowedSession,moveDay(33)),
+  "a dated booking covers its range and prevents dragging the session outside it");
+deleteSession(windowedSession.id);
+check(inboxReady(planState,find(planState.tasks,windowTask.id),moveDay(23)),"window booking returns on deletion when the buffer is open");
+const overlapRule={...windowRule,windows:[{id:"first",start:moveDay(20),end:moveDay(30)},{id:"second",start:moveDay(21),end:moveDay(33)}]};
+const overlap=makeSession(actor,{id:"overlap",day:moveDay(22)});
+planState.sessions.push(overlap);
+planState.tasks.push({id:"windowed@"+moveDay(22),ruleId:windowRule.id,projectId:bounded.id,release:moveDay(22),sessionId:"overlap",done:false,manual:true});
+check(plannedEntries(planState,overlapRule,moveDay(23)).filter(e=>e.status==="booked").length===1,"one booking fulfils at most one overlapping time window");
+check(normalizeState(JSON.parse(JSON.stringify(planState))).tasks.some(t=>t.planKey===windowTask.planKey),"new booking fields round-trip with the old JSON version");
+week=baseline;focusedDay=week;
+check(projectTimeline().includes("Suunnitteluprojekti")&&projectTimeline().includes("Lisää tehtävän aikaväli"),"project timeline exposes its date lanes and window editor");
+projectMode="weeks";
+check(projectsPage().includes("Vko 49")&&projectsPage().includes("Palaveri"),"project weekly overview renders statuses in weekly columns");
+projectMode="list";
+check(detailTask(find(planState.tasks,windowTask.id)).body.includes("Yhteinen ohje")&&detailTask(find(planState.tasks,windowTask.id)).body.includes("Paikallinen ohje"),
+  "shared permanent notes and project-specific notes are both available");
+state=d;actor="owner";
 for (const width of [320,390,820,1280,1440]) {
   window.innerWidth=width;
   view=width<700?"inbox":"calendar";
   render();
-  check(app.innerHTML.includes(width<700?"Tehtävät, jotka odottavat":"Viikkokalenteri"), "view renders at "+width+"px");
+  check(app.innerHTML.includes(width<700?"inbox-page":"Viikkokalenteri"), "view renders at "+width+"px");
 }
 print("Checks passed: "+passed);
