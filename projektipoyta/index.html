@@ -503,6 +503,17 @@ summary.icon-btn::-webkit-details-marker{display:none}
 .week-label .week-alert{width:18px;min-height:18px;color:var(--warning);background:transparent;border-color:transparent}
 .week-alert svg{width:14px;height:14px}
 .week-alert:hover{background:#ffcf8320;color:var(--warning)}
+.project-controls{flex-shrink:0;margin:0;padding:7px 10px;border-bottom:1px solid var(--border)}
+.project-week-scroll{flex:1;min-height:0;margin:0 10px 10px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.project-week-scroll table{--project-column:clamp(145px,15vw,205px);width:calc(var(--project-column) + var(--weeks-width));min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.project-week-scroll th,.project-week-scroll td{box-sizing:border-box;width:var(--week-width);min-width:0}
+.project-week-scroll thead th{position:sticky;top:0;z-index:3;background:var(--surface);box-shadow:0 1px var(--border)}
+.project-week-scroll tr>th:first-child{position:sticky;left:0;width:var(--project-column);z-index:2;background:var(--panel);box-shadow:1px 0 var(--border)}
+.project-week-scroll thead tr>th:first-child{z-index:4;background:var(--surface)}
+.time-bar.labeled-time{position:relative;white-space:normal;text-overflow:clip;overflow-wrap:anywhere;line-height:1.13;padding:4px 5px 6px}
+.labeled-time strong,.labeled-time small{display:block}
+.labeled-time small{margin-top:2px;opacity:.85}
+.labeled-time::after{content:"";position:absolute;bottom:0;left:var(--time-left);width:var(--time-width);min-width:2px;height:2px;background:currentColor;opacity:.75}
 </style>
 </head>
 <body>
@@ -620,14 +631,22 @@ function plannedEntries(s,rule,today=TODAY()) {
   }
   let due=bounds.start;
   const entries=[];
-  // Multiple copies on the same day do not reduce the gap to the next booked day.
-  const byDate=new Map(bookings.filter(row=>row.day>=projectStart&&row.day<=bounds.end).map(row=>[row.day,row]));
-  for(const booking of byDate.values()) {
+  // A dated booking fulfils its own occurrence even when the booking is late.
+  const byDate=new Map();
+  for(const booking of bookings) {
+    if(booking.day<projectStart||booking.day>bounds.end) continue;
+    if(!byDate.has(booking.day)) byDate.set(booking.day,[]);
+    byDate.get(booking.day).push(booking);
+  }
+  for(const [day,rows] of byDate) {
     if(due>bounds.end) break;
-    if(booking.day>due) entries.push(entry(openCadenceKey(s,rule,due),due,due,null,booking.day<=today));
-    entries.push(entry("cadence:"+due,booking.day,booking.day,booking,false,due));
+    const key="cadence:"+due;
+    const scheduled=rows.find(({task})=>task.planKey===key||task.planKey?.startsWith(key+":")||
+      !task.planKey&&task.release===due);
+    if(day>due) entries.push(entry(scheduled?key:openCadenceKey(s,rule,due),due,due,null,Boolean(scheduled)||day<=today));
+    entries.push(entry(key,day,day,scheduled||rows[0],false,due));
     if(rhythm.unit==="once") return entries;
-    due=advanceCadence(rhythm,booking.day);
+    due=advanceCadence(rhythm,day);
   }
   if(due<=bounds.end) entries.push(entry(openCadenceKey(s,rule,due),due,due));
   return entries;
@@ -1005,6 +1024,8 @@ let view=matchMedia("(max-width: 700px)").matches?"inbox":"calendar";
 let week=monday(TODAY()), focusedDay=TODAY(), period="week";
 let calendarProject="", calendarPerson="", catalogMode="tasks";
 let projectMode="list", timelineSpan=28, timelineDisplay="projects", inlineDraft=false, absorbInlineClick=false;
+const PROJECT_WEEK_BATCH=12, PROJECT_WEEK_WIDTH=148;
+let projectWeekCount=PROJECT_WEEK_BATCH, projectWeekScrollFrame=0;
 let projectFilter="", personFilter="", inboxMode="open", timelineMode="all", tableMode="templates", search="";
 let activeModal=null, modalReturn=null, paneState={}, draftUpdates=false, trackedFile=null;
 let lastDay=TODAY(), messageTimer;
@@ -1255,7 +1276,7 @@ function calendarToolbar() {
   const timeView=view==="calendar"||view==="timeline"||view==="projects"&&projectMode==="weeks";
   const datedRange=days=>fmtDay(week)+"–"+fullDate(dayPlus(week,days-1));
   const label=view==="timeline"&&timelineDisplay==="projects"?datedRange(timelineSpan):
-    view==="projects"&&projectMode==="weeks"?datedRange(28):view==="timeline"?weekRange():rangeLabel();
+    view==="projects"&&projectMode==="weeks"?projectWeekRange():view==="timeline"?weekRange():rangeLabel();
   const modes=deskViews.map(([id,title])=>{
     const selected=view==="calendar"?period===id:view===id;
     return '<button type="button" data-action="period" data-id="'+id+'" class="'+(selected?"active":"")+'" aria-pressed="'+selected+'">'+title+'</button>';
@@ -1268,8 +1289,10 @@ function calendarToolbar() {
     '<div class="segments" aria-label="Oikean paneelin näkymä">'+modes+'</div></div></div>';
 }
 function deskContent(content,pane=view) {
-  return workspace(calendarToolbar()+(view==="timeline"?timelineControls():"")+
-    '<div class="desk-scroll '+(view==="timeline"?"timeline-scroll":"")+'" data-pane="'+pane+'">'+content+'</div>');
+  const weekly=view==="projects"&&projectMode==="weeks";
+  const controls=view==="timeline"?timelineControls():view==="projects"?projectControls():"";
+  return workspace(calendarToolbar()+controls+(weekly?content:
+    '<div class="desk-scroll '+(view==="timeline"?"timeline-scroll":"")+'" data-pane="'+pane+'">'+content+'</div>'));
 }
 function projectInScope(p,project,person) {
   return (!project||p.id===project)&&(!person||personMatches(person,p.owner)||
@@ -1277,18 +1300,17 @@ function projectInScope(p,project,person) {
     state.tasks.some(t=>t.projectId===p.id&&personMatches(person,taskPerson(state,t)))||
     state.sessions.some(s=>bySession(s,p.id,person)));
 }
-function releasePlan(rule,today) {
-  const through=dayPlus(week,Math.max(28,timelineSpan)-1);
+function releasePlan(rule,today,through) {
   return previewOccurrences(state,rule,through).filter(t=>!t.done||t.sessionId||t.performedOn).map(task=>{
     const day=taskSession(state,task)?.day||task.performedOn, start=day||task.release;
     return {start,end:start,expected:task.release,inboxAt:task.release,booking:day?{task,day}:null,task,
       status:day?"booked":today>=task.release?"reserve":"future"};
   });
 }
-function projectPlan(p,person="") {
+function projectPlan(p,person="",through=dayPlus(week,Math.max(28,timelineSpan)-1)) {
   const today=TODAY();
   return rulesFor(state,p.id).flatMap(rule=>{
-    const entries=planMode(rule)==="release"?releasePlan(rule,today):plannedEntries(state,rule,today);
+    const entries=planMode(rule)==="release"?releasePlan(rule,today,through):plannedEntries(state,rule,today);
     return entries.filter(entry=>{
       const task=entry.booking?.task||entry.task||find(state.tasks,planId(rule,entry.key));
       return personMatches(person,task?taskPerson(state,task):rule.assignee);
@@ -1308,15 +1330,20 @@ function statusTag(entry) {
     h(title+" · "+intervalLabel(entry.start,entry.end)+" · "+statusLabels[entry.status])+'"><strong>'+h(title)+
     '</strong><small>'+h(statusLabels[entry.status]+" · "+intervalLabel(entry.start,entry.end))+'</small></button>';
 }
-function projectsPage(){
-  const projects=state.projects.filter(p=>projectInScope(p,projectFilter,personFilter));
+function projectControls() {
   const modes='<div class="segments" aria-label="Projektien näkymä">'+[["list","Kaikki"],["weeks","Viikoittain"]].map(([id,label])=>
     '<button type="button" data-action="project-mode" data-id="'+id+'" class="'+(projectMode===id?"active":"")+'" aria-pressed="'+(projectMode===id)+'">'+label+'</button>').join("")+'</div>';
-  const header='<div class="plan-header">'+modes+(isAdmin(state,actor)?btn("new-project","Uusi projekti","plus","outline"):"")+'</div>';
-  if(!projects.length) return header+empty("Ei projekteja tässä näkymässä","","folder");
+  return '<div class="plan-header project-controls">'+modes+(isAdmin(state,actor)?btn("new-project","Uusi projekti","plus","outline"):"")+'</div>';
+}
+function scopedProjects() {
+  return state.projects.filter(p=>projectInScope(p,projectFilter,personFilter));
+}
+function projectsPage(){
+  const projects=scopedProjects();
+  if(!projects.length) return empty("Ei projekteja tässä näkymässä","","folder");
+  if(projectMode==="weeks") return projectWeeks(projects);
   const rows=projects.map(p=>({p,entries:projectPlan(p,personFilter)}));
-  if(projectMode==="weeks") return header+projectWeeks(rows);
-  return header+'<div class="project-grid plan-projects">'+rows.map(({p,entries})=>{
+  return '<div class="project-grid plan-projects">'+rows.map(({p,entries})=>{
     const alerts=entries.filter(e=>e.status==="reserve"||e.status==="late").slice(0,4);
     const next=entries.find(e=>e.end>=TODAY()&&!e.booking);
     const history=entries.filter(e=>e.status==="missed").at(-1);
@@ -1325,16 +1352,61 @@ function projectsPage(){
       (history?statusTag(history):"")+(!alerts.length&&next?statusTag(next):"")+'</div></article>';
   }).join("")+'</div>';
 }
-function projectWeeks(rows) {
-  const starts=Array.from({length:4},(_,i)=>dayPlus(week,i*7));
-  const cols=starts.map(start=>'<th scope="col">Vko '+weekNumber(start)+'<small>'+h(intervalLabel(start,dayPlus(start,6)))+'</small></th>').join("");
-  return '<div class="plan-table"><table><thead><tr><th scope="col">Projekti</th>'+cols+'</tr></thead><tbody>'+
-    rows.map(({p,entries})=>'<tr><th scope="row">'+rowButton("project",p.id,p.name,projectDates(p))+'</th>'+starts.map(start=>{
-      const end=dayPlus(start,6);
-      const entriesForWeek=entries.filter(e=>e.start<=end&&e.end>=start||
-        isPlanAlert(e)&&e.inboxAt<=end&&e.end>=start||(e.status==="late"||e.status==="reserve")&&e.end<start&&TODAY()>=start&&TODAY()<=end);
-      return '<td>'+(entriesForWeek.length?entriesForWeek.map(statusTag).join(""):'<span class="hint">Ei erääntyviä</span>')+'</td>';
-    }).join("")+'</tr>').join("")+'</tbody></table></div>';
+const projectWeekStarts=(offset,count)=>Array.from({length:count},(_,i)=>dayPlus(week,(offset+i)*7));
+const projectWeekThrough=count=>dayPlus(week,count*7-1);
+const projectWeekHeading=start=>'<th scope="col">Vko '+weekNumber(start)+'<small>('+h(intervalLabel(start,dayPlus(start,6)))+')</small></th>';
+function projectWeekCell(start,entries,today) {
+  const end=dayPlus(start,6);
+  const visible=entries.filter(e=>e.start<=end&&e.end>=start||
+    isPlanAlert(e)&&e.inboxAt<=end&&e.end>=start||(e.status==="late"||e.status==="reserve")&&e.end<start&&today>=start&&today<=end);
+  return '<td>'+(visible.length?visible.map(statusTag).join(""):'<span class="hint">Ei erääntyviä</span>')+'</td>';
+}
+function projectWeeks(projects) {
+  const starts=projectWeekStarts(0,projectWeekCount), through=projectWeekThrough(projectWeekCount), today=TODAY();
+  return '<div class="plan-table project-week-scroll" data-pane="project-weeks" role="region" aria-label="Projektien viikkotaulukko" tabindex="0"><table style="--week-width:'+
+    PROJECT_WEEK_WIDTH+'px;--weeks-width:'+projectWeekCount*PROJECT_WEEK_WIDTH+'px"><thead><tr><th scope="col">Projekti</th>'+
+    starts.map(projectWeekHeading).join("")+'</tr></thead><tbody>'+projects.map(p=>{
+      const entries=projectPlan(p,personFilter,through);
+      return '<tr data-week-project="'+attr(p.id)+'"><th scope="row">'+rowButton("project",p.id,p.name,projectDates(p))+'</th>'+
+        starts.map(start=>projectWeekCell(start,entries,today)).join("")+'</tr>';
+    }).join("")+'</tbody></table></div>';
+}
+function projectWeekRange(scroller) {
+  const offset=Math.max(0,Math.floor((scroller?.scrollLeft||0)/PROJECT_WEEK_WIDTH));
+  const start=dayPlus(week,offset*7);
+  const projectWidth=scroller?.querySelector("thead th")?.offsetWidth||0;
+  const visible=Math.max(1,Math.floor(((scroller?.clientWidth||0)-projectWidth)/PROJECT_WEEK_WIDTH)||4);
+  return fmtDay(start)+"–"+fullDate(dayPlus(start,visible*7-1));
+}
+function appendProjectWeeks(scroller) {
+  const table=scroller.querySelector("table");
+  const limit=Math.floor(dayDiff("9999-12-31",week)/7);
+  const count=Math.max(0,Math.min(PROJECT_WEEK_BATCH,limit-projectWeekCount));
+  if(!count) return;
+  const starts=projectWeekStarts(projectWeekCount,count), through=projectWeekThrough(projectWeekCount+count), today=TODAY();
+  table.tHead.rows[0].insertAdjacentHTML("beforeend",starts.map(projectWeekHeading).join(""));
+  for(const row of table.tBodies[0].rows) {
+    const project=find(state.projects,row.dataset.weekProject);
+    const entries=projectPlan(project,personFilter,through);
+    row.insertAdjacentHTML("beforeend",starts.map(start=>projectWeekCell(start,entries,today)).join(""));
+  }
+  projectWeekCount+=count;
+  table.style.setProperty("--weeks-width",projectWeekCount*PROJECT_WEEK_WIDTH+"px");
+}
+function syncProjectWeekScroll(scroller) {
+  // Native two-axis scrolling continues while a new batch is appended at the far edge.
+  if(scroller.scrollWidth-scroller.clientWidth-scroller.scrollLeft<2*PROJECT_WEEK_WIDTH) appendProjectWeeks(scroller);
+  const label=root.querySelector(".calendar-range");
+  if(label) {
+    const updated=projectWeekRange(scroller);
+    if(updated!==label.textContent) label.textContent=updated;
+  }
+}
+function resetProjectWeeks() {
+  projectWeekCount=PROJECT_WEEK_BATCH;
+  const scroller=root.querySelector('[data-pane="project-weeks"]');
+  if(scroller) scroller.scrollLeft=0;
+  if(paneState["project-weeks"]) paneState["project-weeks"][1]=0;
 }
 function timelineControls() {
   const modeSwitch='<div class="segments" aria-label="Aikajanan sisältö">'+[["projects","Projektit"],["tasks","Tehtäväkerrat"]].map(([id,title])=>
@@ -1378,7 +1450,14 @@ function projectTimeline() {
   const bar=(start,finish,text,action,id,cls,label=text)=>{
     if(start>end||finish<week) return "";
     const from=column(start), to=column(finish)+1;
-    return '<button type="button" class="time-bar '+cls+'" style="grid-column:'+from+'/'+to+'" data-action="'+action+'" data-id="'+attr(id)+'" title="'+h(label)+'" aria-label="'+h(label)+'">'+h(text)+'</button>';
+    const expanded=timelineSpan===28&&cls!=="project-time";
+    const cell=expanded?1+Math.floor((from-1)/7)*7:from;
+    const edge=expanded?Math.max(cell+7,to):to;
+    const span=edge-cell;
+    const marker=expanded?';--time-left:'+((from-cell)*100/span)+'%;--time-width:'+((to-from)*100/span)+'%':"";
+    const caption=expanded?'<strong>'+h(text)+'</strong><small>'+h(intervalLabel(start,finish))+'</small>':h(text);
+    return '<button type="button" class="time-bar '+cls+(expanded?' labeled-time':'')+'" style="grid-column:'+cell+'/'+edge+marker+
+      '" data-action="'+action+'" data-id="'+attr(id)+'" title="'+h(label)+'" aria-label="'+h(label)+'">'+caption+'</button>';
   };
   const labels=Array.from({length:timelineSpan/7},(_,i)=>{
     const start=dayPlus(week,i*7), alerts=weekAlerts(start,projects), number=weekNumber(start);
@@ -1478,8 +1557,19 @@ function render(){
     pane.scrollTop=saved?.[0]??(pane.dataset.pane==="calendar"?8*72:0);
     pane.scrollLeft=saved?.[1]??0;
   }
-
+  const scroller=root.querySelector('[data-pane="project-weeks"]');
+  if(scroller) syncProjectWeekScroll(scroller);
 }
+root.addEventListener("scroll",event=>{
+  const scroller=event.target;
+  if(scroller.dataset?.pane!=="project-weeks"||projectWeekScrollFrame||scroller.scrollLeft===scroller.lastWeekLeft) return;
+  projectWeekScrollFrame=requestAnimationFrame(()=>{
+    projectWeekScrollFrame=0;
+    if(!scroller.isConnected) return;
+    scroller.lastWeekLeft=scroller.scrollLeft;
+    syncProjectWeekScroll(scroller);
+  });
+},true);
 const paneTitle=(heading,content,actions="")=>'<section class="detail-section"><div class="detail-section-heading"><h3>'+h(heading)+'</h3>'+actions+'</div>'+content+'</section>';
 const saveFooter=(label="Tallenna",actions="")=>'<div class="form-actions">'+actions+'<button class="btn primary" type="submit">'+h(label)+'</button></div>';
 const form=(kind,id,body)=>'<form data-form="'+kind+'" data-id="'+attr(id||"")+'">'+body+'</form>';
@@ -2380,6 +2470,15 @@ function setView(id){
   root.querySelector(".main-scroll").scrollTop=0;
 }
 function adjustPeriod(amount){
+  if(view==="projects"&&projectMode==="weeks") {
+    const scroller=root.querySelector('[data-pane="project-weeks"]');
+    if(scroller&&(amount>0||scroller.scrollLeft>0)) {
+      if(amount>0&&scroller.scrollWidth-scroller.clientWidth-scroller.scrollLeft<5*PROJECT_WEEK_WIDTH) appendProjectWeeks(scroller);
+      scroller.scrollBy({left:amount*4*PROJECT_WEEK_WIDTH,behavior:"smooth"});
+      return;
+    }
+  }
+  resetProjectWeeks();
   if(view!=="calendar"||period==="week"){
     const step=view==="timeline"&&timelineDisplay==="projects"?timelineSpan:view==="projects"&&projectMode==="weeks"?28:7;
     week=dayPlus(week,amount*step);
@@ -2515,8 +2614,8 @@ function clickAction(event){
       case "timeline-display":timelineDisplay=id;render();break;
       case "prev":adjustPeriod(-1);break;
       case "next":adjustPeriod(1);break;
-      case "today":week=monday(TODAY());focusedDay=TODAY();render();break;
-      case "focus-day":focusedDay=id;week=monday(id);period=period==="day"?"week":"day";render();break;
+      case "today":resetProjectWeeks();week=monday(TODAY());focusedDay=TODAY();render();break;
+      case "focus-day":resetProjectWeeks();focusedDay=id;week=monday(id);period=period==="day"?"week":"day";render();break;
       case "new-session":openModal("new-session");break;
       case "new-project-session":openModal("new-session","",{project:id});break;
       case "slot": {
@@ -2561,6 +2660,7 @@ function clickAction(event){
         state=kind==="confirm-import"?activeModal.imported:kind==="confirm-demo"?demoState():makeState();
         actor=state.people.find(p=>p.permission==="admin").id;
         projectFilter="";personFilter="";calendarProject="";calendarPerson="";inboxMode="open";search="";trackedFile=null;
+        resetProjectWeeks();
         materialize(state);
         persist(true);
         closeModal();render();notifyUser("Työtila avattu.");break;

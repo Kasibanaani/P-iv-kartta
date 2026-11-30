@@ -1,10 +1,10 @@
 # Projektipöytä
 
-**Versio 1.3** · **30.11.2026** · [Avaa Projektipöytä](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/)
+**Versio 1.4** · **30.11.2026** · [Avaa Projektipöytä](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/)
 
-- Työpöydän vasemman työlistan plussilla voi lisätä tehtäväpohjan, projektin, istunnon tai tekijän suoraan riville. Uuden tekijän tunnus muodostetaan nimestä ja roolina on omien ja myönnettyjen tehtävien muokkaus.
-- Tehtäväpohja ja projekti linkitetään kumpaankin suuntaan monivalinnalla samassa ikkunassa. Valikon ulkopuolelle napsautus tallentaa valinnat. Uusi linkki käyttää tehtäväpohjan oletuksia, ja poistettu linkki säilyttää istuntohistorian sekä asetukset uudelleenliittämistä varten.
-- Toistuvuuden valintatavat ovat yhdessä pudotusvalikossa. Projektikohtaisen oletuspoikkeaman merkki avaa palautuksen vahvistuksen. Istuntoikkunassa voi valita tekijät, projektit ja lisättävät tehtävät pudotusvalikoista.
-- Aikajanan kiinteä otsikko näyttää suomalaiset viikkonumerot ja maanantai–sunnuntai-välit. Viikon huutomerkki avaa varattavat tai myöhässä olevat tehtävät perusteluineen. Aikajanan zoomaus on 1, 4 tai 12 viikkoa.
-- Testattu Node.js:llä ja Chromiumissa 320–1440 px. Tarkistettu pikalisäykset, linkitys ja uudelleenliittäminen, oletuksen palautus ja peruutus, istunnon monivalinnat, varausvaroitukset sekä otsikon pysyminen paikoillaan vierityksessä. Uusi versio lukee aiemmat v1-varmuuskopiot.
+- Varattu tehtäväkerta poistuu Inboxista heti istuntoon siirrettäessä. Saman tehtäväkerran varaus määräpäivän jälkeen näkyy seurantahuomiona, ja toiston seuraava varaus nousee Inboxiin oman varauspuskurinsa alkaessa.
+- Projektien viikkotaulukossa projektinimi on kiinni vasemmalla. Viikko-otsikot ja Kaikki/Viikoittain-valitsin pysyvät ylhäällä. Viikkoja lisätään erissä, kun taulukkoa vieritetään oikealle.
+- Neljän viikon aikajanalla tehtävien ja istuntojen korteissa näkyvät nimi ja päivämäärä. Kortin alareunan merkki osoittaa tarkan ajankohdan tai välin.
+- Työlistan neljällä välilehdellä on pikalisäys. Projekteja, tehtäväpohjia ja istunnon sisältöä voi linkittää monivalinnoilla. Projektikohtaisen oletuspoikkeaman voi palauttaa vahvistuksen kautta. Uusi versio lukee aiemmat v1-varmuuskopiot.
+- Testattu Node.js:llä ja Chromiumissa 320–1440 px. Tarkistettu huomisen istuntoon raahattu kolmen kuukauden tehtävä 30 päivän puskurilla, vanhan ylimääräisen kortin piiloutuminen, seuraava Inbox-päivä, aikajanan nimet ja viikkotaulukon vieritys kolmeen uuteen viikkoerään.
 - Avoin: iPadin ja iPhonen Safari-testi. [Käyttäjien välisten viestiketjujen idea](SUUNNITELMA.md).

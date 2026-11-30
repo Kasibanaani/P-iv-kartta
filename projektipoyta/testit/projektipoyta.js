@@ -121,9 +121,14 @@ check(entries[0].status==="booked"&&entries[1].start===moveDay(12)&&entries[1].s
 check(!inboxReady(planState,firstPlanTask,baseline),"booked recurrence is removed from Inbox");
 planSession.day=moveDay(10);
 entries=plannedEntries(planState,weekRule,moveDay(8));
-check(entries[0].status==="late"&&entries[0].key!==firstPlanTask.planKey&&materialize(planState,moveDay(8))===1,
-  "a late future booking does not hide the earlier uncovered cadence gap");
+check(entries[0].status==="missed"&&entries[1].booking.task.id===firstPlanTask.id&&materialize(planState,moveDay(8))===0,
+  "moving the same occurrence past its deadline records a gap without producing a second Inbox copy");
 check(plannedEntries(planState,weekRule,moveDay(11))[0].status==="missed","an elapsed gap between bookings stays visible as history");
+const separateState=JSON.parse(JSON.stringify(planState));
+const scheduledLater=find(separateState.tasks,firstPlanTask.id);
+scheduledLater.planKey="cadence:"+moveDay(14);
+scheduledLater.id=planId(weekRule,scheduledLater.planKey);
+check(plannedEntries(separateState,weekRule,moveDay(8))[0].status==="late","a distinct uncovered cadence gap still needs a reservation");
 planSession.day=moveDay(5);
 state=planState;actor="owner";
 planSession.locked=true;
@@ -200,6 +205,30 @@ const exampleAlert={rule:windowRule,status:"reserve",start:moveDay(10),end:moveD
 check(weekAlerts(baseline,[{project:bounded,entries:[exampleAlert]}]).length===1&&weekAlertReason(exampleAlert).includes("Varauspuskuri alkoi"),
   "weekly alert carries the buffer date and applies to the reservation period");
 check(projectTimeline().includes("Vko 49")&&projectTimeline().includes("(30.11.–6.12.)"),"timeline uses Finnish ISO weeks and displays both endpoints");
+const quarterly=makeState();
+const quarterlyProject={id:"quarterly-project",name:"Neljännesprojekti",description:"",color:"mint",owner:"owner"};
+const quarterlyTemplate={id:"quarterly-task",title:"Neljännesvuosittainen yhteenveto",description:"",unit:"month",interval:3,bufferDays:30};
+quarterly.projects.push(quarterlyProject);
+quarterly.templates.push(quarterlyTemplate);
+state=quarterly;
+const quarterlyRule=setProjectLink(quarterlyProject.id,quarterlyTemplate.id,true);
+quarterlyRule.start=baseline;
+materialize(quarterly,baseline);
+const moved=quarterly.tasks[0];
+transferTask(moved,makeSession(actor,{day:moveDay(1)}),true);
+const extraCopy=planTask(quarterlyRule,{key:moved.planKey+":1",start:baseline});
+storeTask(quarterly,extraCopy);
+check(!inboxReady(quarterly,moved,baseline)&&!inboxReady(quarterly,resolveTask(quarterly,extraCopy.id),baseline)&&!materialize(quarterly,baseline),
+  "tomorrow's quarterly booking removes the task and hides an obsolete duplicate stored by the earlier app");
+const nextQuarter=plannedEntries(quarterly,quarterlyRule,baseline).at(-1);
+check(nextQuarter.start==="2027-03-01"&&nextQuarter.inboxAt==="2027-01-30"&&materialize(quarterly,"2027-01-29")===0&&
+  materialize(quarterly,"2027-01-30")===1,"quarterly booking creates the next occurrence only when its 30-day buffer begins");
+week=baseline;
+projectMode="weeks";
+check(projectsPage().includes('data-pane="project-weeks"')&&projectWeekStarts(12,1)[0]===moveDay(84),"weekly table supports later column batches");
+timelineSpan=28;
+check(projectTimeline().includes("labeled-time")&&projectTimeline().includes("<strong>Neljännesvuosittainen yhteenveto</strong>"),"four-week timeline shows the task title and date");
+projectMode="list";
 state=d;actor="owner";
 for (const width of [320,390,820,1280,1440]) {
   window.innerWidth=width;
