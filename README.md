@@ -34,7 +34,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 | `koodi/` | Koodi (yksin pelattava koodinmurtopeli Mastermindin logiikalla, litteä ilme; klassinen 4/6/10 ja Super 5/8/12; tila `koodi/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/koodi/ |
 | `kaikki/` | Kaikki: Juuren kopio, jonka muistiinpanot ovat Emilin yksityisessä GitHub-vaultissa (yksi .md-tiedosto per muistiinpano; tekoälyt lukevat ja kirjoittavat samaa vaultia; tila `kaikki/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/kaikki/ |
 | `sivut/` | Sivut: koko näytön laskennalliset sivut, datamuistiinpanot ja havaintotietokanta (tila `sivut/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/sivut/ |
-| `kaiku/` | Kaiku: yksi ajatus kerrallaan, arviointikysymykset ja Holvi-synkka (tila `kaiku/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/kaiku/ |
+| `kaiku/` | Kaiku: yksi ajatus kerrallaan, sama sisältökysymys ja Holvi-synkka (tila `kaiku/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/kaiku/ |
 | `kyselyt/` | Kyselyt: iPadille optimoitu paikallinen kyselyrakentaja ja yhden vastauksen JSON-/A4-PDF-vienti (tila `kyselyt/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/kyselyt/ |
 | `pikseli/` | Pikseli (pikselikuvien piirto puhelimella: tatti ja zoomaussäädin, paletit pohjaväristä, PNG-jako terävin pikselein; tila `pikseli/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/pikseli/ |
 

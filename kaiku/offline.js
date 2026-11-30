@@ -1,7 +1,7 @@
 'use strict';
 
 const prefix = 'p-iv-kartta.kaiku.shell.';
-const shell = prefix + 'v1';
+const shell = prefix + 'v2';
 const root = new URL('./', self.location.href);
 const index = new URL('index.html', root);
 

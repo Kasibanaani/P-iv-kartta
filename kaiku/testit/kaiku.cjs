@@ -19,8 +19,8 @@ const thoughts = [
   'Hyvä järjestelmä vähentää niiden tilanteiden määrää, joissa tarvitset itsekuria.',
   'Kaikki ymmärrys ei edellytä lisää ajattelua. Osa ymmärryksestä syntyy vasta toiminnassa.'
 ];
-const lens = 'oivallus-v1';
 const session = '845e60af-ff06-4a2d-8f99-1160ff1e69ac';
+const legacyFields = {lens:'resonanssi-v1', question:'Tuntuuko tämä minulle henkilökohtaisesti merkitykselliseltä?'};
 const md = [
   '---','tyyppi: tieto','otsikko: Kaiku – ajatuserä 1','kuvaus: Ajatuksia ihmisestä ja elämästä.',
   'tagit: [kaiku-kortit, kaiku-v1]','luotu: 2026-11-29','lahde: chatgpt','---','',
@@ -41,8 +41,8 @@ function event(id, type, card, data, at = '2026-11-29T21:40:00Z') {
   return {id:'70a07eaf-a006-42f4-85e0-8eff621ff4c' + id, type, card, at, session, ...data};
 }
 
-function answer(id, card, value, questionLens = lens, at) {
-  return event(id, 'answer', card, {lens:questionLens, question:Kaiku.LENSES[questionLens].question, value}, at);
+function answer(id, card, value, at) {
+  return event(id, 'answer', card, {value}, at);
 }
 
 function append(raw, ...events) {
@@ -52,7 +52,7 @@ function append(raw, ...events) {
 test('sopimuksen tyhjä ja täytetty esimerkki, pitkät rivit, UTF-8 ja CRLF', () => {
   assert.equal(Kaiku.parseBatch(path, md).events.length, 0);
   const raw = md.replace(/\n/g, '\r\n');
-  const response = [answer(1, one, 'kylla'), answer(2, two, 'ei', lens, '2026-11-29T21:40:15Z')];
+  const response = [answer(1, one, 'kylla'), answer(2, two, 'ei', '2026-11-29T21:40:15Z')];
   const withResponses = append(raw, ...response);
   const parsed = Kaiku.parseBatch(path, withResponses);
   assert.equal(parsed.cards[0].text, thoughts[0]);
@@ -76,20 +76,40 @@ test('koko erä ohitetaan rikkinäisestä tagista, sisällöstä, ID:stä tai JS
   assert.throws(() => append(confirmed, answer(1, one, 'kylla')), /kaksi eri sisältöä/);
 });
 
-test('linssit, ohitus, peruminen eri fyysisessä järjestyksessä ja kirjanmerkki', () => {
+test('viimeisin vastaus kortille, neutraali, peruminen ja kirjanmerkki', () => {
   const initial = answer(1, one, 'ei');
-  const resonant = answer(2, one, 'kylla', 'resonanssi-v1');
-  const skipped = answer(3, two, 'ohitettu');
-  const undo = event(4, 'undo', one, {target:initial.id});
+  const newer = answer(2, one, 'kylla');
+  const neutral = answer(3, two, 'neutraali');
+  const undo = event(4, 'undo', one, {target:newer.id});
   const saved = event(5, 'bookmark', two, {value:true});
   const unsaved = event(6, 'bookmark', two, {value:false}, '2026-11-29T21:40:00.100Z');
-  const parsed = Kaiku.parseBatch(path, append(md, unsaved, undo, skipped, saved, resonant, initial));
+  const parsed = Kaiku.parseBatch(path, append(md, unsaved, undo, neutral, saved, newer, initial));
   const view = Kaiku.project(parsed.events);
-  assert.equal(view.active.has(one + '/' + lens), false);
-  assert.equal(view.active.get(one + '/' + resonant.lens).value, 'kylla');
-  assert.equal(view.active.get(two + '/' + lens).value, 'ohitettu');
+  assert.equal(Kaiku.project([newer, initial]).active.get(one).value, 'kylla');
+  assert.equal(view.active.get(one).value, 'ei');
+  assert.equal(view.active.get(two).value, 'neutraali');
   assert.equal(view.bookmarks.get(two), false);
   assert.equal(view.seen.has(one), true);
+});
+
+test('vanhat vastausrivit ja varmuuskopiot luetaan ja yhdistetään saman tapahtumatunnuksen perusteella', () => {
+  const oldAnswer = {...answer(1, one, 'ohitettu'), ...legacyFields};
+  const currentAnswer = answer(1, one, 'neutraali');
+  const undo = event(2, 'undo', one, {target:oldAnswer.id});
+  const oldVault = append(md, currentAnswer).replace(JSON.stringify(currentAnswer), JSON.stringify(oldAnswer));
+  const parsed = Kaiku.parseBatch(path, oldVault);
+  assert.equal(Kaiku.project([oldAnswer]).active.get(one).value, 'neutraali');
+  assert.equal(parsed.events[0].id, currentAnswer.id);
+  assert.ok(!('lens' in parsed.events[0]));
+  assert.equal(append(oldVault, currentAnswer), oldVault);
+  const merged = append(md, oldAnswer, currentAnswer, undo);
+  assert.ok(!merged.includes('ohitettu'));
+  assert.ok(!merged.includes('question'));
+  assert.equal(Kaiku.project(Kaiku.parseBatch(path, merged).events).active.has(one), false);
+  const legacyBackup = JSON.stringify({app:'kaiku', version:1, pending:[{path,event:oldAnswer}]});
+  assert.equal(Kaiku.backupItems(legacyBackup)[0].event.value, 'neutraali');
+  assert.equal(JSON.parse(Kaiku.backupText([{path,event:oldAnswer}])).version, 2);
+  assert.equal(Kaiku.backupItems(Kaiku.backupText([{path,event:oldAnswer}]))[0].event.value, 'neutraali');
 });
 
 test('kahden laitteen SHA-konflikti, idempotentti uusintayritys ja muuttumaton korttiosa', async () => {
@@ -223,9 +243,13 @@ async function browserFlow(context, fixture, viewport, browserName) {
   await page.locator('#start').click();
   await visible('round');
   await text('claim', thoughts[0]);
+  await text('question', Kaiku.QUESTION);
   assert.equal(await page.getByText(thoughts[1], {exact:true}).count(), 0);
+  assert.equal(await page.locator('input[name="lens"], #library-lens, #skip').count(), 0);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'ei vaakavieritystä ' + viewport.width);
-  assert.ok((await page.locator('#answer-yes').boundingBox()).height >= 44);
+  const buttons = await Promise.all(['answer-no','answer-neutral','answer-yes'].map(id => page.locator('#' + id).boundingBox()));
+  assert.ok(buttons.every(button => button.y === buttons[0].y && button.height >= 44 && Math.abs(button.width - buttons[0].width) < 1));
+  assert.ok(buttons[0].x < buttons[1].x && buttons[1].x < buttons[2].x);
   if (process.env.KAIKU_SCREENSHOTS && browserName === 'chromium' && [390,1440].includes(viewport.width)) {
     await page.screenshot({path:process.env.KAIKU_SCREENSHOTS + '/kaiku-' + viewport.width + '.png'});
   }
@@ -244,6 +268,25 @@ async function browserFlow(context, fixture, viewport, browserName) {
   await page.keyboard.press('ArrowLeft');
   await text('claim', thoughts[1]);
   if (viewport.width === 320) {
+    // Reopen a snapshot and unsent answer left by Kaiku 0.1.
+    await page.evaluate(fields => new Promise((resolve, reject) => {
+      const request = indexedDB.open('p-iv-kartta.kaiku.v1');
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        const transaction = db.transaction('kaiku', 'readwrite');
+        const store = transaction.objectStore('kaiku');
+        const read = store.get('state');
+        read.onsuccess = () => {
+          const state = read.result;
+          state.round.lens = fields.lens;
+          Object.assign(state.pending[0].event, fields);
+          store.put(state, 'state');
+        };
+        transaction.oncomplete = () => { db.close(); resolve(); };
+        transaction.onabort = () => { db.close(); reject(transaction.error); };
+      };
+    }), legacyFields);
     await page.reload();
     await visible('round');
     await text('claim', thoughts[1]);
@@ -261,19 +304,21 @@ async function browserFlow(context, fixture, viewport, browserName) {
   await page.waitForFunction(() => document.getElementById('bookmark').getAttribute('aria-pressed') === 'true');
   await page.locator('#answer-yes').click();
   await text('claim', thoughts[1]);
-  await page.locator('#skip').click();
+  await text('question', Kaiku.QUESTION);
+  if (viewport.width === 320) await page.keyboard.press('ArrowDown');
+  else await page.locator('#answer-neutral').click();
   await visible('finish');
-  await text('finish-summary', '1 vastaus ja 1 ohitus.');
+  await text('finish-summary', 'Kyllä 1 · Neutraali 1');
   await page.locator('#library-nav').click();
   await page.locator('#filter').selectOption('bookmarked');
   await text('lib-count','1 kortti');
   await page.locator('.lib-item').click();
   await text('detail-value', 'Kyllä');
   await page.keyboard.press('Escape');
-  await page.locator('#filter').selectOption('ohitettu');
+  await page.locator('#filter').selectOption('neutraali');
   await text('lib-count','1 kortti');
   await page.locator('.lib-item').click();
-  await text('detail-value', 'Ohitettu');
+  await text('detail-value', 'Neutraali');
   await page.keyboard.press('Escape');
   await page.locator('#holvi-nav').click();
   if (viewport.width === 320) {
@@ -296,6 +341,7 @@ async function browserFlow(context, fixture, viewport, browserName) {
   const persisted = Kaiku.parseBatch(path, fixture.remote).events;
   assert.equal(persisted.length, 5);
   assert.ok(persisted.some(event => event.type === 'undo'));
-  assert.ok(!fixture.remote.includes('fixture-only'));
+  assert.ok(persisted.some(event => event.type === 'answer' && event.value === 'neutraali'));
+  assert.ok(!/fixture-only|"lens"|"question"/.test(fixture.remote));
   assert.deepEqual(errors, []);
 }

@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#15211f">
-<meta name="description" content="Kaiku on oma korttikirjastosi. Lue yksi ajatus kerrallaan ja arvioi sitä valitsemallasi kysymyksellä.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-/1FSHRZe03PevpDToZHoPio8gFJz6TJZ4mfaRz5Zt+I=' 'sha256-ZQNwNHo6kzFsgWMAYyDs1ajG3aZbXwYMNrkJQpmDRA8='; style-src 'unsafe-inline'; connect-src https://api.github.com; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Lue Kaikussa yksi ajatus kerrallaan ja kerro, haluatko jatkossa lisää tämänsuuntaista sisältöä.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Qs1UBeLiC/DuErvQ169bYYDDW/6qfEe8+0nvKSLGeg0=' 'sha256-fBabmVCGhUcKayQGDYXd5tb5Vcb3WmldvBEMFJgY770='; style-src 'unsafe-inline'; connect-src https://api.github.com; worker-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <title>Kaiku</title>
 <style>
 :root {
   color-scheme: light dark;
-  font: 100%/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-  --bg:#eff4f3; --panel:#fbfefd; --ink:#243330; --muted:#536860;
-  --line:#cfded8; --accent:#276f63; --fill:#e0efea; --strong:#fff;
-  --wash:#e8f2ee; --danger:#a53639; --shadow:0 16px 44px #233c3410;
+  font:100%/1.5 "Avenir Next", Avenir, -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+  --bg:#F2F2F7; --panel:#FFFFFF; --ink:#000000; --muted:#6C6C70;
+  --line:#C6C6C8; --accent:#0066E0; --fill:#E6F0FE; --strong:#FFFFFF;
+  --frost:rgba(249,249,249,.8); --danger:#D70015; --shadow:0 8px 28px #0000000D;
 }
 @media (prefers-color-scheme:dark) {
-  :root { --bg:#15211f; --panel:#21302c; --ink:#e9f4f0; --muted:#b1c7bd;
-    --line:#41584f; --accent:#addbcb; --fill:#2c4640; --strong:#172b24;
-    --wash:#1b2925; --danger:#ffb4b6; --shadow:0 16px 44px #0b141140; }
+  :root { --bg:#000000; --panel:#1C1C1E; --ink:#FFFFFF; --muted:#98989F;
+    --line:#38383A; --accent:#409CFF; --fill:#10294A; --strong:#000000;
+    --frost:rgba(22,22,24,.8); --danger:#FF453A; --shadow:none; }
 }
 *, *::before, *::after { box-sizing:border-box; }
 [hidden] { display:none !important; }
@@ -42,7 +43,7 @@ h2 { font-size:1.55rem; }
 .mark::before { content:""; width:1rem; height:.67rem; border:.12rem solid var(--strong); border-radius:50%; transform:rotate(-35deg); box-shadow:.19rem .15rem 0 -.075rem var(--accent), .19rem .15rem 0 .025rem var(--strong); }
 .top-actions, .lineup { display:flex; align-items:center; gap:.55rem; flex-wrap:wrap; }
 .btn { min-height:2.75rem; padding:.55rem .85rem; border:1px solid var(--line); border-radius:.74rem; font-weight:650; background:var(--panel); }
-.btn:not(:disabled):hover, .choice:hover { border-color:var(--accent); }
+.btn:not(:disabled):hover { border-color:var(--accent); }
 .btn.quiet { background:transparent; border-color:transparent; }
 .btn.quiet:hover, .btn[aria-current="page"] { background:var(--fill); border-color:transparent; }
 .btn.primary { background:var(--accent); border-color:var(--accent); color:var(--strong); }
@@ -58,19 +59,10 @@ main { padding-block:clamp(1.65rem, 5vw, 3.75rem) 2.5rem; }
 .split { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.48fr); gap:clamp(1.4rem, 5vw, 4.5rem); align-items:start; }
 .heading { display:grid; gap:.85rem; }
 .heading p { max-width:31ch; color:var(--muted); }
-.side-note { margin-top:1.5rem; padding:1.15rem; border:1px solid var(--line); border-radius:1.1rem; background:var(--wash); display:grid; gap:.65rem; }
+.side-note { margin-top:1.5rem; padding:1.15rem; border:1px solid var(--line); border-radius:1.1rem; background:var(--panel); display:grid; gap:.65rem; }
 .side-note p { font-size:.94rem; }
 .side-note .btn { justify-self:start; }
-fieldset { margin:0; min-width:0; padding:0; border:0; }
-legend, .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-.lenses { display:grid; gap:.57rem; }
-.choice { display:grid; grid-template-columns:1.32rem minmax(0, 1fr); align-items:center; gap:.78rem; min-height:4.15rem; padding:.65rem .86rem; background:var(--panel); border:1px solid var(--line); border-radius:.9rem; cursor:pointer; }
-.choice:has(:checked) { border-color:var(--accent); background:var(--fill); }
-.choice:has(:focus-visible) { outline:2px solid var(--accent); outline-offset:2px; }
-.choice input { width:1.18rem; height:1.18rem; margin:0; accent-color:var(--accent); }
-.choice strong { display:block; font-size:1rem; letter-spacing:-.015em; }
-.choice small { display:block; font-size:.9rem; color:var(--muted); }
-.setup { margin-top:1.1rem; display:grid; gap:.85rem; }
+.setup { display:grid; gap:.85rem; }
 .settings-row, .filters { display:flex; flex-wrap:wrap; gap:.7rem; }
 .settings-row label, .filters label { display:grid; gap:.21rem; min-width:0; flex:1 1 8rem; }
 label > span, .fine { color:var(--muted); font-size:.88rem; }
@@ -80,23 +72,23 @@ textarea { min-height:5rem; resize:vertical; }
 #round { max-width:49rem; margin-inline:auto; }
 body[data-view="round"] main { padding-top:clamp(.8rem, 2.7vw, 2rem); padding-bottom:max(0rem, env(safe-area-inset-bottom)); }
 .round-head { display:grid; gap:.5rem; margin-bottom:.85rem; }
-.round-meta { display:flex; align-items:center; justify-content:space-between; gap:.65rem; color:var(--muted); }
-.round-meta strong { color:var(--accent); }
+.round-meta { justify-content:space-between; color:var(--muted); }
 progress { display:block; width:100%; height:.32rem; overflow:hidden; border:0; border-radius:1rem; color:var(--accent); background:var(--line); appearance:none; }
 progress::-webkit-progress-bar { background:var(--line); }
 progress::-webkit-progress-value { background:var(--accent); }
 progress::-moz-progress-bar { background:var(--accent); }
 .card { min-height:16rem; min-height:clamp(16rem, 48dvh, 34rem); padding:clamp(1.3rem, 5vw, 4rem); display:grid; align-items:center; border-radius:clamp(1.15rem, 3vw, 1.85rem); border:1px solid var(--line); background:var(--panel); box-shadow:var(--shadow); }
-#claim { font-family:ui-serif, Georgia, serif; font-size:clamp(1.65rem, 5.1vw, 3.65rem); line-height:1.15; letter-spacing:-.035em; overflow-wrap:anywhere; }
+#claim { font-size:clamp(1.65rem, 5.1vw, 3.65rem); font-weight:600; line-height:1.17; letter-spacing:-.035em; overflow-wrap:anywhere; }
 #claim[data-long] { font-size:clamp(1.45rem, 3.9vw, 2.85rem); }
 .card[data-new] #claim { animation:appear .19s ease-out; }
 @keyframes appear { from { opacity:.85; transform:translateY(.2rem); } }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; } }
 .round-controls { position:sticky; bottom:0; z-index:2; display:grid; gap:.44rem; padding-top:.8rem; padding-bottom:max(.55rem, env(safe-area-inset-bottom)); background:var(--bg); }
 .question { text-align:center; color:var(--muted); font-weight:650; font-size:.95rem; }
-.answers { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; }
-.answers .btn { min-height:3.18rem; font-size:1.03rem; }
-.aux { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:.25rem; }
+.answers { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:clamp(.45rem, 2vw, .7rem); }
+.answers .btn { min-height:3.18rem; padding-inline:.25rem; font-size:1.03rem; }
+#answer-yes { color:var(--accent); background:var(--fill); }
+.aux { display:flex; justify-content:space-between; gap:.25rem; }
 .aux .btn { padding-inline:.25rem; font-size:.9rem; }
 .btn[aria-pressed="true"] { color:var(--accent); background:var(--fill); border-color:var(--accent); }
 .finish { display:grid; max-width:36rem; margin:1.7rem auto; gap:1.15rem; }
@@ -108,7 +100,17 @@ progress::-moz-progress-bar { background:var(--accent); }
 .lib-item:hover { border-color:var(--accent); }
 .lib-item small { display:block; color:var(--muted); }
 dialog { color:var(--ink); padding:clamp(1rem, 4vw, 1.7rem); border-radius:1.38rem; border:1px solid var(--line); background:var(--panel); width:min(calc(100% - 1.65rem), 32rem); max-height:calc(100% - 1.5rem); overflow:auto; box-shadow:var(--shadow); }
-dialog::backdrop { background:#101e1acc; backdrop-filter:blur(4px); }
+dialog::backdrop { background:#0008; }
+@supports ((backdrop-filter:blur(20px)) or (-webkit-backdrop-filter:blur(20px))) {
+  .top, .round-controls, dialog {
+    background:var(--frost);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    backdrop-filter:saturate(180%) blur(20px);
+  }
+}
+@media (prefers-reduced-transparency:reduce) {
+  .top, .round-controls, dialog { background:var(--panel); -webkit-backdrop-filter:none; backdrop-filter:none; }
+}
 .dialog-head { display:flex; justify-content:space-between; gap:.8rem; align-items:center; margin-bottom:.95rem; }
 .dialog-body, dialog form { display:grid; gap:.75rem; }
 dialog :is(span,p,li) { overflow-wrap:anywhere; }
@@ -120,7 +122,7 @@ dialog ul { margin-block:.3rem; padding-left:1.35rem; }
 .backup-field:focus-within { outline:2px solid var(--accent); outline-offset:3px; }
 .backup-field input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
 .error { color:var(--danger); }
-#detail-text { font:1.5rem/1.35 ui-serif, Georgia, serif; }
+#detail-text { font-size:1.5rem; font-weight:600; line-height:1.35; }
 #notice { min-height:1.3rem; width:100%; text-align:center; margin-top:.15rem; }
 @media (max-width:41rem) {
   .split { grid-template-columns:minmax(0,1fr); gap:1.15rem; }
@@ -155,52 +157,45 @@ dialog ul { margin-block:.3rem; padding-left:1.35rem; }
   <p id="storage-error" class="error" role="alert" hidden></p>
   <section id="setup" class="split" aria-labelledby="setup-title">
     <div class="heading">
-      <h1 id="setup-title">Valitse kysymys</h1>
-      <p>Sama kysymys kulkee mukana koko kierroksen. Luet yhden ajatuksen kerrallaan.</p>
+      <h1 id="setup-title">Lukukierros</h1>
+      <p id="setup-question"></p>
       <div class="side-note" id="welcome-state">
         <p id="welcome-status">Avataan kirjastoa…</p>
         <button class="btn" type="button" id="welcome-action" hidden>Yhdistä Holvi</button>
       </div>
     </div>
-    <div>
-      <fieldset>
-        <legend>Arviointikysymys</legend>
-        <div class="lenses" id="lenses"></div>
-      </fieldset>
-      <div class="setup">
-        <div class="settings-row">
-          <label><span>Kortit</span><select id="pool">
-            <option value="unanswered">Vastaamattomat</option><option value="unseen">Näkemättömät</option><option value="all">Kaikki kortit</option>
-          </select></label>
-          <label><span>Kierroksen koko</span><select id="size">
-            <option value="5">5 korttia</option><option value="10" selected>10 korttia</option><option value="20">20 korttia</option>
-          </select></label>
-          <label><span>Järjestys</span><select id="order">
-            <option value="batch">Eräjärjestys</option><option value="shuffle">Sekoitettu</option>
-          </select></label>
-        </div>
-        <button class="btn primary" type="button" id="start" disabled>Aloita kierros</button>
+    <div class="setup">
+      <div class="settings-row">
+        <label><span>Kortit</span><select id="pool">
+          <option value="unanswered">Vastaamattomat</option><option value="unseen">Näkemättömät</option><option value="all">Kaikki kortit</option>
+        </select></label>
+        <label><span>Kierroksen koko</span><select id="size">
+          <option value="5">5 korttia</option><option value="10" selected>10 korttia</option><option value="20">20 korttia</option>
+        </select></label>
+        <label><span>Järjestys</span><select id="order">
+          <option value="batch">Eräjärjestys</option><option value="shuffle">Sekoitettu</option>
+        </select></label>
       </div>
+      <button class="btn primary" type="button" id="start" disabled>Aloita kierros</button>
     </div>
   </section>
   <section id="round" aria-label="Lukukierros" hidden>
     <div class="round-head">
-      <div class="round-meta">
-        <strong id="round-lens"></strong>
-        <div class="lineup"><span id="position"></span><button class="btn quiet" type="button" id="stop-round">Lopeta</button></div>
+      <div class="round-meta lineup">
+        <span id="position"></span><button class="btn quiet" type="button" id="stop-round">Lopeta</button>
       </div>
       <progress id="progress" aria-label="Kierroksen eteneminen" value="0" max="1"></progress>
     </div>
     <div class="card" id="card"><p id="claim" aria-live="polite" aria-atomic="true" tabindex="-1"></p></div>
     <div class="round-controls">
       <p class="question" id="question"></p>
-      <div class="answers" aria-label="Vastaa kysymykseen" role="group">
+      <div class="answers" aria-labelledby="question" role="group">
         <button class="btn" type="button" id="answer-no" aria-keyshortcuts="ArrowLeft">Ei</button>
-        <button class="btn primary" type="button" id="answer-yes" aria-keyshortcuts="ArrowRight">Kyllä</button>
+        <button class="btn" type="button" id="answer-neutral" aria-keyshortcuts="ArrowDown">Neutraali</button>
+        <button class="btn" type="button" id="answer-yes" aria-keyshortcuts="ArrowRight">Kyllä</button>
       </div>
       <div class="aux">
         <button class="btn quiet" type="button" id="undo">Peru vastaus</button>
-        <button class="btn quiet" type="button" id="skip">Ohita</button>
         <button class="btn quiet" type="button" id="bookmark" aria-pressed="false">Kirjanmerkki</button>
       </div>
     </div>
@@ -219,10 +214,9 @@ dialog ul { margin-block:.3rem; padding-left:1.35rem; }
       <h1 id="library-title" tabindex="-1">Kirjasto</h1>
       <div class="filters">
         <label><span>Haku</span><input type="search" id="search" placeholder="Hae ajatuksia"></label>
-        <label><span>Kysymys</span><select id="library-lens"></select></label>
         <label><span>Näytä</span><select id="filter">
           <option value="all">Kaikki</option><option value="unanswered">Vastaamattomat</option><option value="unseen">Näkemättömät</option>
-          <option value="bookmarked">Kirjanmerkit</option><option value="kylla">Kyllä</option><option value="ei">Ei</option><option value="ohitettu">Ohitetut</option>
+          <option value="bookmarked">Kirjanmerkit</option><option value="kylla">Kyllä</option><option value="ei">Ei</option><option value="neutraali">Neutraalit</option>
         </select></label>
       </div>
     </div>
@@ -281,7 +275,7 @@ dialog ul { margin-block:.3rem; padding-left:1.35rem; }
   </div>
   <div class="dialog-body">
     <p id="detail-text"></p>
-    <p id="detail-lens" class="fine"></p>
+    <p id="detail-question" class="fine"></p>
     <p id="detail-value"></p>
     <button class="btn" id="detail-bookmark" type="button" aria-pressed="false">Kirjanmerkki</button>
   </div>
@@ -299,13 +293,14 @@ const Kaiku = (() => {
   const DATE = /^\d{4}-\d{2}-\d{2}$/;
   const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
   const FENCE = String.fromCharCode(96).repeat(3);
-  const ANSWERS = {kylla:'Kyllä', ei:'Ei', ohitettu:'Ohitettu'};
-  const LENSES = {
-    'oivallus-v1': {name:'Oivallus', question:'Avautuiko tästä minulle uusi näkökulma?'},
-    'resonanssi-v1': {name:'Resonanssi', question:'Tuntuuko tämä minulle henkilökohtaisesti merkitykselliseltä?'},
-    'toiminta-v1': {name:'Toiminta', question:'Haluaisinko kokeilla tätä käytännössä?'},
-    'syventyminen-v1': {name:'Syventyminen', question:'Haluaisinko oppia tästä lisää?'},
-    'kannanotto-v1': {name:'Kannanotto', question:'Olenko tästä samaa mieltä?'}
+  const QUESTION = 'Haluaisinko nähdä jatkossa enemmän tämänsuuntaista sisältöä?';
+  const ANSWERS = {kylla:'Kyllä', ei:'Ei', neutraali:'Neutraali'};
+  const LEGACY_QUESTIONS = {
+    'oivallus-v1':'Avautuiko tästä minulle uusi näkökulma?',
+    'resonanssi-v1':'Tuntuuko tämä minulle henkilökohtaisesti merkitykselliseltä?',
+    'toiminta-v1':'Haluaisinko kokeilla tätä käytännössä?',
+    'syventyminen-v1':'Haluaisinko oppia tästä lisää?',
+    'kannanotto-v1':'Olenko tästä samaa mieltä?'
   };
 
   function invariant(ok, reason) {
@@ -356,13 +351,26 @@ const Kaiku = (() => {
       && typeof event.at === 'string' && UTC.test(event.at) && validDate(event.at)
       && typeof event.card === 'string' && hasCard(event.card), 'Virheellinen tapahtumatunnus, aikaleima, kierros tai korttiviite.');
     if (event.type === 'answer') {
-      invariant(Object.hasOwn(LENSES, event.lens) && LENSES[event.lens].question === event.question
-        && Object.hasOwn(ANSWERS, event.value), 'Vastauksen linssi, kysymys tai arvo on virheellinen.');
+      const legacy = Object.hasOwn(event, 'lens') || Object.hasOwn(event, 'question');
+      invariant(legacy
+        ? Object.hasOwn(LEGACY_QUESTIONS, event.lens) && LEGACY_QUESTIONS[event.lens] === event.question
+          && ['kylla','ei','ohitettu'].includes(event.value)
+        : typeof event.value === 'string' && Object.hasOwn(ANSWERS, event.value), 'Vastauksen muoto tai arvo on virheellinen.');
     } else if (event.type === 'undo') {
       invariant(typeof event.target === 'string' && UUID.test(event.target), 'Perumisen kohdetunnus on virheellinen.');
     } else {
       invariant(event.type === 'bookmark' && typeof event.value === 'boolean', 'Tuntematon tapahtuma tai virheellinen kirjanmerkki.');
     }
+  }
+
+  function answerValue(value) {
+    return value === 'ohitettu' ? 'neutraali' : value;
+  }
+
+  function normalizeEvent(event) {
+    if (event.type !== 'answer' || !Object.hasOwn(event, 'lens')) return event;
+    const {lens, question, ...answer} = event;
+    return {...answer, value:answerValue(answer.value)};
   }
 
   function canonical(value) {
@@ -372,11 +380,12 @@ const Kaiku = (() => {
   }
 
   function addUnique(map, event) {
+    const normalized = normalizeEvent(event);
     const existing = map.get(event.id);
     if (existing) {
-      invariant(canonical(existing) === canonical(event), 'Tapahtumatunnuksella ' + event.id + ' on kaksi eri sisältöä.');
+      invariant(canonical(normalizeEvent(existing)) === canonical(normalized), 'Tapahtumatunnuksella ' + event.id + ' on kaksi eri sisältöä.');
     } else {
-      map.set(event.id, event);
+      map.set(event.id, normalized);
     }
   }
 
@@ -468,7 +477,7 @@ const Kaiku = (() => {
     const additions = [];
     for (const event of pending) {
       validateEvent(event, id => ids.has(id));
-      if (!byId.has(event.id)) additions.push(event);
+      if (!byId.has(event.id)) additions.push(normalizeEvent(event));
       addUnique(byId, event);
     }
     validateUndo(byId);
@@ -497,14 +506,14 @@ const Kaiku = (() => {
       if (event.type === 'bookmark') bookmarks.set(event.card, event.value);
       if (event.type !== 'answer') continue;
       seen.add(event.card);
-      if (!undone.has(event.id)) active.set(event.card + '/' + event.lens, event);
+      if (!undone.has(event.id)) active.set(event.card, event);
     }
     return {bookmarks, seen, active};
   }
 
   function backupItems(text) {
     const backup = JSON.parse(text);
-    invariant(backup?.app === 'kaiku' && backup.version === 1 && Array.isArray(backup.pending), 'Tiedosto ei ole Kaikun v1-varmuuskopio.');
+    invariant(backup?.app === 'kaiku' && [1,2].includes(backup.version) && Array.isArray(backup.pending), 'Tiedosto ei ole Kaikun varmuuskopio.');
     const ids = new Map();
     return backup.pending.filter(item => {
       invariant(object(item) && isBatch(item.path), 'Varmuuskopiossa on virheellinen eräpolku.');
@@ -515,7 +524,13 @@ const Kaiku = (() => {
       const unseen = !ids.has(item.event.id);
       addUnique(ids, item.event);
       return unseen;
-    });
+    }).map(item => ({path:item.path, event:ids.get(item.event.id)}));
+  }
+
+  function backupText(pending) {
+    return JSON.stringify({app:'kaiku', version:2, pending:pending.map(({path,event}) => ({
+      path, event:normalizeEvent(event)
+    }))}, null, 2);
   }
 
   // Each browser transaction reads and updates the latest snapshot, including the queue.
@@ -680,7 +695,7 @@ const Kaiku = (() => {
     }
   }
 
-  return {ROOT, REPO, ANSWERS, LENSES, parseBatch, appendEvents, project, addUnique, backupItems, isBatch,
+  return {ROOT, REPO, QUESTION, ANSWERS, answerValue, parseBatch, appendEvents, project, addUnique, backupItems, backupText, isBatch,
     openDatabase, snapshot, github, pullBatches, pushBatch};
 })();
 </script>
@@ -689,10 +704,8 @@ const Kaiku = (() => {
 
 (() => {
   const $ = id => document.getElementById(id);
-  const {LENSES, ANSWERS} = Kaiku;
+  const {QUESTION, ANSWERS} = Kaiku;
   const sections = ['setup', 'round', 'finish', 'library'];
-  const lensEntries = Object.entries(LENSES);
-  const firstLens = lensEntries[0][0];
   const pageSize = 40;
   let db, state, token = '', syncTask, syncTimer, detailId;
   let view = 'setup', busy = false, syncError = '', page = 0, listKey = '';
@@ -717,26 +730,7 @@ const Kaiku = (() => {
     $('notice').textContent = text;
   }
 
-  function selectedLens() {
-    return document.querySelector('input[name="lens"]:checked')?.value || firstLens;
-  }
-
-  for (const [id, lens] of lensEntries) {
-    const row = element('label');
-    row.className = 'choice';
-    const input = element('input');
-    input.type = 'radio';
-    input.name = 'lens';
-    input.value = id;
-    input.checked = id === firstLens;
-    const words = element('span');
-    words.append(element('strong', lens.name), element('small', lens.question));
-    row.append(input, words);
-    $('lenses').append(row);
-    const option = element('option', lens.name);
-    option.value = id;
-    $('library-lens').append(option);
-  }
+  for (const id of ['setup-question','question','detail-question']) $(id).textContent = QUESTION;
 
   function currentCards() {
     return Object.keys(state?.batches || {}).sort().flatMap(path => state.batches[path].cards);
@@ -756,9 +750,9 @@ const Kaiku = (() => {
     return stats;
   }
 
-  function filtered(cards, stats, filter, lens) {
+  function filtered(cards, stats, filter) {
     return cards.filter(card => {
-      const active = stats.active.get(card.id + '/' + lens);
+      const active = stats.active.get(card.id);
       if (filter === 'unanswered') return !active;
       if (filter === 'unseen') return !stats.seen.has(card.id);
       if (filter === 'bookmarked') return stats.bookmarks.get(card.id) === true;
@@ -786,7 +780,7 @@ const Kaiku = (() => {
     }
     $('welcome-action').hidden = cards.length > 0 || !state;
     $('welcome-action').textContent = token ? 'Avaa synkronointi' : 'Yhdistä Holvi';
-    const available = filtered(cards, stats, $('pool').value, selectedLens()).length;
+    const available = filtered(cards, stats, $('pool').value).length;
     $('start').disabled = !available || busy;
     const count = Math.min(available, Number($('size').value));
     $('start').textContent = count ? 'Aloita kierros · ' + count + (count === 1 ? ' kortti' : ' korttia')
@@ -797,12 +791,9 @@ const Kaiku = (() => {
     const round = state.round;
     const id = round.ids[round.index];
     const selected = cards.find(item => item.id === id);
-    const lens = LENSES[round.lens];
-    $('round-lens').textContent = lens.name;
     $('position').textContent = (round.index + 1) + ' / ' + round.ids.length;
     $('progress').max = round.ids.length;
     $('progress').value = round.index;
-    $('question').textContent = lens.question;
     const claim = $('claim');
     const text = selected?.text || 'Tätä korttia ei ole saatavilla. Tarkista erän tila Holvista.';
     if (claim.dataset.card !== id || claim.textContent !== text) {
@@ -813,7 +804,7 @@ const Kaiku = (() => {
       card.removeAttribute('data-new');
       requestAnimationFrame(() => card.setAttribute('data-new', ''));
     }
-    for (const key of ['answer-no','answer-yes','skip','bookmark']) $(key).disabled = busy || !selected;
+    for (const key of ['answer-no','answer-neutral','answer-yes','bookmark']) $(key).disabled = busy || !selected;
     $('undo').disabled = busy || !round.history.length || !cards.some(card => card.id === round.ids[round.index - 1]);
     $('stop-round').disabled = busy;
     $('bookmark').setAttribute('aria-pressed', String(stats.bookmarks.get(id) === true));
@@ -823,19 +814,18 @@ const Kaiku = (() => {
     const round = state.round;
     const endedEarly = round.index < round.ids.length;
     $('finish-title').textContent = endedEarly ? 'Kierros tauolla' : 'Kierros valmis';
-    const count = round.history.filter(item => item.value !== 'ohitettu').length;
-    const skipped = round.history.length - count;
-    $('finish-summary').textContent = count + (count === 1 ? ' vastaus' : ' vastausta') + ' ja ' + skipped
-      + (skipped === 1 ? ' ohitus.' : ' ohitusta.');
+    const counts = {kylla:0, ei:0, neutraali:0};
+    for (const {value} of round.history) counts[Kaiku.answerValue(value)]++;
+    $('finish-summary').textContent = Object.entries(counts).filter(([,count]) => count)
+      .map(([value,count]) => ANSWERS[value] + ' ' + count).join(' · ') || '0 vastausta';
     $('finish-resume').hidden = !endedEarly;
     $('finish-undo').disabled = busy || !round.history.length || !cards.some(card => card.id === round.ids[round.index - 1]);
     $('new-round').disabled = busy;
   }
 
   function renderLibrary(cards, stats) {
-    const lens = $('library-lens').value;
     const query = $('search').value.trim().toLocaleLowerCase('fi');
-    const found = filtered(cards, stats, $('filter').value, lens)
+    const found = filtered(cards, stats, $('filter').value)
       .filter(card => card.text.toLocaleLowerCase('fi').includes(query));
     const pages = Math.ceil(found.length / pageSize);
     page = Math.max(0, Math.min(page, pages - 1));
@@ -845,7 +835,7 @@ const Kaiku = (() => {
     $('lib-pages').hidden = pages <= 1;
     $('lib-prev').disabled = page === 0;
     $('lib-next').disabled = page + 1 >= pages;
-    const rows = items.map(card => ({...card, saved:stats.bookmarks.get(card.id), value:stats.active.get(card.id + '/' + lens)?.value}));
+    const rows = items.map(card => ({...card, saved:stats.bookmarks.get(card.id), value:stats.active.get(card.id)?.value}));
     const key = JSON.stringify(rows);
     if (key !== listKey) {
       listKey = key;
@@ -863,10 +853,8 @@ const Kaiku = (() => {
 
   function renderDetail(cards, stats) {
     const card = cards.find(item => item.id === detailId);
-    const lens = $('library-lens').value;
     $('detail-text').textContent = card?.text || 'Kortti ei ole saatavilla.';
-    $('detail-lens').textContent = LENSES[lens].question;
-    $('detail-value').textContent = ANSWERS[stats.active.get(detailId + '/' + lens)?.value] || 'Vastaamaton';
+    $('detail-value').textContent = ANSWERS[stats.active.get(detailId)?.value] || 'Vastaamaton';
     $('detail-bookmark').setAttribute('aria-pressed', String(stats.bookmarks.get(detailId) === true));
     $('detail-bookmark').disabled = busy || !card;
   }
@@ -1058,15 +1046,11 @@ const Kaiku = (() => {
 
   $('setup-title').tabIndex = -1;
   $('home').addEventListener('click', () => setView(roundView(), true));
-  $('library-nav').addEventListener('click', () => {
-    if (view !== 'library') $('library-lens').value = state?.round?.lens || selectedLens();
-    setView('library', true);
-  });
+  $('library-nav').addEventListener('click', () => setView('library', true));
 
-  for (const id of ['lenses','pool','size','order']) $(id).addEventListener('change', render);
+  for (const id of ['pool','size','order']) $(id).addEventListener('change', render);
   $('start').addEventListener('click', async () => {
-    const lens = selectedLens();
-    const cards = filtered(currentCards(), indexEvents(), $('pool').value, lens);
+    const cards = filtered(currentCards(), indexEvents(), $('pool').value);
     if ($('order').value === 'shuffle') {
       for (let i = cards.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -1076,7 +1060,7 @@ const Kaiku = (() => {
     const ids = cards.slice(0, Number($('size').value)).map(card => card.id);
     if (ids.length && await localAction(next => {
       if (next.round) throw new Error('Kierros on jo käynnissä.');
-      next.round = {id:crypto.randomUUID(), lens, ids, index:0, history:[], paused:false};
+      next.round = {id:crypto.randomUUID(), ids, index:0, history:[], paused:false};
       markSeen(next, ids[0]);
     }, '', false)) setView('round', true);
   });
@@ -1085,7 +1069,7 @@ const Kaiku = (() => {
     const round = state?.round;
     const card = currentCards().find(item => item.id === round?.ids[round.index]);
     if (view !== 'round' || !card) return;
-    const event = makeEvent('answer', card.id, round.id, {lens:round.lens, question:LENSES[round.lens].question, value});
+    const event = makeEvent('answer', card.id, round.id, {value});
     if (await localAction(next => {
       const current = expectRound(next, round);
       if (current.paused) throw new Error('Kierros on tauolla.');
@@ -1119,9 +1103,12 @@ const Kaiku = (() => {
     return localAction(next => next.pending.push({path:card.path, event}), value ? 'Kirjanmerkki lisätty.' : 'Kirjanmerkki poistettu.');
   }
 
-  $('answer-no').addEventListener('click', () => answer('ei'));
-  $('answer-yes').addEventListener('click', () => answer('kylla'));
-  $('skip').addEventListener('click', () => answer('ohitettu'));
+  const responseKeys = new Map();
+  for (const [id,value] of [['answer-no','ei'], ['answer-neutral','neutraali'], ['answer-yes','kylla']]) {
+    const button = $(id);
+    button.addEventListener('click', () => answer(value));
+    responseKeys.set(button.getAttribute('aria-keyshortcuts'), value);
+  }
   $('undo').addEventListener('click', undo);
   $('finish-undo').addEventListener('click', undo);
   $('bookmark').addEventListener('click', () => bookmark(state.round.ids[state.round.index]));
@@ -1145,7 +1132,7 @@ const Kaiku = (() => {
   document.addEventListener('keydown', event => {
     if (view !== 'round' || busy || event.repeat || event.altKey || event.ctrlKey || event.metaKey
         || event.shiftKey || document.querySelector('dialog[open]') || event.target.closest?.('input, select, textarea, [contenteditable]')) return;
-    const value = event.key === 'ArrowLeft' ? 'ei' : event.key === 'ArrowRight' ? 'kylla' : null;
+    const value = responseKeys.get(event.key);
     if (value) {
       event.preventDefault();
       answer(value);
@@ -1158,7 +1145,6 @@ const Kaiku = (() => {
   }
 
   $('search').addEventListener('input', filterLibrary);
-  $('library-lens').addEventListener('change', filterLibrary);
   $('filter').addEventListener('change', filterLibrary);
   $('lib-prev').addEventListener('click', () => { page--; render(); $('library-title').focus(); });
   $('lib-next').addEventListener('click', () => { page++; render(); $('library-title').focus(); });
@@ -1213,7 +1199,7 @@ const Kaiku = (() => {
   });
 
   function exportPending() {
-    return JSON.stringify({app:'kaiku', version:1, pending:state?.pending || []}, null, 2);
+    return Kaiku.backupText(state?.pending || []);
   }
 
   $('export-text').addEventListener('click', () => { $('backup').value = exportPending(); });
@@ -1269,7 +1255,6 @@ const Kaiku = (() => {
     try {
       db = await Kaiku.openDatabase();
       await loadState();
-      if (state?.round) document.querySelector('input[name="lens"][value="' + state.round.lens + '"]').checked = true;
     } catch (error) {
       storageError(error);
     }
