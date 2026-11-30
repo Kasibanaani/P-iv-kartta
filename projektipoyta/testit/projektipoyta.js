@@ -171,6 +171,35 @@ check(projectsPage().includes("Vko 49")&&projectsPage().includes("Palaveri"),"pr
 projectMode="list";
 check(detailTask(find(planState.tasks,windowTask.id)).body.includes("Yhteinen ohje")&&detailTask(find(planState.tasks,windowTask.id)).body.includes("Paikallinen ohje"),
   "shared permanent notes and project-specific notes are both available");
+const priorRule=weekRule;
+const priorId=priorRule.id;
+const book=makeSession(actor,{id:"link-history",day:moveDay(10)});
+planState.sessions.push(book);
+const kept={id:occurrenceId(priorId,moveDay(10)),ruleId:priorId,projectId:bounded.id,release:moveDay(10),sessionId:book.id,manual:true,done:true,notes:"Istuntohistoria"};
+planState.tasks.push(kept);
+priorRule.duration=70;
+setProjectLink(bounded.id,blueprint.id,false);
+check(!rulesFor(planState,bounded.id).includes(priorRule)&&!materialize(planState,baseline)&&kept.sessionId===book.id&&kept.done,
+  "unlinking stops scheduling while retaining saved sessions and task completion");
+check(previewOccurrences(planState,priorRule).some(t=>t.id===kept.id)&&normalizeState(JSON.parse(JSON.stringify(planState))).rules.some(r=>r.detached),
+  "detached task history remains readable after JSON reload");
+const restoredLink=setProjectLink(bounded.id,blueprint.id,true);
+check(restoredLink.id===priorId&&restoredLink.duration===70&&rulesFor(planState,bounded.id).includes(priorRule),"reattaching restores the existing link and overrides");
+const extraProject=createCatalogItem("projects","Toinen projekti");
+const sandboxLink=setProjectLink(extraProject.id,blueprint.id,true);
+check(sandboxLink.inheritRhythm&&!sandboxLink.pending&&sandboxLink.assignee===actor&&bufferDays(planState,sandboxLink)===7,
+  "quick linking immediately inherits task defaults and project owner");
+const worker=createCatalogItem("people","Aino Malli");
+const duplicateWorker=createCatalogItem("people","Aino Malli");
+check(worker.handle==="aino-malli"&&duplicateWorker.handle==="aino-malli-2"&&worker.permission==="own","quick worker creation assigns a unique local handle");
+check(!templateForm(blueprint).body.includes('name="interval"')&&rhythmOptions("week",13).includes('value="week:13" selected'),
+  "single repeat selector keeps previously saved custom intervals");
+check(!hasOverride(sandboxLink,"rhythm")&&hasOverride(priorRule,"duration")&&resetRuleFields(priorRule,["duration"]).duration===null,
+  "only project overrides expose a reset action");
+const exampleAlert={rule:windowRule,status:"reserve",start:moveDay(10),end:moveDay(15),inboxAt:moveDay(-4)};
+check(weekAlerts(baseline,[{project:bounded,entries:[exampleAlert]}]).length===1&&weekAlertReason(exampleAlert).includes("Varauspuskuri alkoi"),
+  "weekly alert carries the buffer date and applies to the reservation period");
+check(projectTimeline().includes("Vko 49")&&projectTimeline().includes("(30.11.–6.12.)"),"timeline uses Finnish ISO weeks and displays both endpoints");
 state=d;actor="owner";
 for (const width of [320,390,820,1280,1440]) {
   window.innerWidth=width;
