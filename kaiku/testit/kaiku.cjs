@@ -240,6 +240,8 @@ async function browserFlow(context, fixture, viewport, browserName) {
   await page.locator('#connect-button').click();
   await page.locator('#holvi').waitFor({state:'hidden'});
   await enabled('start');
+  assert.equal(await page.locator('#order').inputValue(), 'shuffle');
+  await page.locator('#order').selectOption('batch');
   await page.locator('#start').click();
   await visible('round');
   await text('claim', thoughts[0]);
