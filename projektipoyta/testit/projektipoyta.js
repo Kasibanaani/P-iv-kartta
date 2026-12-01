@@ -56,7 +56,7 @@ check(sessionProjects(d,mixed).length===2&&explicitProjects(mixed).length===0,"a
 check(sessionTile(mixed,true).includes("session-warning")&&unreadWarnings(d,mixed).some(([id])=>id.startsWith("projects:")),"mixed project warning is inline");
 mixed.acknowledged=unreadWarnings(d,mixed).map(([id])=>id);
 check(!sessionTile(mixed,true).includes("session-warning"),"warning acknowledgement is reflected on the calendar");
-check(sessionForm(mixed).body.includes("Istuntomuistiinpano")&&sessionForm(mixed).body.includes("Kuittaa tehdyksi"),"session exposes notes and checklist");
+check(sessionForm(mixed).body.includes("Rupeaman muistiinpano")&&sessionForm(mixed).body.includes("Kuittaa tehdyksi"),"session exposes notes and checklist");
 check(sessionTile({...mixed,duration:30},true).includes("tiny-count"),"short calendar event keeps visible task count");
 personFilter="aino";
 check(bySession(find(d.sessions,"s-two"))&&!bySession(find(d.sessions,"s-four")),"workspace session filter includes matching assignments");
@@ -229,7 +229,88 @@ check(projectsPage().includes('data-pane="project-weeks"')&&projectWeekStarts(12
 timelineSpan=28;
 check(projectTimeline().includes("labeled-time")&&projectTimeline().includes("<strong>Neljännesvuosittainen yhteenveto</strong>"),"four-week timeline shows the task title and date");
 projectMode="list";
-state=d;actor="owner";
+/* Kyselyt ja mittarit, alitehtävät, rupeamat ja ketjut (v1.5) */
+const fakeNode={scrollTop:0,focus(){},scrollIntoView(){},classList:{add(){},remove(){},toggle(){}},replaceWith(){}};
+detail.querySelector=()=>fakeNode; detail.showModal=()=>{detail.open=true;}; detail.close=()=>{detail.open=false;};
+const sd=demoState("2026-11-30"); state=sd; actor="owner"; week="2026-11-30";
+const demoSurvey=find(sd.surveys,"kviikko");
+const demoView=snapshot(demoSurvey,{values:new Map([["eteneminen",4],["kuormitus",2]]),skipped:new Set()},instructions(demoSurvey));
+check(demoView.totals.get("tilanne")===4&&demoView.shown.has("huomio"),"survey formula engine computes results like the Kyselyt app");
+const imported=surveyFromText('# Uni\nArvioi yö.\n((Laatu: =LIUKUSÄÄDIN(min=0; max=10)))\n((Herätys: =KYTKIN("Heräsin yöllä")))\n((Pisteet: =Laatu * 2))');
+check(imported.title==="Uni"&&imported.questions.length===2&&imported.results.length===1&&imported.intro.includes("Arvioi"),"survey text import reads Sivut Markdown");
+const jsonCopy=surveyFromText(surveyExport(demoSurvey));
+check(jsonCopy.id!==demoSurvey.id&&jsonCopy.questions.length===3&&jsonCopy.results[0].formula===demoSurvey.results[0].formula,"Kyselyt JSON template round-trips and gets a fresh id");
+try {surveyFromText("((Rikki: =JOS(1))))");check(false,"broken survey text rejected");} catch(error) {check(error.message.length>0,"broken survey text is rejected with a message");}
+const auditT=find(sd.templates,"audit"), auditTask=find(sd.tasks,"d-a@2026-11-30");
+auditT.subtasks=[{id:"c1",kind:"check",title:"Tarkista lomakkeet"},{id:"sv1",kind:"survey",surveyId:"kviikko",required:true}];
+let gate="";
+try {toggleDone(auditTask.id);} catch(error) {gate=error.message;}
+check(gate.includes("alitehtävät")&&!auditTask.done&&subtaskProgress(sd,auditTask)==="0/2","required subtasks block completing the task");
+toggleCheck(auditTask.id+"|c1|s-one");
+check(auditTask.checks.c1===true&&subtaskProgress(sd,auditTask)==="1/2","checking a subtask is stored on the task occurrence");
+check(sessionForm(find(sd.sessions,"s-one")).body.includes('data-action="fill-survey"')&&detailTask(auditTask).body.includes("Pakollinen kysely"),"survey subtask is offered in the session and task views");
+activeModal={kind:"fill",id:"",taskId:auditTask.id,subId:"sv1",sessionId:"s-one",previous:{kind:"task",id:auditTask.id,previous:null}};
+const fillSpec=fillModal(activeModal);
+check(fillSpec.body.includes("OK · kysely tehty")&&fillSpec.body.includes("Miten työ eteni?"),"fill view renders questions and the OK button");
+let missing="";
+try {finishFill();} catch(error) {missing=error.message;}
+check(missing.includes("Miten työ eteni"),"required survey question must be answered");
+activeModal.fill.values.set("eteneminen",5);activeModal.fill.values.set("kuormitus",3);
+const before=sd.responses.length;
+finishFill();
+const record=sd.responses.at(-1);
+check(sd.responses.length===before+1&&record.at==="2026-11-30T09:00"&&record.projectId==="design"&&record.taskId===auditTask.id&&record.results[0].value===4,
+  "OK archives the answers with the session start as timestamp");
+check(observationLine(record)==="((30.11.2026 klo 09.00, Designjärjestelmä: Tilannekuva = 4))","results are written as Kaikki/Sivut observation lines");
+toggleDone(auditTask.id);
+check(auditTask.done&&find(sd.sessions,"s-one").locked,"task completes once its subtasks are done");
+activeModal=null;
+const loaded=normalizeState(JSON.parse(JSON.stringify(sd)));
+check(loaded.surveys.length===1&&loaded.responses.length===sd.responses.length&&find(loaded.templates,"audit").subtasks.length===2&&find(loaded.tasks,auditTask.id).checks.c1,
+  "surveys, responses, subtasks and checks survive a JSON round-trip");
+const badResponse=JSON.parse(JSON.stringify(sd));badResponse.responses[0].at="eilen";
+try {normalizeState(badResponse);check(false,"invalid response rejected");} catch(error) {check(error.message.includes("vastaukset"),"invalid survey response is rejected");}
+const legacy=JSON.parse(JSON.stringify(d));delete legacy.surveys;delete legacy.responses;delete legacy.chartPrefs;for(const t of legacy.templates) delete t.subtasks;legacy.sessions[0].title="Työskentelyistunto";
+const legacyLoaded=normalizeState(legacy);
+check(legacyLoaded.surveys.length===0&&legacyLoaded.responses.length===0&&legacyLoaded.sessions[0].title==="","older backups load and the old default name becomes untitled");
+view="surveys";surveyMode="metrics";metricProject="design";metricSurvey="";
+render();
+check(app.innerHTML.includes("metric-card")&&app.innerHTML.includes("<svg")&&app.innerHTML.includes("Tilannekuva"),"metrics view charts results per project and survey");
+const points=metricSeries(sd.responses.filter(r=>r.surveyId==="kviikko"),demoSurvey)[0].points;
+check(CHART_TYPES.every(([type])=>metricChart(points,type).length>50),"every chart type renders");
+surveyMode="surveys";render();
+check(app.innerHTML.includes("Viikon tilannekuva")&&surveyEditor(demoSurvey).body.includes("Lopputulokset"),"survey list and builder render");
+const itemForm=new FormData();
+for(const [key,value] of [["id","tilanne"],["title","Tilannekuva"],["section",""],["formula","=puuttuva + 1"],["variable",""]]) itemForm.append(key,value);
+let refError="";
+try {saveSurveyItem("kviikko|r|tilanne",itemForm);} catch(error) {refError=error.message;}
+check(refError.length>0&&demoSurvey.results[0].formula.includes("eteneminen"),"builder rejects a formula with an unknown reference and keeps the old one");
+view="calendar";
+const untitled=makeSession("owner",{day:"2026-12-01",start:600,duration:90});
+const second=makeSession("owner",{day:"2026-12-02",start:600,duration:90});
+sd.sessions.push(untitled,second);
+const tile=sessionTile(untitled,true);
+check(untitled.title===""&&!tile.includes("<strong>")&&tile.includes('data-tile-drag="session"')&&!tile.includes('data-drag="session"')&&tile.includes("tile-delete")&&!tile.includes("Työskentely"),
+  "calendar tile has no grip or default name and is draggable as a whole");
+check(sessionLabel(untitled)==="Rupeama"&&sessionForm(untitled).eyebrow==="Rupeama","sessions are called rupeama");
+check(spreadDays("2026-12-01","2026-12-03").join()==="2026-12-02,2026-12-03"&&spreadDays("2026-12-03","2026-12-01").join()==="2026-12-01,2026-12-02","dragging the corner across days lists the new days");
+const count=sd.sessions.length;
+spreadSession(untitled,["2026-12-03","2026-12-04"]);
+const spread=sd.sessions.slice(count);
+check(spread.length===2&&spread.every(x=>x.start===600&&x.duration===90&&x.spread===untitled.spread&&!x.chainId),"spreading makes separate same-time sessions without linking them");
+const tReview=find(sd.tasks,"d-r@2026-11-30"), tCopy=find(sd.tasks,"d-c@2026-11-30");
+transferTask(tReview.id,untitled);transferTask(tCopy.id,second);
+setChain(untitled,[second.id]);
+check(untitled.chainId&&untitled.chainId===second.chainId&&chainTasks(sd,second).length===2&&sessionTile(second,true).includes("Ketju"),"linked sessions share one task list");
+toggleDone(tCopy.id,untitled.id);
+check(tCopy.done&&tCopy.sessionId===untitled.id&&sessionForm(second).body.includes("Tehty 1.12."),"a shared task done in one session shows as done in the other");
+deleteSession(second.id);
+check(!untitled.chainId&&!sd.sessions.includes(second),"removing a linked session dissolves a two-session chain");
+setChain(untitled,[spread[0].id]);
+toggleDone(tReview.id,untitled.id);
+check(untitled.locked&&spread[0].locked,"finishing the shared list locks every linked session");
+check(normalizeState(JSON.parse(JSON.stringify(sd))).sessions.filter(x=>x.chainId===untitled.chainId).length===2,"chains survive a JSON round-trip");
+state=d;actor="owner";view="calendar";
 for (const width of [320,390,820,1280,1440]) {
   window.innerWidth=width;
   view=width<700?"inbox":"calendar";

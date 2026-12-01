@@ -9,7 +9,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 | `/` (juuri) | Päiväkartta | https://kasibanaani.github.io/P-iv-kartta/ |
 | `paatoskartta/` | Päätöskartta | https://kasibanaani.github.io/P-iv-kartta/paatoskartta/ |
 | `projektikartta/` | Projektikartta | https://kasibanaani.github.io/P-iv-kartta/projektikartta/ |
-| `projektipoyta/` | Projektipöytä (iPad ja tietokone: tehtävien Inbox, työskentelyistunnot, kalenteri ja paikallinen JSON; tila `projektipoyta/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/projektipoyta/ |
+| `projektipoyta/` | Projektipöytä (iPad ja tietokone: tehtävien Inbox, rupeamat, kalenteri, kyselyt ja mittarit, paikallinen JSON; tila `projektipoyta/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/projektipoyta/ |
 | `paatospuu/` | Juuri, ent. Päätöspuu (tekstinä tuotava päätöspuu, kierrokset muistiinpanoiksi, termit ja päivät; tila `paatospuu/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/paatospuu/ |
 | `matsik/` | Mätsik Forest: Juureen nojaava hoitosuunnitelmien demoappi kuvitteellisille esimerkeille (asiakaslista, hoitosuunnitelman osiot ja säännöt, muistio, kalenteri; tila `matsik/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/matsik/ |
 | `taitokartta/` | Taitokartta | https://kasibanaani.github.io/P-iv-kartta/taitokartta/ |

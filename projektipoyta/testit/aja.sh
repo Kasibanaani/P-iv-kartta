@@ -15,6 +15,12 @@ assert page.count("<script>") == page.count("</script>") == 1
 script = page.split("<script>", 1)[1].split("</script>", 1)[0]
 test_source = (tests_dir / "projektipoyta.js").read_text(encoding="utf-8")
 Path(argv[2]).write_text(test_source.replace("/* APP_SCRIPT */", script), encoding="utf-8")
+# Kyselymoottori on sama kuin Kyselyt-apissa: varoita, jos kaavakieli on eriytynyt.
+surveys_app = tests_dir.parent.parent / "kyselyt" / "appi.html"
+if surveys_app.exists():
+    engine = page.split("/* ---------- Kyselymoottori", 1)[1].split("var KAAVA", 1)[1].split("})();", 1)[0]
+    if engine not in surveys_app.read_text(encoding="utf-8"):
+        print("VAROITUS: Projektipöydän kaavakieli (KAAVA) poikkeaa Kyselyt-apin versiosta.")
 PYTHON
 
 if command -v node >/dev/null 2>&1; then
