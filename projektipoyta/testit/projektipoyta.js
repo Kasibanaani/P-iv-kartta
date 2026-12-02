@@ -285,6 +285,37 @@ for(const [key,value] of [["id","tilanne"],["title","Tilannekuva"],["section",""
 let refError="";
 try {saveSurveyItem("kviikko|r|tilanne",itemForm);} catch(error) {refError=error.message;}
 check(refError.length>0&&demoSurvey.results[0].formula.includes("eteneminen"),"builder rejects a formula with an unknown reference and keeps the old one");
+const mx=surveyFromText('# Mieliala\n((Viime viikko: =MATRIISI("Ei"; "Joskus"; "Usein"; pisteet = 0)))\n- Nukuin hyvin\n- Jaksoin\n\n((Summa: =SUMMA(k1_1; k1_2)))');
+check(mx.questions[0].type==="matrix"&&eq(mx.questions[0].rows,[{id:"k1_1",title:"Nukuin hyvin"},{id:"k1_2",title:"Jaksoin"}])&&mx.results[0].formula.includes("k1_1"),
+  "survey text import reads a matrix question with its statements");
+sd.surveys.push(mx);
+activeModal={kind:"fill",id:"",surveyId:mx.id,previous:null};
+const mxSpec=fillModal(activeModal);
+check(mxSpec.body.includes('class="matrix"')&&mxSpec.body.includes('name="q:k1_2"')&&mxSpec.body.includes("matrix-row next"),"matrix renders statements as rows with shared option columns");
+activeModal.fill.values.set("k1_1","Usein");
+mx.questions[0].required=true;
+let mxMissing="";
+try {finishFill();} catch(error) {mxMissing=error.message;}
+check(mxMissing.includes("Viime viikko"),"a required matrix needs every statement answered");
+activeModal.fill.values.set("k1_2","Joskus");
+check(fillModal(activeModal).body.includes("matrix-row done"),"answered statements look different");
+finishFill();
+const mxRecord=sd.responses.at(-1);
+check(mxRecord.results[0].value===3&&eq(mxRecord.answers.map(a=>[a.id,a.value,a.score,a.group]),[["k1_1","Usein",2,"Viime viikko"],["k1_2","Joskus",1,"Viime viikko"]]),
+  "each matrix statement is archived as its own answer with points");
+check(metricSeries([mxRecord],mx).some(s=>s.key==="q:k1_1"&&s.points[0].value===2),"scored matrix statements appear in metrics");
+mx.questions[0].view="separate";
+check(fillModal({kind:"fill",id:"",surveyId:mx.id}).body.includes("matrix-item"),"matrix can show its statements separately");
+const mxForm=new FormData();
+for(const [key,value] of [["id","k1"],["type","matrix"],["title","Viime viikko"],["hint",""],["options","Ei\nJoskus\nUsein"],["rows","Jaksoin\nNukuin hyvin\nUusi"],
+  ["score","1"],["view","table"],["when",""],["min",""],["max",""],["step",""],["low",""],["high",""]]) mxForm.append(key,value);
+saveSurveyItem(mx.id+"|q|k1",mxForm);
+const mxSaved=find(sd.surveys,mx.id).questions[0];
+check(eq(mxSaved.rows.map(r=>r.id),["k1_2","k1_1","k1_3"])&&mxSaved.score===1&&mxSaved.view==="table","builder keeps statement references when rows move");
+check(surveyItemForm({id:mx.id+"|q|k1"}).body.includes("Väittämät (rivit)"),"builder shows the statements field for a matrix");
+const mxLoaded=find(normalizeState(JSON.parse(JSON.stringify(sd))).surveys,mx.id).questions[0];
+check(mxLoaded.type==="matrix"&&mxLoaded.rows.length===3&&mxLoaded.score===1,"matrix questions survive a JSON round-trip");
+activeModal=null;
 view="calendar";
 const untitled=makeSession("owner",{day:"2026-12-01",start:600,duration:90});
 const second=makeSession("owner",{day:"2026-12-02",start:600,duration:90});

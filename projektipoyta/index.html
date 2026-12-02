@@ -566,6 +566,25 @@ summary.icon-btn::-webkit-details-marker{display:none}
 .fill-choice input:checked+span{background:var(--text);border-color:var(--text);color:var(--bg);font-weight:700}
 .fill-choice input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
 .fill-ends{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:.75rem;margin-top:5px}
+/* Matriisi: väittämät riveinä, yhteiset vaihtoehdot sarakkeina. Vastattu rivi himmenee, seuraava korostuu raidalla. */
+.matrix-line{display:grid;grid-template-columns:minmax(150px,1fr) repeat(var(--n),minmax(60px,96px));min-width:calc(150px + var(--n) * 60px)}
+.matrix-headwrap{position:sticky;top:0;z-index:2;overflow:hidden;background:var(--surface);border-bottom:1px solid var(--border)}
+.matrix-head{align-items:end;padding:4px 0 6px}
+.matrix-col{font-size:.74rem;font-weight:650;color:var(--muted);text-align:center;line-height:1.2;padding:0 3px;overflow-wrap:break-word;hyphens:auto}
+.matrix-body{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.matrix-body::-webkit-scrollbar{display:none}
+.matrix-row{border-bottom:1px solid var(--line)}
+.matrix-name{position:sticky;left:0;z-index:1;display:flex;align-items:center;min-height:46px;padding:6px 10px 6px 9px;background:var(--surface);font-size:.92rem;line-height:1.3;overflow-wrap:break-word;hyphens:auto;min-width:0}
+.matrix-row.next .matrix-name{box-shadow:inset 3px 0 var(--accent);font-weight:650}
+.matrix-row.done .matrix-name{color:var(--muted)}
+.matrix-cell{position:relative;display:grid;place-items:center;min-height:46px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.matrix-cell input{position:absolute;opacity:0;pointer-events:none}
+.matrix-cell span{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--dim);box-sizing:border-box}
+.matrix-cell input:checked+span{border:8px solid var(--accent)}
+.matrix-cell input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+.matrix-row.done .matrix-cell input:not(:checked)+span{opacity:.4}
+.matrix-items{display:grid;gap:12px}
+.matrix-item>strong{display:block;font-size:.9rem;font-weight:600;margin-bottom:6px}
 .fill-range{display:flex;align-items:center;gap:10px}
 .fill-range input{flex:1;min-width:0;accent-color:var(--accent);min-height:36px}
 .fill-range output{min-width:88px;text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
@@ -1196,7 +1215,7 @@ var KAAVA=(function(){
   return {parse, key, numeric, finite, fail};
 })();
 const Q_TYPES = {
-  yes: 'Kyllä / ei', one: 'Yksi valinta', many: 'Monivalinta', scale: 'Numeroasteikko',
+  yes: 'Kyllä / ei', one: 'Yksi valinta', many: 'Monivalinta', matrix: 'Matriisi', scale: 'Numeroasteikko',
   range: 'Liukusäädin', number: 'Lukukenttä', short: 'Lyhyt teksti', long: 'Pitkä teksti',
   mood: 'Tunneasteikko', date: 'Päivämäärä', time: 'Kellonaika', info: 'Ohjeteksti'
 };
@@ -1213,8 +1232,46 @@ const fallbackId = (questions, prefix = 'k') => {
 };
 const questionDefaults = (type, id) => ({
   id, type, title: '', hint: '', required: false, when: '', options: ['Vaihtoehto 1', 'Vaihtoehto 2'],
-  min: 0, max: 10, step: 1, low: '', high: ''
+  min: 0, max: 10, step: 1, low: '', high: '',
+  ...(type === 'matrix' ? {rows:[{id:id+'_1',title:'Väittämä 1'},{id:id+'_2',title:'Väittämä 2'}], score:null, view:'table'} : {})
 });
+// Matriisi: väittämät (rows) allekkain, yhteiset vaihtoehdot (options) sarakkeina.
+// Jokainen väittämä on oma vastauskenttänsä: oma viite kaavoissa, oma arvo ja oma rivi viennissä.
+const isMatrix = q => q?.type === 'matrix';
+const fieldsOf = q => isMatrix(q) ? q.rows : q.type === 'info' ? [] : [q];
+const allItems = t => t.questions.flatMap(q => isMatrix(q) ? [q,...q.rows] : [q]).concat(t.results);
+function scoreOf(q, value) {
+  if (q.score == null || value == null || value === '') return value ?? null;
+  const i = q.options.indexOf(value);
+  return i < 0 ? null : q.score + i;
+}
+// Väittämä pitää viitteensä, kun sen teksti säilyy (rivejä siirretään tai poistetaan) tai kun tekstiä muokataan samalla rivillä.
+function setRows(q, titles, taken) {
+  const old = Array.isArray(q.rows) ? q.rows : [], base = String(q.id).slice(0,50);
+  const used = new Set(taken.filter(x => !old.includes(x)).map(x => alias(x.id)));
+  const ids = titles.slice(0,40).map(title => {
+    const same = old.find(r => r.title === title && !used.has(alias(r.id)));
+    if (same) used.add(alias(same.id));
+    return same?.id;
+  });
+  q.rows = ids.map((id,i) => {
+    if (!id) {
+      id = old[i]?.id;
+      if (!id || used.has(alias(id))) {
+        let n = i+1;
+        while (used.has(alias(base+'_'+n))) n++;
+        id = base+'_'+n;
+      }
+      used.add(alias(id));
+    }
+    return {id, title:titles[i]};
+  });
+}
+function readMatrix(q) {
+  if (!Array.isArray(q.rows) || q.rows.length > 40) throw Error('Matriisin väittämät eivät kelpaa.');
+  return {rows:q.rows.map(r => ({id:r?.id, title:textOf(r?.title,320)})),
+    score:[0,1].includes(q.score) ? q.score : null, view:q.view === 'separate' ? 'separate' : 'table'};
+}
 const blankSurvey = () => ({
   id: firstId(), revision: 1, title: 'Uusi kysely', intro: '', theme: 'lehto', accent: 'blue',
   layout: 'cards', size: 'normal', questions: [], results: [], sections:[firstSection()]
@@ -1380,7 +1437,7 @@ function entriesBefore(t, target, type, groups = groupsOf(t)) {
     if (type==='section' && target===section) return entries;
     for (const item of questions) {
       if (target===item) return entries;
-      if (item.type!=='info') entries.push({item});
+      for (const field of fieldsOf(item)) entries.push({item:field});
     }
     for (const item of results) {
       if (target===item) return entries;
@@ -1419,9 +1476,15 @@ function instructions(t, draft = false) {
   for (const [i,q] of t.questions.entries()) {
     register(q,'Tarkista kysymyksen ' + (i+1) + ' yksilöllinen viite.');
     if (!draft && !q.title.trim()) throw Error('Kirjoita kysymyksen ' + (i+1) + ' teksti.');
-    if ((!draft || q.options.length) && ['one','many'].includes(q.type)
+    if ((!draft || q.options.length) && ['one','many','matrix'].includes(q.type)
         && (q.options.length < 2 || new Set(q.options.map(alias)).size !== q.options.length))
       throw Error('Anna kysymykselle ' + (i+1) + ' vähintään kaksi eri vaihtoehtoa.');
+    if (isMatrix(q)) {
+      if (!Array.isArray(q.rows) || q.rows.length > 40 || (!draft && !q.rows.length)) throw Error('Kysymyksessä ' + (i+1) + ' pitää olla 1–40 väittämää.');
+      if (!draft && q.rows.some(r => !r.title.trim())) throw Error('Kirjoita kysymyksen ' + (i+1) + ' väittämät.');
+      if (q.score != null && q.score !== 0 && q.score !== 1) throw Error('Tarkista kysymyksen ' + (i+1) + ' pisteet.');
+      for (const r of q.rows) register(r,'Tarkista kysymyksen ' + (i+1) + ' väittämien viitteet.');
+    }
     if (['scale','range'].includes(q.type) &&
         (![q.min,q.max,q.step].every(Number.isFinite) || q.min >= q.max || q.step <= 0
          || Math.abs((q.max-q.min)/q.step - Math.round((q.max-q.min)/q.step)) > 1e-8
@@ -1470,13 +1533,13 @@ function snapshot(t, session, program) {
       const condition = program.conditions.get(q.id);
       if (condition && !test(condition,q.id)) continue;
       shown.add(q.id);
-      if (q.type !== 'info') fields.set(alias(q.id),session.values.get(q.id) ?? null);
+      for (const f of fieldsOf(q)) fields.set(alias(f.id),isMatrix(q) ? scoreOf(q,session.values.get(f.id) ?? null) : session.values.get(f.id) ?? null);
     }
     results.forEach(calc);
   }
-  for (const q of t.questions) if (!shown.has(q.id)) {
-    session.values.delete(q.id);
-    session.skipped.delete(q.id);
+  for (const q of t.questions) if (!shown.has(q.id)) for (const f of [q,...(isMatrix(q) ? q.rows : [])]) {
+    session.values.delete(f.id);
+    session.skipped.delete(f.id);
   }
   finalResults(t).forEach(calc);
   return {shown, totals, errors, active};
@@ -1494,7 +1557,7 @@ function readSurveyTemplate(data) {
     if (!q || !Object.hasOwn(Q_TYPES, q.type)) throw Error('Pohja sisältää tuntemattoman kysymystyypin.');
     return {...questionDefaults(q.type, q.id), title:textOf(q.title,320), hint:textOf(q.hint,800), required:q.required === true, when:textOf(q.when,4096),
       options:Array.isArray(q.options) ? q.options.slice(0,30).map(x => textOf(x,140).trim()).filter(Boolean) : [],
-      min:q.min, max:q.max, step:q.step, low:textOf(q.low,100), high:textOf(q.high,100)};
+      min:q.min, max:q.max, step:q.step, low:textOf(q.low,100), high:textOf(q.high,100), ...(q.type === 'matrix' ? readMatrix(q) : {})};
   });
   if (data.versio===2) {
     if (!Array.isArray(t.sections) || !t.sections.length || t.sections.length>20) throw Error('Pohjan osiot eivät kelpaa.');
@@ -1519,15 +1582,20 @@ function readSurveyMarkdown(text) {
   }
   const content = input.replace(/^#\s+([^\n]+)\n?/m, (_, title) => {t.title = title.trim(); return '';});
   if (/!\[|<\/?[a-z]|\[\[|https?:\/\//i.test(content)) throw Error('Poista Markdownista kuvat, linkit, upotukset ja Holvi-viittaukset.');
-  const mapping = {'VALINTA':'one', 'KYTKIN':'yes', 'LIUKUSÄÄDIN':'range', 'LUKUKENTTÄ':'number', 'TARKISTUSLISTA':'many', 'ASKELLUS':'number'};
-  const notes = [];
+  const mapping = {'VALINTA':'one', 'KYTKIN':'yes', 'LIUKUSÄÄDIN':'range', 'LUKUKENTTÄ':'number', 'TARKISTUSLISTA':'many', 'ASKELLUS':'number', 'MATRIISI':'matrix'};
+  const notes = [], matrices = new Map();
+  let matrix = null;
   for (const line of content.split(/\r?\n/)) {
+    // Matriisin väittämät ovat =MATRIISI-rivin alla omilla riveillään viivalla alkaen. Tyhjä rivi päättää listan.
+    const statement = /^\s*[-*•]\s+(.+)$/.exec(line);
+    if (matrix && statement) {matrices.get(matrix).push(statement[1].trim().slice(0,320)); continue;}
+    matrix = null;
     if (!line.trim() || /^\s*---\s*$/.test(line)) continue;
     if (!line.trimStart().startsWith('((')) {notes.push(line); continue;}
     const block = /^\s*\(\(\s*(?:([^:=]+?)\s*:\s*)?(=[\s\S]+?)\)\)\s*$/.exec(line);
     if (!block || /\(\(|\)\)/.test(block[2].replace(/\)\s*$/,''))) throw Error('Tuo yksi interaktiivinen solu kerrallaan omalle riville.');
     const ast = KAAVA.parse(block[2]);
-    const title = (block[1] || '').trim(), id = isId(title) ? title : fallbackId(t.questions.concat(t.results));
+    const title = (block[1] || '').trim(), id = isId(title) ? title : fallbackId(allItems(t));
     const type = ast.type === 'call' && Object.hasOwn(mapping, ast.name) ? mapping[ast.name] : null;
     if (!type) {t.results.push({id,title:title || 'Tulos',formula:block[2],include:false});continue;}
     const q = {...questionDefaults(type,id),title:title || Q_TYPES[type]};
@@ -1543,21 +1611,33 @@ function readSurveyMarkdown(text) {
       else throw Error('Säätimen vaihtoehdon pitää olla vakio.');
     }
     const permitted = {
-      one:['tallenna','tyhjä','esitys'], yes:['tallenna'], many:['tallenna'],
+      one:['tallenna','tyhjä','esitys'], yes:['tallenna'], many:['tallenna'], matrix:['pisteet','näyttö','tallenna'],
       range:['min','max','askel','alku','tallenna'], number:['min','max','askel','alku','tallenna']
     }[type];
     if ([...opts.keys()].some(key => !permitted.includes(key)) || (opts.has('tallenna') && opts.get('tallenna') !== 'ei'))
       throw Error('Säätimen asetuksiin kuuluu paikalliseen kyselyyn sopimaton asetus tai tallennus.');
     if (type === 'one' && args.length === 2 && new Set(args).has(true) && new Set(args).has(false)) q.type = 'yes';
-    else if (type === 'one' || type === 'many') {
+    else if (type === 'one' || type === 'many' || type === 'matrix') {
       if (args.some(v => typeof v !== 'string')) throw Error('Valintojen pitää olla tekstiä lainausmerkeissä.');
       q.options = args;
     }
     if (type === 'yes' && typeof args[0] === 'string') q.title = args[0];
+    if (type === 'matrix') {
+      if (opts.has('pisteet') && ![0,1].includes(opts.get('pisteet'))) throw Error('Matriisin pisteet alkavat nollasta tai ykkösestä: pisteet = 0 tai pisteet = 1.');
+      if (opts.has('näyttö') && !['taulukko','erikseen'].includes(opts.get('näyttö'))) throw Error('Matriisin näyttö on "taulukko" tai "erikseen".');
+      q.score = opts.has('pisteet') ? opts.get('pisteet') : null;
+      q.view = opts.get('näyttö') === 'erikseen' ? 'separate' : 'table';
+      matrices.set(q,[]);
+      matrix = q;
+    }
     if (type === 'range') [q.min,q.max,q.step] = [opts.get('min') ?? 0,opts.get('max') ?? 10,opts.get('askel') ?? 1];
     if (type === 'number' && ['min','max','askel'].some(k => opts.has(k)))
       throw Error('Rajattu lukukenttä kannattaa tuoda liukusäätimenä tai tehdä editorissa.');
     t.questions.push(q);
+  }
+  for (const [q,rows] of matrices) {
+    if (!rows.length) throw Error('Kirjoita matriisin ' + q.title + ' väittämät sen alle omille riveilleen viivalla alkaen.');
+    setRows(q,rows,allItems(t));
   }
   t.intro = notes.join('\n').trim().slice(0,3000);
   if (!t.questions.length) throw Error('Tiedostossa ei ole tuettavia kysymyksiä.');
@@ -2290,7 +2370,8 @@ function fillChoice(q,type,value,label,checked) {
 function fillQuestion(q,value) {
   let control="";
   const ends=(q.low||q.high)?'<div class="fill-ends"><span>'+h(q.low)+'</span><span>'+h(q.high)+'</span></div>':"";
-  if(q.type==="yes") control='<div class="fill-choices columns">'+[[true,"Kyllä"],[false,"Ei"]].map(([v,label])=>fillChoice(q,"radio",String(v),label,value===v)).join("")+'</div>';
+  if(isMatrix(q)) control=matrixControl(q,value);
+  else if(q.type==="yes") control='<div class="fill-choices columns">'+[[true,"Kyllä"],[false,"Ei"]].map(([v,label])=>fillChoice(q,"radio",String(v),label,value===v)).join("")+'</div>';
   else if(q.type==="one"||q.type==="many") control='<div class="fill-choices">'+q.options.map((option,i)=>
     fillChoice(q,q.type==="one"?"radio":"checkbox",String(i),option,q.type==="one"?value===option:Array.isArray(value)&&value.includes(option))).join("")+'</div>';
   else if(q.type==="scale") control='<div class="fill-choices scale">'+scaleValues(q).map(v=>fillChoice(q,"radio",String(v),fmtValue(v),value===v)).join("")+'</div>'+ends;
@@ -2306,6 +2387,46 @@ function fillQuestion(q,value) {
   return '<legend>'+h(q.title||"Kysymys")+(q.required&&q.type!=="info"?'<span class="required">Pakollinen</span>':"")+'</legend>'+
     (q.hint?'<p class="hint long-text">'+h(q.hint)+'</p>':"")+control;
 }
+function matrixControl(q,values) {
+  const value=r=>values?.get?.(r.id)??null;
+  if(q.view==="separate") return '<div class="matrix-items">'+q.rows.map(r=>'<div class="matrix-item"><strong>'+h(r.title)+'</strong><div class="fill-choices">'+
+    q.options.map((option,i)=>fillChoice(r,"radio",String(i),option,value(r)===option)).join("")+'</div></div>').join("")+'</div>';
+  const head='<div class="matrix-headwrap" aria-hidden="true"><div class="matrix-line matrix-head"><span></span>'+q.options.map(o=>'<span class="matrix-col">'+h(o)+'</span>').join("")+'</div></div>';
+  let next=true;
+  const rows=q.rows.map(r=>{
+    const v=value(r), done=!isBlank(v), current=next&&!done;
+    if(current) next=false;
+    return '<div class="matrix-line matrix-row'+(done?" done":"")+(current?" next":"")+'" role="radiogroup" aria-label="'+attr(r.title)+'"><span class="matrix-name">'+h(r.title)+'</span>'+
+      q.options.map((o,i)=>'<label class="matrix-cell"><input type="radio" name="q:'+attr(r.id)+'" value="'+i+'" aria-label="'+attr(o)+'"'+(v===o?" checked":"")+'><span></span></label>').join("")+'</div>';
+  }).join("");
+  return '<div class="matrix" style="--n:'+q.options.length+'">'+head+'<div class="matrix-body">'+rows+'</div></div>';
+}
+function paintMatrix(box) {
+  let next=true;
+  for(const row of box.querySelectorAll(".matrix-row")) {
+    const done=Boolean(row.querySelector("input:checked")), current=next&&!done;
+    row.classList.toggle("done",done);
+    row.classList.toggle("next",current);
+    if(current) next=false;
+  }
+}
+/* Matriisin ruutu: uusi napautus valittuun tyhjentää rivin. Otsikkorivi seuraa sivuvieritystä. */
+let matrixPressed=null;
+dialog.addEventListener("pointerdown",event=>{
+  const input=event.target.closest?.(".matrix-cell")?.querySelector("input");
+  matrixPressed=input?.checked?input:null;
+},true);
+dialog.addEventListener("click",event=>{
+  const input=event.target.closest?.(".matrix-cell input");
+  if(!input||input!==matrixPressed) return;
+  matrixPressed=null;
+  input.checked=false;
+  onFillInput({target:input});
+});
+dialog.addEventListener("scroll",event=>{
+  const body=event.target;
+  if(body.classList?.contains("matrix-body")) body.previousElementSibling.scrollLeft=body.scrollLeft;
+},true);
 function readFillValue(q,box) {
   const inputs=[...box.querySelectorAll('[name="q:'+q.id+'"]')], checked=inputs.filter(input=>input.checked);
   switch(q.type) {
@@ -2337,7 +2458,7 @@ function fillModal(modal) {
     const s=group.section;
     return '<section class="fill-section" data-fill-section="'+attr(s.id)+'"'+(active.has(s.id)?"":" hidden")+'>'+
       (s.showTitle&&s.title.trim()?'<h3>'+h(s.title)+'</h3>':"")+
-      group.questions.map(q=>'<fieldset class="fill-q" data-q="'+attr(q.id)+'"'+(view.shown.has(q.id)?"":" hidden")+'>'+fillQuestion(q,modal.fill.values.get(q.id)??null)+'</fieldset>').join("")+
+      group.questions.map(q=>'<fieldset class="fill-q" data-q="'+attr(q.id)+'"'+(view.shown.has(q.id)?"":" hidden")+'>'+fillQuestion(q,isMatrix(q)?modal.fill.values:modal.fill.values.get(q.id)??null)+'</fieldset>').join("")+
       (group.results.some(r=>r.showDuring)?'<dl class="fill-results during">'+group.results.filter(r=>r.showDuring).map(r=>resultLine(r,view)).join("")+'</dl>':"")+'</section>';
   }).join("");
   const results=[...program.groups.flatMap(g=>g.results),...finalResults(survey)];
@@ -2369,6 +2490,7 @@ function updateFill() {
       else input.value="";
     }
     box.hidden=hidden;
+    paintMatrix(box);
   }
   for(const box of dialog.querySelectorAll("[data-fill-section]")) box.hidden=!active.has(box.dataset.fillSection);
   for(const line of dialog.querySelectorAll("[data-result-line]")) {
@@ -2391,9 +2513,11 @@ function onFillInput(event) {
     delete event.target.dataset.untouched;
     box.querySelector("output").textContent=fmtValue(Number(event.target.value));
   }
-  const value=readFillValue(q,box);
-  if(isBlank(value)) activeModal.fill.values.delete(q.id);
-  else activeModal.fill.values.set(q.id,value);
+  for(const f of isMatrix(q)?q.rows:[q]) {
+    const value=isMatrix(q)?q.options[Number(box.querySelector('[name="q:'+f.id+'"]:checked')?.value)]??null:readFillValue(q,box);
+    if(isBlank(value)) activeModal.fill.values.delete(f.id);
+    else activeModal.fill.values.set(f.id,value);
+  }
   box.classList.remove("invalid");
   updateFill();
 }
@@ -2408,7 +2532,7 @@ function finishFill() {
     ensure(!t.done,"Palauta tehtävä avoimeksi ennen uutta vastausta.");
   } else ensure(isWritable());
   const view=snapshot(survey,modal.fill,modal.program);
-  const missing=survey.questions.find(q=>q.required&&q.type!=="info"&&view.shown.has(q.id)&&isBlank(modal.fill.values.get(q.id)));
+  const missing=survey.questions.find(q=>q.required&&view.shown.has(q.id)&&fieldsOf(q).some(f=>isBlank(modal.fill.values.get(f.id))));
   if(missing) {
     const box=[...dialog.querySelectorAll("[data-q]")].find(el=>el.dataset.q===missing.id);
     box?.classList.add("invalid");
@@ -2420,7 +2544,10 @@ function finishFill() {
   const results=[...view.active.flatMap(g=>g.results),...finalResults(survey)];
   const record={id:uid(),surveyId:survey.id,surveyTitle:surveyName(survey),revision:survey.revision,
     taskId:actual?.id||"",subId:sub?.id||"",sessionId:session?.id||"",projectId,at:fillStamp(actual,session),savedAt:new Date().toISOString(),author:actor,
-    answers:survey.questions.filter(q=>q.type!=="info"&&view.shown.has(q.id)).map(q=>({id:q.id,title:q.title,type:q.type,value:modal.fill.values.get(q.id)??null})),
+    answers:survey.questions.filter(q=>view.shown.has(q.id)).flatMap(q=>fieldsOf(q).map(f=>{
+      const value=modal.fill.values.get(f.id)??null;
+      return {id:f.id,title:f.title,type:q.type,value,...(isMatrix(q)?{group:q.title||q.id,...(q.score!=null&&value!=null?{score:scoreOf(q,value)}:{})}:{})};
+    })),
     results:results.map(r=>({id:r.id,title:r.title||r.id,variable:r.variable||"",value:view.totals.get(r.id)??null,...(view.errors.has(r.id)?{error:view.errors.get(r.id)}:{})}))};
   state.responses.push(record);
   change(false);
@@ -2447,7 +2574,7 @@ function surveyProblem(sv) {
 }
 function surveyItemRow(sv,item) {
   const isQ=Boolean(item.type);
-  const meta=(isQ?Q_TYPES[item.type]:"Tulos")+" · "+item.id+(isQ&&item.when?" · ehdollinen":"")+(isQ&&item.required?" · pakollinen":"")+(!isQ&&item.showDuring?" · näkyy osion aikana":"");
+  const meta=(isQ?Q_TYPES[item.type]:"Tulos")+" · "+item.id+(isMatrix(item)?" · "+item.rows.length+" väittämää":"")+(isQ&&item.when?" · ehdollinen":"")+(isQ&&item.required?" · pakollinen":"")+(!isQ&&item.showDuring?" · näkyy osion aikana":"");
   return rowButton("survey-item",sv.id+"|"+(isQ?"q":"r")+"|"+item.id,item.title||(isQ?"Nimetön kysymys":"Nimetön tulos"),meta,isQ?"right":"chart");
 }
 function surveyEditor(sv) {
@@ -2507,12 +2634,16 @@ function surveyItemForm(modal) {
     (at<peers.length-1?btn("survey-item-move","Alemmas","","outline small",modal.id+"|1"):"")+btn("survey-item-copy","Kopioi","","outline small",modal.id)+
     btn("confirm-delete-survey-item","Poista","trash","outline small",modal.id)+'</div>';
   if(kind==="q") {
-    const choices=["one","many"].includes(item.type), scale=["scale","range"].includes(item.type);
+    const choices=["one","many","matrix"].includes(item.type), scale=["scale","range"].includes(item.type), matrix=isMatrix(item);
     return {title:item.title||"Kysymys "+(index+1),eyebrow:surveyName(sv)+" · kysymys "+(index+1),body:form("survey-item",modal.id,
       field("Tyyppi",select("type",Object.entries(Q_TYPES).map(([id,label])=>option(id,label,item.type)).join("")))+
       field(item.type==="info"?"Otsikko":"Kysymys",input("title",item.title,"text","maxlength='320'"))+
       field(item.type==="info"?"Ohjeteksti":"Täsmennys (valinnainen)",textarea("hint",item.hint))+
-      '<div data-type-fields="choices"'+(choices?"":" hidden")+'>'+field("Vaihtoehdot, yksi per rivi",textarea("options",item.options.join("\n")))+'</div>'+
+      '<div data-type-fields="matrix"'+(matrix?"":" hidden")+'>'+field("Väittämät (rivit), yksi per rivi",textarea("rows",(item.rows||[]).map(r=>r.title).join("\n")))+'</div>'+
+      '<div data-type-fields="choices"'+(choices?"":" hidden")+'>'+field("Vaihtoehdot"+(matrix?" (sarakkeet)":"")+", yksi per rivi",textarea("options",item.options.join("\n")))+'</div>'+
+      '<div data-type-fields="matrix-options"'+(matrix?"":" hidden")+'>'+pair(
+        field("Pisteet kaavoihin",select("score",[["","Ei pisteitä"],["0","0, 1, 2 …"],["1","1, 2, 3 …"]].map(([v,l])=>option(v,l,item.score==null?"":String(item.score))).join(""))),
+        field("Täyttäjälle",select("view",[["table","Taulukkona"],["separate","Väittämät erikseen"]].map(([v,l])=>option(v,l,item.view||"table")).join(""))))+'</div>'+
       '<div data-type-fields="scale"'+(scale?"":" hidden")+'><div class="field-triple">'+field("Alin",input("min",item.min,"number","step='any'"))+
         field("Ylin",input("max",item.max,"number","step='any'"))+field("Askel",input("step",item.step,"number","step='any'"))+'</div>'+
         pair(field("Alapään selite",input("low",item.low,"text","maxlength='100'")),field("Yläpään selite",input("high",item.high,"text","maxlength='100'")))+'</div>'+
@@ -2561,7 +2692,7 @@ function surveyImportModal() {
   return {title:"Tuo kysely",eyebrow:"Kyselyt ja mittarit",body:form("survey-import","",
     field("Liitä kysely tekstinä",'<textarea name="source" rows="9" spellcheck="false" placeholder="((Mieliala: =VALINTA(&quot;Hyvä&quot;; &quot;Huono&quot;)))"></textarea>')+
     '<p class="hint">Kelpaa Kyselyt-apin JSON-pohja tai Sivujen Markdown, jossa jokainen kysymys on omalla rivillään: '+
-    '((Nimi: =VALINTA("a"; "b"))), =KYTKIN, =LIUKUSÄÄDIN(min=0; max=10), =LUKUKENTTÄ, =TARKISTUSLISTA("a"; "b"). Muu teksti on aloitusteksti, ja kaavarivit ((Tulos: =KESKIARVO(a; b))) tulevat tuloksiksi.</p>'+
+    '((Nimi: =VALINTA("a"; "b"))), =KYTKIN, =LIUKUSÄÄDIN(min=0; max=10), =LUKUKENTTÄ, =TARKISTUSLISTA("a"; "b"), =MATRIISI("a"; "b"; pisteet=0) ja sen alle väittämät viivalla alkaen (- Väittämä). Muu teksti on aloitusteksti, ja kaavarivit ((Tulos: =KESKIARVO(a; b))) tulevat tuloksiksi.</p>'+
     saveFooter("Tuo kysely",btn("survey-file","Valitse tiedosto","","outline")))};
 }
 function commitSurvey(sv,draft) {
@@ -2576,7 +2707,8 @@ function surveyModel(id) {
 function addSurveyQuestion(svId,type) {
   const sv=surveyModel(svId);
   ensure(Object.hasOwn(Q_TYPES,type)&&sv.questions.length<100,"Kyselyssä voi olla enintään 100 kysymystä.");
-  const q=questionDefaults(type,fallbackId(sv.questions.concat(sv.results)));
+  const q=questionDefaults(type,fallbackId(allItems(sv)));
+  if(isMatrix(q)) setRows(q,q.rows.map(r=>r.title),allItems(sv));
   sv.questions.push(q);
   sv.revision++;
   change(false);
@@ -2585,7 +2717,7 @@ function addSurveyQuestion(svId,type) {
 function addSurveyResult(key) {
   const [svId,section=""]=key.split("|"), sv=surveyModel(svId);
   ensure(sv.results.length<100,"Kyselyssä voi olla enintään 100 tulosta.");
-  const r={id:fallbackId(sv.questions.concat(sv.results),"tulos"),title:"",formula:"",include:true,section,showDuring:false};
+  const r={id:fallbackId(allItems(sv),"tulos"),title:"",formula:"",include:true,section,showDuring:false};
   sv.results.push(r);
   sv.revision++;
   change(false);
@@ -2608,7 +2740,8 @@ function copySurveyItem(key) {
   const item=list.find(x=>x.id===itemId);
   ensure(item&&list.length<100);
   const copy=structuredClone(item);
-  copy.id=fallbackId(sv.questions.concat(sv.results),kind==="q"?"k":"tulos");
+  copy.id=fallbackId(allItems(sv),kind==="q"?"k":"tulos");
+  if(isMatrix(copy)) {copy.rows=[];setRows(copy,item.rows.map(r=>r.title),allItems(sv));}
   list.splice(list.indexOf(item)+1,0,copy);
   sv.revision++;
   change(false);
@@ -2634,7 +2767,7 @@ function saveSurveyItem(id,d) {
   ensure(item);
   const text=key=>String(d.get(key)??"");
   const newId=text("id").trim();
-  ensure(isId(newId)&&!draft.questions.concat(draft.results).some(x=>x!==item&&alias(x.id)===alias(newId)),"Anna yksilöllinen kaavaviite ilman välilyöntejä.");
+  ensure(isId(newId)&&!allItems(draft).some(x=>x!==item&&alias(x.id)===alias(newId)),"Anna yksilöllinen kaavaviite ilman välilyöntejä.");
   if(kind==="q") {
     const type=text("type");
     ensure(Object.hasOwn(Q_TYPES,type));
@@ -2642,7 +2775,14 @@ function saveSurveyItem(id,d) {
     Object.assign(item,{type,title:text("title").trim().slice(0,320),hint:text("hint").slice(0,800),required:d.has("required")&&type!=="info",when:text("when").slice(0,4096),
       options:text("options").split("\n").map(x=>x.trim().slice(0,140)).filter(Boolean).slice(0,30),
       min:number("min"),max:number("max"),step:number("step"),low:text("low").slice(0,100),high:text("high").slice(0,100)});
-    if(["one","many"].includes(type)&&item.options.length<2) item.options=item.options.length?[...item.options,"Vaihtoehto 2"]:["Vaihtoehto 1","Vaihtoehto 2"];
+    if(["one","many","matrix"].includes(type)&&item.options.length<2) item.options=item.options.length?[...item.options,"Vaihtoehto 2"]:["Vaihtoehto 1","Vaihtoehto 2"];
+    if(type==="matrix") {
+      const rows=text("rows").split("\n").map(x=>x.trim().slice(0,320)).filter(Boolean);
+      item.id=newId;
+      setRows(item,rows.length?rows:["Väittämä 1"],allItems(draft));
+      item.score=text("score")===""?null:Number(text("score"));
+      item.view=text("view")==="separate"?"separate":"table";
+    } else for(const key of ["rows","score","view"]) delete item[key];
     for(const s of draft.sections) if(s.start===itemId) s.start=newId;
   } else {
     const section=text("section");
@@ -2706,7 +2846,10 @@ function metricSeries(rows,survey) {
   };
   for(const r of rows) {
     for(const x of r.results) add("r:"+x.id,survey?.results.find(y=>y.id===x.id)?.title||x.title,"Tulokset",{at:r.at,id:r.id,raw:x.error?null:x.value,value:x.error?null:numericValue(x.value)});
-    for(const a of r.answers) if(NUMERIC_TYPES.includes(a.type)) add("q:"+a.id,survey?.questions.find(q=>q.id===a.id)?.title||a.title,"Kysymykset",{at:r.at,id:r.id,raw:a.value,value:numericValue(a.value,a.type)});
+    for(const a of r.answers) {
+      if(a.type==="matrix"&&typeof a.score==="number") add("q:"+a.id,a.title,"Kysymykset",{at:r.at,id:r.id,raw:a.value,value:a.score});
+      else if(NUMERIC_TYPES.includes(a.type)) add("q:"+a.id,survey?.questions.find(q=>q.id===a.id)?.title||a.title,"Kysymykset",{at:r.at,id:r.id,raw:a.value,value:numericValue(a.value,a.type)});
+    }
   }
   return [...series.values()];
 }
@@ -4393,7 +4536,8 @@ dialog.addEventListener("change",event=>{
   if(control.matches("[data-formula-insert]")) insertFormula(control);
   if(control.name==="type"&&control.form?.dataset.form==="survey-item") {
     const type=control.value;
-    control.form.querySelector('[data-type-fields="choices"]').hidden=!["one","many"].includes(type);
+    control.form.querySelector('[data-type-fields="choices"]').hidden=!["one","many","matrix"].includes(type);
+    for(const box of control.form.querySelectorAll('[data-type-fields^="matrix"]')) box.hidden=type!=="matrix";
     control.form.querySelector('[data-type-fields="scale"]').hidden=!["scale","range"].includes(type);
     control.form.querySelector('[data-type-fields="answer"]').hidden=type==="info";
   }

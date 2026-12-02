@@ -5,6 +5,8 @@ const visual = window.visualViewport;
 const viewport = document.querySelector('meta[name=viewport]');
 const viewportDefault = viewport.content;
 const templateKey = 'kyselyt-pohjat-v2';
+const settingsKey = 'kyselyt-asetukset-v1';
+const validCode = code => typeof code === 'string' && /^[0-9]{1,4}$/.test(code);
 let inputFocused = false, stableHeight = 0, lastWidth = 0, pending = 0, lastGeometry = '';
 function layout() {
   pending = 0;
@@ -39,11 +41,19 @@ function templates() {
     return Array.isArray(saved) ? saved.slice(-60) : [];
   } catch (_) {return [];}
 }
+// Appin yhteiset asetukset: lopetuskoodi (1–4 numeroa), oletuksena ei käytössä.
+function settings() {
+  try {
+    const saved=JSON.parse(localStorage.getItem(settingsKey)||'{}');
+    return {koodi:validCode(saved?.koodi) ? saved.koodi : ''};
+  } catch (_) {return {koodi:''};}
+}
 frame.addEventListener('load',()=>{
   if (!frame.hasAttribute('srcdoc')) return;
   lastGeometry='';
   resize();
   frame.contentWindow.postMessage({type:'kyselyt-templates',templates:templates()},'*');
+  frame.contentWindow.postMessage({type:'kyselyt-settings',settings:settings()},'*');
 });
 
 if ('serviceWorker' in navigator) {
@@ -77,6 +87,16 @@ window.addEventListener('message', event => {
     const locked=file.locked===true;
     document.documentElement.toggleAttribute('data-respondent-lock',locked);
     viewport.content=viewportDefault+(locked?', maximum-scale=1, user-scalable=no':'');
+    return;
+  }
+  if (file?.type==='kyselyt-save-settings') {
+    const code=file.settings?.koodi;
+    if (code!=='' && !validCode(code)) return;
+    try {
+      if (code) localStorage.setItem(settingsKey,JSON.stringify({koodi:code}));
+      else localStorage.removeItem(settingsKey);
+    } catch (_) {/* The code then stays in effect only until the app is closed. */}
+    frame.contentWindow.postMessage({type:'kyselyt-settings',settings:code ? {koodi:code} : settings()},'*');
     return;
   }
   if (file?.type==='kyselyt-save-template') {

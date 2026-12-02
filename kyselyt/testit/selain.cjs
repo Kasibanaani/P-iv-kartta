@@ -215,9 +215,22 @@ async function sectionsAndLock(browser,base) {
   await page.reload();
   await button(app,'Kyselyt').click();
   await button(dialog,'Harjoituksen palaute').click();
+  // Lopetuskoodi on oletuksena pois päältä, ja se asetetaan appin omilla numeronapeilla.
+  assert.equal(await button(app,'Lukittu täyttö').count(),0);
+  await button(app,'Kyselyt').click();
+  await button(dialog,'Lopetuskoodi · ei käytössä').click();
+  assert.equal(await dialog.locator('input,textarea').count(),0);
+  await button(dialog,'OK').click();
+  await dialog.getByText('Anna 1–4 numeroa.').waitFor();
+  for (const digit of ['4','2','7']) await button(dialog,digit).click();
+  await button(dialog,'Poista numero').click();
+  assert.equal(await dialog.locator('.pad-display').textContent(),'42');
+  await button(dialog,'OK').click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('kyselyt-asetukset-v1')),'{"koodi":"42"}');
+  await page.reload();
+  await button(app,'Kyselyt').click();
+  await button(dialog,'Harjoituksen palaute').click();
   await button(app,'Lukittu täyttö').click();
-  const pin=await dialog.locator('.pin').textContent();
-  await button(dialog,'Aloita lukittuna').click();
   assert.equal(await button(app,'Kyselyt').count(),0);
   assert.equal(await button(app,'Sulje täyttö').count(),0);
   assert.equal(await button(app,'Seuraava osio').isDisabled(),true);
@@ -241,11 +254,20 @@ async function sectionsAndLock(browser,base) {
   assert.equal(await app.getByText('Kaikki pisteet:',{exact:true}).locator('..').getByText('12',{exact:true}).count(),1);
   assert.equal(await button(app,'Vie JSON').count(),0);
   await button(app,'Avaa lukitus').click();
-  await app.getByLabel('Avauskoodi').fill(pin==='0000'?'1111':'0000');
-  await button(dialog,'Avaa').click();
-  assert.equal(await dialog.isVisible(),true);
-  await app.getByLabel('Avauskoodi').fill(pin);
-  await button(dialog,'Avaa').click();
+  assert.equal(await dialog.locator('input,textarea').count(),0);
+  const padBox=await button(dialog,'5').boundingBox();
+  assert.ok(padBox.height>=60 && padBox.width>=60);
+  await button(dialog,'4').click();
+  await button(dialog,'1').click();
+  await button(dialog,'OK').click();
+  await dialog.getByText('Väärä koodi. Kokeile uudelleen.').waitFor();
+  await button(dialog,'4').click();
+  if (process.env.KYSELYT_SCREENSHOTS==='1') await page.screenshot({path:'/tmp/kysely-koodi.png'});
+  await button(dialog,'Poista numero').click();
+  assert.equal(await dialog.locator('.pad-display').textContent(),' ');
+  await button(dialog,'4').click();
+  await button(dialog,'2').click();
+  await dialog.waitFor({state:'hidden'});
   const [,raw]=await download(page,app,'Vie JSON');
   const record=JSON.parse(raw);
   assert.deepEqual(record.tulokset.map(r=>[r.tunnus,r.arvo]),[['tulos1',6],['pisteet',6],['tulos2',12]]);
@@ -258,6 +280,83 @@ async function sectionsAndLock(browser,base) {
   assert.deepEqual(failures,[]);
   await page.close();
 }
+async function matrix(browser,base,width) {
+  const page=await browser.newPage({viewport:{width,height:700},deviceScaleFactor:2,isMobile:true,hasTouch:true,acceptDownloads:true});
+  const failures=[];
+  page.setDefaultTimeout(9000);
+  page.on('pageerror',error=>failures.push(error.message));
+  await page.goto(base);
+  const app=page.frameLocator('#kysely');
+  await button(app,'Lisää kysymys').click();
+  await button(app,'Matriisi').click();
+  await app.getByLabel('Kysymys tai otsikko').fill('Viime viikko');
+  await app.getByLabel('Väittämät (rivit), yksi per rivi').fill('Nukuin hyvin\nJaksoin harrastaa\nSöin säännöllisesti');
+  await app.getByLabel('Vaihtoehdot (sarakkeet), yksi per rivi').fill('Ei koskaan\nJoskus\nUsein\nAina');
+  await app.getByLabel('Pisteet kaavoihin').selectOption('0');
+  await button(app,'Valmis').click();
+  await button(app,'Lisää tulos').click();
+  await app.getByLabel('Tuloksen otsikko').fill('Summa');
+  await app.getByLabel('Lisää funktio',{exact:true}).selectOption('SUMMA');
+  for (const ref of ['k1_1','k1_2','k1_3']) {
+    await app.getByLabel('Lisää viite',{exact:true}).selectOption(ref);
+    if (ref!=='k1_3') await app.getByLabel('Laskumerkki tai ehto',{exact:true}).selectOption('; ');
+  }
+  await button(app,'Valmis').click();
+  await button(app,'Aloita täyttö').click();
+  const rows=app.locator('.matrix-row');
+  assert.equal(await rows.count(),3);
+  assert.equal(await rows.nth(0).evaluate(r=>r.classList.contains('next')),true);
+  const cell=(row,name)=>rows.nth(row).getByRole('radio',{name,exact:true});
+  await cell(0,'Usein').scrollIntoViewIfNeeded();
+  const before=await cell(1,'Joskus').boundingBox();
+  await cell(0,'Usein').tap();
+  assert.equal(await cell(0,'Usein').getAttribute('aria-checked'),'true');
+  assert.equal(await rows.nth(0).evaluate(r=>r.classList.contains('done')),true);
+  assert.equal(await rows.nth(1).evaluate(r=>r.classList.contains('next')),true);
+  const after=await cell(1,'Joskus').boundingBox();
+  assert.deepEqual([before.x,before.y],[after.x,after.y]);
+  await cell(1,'Joskus').tap();
+  await cell(1,'Joskus').tap();
+  assert.equal(await cell(1,'Joskus').getAttribute('aria-checked'),'false');
+  await cell(1,'Aina').tap();
+  await app.getByText('2 / 3 käsitelty',{exact:true}).waitFor();
+  assert.equal(await page.frames()[1].evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  // Sarakkeet vierivät sivuttain yhdessä otsikoiden kanssa; väittämät pysyvät paikallaan.
+  const body=app.locator('.matrix-body');
+  const scrolls=await body.evaluate(b=>b.scrollWidth>b.clientWidth);
+  if (width<=320) assert.equal(scrolls,true);
+  if (scrolls) {
+    await body.evaluate(b=>{b.scrollLeft=60;b.dispatchEvent(new Event('scroll'));});
+    const moved=await body.evaluate(b=>b.scrollLeft);
+    assert.ok(moved>0);
+    assert.equal(await app.locator('.matrix-headwrap').evaluate(h=>h.scrollLeft),moved);
+    const name=await rows.nth(0).locator('.matrix-name').boundingBox(), frameBox=await body.boundingBox();
+    assert.ok(Math.abs(name.x-frameBox.x)<1);
+  }
+  if (process.env.KYSELYT_SCREENSHOTS==='1') await page.screenshot({path:'/tmp/kysely-matriisi-'+width+'.png'});
+  await cell(2,'Ei koskaan').tap();
+  await button(app,'Valmis').click();
+  await app.getByText('Summa:',{exact:true}).locator('..').getByText('5',{exact:true}).waitFor();
+  const [,raw]=await download(page,app,'Vie JSON');
+  const record=JSON.parse(raw);
+  assert.deepEqual(record.vastaukset.map(x=>[x.tunnus,x.arvo,x.pisteet]),[['k1_1','Usein',2],['k1_2','Aina',3],['k1_3','Ei koskaan',0]]);
+  assert.equal(record.tulokset[0].arvo,5);
+  // Väittämät erikseen: jokainen väittämä omana korttinaan, vastaukset samoihin kenttiin.
+  await button(app,'Uusi vastaus').click();
+  await button(app,'Aloita uusi').click();
+  await button(app,'Sulje täyttö').click();
+  await app.getByText('Viime viikko',{exact:true}).click();
+  await app.getByLabel('Täyttäjälle').selectOption('separate');
+  await button(app,'Valmis').click();
+  await button(app,'Aloita täyttö').click();
+  assert.equal(await app.locator('.question').count(),3);
+  await app.locator('.question').nth(1).getByRole('radio',{name:'Usein',exact:true}).check();
+  await app.getByText('1 / 3 käsitelty',{exact:true}).waitFor();
+  assert.equal(await page.frames()[1].evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  if (process.env.KYSELYT_SCREENSHOTS==='1') await page.screenshot({path:'/tmp/kysely-matriisi-erikseen-'+width+'.png'});
+  assert.deepEqual(failures,[]);
+  await page.close();
+}
 (async()=>{
   await new Promise(done=>server.listen(0,'127.0.0.1',done));
   const base='http://127.0.0.1:'+server.address().port+'/kyselyt/';
@@ -265,8 +364,9 @@ async function sectionsAndLock(browser,base) {
   const use=custom?.default||custom;
   for(const [name,type] of (process.env.KYSELYT_ENGINE==='webkit' ? [['WebKit',webkit]] : [['Chromium',chromium]])) {
     const browser=await type.launch(use ? {executablePath:await use.executablePath(),args:use.args} : {});
-    try {await flow(browser,base,process.env.KYSELYT_SCREENSHOTS==='1',name);await builder(browser,base);await sectionsAndLock(browser,base);}
+    try {await flow(browser,base,process.env.KYSELYT_SCREENSHOTS==='1',name);await builder(browser,base);await sectionsAndLock(browser,base);
+      await matrix(browser,base,390);await matrix(browser,base,320);}
     finally {await browser.close();}
-    console.log(name+' — rakentaminen, osiot, lukitus, JSON/PDF, offline, leveydet ja verkkoliikenne OK.');
+    console.log(name+' — rakentaminen, osiot, lukitus, matriisi, JSON/PDF, offline, leveydet ja verkkoliikenne OK.');
   }
 })().catch(error=>{console.error(error);process.exitCode=1;}).finally(()=>server.close());

@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'kyselyt-ui-2';
+const CACHE = 'kyselyt-ui-3';
 const ASSETS = ['./', './index.html', './appi.html', './kuori.js', './manifest.webmanifest', './ikoni.png'];
 const scope = self.registration.scope;
 const assets = new Set(ASSETS.map(path => new URL(path, scope).href));

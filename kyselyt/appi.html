@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-637f3Rj9yzhMZhQLz+FcpjsGkgghm4w7MU8zT7oWEFI='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ClbqrMZC7+aZNfovR/xrBvh+wlmEjG4UxyLv0c7bRBI='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <title>Kyselyt</title>
 <style>
 :root{color-scheme:light;--bg:#f7f3ec;--surface:#fffdf9;--soft:#eee8de;--text:#26231f;--muted:#655d54;--line:#ded6c9;--field:#8d8072;--accent:#3b5b82;--on:#fff;--fill:#e7eaf0;--danger:#992532;--shadow:0 7px 28px #3329170b;--frame:720px;--pad:clamp(16px,4.8vw,46px);--heading:"Avenir Next",Avenir,system-ui,sans-serif}
@@ -153,7 +153,35 @@ dialog p{font-size:.95rem}
 #content>.summary{margin-top:13px}
 .result-line{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .summary .result-line dd{margin:0}
-.pin{font:750 2rem var(--heading);letter-spacing:.25em;text-align:center}
+.pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:300px;margin:0 auto}
+.pad button{min-height:64px;font:650 1.6rem var(--heading);background:var(--soft);border-radius:16px;font-variant-numeric:tabular-nums}
+.pad button svg{width:26px;height:26px}
+.pad button.icon{width:auto}
+.pad button.ok{background:var(--accent);color:var(--on);font-size:1.15rem}
+.pad-display{display:block;text-align:center;font:750 2rem/2.8rem var(--heading);letter-spacing:.3em;min-height:2.8rem;font-variant-numeric:tabular-nums}
+.pad-message{text-align:center;min-height:1.5em;color:var(--danger);font-weight:600;font-size:.92rem}
+.question .context{display:block;font:600 .8rem/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:0;color:var(--muted);margin-bottom:5px}
+.matrix{margin-top:2px}
+.matrix-line{display:grid;grid-template-columns:minmax(124px,1fr) repeat(var(--n),minmax(58px,86px));min-width:calc(124px + var(--n) * 58px)}
+.matrix-headwrap{position:sticky;top:0;z-index:2;overflow:hidden;background:var(--surface);border-bottom:1px solid var(--line)}
+.matrix-head{align-items:end;padding:6px 0}
+.matrix-col{font-size:.78rem;font-weight:650;color:var(--muted);text-align:center;line-height:1.2;padding:0 3px;overflow-wrap:break-word;hyphens:auto}
+.matrix-body{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.matrix-body::-webkit-scrollbar{display:none}
+html[data-respondent-lock] .matrix-body{touch-action:pan-x pan-y}
+.matrix-row{border-bottom:1px solid var(--line)}
+.matrix-name{position:sticky;left:0;z-index:1;display:flex;align-items:center;min-height:54px;padding:7px 10px 7px 9px;background:var(--surface);line-height:1.3;overflow-wrap:break-word;hyphens:auto;min-width:0}
+.matrix-row.next .matrix-name{box-shadow:inset 3px 0 var(--accent);font-weight:650}
+.matrix-row.done .matrix-name{color:var(--muted)}
+.matrix-cell{min-height:54px;padding:0;border:0;border-radius:0;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+.matrix-cell:hover{background:transparent}
+.matrix-cell::before{content:"";width:26px;height:26px;border-radius:50%;border:1.5px solid var(--field);box-sizing:border-box;background:var(--surface)}
+.matrix-cell[aria-checked=true]::before{border:8px solid var(--accent)}
+.matrix-row.done .matrix-cell[aria-checked=false]::before{opacity:.4}
+.matrix-row.done{background:var(--bg)}
+.matrix-row.done .matrix-name{background:var(--bg)}
+.summary dd.matrix-answer{display:flex;justify-content:space-between;gap:12px;margin-top:5px}
+.summary dd.matrix-answer span:first-child{color:var(--muted)}
 [data-keyboard] #app>footer{padding-bottom:0}
 [data-keyboard] footer .band{min-height:55px;padding-block:3px}
 .complete{margin-bottom:15px}
@@ -313,7 +341,7 @@ var KAAVA=(function(){
 })();
 
 const TYPES = {
-  yes: 'Kyllä / ei', one: 'Yksi valinta', many: 'Monivalinta', scale: 'Numeroasteikko',
+  yes: 'Kyllä / ei', one: 'Yksi valinta', many: 'Monivalinta', matrix: 'Matriisi', scale: 'Numeroasteikko',
   range: 'Liukusäädin', number: 'Lukukenttä', short: 'Lyhyt teksti', long: 'Pitkä teksti',
   mood: 'Tunneasteikko', date: 'Päivämäärä', time: 'Kellonaika', info: 'Ohjeteksti'
 };
@@ -332,8 +360,46 @@ const fallbackId = (questions, prefix = 'k') => {
 };
 const defaults = (type, id) => ({
   id, type, title: '', hint: '', required: false, when: '', options: ['Vaihtoehto 1', 'Vaihtoehto 2'],
-  min: 0, max: 10, step: 1, low: '', high: ''
+  min: 0, max: 10, step: 1, low: '', high: '',
+  ...(type === 'matrix' ? {rows:[{id:id+'_1',title:'Väittämä 1'},{id:id+'_2',title:'Väittämä 2'}], score:null, view:'table'} : {})
 });
+// Matriisi: väittämät (rows) allekkain, yhteiset vaihtoehdot (options) sarakkeina.
+// Jokainen väittämä on oma vastauskenttänsä: oma viite kaavoissa, oma arvo ja oma rivi viennissä.
+const isMatrix = q => q?.type === 'matrix';
+const fieldsOf = q => isMatrix(q) ? q.rows : q.type === 'info' ? [] : [q];
+const allItems = t => t.questions.flatMap(q => isMatrix(q) ? [q,...q.rows] : [q]).concat(t.results);
+function scoreOf(q, value) {
+  if (q.score == null || value == null || value === '') return value ?? null;
+  const i = q.options.indexOf(value);
+  return i < 0 ? null : q.score + i;
+}
+// Väittämä pitää viitteensä, kun sen teksti säilyy (rivejä siirretään tai poistetaan) tai kun tekstiä muokataan samalla rivillä.
+function setRows(q, titles, taken) {
+  const old = Array.isArray(q.rows) ? q.rows : [], base = String(q.id).slice(0,50);
+  const used = new Set(taken.filter(x => !old.includes(x)).map(x => alias(x.id)));
+  const ids = titles.slice(0,40).map(title => {
+    const same = old.find(r => r.title === title && !used.has(alias(r.id)));
+    if (same) used.add(alias(same.id));
+    return same?.id;
+  });
+  q.rows = ids.map((id,i) => {
+    if (!id) {
+      id = old[i]?.id;
+      if (!id || used.has(alias(id))) {
+        let n = i+1;
+        while (used.has(alias(base+'_'+n))) n++;
+        id = base+'_'+n;
+      }
+      used.add(alias(id));
+    }
+    return {id, title:titles[i]};
+  });
+}
+function readMatrix(q) {
+  if (!Array.isArray(q.rows) || q.rows.length > 40) throw Error('Matriisin väittämät eivät kelpaa.');
+  return {rows:q.rows.map(r => ({id:r?.id, title:textOf(r?.title,320)})),
+    score:[0,1].includes(q.score) ? q.score : null, view:q.view === 'separate' ? 'separate' : 'table'};
+}
 const blank = () => ({
   id: firstId(), revision: 1, title: 'Uusi kysely', intro: '', theme: 'lehto', accent: 'blue',
   layout: 'cards', size: 'normal', questions: [], results: [], sections:[firstSection()]
@@ -511,7 +577,7 @@ function entriesBefore(t, target, type, groups = groupsOf(t)) {
     if (type==='section' && target===section) return entries;
     for (const item of questions) {
       if (target===item) return entries;
-      if (item.type!=='info') entries.push({item});
+      for (const field of fieldsOf(item)) entries.push({item:field});
     }
     for (const item of results) {
       if (target===item) return entries;
@@ -550,9 +616,15 @@ function instructions(t, draft = false) {
   for (const [i,q] of t.questions.entries()) {
     register(q,'Tarkista kysymyksen ' + (i+1) + ' yksilöllinen viite.');
     if (!draft && !q.title.trim()) throw Error('Kirjoita kysymyksen ' + (i+1) + ' teksti.');
-    if ((!draft || q.options.length) && ['one','many'].includes(q.type)
+    if ((!draft || q.options.length) && ['one','many','matrix'].includes(q.type)
         && (q.options.length < 2 || new Set(q.options.map(alias)).size !== q.options.length))
       throw Error('Anna kysymykselle ' + (i+1) + ' vähintään kaksi eri vaihtoehtoa.');
+    if (isMatrix(q)) {
+      if (!Array.isArray(q.rows) || q.rows.length > 40 || (!draft && !q.rows.length)) throw Error('Kysymyksessä ' + (i+1) + ' pitää olla 1–40 väittämää.');
+      if (!draft && q.rows.some(r => !r.title.trim())) throw Error('Kirjoita kysymyksen ' + (i+1) + ' väittämät.');
+      if (q.score != null && q.score !== 0 && q.score !== 1) throw Error('Tarkista kysymyksen ' + (i+1) + ' pisteet.');
+      for (const r of q.rows) register(r,'Tarkista kysymyksen ' + (i+1) + ' väittämien viitteet.');
+    }
     if (['scale','range'].includes(q.type) &&
         (![q.min,q.max,q.step].every(Number.isFinite) || q.min >= q.max || q.step <= 0
          || Math.abs((q.max-q.min)/q.step - Math.round((q.max-q.min)/q.step)) > 1e-8
@@ -601,24 +673,29 @@ function snapshot(t, session, program) {
       const condition = program.conditions.get(q.id);
       if (condition && !test(condition,q.id)) continue;
       shown.add(q.id);
-      if (q.type !== 'info') fields.set(alias(q.id),session.values.get(q.id) ?? null);
+      for (const f of fieldsOf(q)) fields.set(alias(f.id),isMatrix(q) ? scoreOf(q,session.values.get(f.id) ?? null) : session.values.get(f.id) ?? null);
     }
     results.forEach(calc);
   }
-  for (const q of t.questions) if (!shown.has(q.id)) {
-    session.values.delete(q.id);
-    session.skipped.delete(q.id);
+  for (const q of t.questions) if (!shown.has(q.id)) for (const f of [q,...(isMatrix(q) ? q.rows : [])]) {
+    session.values.delete(f.id);
+    session.skipped.delete(f.id);
   }
   finalResults(t).forEach(calc);
   return {shown, totals, errors, active};
 }
 const visibleResults = (t,view) => [...view.active.flatMap(group => group.results),...finalResults(t)];
 function response(t, session, view) {
-  const questions = t.questions.filter(q => q.type !== 'info').map(q => {
-    const value = session.values.get(q.id) ?? null;
-    const state = !view.shown.has(q.id) ? 'piilotettu' : session.skipped.has(q.id) ? 'ohitettu' : empty(value) ? 'vastaamaton' : 'vastattu';
-    return {tunnus:q.id, kysymys:q.title, tyyppi:TYPES[q.type], tila:state, arvo:state === 'vastattu' ? value : null};
-  });
+  const questions = t.questions.flatMap(q => fieldsOf(q).map(f => {
+    const value = session.values.get(f.id) ?? null;
+    const state = !view.shown.has(q.id) ? 'piilotettu' : session.skipped.has(f.id) ? 'ohitettu' : empty(value) ? 'vastaamaton' : 'vastattu';
+    const entry = {tunnus:f.id, kysymys:f.title, tyyppi:TYPES[q.type], tila:state, arvo:state === 'vastattu' ? value : null};
+    if (isMatrix(q)) {
+      entry.matriisi = q.title || q.id;
+      if (q.score != null && state === 'vastattu') entry.pisteet = scoreOf(q,value);
+    }
+    return entry;
+  }));
   const data = {muoto:'kysely-vastaus', versio:1, kysely:{tunnus:t.id, versio:t.revision, nimi:t.title}, vastaukset:questions};
   const totals = visibleResults(t,view).filter(r => r.include).map(r => ({
     tunnus:r.id, otsikko:r.title, ...(r.section ? {osio:r.section} : {}), arvo:view.totals.get(r.id) ?? null, ...(view.errors.has(r.id) ? {virhe:view.errors.get(r.id)} : {})
@@ -639,7 +716,7 @@ function readTemplate(data) {
     if (!q || !Object.hasOwn(TYPES, q.type)) throw Error('Pohja sisältää tuntemattoman kysymystyypin.');
     return {...defaults(q.type, q.id), title:textOf(q.title,320), hint:textOf(q.hint,800), required:q.required === true, when:textOf(q.when,4096),
       options:Array.isArray(q.options) ? q.options.slice(0,30).map(x => textOf(x,140).trim()).filter(Boolean) : [],
-      min:q.min, max:q.max, step:q.step, low:textOf(q.low,100), high:textOf(q.high,100)};
+      min:q.min, max:q.max, step:q.step, low:textOf(q.low,100), high:textOf(q.high,100), ...(q.type === 'matrix' ? readMatrix(q) : {})};
   });
   if (data.versio===2) {
     if (!Array.isArray(t.sections) || !t.sections.length || t.sections.length>20) throw Error('Pohjan osiot eivät kelpaa.');
@@ -664,15 +741,20 @@ function readMarkdown(text) {
   }
   const content = input.replace(/^#\s+([^\n]+)\n?/m, (_, title) => {t.title = title.trim(); return '';});
   if (/!\[|<\/?[a-z]|\[\[|https?:\/\//i.test(content)) throw Error('Poista Markdownista kuvat, linkit, upotukset ja Holvi-viittaukset.');
-  const mapping = {'VALINTA':'one', 'KYTKIN':'yes', 'LIUKUSÄÄDIN':'range', 'LUKUKENTTÄ':'number', 'TARKISTUSLISTA':'many', 'ASKELLUS':'number'};
-  const notes = [];
+  const mapping = {'VALINTA':'one', 'KYTKIN':'yes', 'LIUKUSÄÄDIN':'range', 'LUKUKENTTÄ':'number', 'TARKISTUSLISTA':'many', 'ASKELLUS':'number', 'MATRIISI':'matrix'};
+  const notes = [], matrices = new Map();
+  let matrix = null;
   for (const line of content.split(/\r?\n/)) {
+    // Matriisin väittämät ovat =MATRIISI-rivin alla omilla riveillään viivalla alkaen. Tyhjä rivi päättää listan.
+    const statement = /^\s*[-*•]\s+(.+)$/.exec(line);
+    if (matrix && statement) {matrices.get(matrix).push(statement[1].trim().slice(0,320)); continue;}
+    matrix = null;
     if (!line.trim() || /^\s*---\s*$/.test(line)) continue;
     if (!line.trimStart().startsWith('((')) {notes.push(line); continue;}
     const block = /^\s*\(\(\s*(?:([^:=]+?)\s*:\s*)?(=[\s\S]+?)\)\)\s*$/.exec(line);
     if (!block || /\(\(|\)\)/.test(block[2].replace(/\)\s*$/,''))) throw Error('Tuo yksi interaktiivinen solu kerrallaan omalle riville.');
     const ast = KAAVA.parse(block[2]);
-    const title = (block[1] || '').trim(), id = isId(title) ? title : fallbackId(t.questions.concat(t.results));
+    const title = (block[1] || '').trim(), id = isId(title) ? title : fallbackId(allItems(t));
     const type = ast.type === 'call' && Object.hasOwn(mapping, ast.name) ? mapping[ast.name] : null;
     if (!type) {t.results.push({id,title:title || 'Tulos',formula:block[2],include:false});continue;}
     const q = {...defaults(type,id),title:title || TYPES[type]};
@@ -688,21 +770,33 @@ function readMarkdown(text) {
       else throw Error('Säätimen vaihtoehdon pitää olla vakio.');
     }
     const permitted = {
-      one:['tallenna','tyhjä','esitys'], yes:['tallenna'], many:['tallenna'],
+      one:['tallenna','tyhjä','esitys'], yes:['tallenna'], many:['tallenna'], matrix:['pisteet','näyttö','tallenna'],
       range:['min','max','askel','alku','tallenna'], number:['min','max','askel','alku','tallenna']
     }[type];
     if ([...opts.keys()].some(key => !permitted.includes(key)) || (opts.has('tallenna') && opts.get('tallenna') !== 'ei'))
       throw Error('Säätimen asetuksiin kuuluu paikalliseen kyselyyn sopimaton asetus tai tallennus.');
     if (type === 'one' && args.length === 2 && new Set(args).has(true) && new Set(args).has(false)) q.type = 'yes';
-    else if (type === 'one' || type === 'many') {
+    else if (type === 'one' || type === 'many' || type === 'matrix') {
       if (args.some(v => typeof v !== 'string')) throw Error('Valintojen pitää olla tekstiä lainausmerkeissä.');
       q.options = args;
     }
     if (type === 'yes' && typeof args[0] === 'string') q.title = args[0];
+    if (type === 'matrix') {
+      if (opts.has('pisteet') && ![0,1].includes(opts.get('pisteet'))) throw Error('Matriisin pisteet alkavat nollasta tai ykkösestä: pisteet = 0 tai pisteet = 1.');
+      if (opts.has('näyttö') && !['taulukko','erikseen'].includes(opts.get('näyttö'))) throw Error('Matriisin näyttö on "taulukko" tai "erikseen".');
+      q.score = opts.has('pisteet') ? opts.get('pisteet') : null;
+      q.view = opts.get('näyttö') === 'erikseen' ? 'separate' : 'table';
+      matrices.set(q,[]);
+      matrix = q;
+    }
     if (type === 'range') [q.min,q.max,q.step] = [opts.get('min') ?? 0,opts.get('max') ?? 10,opts.get('askel') ?? 1];
     if (type === 'number' && ['min','max','askel'].some(k => opts.has(k)))
       throw Error('Rajattu lukukenttä kannattaa tuoda liukusäätimenä tai tehdä editorissa.');
     t.questions.push(q);
+  }
+  for (const [q,rows] of matrices) {
+    if (!rows.length) throw Error('Kirjoita matriisin ' + q.title + ' väittämät sen alle omille riveilleen viivalla alkaen.');
+    setRows(q,rows,allItems(t));
   }
   t.intro = notes.join('\n').trim().slice(0,3000);
   if (!t.questions.length) throw Error('Tiedostossa ei ole tuettavia kysymyksiä.');
@@ -770,6 +864,22 @@ function pdf(t, view, record) {
     paragraph(q.title||'Kysymys',13,true,3);
     if (q.hint) paragraph(q.hint,10,false,6);
     if (q.type==='info') continue;
+    if (isMatrix(q)) {
+      if (!record && q.when) paragraph('Ehdollinen jatkokysymys',9);
+      if (!record) paragraph('Vaihtoehdot: '+q.options.join(' / '),10,false,8);
+      for (const r of q.rows) {
+        if (y<margin+50) next();
+        if (record) {
+          const v=values.get(r.id);
+          paragraph(r.title+': '+(v?.tila==='vastattu'?pretty(v.arvo):v?.tila==='ohitettu'?'Ohitettu':'Vastaamaton'),11,false,4);
+        } else {
+          paragraph(r.title,11,true,2);
+          paragraph(q.options.map(value=>'[ ] '+value).join('     '),11,false,8);
+        }
+      }
+      y-=10;
+      continue;
+    }
     if (record) {
       const v=values.get(q.id);
       paragraph(v?.tila==='vastattu'?pretty(v.arvo):v?.tila==='ohitettu'?'Ohitettu':'Vastaamaton',11,false,14);
@@ -824,7 +934,7 @@ function start() {
   const dark = matchMedia('(prefers-color-scheme: dark)');
   const hostOrigin = new URL(document.baseURI).origin;
   let t = blank(), editing = '', mode = 'builder', session, program, view;
-  let stepId = '', sectionId = '', offline = false, downloaded = false;
+  let stepId = '', sectionId = '', offline = false, downloaded = false, exitCode = '';
   const library = new Map();
   const cards = new Map(), fieldErrors = new Map();
   const icons = {
@@ -834,7 +944,7 @@ function start() {
     dots:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
     play:'<path d="m9 5 11 7-11 7V5Z"/>', file:'<path d="M5 11V5a1 1 0 0 1 1-1h7l5 5v10a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-3m8-12v5h5M2 13h10m-3-3 3 3-3 3"/>',
     lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
-    close:'<path d="m6 6 12 12M6 18 18 6"/>', download:'<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>'
+    close:'<path d="m6 6 12 12M6 18 18 6"/>', erase:'<path d="M9 6h11v12H9l-6-6 6-6Zm3.5 3.5 5 5m0-5-5 5"/>', download:'<path d="M12 3v12m-4-4 4 4 4-4M5 16v4h14v-4"/>'
   };
   function node(tag, attrs = {}, ...children) {
     const e = document.createElement(tag);
@@ -873,7 +983,7 @@ function start() {
     attrs.accent = t.accent;
     attrs.layout = mode === 'builder' ? 'cards' : t.layout;
     attrs.size = mode === 'builder' ? 'normal' : t.size;
-    document.documentElement.toggleAttribute('data-respondent-lock',!!session?.pin);
+    document.documentElement.toggleAttribute('data-respondent-lock',!!session?.locked);
   }
   dark.addEventListener?.('change',theme);
   $('app').hidden = false;
@@ -901,6 +1011,11 @@ function start() {
           if (!library.has(template.id)) library.set(template.id,template);
         } catch (_) {/* An incompatible saved template can still be imported from a file. */}
       }
+    }
+    if (data?.type==='kyselyt-settings') {
+      const code=data.settings?.koodi;
+      exitCode=typeof code==='string' && /^[0-9]{1,4}$/.test(code) ? code : '';
+      if (mode==='builder') renderBuilder(false);
     }
     if (data?.type==='kyselyt-template-saved' && mode==='builder') {
       const message = data.ok ? 'Kyselypohja tallennettu tähän selaimeen.' : 'Selain ei voinut tallentaa pohjaa. Voit viedä sen tiedostoksi.';
@@ -973,7 +1088,47 @@ function start() {
           instructions(t,true);
           window.parent.postMessage({type:'kyselyt-save-template',template:templateData()},hostOrigin);
         } catch(e) {notice(cleanError(e),dialogBody);}
-      },'outline') : null);
+      },'outline') : null,
+      node('div',{class:'hr'},btn('Lopetuskoodi · '+(exitCode?'käytössä':'ei käytössä'),codeSettings,'outline','lock')));
+  }
+  // Numeronäppäimet ilman järjestelmän näppäimistöä. Koodissa on 1–4 numeroa.
+  function codePad(masked, submit, typed=()=>{}) {
+    let value='';
+    const display=node('output',{class:'pad-display','aria-live':'polite','aria-label':'Annettu koodi'});
+    const message=node('p',{class:'pad-message',role:'status'});
+    const paint=()=>{display.textContent=value ? (masked ? '•'.repeat(value.length) : value) : ' ';};
+    const api={reset(text=''){value='';message.textContent=text;paint();}};
+    const press=digit=>{
+      if (value.length>=4) return;
+      value+=digit;message.textContent='';paint();typed(value,api);
+    };
+    const erase=()=>{value=value.slice(0,-1);message.textContent='';paint();};
+    const ok=()=>submit(value,api);
+    const keys=['1','2','3','4','5','6','7','8','9'].map(d=>btn(d,()=>press(d)));
+    const back=btn('Poista numero',erase,'','erase',true);
+    const pad=node('div',{class:'pad'},keys,back,btn('0',()=>press('0')),btn('OK',ok,'ok'));
+    const keydown=e=>{
+      if (/^[0-9]$/.test(e.key)) {e.preventDefault();press(e.key);}
+      else if (e.key==='Backspace') {e.preventDefault();erase();}
+      else if (e.key==='Enter') {e.preventDefault();ok();}
+    };
+    dialog.addEventListener('keydown',keydown);
+    dialog.addEventListener('close',()=>dialog.removeEventListener('keydown',keydown),{once:true});
+    paint();
+    return [display,message,pad];
+  }
+  function codeSettings() {
+    const save=code=>{
+      exitCode=code;
+      window.parent.postMessage({type:'kyselyt-save-settings',settings:{koodi:code}},hostOrigin);
+    };
+    showDialog('Lopetuskoodi',
+      node('p',{},'Lukittu täyttö pysyy auki, kunnes koodi annetaan. Koodi on sama kaikille kyselyille, ja siinä on 1–4 numeroa.'),
+      ...codePad(false,(value,pad)=>{
+        if (!value) {pad.reset('Anna 1–4 numeroa.');return;}
+        save(value);dialog.close();renderBuilder(false);
+      }),
+      exitCode ? node('div',{class:'actions'},btn('Poista koodi käytöstä',()=>{save('');dialog.close();renderBuilder(false);},'outline')) : null);
   }
   const templateData = () => ({muoto:'kyselypohja',versio:2,pohja:t});
   function loadTemplate(template) {
@@ -1166,7 +1321,7 @@ function start() {
   }
   function addResult(section='') {
     if (t.results.length>=100) {notice('Kyselyssä voi olla enintään 100 tulosta.');return;}
-    const r={id:fallbackId(t.questions.concat(t.results),'tulos'),title:'',formula:'',include:true,section,showDuring:false};
+    const r={id:fallbackId(allItems(t),'tulos'),title:'',formula:'',include:true,section,showDuring:false};
     t.results.push(r);savedChange();editing=r.id;renderBuilder(false);revealEditor();
   }
   function buildGroup(group,count) {
@@ -1219,7 +1374,8 @@ function start() {
   function addQuestion() {
     if (t.questions.length >= 100) {notice('Yhdessä kyselyssä voi olla enintään 100 kysymystä.');return;}
     const options = Object.entries(TYPES).map(([type,label])=>btn(label,()=>{
-      const q = defaults(type,fallbackId(t.questions.concat(t.results)));
+      const q = defaults(type,fallbackId(allItems(t)));
+      if (isMatrix(q)) setRows(q,q.rows.map(r=>r.title),allItems(t));
       t.questions.push(q);
       savedChange();editing = q.id;dialog.close();renderBuilder(false);
       revealEditor();
@@ -1242,7 +1398,8 @@ function start() {
     if (at < peers.length - 1) actions.push(btn('Siirrä alemmas',()=>move(1),'outline'));
     if (list.length < 100) actions.push(btn('Kopioi',()=>{
       const copy = structuredClone(item);
-      copy.id = fallbackId(t.questions.concat(t.results),item.type ? 'k' : 'tulos');
+      copy.id = fallbackId(allItems(t),item.type ? 'k' : 'tulos');
+      if (isMatrix(copy)) {copy.rows=[];setRows(copy,item.rows.map(r=>r.title),allItems(t));}
       list.splice(index+1,0,copy);savedChange();editing = copy.id;
       dialog.close();renderBuilder(false);revealEditor();
     },'outline'));
@@ -1267,10 +1424,21 @@ function start() {
     const section = node('section',{class:'card edit',id:'editor'},group);
     if (isQ) {
       group.append(
-        select('Tyyppi','question-type',TYPES,item.type,v=>{p('type',v);renderBuilder(false);$('question-type').focus();}),
+        select('Tyyppi','question-type',TYPES,item.type,v=>{
+          if (v==='matrix' && !Array.isArray(item.rows)) {
+            Object.assign(item,{score:null,view:'table'});
+            setRows(item,['Väittämä 1','Väittämä 2'],allItems(t));
+          }
+          p('type',v);renderBuilder(false);$('question-type').focus();
+        }),
         line(item.type === 'info' ? 'Ohjeteksti' : 'Täsmennys (valinnainen)','question-hint',item.hint,bind('hint'),{area:true,maxlength:800}));
-      if (['one','many'].includes(item.type)) group.append(line('Vaihtoehdot, yksi per rivi','question-options',item.options.join('\n'),
+      if (isMatrix(item)) group.append(line('Väittämät (rivit), yksi per rivi','matrix-rows',item.rows.map(r=>r.title).join('\n'),
+        v=>{setRows(item,v.split('\n').map(x=>x.trim().slice(0,320)).filter(Boolean),allItems(t));savedChange();},{area:true,maxlength:13000,rows:6}));
+      if (['one','many','matrix'].includes(item.type)) group.append(line(isMatrix(item) ? 'Vaihtoehdot (sarakkeet), yksi per rivi' : 'Vaihtoehdot, yksi per rivi','question-options',item.options.join('\n'),
         v=>p('options',v.split('\n').map(x=>x.trim().slice(0,140)).filter(Boolean).slice(0,30)),{area:true,maxlength:4200}));
+      if (isMatrix(item)) group.append(node('div',{class:'grid'},
+        select('Pisteet kaavoihin','matrix-score',{'':'Ei pisteitä','0':'0, 1, 2 …','1':'1, 2, 3 …'},item.score==null ? '' : String(item.score),v=>p('score',v==='' ? null : Number(v))),
+        select('Täyttäjälle','matrix-view',{table:'Taulukkona',separate:'Väittämät erikseen'},item.view,bind('view'))));
       if (['scale','range'].includes(item.type)) {
         const numeric = (label,key) => line(label,'scale-'+key,Number.isFinite(item[key])?item[key]:'',
           v=>p(key,v === '' ? null : Number(v)),{type:'number',step:'any'});
@@ -1292,7 +1460,7 @@ function start() {
     const extra = node('div',{class:'stack'},
       line('Viite kaavoissa','item-id',item.id,v=>{
         const id = v.trim();
-        if (isId(id) && !t.questions.concat(t.results).some(q=>q!==item && alias(q.id)===alias(id))) {
+        if (isId(id) && !allItems(t).some(q=>q!==item && alias(q.id)===alias(id))) {
           const section=t.sections.find(s=>s.start===item.id);
           if (section) section.start=id;
           p('id',id);editing=id;$('item-id').setCustomValidity('');
@@ -1311,7 +1479,7 @@ function start() {
     if (editing === item.id) return editor(item,list,index);
     const open = node('button',{type:'button',id:'row-'+item.id,class:'row-open',onclick:()=>{
       editing=item.id;renderBuilder(false);revealEditor();
-    }},node('small',{},(item.type ? TYPES[item.type] : 'Kaava')+' · '+item.id+(item.when?' · Ehdollinen':'')),
+    }},node('small',{},(item.type ? TYPES[item.type] : 'Kaava')+' · '+item.id+(isMatrix(item)?' · '+item.rows.length+' väittämää':'')+(item.when?' · Ehdollinen':'')),
       node('strong',{},item.title || (item.type?'Nimetön kysymys':'Nimetön tulos')));
     return node('div',{class:'card row'},open,node('div',{class:'row-menu'},btn('Kohdan toiminnot',()=>itemMenu(item,list,index),'','dots',true)));
   }
@@ -1322,7 +1490,7 @@ function start() {
     top.replaceChildren(btn('Kyselyn asetukset',settings,'','settings',true),btn('Pohjat ja tiedostot',files,'','dots',true));
     const primary = node('div',{class:'actions survey-actions'},
       btn('Aloita täyttö',()=>startSession(false),'primary','play'),
-      btn('Lukittu täyttö',startLocked,'outline','lock'),
+      exitCode ? btn('Lukittu täyttö',()=>startSession(false,true),'outline','lock') : null,
       btn('Esikatsele',()=>startSession(true),'outline'));
     if (!t.questions.length) primary.hidden = true;
     const groups = groupsOf(t);
@@ -1343,61 +1511,47 @@ function start() {
     main.scrollTop = scroll;
     if (reset) jump();
   }
-  function setFillLock(pin) {
-    if (session) session.pin=pin;
-    window.parent.postMessage({type:'kyselyt-fill-lock',locked:!!pin},hostOrigin);
-    document.documentElement.toggleAttribute('data-respondent-lock',!!pin);
+  function setFillLock(locked) {
+    if (session) session.locked=locked;
+    window.parent.postMessage({type:'kyselyt-fill-lock',locked},hostOrigin);
+    document.documentElement.toggleAttribute('data-respondent-lock',locked);
   }
   function prepareFill() {
     if (!t.questions.some(q=>q.type!=='info')) throw Error('Lisää vähintään yksi vastattava kysymys.');
     return instructions(t);
   }
-  function startLocked() {
-    try {prepareFill();} catch(e) {notice(cleanError(e));return;}
-    const pin=String(crypto.getRandomValues(new Uint32Array(1))[0]%9000+1000);
-    showDialog('Lukittu täyttö',node('p',{},'Muista tämä avauskoodi. Tarvitset sen, kun palaat muokkaamaan kyselyä tai viet vastaukset.'),
-      node('p',{class:'notice pin'},pin),
-      node('div',{class:'actions'},btn('Aloita lukittuna',()=>{dialog.close();startSession(false,pin);},'primary','lock')));
-  }
   function unlock() {
-    if (!session?.pin) return;
-    let input;
-    const go = () => {
-      if (input.value!==session.pin) {
-        input.setCustomValidity('Kokeile avauskoodia uudelleen.');
-        input.reportValidity();
-        return;
-      }
-      dialog.close();setFillLock('');
+    if (!session?.locked) return;
+    const open=()=>{
+      dialog.close();setFillLock(false);
       if (mode==='summary') showSummary(false);
       else renderFill(false);
     };
-    const fieldset = line('Avauskoodi','unlock-code','',()=>input.setCustomValidity(''),
-      {type:'password',inputmode:'numeric',pattern:'[0-9]{4}',maxlength:4});
-    input=fieldset.querySelector('input');
-    input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}});
-    showDialog('Avaa lukitus',fieldset,node('div',{class:'actions'},btn('Avaa',go,'primary')));
+    showDialog('Avaa lukitus',...codePad(true,(value,pad)=>{
+      if (value===exitCode) open();
+      else pad.reset(value ? 'Väärä koodi. Kokeile uudelleen.' : 'Anna lopetuskoodi.');
+    },value=>{if (value===exitCode) open();}));
   }
   function responseToolbar(label) {
     top.replaceChildren(node('span',{class:'mode'},label),
-      session.pin ? btn('Avaa lukitus',unlock,'','lock',true) : btn('Sulje täyttö',exitSession,'','close',true));
+      session.locked ? btn('Avaa lukitus',unlock,'','lock',true) : btn('Sulje täyttö',exitSession,'','close',true));
   }
-  function startSession(preview,pin='') {
+  function startSession(preview,locked=false) {
     try {
       program = prepareFill();
     } catch(e) {notice(cleanError(e));return;}
     session = {values:new Map(),skipped:new Set(),preview,id:uid()};
-    setFillLock(pin);
+    setFillLock(locked && !!exitCode);
     stepId='';sectionId='';downloaded=false;mode='fill';renderFill(true);
   }
   function clearSession() {
-    if (session?.pin) setFillLock('');
+    if (session?.locked) setFillLock(false);
     session = program = view = undefined;
     downloaded = false;
     renderBuilder(true);
   }
   function exitSession() {
-    if (session.pin) return;
+    if (session.locked) return;
     if (!session.preview && !downloaded && (session.values.size || session.skipped.size)) {
       confirmAction('Hylätäänkö vastaus?','Viemätön vastaus tyhjennetään.',clearSession,'Hylkää vastaus');
     } else clearSession();
@@ -1410,6 +1564,23 @@ function start() {
     return value == null ? '' : String(value);
   }
   function valueOf(q) {return session.values.get(q.id) ?? null;}
+  // Täytön yksikkö: tavallinen kysymys, matriisi taulukkona tai matriisin väittämä omana korttinaan.
+  const rowQuestion = (q,r) => ({...defaults('one',r.id),title:r.title,options:q.options,required:q.required,parent:q,context:q.title});
+  const unitsOf = q => isMatrix(q) && q.view==='separate' ? q.rows.map(r=>rowQuestion(q,r)) : [q];
+  const fieldIds = u => fieldsOf(u).map(f=>f.id);
+  const fieldDone = id => !empty(session.values.get(id)) || session.skipped.has(id);
+  const filled = u => fieldIds(u).every(id=>!empty(session.values.get(id)));
+  function setFields(u,skip) {
+    for (const id of fieldIds(u)) {
+      session.values.delete(id);
+      if (skip) session.skipped.add(id); else session.skipped.delete(id);
+    }
+    downloaded=false;fieldErrors.delete(u.id);updateFill();
+  }
+  function skipOpen(u) {
+    for (const id of fieldIds(u)) if (!fieldDone(id)) session.skipped.add(id);
+    downloaded=false;updateFill();
+  }
   const scaleValues = q => Array.from({length:Math.round((q.max-q.min)/q.step)+1},(_,i)=>Number((q.min+i*q.step).toPrecision(12)));
   function answer(q,value,skip=false) {
     if (skip || empty(value)) session.values.delete(q.id);
@@ -1422,7 +1593,7 @@ function start() {
   }
   function renderQuestion(q) {
     const labelId = 'label-'+q.id, hintId = 'hint-'+q.id, errId = 'error-'+q.id;
-    const legend = node('legend',{id:labelId,tabindex:'-1'},q.title,
+    const legend = node('legend',{id:labelId,tabindex:'-1'},q.context ? node('span',{class:'context'},q.context) : null,q.title,
       q.required && q.type!=='info' ? node('span',{class:'required'},'Pakollinen') : null);
     const hint = node('p',{id:hintId,class:'hint'},q.hint);
     const fieldset = node('fieldset',{},legend,hint);
@@ -1451,6 +1622,32 @@ function start() {
       if (q.low || q.high) fieldset.append(node('div',{class:'endpoints'},node('span',{},q.low),node('span',{},q.high)));
       sync=()=>{const val=valueOf(q);for(const [el,,v] of inputs)el.checked=many ? !!val?.includes(v) : val===v;};
       focus=()=>inputs[0][0].focus();
+    } else if (isMatrix(q)) {
+      const head = node('div',{class:'matrix-line matrix-head','aria-hidden':'true'},node('span'),q.options.map(o=>node('span',{class:'matrix-col'},o)));
+      const headWrap = node('div',{class:'matrix-headwrap'},head);
+      const rows = q.rows.map(r=>{
+        const nameId = 'row-'+r.id;
+        const cells = q.options.map(o=>node('button',{type:'button',role:'radio',class:'matrix-cell','aria-checked':'false','aria-label':o,
+          onclick:()=>{fieldErrors.delete(q.id);answer(r,session.values.get(r.id)===o ? null : o);}}));
+        const row = node('div',{class:'matrix-line matrix-row',role:'radiogroup','aria-labelledby':nameId},
+          node('span',{class:'matrix-name',id:nameId},r.title),cells);
+        return {r,row,cells};
+      });
+      const body = node('div',{class:'matrix-body',role:'region',tabindex:'0','aria-labelledby':labelId,'aria-describedby':hintId+' '+errId},rows.map(x=>x.row));
+      body.addEventListener('scroll',()=>{headWrap.scrollLeft=body.scrollLeft;},{passive:true});
+      fieldset.append(node('div',{class:'matrix',style:'--n:'+q.options.length},headWrap,body));
+      sync=()=>{
+        let next=true;
+        for (const {r,row,cells} of rows) {
+          const v=session.values.get(r.id), done=!empty(v);
+          cells.forEach((cell,i)=>cell.setAttribute('aria-checked',String(v===q.options[i])));
+          const current=next && !done && !session.skipped.has(r.id);
+          row.classList.toggle('done',done);
+          row.classList.toggle('next',current);
+          if (current) next=false;
+        }
+      };
+      focus=()=>rows[0]?.cells[0].focus();
     } else if (q.type === 'range') {
       const output = node('output',{'aria-live':'polite'},'Valitse arvo');
       const ctl = node('input',{type:'range',min:q.min,max:q.max,step:q.step,'aria-labelledby':labelId,
@@ -1484,16 +1681,18 @@ function start() {
     }
     if (q.type !== 'info') {
       const indicator = node('span',{class:'muted'},'');
+      const ids = fieldIds(q);
+      const anyValue = () => ids.some(id=>!empty(session.values.get(id)));
+      const allSkipped = () => ids.every(id=>session.skipped.has(id));
       const toggle = btn('Ohita',()=>{
-        const skipping = !session.skipped.has(q.id) && !q.required && empty(valueOf(q));
-        answer(q,null,skipping);
+        const skipping = !allSkipped() && !q.required && !anyValue();
+        setFields(q,skipping);
         if (!skipping) focus();
       },'small');
       const update = sync;
       sync = () => {
         update();
-        const skip = session.skipped.has(q.id);
-        const answered = !empty(valueOf(q));
+        const skip = allSkipped(), answered = anyValue();
         indicator.textContent=skip?'Ohitettu':'';
         toggle.textContent=skip?'Vastaa':answered?'Tyhjennä':'Ohita';
         toggle.hidden=q.required && !answered;
@@ -1504,25 +1703,25 @@ function start() {
   }
   let fillMeta, fillProgress, fillProgressBar, fillNext, fillBack, fillEmpty, fillHead, fillHeading, fillDuring;
   const activeGroup = () => view.active.find(group=>group.section.id===sectionId) || view.active[0];
-  const activeQuestions = () => activeGroup().questions.filter(q=>view.shown.has(q.id));
-  const answered = q => !empty(valueOf(q)) || session.skipped.has(q.id);
+  const activeQuestions = () => activeGroup().questions.filter(q=>view.shown.has(q.id)).flatMap(unitsOf);
+  const answered = u => fieldIds(u).every(fieldDone);
   const usesSections = () => t.sections.length>1;
   function renderFill(reset) {
     mode='fill';theme();renderMark();cards.clear();
-    responseToolbar(session.preview?'Esikatselu':session.pin?'':'Täyttö käynnissä');
+    responseToolbar(session.preview?'Esikatselu':session.locked?'':'Täyttö käynnissä');
     fillMeta=node('span',{class:'muted'});
     fillHeading=node('h2',{class:'fill-section',tabindex:'-1',hidden:true});
     fillDuring=node('div',{class:'card summary stack',hidden:true});
     fillProgressBar=node('span');
     fillProgress=node('div',{class:'progress',role:'progressbar','aria-label':'Vastaamisen eteneminen','aria-valuemin':0,'aria-valuemax':100},fillProgressBar);
     fillEmpty=block('Ei näkyviä kysymyksiä','Voit jatkaa seuraavaan vaiheeseen.');
-    for (const q of t.questions) cards.set(q.id,renderQuestion(q));
+    for (const u of t.questions.flatMap(unitsOf)) cards.set(u.id,renderQuestion(u));
     fillHead=hero(t.title,t.intro,node('div',{class:'stack'},fillMeta,fillProgress));
     fillHead.classList.add('fill-hero');
     content.replaceChildren(fillHead,fillHeading,fillEmpty,node('div',{class:'stack'},[...cards.values()].map(c=>c.section)),fillDuring);
     fillNext=btn('Valmis',finish,'primary');
     fillBack=btn('Edellinen',goBack,'outline');
-    bar.replaceChildren(node('span',{class:'status'},session.preview?'Harjoitustäyttö':session.pin?'':'Vastaukset vain tässä istunnossa'),
+    bar.replaceChildren(node('span',{class:'status'},session.preview?'Harjoitustäyttö':session.locked?'':'Vastaukset vain tässä istunnossa'),
       node('div',{class:'actions response-controls'},fillBack,fillNext));
     updateFill();
     if (reset) jump();
@@ -1536,8 +1735,8 @@ function start() {
     view = snapshot(t,session,program);
     const group=activeGroup(), section=group.section;
     sectionId=section.id;
-    const active = activeQuestions(), questions=active.filter(q=>q.type!=='info');
-    const counted=questions.filter(answered).length;
+    const active = activeQuestions(), questions=active.flatMap(fieldIds);
+    const counted=questions.filter(fieldDone).length;
     const step = t.layout==='step';
     if (step && !active.some(q=>q.id===stepId)) stepId=active[0]?.id ?? '';
     const index=active.findIndex(q=>q.id===stepId), sectionIndex=view.active.indexOf(group);
@@ -1579,7 +1778,7 @@ function start() {
   }
   function goSection(group,last=false) {
     sectionId=group.section.id;
-    stepId=last ? group.questions.filter(q=>view.shown.has(q.id)).at(-1)?.id : '';
+    stepId=last ? group.questions.filter(q=>view.shown.has(q.id)).flatMap(unitsOf).at(-1)?.id : '';
     updateFill();
     jump();
     if (!fillHeading.hidden) fillHeading.focus({preventScroll:true});
@@ -1594,7 +1793,7 @@ function start() {
     }
   }
   function validate(q) {
-    if (!q?.required || !empty(valueOf(q))) return true;
+    if (!q?.required || filled(q)) return true;
     fieldErrors.set(q.id,'Vastaa tähän kysymykseen.');
     if (t.layout==='step') stepId=q.id;
     updateFill();cards.get(q.id).focus();cards.get(q.id).section.scrollIntoView({block:'nearest'});
@@ -1606,12 +1805,12 @@ function start() {
       const at=active.findIndex(q=>q.id===stepId);
       if (!validate(active[at])) return;
       if (usesSections() && active[at] && active[at].type!=='info' && !answered(active[at])) {
-        answer(active[at],null,true);
+        skipOpen(active[at]);
         active=activeQuestions();
       }
       if (at<active.length-1) {stepId=active[at+1].id;updateFill();focusStep();return;}
     }
-    if (!validate(active.find(q=>q.required && q.type!=='info' && empty(valueOf(q))))) return;
+    if (!validate(active.find(q=>q.required && q.type!=='info' && !filled(q)))) return;
     if (usesSections()) {
       const unhandled=active.find(q=>q.type!=='info' && !answered(q));
       if (unhandled) {
@@ -1627,10 +1826,15 @@ function start() {
     const record=response(t,session,view);
     const byId=new Map(record.vastaukset.map(x=>[x.tunnus,x]));
     const formats={ohitettu:'Ohitettu',vastaamaton:'Vastaamaton'};
-    responseToolbar(session.preview?'Esikatselu':session.pin?'':'Yhteenveto');
+    responseToolbar(session.preview?'Esikatselu':session.locked?'':'Yhteenveto');
     const buttons=node('div',{class:'actions'},btn('Muokkaa vastauksia',()=>renderFill(true),'outline'),
-      !session.preview&&!session.pin?btn('Lataa A4-PDF',()=>download(pdf(t,view,record),'kyselykooste-'+session.id+'.pdf'),'outline','download'):null);
+      !session.preview&&!session.locked?btn('Lataa A4-PDF',()=>download(pdf(t,view,record),'kyselykooste-'+session.id+'.pdf'),'outline','download'):null);
     const form=t.questions.filter(q=>q.type!=='info' && view.shown.has(q.id)).map(q=>{
+      if (isMatrix(q)) return node('div',{},node('dt',{},q.title),q.rows.map(r=>{
+        const value=byId.get(r.id);
+        return node('dd',{class:'matrix-answer'},node('span',{},r.title),
+          node('span',{class:value.tila==='vastattu'?'':'muted'},value.tila==='vastattu'?display(value.arvo):formats[value.tila]));
+      }));
       const value=byId.get(q.id);
       return node('div',{},node('dt',{},q.title),node('dd',{class:value.tila==='vastattu'?'':'muted'},
         value.tila==='vastattu'?display(value.arvo):formats[value.tila]));
@@ -1640,7 +1844,7 @@ function start() {
     const totals = [resultGroup('Tulokset',finalResults(t)),
       ...view.active.map(({section,results})=>resultGroup('Välitulokset · '+sectionName(section),results))];
     const intro=session.preview?'Voit palata rakentajaan tai kokeilla kyselyä uudelleen.':
-      session.pin?'': 'Tarkista täyttökerta ja vie vastaukset tiedostoksi.';
+      session.locked?'': 'Tarkista täyttökerta ja vie vastaukset tiedostoksi.';
     const feedback=downloaded ? node('p',{class:'notice complete',role:'status'},
       'Lataus avattu. Tarkista tiedoston sijainti ennen uuden vastauksen aloittamista.') : null;
     content.replaceChildren(hero('Vastaukset',intro,buttons),...(feedback?[feedback]:[]),
@@ -1649,7 +1853,7 @@ function start() {
         node('section',{class:'card summary stack'},node('h2',{},t.title),
           form.length ? node('dl',{},form) : node('p',{class:'muted'},'Ei näkyviä kysymyksiä.'))));
     if (session.preview) bar.replaceChildren(btn('Palaa rakentajaan',clearSession,'primary'),btn('Kokeile uudelleen',()=>startSession(true),'outline'));
-    else if (session.pin) bar.replaceChildren(node('span',{class:'status'},'Täyttö valmis'));
+    else if (session.locked) bar.replaceChildren(node('span',{class:'status'},'Täyttö valmis'));
     else {
       const next=btn('Uusi vastaus',()=>{
         confirmAction('Aloita uusi vastaus?',downloaded ? 'Aloita, kun olet tarkistanut että lataus jäi talteen. Nykyinen vastaus tyhjennetään.' :

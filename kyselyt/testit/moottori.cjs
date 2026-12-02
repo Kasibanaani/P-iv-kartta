@@ -9,7 +9,7 @@ assert.ok(html.includes('sha256-' + createHash('sha256').update(code).digest('ba
 assert.ok(fs.readFileSync('index.html','utf8').includes('sha256-' + createHash('sha256').update(code).digest('base64')),'Kuoren CSP hash');
 const sandbox = {crypto:webcrypto, Blob, document:{createElement:()=>({getContext:()=>null})}};
 vm.runInNewContext(code.split("if (window.parent === window")[0] + `
-  this.api = {demo, defaults, instructions, snapshot, response, evaluate, compile, readMarkdown, readTemplate, pdf};
+  this.api = {demo, defaults, instructions, snapshot, response, evaluate, compile, readMarkdown, readTemplate, pdf, setRows, allItems};
 `, sandbox);
 const {demo, instructions, snapshot, response, evaluate, compile, readMarkdown, readTemplate, pdf} = sandbox.api;
 const t = demo(), p = instructions(t);
@@ -70,3 +70,55 @@ assert.equal(current.totals.get('kokonais'),3);
 model.sections[1].activate='=osio2.johdettu >= 5';
 assert.throws(()=>instructions(model),/Tuntematon tai moniselitteinen viite/);
 console.log('Osiojono, poissulun etusija, nimiviitteet ja välitulokset kunnossa.');
+
+// Matriisi: väittämät omina kenttinään, pisteet kaavoihin, tekstituonti ja vienti.
+const {setRows, allItems} = sandbox.api;
+const matrixText = ['# Mieliala',
+  'Vastaa viime viikon perusteella.',
+  '((Viime viikko: =MATRIISI("Ei koskaan"; "Joskus"; "Usein"; pisteet = 0)))',
+  '- Nukuin hyvin',
+  '- Jaksoin harrastaa',
+  '',
+  '((Yhteensä: =SUMMA(NIMETTY("Nukuin hyvin"); NIMETTY("Jaksoin harrastaa"))))'].join('\n');
+const mm = readMarkdown(matrixText);
+assert.equal(mm.questions.length,1);
+const mq = mm.questions[0];
+assert.equal(mq.type,'matrix');
+assert.deepEqual(JSON.parse(JSON.stringify(mq.rows)),[{id:'k1_1',title:'Nukuin hyvin'},{id:'k1_2',title:'Jaksoin harrastaa'}]);
+assert.equal(mq.score,0);
+assert.equal(mq.view,'table');
+assert.equal(mm.intro,'Vastaa viime viikon perusteella.');
+const mp = instructions(mm);
+const ms = {values:new Map([['k1_1','Usein'],['k1_2','Joskus']]),skipped:new Set()};
+const mv = snapshot(mm,ms,mp);
+assert.equal(mv.totals.get(mm.results[0].id),3);
+const mr = response(mm,ms,mv);
+assert.deepEqual(JSON.parse(JSON.stringify(mr.vastaukset)),[
+  {tunnus:'k1_1',kysymys:'Nukuin hyvin',tyyppi:'Matriisi',tila:'vastattu',arvo:'Usein',matriisi:'Viime viikko',pisteet:2},
+  {tunnus:'k1_2',kysymys:'Jaksoin harrastaa',tyyppi:'Matriisi',tila:'vastattu',arvo:'Joskus',matriisi:'Viime viikko',pisteet:1}]);
+assert.equal(pdf(mm,mv,mr).type,'application/pdf');
+assert.equal(pdf(mm,null).type,'application/pdf');
+// Pohjan vienti ja tuonti säilyttää väittämät; päällekkäinen viite hylätään.
+const again = readTemplate(JSON.parse(JSON.stringify({muoto:'kyselypohja',versio:2,pohja:mm})));
+assert.deepEqual(JSON.parse(JSON.stringify(again.questions[0].rows)),JSON.parse(JSON.stringify(mq.rows)));
+const clash = JSON.parse(JSON.stringify({muoto:'kyselypohja',versio:2,pohja:mm}));
+clash.pohja.questions[0].rows[1].id='k1_1';
+assert.throws(()=>readTemplate(clash),/väittämien viitteet/);
+assert.throws(()=>readMarkdown('((Kysely: =MATRIISI("a"; "b")))'),/väittämät/);
+assert.throws(()=>readMarkdown('((M: =MATRIISI("a"; "b"; pisteet = 3)))\n- x'),/pisteet/);
+// Ilman pisteitä kaava näkee vaihtoehdon tekstin.
+mq.score=null;
+assert.equal(snapshot(mm,ms,instructions(mm)).errors.size,1);
+// Väittämä pitää viitteensä, kun rivejä siirretään tai muokataan paikallaan. Poistetun viite ei siirry uudelle riville.
+setRows(mq,['Jaksoin harrastaa','Uusi rivi'],allItems(mm));
+assert.deepEqual(mq.rows.map(r=>r.id),['k1_2','k1_3']);
+setRows(mq,['Jaksoin harrastaa!','Uusi rivi','Kolmas'],allItems(mm));
+assert.deepEqual(mq.rows.map(r=>r.id),['k1_2','k1_3','k1_4']);
+assert.throws(()=>instructions(mm),/Tuntematon tai moniselitteinen viite: Nukuin hyvin/);
+// Piilotettu matriisi tyhjentää väittämien vastaukset.
+mm.results=[];
+mq.when='=false';
+const hidden = {values:new Map([['k1_2','Usein']]),skipped:new Set(['k1_3'])};
+snapshot(mm,hidden,instructions(mm));
+assert.equal(hidden.values.size+hidden.skipped.size,0);
+console.log('Matriisi: tuonti, pisteet, vienti, viitteet ja piilotus kunnossa.');
