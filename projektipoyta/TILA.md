@@ -1,6 +1,14 @@
 # Projektipöytä
 
-**Versio 1.6** · **2.12.2026** · [Avaa Projektipöytä](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/)
+**Versio 1.7** · **3.12.2026** · [Avaa Projektipöytä](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/)
+
+## Mitä tehtiin (1.7)
+
+- **Kaksi erillistä työtilaa:** *Paikallinen* (vain tämä selain) ja *Holvi* (synkataan vault123:een). Yläpalkin pilleri näyttää tilan ja vaihtaa sen; vaihto lataa sivun uudelleen osoitteeseen `?tila=paikallinen` tai `?tila=holvi`. Ilman parametria avautuu viimeksi käytetty tila. Holvi-tilassa yläreunassa on sininen raita.
+- **Tallennus erillään:** Paikallinen käyttää vanhoja avaimia (`projektipoyta.data.v1`, tiedosto `Projektipöytä.json`), joten vanha data on paikallisella puolella sellaisenaan, migraatiota ei ole. Holvi: `projektipoyta.holvi.data.v1`, tiedosto `Projektipöytä-Holvi.json`. Puolten välillä ei siirry mitään itsestään; siirto vain viennillä ja tuonnilla.
+- **Pikavienti** yläpalkissa (latausnuoli): sama tiedostonimi joka kerta. Punainen piste, jos työtila on muuttunut viimeisen viennin jälkeen. Tuonti ennallaan Asetuksissa (Palauta JSON).
+- **Holvisynkka** (Asetukset → Holvi ja yläpalkin synkkanappi): GitHub-avain tallennetaan tähän selaimeen (`projektipoyta.holvi.avain`); jos sitä ei ole, käytetään Kaikki-apin avainta (`kaikki:gh`), jos se on vault123:lle. Tiedosto `data/projektipoyta.json`. Synkka vertaa GitHubin versiota (sha) ja paikallista muutosta: vain toinen muuttunut → viedään tai haetaan; molemmat → valinta *Holvin versio* (tämän laitteen versio tallentuu `data/projektipoyta-ristiriita-VVVV-KK-PP-HHMM.json`) tai *Tämä laite* (Holvin edellinen jää GitHubin historiaan). Avattaessa haetaan Holvin uusin itsestään, jos tällä laitteella ei ole synkkaamattomia muutoksia. Päivän vaihtumisen tuottamat tehtäväkerrat eivät laske muutokseksi. Viallinen Holvin tiedosto ei muuta mitään.
+- **Korjaus:** tallenne ei auennut käynnistyksessä, jos siinä oli kyselyvastauksia (`stampPattern` luettiin ennen alustusta). Appi näytti tyhjää ja varoitusta, mutta tallenne säilyi selaimessa, ellei sen päälle palautettu tai ladattu esimerkkiä.
 
 ## Mitä tehtiin (1.6)
 
@@ -20,18 +28,19 @@
 
 ## Testit
 
-- 1.6: Node.js 117 tarkistusta (10 uutta matriisille). Chromium 1440, 1280 ja 1024 px: matriisin täyttö, uudelleennapautus tyhjentää, vastattu/seuraava rivi, tulos lasketaan pisteistä, erillinen näyttö.
-- Node.js: 107 tarkistusta (`sh projektipoyta/testit/aja.sh`), uusia 28: kaavat, Markdown- ja JSON-tuonti, alitehtävien esto, arkistointi ja aikaleima, havaintorivi, mittarit ja kaaviot, ketju ja lukitus, monipäiväraahaus, vanhan varmuuskopion luku.
-- Chromium (tietokoneselain) 1440, 1280 ja 1024 px: laatikon raahaus hiirellä, kulmaraahaus kolmelle päivälle, ketjun valinta, kyselyn täyttö ja OK, tekstituonti, alitehtävän lisäys, mittarisivu. Kosketusraahaus kokeiltu vain synteettisillä kosketustapahtumilla.
+- 1.7: Node.js 130 tarkistusta (13 uutta: tila, avaimet, base64, muutoksen tunnistus päivän vaihtuessa, vientimerkki, ristiriitaikkuna). Chromium valetulla GitHubilla: tilan vaihto molempiin suuntiin, erillisyys, ensimmäinen synkka, haku, uudelleenlataus ilman turhaa muutosmerkkiä, ristiriita kumpaankin suuntaan, viallinen tiedosto, väärä avain. Leveydet 1440, 1280, 1024, 390 ja 320 px ilman vaakavieritystä.
+- 1.6: Node.js 117 tarkistusta, Chromium 1440, 1280 ja 1024 px: matriisin täyttö.
+- 1.5: Node.js 107 tarkistusta, Chromium: raahaus, ketju, kyselyn täyttö, tekstituonti, mittarisivu.
 
 ## Ei tarkistettu
 
-- Oikea iPad ja Safari: pitkän painalluksen raahaus, vierityksen esto raahauksen aikana ja kulmaraahaus sormella.
-- Modern Web Guidance -haku estyi tässä ympäristössä, joten sitä ei käytetty.
+- Oikea GitHub: synkka testattiin vain valetulla GitHub-rajapinnalla. Ensimmäinen oikea synkka luo `data/projektipoyta.json` vault123:een.
+- Oikea iPad ja Safari: pikavienti jakovalikkoon, tilan vaihto kotinäytön kirjanmerkistä, raahaus sormella.
+- Modern Web Guidance -haku: ei ajettu.
 
 ## Seuraava askel
 
-- Emil kokeilee iPadilla: rupeaman siirto, kulmaraahaus päiville, ketju ja kyselyn täyttö tehtävästä.
+- Emil: Holvi-tila → Asetukset → liitä avain → Synkkaa nyt. Kaksi kotinäytön kirjanmerkkiä: `…/projektipoyta/?tila=paikallinen` ja `…/projektipoyta/?tila=holvi`.
 
 ## Avoimet kysymykset
 

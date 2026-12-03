@@ -70,6 +70,23 @@ small{font-size:.79rem}
 .filter select{border:0;background-color:transparent;color:var(--text);font-weight:560;font-size:.82rem;min-height:34px;max-width:190px;padding:3px 19px 3px 0}
 select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 20 20'%3E%3Cpath d='m5 8 5 5 5-5' fill='none' stroke='%23a8aab4' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-size:12px;background-position:right 3px center;background-repeat:no-repeat}
 select option{background:#252830;color:var(--text)}
+.mode-menu>summary{list-style:none}.mode-menu>summary::-webkit-details-marker{display:none}
+.mode-pill{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 11px;border-radius:999px;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap}
+body[data-tila=holvi] .mode-pill{background:#17324a;border-color:#3f6f96;color:#cfe6fb}
+body[data-tila=holvi] .topbar{box-shadow:inset 0 3px 0 #5a9bd0}
+.mode-menu .popup-panel{top:calc(100% + 6px);right:0;min-width:230px}
+.mode-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left}
+.mode-item>span{display:flex;flex-direction:column;flex:1;min-width:0}
+.mode-item small{color:var(--muted);font-size:.74rem;font-weight:500}
+.mode-item[aria-current=true]{color:var(--text)}
+.dot-host{position:relative}
+.xdot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#e2687a;box-shadow:0 0 0 2px var(--panel)}
+.icon-btn.busy svg{animation:holvi-spin 1s linear infinite}
+@keyframes holvi-spin{to{transform:rotate(360deg)}}
+.holvi-token{display:flex;gap:8px;align-items:center;margin:8px 0}
+.holvi-token input{flex:1;min-width:0;min-height:41px;padding:7px 9px;border:1px solid #3b404c;background:var(--field);border-radius:8px;color:var(--text);font-size:16px}
+.holvi-status{margin:4px 0;font-weight:650}
+.holvi-status.error{color:#ffb4a8}
 .storage-warning{background:#4b3528;color:#ffd8a1;padding:7px 24px;font-size:.83rem}
 .main-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 .workspace{display:grid;grid-template-columns:clamp(255px,32%,475px) minmax(0,1fr);gap:10px;padding:10px;height:100%;min-height:390px}
@@ -650,8 +667,22 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 "use strict";
 
 const APP = "Projektipöytä";
-const FILE_NAME = "Projektipöytä.json";
-const STORAGE = "projektipoyta.data.v1";
+/* 1.7: kaksi erillistä työtilaa. Paikallinen pitää vanhat avaimet (vanha data kuuluu sille), Holvi saa omansa.
+   Tila tulee osoitteesta (?tila=holvi), muuten viimeksi käytetty. Puolten välillä ei siirry mitään itsestään. */
+const TILA_KEY = "projektipoyta.tila";
+const MODE = (()=>{
+  let mode="";
+  try{mode=new URLSearchParams(globalThis.location?.search||"").get("tila")||"";}catch{}
+  if(mode!=="holvi"&&mode!=="paikallinen"){try{mode=localStorage.getItem(TILA_KEY)||"";}catch{}}
+  return mode==="holvi"?"holvi":"paikallinen";
+})();
+const HOLVI = MODE==="holvi";
+const MODE_NAME = {paikallinen:"Paikallinen",holvi:"Holvi"};
+const FILE_NAME = HOLVI?"Projektipöytä-Holvi.json":"Projektipöytä.json";
+const STORAGE = HOLVI?"projektipoyta.holvi.data.v1":"projektipoyta.data.v1";
+const EXPORT_KEY = HOLVI?"projektipoyta.holvi.vienti":"projektipoyta.vienti";
+const HOLVI_REPO = "Kasibanaani/vault123", HOLVI_BRANCH = "main", HOLVI_PATH = "data/projektipoyta.json";
+const HOLVI_TOKEN_KEY = "projektipoyta.holvi.avain", HOLVI_META_KEY = "projektipoyta.holvi.synkka", HOLVI_BASE_KEY = "projektipoyta.holvi.pohja";
 const TZ = "Europe/Helsinki";
 const COLORS = ["coral", "violet", "mint", "sky", "amber"];
 const TODAY = () => new Intl.DateTimeFormat("sv-SE", {timeZone: TZ, year:"numeric", month:"2-digit", day:"2-digit"}).format(new Date());
@@ -1742,7 +1773,8 @@ function fileHandleStore(action,handle){
     request.onsuccess=()=>{
       const db=request.result, transaction=db.transaction("files",action==="get"?"readonly":"readwrite");
       const box=transaction.objectStore("files");
-      const call=action==="get"?box.get("backup"):action==="delete"?box.delete("backup"):box.put(handle,"backup");
+      const key=HOLVI?"backup-holvi":"backup";
+      const call=action==="get"?box.get(key):action==="delete"?box.delete(key):box.put(handle,key);
       transaction.oncomplete=()=>{db.close();resolve(call.result);};
       transaction.onerror=()=>{db.close();reject(transaction.error);};
       transaction.onabort=()=>{db.close();reject(transaction.error);};
@@ -1806,8 +1838,23 @@ function header(){
   return '<header class="topbar"><div class="breadcrumb"><details class="main-menu" data-pop-menu><summary class="icon-btn" aria-label="Päävalikko" title="Päävalikko">'+icon("menu",19)+'</summary>'+
     '<nav aria-label="Työtila" class="popup-panel">'+navItems.map(navButton).join("")+'<button type="button" class="nav-item" data-action="settings">'+icon("settings",18)+' Asetukset</button></nav></details>'+
     '<span class="workspace-name">Projektipöytä</span><span class="slash">/</span><strong>'+h(title)+'</strong></div>'+filters()+
-    '<div class="top-controls"><button class="icon-btn" type="button" aria-label="Vaihda käyttäjää" data-action="profile">'+avatar(actor,"mini")+'</button>'+
+    '<div class="top-controls">'+modeMenu()+(isAdmin(state,actor)?(HOLVI?holviButton():exportButton()):"")+'<button class="icon-btn" type="button" aria-label="Vaihda käyttäjää" data-action="profile">'+avatar(actor,"mini")+'</button>'+
     (isWritable()?iconBtn("quick","plus","Luo uusi","","quick"):"")+'</div></header>';
+}
+function modeMenu(){
+  const item=mode=>'<button type="button" class="nav-item mode-item" data-action="switch-mode" data-id="'+mode+'"'+(mode===MODE?' aria-current="true"':"")+'>'+
+    icon(mode==="holvi"?"lock":"box",18)+'<span><strong>'+MODE_NAME[mode]+'</strong><small>'+(mode==="holvi"?"Synkataan Holviin":"Vain tämä selain")+'</small></span>'+(mode===MODE?icon("check",16):"")+'</button>';
+  return '<details class="mode-menu" data-pop-menu><summary class="mode-pill" aria-label="Työtila: '+MODE_NAME[MODE]+'. Vaihda työtilaa">'+icon(HOLVI?"lock":"box",15)+'<span>'+MODE_NAME[MODE]+'</span></summary>'+
+    '<div class="popup-panel" role="menu">'+item("paikallinen")+item("holvi")+'</div></details>';
+}
+function exportButton(){
+  const dirty=persisted&&stateHash()!==storeGet(EXPORT_KEY);
+  return '<button type="button" class="icon-btn dot-host" data-action="backup" aria-label="Vie '+h(FILE_NAME)+(dirty?" (muutoksia viennin jälkeen)":"")+'" title="Vie '+h(FILE_NAME)+'">'+icon("download",18)+(dirty?'<span class="xdot"></span>':"")+'</button>';
+}
+function holviButton(){
+  const label=holvi.busy?"Synkataan…":!holviToken()?"Holvin avain puuttuu":holviDirty()?"Synkkaa Holviin (muutoksia odottaa)":"Synkkaa Holviin";
+  return '<button type="button" class="icon-btn dot-host'+(holvi.busy?" busy":"")+'" data-action="holvi-sync" aria-label="'+label+'" title="'+label+'">'+icon("repeat",18)+
+    (holviDirty()||holvi.remoteNewer||!holviToken()?'<span class="xdot"></span>':"")+'</button>';
 }
 function filters(calendarOnly=false){
   const project=calendarOnly?calendarProject:projectFilter, person=calendarOnly?calendarPerson:personFilter;
@@ -2302,11 +2349,11 @@ function subtasksValid(list,surveys) {
     (sub.kind==="check"&&typeof sub.title==="string"&&sub.title.trim()||
      sub.kind==="survey"&&typeof sub.required==="boolean"&&surveys.some(sv=>sv.id===sub.surveyId)))&&new Set(list.map(sub=>sub.id)).size===list.length;
 }
-const stampPattern=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+/* 1.7: säännöllinen lauseke funktion sisällä, koska tallenne luetaan ennen tätä kohtaa (const ei olisi vielä alustettu). */
 function responsesValid(list) {
   return Array.isArray(list)&&list.every(r=>r&&typeof r.id==="string"&&typeof r.surveyId==="string"&&typeof r.surveyTitle==="string"&&
     typeof r.taskId==="string"&&typeof r.subId==="string"&&typeof r.sessionId==="string"&&typeof r.projectId==="string"&&
-    stampPattern.test(r.at)&&validDay(r.at.slice(0,10))&&Array.isArray(r.answers)&&Array.isArray(r.results)&&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(r.at)&&validDay(r.at.slice(0,10))&&Array.isArray(r.answers)&&Array.isArray(r.results)&&
     r.results.every(x=>x&&typeof x.id==="string"&&typeof x.title==="string"))&&new Set(list.map(r=>r.id)).size===list.length;
 }
 function localStamp(day=TODAY()) {
@@ -3454,11 +3501,12 @@ function personModal(person){
 }
 function settingsModal(){
   const admin=isAdmin(state,actor);
-  return {title:"Asetukset",eyebrow:APP,body:
+  return {title:"Asetukset",eyebrow:APP+" · "+MODE_NAME[MODE],body:
+    (admin&&HOLVI?holviPane():"")+
     paneTitle("Hiillos · aksenttiväri",'<div class="swatches">'+COLORS.map(color=>'<button type="button" class="swatch '+color+'" aria-label="'+({coral:"Koralli",violet:"Violetti",mint:"Minttu",sky:"Sininen",amber:"Meripihka"})[color]+'" aria-pressed="'+(state.accent===color)+'" data-action="accent" data-id="'+color+'">'+(state.accent===color?icon("check",20):"")+'</button>').join("")+'</div>')+
     paneTitle("Käyttäjät",state.people.map(p=>rowButton("person",p.id,p.name,"@"+p.handle+" · "+permissionLabel[p.permission])).join(""),
       admin?btn("new-person","Lisää","plus","outline"):"")+
-    (admin?paneTitle("Paikallinen varmuuskopio",'<p class="hint">Kaikki Projektipöydän tiedot yhdessä tiedostossa. Nimi on aina '+FILE_NAME+'. Jos selain avaa latauksen, valitse Tiedostoissa olemassa olevan kopion korvaaminen.</p>'+
+    (admin?paneTitle(HOLVI?"Varmuuskopio tiedostoon":"Paikallinen varmuuskopio",'<p class="hint">Kaikki Projektipöydän tiedot yhdessä tiedostossa. Nimi on aina '+FILE_NAME+'. Jos selain avaa latauksen, valitse Tiedostoissa olemassa olevan kopion korvaaminen.</p>'+
       '<div class="tag-row">'+btn("backup","Tallenna JSON","download","outline")+btn("import","Palauta JSON","inbox","outline")+'</div>'+
       (trackedFile?'<p class="hint">Tallennuskohde: '+h(trackedFile.name)+'</p>':"")):"")+
     (admin?paneTitle(state.demo?"Oma työtila":"Esimerkkiaineisto",state.demo?
@@ -3485,6 +3533,7 @@ function modalContent(modal){
     case "profile": return {title:"Vaihda käyttäjää",eyebrow:"Paikalliset profiilit",body:state.people.map(p=>rowButton("switch-person",p.id,p.name,permissionLabel[p.permission],actor===p.id?"check":"users")).join("")+
       '<p class="hint">Käyttäjävalinta toimii ilman salasanaa. Se vaihtaa näkymän ja sovelluksen muokkausoikeudet samalla laitteella.</p>'};
     case "settings": return settingsModal();
+    case "holvi-conflict": return holviConflictModal(modal);
     case "project": return infoProject(find(state.projects,id));
     case "new-project": return projectForm();
     case "edit-project": return projectForm(find(state.projects,id));
@@ -4065,11 +4114,12 @@ async function backup(){
     if(typeof window.showSaveFilePicker==="function"){
       if(trackedFile?.queryPermission && await trackedFile.queryPermission({mode:"readwrite"})!=="granted" &&
         await trackedFile.requestPermission({mode:"readwrite"})!=="granted") return;
-      if(!trackedFile) trackedFile=await window.showSaveFilePicker({suggestedName:FILE_NAME,id:"projektipoyta",types:[{description:"Projektipöydän JSON",accept:{"application/json":[".json"]}}]});
+      if(!trackedFile) trackedFile=await window.showSaveFilePicker({suggestedName:FILE_NAME,id:HOLVI?"projektipoyta-holvi":"projektipoyta",types:[{description:"Projektipöydän JSON",accept:{"application/json":[".json"]}}]});
       const stream=await trackedFile.createWritable();
       await stream.write(json);
       await stream.close();
       void fileHandleStore("put",trackedFile).catch(()=>{});
+      markExported();
       notifyUser("Varmuuskopio tallennettu.");
       return;
     }
@@ -4082,12 +4132,231 @@ async function backup(){
   if(navigator.canShare?.({files:[backupFile]})){
     try {
       await navigator.share({files:[backupFile]});
+      markExported();
       notifyUser("JSON jaettu laitteen tallennusvalikkoon.");
       return;
     } catch(error) {if(error.name==="AbortError") return;}
   }
   downloadBackup(json);
+  markExported();
   notifyUser("JSON valmis. Korvaa tarvittaessa samanniminen tiedosto Tiedostoissa.");
+}
+/* ---------- Tila ja Holvi (1.7) ---------- */
+function storeGet(key){try{return localStorage.getItem(key)||"";}catch{return "";}}
+function storeSet(key,value){try{localStorage.setItem(key,value);return true;}catch{return false;}}
+function textHash(text){
+  let a=0x811c9dc5,b=5381;
+  for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,16777619);b=(Math.imul(b,33)+c)|0;}
+  return text.length.toString(36)+"-"+(a>>>0).toString(36)+"-"+(b>>>0).toString(36);
+}
+let hashMemo={src:null,hash:""};
+function stateHash(){
+  const src=persisted||JSON.stringify(state);
+  if(hashMemo.src!==src) hashMemo={src,hash:textHash(src)};
+  return hashMemo.hash;
+}
+function markExported(){storeSet(EXPORT_KEY,textHash(JSON.stringify(state)));render();}
+function switchMode(mode){
+  for(const menu of root.querySelectorAll("[data-pop-menu][open]")) menu.open=false;
+  if(mode!=="holvi"&&mode!=="paikallinen"||mode===MODE) return;
+  if(drag||inlineDraft) return;
+  persist();
+  storeSet(TILA_KEY,mode);
+  location.href=location.pathname+"?tila="+mode;
+}
+const holvi={busy:false,remoteNewer:false,error:"",checked:""};
+function holviToken(){
+  const own=storeGet(HOLVI_TOKEN_KEY);
+  if(own) return own;
+  try{
+    const cfg=JSON.parse(storeGet("kaikki:gh")||"{}");
+    const repo=String(cfg.repo||"").trim().replace(/^https?:\/\/(www\.)?github\.com\//i,"").replace(/\.git$/,"").replace(/\/+$/,"");
+    return repo.toLowerCase()===HOLVI_REPO.toLowerCase()&&(!cfg.branch||cfg.branch===HOLVI_BRANCH)?String(cfg.token||""):"";
+  }catch{return "";}
+}
+const holviTokenSource=()=>storeGet(HOLVI_TOKEN_KEY)?"own":holviToken()?"kaikki":"";
+function holviMeta(){try{return JSON.parse(storeGet(HOLVI_META_KEY)||"null")||{};}catch{return {};}}
+/* Paikallinen muutos = nykyinen tila eroaa viimeksi synkatusta. Pelkkä päivän vaihtumisen tuottama tehtäväkerta ei ole muutos:
+   verrataan myös pohjaan, josta tehtäväkerrat on laskettu tälle päivälle. */
+let changedMemo={key:"",value:true};
+function holviLocalChanged(){
+  const meta=holviMeta();
+  if(!meta.hash) return true;
+  const now=stateHash();
+  if(now===meta.hash) return false;
+  const key=now+"|"+meta.hash+"|"+TODAY();
+  if(changedMemo.key===key) return changedMemo.value;
+  let value=true;
+  try{
+    const base=normalizeState(JSON.parse(storeGet(HOLVI_BASE_KEY)));
+    materialize(base);
+    if(textHash(JSON.stringify(base))===now) value=false;
+  }catch{}
+  changedMemo={key,value};
+  return value;
+}
+const holviDirty=()=>HOLVI&&Boolean(holviMeta().hash)&&holviLocalChanged();
+function holviRecord(sha,json){
+  storeSet(HOLVI_META_KEY,JSON.stringify({sha,hash:textHash(json),at:new Date().toISOString(),day:TODAY()}));
+  if(!storeSet(HOLVI_BASE_KEY,json)) try{localStorage.removeItem(HOLVI_BASE_KEY);}catch{}
+}
+function b64encode(text){
+  const bytes=new TextEncoder().encode(text);let bin="";
+  for(let i=0;i<bytes.length;i+=0x8000) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  return btoa(bin);
+}
+function b64decode(data){
+  const bin=atob(String(data).replace(/\s/g,""));const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+async function holviApi(path,method="GET",body=null){
+  const url="https://api.github.com/repos/"+HOLVI_REPO+path;
+  try{
+    const response=await fetch(method==="GET"?url+(url.includes("?")?"&":"?")+"t="+Date.now():url,{method,cache:"no-store",
+      headers:{Authorization:"Bearer "+holviToken(),Accept:"application/vnd.github+json",...(body?{"Content-Type":"application/json"}:{})},
+      body:body?JSON.stringify(body):undefined});
+    let json={};try{json=await response.json();}catch{}
+    return {status:response.status,json};
+  }catch(error){return {status:0,json:{},message:String(error?.message||error)};}
+}
+function holviError(result){
+  if(result.status===0) return "Ei yhteyttä GitHubiin. Mitään ei muutettu; yritä uudelleen, kun verkko toimii.";
+  return ({401:"Avain ei kelpaa tai se on vanhentunut.",403:"Avaimella ei ole oikeutta Holviin. Tarvitaan Contents: Read and write.",404:"Holvia ei löydy, tai avaimella ei ole pääsyä siihen."})[result.status]||
+    "GitHub vastasi virheellä "+result.status+(result.json?.message?": "+result.json.message:"")+".";
+}
+const holviEnc=path=>path.split("/").map(encodeURIComponent).join("/");
+async function holviFetch(){
+  const result=await holviApi("/contents/"+holviEnc(HOLVI_PATH)+"?ref="+HOLVI_BRANCH);
+  if(result.status===404&&result.json?.message==="Not Found"){
+    const repo=await holviApi("");
+    if(repo.status===200) return {missing:true};
+    throw new Error(holviError(repo));
+  }
+  if(result.status!==200) throw new Error(holviError(result));
+  let text;
+  if(result.json.content&&result.json.encoding==="base64") text=b64decode(result.json.content);
+  else {
+    const blob=await holviApi("/git/blobs/"+result.json.sha);
+    if(blob.status!==200) throw new Error(holviError(blob));
+    text=b64decode(blob.json.content);
+  }
+  let remote;
+  try{remote=normalizeState(JSON.parse(text));}
+  catch(error){throw new Error("Holvin tiedosto "+HOLVI_PATH+" ei ole kelvollinen Projektipöydän työtila ("+(error.message||"virhe")+"). Mitään ei muutettu.");}
+  return {sha:result.json.sha,remote};
+}
+async function holviPut(path,text,sha,message){
+  const result=await holviApi("/contents/"+holviEnc(path),"PUT",{message,content:b64encode(text),branch:HOLVI_BRANCH,...(sha?{sha}:{})});
+  if(result.status===200||result.status===201) return result.json.content.sha;
+  if(result.status===409||result.status===422&&!/too large/i.test(result.json?.message||"")) return null;
+  throw new Error(holviError(result));
+}
+const holviIsEmpty=s=>!s.projects.length&&!s.templates.length&&!s.tasks.length&&!s.sessions.length&&!s.notes.length&&!s.surveys.length&&!s.responses.length;
+const holviBusyEditing=()=>Boolean(drag||inlineDraft||activeModal&&!["settings","holvi-conflict"].includes(activeModal.kind));
+function holviAdopt(remote,sha){
+  const json=JSON.stringify(remote);
+  state=remote;
+  if(!find(state.people,actor)) actor=state.people.find(p=>p.permission==="admin").id;
+  if(projectFilter&&!find(state.projects,projectFilter)) projectFilter="";
+  if(calendarProject&&!find(state.projects,calendarProject)) calendarProject="";
+  if(personFilter&&personFilter!=="~"&&!find(state.people,personFilter)) personFilter="";
+  if(calendarPerson&&calendarPerson!=="~"&&!find(state.people,calendarPerson)) calendarPerson="";
+  holviRecord(sha,json);
+  materialize(state);
+  persist(true);
+}
+async function holviUpload(sha){
+  const json=JSON.stringify(state);
+  const newSha=await holviPut(HOLVI_PATH,JSON.stringify(state,null,2)+"\n",sha,"appi: projektipöydän työtila");
+  if(newSha===null) return false;
+  holviRecord(newSha,json);
+  persist(true);
+  return true;
+}
+async function holviSync({auto=false}={}){
+  if(!HOLVI||holvi.busy||!holviToken()) return;
+  holvi.busy=true;holvi.error="";render();if(activeModal?.kind==="settings") drawModal();
+  let note="";
+  try{
+    const startHash=stateHash(), local=holviLocalChanged(), meta=holviMeta();
+    const fetched=await holviFetch();
+    if(stateHash()!==startHash) throw new Error("Työtila muuttui kesken synkan. Synkkaa uudelleen.");
+    holvi.checked=new Date().toISOString();
+    if(fetched.missing){
+      if(auto){holvi.remoteNewer=false;return;}
+      if(!await holviUpload(null)) throw new Error("Holvin tiedosto muuttui juuri. Synkkaa uudelleen.");
+      note="Työtila tallennettu Holviin ("+HOLVI_PATH+").";
+    } else {
+      const remoteChanged=fetched.sha!==meta.sha;
+      const firstTime=!meta.sha;
+      if(!remoteChanged&&!local){holvi.remoteNewer=false;note=auto?"":"Ajan tasalla.";}
+      else if(!remoteChanged){
+        if(auto) return;
+        if(!await holviUpload(fetched.sha)) throw new Error("Holvin tiedosto muuttui juuri. Synkkaa uudelleen.");
+        note="Muutokset tallennettu Holviin.";
+      } else if(!local||firstTime&&holviIsEmpty(state)){
+        if(holviBusyEditing()){holvi.remoteNewer=true;note=auto?"":"Holvissa on uudempi versio. Sulje avoin ikkuna ja synkkaa uudelleen.";}
+        else {
+          if(activeModal?.kind==="holvi-conflict") closeModal();
+          holviAdopt(fetched.remote,fetched.sha);holvi.remoteNewer=false;note="Holvin uusin versio haettu.";
+        }
+      } else {
+        holvi.remoteNewer=true;
+        if(auto) note="Holvissa on uudempi versio, ja tälläkin laitteella on muutoksia. Synkkaa, niin voit valita.";
+        else if(!holviBusyEditing()||activeModal?.kind==="settings") openModal("holvi-conflict","",{remote:fetched.remote,sha:fetched.sha,first:firstTime});
+      }
+    }
+  } catch(error){holvi.error=error.message||"Synkka epäonnistui.";note=auto?"Holvia ei voitu tarkistaa: "+holvi.error:holvi.error;}
+  finally{
+    holvi.busy=false;
+    if(!holviBusyEditing()||activeModal?.kind==="settings") render();
+    if(activeModal&&["settings","holvi-conflict"].includes(activeModal.kind)) drawModal();
+    if(note) notifyUser(note,Boolean(holvi.error)||holvi.remoteNewer&&auto);
+  }
+}
+async function holviResolve(choice){
+  const modal=activeModal;
+  if(modal?.kind!=="holvi-conflict"||holvi.busy) return;
+  holvi.busy=true;render();
+  try{
+    if(choice==="remote"){
+      const stamp=new Intl.DateTimeFormat("sv-SE",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).format(new Date()).replace(" ","-").replace(":","");
+      const path=HOLVI_PATH.replace(/\.json$/,"-ristiriita-"+stamp+".json");
+      if(await holviPut(path,JSON.stringify(state,null,2)+"\n","","appi: projektipöydän ristiriitakopio")===null) throw new Error("Ristiriitakopion tallennus ei onnistunut. Mitään ei muutettu.");
+      closeModal();
+      holviAdopt(modal.remote,modal.sha);
+      holvi.remoteNewer=false;
+      notifyUser("Holvin versio otettu käyttöön. Tämän laitteen versio tallentui Holviin: "+path+".");
+    } else {
+      if(!await holviUpload(modal.sha)) throw new Error("Holvin tiedosto muuttui juuri. Synkkaa uudelleen.");
+      closeModal();
+      holvi.remoteNewer=false;
+      notifyUser("Holvi korvattu tämän laitteen versiolla. Edellinen versio jäi Holvin historiaan.");
+    }
+  } catch(error){notifyUser(error.message||"Synkka epäonnistui.",true);}
+  finally{holvi.busy=false;render();}
+}
+function holviWhen(isoText){
+  if(!isoText) return "";
+  const date=new Date(isoText);
+  return new Intl.DateTimeFormat("fi-FI",{timeZone:TZ,day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}).format(date);
+}
+function holviPane(){
+  const meta=holviMeta(), source=holviTokenSource();
+  const status=holvi.busy?"Synkataan…":holvi.error?holvi.error:!source?"Avain puuttuu.":holvi.remoteNewer?"Holvissa on uudempi versio.":
+    !meta.sha?"Ei vielä synkattu.":holviDirty()?"Muutoksia odottaa synkkaa.":"Ajan tasalla.";
+  return paneTitle("Holvi",'<p class="holvi-status'+(holvi.error?" error":"")+'">'+h(status)+'</p>'+
+    '<p class="hint">'+h(HOLVI_REPO.split("/")[1]+" · "+HOLVI_PATH)+(meta.at?' · synkattu '+h(holviWhen(meta.at)):"")+'</p>'+
+    '<div class="holvi-token"><input name="holvi-token" type="password" autocomplete="off" spellcheck="false" placeholder="'+(source==="kaikki"?"Kaikki-apin avain käytössä":source?"Avain tallennettu":"GitHub-avain")+'" aria-label="GitHub-avain">'+
+    btn("holvi-save-token","Tallenna avain","key","outline")+'</div>'+
+    '<div class="tag-row">'+btn("holvi-sync","Synkkaa nyt","repeat","primary")+(source==="own"?btn("holvi-forget-token","Poista avain","","ghost"):"")+'</div>');
+}
+function holviConflictModal(modal){
+  return {title:modal.first?"Holvissa on jo työtila":"Molemmissa on muutoksia",eyebrow:"Holvi",body:
+    '<p>'+(modal.first?"Holvissa on työtila, ja tällä laitteella on omaa sisältöä.":"Holvin versio muuttui, ja tällä laitteella on synkkaamattomia muutoksia.")+'</p>'+
+    '<p class="hint">Holvin versio: tämän laitteen versio tallentuu Holviin ristiriitakopiona. Tämä laite: Holvin edellinen versio jää GitHubin historiaan.</p>'+
+    '<div class="tag-row confirm-actions">'+btn("holvi-take-remote","Holvin versio","","outline")+btn("holvi-keep-local","Tämä laite","","primary")+'</div>'};
 }
 function setView(id){
   if(view===id) return;
@@ -4418,6 +4687,16 @@ function clickAction(event){
       }
       case "accent":if(isAdmin(state,actor)){state.accent=id;change();}break;
       case "backup":void backup();break;
+      case "switch-mode":switchMode(id);break;
+      case "holvi-sync":control.closest("[data-pop-menu]")?.removeAttribute("open");if(!holviToken()){if(activeModal?.kind==="settings") throw new Error("Tallenna avain ensin.");if(isAdmin(state,actor))openModal("settings");break;}void holviSync();break;
+      case "holvi-save-token":{
+        const value=(dialog.querySelector('[name="holvi-token"]')?.value||"").trim();
+        if(!value) throw new Error("Liitä avain kenttään ensin.");
+        storeSet(HOLVI_TOKEN_KEY,value);drawModal();notifyUser("Avain tallennettu tähän selaimeen.");break;
+      }
+      case "holvi-forget-token":try{localStorage.removeItem(HOLVI_TOKEN_KEY);}catch{}drawModal();render();notifyUser("Avain poistettu tästä selaimesta.");break;
+      case "holvi-take-remote":void holviResolve("remote");break;
+      case "holvi-keep-local":void holviResolve("local");break;
       case "import":if(isAdmin(state,actor))fileInput.click();break;
       case "apply-replace":{
         ensure(isAdmin(state,actor));
@@ -5018,9 +5297,14 @@ window.addEventListener("storage",event=>{
     render();
   } catch {}
 });
+storeSet(TILA_KEY,MODE);
+try{if(globalThis.location&&new URLSearchParams(location.search).get("tila")!==MODE) history.replaceState(null,"",location.pathname+"?tila="+MODE+location.hash);}catch{}
+document.title=HOLVI?APP+" · Holvi":APP;
+document.body.dataset.tila=MODE;
 materialize(state);
 persist();
 render();
+if(HOLVI&&holviToken()&&holviMeta().sha) void holviSync({auto:true});
 
 </script>
 </body>

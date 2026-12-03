@@ -341,6 +341,33 @@ setChain(untitled,[spread[0].id]);
 toggleDone(tReview.id,untitled.id);
 check(untitled.locked&&spread[0].locked,"finishing the shared list locks every linked session");
 check(normalizeState(JSON.parse(JSON.stringify(sd))).sessions.filter(x=>x.chainId===untitled.chainId).length===2,"chains survive a JSON round-trip");
+// 1.7: paikallinen ja Holvi-tila
+check(MODE==="paikallinen"&&STORAGE==="projektipoyta.data.v1"&&FILE_NAME==="Projektipöytä.json","default mode is local and keeps the old storage key and file name");
+check(stored.get("projektipoyta.tila")==="paikallinen","opened mode is remembered");
+check(b64decode(b64encode("Äiti ö € 😀 "+"x".repeat(70000)))==="Äiti ö € 😀 "+"x".repeat(70000),"base64 round-trip keeps UTF-8 and long text");
+check(textHash("a")!==textHash("b")&&textHash("abc")===textHash("abc"),"text hash is stable");
+{
+  const day0="2026-11-30", base=demoState(day0);
+  const baseJson=JSON.stringify(base);
+  stored.set(HOLVI_META_KEY,JSON.stringify({sha:"x",hash:textHash(baseJson),day:day0}));
+  stored.set(HOLVI_BASE_KEY,baseJson);
+  state=normalizeState(JSON.parse(baseJson));persisted=JSON.stringify(state);
+  check(!holviLocalChanged(),"synced state is unchanged");
+  materialize(state);persisted=JSON.stringify(state);
+  check(!holviLocalChanged(),"new day's generated task copies are not local edits");
+  state.projects[0].name+=" muutettu";persisted=JSON.stringify(state);
+  check(holviLocalChanged(),"real edit counts as a local change");
+  stored.delete(HOLVI_META_KEY);
+  check(holviLocalChanged()&&!holviDirty(),"never synced: local side shows no Holvi marker");
+}
+check(holviIsEmpty(makeState())&&!holviIsEmpty(demoState("2026-11-30")),"empty workspace detection");
+check(holviConflictModal({first:false}).body.includes("holvi-take-remote")&&holviConflictModal({first:false}).body.includes("holvi-keep-local"),"conflict offers both versions");
+state=d;persisted=JSON.stringify(state);
+check(header().includes('data-action="switch-mode"')&&header().includes("Paikallinen")&&header().includes('data-action="backup"')&&!header().includes("holvi-sync"),"local mode shows mode switch and quick export");
+stored.delete(EXPORT_KEY);
+check(exportButton().includes("xdot"),"export marker shows before first export");
+markExported();
+check(!exportButton().includes("xdot"),"export marker clears after export");
 state=d;actor="owner";view="calendar";
 for (const width of [320,390,820,1280,1440]) {
   window.innerWidth=width;
