@@ -457,4 +457,15 @@ there.people.push({id:"member",name:"Testihenkilö",handle:"testihenkilo",permis
 here.sessions[0].assignees=["owner"];
 check(holviMerge(syncBase,here,there)?.people.length===2,"an independent new assignee profile is preserved");
 check(HOLVI_SAVE_DELAY===1200&&HOLVI_POLL_DELAY===30000&&!holviAcceptsWork(),"foreground poll interval is bounded and local mode never syncs");
+check(!calendarClickCreatesSlot(true,1)&&calendarClickCreatesSlot(true,0)&&calendarClickCreatesSlot(false,1),
+  "a quick phone tap leaves the grid alone and desktop clicks and keyboard activation work");
+const phonePress={type:"create",anchor:540,mobileCreate:true,ox:120};
+check(eq(geometryFor(phonePress,{start:540}),{start:540,duration:30})&&
+  eq(geometryFor({...phonePress,extending:true},{start:590}),{start:540,duration:50}),
+  "holding places a default preview and dragging down extends it from the press time");
+check(eq(geometryFor({...phonePress,extending:true},{start:500}),{start:540,duration:5})&&
+  eq(geometryFor({...phonePress,anchor:1435},{start:1440}),{start:1435,duration:5}),
+  "the mobile preview never moves its start or extends past midnight");
+check(!mobileSlotCancelled(phonePress,155)&&mobileSlotCancelled(phonePress,156)&&mobileSlotCancelled(phonePress,84)&&
+  !mobileSlotCancelled({...phonePress,mobileCreate:false},200),"side swipes cancel phone creation in either direction");
 print("Checks passed: "+passed);

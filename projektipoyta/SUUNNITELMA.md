@@ -68,3 +68,10 @@ Erot Kyselyt-appiin (moottori ja kaavakieli ovat samat):
 - Työtilan JSON säilyttää viittaukset. Synkka kirjoittaa siitä hakukelpoiset Markdown-muistiinpanot samassa Git-commitissa. Erillinen mittaritiedosto määrittää kysymykset ja tulokset. Tiedostosta luodun mittarin voi kopioida apissa omaksi muokattavaksi pohjakseen.
 - Puhelimen pystykalenteri näyttää yhden päivän ja nopean reitin tehtäviin, viesteihin sekä uuden slotin lomakkeeseen. Työpöydällä viestipaneeli on viikkokalenterin vieressä. Inbox jää omaksi näkymäkseen, johon voi palata päävalikosta tai työlistasta.
 - Selaimen viestiketju säilyttää Emilin vastauksen ja ehdotuksen hyväksynnän. Tekoäly lukee ketjua ulkopuolelta Holvin ohjeen `ohjeet/projektipoyta-holvi.md` mukaan. Ajastus, mallivalinta ja useiden tekijöiden erilliset viestilaatikot ovat edelleen avoimia.
+
+
+## Puhelimen päiväkalenterin jatko
+
+Kalenteripäivän vaihto ja päiväys ovat yhdessä yläreunan rivissä. Kalenterin alareunan toiminnot ovat ulottuvilla myös päivää vieritettäessä. Rajaus aukeaa pienenä valikkona oman painikkeensa yläpuolelle. Slotin oma ikkuna tarjoaa Viestitä ja Poista-toiminnot alareunassaan.
+
+Seuraavana voi vertailla suoraa päivänvalintaa ja viikkonäkymään siirtymistä päivämäärän napautuksesta. Toistuvuutta tai slotin siirtämistä voi kokeilla samasta slotin alareunasta, jos näitä tarvitaan usein puhelimella. Pienessä leveydessä kahden suoran toiminnon rinnalle sopii yksi avautuva valikko. Tämä laajennus on vielä suunnitelma.

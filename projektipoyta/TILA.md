@@ -1,15 +1,18 @@
 # Projektipöytä
 
-**Versio 1.9** · **3.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
+**Versio 1.10** · **3.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
 
 ## Käytössä
+
+- **Puhelimen päiväkalenteri.** Yläpalkki käyttää näytön turva-aluetta ja yhtenäistä taustaa. Päivämäärä näkyy kalenterin yläpalkissa ja Tehtävät, Viestit, Rajaa ja Slotti ovat alareunassa. Suodattimet avautuvat napin yläpuolelle.
+- Puhelimen tyhjään kalenteriin luodaan slotti pitämällä sormea noin kolmannessekunnin paikallaan. Vedä alas määrittääksesi keston ja nosta sormi tallentaaksesi. Sivuttaissiirto peruu luonnin. Tavallinen napautus ja kalenterin vieritys säilyttävät tyhjän ajan. Suuren slotin poistopainikkeen kosketusalue on 44 × 44 px. Pienen tai päällekkäisen slotin poistaminen löytyy slotin ikkunan alareunasta.
 
 - **Automaattinen Holvi-synkka.** Valmis muutos käynnistää synkan lyhyen koontiviiveen jälkeen. Tekstimuutos odottaa muokkausikkunasta poistumista. Viestin Lähetä tai Vastaa käynnistää heti koko työtilan synkan. Näkyvissä oleva appi tarkistaa Holvin haaran version noin 30 sekunnin välein ja hakee sisällön version muuttuessa. Piilotetun sivun tarkistukset pysähtyvät. Paluu appiin ja verkkoyhteyden palautuminen käynnistävät tarkistuksen.
 - Synkka ei piirrä näkymää uudelleen pelkästä versiotarkistuksesta. Laitteella odottavat muutokset säilyvät verkon katketessa. Eri tietueiden rinnakkaiset muutokset yhdistetään. Saman tietueen ristiriita jätetään käyttäjän ratkaistavaksi Synkkaa nyt -toiminnossa.
 
 - **Automaattitallennus.** Yksittäisen slotin, slottipohjan ja olemassa olevan toistosarjan muokkaus tallentuu selaimeen ilman tallennuspainiketta. Nimi ja kuvaus tallentuvat kirjoitettaessa, päivämäärät ja luvut kentän muokkauksen valmistuessa. Ikkunan voi sulkea ulkopuolelta napauttamalla. Holviin muutokset siirtyvät synkassa.
 
-- Kalenterin rupeamat ovat **slotteja**. Tietokoneella ja iPadilla aukeaa viikkonäkymä, puhelimen pystyasennossa päivä. Tyhjään kalenteriin voi luoda slotin hiirellä raahaamalla tai pitämällä sormea hetken pohjassa ja venyttämällä aikaa. Napautus avaa slotin asetukset.
+- Kalenterin rupeamat ovat **slotteja**. Tietokoneella ja iPadilla aukeaa viikkonäkymä, puhelimen pystyasennossa päivä. Tyhjään kalenteriin voi luoda slotin hiirellä raahaamalla tai pitämällä sormea hetken pohjassa ja venyttämällä aikaa. Olemassa olevan slotin napautus avaa sen asetukset.
 - Slotilla voi olla oma nimi ja kuvaus tai **slottipohja**, jonka tarkoitusta ja oletuskestoa muokataan työlistan Slotit-välilehdessä. Pohjan voi raahata kalenteriin. Toisto voi olla päivittäin, viikoittain tai kuukausittain valittavalla välillä ja loppupäivällä. Tallennettu kerta voidaan siirtää, venyttää tai jättää väliin. Sarjan muutos säilyttää aiemmat ajat sekä yksittäisten kertojen poikkeukset. Jos avoimien tehtävien arvioitu kesto ylittää slotin pituuden, slotti näyttää huomion.
 - Työpöydän vasen alapaneeli näyttää **Viestit tekoälylle**. Inbox löytyy päävalikosta ja työlistan painikkeesta. Slotista voi lähettää kertaluonteisen tai pysyvän ohjeen. Holviin kirjoitettu agenttivastaus näkyy synkassa. Olemassa olevaa tehtäväkertaa voi ehdottaa slottiin ja käyttäjä voi hyväksyä tai hylätä ehdotuksen. Agentti avaa työtilan ulkopuolelta Holvi-yhteydellä.
 - Tehtäväpohjan kuvaus, sopivat tilanteet, poissuljetut tilanteet ja materiaalilinkit ovat muokattavissa. Päävalikon pluspainikkeesta saa luotua yksittäisen tehtävän suoraan Inboxiin. Tehtäväkerran toteutuspäivää voi korjata myös kuittauksen jälkeen. Varaustoiston voi ankkuroida toteutuspäivään.
@@ -22,6 +25,8 @@
 - Lisäkentät ovat `slotTemplates`, `slotSeries`, `messages`, `sessions[].slotTemplateId`, `description`, `seriesId`, `seriesDay` ja `slotOverrides`. Tehtäväpohjalla on `contexts`, `avoidContexts` ja `materials`, tehtävällä `workFinishedOn`, säännöllä `cadenceAnchor`, kyselyllä `vaultSource` sekä vastauksella valinnainen `templateId`. `sessions` säilyttää vanhan nimen tiedostossa tunnusten yhteensopivuuden vuoksi.
 
 ## Testit
+
+- 1.10: Node.js 154 tarkistusta. Chromiumin puhelinkosketussimulaatio 320, 390 ja 430 px sekä hiiri 820, 1280 ja 1440 px. Testattu napautus, pitkä painallus, keston veto, sivuttaisperuutus, vieritys, poisto, suodatinvalikko ja simuloitu näytön turva-alue. WebKit 26.5: samat leveydet, napautukset ja hiirellä suoritetut eleet puhelinkoossa. Modern Web Guidance luettu kosketuskohteista ja asettelusta.
 
 - 1.9: Node.js 150 tarkistusta. Chromium ja valettu GitHub. Testattu slotin luonti ja venytys, tekstimuutoksen synkka ikkunasta poistuttaessa, viestin välitön synkka, paluu näkyviin, verkkokatkosta toipuminen ja samanaikaiset muutokset. Modern Web Guidance luettu näkyvyydestä ja taustatyön tauottamisesta.
 
