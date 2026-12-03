@@ -27,7 +27,7 @@ Erot Kyselyt-appiin (moottori ja kaavakieli ovat samat):
 
 ## Jatkokehitys: slotit, tehtävärekisteri ja tekoälyn palautesilmukka (3.12.2026)
 
-**Tila: Emilin toivoma kehityssuunta, ei vielä toteutettu.** Rakennetaan Projektipöydän nykyisten projektien, tehtäväpohjien, rupeamien, kyselyiden ja Holvi-tilan päälle. Tavoite on, että Emil voi suunnitella ajankäyttönsä viikkokalenterissa ja palata valmiiksi valmisteltuun tekemiseen aloittamatta joka kerta tyhjästä. Google-kalenteria ei tarvita tähän eikä samaa tietoa viedä sinne oletuksena.
+**Tila 3.12.2026: slotit, mittarit ja tekoälyn viestit toteutettu versioon 1.8.** Rakennetaan Projektipöydän nykyisten projektien, tehtäväpohjien, rupeamien, kyselyiden ja Holvi-tilan päälle. Tavoite on, että Emil voi suunnitella ajankäyttönsä viikkokalenterissa ja palata valmiiksi valmisteltuun tekemiseen aloittamatta joka kerta tyhjästä. Google-kalenteria ei tarvita tähän eikä samaa tietoa viedä sinne oletuksena.
 
 ### 1. Rupeamasta slotiksi
 
@@ -60,3 +60,11 @@ Erot Kyselyt-appiin (moottori ja kaavakieli ovat samat):
 1. Tuodaan slotti nykyisen rupeaman päälle: säilytä vanhat tunnisteet, varaukset, tehtävät, ketjut, kuittaukset ja kyselyvastaukset. Testaa kertaluonti, toistopohja, yhden viikon poikkeus, raahaus ja lyhentäminen hiirellä sekä kosketuksella.
 2. Varmistetaan tehtäväpohjan ja toteuman ero, kaksi toistorytmiä sekä tehtäväkertaan linkittyvä pakollinen mittari. Testaa myöhäinen suoritus, jälkikäteen korjattu toteuma ja kesken jäänyt mittari.
 3. Lisätään rajattu agentin lukureitti ja viestit. Testaa, että agentti löytää sopivan tehtävän avaamatta koko Holvia, jättää palautumisslotin rauhaan, huomioi kertaviestin vain kerran eikä muuta varauksia ehdotustilassa. Tarkka tallennusmuoto ja mahdollinen ajastus päätetään vasta toteutuksessa.
+
+
+## Toteutuksen päätökset 1.8
+
+- Samat ominaisuudet ovat Paikallisessa ja Holvi-tilassa. Holvi-tila kytkee lisäksi tiedostolähteet ja agenttiviestit Holvin työtilaan.
+- Työtilan JSON säilyttää viittaukset. Synkka kirjoittaa siitä hakukelpoiset Markdown-muistiinpanot samassa Git-commitissa. Erillinen mittaritiedosto määrittää kysymykset ja tulokset. Tiedostosta luodun mittarin voi kopioida apissa omaksi muokattavaksi pohjakseen.
+- Puhelimen pystykalenteri näyttää yhden päivän ja nopean reitin tehtäviin, viesteihin sekä uuden slotin lomakkeeseen. Työpöydällä viestipaneeli on viikkokalenterin vieressä. Inbox jää omaksi näkymäkseen, johon voi palata päävalikosta tai työlistasta.
+- Selaimen viestiketju säilyttää Emilin vastauksen ja ehdotuksen hyväksynnän. Tekoäly lukee ketjua ulkopuolelta Holvin ohjeen `ohjeet/projektipoyta-holvi.md` mukaan. Ajastus, mallivalinta ja useiden tekijöiden erilliset viestilaatikot ovat edelleen avoimia.

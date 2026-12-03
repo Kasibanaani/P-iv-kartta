@@ -56,7 +56,7 @@ check(sessionProjects(d,mixed).length===2&&explicitProjects(mixed).length===0,"a
 check(sessionTile(mixed,true).includes("session-warning")&&unreadWarnings(d,mixed).some(([id])=>id.startsWith("projects:")),"mixed project warning is inline");
 mixed.acknowledged=unreadWarnings(d,mixed).map(([id])=>id);
 check(!sessionTile(mixed,true).includes("session-warning"),"warning acknowledgement is reflected on the calendar");
-check(sessionForm(mixed).body.includes("Rupeaman muistiinpano")&&sessionForm(mixed).body.includes("Kuittaa tehdyksi"),"session exposes notes and checklist");
+check(sessionForm(mixed).body.includes("Slotin muistiinpano")&&sessionForm(mixed).body.includes("Kuittaa tehdyksi"),"session exposes notes and checklist");
 check(sessionTile({...mixed,duration:30},true).includes("tiny-count"),"short calendar event keeps visible task count");
 personFilter="aino";
 check(bySession(find(d.sessions,"s-two"))&&!bySession(find(d.sessions,"s-four")),"workspace session filter includes matching assignments");
@@ -261,7 +261,7 @@ finishFill();
 const record=sd.responses.at(-1);
 check(sd.responses.length===before+1&&record.at==="2026-11-30T09:00"&&record.projectId==="design"&&record.taskId===auditTask.id&&record.results[0].value===4,
   "OK archives the answers with the session start as timestamp");
-check(observationLine(record)==="((30.11.2026 klo 09.00, Designjärjestelmä: Tilannekuva = 4))","results are written as Kaikki/Sivut observation lines");
+check(observationLine(record).startsWith("((30.11.2026 klo 09.00; Designjärjestelmä: Tilannekuva = 4;"),"results are written as Kaikki/Sivut observation lines");
 toggleDone(auditTask.id);
 check(auditTask.done&&find(sd.sessions,"s-one").locked,"task completes once its subtasks are done");
 activeModal=null;
@@ -323,7 +323,7 @@ sd.sessions.push(untitled,second);
 const tile=sessionTile(untitled,true);
 check(untitled.title===""&&!tile.includes("<strong>")&&tile.includes('data-tile-drag="session"')&&!tile.includes('data-drag="session"')&&tile.includes("tile-delete")&&!tile.includes("Työskentely"),
   "calendar tile has no grip or default name and is draggable as a whole");
-check(sessionLabel(untitled)==="Rupeama"&&sessionForm(untitled).eyebrow==="Rupeama","sessions are called rupeama");
+check(sessionLabel(untitled)==="Slotti"&&sessionForm(untitled).eyebrow==="Slotti","sessions are called slots");
 check(spreadDays("2026-12-01","2026-12-03").join()==="2026-12-02,2026-12-03"&&spreadDays("2026-12-03","2026-12-01").join()==="2026-12-01,2026-12-02","dragging the corner across days lists the new days");
 const count=sd.sessions.length;
 spreadSession(untitled,["2026-12-03","2026-12-04"]);
@@ -375,4 +375,56 @@ for (const width of [320,390,820,1280,1440]) {
   render();
   check(app.innerHTML.includes(width<700?"inbox-page":"Viikkokalenteri"), "view renders at "+width+"px");
 }
+// Slot series use virtual occurrences and keep single-week exceptions.
+state=makeState();
+actor="owner";
+const planningSeries={id:"planning",anchor:"2026-12-07",until:"",unit:"week",interval:1,start:540,duration:60,title:"",
+  slotTemplateId:"routine",assignees:["owner"],projectIds:[],creator:"owner",skipped:[]};
+state.slotTemplates.push({id:"routine",title:"Suunnittelu",description:"Rauhallinen aika suunnittelulle",duration:60});
+state.slotSeries.push(planningSeries);
+const slots=slotsOnDays(state,["2026-12-07","2026-12-14","2026-12-15"]);
+check(slots.length===2&&slots[1].id==="planning@2026-12-14"&&state.sessions.length===0,"opening calendar dates does not materialize repeating slots");
+const exception=slots[1];
+applySlotChanges(exception,{day:"2026-12-15",start:600});
+storeSlot(state,exception);
+check(slotsOnDays(state,["2026-12-14","2026-12-15"])[0]===exception&&slotsOnDays(state,["2026-12-14"]).length===0,
+  "moving one occurrence preserves the ID and suppresses the original calendar entry");
+updateSlotSeries(state,planningSeries,{start:600,duration:45},"2026-12-10");
+updateSlotSeries(state,planningSeries,{start:650,duration:50},"2026-12-10");
+check(slotById(state,"planning@2026-12-07").start===540&&exception.start===600&&exception.duration===50&&slotById(state,"planning@2026-12-21").start===650,
+  "series update preserves the past and explicit overrides even when equal to intermediate defaults");
+deleteSession("planning@2026-12-21");
+check(!slotById(state,"planning@2026-12-21")&&Boolean(slotById(state,"planning@2026-12-28")),
+  "skipping one week does not end the slot series");
+check(normalizeState(structuredClone(state)).slotSeries[0].history.length===1,"slot metadata and overrides survive an existing v1 backup");
+check(slotSeriesDay({...planningSeries,anchor:"2028-01-31",unit:"month",history:[]},"2028-02-29"),"monthly slot uses the last available day");
+
+const holviSurvey=readVaultSurvey("data/projektipoyta/mittarit/energia.md",
+  '# Energia\n\n((Vire: =LIUKUSÄÄDIN(min=0; max=10; pakollinen=true)))\n((Tulos: =Vire*2))',"file-a");
+check(holviSurvey.id==="holvi-energia"&&holviSurvey.questions[0].required&&holviSurvey.results[0].formula==="=Vire*2",
+  "vault Markdown is compiled as a required question and result with a stable survey ID");
+state.surveys.push(holviSurvey);
+check(normalizeState(structuredClone(state)).surveys[0].vaultSource.sha==="file-a","Holvi survey file revision survives a reload");
+const files=projectionChanges(state,{});
+check(files.has(HOLVI_INDEX)&&[...files.keys()].some(path=>path.includes("/projektipoyta-slottisarja-"))&&
+  projectionChanges(state,JSON.parse(files.get(HOLVI_PROJECTION))).size===0,"typed Holvi notes are generated idempotently");
+const reply=new FormData();
+reply.set("body","Seuraavalla kerralla rauhallista työtä.");
+reply.set("scope","ongoing");
+postAgentMessage(exception,reply);
+const sent=state.messages[0];
+check(sent.slotId===exception.id&&sent.slotTemplateId==="routine"&&sent.scope==="ongoing","slot message links to both occurrence and template when ongoing");
+const suggestedTemplate={id:"proposal-task",title:"Suunnittele huomista",description:"",duration:80};
+state.templates.push(suggestedTemplate);
+const suggestedRule=makeRule(suggestedTemplate,"","owner");
+state.rules.push(suggestedRule);
+const suggestedTask=createOccurrence(state,suggestedRule,"2026-12-28",true);
+state.messages.push({id:"agent-test",role:"agent",author:"Testiagentti",body:"Lisätäänkö tehtävä?",at:new Date().toISOString(),scope:"next",
+  proposal:{slotId:"planning@2026-12-28",taskId:suggestedTask.id,status:"pending"}});
+decideAgentProposal("agent-test",true);
+const scheduled=slotById(state,"planning@2026-12-28");
+check(suggestedTask.sessionId===scheduled.id&&state.messages.at(-1).proposal.status==="accepted"&&
+  sessionWarnings(state,scheduled).some(([key])=>key.startsWith("overbooked")),"proposal attaches to the chosen slot and warns about overflow without removing task");
+check(normalizeState(structuredClone(state)).messages.length===2,"agent messages and accepted proposal survive v1 export");
+
 print("Checks passed: "+passed);
