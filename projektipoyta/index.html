@@ -3645,48 +3645,56 @@ function slotNameFields(slot) {
   return field("Slotin pohja",select("slot-template",slotTemplateOptions(slot?.slotTemplateId)))+
     field("Oma nimi",input("title",slot?.title,"text","maxlength='150' placeholder='Valinnainen'"));
 }
+function slotEditor(kind,id,fields,actions="") {
+  return '<form data-form="'+kind+'" data-id="'+attr(id)+'" data-slot-editor>'+fields+
+    '<p class="hint warning-hint" id="slot-edit-error" role="status" hidden></p>'+
+    (actions?'<div class="form-actions">'+actions+'</div>':"")+'</form>';
+}
 function slotTemplateForm(template) {
   if(!template&&!isAdmin(state,actor)) return null;
   const title=template?.title||"Uusi slottipohja";
-  const body=isAdmin(state,actor)?form("slot-template",template?.id,
-    field("Nimi",input("title",template?.title,"text","required maxlength='150'"))+
+  const fields=field("Nimi",input("title",template?.title,"text","required maxlength='150'"))+
     field("Tarkoitus ja tilanteet",textarea("description",template?.description))+
-    field("Oletuskesto (min)",input("duration",template?.duration??60,"number","min='5' max='1440' required"))+saveFooter()):
+    field("Oletuskesto (min)",input("duration",template?.duration??60,"number","min='5' max='1440' required"));
+  const body=isAdmin(state,actor)?(template?slotEditor("slot-template",template.id,fields):
+    form("new-slot-template","",fields+saveFooter("Luo slottipohja"))):
     '<p class="long-text">'+h(template.description)+'</p><p>'+template.duration+' min</p>';
   return {title,eyebrow:"Slottipohjat",body:body+(template&&isWritable()?btn("new-slot-from-template","Lisää kalenteriin","calendar","outline",template.id):"")};
 }
-function slotSeriesForm(slot,draft) {
-  if(!slot?.day||!canEditSession(state,actor,slot)||slot.locked) return null;
-  const series=find(state.slotSeries,slot.seriesId);
-  const model=series||{...slot,...draft};
+function slotSeriesForm(slot,seriesId,seriesDay) {
+  const series=find(state.slotSeries,seriesId);
+  const model=series||slot;
+  const sample=slot||(series&&slotOccurrence(series,series.anchor));
+  if(!sample||!canEditSession(state,actor,sample)||sample.locked||!series&&!slot.day) return null;
   const timeFields=pair(field("Alkaa",input("time",mins(model.start),"time","required")),
     field("Kesto (min)",input("duration",model.duration,"number","min='5' max='1440' required")));
-  return {title:series?"Muokkaa sarjaa":"Aseta toistuvuus",eyebrow:sessionLabel(slot),body:form("slot-series",slot.id,
-    slotNameFields(model)+timeFields+(series?"":field("Ensimmäinen päivä",input("day",model.day,"date","required")))+
+  const fields=slotNameFields(model)+timeFields+(series?"":field("Ensimmäinen päivä",input("day",slot.day,"date","required")))+
     pair(field("Toistuu",select("unit",UNITS.filter(([id])=>id!=="once").map(([id,label])=>option(id,label,series?.unit||"week")).join(""))),
       field("Joka N. jakso",input("interval",series?.interval??1,"number","min='1' max='365' step='1' required")))+
     field("Viimeistään (valinnainen)",input("until",series?.until||"","date","min='"+attr(series?.anchor||slot.day)+"'"))+
-    '<p class="hint">Avoin loppupäivä jatkaa sarjaa toistaiseksi.</p>'+
-    saveFooter("Tallenna sarja",series?btn("slot-end-series","Lopeta tähän kertaan","","outline",slot.id):""))};
+    '<p class="hint">Avoin loppupäivä jatkaa sarjaa toistaiseksi.</p>';
+  const ending=series&&validDay(seriesDay)?'<span data-slot-end'+(series.until&&seriesDay>=series.until?" hidden":"")+'>'+
+    btn("slot-end-series","Lopeta tähän kertaan","","outline",series.id)+'</span>':"";
+  return {title:series?"Muokkaa sarjaa":"Aseta toistuvuus",eyebrow:sessionLabel(model),body:series?
+    slotEditor("slot-series",series.id,fields,ending):form("new-slot-series",slot.id,fields+saveFooter("Aloita toisto"))};
 }
-function saveSlotSeries(slot,data) {
-  ensure(slot?.day&&canEditSession(state,actor,slot));
-  ensureSessionOpen(slot);
-  const existing=find(state.slotSeries,slot.seriesId);
+function readSlotRhythm(data,anchor) {
   const unit=checkedValue(data,"unit"), interval=Number(data.get("interval")), until=checkedValue(data,"until");
-  const {day,start,duration,title,slotTemplateId}=editSessionData(data);
-  const anchor=existing?.anchor||day;
-  ensure(validDay(anchor)&&sessionFitsDate(state,slot,anchor),"Tarkista sarjan ensimmäinen päivä.");
   ensure(["day","week","month"].includes(unit)&&Number.isInteger(interval)&&interval>=1&&interval<=365&&
     (!until||validDay(until)&&until>=anchor),"Tarkista toistuvuus ja viimeinen päivä.");
-  const changes={unit,interval,until,start,duration,title,slotTemplateId};
-  if(existing) updateSlotSeries(state,existing,changes);
-  else {
-    const series={id:uid(),anchor,creator:slot.creator,assignees:[...slot.assignees],projectIds:[...explicitProjects(slot)],skipped:[],...changes};
-    state.slotSeries.push(series);
-    Object.assign(slot,{seriesId:series.id,seriesDay:anchor,day:anchor,start,duration,title,slotTemplateId});
-  }
+  return {unit,interval,until};
 }
+function createSlotSeries(slot,data) {
+  ensure(slot?.day&&!slot.seriesId&&canEditSession(state,actor,slot));
+  ensureSessionOpen(slot);
+  const {day,start,duration,title,slotTemplateId}=editSessionData(data);
+  ensure(validDay(day)&&sessionFitsDate(state,slot,day),"Tarkista sarjan ensimmäinen päivä.");
+  const series={id:uid(),anchor:day,creator:slot.creator,assignees:[...slot.assignees],projectIds:[...explicitProjects(slot)],skipped:[],
+    start,duration,title,slotTemplateId,...readSlotRhythm(data,day)};
+  state.slotSeries.push(series);
+  Object.assign(slot,{seriesId:series.id,seriesDay:day,day,start,duration,title,slotTemplateId});
+}
+const slotTimeLabel=s=>s.day?fmtDay(s.day)+" · "+mins(s.start)+"–"+mins(s.start+s.duration):"Ilman aikaa";
 
 function sessionForm(s){
   const canEdit=canEditSession(state,actor,s), edit=canEdit&&!s.locked;
@@ -3705,7 +3713,7 @@ function sessionForm(s){
       (!t.done&&checkable?iconBtn("place","calendar","Siirrä tehtävä",t.id):"")+'</div>'+subtaskRows(t,s.id,checkable)+'</div>';
   }).join("")||'<p class="hint">Liitä tehtäviä alta tai raahaa niitä Inboxista.</p>';
   const projects=sessionProjects(state,s), warnings=unreadWarnings(state,s);
-  const toolbar='<div class="tag-row session-details-bar"><span class="static-tag">'+icon("calendar",16)+(s.day?fmtDay(s.day)+" · "+mins(s.start)+"–"+mins(s.start+s.duration):"Ilman aikaa")+'</span>'+
+  const toolbar='<div class="tag-row session-details-bar"><span class="static-tag">'+icon("calendar",16)+'<span data-slot-time>'+h(slotTimeLabel(s))+'</span></span>'+
     (canEdit?iconBtn("session-lock",s.locked?"lock":"unlock",s.locked?"Avaa slotin lukko":"Lukitse slotti",s.id):"")+
     (edit?iconBtn("confirm-delete-session","trash","Poista slotti",s.id,"tile-delete"):"")+
     projects.map(projectTag).join("")+
@@ -3718,15 +3726,15 @@ function sessionForm(s){
   const chainPicker=edit&&s.day&&(candidates.length||inChain)?multiChoices("session-chain",s.id,"Ketju",candidates,chain.filter(x=>x.id!==s.id).map(x=>x.id),"Ei ketjua"):"";
   const settings=edit?multiChoices("session-people",s.id,"Tekijät",state.people,s.assignees,"Ei tekijää")+
     multiChoices("session-projects",s.id,"Projektit",state.projects,explicitProjects(s),"Automaattinen")+chainPicker:"<p class='hint'>"+h(names(s.assignees))+"</p>";
-  const timing=edit?form("session",s.id,
+  const timing=edit?slotEditor("session",s.id,
     slotNameFields(s)+
     '<div class="field-triple">'+field("Päivä",input("day",s.day,"date"))+field("Alkaa",input("time",mins(s.start),"time","required"))+
     field("Kesto (min)",input("duration",s.duration,"number","min='5' max='1440' step='1' required"))+'</div>'+
-    field("Tämän slotin kuvaus",textarea("description",s.description))+
-    saveFooter(s.seriesId?"Tallenna tämä kerta":"Tallenna",s.day?btn("slot-series",s.seriesId?"Muokkaa sarjaa":"Toista","repeat","outline",s.id):"")):"";
+    field("Tämän slotin kuvaus",textarea("description",s.description)),
+    '<span data-slot-repeat'+(s.day?"":" hidden")+'>'+btn("slot-series",s.seriesId?"Muokkaa sarjaa":"Toista","repeat","outline",s.id)+'</span>'):"";
   const purpose=find(state.slotTemplates,s.slotTemplateId)?.description;
   return {title:sessionLabel(s),eyebrow:inChain?"Slotti · ketjussa":s.seriesId?"Toistuva slotti":"Slotti",body:toolbar+series+
-    (purpose?'<details class="slot-purpose"><summary>Slotin tarkoitus</summary><p class="long-text">'+h(purpose)+'</p></details>':"")+
+    '<details class="slot-purpose"'+(purpose?"":" hidden")+'><summary>Slotin tarkoitus</summary><p class="long-text">'+h(purpose)+'</p></details>'+
     timing+paneTitle("Tehtävät · "+complete+"/"+tasks.length,checklist)+settings+
     (edit?pickerShell("session-tasks",s.id,"Liitä tehtäviä","",'<div class="session-picker-list">'+taskPicker(s)+'</div>'):"")+
     paneTitle("Slotin muistiinpano",sessionNote(s,edit),iconBtn("session-note","notes","Avaa slotin muistiinpano",s.id))+
@@ -3850,7 +3858,7 @@ function modalContent(modal){
     }
     case "slot-template": return slotTemplateForm(find(state.slotTemplates,id));
     case "new-slot-template": return slotTemplateForm();
-    case "slot-series": return slotSeriesForm(slotById(state,id),modal.draft);
+    case "slot-series": return slotSeriesForm(slotById(state,id),modal.seriesId,modal.seriesDay);
     case "session": {const s=slotById(state,id);return s?sessionForm(s):null;}
     case "new-session": return newSessionForm(modal);
     case "timeline-window": return timelineWindowForm(find(state.projects,id));
@@ -4108,16 +4116,118 @@ function toggleDone(id,sessionId=""){
     .find(btn=>!btn.disabled&&btn.dataset.id===(session?.locked?session.id:id))?.focus({preventScroll:true});
   notifyUser(session?.locked?"Kaikki tehtävät tehty. "+(chain.length>1?"Ketjun slotit lukittiin.":"Slotti lukittiin."):t.done?"Tehtävä kuitattu.":"Tehtävä palautettu avoimeksi.");
 }
-function editSessionData(data){
-  const title=checkedValue(data,"title").slice(0,150),day=checkedValue(data,"day");
-  const start=asMin(data.get("time")), duration=Number(data.get("duration"));
+function readSlotPlacement(data) {
+  const day=checkedValue(data,"day"), start=asMin(data.get("time")), duration=Number(data.get("duration"));
   ensure((!day||validDay(day))&&Number.isInteger(start)&&Number.isInteger(duration)&&start>=0&&duration>=5&&start+duration<=1440,
     "Tarkista aika. Slotin keston on oltava vähintään 5 minuuttia ja päätyttävä samana päivänä.");
+  return {day,start,duration};
+}
+function readSlotTemplateId(data) {
+  const id=checkedValue(data,"slot-template");
+  ensure(!id||find(state.slotTemplates,id),"Slottipohjaa ei löytynyt.");
+  return id;
+}
+function editSessionData(data){
   const people=data.getAll("assignees"), mention=assigneeMention(data);
   if(mention) people.push(mention);
-  const slotTemplateId=checkedValue(data,"slot-template");
-  ensure(!slotTemplateId||find(state.slotTemplates,slotTemplateId),"Slottipohjaa ei löytynyt.");
-  return {title,day,start,duration,slotTemplateId,description:checkedValue(data,"description"),projectId:"",projectIds:data.getAll("projects"),assignees:[...new Set(people)]};
+  return {...readSlotPlacement(data),title:checkedValue(data,"title").slice(0,150),slotTemplateId:readSlotTemplateId(data),
+    description:String(data.get("description")??""),projectId:"",projectIds:data.getAll("projects"),assignees:[...new Set(people)]};
+}
+function readSlotTemplateTitle(data,id=""){
+  const title=checkedValue(data,"title").slice(0,150);
+  ensure(title,"Kirjoita slottipohjan nimi.");
+  ensure(!state.slotTemplates.some(t=>t.id!==id&&nameKey(t.title)===nameKey(title)),"Samanniminen slottipohja on jo olemassa.");
+  return title;
+}
+function readSlotTemplateDuration(data){
+  const duration=Number(data.get("duration"));
+  ensure(Number.isInteger(duration)&&duration>=5&&duration<=1440,"Oletuskeston on oltava 5–1440 minuuttia.");
+  return duration;
+}
+function slotEditorFeedback(form,control,message){
+  const notice=form.querySelector("#slot-edit-error");
+  const previous=form.elements.namedItem(notice.dataset.control||"");
+  if(previous&&(!message&&previous!==control)) return;
+  previous?.removeAttribute("aria-invalid");
+  previous?.removeAttribute("aria-describedby");
+  notice.dataset.control=message?control.name:"";
+  notice.hidden=!message;
+  notice.textContent=message;
+  if(message) {
+    control.setAttribute("aria-invalid","true");
+    control.setAttribute("aria-describedby",notice.id);
+  }
+}
+function refreshSlotEditor(slot,dayChanged){
+  dialog.querySelector(".modal-title").textContent=sessionLabel(slot);
+  dialog.querySelector("[data-slot-time]").textContent=slotTimeLabel(slot);
+  const purpose=dialog.querySelector(".slot-purpose"), description=find(state.slotTemplates,slot.slotTemplateId)?.description||"";
+  purpose.hidden=!description;
+  purpose.querySelector("p").textContent=description;
+  dialog.querySelector("[data-slot-repeat]").hidden=!slot.day;
+  const choices=dayChanged&&dialog.querySelector(".session-picker-list");
+  if(choices) choices.innerHTML=taskPicker(slot);
+}
+function saveSlotEditor(event) {
+  const control=event.target, form=control.form;
+  if(!form?.hasAttribute("data-slot-editor")) return;
+  const typing=event.type==="input";
+  if(event.isComposing||typing&&control.type!=="text"&&control.type!=="textarea") return;
+  const {form:kind,id}=form.dataset, key=control.name, data=new FormData(form);
+  try {
+    let patch;
+    if(key==="description") patch={description:control.value};
+    if(key==="title") patch={title:kind==="slot-template"?readSlotTemplateTitle(data,id):control.value.trim().slice(0,150)};
+    if(key==="slot-template") patch={slotTemplateId:readSlotTemplateId(data)};
+    if(kind==="slot-template") {
+      const template=find(state.slotTemplates,id);
+      ensure(template&&isAdmin(state,actor));
+      patch??={duration:readSlotTemplateDuration(data)};
+      if(Object.entries(patch).some(([key,value])=>template[key]!==value)) {
+        Object.assign(template,patch);
+        dialog.querySelector(".modal-title").textContent=template.title;
+        persist();draftUpdates=true;
+      }
+    } else if(kind==="slot-series") {
+      const series=find(state.slotSeries,id);
+      ensure(series,"Slottisarjaa ei löytynyt.");
+      const slot=slotById(state,activeModal.id)||slotOccurrence(series,series.anchor);
+      ensure(canEditSession(state,actor,slot));
+      ensureSessionOpen(slot);
+      if(!patch) {
+        if(key==="time"||key==="duration") {
+          const {start,duration}=readSlotPlacement(data);
+          patch={start,duration};
+        } else patch=readSlotRhythm(data,series.anchor);
+      }
+      if(Object.entries(patch).some(([key,value])=>series[key]!==value)) {
+        updateSlotSeries(state,series,patch);
+        dialog.querySelector(".eyebrow").textContent=sessionLabel(series);
+        const ending=form.querySelector("[data-slot-end]");
+        if(ending) ending.hidden=Boolean(series.until&&activeModal.seriesDay>=series.until);
+        persist();draftUpdates=true;
+      }
+    } else {
+      const slot=slotById(state,id);
+      ensure(slot&&canEditSession(state,actor,slot));
+      ensureSessionOpen(slot);
+      if(!patch) {
+        patch=readSlotPlacement(data);
+        ensure(sessionFitsDate(state,slot,patch.day),"Slotilla on tehtävä, jonka aikaväli ei kata valittua päivää.");
+      }
+      if(Object.entries(patch).some(([key,value])=>(slot[key]??"")!==value)) {
+        const dayChanged=Object.hasOwn(patch,"day")&&patch.day!==slot.day;
+        applySlotChanges(slot,patch);
+        storeSlot(state,slot);
+        refreshWarnings(state,slot);
+        refreshSlotEditor(slot,dayChanged);
+        persist();draftUpdates=true;
+      }
+    }
+    slotEditorFeedback(form,control,storageIssue);
+  } catch(error) {
+    if(!typing) slotEditorFeedback(form,control,error.message);
+  }
 }
 function resetRuleFields(rule,keys) {
   const values={};
@@ -4145,6 +4255,7 @@ function showResetConfirmation(rule,keys,changes,partial=false) {
 function onSubmit(event){
   if(!event.target.matches("[data-form]")) return;
   event.preventDefault();
+  if(event.target.hasAttribute("data-slot-editor")) return;
   const {form:kind,id}=event.target.dataset;
   const d=new FormData(event.target);
   const val=k=>checkedValue(d,k);
@@ -4289,37 +4400,23 @@ function onSubmit(event){
         notifyUser(HOLVI?"Viesti odottaa Holvi-synkkaa.":"Viesti tallennettu tähän työtilaan.");
         break;
       }
-      case "slot-template": {
-        ensure(isAdmin(state,actor)&&title,"Kirjoita slottipohjan nimi.");
-        const duration=Number(d.get("duration"));
-        ensure(Number.isInteger(duration)&&duration>=5&&duration<=1440,"Tarkista oletuskesto.");
-        ensure(!state.slotTemplates.some(t=>t.id!==id&&nameKey(t.title)===nameKey(title)),"Samanniminen slottipohja on jo olemassa.");
-        const template=find(state.slotTemplates,id)||{id:uid()};
-        Object.assign(template,{title,duration,description:val("description")});
-        if(!id) state.slotTemplates.push(template);
+      case "new-slot-template": {
+        ensure(isAdmin(state,actor));
+        const template={id:uid(),title:readSlotTemplateTitle(d),duration:readSlotTemplateDuration(d),description:String(d.get("description")??"")};
+        state.slotTemplates.push(template);
         change(false);openModal("slot-template",template.id,{},true);
         break;
       }
-      case "slot-series": {
-        const slot=slotById(state,id);
-        saveSlotSeries(slot,d);
+      case "new-slot-series": {
+        createSlotSeries(slotById(state,id),d);
         change(false);backModal();
         break;
       }
-      case "session":case "new-session": {
-        const session=slotById(state,id);
-        ensure(session?canEditSession(state,actor,session):isWritable());
-        const updates=editSessionData(d);
-        ensureSessionOpen(session);
-        if(session) {
-          const {title,day,start,duration,slotTemplateId,description}=updates;
-          ensure(sessionFitsDate(state,session,day),"Slotilla on tehtävä, jonka aikaväli ei kata valittua päivää.");
-          applySlotChanges(session,{title,day,start,duration,slotTemplateId,description});
-          storeSlot(state,session);
-        }
-        else state.sessions.push(makeSession(actor,updates));
-        const current=session||state.sessions.at(-1);
-        change(false);openModal("session",current.id,{},true);notifyUser("Slotti tallennettu.");
+      case "new-session": {
+        ensure(isWritable());
+        const session=makeSession(actor,editSessionData(d));
+        state.sessions.push(session);
+        change(false);openModal("session",session.id,{},true);
         break;
       }
       case "survey-meta": {
@@ -5065,17 +5162,16 @@ function clickAction(event){
       case "focus-day":resetProjectWeeks();focusedDay=id;week=monday(id);if(!mobileCalendar.matches) period=period==="day"?"week":"day";render();break;
       case "agent-accept":case "agent-decline":decideAgentProposal(id,action==="agent-accept");break;
       case "slot-series": {
-        const slot=slotById(state,id), form=control.closest('[data-form="session"]');
-        const draft=slot&&!slot.seriesId&&form?editSessionData(new FormData(form)):null;
-        openModal("slot-series",id,{draft});
+        const slot=slotById(state,id);
+        ensure(slot?.day&&canEditSession(state,actor,slot));
+        openModal("slot-series",id,{seriesId:slot.seriesId,seriesDay:slot.seriesDay});
         break;
       }
       case "new-slot-today":openModal("new-session","",{day:focusedDay});break;
       case "new-slot-from-template":openModal("new-session","",{templateId:id,day:focusedDay});break;
       case "slot-end-series": {
-        const slot=slotById(state,id), series=find(state.slotSeries,slot?.seriesId);
-        ensure(series&&canEditSession(state,actor,slot));
-        const end=slot.seriesDay;
+        const series=find(state.slotSeries,id), end=activeModal?.seriesDay;
+        ensure(series&&validDay(end)&&(!series.until||end<series.until)&&canEditSession(state,actor,slotOccurrence(series,end)));
         updateSlotSeries(state,series,{until:end});
         change(false);backModal();
         break;
@@ -5376,6 +5472,7 @@ root.addEventListener("submit",onSubmit);
 dialog.addEventListener("submit",onSubmit);
 dialog.addEventListener("change",event=>{
   const control=event.target;
+  saveSlotEditor(event);
   if(control.name==="plan-mode"&&control.form?.dataset.form==="rule") {
     control.form.querySelector("[data-window-fields]").hidden=control.value!=="windows";
     control.form.querySelector("[data-regular-fields]").hidden=control.value==="windows";
@@ -5460,14 +5557,18 @@ function dismissQuickPicker(event, picker, apply=true) {
     const current=dialog.querySelector('.quick-picker[data-picker="'+(openNext||picker.dataset.picker)+'"]');
     if(openNext&&current) current.open=true;
     current?.querySelector("summary")?.focus({preventScroll:true});
+    return true;
   } catch(error) {
     notifyUser(error.message,true);
+    return false;
   }
 }
 dialog.addEventListener("click",event=>{
   const picker=activePicker();
-  if(picker&&(!picker.contains(event.target)||picker.querySelector("summary").contains(event.target)))
-    dismissQuickPicker(event,picker);
+  if(picker&&(!picker.contains(event.target)||picker.querySelector("summary").contains(event.target))) {
+    const closeSlot=event.target===dialog&&activeModal?.kind==="session";
+    if(dismissQuickPicker(event,picker)&&closeSlot) closeModal();
+  }
 },true);
 dialog.addEventListener("keydown",event=>{
   const picker=activePicker();
@@ -5482,6 +5583,7 @@ dialog.addEventListener("toggle",event=>{
   if(event.target.open) event.target.querySelectorAll(".growing-note").forEach(growNote);
 },true);
 dialog.addEventListener("input",event=>{
+  saveSlotEditor(event);
   if(activeModal?.kind==="fill") {onFillInput(event);return;}
   const field=event.target, {sessionNote,taskNote}=field.dataset;
   trackAgentDraft(event);

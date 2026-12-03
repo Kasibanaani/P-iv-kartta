@@ -1,8 +1,10 @@
 # Projektipöytä
 
-**Versio 1.8** · **3.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
+**Versio 1.8.1** · **3.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
 
 ## Käytössä
+
+- **Automaattitallennus.** Yksittäisen slotin, slottipohjan ja olemassa olevan toistosarjan muokkaus tallentuu selaimeen ilman tallennuspainiketta. Nimi ja kuvaus tallentuvat kirjoitettaessa, päivämäärät ja luvut kentän muokkauksen valmistuessa. Ikkunan voi sulkea ulkopuolelta napauttamalla. Holviin muutokset siirtyvät synkassa.
 
 - Kalenterin rupeamat ovat **slotteja**. Tietokoneella ja iPadilla aukeaa viikkonäkymä, puhelimen pystyasennossa päivä. Tyhjään kalenteriin voi luoda slotin hiirellä raahaamalla tai pitämällä sormea hetken pohjassa ja venyttämällä aikaa. Napautus avaa slotin asetukset.
 - Slotilla voi olla oma nimi ja kuvaus tai **slottipohja**, jonka tarkoitusta ja oletuskestoa muokataan työlistan Slotit-välilehdessä. Pohjan voi raahata kalenteriin. Toisto voi olla päivittäin, viikoittain tai kuukausittain valittavalla välillä ja loppupäivällä. Tallennettu kerta voidaan siirtää, venyttää tai jättää väliin. Sarjan muutos säilyttää aiemmat ajat sekä yksittäisten kertojen poikkeukset. Jos avoimien tehtävien arvioitu kesto ylittää slotin pituuden, slotti näyttää huomion.
@@ -18,7 +20,8 @@
 
 ## Testit
 
-- Node.js 142 tarkistusta. Mukana vanha tallennus, sarjan poikkeus, kuukausirytmi, Holvi-mittarin tuonti ja ehdotuksen hyväksyntä.
+- 1.8.1: Node.js 145 tarkistusta sekä Chromium hiirellä ja puhelimen kosketussimulaatiolla. Testattu kenttien automaattinen tallentuminen, virheellisen keston korjaus, yhden kerran ja sarjan muokkaus ja ikkunan ulkopuolelta sulkeminen. Modern Web Guidance luettu lomakevalidoinnista ja dialogeista.
+- 1.8: Node.js 142 tarkistusta. Mukana vanha tallennus, sarjan poikkeus, kuukausirytmi, Holvi-mittarin tuonti ja ehdotuksen hyväksyntä.
 - Chromium 1440, 1280, 1024, 820, 390 ja 320 px. Testattu hiirellä ja kosketussimulaatiolla, mukaan lukien puhelimen normaali vieritys.
 - Chromium ja valettu GitHub. Testattu ulkoinen mittaritiedosto, pakollinen kuittaus, kuvaajat, Holvi-merkinnän päivittyminen, kaksisuuntainen viestiketju ja kirjoituksen turvallinen uusinta haaran vaihtuessa.
 - Modern Web Guidance haettu ja luettu raahauksesta ja responsiivisuudesta.

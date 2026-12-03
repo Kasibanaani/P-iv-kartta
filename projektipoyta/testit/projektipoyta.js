@@ -427,4 +427,13 @@ check(suggestedTask.sessionId===scheduled.id&&state.messages.at(-1).proposal.sta
   sessionWarnings(state,scheduled).some(([key])=>key.startsWith("overbooked")),"proposal attaches to the chosen slot and warns about overflow without removing task");
 check(normalizeState(structuredClone(state)).messages.length===2,"agent messages and accepted proposal survive v1 export");
 
+const recurringSpec=slotSeriesForm(scheduled,planningSeries.id,scheduled.seriesDay);
+check(sessionForm(scheduled).body.includes('data-form="session" data-id="'+scheduled.id+'" data-slot-editor')&&
+  !sessionForm(scheduled).body.includes("Tallenna tämä kerta"),"existing slots open in an automatic editor");
+check(recurringSpec.body.includes('data-form="slot-series" data-id="planning" data-slot-editor')&&
+  slotSeriesForm(null,planningSeries.id,scheduled.seriesDay).body.includes('data-slot-editor'),
+  "the series editor remains tied to the series when a virtual occurrence disappears");
+check(slotTemplateForm(state.slotTemplates[0]).body.includes('data-slot-editor')&&
+  slotTemplateForm().body.includes("Luo slottipohja")&&!slotTemplateForm().body.includes('data-slot-editor'),
+  "existing slot templates are editable without a save button and only creation has a submit action");
 print("Checks passed: "+passed);
