@@ -360,7 +360,7 @@ check(textHash("a")!==textHash("b")&&textHash("abc")===textHash("abc"),"text has
   stored.delete(HOLVI_META_KEY);
   check(holviLocalChanged()&&!holviDirty(),"never synced: local side shows no Holvi marker");
 }
-check(holviIsEmpty(makeState())&&!holviIsEmpty(demoState("2026-11-30")),"empty workspace detection");
+check(holviSame(makeState(),makeState())&&!holviSame(makeState(),demoState("2026-11-30")),"empty workspace detection");
 check(holviConflictModal({first:false}).body.includes("holvi-take-remote")&&holviConflictModal({first:false}).body.includes("holvi-keep-local"),"conflict offers both versions");
 state=d;persisted=JSON.stringify(state);
 check(header().includes('data-action="switch-mode"')&&header().includes("Paikallinen")&&header().includes('data-action="backup"')&&!header().includes("holvi-sync"),"local mode shows mode switch and quick export");
@@ -436,4 +436,25 @@ check(recurringSpec.body.includes('data-form="slot-series" data-id="planning" da
 check(slotTemplateForm(state.slotTemplates[0]).body.includes('data-slot-editor')&&
   slotTemplateForm().body.includes("Luo slottipohja")&&!slotTemplateForm().body.includes('data-slot-editor'),
   "existing slot templates are editable without a save button and only creation has a submit action");
+const syncBase=makeState();
+const mergeSlot=makeSession("owner",{id:"same-slot",title:"Alkuperäinen",day:TODAY()});
+syncBase.sessions.push(mergeSlot);
+const here=structuredClone(syncBase), there=structuredClone(syncBase);
+here.sessions[0].duration=75;
+there.messages.push({id:"agent-reply",role:"agent",author:"Testi",at:new Date().toISOString(),body:"Uusi vastaus",scope:"next"});
+const mergedDesk=holviMerge(syncBase,here,there);
+check(mergedDesk?.sessions[0].duration===75&&mergedDesk?.messages[0].id==="agent-reply"&&syncBase.sessions[0].duration===60,
+  "editing a slot and receiving an unrelated Holvi message merge without touching the common base");
+const outgoing={id:"user-reply",role:"user",author:"owner",at:new Date().toISOString(),body:"Vastaus",scope:"next"};
+here.messages.push(outgoing);
+check(holviMerge(syncBase,here,there)?.messages.map(m=>m.id).join()==="agent-reply,user-reply",
+  "independently appended user and agent messages sync into one conversation");
+there.sessions[0].duration=90;
+check(holviMerge(syncBase,here,there)===null,"two different changes to the same slot require an explicit choice");
+there.sessions[0].duration=60;
+there.messages=[];
+there.people.push({id:"member",name:"Testihenkilö",handle:"testihenkilo",permission:"own"});
+here.sessions[0].assignees=["owner"];
+check(holviMerge(syncBase,here,there)?.people.length===2,"an independent new assignee profile is preserved");
+check(HOLVI_SAVE_DELAY===1200&&HOLVI_POLL_DELAY===30000&&!holviAcceptsWork(),"foreground poll interval is bounded and local mode never syncs");
 print("Checks passed: "+passed);

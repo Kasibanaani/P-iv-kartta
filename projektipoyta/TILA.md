@@ -1,8 +1,11 @@
 # Projektipöytä
 
-**Versio 1.8.1** · **3.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
+**Versio 1.9** · **3.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
 
 ## Käytössä
+
+- **Automaattinen Holvi-synkka.** Valmis muutos käynnistää synkan lyhyen koontiviiveen jälkeen. Tekstimuutos odottaa muokkausikkunasta poistumista. Viestin Lähetä tai Vastaa käynnistää heti koko työtilan synkan. Näkyvissä oleva appi tarkistaa Holvin haaran version noin 30 sekunnin välein ja hakee sisällön version muuttuessa. Piilotetun sivun tarkistukset pysähtyvät. Paluu appiin ja verkkoyhteyden palautuminen käynnistävät tarkistuksen.
+- Synkka ei piirrä näkymää uudelleen pelkästä versiotarkistuksesta. Laitteella odottavat muutokset säilyvät verkon katketessa. Eri tietueiden rinnakkaiset muutokset yhdistetään. Saman tietueen ristiriita jätetään käyttäjän ratkaistavaksi Synkkaa nyt -toiminnossa.
 
 - **Automaattitallennus.** Yksittäisen slotin, slottipohjan ja olemassa olevan toistosarjan muokkaus tallentuu selaimeen ilman tallennuspainiketta. Nimi ja kuvaus tallentuvat kirjoitettaessa, päivämäärät ja luvut kentän muokkauksen valmistuessa. Ikkunan voi sulkea ulkopuolelta napauttamalla. Holviin muutokset siirtyvät synkassa.
 
@@ -19,6 +22,8 @@
 - Lisäkentät ovat `slotTemplates`, `slotSeries`, `messages`, `sessions[].slotTemplateId`, `description`, `seriesId`, `seriesDay` ja `slotOverrides`. Tehtäväpohjalla on `contexts`, `avoidContexts` ja `materials`, tehtävällä `workFinishedOn`, säännöllä `cadenceAnchor`, kyselyllä `vaultSource` sekä vastauksella valinnainen `templateId`. `sessions` säilyttää vanhan nimen tiedostossa tunnusten yhteensopivuuden vuoksi.
 
 ## Testit
+
+- 1.9: Node.js 150 tarkistusta. Chromium ja valettu GitHub. Testattu slotin luonti ja venytys, tekstimuutoksen synkka ikkunasta poistuttaessa, viestin välitön synkka, paluu näkyviin, verkkokatkosta toipuminen ja samanaikaiset muutokset. Modern Web Guidance luettu näkyvyydestä ja taustatyön tauottamisesta.
 
 - 1.8.1: Node.js 145 tarkistusta sekä Chromium hiirellä ja puhelimen kosketussimulaatiolla. Testattu kenttien automaattinen tallentuminen, virheellisen keston korjaus, yhden kerran ja sarjan muokkaus ja ikkunan ulkopuolelta sulkeminen. Modern Web Guidance luettu lomakevalidoinnista ja dialogeista.
 - 1.8: Node.js 142 tarkistusta. Mukana vanha tallennus, sarjan poikkeus, kuukausirytmi, Holvi-mittarin tuonti ja ehdotuksen hyväksyntä.
