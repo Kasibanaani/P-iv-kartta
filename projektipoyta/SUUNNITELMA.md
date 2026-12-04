@@ -75,3 +75,35 @@ Erot Kyselyt-appiin (moottori ja kaavakieli ovat samat):
 Kalenteripäivän vaihto ja päiväys ovat yhdessä yläreunan rivissä. Kalenterin alareunan toiminnot ovat ulottuvilla myös päivää vieritettäessä. Rajaus aukeaa pienenä valikkona oman painikkeensa yläpuolelle. Slotin oma ikkuna tarjoaa Viestitä ja Poista-toiminnot alareunassaan.
 
 Seuraavana voi vertailla suoraa päivänvalintaa ja viikkonäkymään siirtymistä päivämäärän napautuksesta. Toistuvuutta tai slotin siirtämistä voi kokeilla samasta slotin alareunasta, jos näitä tarvitaan usein puhelimella. Pienessä leveydessä kahden suoran toiminnon rinnalle sopii yksi avautuva valikko. Tämä laajennus on vielä suunnitelma.
+
+## Prosessikanvas ja Holvi-muistiinpanot
+
+**Tila: jatkokehitysidea (4.12.2026), ei toteutettu.** Projektipöydän projektille voi avata yhden tai useamman vapaan prosessikanvaasin. Emil ja tekoälyagentit voivat piirtää toisilleen, miten asiat etenevät, ja jatkaa saman kartan muokkaamista. Kanvas täydentää kalenteria ja tehtävälistaa: se on ajattelun ja prosessin kuvaamisen paikka.
+
+### Käyttöliittymä ja muistiinpanot
+
+- Freeform-henkinen työtila: vapaa sijoittelu, vieritys, zoomaus, raahattavat ja venytettävät kortit, kohdistusviivat sekä Undo. Nuoli vedetään kortin reunasta kohdekorttiin. Nuoli seuraa korttia siirrettäessä, sen suunnan voi kääntää ja siihen voi kirjoittaa lyhyen selitteen, kuten ”kun valmis”, ”jos auki” tai ”palauta valmisteluun”. Salli haarat, rinnakkaiset vaiheet ja palautenuolet. Suunnittele hiirelle ja iPadin kosketukselle; puhelimella ensimmäisessä versiossa riittävät luettava näkymä ja kortin avaaminen.
+- Kortti voi olla pieni kanvaasin oma tekstilappu, uusi tai olemassa oleva Holvi-muistiinpano tai myöhemmin viite Projektipöydän tehtävään tai projektiin. Kun kortti viittaa Holviin, sisältöä ei kopioida. Sama muistiinpano voi esiintyä usealla kanvaasilla. Kortilta voi avata ja myöhemmin muokata alkuperäistä muistiinpanoa; kortin irrottaminen ei poista muistiinpanoa.
+- Tuo mukaan edellisen Holvi-muistiinpanonäkymän ajatus: käynnistyksessä riittävät korttien tunnisteet, sijainnit, otsikot ja tiedostoviitteet. Nouda varsinainen teksti avattaessa tai pyydettäessä esikatseluun. Haku voi käyttää kevyttä hakemistoa. Pelkkä kanvaasin avaaminen ei lataa koko Holvia, eikä kanvaasille linkitys nosta muistiinpanoa automaattisesti kaikkien projektien näkymiin.
+
+### Teksti kanvaasille ja takaisin
+
+- Suositus kokeiltavaksi: yksi avoimen [JSON Canvas 1.0 -muodon](https://jsoncanvas.org/spec/1.0/) `.canvas`-tiedosto per kanvas yksityisessä Holvissa. Projektipöydän projektiin tallennetaan viite kanvaasiin. Muodossa on solmut pysyvine tunnisteineen, sijainnit, koot, Markdown-laput ja tiedostoviitteet sekä nuolien lähtö, kohde ja selite. Käytä tätä ensisijaisena tallenteena. Jos Projektipöydän omia viitteitä tarvitaan, päätä niiden yhteensopiva tallennustapa ennen toteutusta.
+- Tarjoa agentille ja käyttäjälle kevyt tekstisyöte esimerkiksi kanvaasin ”Tuo prosessi tekstinä” -toiminnossa. Ensimmäiseksi riittävät nimetyt vaiheet, valinnainen muistiinpanoviite ja suunnatut yhteydet. Esimerkiksi alla oleva luonnos havainnollistaa idean; syntaksi ei ole lukittu.
+  
+  ```text
+  ideat: Kootkaa Antwerpenin havainnot → [[ecvcp-2026-belgia]]
+  valinta: Valitkaa kolme pääviestiä
+  esitys: Valmistelkaa esitys
+  ideat -> valinta
+  valinta -> esitys : kun pääviestit sovittu
+  esitys -> valinta : jos sisältö ei mahdu aikaan
+  ```
+  
+- Appi validoi tunnisteet, nuolien päät ja muistiinpanoviitteet sekä näyttää esikatselun ennen tuontia. Uuden kartan voi asetella automaattisesti vasemmalta oikealle tai ylhäältä alas; haarat sijoitetaan rinnakkain ja palautenuolet erotetaan. Pienessä päivityksessä säilyvät olemassa olevien korttien tunnisteet, sijainnit ja käyttäjän käsin tekemä asettelu. Asettele kaikki uudelleen vain pyydettäessä. Puuttuva muistiinpano näytetään rikkinäisenä viitteenä, ei hiljaisesti poistettuna korttina.
+- Agentti voi lukea Holvista suoraan rakenteen ja avata ainoastaan tarpeelliset kortit tai ehdottaa uutta tai päivitettyä kanvaasia tekstinä. Kun Emil muokkaa karttaa apissa, rakenteen ja asettelun muutokset tallentuvat samaan kanvaasitiedostoon ja ovat myöhemmin agentin luettavissa. Tekstimuotoinen prosessikuvaus on tuonti- ja vientinäkymä, ei rinnakkainen käsin synkattava totuuden lähde. Tallenna tiedostoversiota vasten ja näytä ristiriita; älä korvaa käyttäjän muutoksia agentin vanhalla versiolla.
+
+### Rajaus ja ensimmäinen testi
+
+- Tavallinen nuoli kuvaa Emilin tai agentin ajatusta prosessin kulusta; se ei luo tehtävää, lukitse seuraavaa vaihetta, käynnistä automaatiota tai muuta kalenteria. Jos myöhemmin tarvitaan oikeita tehtäväriippuvuuksia, tee niiden luomisesta erillinen, näkyvä toiminto. Ehdotetun kartan ja sovitun työn tila pitää erottaa.
+- Ensimmäinen toteutus: yksi projektiin linkitetty kanvas, omat tekstikortit ja Holvi-viitteet, suunnatut nimetyt nuolet, perustason raahaus ja zoomaus, tallennus ja yhden yksinkertaisen tekstiluonnoksen tuonti. Hyväksyntäkoe: tuo yllä oleva luonnos, siirrä kortti iPadilla, muokkaa nuolta, avaa vain yksi tiedostokortti, synkkaa ja avaa kartta uudelleen. Korttien asettelun, nuolien suunnan ja Holvi-viitteiden pitää säilyä. Kanvaasin tai kortin poistaminen ei saa poistaa muistiinpanoa. Ei potilastietoja Holviin tai esimerkkikarttoihin.
