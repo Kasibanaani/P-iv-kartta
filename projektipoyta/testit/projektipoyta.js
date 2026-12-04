@@ -2,7 +2,7 @@ var stored = new Map();
 const el = () => ({innerHTML:"",dataset:{},classList:{add(){},remove(){},toggle(){}},
   addEventListener(){},querySelectorAll(){return []},querySelector(){return null;}});
 const app=el(), detail=el(), inputFile=el(), toastElement=el(), body=el();
-globalThis.document = {body,activeElement:null,getElementById(id){return {app,detail,"file-input":inputFile,toast:toastElement}[id]},
+globalThis.document = {body,activeElement:null,getElementById(id){return {app,detail,process:el(),"vault-notes":el(),"file-input":inputFile,toast:toastElement}[id]},
   addEventListener(){},querySelector(){return null;}};
 globalThis.localStorage={getItem(id){return stored.get(id)??null},setItem(id,value){stored.set(id,value)}};
 globalThis.window={innerWidth:1440,addEventListener(){}};
@@ -468,4 +468,61 @@ check(eq(geometryFor({...phonePress,extending:true},{start:500}),{start:540,dura
   "the mobile preview never moves its start or extends past midnight");
 check(!mobileSlotCancelled(phonePress,155)&&mobileSlotCancelled(phonePress,156)&&mobileSlotCancelled(phonePress,84)&&
   !mobileSlotCancelled({...phonePress,mobileCreate:false},200),"side swipes cancel phone creation in either direction");
+const processTextSample=[
+  "aloitus: Kokoa havainnot → [[aloitus]]",
+  "haara-a: Valitse pääviestit",
+  "haara-b: Kerää palaute",
+  "loppu: Valmistele esitys",
+  "aloitus -> haara-a",
+  "aloitus -> haara-b",
+  "haara-a -> loppu : kun valmis",
+  "loppu -> haara-a : jos palaa tarkistukseen",
+].join("\n");
+const processSourcePaths=["projektit/esimerkki/aloitus.md"];
+const parsedProcess=parseProcessText(processTextSample,processSourcePaths);
+check(parsedProcess.nodes[0].file===processSourcePaths[0]&&parsedProcess.warnings.length===0&&
+  parsedProcess.edges.at(-1).fromNode==="loppu","process text resolves a wiki reference, directional labels and feedback loops");
+const laidOutProcess=applyProcessText(EMPTY_CANVAS(),parsedProcess,false,"horizontal");
+const [startCard,branchA,branchB]=laidOutProcess.nodes;
+check(startCard.x<branchA.x&&branchA.x===branchB.x&&branchA.y!==branchB.y,
+  "process layout places parallel steps in different lanes");
+const verticalProcess=applyProcessText(EMPTY_CANVAS(),parsedProcess,false,"vertical");
+check(verticalProcess.nodes[0].y<verticalProcess.nodes[1].y&&verticalProcess.nodes[1].y===verticalProcess.nodes[2].y,
+  "process import supports a top-to-bottom layout");
+startCard.x=-230;
+branchA.height=210;
+const editedProcess=applyProcessText(laidOutProcess,parseProcessText("haara-a: Uusi sisältö\nuusi: Lisävaihe\nhaara-a -> uusi",[]),false,"horizontal");
+check(editedProcess.nodes[0].x===-230&&editedProcess.nodes[1].height===210&&editedProcess.nodes[1].text==="Uusi sisältö"&&
+  editedProcess.nodes.length===5&&editedProcess.edges.length===5,"text update preserves card placement, ids and unrelated arrows");
+const appendedProcess=applyProcessText(laidOutProcess,
+  parseProcessText("uusi: Lisävaihe\nloppu -> uusi",[],laidOutProcess.nodes),false,"horizontal");
+check(appendedProcess.edges.at(-1).fromNode==="loppu"&&appendedProcess.nodes[0].x===-230,
+  "process patches can connect new steps to existing cards without restating them");
+check(parseProcessText(processAsText(laidOutProcess),processSourcePaths).edges.at(-1).label==="jos palaa tarkistukseen",
+  "process text export can be reimported");
+const blankProcess=applyProcessText(EMPTY_CANVAS(),parseProcessText('t: ""',[]),false,"horizontal");
+check(parseProcessText(processAsText(blankProcess),[]).nodes[0].text==="","blank text cards survive text round-trip");
+for (const [source,paths,label] of [
+  ["a: Alku\na -> b",[],"unknown edge endpoint"],
+  ["a: Alku\na: Uusi",[],"duplicate step"],
+  ["a: [[nimi]]",["kansio/nimi.md","toinen/nimi.md"],"ambiguous note reference"],
+  ["a: [[../salainen.md]]",[],"unsafe note reference"],
+]) {
+  let rejected=false;
+  try {parseProcessText(source,paths);} catch(error) {rejected=error.message.startsWith("Rivi ");}
+  check(rejected,"process import rejects "+label+" with a line number");
+}
+check(parseProcessText("a: [[toinen/puuttuva.md]]",[]).warnings.length===1,
+  "unavailable exact note path is reported in the preview and remains linkable");
+const processBackup=demoState("2026-11-30");
+processBackup.projects[0].canvas=laidOutProcess;
+const normalizedProcess=normalizeState(JSON.parse(JSON.stringify(processBackup)));
+check(normalizedProcess.projects[0].canvas.nodes[0].x===-230&&normalizedProcess.version===1,
+  "the existing workspace backup carries a local canvas without changing its version");
+delete processBackup.projects[0].canvas;
+processBackup.projects[0].canvasPath=canvasFilePath(processBackup.projects[0].id);
+check(normalizeState(processBackup).projects[0].canvasPath.endsWith(".canvas")&&
+  !Object.hasOwn(processBackup.projects[0],"canvas"),"a Holvi project can store only the canvas file reference");
+check(vaultNoteDisplay("---\notsikko: Åä\n---\n# Otsikko").title==="Åä"&&vaultNoteDisplay("Ilman alkutietoja").body==="Ilman alkutietoja",
+  "the note viewer handles front matter and plain Markdown");
 print("Checks passed: "+passed);

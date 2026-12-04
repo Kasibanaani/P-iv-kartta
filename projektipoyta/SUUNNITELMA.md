@@ -78,7 +78,7 @@ Seuraavana voi vertailla suoraa päivänvalintaa ja viikkonäkymään siirtymist
 
 ## Prosessikanvas ja Holvi-muistiinpanot
 
-**Tila: jatkokehitysidea (4.12.2026), ei toteutettu.** Projektipöydän projektille voi avata yhden tai useamman vapaan prosessikanvaasin. Emil ja tekoälyagentit voivat piirtää toisilleen, miten asiat etenevät, ja jatkaa saman kartan muokkaamista. Kanvas täydentää kalenteria ja tehtävälistaa: se on ajattelun ja prosessin kuvaamisen paikka.
+**Tila 4.12.2026.** Versio 1.11 toteuttaa yhden prosessikanvaasin projektille ja Holvin pyynnöstä ladattavan muistiinpanoselaimen. Useampi kanvas projektille ja Holvi-muistiinpanon muokkaus suoraan kanvaasilta ovat jatkoideoita. Käyttö ja testit löytyvät [tilatiedostosta](TILA.md). Emil ja tekoälyagentit voivat piirtää toisilleen, miten asiat etenevät, ja jatkaa saman kartan muokkaamista. Kanvas täydentää kalenteria ja tehtävälistaa: se on ajattelun ja prosessin kuvaamisen paikka.
 
 ### Käyttöliittymä ja muistiinpanot
 
@@ -88,7 +88,7 @@ Seuraavana voi vertailla suoraa päivänvalintaa ja viikkonäkymään siirtymist
 
 ### Teksti kanvaasille ja takaisin
 
-- Suositus kokeiltavaksi: yksi avoimen [JSON Canvas 1.0 -muodon](https://jsoncanvas.org/spec/1.0/) `.canvas`-tiedosto per kanvas yksityisessä Holvissa. Projektipöydän projektiin tallennetaan viite kanvaasiin. Muodossa on solmut pysyvine tunnisteineen, sijainnit, koot, Markdown-laput ja tiedostoviitteet sekä nuolien lähtö, kohde ja selite. Käytä tätä ensisijaisena tallenteena. Jos Projektipöydän omia viitteitä tarvitaan, päätä niiden yhteensopiva tallennustapa ennen toteutusta.
+- Tallenne on yksi avoimen [JSON Canvas 1.0 -muodon](https://jsoncanvas.org/spec/1.0/) `.canvas`-tiedosto per kanvas yksityisessä Holvissa. Projektipöydän projektiin tallennetaan viite kanvaasiin ensimmäisen Holvi-synkan jälkeen. Polku on data/projektipoyta/kanvaasit/<projektitunnus>.canvas. Muodossa on solmut pysyvine tunnisteineen, sijainnit, koot, Markdown-laput ja tiedostoviitteet sekä nuolien lähtö, kohde ja selite. Käytä tätä ensisijaisena tallenteena. Jos Projektipöydän omia viitteitä tarvitaan, päätä niiden yhteensopiva tallennustapa ennen toteutusta.
 - Tarjoa agentille ja käyttäjälle kevyt tekstisyöte esimerkiksi kanvaasin ”Tuo prosessi tekstinä” -toiminnossa. Ensimmäiseksi riittävät nimetyt vaiheet, valinnainen muistiinpanoviite ja suunnatut yhteydet. Esimerkiksi alla oleva luonnos havainnollistaa idean; syntaksi ei ole lukittu.
   
   ```text

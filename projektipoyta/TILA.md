@@ -1,8 +1,12 @@
 # Projektipöytä
 
-**Versio 1.10** · **3.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
+**Versio 1.11** · **4.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
 
 ## Käytössä
+
+- **Prosessikanvas.** Projektin tiedoista aukeaa kartta, jolla voi siirtää ja venyttää tekstikortteja ja Holvi-viitteitä, vetää niiden välille suunnattuja nuolia, nimetä tai kääntää nuolen, zoomata ja kumota muutoksen. Korttilista helpottaa lukemista kapealla näytöllä. Tuo tekstinä esikatselee vaiheet ja yhteydet. Vanhat kortit pysyvät paikoillaan, kun päivityksessä käytetään samoja tunnuksia.
+- **Holvin muistiinpanot.** Muistiinpanot → Selaa Holvia hakee tiedostojen nimet ja polut. Kortin tai hakutuloksen avaaminen hakee yhden Markdown-tiedoston. Alkuperäisen voi avata GitHubissa. Kanvaasin kortin irrottaminen jättää lähdetiedoston Holviin.
+- **Kanvaasin tallennus.** Paikallinen työtila sisällyttää kartan JSON-varmuuskopioon. Holvi-tilassa luonnos tallentuu selaimeen heti ja Synkkaa Holviin kirjoittaa oman JSON Canvas -tiedoston. Jos agentti ehti muuttaa samaa karttaa, sovellus säilyttää luonnoksen ja tarjoaa Holvin version avaamisen luonnoskopion viennin kanssa.
 
 - **Puhelimen päiväkalenteri.** Yläpalkki käyttää näytön turva-aluetta ja yhtenäistä taustaa. Päivämäärä näkyy kalenterin yläpalkissa ja Tehtävät, Viestit, Rajaa ja Slotti ovat alareunassa. Suodattimet avautuvat napin yläpuolelle.
 - Puhelimen tyhjään kalenteriin luodaan slotti pitämällä sormea noin kolmannessekunnin paikallaan. Vedä alas määrittääksesi keston ja nosta sormi tallentaaksesi. Sivuttaissiirto peruu luonnin. Tavallinen napautus ja kalenterin vieritys säilyttävät tyhjän ajan. Suuren slotin poistopainikkeen kosketusalue on 44 × 44 px. Pienen tai päällekkäisen slotin poistaminen löytyy slotin ikkunan alareunasta.
@@ -26,6 +30,8 @@
 
 ## Testit
 
+- 1.11: Node.js 169 tarkistusta. Chromiumissa ja WebKitissä Holvin testirajapinnalla tarkistettiin tekstin tuonti, korttien siirto ja venytys, nuolen veto ja muokkaus, yhden muistiinpanon avaus, kartan uudelleenavaus ja rinnakkaisen muokkauksen suojaus. Paikallinen kanvas ja näppäimistökäyttö tarkistettiin 320, 390, 820, 1280 ja 1440 px leveydellä. Kortin siirto iPadin kosketussimulaatiossa tarkistettiin Chromiumilla. Modern Web Guidance luettu raahauksesta ja dialogeista.
+
 - 1.10: Node.js 154 tarkistusta. Chromiumin puhelinkosketussimulaatio 320, 390 ja 430 px sekä hiiri 820, 1280 ja 1440 px. Testattu napautus, pitkä painallus, keston veto, sivuttaisperuutus, vieritys, poisto, suodatinvalikko ja simuloitu näytön turva-alue. WebKit 26.5: samat leveydet, napautukset ja hiirellä suoritetut eleet puhelinkoossa. Modern Web Guidance luettu kosketuskohteista ja asettelusta.
 
 - 1.9: Node.js 150 tarkistusta. Chromium ja valettu GitHub. Testattu slotin luonti ja venytys, tekstimuutoksen synkka ikkunasta poistuttaessa, viestin välitön synkka, paluu näkyviin, verkkokatkosta toipuminen ja samanaikaiset muutokset. Modern Web Guidance luettu näkyvyydestä ja taustatyön tauottamisesta.
@@ -42,7 +48,7 @@
 
 ## Seuraava askel
 
-- Käyttöönottokokeilu Holvi-tilassa omalla laitteella. Nykyisestä työtilasta voi ottaa JSON-varmuuskopion Asetuksissa.
+- Prosessikanvaasin kokeilu iPadilla Holvi-tilassa. Työtilasta voi ottaa JSON-varmuuskopion Asetuksissa, ja Holvi-kartasta voi viedä erillisen .canvas-tiedoston.
 
 ## Avoimet kysymykset
 
