@@ -73,12 +73,35 @@ const closing=find(d.tasks,"d-c@2026-11-30");
 transferTask(closing.id,solo);
 toggleDone(closing.id);
 check(solo.locked&&closing.done&&closing.sessionId===solo.id,"last completion locks the session and preserves the checklist");
+const newInLocked=find(d.tasks,"l-m@2026-11-30");
+solo.day=week;
+transferTask(newInLocked.id,solo,false,{start:20,end:40});
+check(solo.locked&&newInLocked.sessionId===solo.id&&taskTimeLabel(newInLocked,solo)==="09:20–09:40","locked slot accepts an explicit task time range");
+check(validTaskTiming(solo,0,60)&&validTaskTiming(solo,59)&&!validTaskTiming(solo,60)&&!validTaskTiming(solo,undefined,10),
+  "timing includes midnight offset zero and excludes the ending slot boundary as a start");
+check(slotFitsTaskTimes(d,solo,40)&&!slotFitsTaskTimes(d,solo,39),"slot cannot be shortened past a task range");
+check(eq(slotDropTiming(newInLocked,solo,592),{start:40,end:60})&&eq(slotDropTiming(closing,solo,555),{start:15}),
+  "drop keeps the range length, clamps at the edge, and assigns start only to an untimed task");
+const visualTime=eventLayout([solo]);
+check(visualTime.includes("locked-grid")&&visualTime.includes("fixed-time range")&&visualTime.includes('data-drag="task-resize"')&&
+  visualTime.indexOf("fixed-time range")<visualTime.indexOf("slot-untimed")&&!visualTime.includes('data-tile-drag="session"'),
+  "locked slot renders ranges on the grid with untimed tasks below and no slot drag");
+const timedCopy=normalizeState(JSON.parse(JSON.stringify(d)));
+check(find(timedCopy.tasks,newInLocked.id).slotEnd===40&&[...deskProjection(timedCopy).values()].some(text=>text.includes('"slotStart": 20')),
+  "task times survive backup and are projected to Holvi");
+const invalidTime=structuredClone(d);
+find(invalidTime.tasks,newInLocked.id).slotEnd=61;
 denied=false;
-try {transferTask(find(d.tasks,"l-m@2026-11-30").id,solo);}catch {denied=true;}
-check(denied,"a locked session rejects another task");
-setSessionLock(solo.id);
+try {normalizeState(invalidTime);} catch {denied=true;}
+check(denied,"out-of-slot task range is rejected on import");
+transferTask(newInLocked.id,solo,false,{start:5});
+check(newInLocked.slotStart===5&&newInLocked.slotEnd===undefined&&eventLayout([solo]).includes("fixed-time instant"),
+  "start-only task uses an individual calendar row");
+returnTask(newInLocked.id);
+check(!newInLocked.sessionId&&newInLocked.slotStart===undefined,"returning to Inbox clears slot-specific times");
 toggleDone(closing.id);
-check(!solo.locked&&!closing.done,"explicit unlock allows reopening a task");
+check(solo.locked&&!closing.done,"reopening a task keeps the slot geometry locked");
+setSessionLock(solo.id);
 const rule=find(d.rules,"d-c"), template=templateFor(d,rule);
 template.duration=45;template.priority=2;template.unit="week";template.interval=2;
 rule.inheritRhythm=true;

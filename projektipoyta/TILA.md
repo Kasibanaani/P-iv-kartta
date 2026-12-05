@@ -1,8 +1,10 @@
 # Projektipöytä
 
-**Versio 1.11** · **4.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
+**Versio 1.12** · **5.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
 
 ## Käytössä
+
+- **Lukittu slotti kalenteripohjana.** Lukkopainike kiinnittää slotin tasareunaiseksi ja läpinäkyväksi. Tehtävän voi raahata kellonaikaan slotin sisällä tai slottien välillä. Pelkkä aloitusaika näkyy rivinä, alku ja loppu näkyvät aikaa vastaavana kalenterimerkintänä, ja kellottomat tehtävät tulevat alle listaan. Jos listalle ei mahdu rivejä, tehtävät löytyvät slotin ikkunasta. Tehtäväkerran Slotti-osiosta voi asettaa tai tyhjentää kellonajat. Aikavälin loppureunasta voi muuttaa kestoa.
 
 - **Prosessikanvas.** Projektin tiedoista aukeaa kartta, jolla voi siirtää ja venyttää tekstikortteja ja Holvi-viitteitä, vetää niiden välille suunnattuja nuolia, nimetä tai kääntää nuolen, zoomata ja kumota muutoksen. Korttilista helpottaa lukemista kapealla näytöllä. Tuo tekstinä esikatselee vaiheet ja yhteydet. Vanhat kortit pysyvät paikoillaan, kun päivityksessä käytetään samoja tunnuksia.
 - **Holvin muistiinpanot.** Muistiinpanot → Selaa Holvia hakee tiedostojen nimet ja polut. Kortin tai hakutuloksen avaaminen hakee yhden Markdown-tiedoston. Alkuperäisen voi avata GitHubissa. Kanvaasin kortin irrottaminen jättää lähdetiedoston Holviin.
@@ -25,10 +27,14 @@
 
 ## Tallennus ja yhteensopivuus
 
+- Tehtäväkerran valinnaiset `slotStart` ja `slotEnd` ovat minuutteja slotin alusta. Ne kulkevat mukana, kun koko slottia siirretään. Slottia voi lyhentää, kun kaikki kellonajat mahtuvat uuteen kestoon. Inboxiin palautus poistaa kellonajat.
+
 - Varmuuskopio on yhä v1. Aiemmat projektit, tehtäväpohjat, säännöt, kuittaukset, slotit, ketjut ja kyselyvastaukset luetaan. Vanha nimi `Työskentelyistunto` muuttuu nimettömäksi slotiksi vanhaa tallennetta avattaessa.
 - Lisäkentät ovat `slotTemplates`, `slotSeries`, `messages`, `sessions[].slotTemplateId`, `description`, `seriesId`, `seriesDay` ja `slotOverrides`. Tehtäväpohjalla on `contexts`, `avoidContexts` ja `materials`, tehtävällä `workFinishedOn`, säännöllä `cadenceAnchor`, kyselyllä `vaultSource` sekä vastauksella valinnainen `templateId`. `sessions` säilyttää vanhan nimen tiedostossa tunnusten yhteensopivuuden vuoksi.
 
 ## Testit
+
+- 1.12: 177 Node.js-tarkistusta. Chromium ja WebKit 26.5 leveyksillä 320, 390, 820, 1280 ja 1440 px. Tarkistettu lukitus ja avaus, kolmen ajan esitystavat, tehtävän raahaus ja keston veto, kellonaikojen muokkaus ja säilyminen sivun latauksessa. Chromiumilla kosketussimulaatio 320, 390 ja 820 px. Modern Web Guidance luettu raahauksesta.
 
 - 1.11: Node.js 169 tarkistusta. Chromiumissa ja WebKitissä Holvin testirajapinnalla tarkistettiin tekstin tuonti, korttien siirto ja venytys, nuolen veto ja muokkaus, yhden muistiinpanon avaus, kartan uudelleenavaus ja rinnakkaisen muokkauksen suojaus. Paikallinen kanvas ja näppäimistökäyttö tarkistettiin 320, 390, 820, 1280 ja 1440 px leveydellä. Kortin siirto iPadin kosketussimulaatiossa tarkistettiin Chromiumilla. Modern Web Guidance luettu raahauksesta ja dialogeista.
 
@@ -48,7 +54,7 @@
 
 ## Seuraava askel
 
-- Prosessikanvaasin kokeilu iPadilla Holvi-tilassa. Työtilasta voi ottaa JSON-varmuuskopion Asetuksissa, ja Holvi-kartasta voi viedä erillisen .canvas-tiedoston.
+- Lukitun slotin ja tehtävien ajoituksen kokeilu oikealla iPhonella ja iPadilla Holvi-tilassa. Työtilasta voi ottaa JSON-varmuuskopion Asetuksissa.
 
 ## Avoimet kysymykset
 

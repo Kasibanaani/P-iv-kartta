@@ -133,6 +133,42 @@ body[data-tila=holvi] .topbar{box-shadow:inset 0 3px 0 #5a9bd0}
 .session-tile.event{position:absolute;z-index:3;top:var(--top);left:calc(var(--left) + 2px);width:calc(var(--width) - 4px);height:calc(var(--height) - 1px);overflow:hidden}
 .session-tile.event:hover,.session-tile.event:focus-within{z-index:5;background:rgba(var(--tag-rgb),.24)}
 .session-tile.locked-session{border-left-color:var(--muted)}
+.session-tile.event.locked-grid,.session-tile.event.locked-grid:hover,.session-tile.event.locked-grid:focus-within{
+  z-index:1;left:var(--left);width:var(--width);height:var(--height);border:0;border-radius:0;
+  background:transparent;box-shadow:inset 0 0 0 1px var(--tile-line);-webkit-backdrop-filter:none;backdrop-filter:none
+}
+.session-tile.event.locked-grid.drop-hover{box-shadow:inset 0 0 0 2px var(--tag)}
+.locked-heading{position:absolute;inset:0 0 auto;z-index:2;display:flex;justify-content:flex-end;align-items:flex-start;pointer-events:none}
+.locked-heading button{pointer-events:auto}
+.locked-heading .locked-open{min-width:0;height:22px;padding:0 4px;display:flex;align-items:center;gap:3px;background:#1e2127;color:var(--tag);border:0;border-radius:0}
+.locked-open .locked-count{flex:none}
+.locked-open span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.68rem}
+.locked-heading .locked-lock{width:26px;min-height:24px;padding:0;background:#1e2127}
+.locked-grid.short-grid .locked-open{height:var(--short-height);width:26px;overflow:hidden}
+.locked-grid.short-grid .locked-open:has(span){width:auto;max-width:100%}
+.locked-grid .slot-schedule{position:absolute;inset:0 27px 0 1px}
+.slot-task{display:flex;align-items:stretch;min-width:0;color:var(--text);font-size:.72rem}
+.slot-task.fixed-time{position:absolute;z-index:1;top:var(--task-top);left:var(--task-left);width:var(--task-width);height:var(--task-height);overflow:hidden}
+.slot-task.range{border-radius:4px;background:#303541;box-shadow:inset 3px 0 var(--tag),inset 0 0 0 1px rgba(var(--tag-rgb),.45)}
+.slot-task.instant{background:#242730;border-bottom:1px solid rgba(var(--tag-rgb),.55)}
+.slot-task .task-hit{display:flex;align-items:flex-start;gap:4px;flex:1;padding:2px 3px 0 5px;line-height:1.2}
+.slot-task .task-hit strong{font-size:inherit;line-height:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot-task time{flex:none;color:var(--tag);font-variant-numeric:tabular-nums}
+.slot-task .slot-grip,.slot-task .task-resize{flex:none;width:17px;min-height:0;padding:0;border:0;background:transparent;color:var(--tag);touch-action:none;-webkit-user-select:none;user-select:none}
+.slot-task .slot-grip svg,.slot-task .task-resize svg{width:12px;height:12px}
+.slot-task .task-resize{position:absolute;right:0;bottom:0;height:18px;max-height:100%;display:grid;place-items:end center;cursor:ns-resize}
+.slot-task.range .slot-grip{align-self:flex-start;height:18px;max-height:100%}
+.slot-untimed{position:absolute;inset:var(--untimed-top) 0 0;overflow:hidden}
+.slot-untimed .slot-task,.slot-untimed .event-task-count{height:22px}
+.slot-untimed .slot-task{border-bottom:1px solid var(--line);background:#22252a}
+.slot-untimed .event-task-count{width:100%;text-align:left;background:#22252a;border:0}
+.task-time-marker{position:absolute;left:0;right:0;z-index:3;min-height:2px;border:1px solid var(--accent);background:var(--accent-soft);pointer-events:none}
+@media (pointer:coarse){
+  .slot-task .slot-grip,.slot-task .task-resize{width:26px}
+  .locked-heading .locked-lock{width:33px;min-height:30px}
+  .locked-grid .slot-schedule{right:34px}
+}
+
 .session-tile.drop-hover{background:rgba(var(--tag-rgb),.4);box-shadow:inset 0 0 0 2px var(--tag);outline:none}
 .drop-rejected{outline:2px solid var(--warning);outline-offset:-2px}
 .session-top{display:flex;align-items:flex-start;min-width:0}
@@ -722,6 +758,7 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
   }
   .event.micro .session-hit .event-time,.event.micro .session-hit strong{font-size:.66rem;margin:0}
   .event.mobile-tools .session-hit,.event.mobile-tools .event-preview{padding-right:91px}
+  .event.mobile-tools:not(.locked-session) .session-tools{position:absolute;right:92px;bottom:0}
   .event.mobile-tools .tile-delete,.event.mobile-tools .resize{
     left:auto;right:2px;bottom:2px;width:44px;height:44px;min-height:44px;
     display:grid;place-items:center;background:var(--field);border:1px solid var(--border);border-radius:9px;color:var(--text)
@@ -1138,6 +1175,16 @@ const explicitProjects = session => session.projectIds??(session.projectId?[sess
 const sessionProjects = (s,session) => [...new Set([...explicitProjects(session),...sessionTasks(s,session).map(t=>t.projectId)].filter(Boolean))];
 const acceptsProject = (session,id) => !explicitProjects(session).length||explicitProjects(session).includes(id);
 const taskSession = (s,t) => find(s.sessions,t.sessionId);
+const validTaskTiming = (slot, start, end) => start===undefined ? end===undefined :
+  Boolean(slot&&Number.isInteger(start)&&start>=0&&start<slot.duration&&
+    (end===undefined||Number.isInteger(end)&&end>start&&end<=slot.duration));
+const slotFitsTaskTimes = (s,slot,duration) => sessionTasks(s,slot).every(t=>validTaskTiming({duration},t.slotStart,t.slotEnd));
+function writeTaskTiming(task,start,end) {
+  if(start===undefined) delete task.slotStart;
+  else task.slotStart=start;
+  if(end===undefined) delete task.slotEnd;
+  else task.slotEnd=end;
+}
 function sessionWarnings(s,session) {
   const projects=sessionProjects(s,session);
   const warnings=[];
@@ -1233,7 +1280,7 @@ function updateSlotSeries(s,series,changes,today=TODAY()) {
     for(const key of ["start","duration","title","slotTemplateId"]) {
       if(!slot.slotOverrides?.includes(key)&&slot[key]===series[key]) slot[key]=changes[key]??series[key];
     }
-    if(slot.start+slot.duration>1440) {
+    if(slot.start+slot.duration>1440||!slotFitsTaskTimes(s,slot,slot.duration)) {
       // Preserve a one-off start or duration if it does not fit the new defaults.
       Object.assign(slot,original);
     }
@@ -1287,7 +1334,7 @@ function readSlotExtras(s,raw) {
   }
 }
 function slotLoad(s,slot) {
-  return sessionTasks(s,slot).filter(t=>!t.done).reduce((total,task)=>total+taskDuration(s,task),0);
+  return sessionTasks(s,slot).filter(t=>!t.done).reduce((total,task)=>total+(task.slotEnd===undefined?taskDuration(s,task):task.slotEnd-task.slotStart),0);
 }
 
 function normalizeState(raw) {
@@ -1344,7 +1391,7 @@ function normalizeState(raw) {
     s.tasks.some(t=>!find(s.rules,t.ruleId)||find(s.rules,t.ruleId).projectId!==t.projectId||!validDay(t.release)||
       !taskIdValid(t)||!optionalDate(t.performedOn)||!optionalDate(t.workFinishedOn)||typeof t.done!=="boolean"||!str(t.sessionId)||(t.notes!==undefined&&!str(t.notes))||
       (t.checks!==undefined&&(!t.checks||typeof t.checks!=="object"||Array.isArray(t.checks)||Object.values(t.checks).some(v=>v!==true)))||
-      (t.sessionId&&!find(s.sessions,t.sessionId))||(t.assignee!==undefined&&!person(t.assignee))) ||
+      (t.sessionId&&!find(s.sessions,t.sessionId))||!validTaskTiming(taskSession(s,t),t.slotStart,t.slotEnd)||(t.assignee!==undefined&&!person(t.assignee))) ||
     s.notes.some(n=>!str(n.title,n.body,n.author)||!person(n.author)||!validDay(n.day)||
       (n.targetId && !({task:find(s.tasks,n.targetId),session:find(s.sessions,n.targetId),project:find(s.projects,n.targetId)})[n.targetType]));
   if (broken) throw new Error("Varmuuskopiossa on virheellinen arvo tai puuttuva viittaus.");
@@ -2013,6 +2060,8 @@ const iconBtn=(action,glyph,label,id="",cls="")=>'<button type="button" class="i
 const fmtDay=(day,opts={day:"numeric",month:"numeric"})=>validDay(day)?new Intl.DateTimeFormat("fi-FI",{...opts,timeZone:"UTC"}).format(dateObj(day)):"";
 const mins=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
 const asMin=s=>s?Number(s.slice(0,2))*60+Number(s.slice(3,5)):NaN;
+const taskTimeLabel=(task,slot)=>task.slotStart===undefined?"":mins(slot.start+task.slotStart)+
+  (task.slotEnd===undefined?"":"–"+mins(slot.start+task.slotEnd));
 const cap=text=>text.charAt(0).toLocaleUpperCase("fi")+text.slice(1);
 const initials=name=>name.split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join("").toUpperCase();
 const weekNumber=day=>{const thursday=dayPlus(monday(day),3);return Math.ceil((dayDiff(thursday,thursday.slice(0,4)+"-01-01")+1)/7);};
@@ -2235,7 +2284,7 @@ function dragHandle(kind,id,action,label,cls=""){
 }
 function taskCard(t,compact=false,priority=false) {
   const member=taskPerson(state,t), locked=blocked(state,t), status=t.done?"Tehty":t.virtual||!t.planKey&&t.release>TODAY()?"Tulossa":"";
-  const showDrag=!t.done&&!taskSession(state,t)?.locked&&canEditTask(state,actor,t);
+  const showDrag=!t.done&&canEditTask(state,actor,t);
   const date=windowFor(state,t);
   const when=date?intervalLabel(date.start,date.end):fmtDay(t.release);
   const sub=[compact?projectLabel(t.projectId)+" · "+when:when,status].filter(Boolean).join(" · ");
@@ -2245,17 +2294,58 @@ function taskCard(t,compact=false,priority=false) {
     (locked?iconBtn("deps","lock","Odottavat edellytykset",t.id,"small-icon"):"")+(member&&!compact?avatar(member,"mini"):"")+
     (showDrag?dragHandle("task",t.id,"place","Raahaa tai valitse slotti","task-grip"):"")+'</div>';
 }
+function slotTaskTile(task,slot,geometry="") {
+  const title=taskTitle(state,task), time=taskTimeLabel(task,slot);
+  const canDrag=!task.done&&canEditTask(state,actor,task);
+  const appearance=geometry?" fixed-time "+(task.slotEnd===undefined?"instant":"range"):"";
+  return '<div class="slot-task '+projectColor(task.projectId)+(task.done?" is-done":"")+appearance+'"'+
+    (geometry?' style="'+geometry+'"':"")+'>'+
+    '<button type="button" class="task-hit" data-action="task" data-id="'+attr(task.id)+'" title="'+h([time,title].filter(Boolean).join(" · "))+'">'+
+    (time?'<time>'+h(mins(slot.start+task.slotStart))+'</time>':"")+'<strong>'+h(title)+'</strong></button>'+
+    (canDrag?dragHandle("task",task.id,"place","Siirrä tehtävää: "+title,"slot-grip"):"")+
+    (canDrag&&task.slotEnd!==undefined&&canEditSession(state,actor,slot)?'<button type="button" class="task-resize" data-action="task" data-id="'+attr(task.id)+
+      '" data-drag="task-resize" data-payload="'+attr(task.id)+'" aria-label="'+h("Muuta tehtävän päättymisaikaa: "+title)+'">'+icon("resize",12)+'</button>':"")+'</div>';
+}
+const SLOT_PX_PER_MINUTE=1.2, SLOT_ROW_HEIGHT=22;
+function lockedSlotTile(slot, geometry) {
+  const tasks=sessionTasks(state,slot).filter(t=>(!calendarProject||t.projectId===calendarProject)&&personMatches(calendarPerson,taskPerson(state,t)));
+  const height=slot.duration*SLOT_PX_PER_MINUTE;
+  const timed=tasks.filter(t=>t.slotStart!==undefined).map(t=>({
+    task:t,start:t.slotStart,duration:Math.min(slot.duration-t.slotStart,
+      (t.slotEnd===undefined?SLOT_ROW_HEIGHT/SLOT_PX_PER_MINUTE:t.slotEnd-t.slotStart))}));
+  const untimed=tasks.filter(t=>t.slotStart===undefined).sort((a,b)=>Number(a.done)-Number(b.done)||compareTasks(state,a,b));
+  const short=height<28, hasTitle=!timed.some(t=>t.start*SLOT_PX_PER_MINUTE<SLOT_ROW_HEIGHT);
+  const title=sessionLabel(slot), hint=title+" · "+mins(slot.start)+"–"+mins(slot.start+slot.duration)+" · "+tasks.length+" tehtävää";
+  const warning=unreadWarnings(state,slot).length;
+  const listTop=Math.max(SLOT_ROW_HEIGHT,...timed.map(t=>(t.start+t.duration)*SLOT_PX_PER_MINUTE));
+  const room=Math.max(0,Math.floor((height-listTop)/SLOT_ROW_HEIGHT));
+  const shown=room>=untimed.length?untimed.length:Math.max(0,room-1);
+  const button=label=>'<button type="button" class="locked-open" data-action="session" data-id="'+attr(slot.id)+
+    '" title="'+h(hint)+'" aria-label="'+h(hint)+'">'+icon(warning?"alert":"calendar",12)+(label?'<span>'+h(title)+'</span>':"")+
+    (!room&&untimed.length?'<span class="locked-count">+'+untimed.length+'</span>':"")+'</button>';
+  return '<article class="session-tile event locked-session locked-grid '+projectColor(sessionProjects(state,slot)[0])+
+    (short?' short-grid':'')+'" data-action="session" data-id="'+attr(slot.id)+'" data-drop-session="'+attr(slot.id)+
+    '" style="'+geometry+';--short-height:'+height+'px">'+
+    '<div class="locked-heading">'+button(hasTitle)+
+    (!short&&canEditSession(state,actor,slot)?iconBtn("session-lock","lock","Avaa slotin lukko",slot.id,"locked-lock"):"")+'</div>'+
+    '<div class="slot-schedule">'+eventLanes(timed,({task,start,duration},lane,lanes)=>slotTaskTile(task,slot,
+      '--task-top:'+100*start/slot.duration+'%;--task-height:'+100*duration/slot.duration+'%;--task-left:'+100*lane/lanes+'%;--task-width:'+100/lanes+'%'))+
+    (room?'<div class="slot-untimed" style="--untimed-top:'+listTop+'px">'+untimed.slice(0,shown).map(t=>slotTaskTile(t,slot)).join("")+
+      (shown<untimed.length?'<button type="button" class="event-task-count" data-action="session" data-id="'+attr(slot.id)+'">+'+(untimed.length-shown)+' tehtävää</button>':"")+'</div>':"")+
+    '</div></article>';
+}
 function sessionTile(session,calendar=false,geometry="",overlapping=false){
+  if(calendar&&session.locked) return lockedSlotTile(session,geometry);
   const own=sessionTasks(state,session), projects=sessionProjects(state,session);
   const chain=chainSessions(state,session), inChain=chain.length>1;
-  const tasks=(inChain?chainTasks(state,session):own).sort((a,b)=>Number(a.done)-Number(b.done)||compareTasks(state,a,b));
+  const tasks=(inChain?chainTasks(state,session):own).sort((a,b)=>(a.slotStart??1440)-(b.slotStart??1440)||Number(a.done)-Number(b.done)||compareTasks(state,a,b));
   const canEdit=canEditSession(state,actor,session), canDrag=canEdit&&!session.locked;
   const mobile=calendar&&mobileCalendar.matches;
   const title=sessionTitle(session), height=session.duration*1.2, tiny=calendar&&height<42;
   const tileTools=calendar&&canDrag&&(!mobile||height>=52&&!overlapping);
   const room=Math.max(0,Math.floor((height-(title?35:21)-(calendar&&canDrag?13:0))/15)), shown=room>=tasks.length?tasks.length:Math.max(0,room-1);
   const preview=tasks.slice(0,shown).map(t=>{const progress=t.done?"":subtaskProgress(state,t);
-    return '<span class="event-task '+(t.done?"is-done":"")+'">'+icon(t.done?"check":"box",11)+h(taskTitle(state,t))+(progress?' <em>'+progress+'</em>':"")+'</span>';}).join("");
+    return '<span class="event-task '+(t.done?"is-done":"")+'">'+icon(t.done?"check":"box",11)+(t.slotStart===undefined?"":h(taskTimeLabel(t,taskSession(state,t)))+" ")+h(taskTitle(state,t))+(progress?' <em>'+progress+'</em>':"")+'</span>';}).join("");
   const count=tasks.length-shown, label=calendar?mins(session.start)+"–"+mins(session.start+session.duration):(tasks.length?tasks.length+" tehtävää":"Ilman aikaa");
   const warnings=unreadWarnings(state,session);
   const hint=[title||"Slotti",label,tasks.length?tasks.length+" tehtävää":"",inChain?"Ketju · "+chain.length+" slottia":"",canDrag?"Siirrä raahaamalla":""].filter(Boolean).join(" · ");
@@ -2264,7 +2354,7 @@ function sessionTile(session,calendar=false,geometry="",overlapping=false){
     (session.seriesId?' data-recurring="yes"':"")+(canDrag?' data-tile-drag="session" data-payload="'+attr(session.id)+'"':"")+(geometry?' style="'+geometry+'"':"")+'>'+
     '<div class="session-top"><button type="button" class="session-hit" data-action="session" data-id="'+attr(session.id)+'" title="'+h(hint)+'">'+
     '<span class="event-time">'+(inChain?icon("link",10)+" ":session.seriesId?icon("repeat",10)+" ":"")+(mobile&&session.locked?icon("lock",12)+" ":mobile&&warnings.length?icon("alert",12)+" ":"")+h(label)+'</span>'+(title?'<strong>'+h(title)+'</strong>':"")+(tiny&&count?'<span class="tiny-count">+'+count+'</span>':"")+'</button>'+
-    (mobile?"":'<div class="session-tools">'+(warnings.length?iconBtn("session-warning","alert","Slotin huomiot",session.id,"tile-control tile-warning"):"")+
+    ((mobile&&!tileTools)?"":'<div class="session-tools">'+(!mobile&&warnings.length?iconBtn("session-warning","alert","Slotin huomiot",session.id,"tile-control tile-warning"):"")+
     (canEdit?iconBtn("session-lock",session.locked?"lock":"unlock",session.locked?"Avaa slotin lukko":"Lukitse slotti",session.id,"tile-control"):"")+'</div>')+'</div>'+
     (calendar?(tiny?"":'<button type="button" class="event-preview" data-action="session" data-id="'+attr(session.id)+'">'+preview+
       (count?'<span class="event-task-count">+'+count+' tehtävää</span>':"")+'</button>'):
@@ -2348,23 +2438,26 @@ function decideAgentProposal(id,accepted) {
   change();
 }
 
-function eventLayout(sessions){
-  const sorted=sessions.slice().sort((a,b)=>a.start-b.start||b.duration-a.duration);
+function eventLanes(events, tile){
+  const sorted=events.slice().sort((a,b)=>a.start-b.start||b.duration-a.duration);
   const groups=[];
   let current=null;
-  for (const session of sorted) {
-    if (!current || current.end<=session.start) {
+  for (const event of sorted) {
+    if (!current || current.end<=event.start) {
       current={rows:[],ends:[],end:0};
       groups.push(current);
     }
-    let lane=current.ends.findIndex(end=>end<=session.start);
+    let lane=current.ends.findIndex(end=>end<=event.start);
     if(lane<0) lane=current.ends.length;
-    current.ends[lane]=session.start+session.duration;
-    current.rows.push({session,lane});
-    current.end=Math.max(current.end,session.start+session.duration);
+    current.ends[lane]=event.start+event.duration;
+    current.rows.push({event,lane});
+    current.end=Math.max(current.end,event.start+event.duration);
   }
-  return groups.flatMap(g=>g.rows.map(({session,lane})=>sessionTile(session,true,
-    '--top:'+session.start/14.4+'%;--height:'+session.duration/14.4+'%;--left:'+lane/g.ends.length*100+'%;--width:'+100/g.ends.length+'%',g.ends.length>1))).join("");
+  return groups.flatMap(g=>g.rows.map(({event,lane})=>tile(event,lane,g.ends.length))).join("");
+}
+function eventLayout(sessions) {
+  return eventLanes(sessions,(session,lane,lanes)=>sessionTile(session,true,
+    '--top:'+session.start/14.4+'%;--height:'+session.duration/14.4+'%;--left:'+lane*100/lanes+'%;--width:'+100/lanes+'%',lanes>1));
 }
 const weekRange=()=>fmtDay(week)+"–"+fmtDay(dayPlus(week,6),{day:"numeric",month:"numeric",year:"numeric"});
 const rangeLabel=()=>phoneDayView()?cap(fmtDay(focusedDay,{weekday:"short",day:"numeric",month:"numeric",year:"numeric"})):
@@ -2412,8 +2505,8 @@ function timelineList(){
       const session=find(state.sessions,t.sessionId), person=taskPerson(state,t);
       return '<article class="timeline-row '+projectColor(t.projectId)+' '+(t.done?"is-done":"")+'">'+
         (requirementsList.length?iconBtn("deps",locked?"lock":"unlock",locked?"Katso edellytykset":"Edellytykset valmiina",t.id,locked?"dependency locked":"dependency unlocked"):'<span class="dependency-space"></span>')+
-        '<button type="button" class="timeline-task" data-action="task" data-id="'+attr(t.id)+'"><small>'+h(projectName(t.projectId))+(session?.day?' · '+mins(session.start):t.virtual?' · Tulossa':"")+'</small><strong>'+h(taskTitle(state,t))+'</strong></button>'+
-        (person?avatar(person,"mini"):"")+(canEditTask(state,actor,t)&&!t.done?'<button type="button" class="icon-btn grip" data-action="place" data-id="'+attr(t.id)+'" data-drag="'+(session?.day?"session":"task")+'" data-payload="'+attr(session?.day?session.id:t.id)+'" aria-label="Siirrä aikajanalla">'+icon("grip",16)+'</button>':"")+
+        '<button type="button" class="timeline-task" data-action="task" data-id="'+attr(t.id)+'"><small>'+h(projectName(t.projectId))+(session?.day?' · '+(taskTimeLabel(t,session)||mins(session.start)):t.virtual?' · Tulossa':"")+'</small><strong>'+h(taskTitle(state,t))+'</strong></button>'+
+        (person?avatar(person,"mini"):"")+(canEditTask(state,actor,t)&&!t.done?'<button type="button" class="icon-btn grip" data-action="place" data-id="'+attr(t.id)+'" data-drag="'+(session?.day&&!session.locked?"session":"task")+'" data-payload="'+attr(session?.day&&!session.locked?session.id:t.id)+'" aria-label="Siirrä aikajanalla">'+icon("grip",16)+'</button>':"")+
         (successor?iconBtn("unlocks","key","Katso avattavat tehtävät",t.id,"dependency unlocked"):'<span class="dependency-space"></span>')+'</article>';
     }).join("")||'<span class="timeline-empty">Ei tehtäviä</span>')+'</div></section>').join("");
   return '<div class="page time-list"><div class="segments timeline-mode">'+Object.entries(statuses).map(([id,label])=>'<button type="button" class="'+(timelineMode===id?"active":"")+'" data-action="timeline-mode" data-id="'+id+'">'+label+'</button>').join("")+'</div>'+
@@ -2805,7 +2898,6 @@ function toggleCheck(key) {
   const [taskId,subId]=key.split("|");
   const t=resolveTask(state,taskId), sub=t&&subtasksOf(state,t).find(x=>x.id===subId&&x.kind==="check");
   ensure(t&&sub&&canEditTask(state,actor,t));
-  ensureSessionOpen(taskSession(state,t));
   ensure(!t.done,"Palauta tehtävä avoimeksi ennen alitehtävien muuttamista.");
   const actual=storeTask(state,t);
   actual.checks={...(actual.checks||{})};
@@ -2987,7 +3079,6 @@ function finishFill() {
   ensure(survey);
   if(t) {
     ensure(canEditTask(state,actor,t),"Sinulla ei ole oikeutta täyttää tämän tehtävän kyselyä.");
-    ensureSessionOpen(session);
     ensure(!t.done,"Palauta tehtävä avoimeksi ennen uutta vastausta.");
   } else ensure(isWritable());
   const view=snapshot(survey,modal.fill,modal.program);
@@ -3771,7 +3862,7 @@ function assigneeMention(data,fallback=""){
 }
 function detailTask(t){
   if(!t) return null;
-  const can=canEditTask(state,actor,t)&&!taskSession(state,t)?.locked, r=find(state.rules,t.ruleId), template=find(state.templates,r.templateId), session=find(state.sessions,t.sessionId);
+  const can=canEditTask(state,actor,t), r=find(state.rules,t.ruleId), template=find(state.templates,r.templateId), session=find(state.sessions,t.sessionId);
   const deps=requirements(state,t), next=state.rules.some(x=>x.needs.includes(r.id));
   const plan=plannedEntries(state,r).find(e=>e.booking?.task.id===t.id||!e.booking&&e.key===t.planKey);
   const dateMeta=plan?'<p class="hint">'+(planMode(r)==="windows"?"Aikaväli ":"Määräpäivä ")+h(planMode(r)==="windows"?intervalLabel(plan.start,plan.end):fullDate(plan.expected))+
@@ -3795,11 +3886,22 @@ function detailTask(t){
     (subtasksOf(state,t).length?paneTitle("Alitehtävät"+(subtaskProgress(state,t)?" · "+subtaskProgress(state,t):""),subtaskRows(t,session?.id||"",can)):"")+
     (taskResponses(state,t).length?paneTitle("Kyselyvastaukset",taskResponses(state,t).slice().sort((a,b)=>b.at.localeCompare(a.at)).map(r=>
       rowButton("response",r.id,r.surveyTitle,stampLabel(r.at)+(r.results[0]?" · "+r.results[0].title+" "+(r.results[0].error?"virhe":fmtValue(r.results[0].value)||"–"):""),"chart")).join("")):"")+
-    (session?paneTitle("Slotti",rowButton("session",session.id,sessionLabel(session),session.day?fmtDay(session.day)+" · "+mins(session.start):"Ilman aikaa")):"")+
+    (session?paneTitle("Slotti",rowButton("session",session.id,sessionLabel(session),session.day?fmtDay(session.day)+" · "+
+      (taskTimeLabel(t,session)||"Slotti klo "+mins(session.start)):"Ilman aikaa")+
+      (session.day&&can&&!t.done&&canEditSession(state,actor,session)?taskTimingForm(t,session):"")):"")+
     paneTitle("Tekijä",can&&canEditProject(state,actor,t.projectId)?form("task-assignee",t.id,
       field("Tekijä tällä kerralla",select("assignee",peopleOpts(taskPerson(state,t))))+field("Tai kirjoita käyttäjätunnus",input("mention","","text",'placeholder="@tekijä"'))+saveFooter("Tallenna tekijä")):h(pName(taskPerson(state,t))))+
     (!t.virtual?paneTitle("Tehtävämuistiinpano",taskNote(t,can)):"")+
     (r.projectId&&linked(r)?paneTitle("Projektin asetukset",rowButton("rule",r.id,planLabel(r),"Ajastus, puskuri ja projektikohtainen lisätieto","repeat")):"")};
+}
+function taskTimingForm(task,slot) {
+  const start=task.slotStart===undefined?"":mins(slot.start+task.slotStart);
+  const end=task.slotEnd===undefined?"":mins((slot.start+task.slotEnd)%1440);
+  return form("task-timing",task.id,
+    pair(field("Tehtävä alkaa",input("task-start",start,"time")),
+      field("Tehtävä päättyy",input("task-end",end,"time")))+
+    '<p class="hint">Jätä molemmat tyhjiksi, jos tehtävällä ei ole kellonaikaa. Pelkkä aloitusaika tekee kalenteriin rivin.</p>'+
+    saveFooter("Tallenna kellonajat"));
 }
 function depsModal(t,key){
   if(!t) return null;
@@ -3817,12 +3919,12 @@ function alternateRules(t){
 }
 function placeModal(t){
   if(!t) return null;
-  if(!canEditTask(state,actor,t)||taskSession(state,t)?.locked) return {title:"Ajastus",eyebrow:taskTitle(state,t),body:readOnly};
+  if(!canEditTask(state,actor,t)) return {title:"Ajastus",eyebrow:taskTitle(state,t),body:readOnly};
   const current=find(state.sessions,t.sessionId);
   const window=windowFor(state,t);
   const defaultDay=current?.day||(window?(TODAY()<window.start?window.start:TODAY()>window.end?window.end:TODAY()):t.release>TODAY()?t.release:TODAY());
   const days=Array.from({length:28},(_,i)=>dayPlus(defaultDay,i-7));
-  const candidates=[...slotsOnDays(state,days),...state.sessions.filter(s=>!days.includes(s.day))].filter(x=>!x.locked&&canEditSession(state,actor,x)&&(fitsTaskDate(state,t,x.day)||alternateRules(t).length)).sort((a,b)=>Number(!sessionProjects(state,a).includes(t.projectId))-Number(!sessionProjects(state,b).includes(t.projectId))||
+  const candidates=[...slotsOnDays(state,days),...state.sessions.filter(s=>!days.includes(s.day))].filter(x=>canEditSession(state,actor,x)&&(fitsTaskDate(state,t,x.day)||alternateRules(t).length)).sort((a,b)=>Number(!sessionProjects(state,a).includes(t.projectId))-Number(!sessionProjects(state,b).includes(t.projectId))||
     prioritySessionDay(a).localeCompare(prioritySessionDay(b))||a.start-b.start);
   return {title:"Aikatauluta tehtävä",eyebrow:taskTitle(state,t),body:form("place",t.id,
     field("Kohdeprojekti",select("rule",option(t.ruleId,projectLabel(t.projectId),t.ruleId)+alternateRules(t).map(r=>option(r.id,projectName(r.projectId),t.ruleId)).join(""),t.done?"disabled":""))+
@@ -3911,15 +4013,15 @@ const slotTimeLabel=s=>s.day?fmtDay(s.day)+" · "+mins(s.start)+"–"+mins(s.sta
 function sessionForm(s){
   const canEdit=canEditSession(state,actor,s), edit=canEdit&&!s.locked;
   const chain=chainSessions(state,s), inChain=chain.length>1;
-  const tasks=(inChain?chainTasks(state,s):sessionTasks(state,s)).sort((a,b)=>compareTasks(state,a,b)), complete=tasks.filter(t=>t.done).length;
+  const tasks=(inChain?chainTasks(state,s):sessionTasks(state,s)).sort((a,b)=>(a.slotStart??1440)-(b.slotStart??1440)||compareTasks(state,a,b)), complete=tasks.filter(t=>t.done).length;
   const checklist=tasks.map(t=>{
     const home=taskSession(state,t), elsewhere=home&&home.id!==s.id;
-    const checkable=!s.locked&&!home?.locked&&canEditTask(state,actor,t), blockedTask=blocked(state,t), open=openSubtasks(state,t);
+    const checkable=canEditTask(state,actor,t), blockedTask=blocked(state,t), open=openSubtasks(state,t);
     const where=elsewhere?(t.done?"Tehty ":"Ketjussa ")+(home.day?fmtDay(home.day):"ilman aikaa")+" · ":"";
     return '<div class="session-task"><div class="session-check-row '+(t.done?"is-done":"")+'">'+
       '<button type="button" class="complete-btn '+(t.done?"checked":"")+'" data-action="toggle-done" data-id="'+attr(t.id)+'" data-session="'+attr(s.id)+'" aria-pressed="'+t.done+'" aria-label="'+h((t.done?"Palauta avoimeksi: ":"Kuittaa tehdyksi: ")+taskTitle(state,t))+'" '+(!checkable?"disabled":"")+'>'+icon(t.done?"check":blockedTask||open.length?"lock":"check",16)+'</button>'+
       '<button type="button" class="check-task-title" data-action="task" data-id="'+attr(t.id)+'"><strong>'+h(taskTitle(state,t))+'</strong><small>'+h(where+projectLabel(t.projectId))+' · '+h(pName(taskPerson(state,t)))+
-      (t.workFinishedOn?' · '+h(stateLabel(t)):subtaskProgress(state,t)?' · alitehtävät '+subtaskProgress(state,t):"")+'</small></button>'+
+      (t.slotStart===undefined?"":" · "+h(taskTimeLabel(t,home)))+(t.workFinishedOn?' · '+h(stateLabel(t)):subtaskProgress(state,t)?' · alitehtävät '+subtaskProgress(state,t):"")+'</small></button>'+
       (blockedTask?iconBtn("deps","lock","Katso edellytykset",t.id):"")+
       '<details class="task-note-toggle" data-note-for="'+attr(t.id)+'"><summary class="icon-btn" aria-label="Tehtävämuistiinpano" title="Tehtävämuistiinpano">'+icon("notes",15)+'</summary><div class="task-note-flyout">'+taskNote(t,checkable)+'</div></details>'+
       (!t.done&&checkable?iconBtn("place","calendar","Siirrä tehtävä",t.id):"")+'</div>'+subtaskRows(t,s.id,checkable)+'</div>';
@@ -3948,7 +4050,7 @@ function sessionForm(s){
   return {title:sessionLabel(s),eyebrow:inChain?"Slotti · ketjussa":s.seriesId?"Toistuva slotti":"Slotti",body:toolbar+series+
     '<details class="slot-purpose"'+(purpose?"":" hidden")+'><summary>Slotin tarkoitus</summary><p class="long-text">'+h(purpose)+'</p></details>'+
     timing+paneTitle("Tehtävät · "+complete+"/"+tasks.length,checklist)+settings+
-    (edit?pickerShell("session-tasks",s.id,"Liitä tehtäviä","",'<div class="session-picker-list">'+taskPicker(s)+'</div>'):"")+
+    (canEdit?pickerShell("session-tasks",s.id,"Liitä tehtäviä","",'<div class="session-picker-list">'+taskPicker(s)+'</div>'):"")+
     paneTitle("Slotin muistiinpano",sessionNote(s,edit),iconBtn("session-note","notes","Avaa slotin muistiinpano",s.id))+
     (mobile?"":btn("slot-agent","Viestitä tekoälylle","notes","outline",s.id)),
     footer:mobile?'<div class="mobile-slot-actions">'+btn("slot-agent","Viestitä tekoälylle","notes","outline",s.id)+
@@ -4189,7 +4291,6 @@ function nextTaskForRule(rule,session,fresh=false) {
 }
 function addPickedTasks(session,data) {
   ensure(session&&canEditSession(state,actor,session));
-  ensureSessionOpen(session);
   const ids=[...new Set(data.getAll("tasks"))], projectId=checkedValue(data,"template-project");
   const templates=[...new Set(data.getAll("templates"))].map(id=>find(state.templates,id));
   const rules=[...new Set(data.getAll("rules"))].map(id=>find(state.rules,id));
@@ -4249,6 +4350,7 @@ function deleteSession(id) {
   for(const task of sessionTasks(state,session)) {
     if(task.done&&session.day&&!task.performedOn) task.performedOn=session.day;
     task.sessionId=!task.done&&heir?heir.id:"";
+    writeTaskTiming(task);
   }
   for(const note of state.notes.filter(n=>n.targetType==="session"&&n.targetId===id)) {
     note.projectLinks=[...new Set([...(note.projectLinks||[]),...projects])];
@@ -4262,22 +4364,22 @@ function deleteSession(id) {
 }
 function assignTask(t,person){
   ensure(t);
-  ensureSessionOpen(taskSession(state,t));
   ensure(canEditProject(state,actor,t.projectId));
   const actual=storeTask(state,t);
   actual.assignee=person;
 }
-function transferTask(taskOrId,session,create=false){
+function transferTask(taskOrId,session,create=false,timing){
   const t=typeof taskOrId==="string"?resolveTask(state,taskOrId):taskOrId;
   ensure(t&&canEditTask(state,actor,t)&&session&&canEditSession(state,actor,session));
   ensure(!t.done||t.sessionId===session.id,"Palauta tehtävä avoimeksi ennen siirtämistä.");
-  ensureSessionOpen(session);
   const previous=taskSession(state,t);
-  ensureSessionOpen(previous);
   ensure(acceptsProject(session,t.projectId),"Tehtävän projekti ei kuulu tähän slottiin.");
   ensure(fitsTaskDate(state,t,session.day),"Slotin päivä on tehtävän aikavälin ulkopuolella.");
+  const {start,end}=timing??(previous?.id===session.id?{start:t.slotStart,end:t.slotEnd}:{});
+  ensure(validTaskTiming(session,start,end),"Tehtävän kellonaikojen on mahduttava slottiin.");
   const actual=storeTask(state,t);
   if(create||session.seriesId) storeSlot(state,session);
+  writeTaskTiming(actual,start,end);
   actual.sessionId=session.id;
   refreshWarnings(state,previous);
   refreshWarnings(state,session);
@@ -4286,9 +4388,9 @@ function returnTask(id){
   const t=find(state.tasks,id);
   ensure(t&&canEditTask(state,actor,t));
   const previous=taskSession(state,t);
-  ensureSessionOpen(previous);
   if(t.done&&previous?.day&&!t.performedOn) t.performedOn=previous.day;
   t.sessionId="";
+  writeTaskTiming(t);
   refreshWarnings(state,previous);
   change();
   notifyUser(t.done?"Tehtävä siirretty Inboxin Tehdyt-listalle.":t.release>TODAY()?"Tehtävä odottaa nyt omaa inbox-päiväänsä.":"Tehtävä palautettu Inboxiin.");
@@ -4297,12 +4399,11 @@ function toggleDone(id,sessionId=""){
   const t=find(state.tasks,id);
   ensure(t&&canEditTask(state,actor,t));
   let session=taskSession(state,t);
-  ensureSessionOpen(session);
   const here=find(state.sessions,sessionId);
   const move=!t.done&&here&&here.id!==session?.id&&sameChain(here,session);
   if(move) {
-    ensureSessionOpen(here);
     ensure(canEditSession(state,actor,here));
+    ensure(acceptsProject(here,t.projectId)&&fitsTaskDate(state,t,here.day),"Tehtävä ei sovi tähän ketjun slottiin.");
     session=here;
   }
   ensure(t.done||!t.planKey||session?.day,"Varaa tehtävä kalenteriin ennen kuittaamista.");
@@ -4310,7 +4411,7 @@ function toggleDone(id,sessionId=""){
   const open=t.done?[]:openSubtasks(state,t);
   const checks=open.filter(sub=>sub.kind==="check");
   ensure(!checks.length,"Kuittaa ensin alitehtävät: "+checks.map(sub=>subtaskLabel(state,sub)).join(", ")+".");
-  if(move) t.sessionId=here.id;
+  if(move) transferTask(t,here);
   if(open.length) {
     t.workFinishedOn=t.workFinishedOn||TODAY();
     change(false);
@@ -4324,11 +4425,12 @@ function toggleDone(id,sessionId=""){
   else delete t.performedOn;
   delete t.workFinishedOn;
   const chain=chainSessions(state,session), tasks=chain.length>1?chainTasks(state,session):session?sessionTasks(state,session):[];
-  if(session&&tasks.length&&tasks.every(task=>task.done)) for(const x of chain) x.locked=true;
+  const newlyLocked=session&&!session.locked&&tasks.length&&tasks.every(task=>task.done);
+  if(newlyLocked) for(const x of chain) x.locked=true;
   change();
   [...dialog.querySelectorAll('[data-action="toggle-done"],[data-action="session-lock"]')]
-    .find(btn=>!btn.disabled&&btn.dataset.id===(session?.locked?session.id:id))?.focus({preventScroll:true});
-  notifyUser(session?.locked?"Kaikki tehtävät tehty. "+(chain.length>1?"Ketjun slotit lukittiin.":"Slotti lukittiin."):t.done?"Tehtävä kuitattu.":"Tehtävä palautettu avoimeksi.");
+    .find(btn=>!btn.disabled&&btn.dataset.id===(newlyLocked?session.id:id))?.focus({preventScroll:true});
+  notifyUser(newlyLocked?"Kaikki tehtävät tehty. "+(chain.length>1?"Ketjun slotit lukittiin.":"Slotti lukittiin."):t.done?"Tehtävä kuitattu.":"Tehtävä palautettu avoimeksi.");
 }
 function readSlotPlacement(data) {
   const day=checkedValue(data,"day"), start=asMin(data.get("time")), duration=Number(data.get("duration"));
@@ -4428,6 +4530,7 @@ function saveSlotEditor(event) {
       if(!patch) {
         patch=readSlotPlacement(data);
         ensure(sessionFitsDate(state,slot,patch.day),"Slotilla on tehtävä, jonka aikaväli ei kata valittua päivää.");
+        ensure(slotFitsTaskTimes(state,slot,patch.duration),"Slotin tehtävien kellonaikojen on mahduttava uuteen kestoon.");
       }
       if(Object.entries(patch).some(([key,value])=>(slot[key]??"")!==value)) {
         const dayChanged=Object.hasOwn(patch,"day")&&patch.day!==slot.day;
@@ -4710,10 +4813,20 @@ function onSubmit(event){
         if(picker) dismissQuickPicker(event,picker);
         break;
       }
+      case "task-timing": {
+        const task=find(state.tasks,id), slot=task&&taskSession(state,task);
+        ensure(task&&!task.done&&slot?.day&&canEditTask(state,actor,task)&&canEditSession(state,actor,slot));
+        const startClock=val("task-start"), endClock=val("task-end");
+        const start=startClock?asMin(startClock)-slot.start:undefined;
+        const end=endClock?(endClock==="00:00"&&slot.start+slot.duration===1440?1440:asMin(endClock))-slot.start:undefined;
+        transferTask(task,slot,false,{start,end});
+        change();
+        notifyUser("Kellonajat tallennettu.");
+        break;
+      }
       case "place": {
         const source=resolveTask(state,id);
         ensure(source&&canEditTask(state,actor,source));
-        ensureSessionOpen(taskSession(state,source));
         const other=alternateRules(source).find(r=>r.id===val("rule"));
         const existingSession=slotById(state,val("session"));
         const preferredDay=existingSession?.day || val("day") || source.release;
@@ -5954,7 +6067,7 @@ dialog.addEventListener("input",event=>{
   if(!sessionNote&&!taskNote) return;
   const task=taskNote&&find(state.tasks,taskNote);
   const session=sessionNote?slotById(state,sessionNote):task&&taskSession(state,task);
-  if(session?.locked) return;
+  if(sessionNote&&session?.locked) return;
   const permitted=sessionNote?session&&canEditSession(state,actor,session):task&&canEditTask(state,actor,task);
   if(!permitted) return;
   if(sessionNote) storeSlot(state,session);
@@ -6050,21 +6163,31 @@ function dropProblem(target) {
   }
   if(target.kind!=="session"||target.id==="new") return "";
   const destination=slotById(state,target.id);
-  if(destination?.locked) return "Avaa slotin lukko ennen muokkaamista.";
   if(!destination||!canEditSession(state,actor,destination)) return "Sinulla ei ole muokkausoikeutta tähän slottiin.";
   if(type==="task") {
     if(!acceptsProject(destination,task.projectId)) return "Tehtävän projekti ei kuulu tähän slottiin.";
     if(!fitsTaskDate(state,task,destination.day)) return "Slotin päivä on tehtävän aikavälin ulkopuolella.";
+    if(target.timing&&!validTaskTiming(destination,target.timing.start,target.timing.end)) return "Tehtävän kellonaikojen on mahduttava slottiin.";
     return "";
   }
   const projectId=destinationForTemplate(destination,record);
   if(projectId===null) return "Tehtäväpohjaa ei voi liittää slotin projektiin.";
   return ruleCanAdd(templateRule(record,projectId,actor),destination)?"":"Tässä aikavälissä ei ole vapaata tehtäväkertaa.";
 }
+function slotDropTiming(task,slot,minute) {
+  const length=task?.slotEnd===undefined?0:task.slotEnd-task.slotStart;
+  const start=Math.max(0,Math.min(slot.duration-(length||1),snapMinute(minute)-slot.start));
+  return {start,...(length?{end:start+length}:{})};
+}
 function dragTarget() {
   const {x,y,type,offset,column}=drag;
   if(type==="create")
     return {kind:"calendar",el:column,column,day:column.dataset.calendarDay,start:snapMinute(minuteAt(column,y))};
+  if(type==="task-resize") {
+    const task=drag.task, slot=taskSession(state,task);
+    const end=Math.max(task.slotStart+1,Math.min(slot.duration,snapMinute(minuteAt(column,y)-offset)-slot.start));
+    return {kind:"session",el:drag.handle.closest("[data-drop-session]"),id:slot.id,timing:{start:task.slotStart,end}};
+  }
   if(type==="resize") {
     /* Kulmasta voi raahata viereisille päiville: sama aika jokaiselle päivälle omana slottinaan. */
     const over=document.elementFromPoint(x,y)?.closest("[data-calendar-day]");
@@ -6077,7 +6200,11 @@ function dragTarget() {
   if(type==="task"||type==="template"){
     const card=hover.closest("[data-drop-session]");
     if(card) {
-      const target={kind:"session",el:card,id:card.dataset.dropSession};
+      const slot=slotById(state,card.dataset.dropSession), target={kind:"session",el:card,id:slot.id};
+      const dayColumn=card.closest("[data-calendar-day]");
+      if(dayColumn&&(slot.locked||drag.task?.slotStart!==undefined)) {
+        target.timing=slotDropTiming(drag.task,slot,minuteAt(dayColumn,y)-offset);
+      }
       return {...target,rejected:dropProblem(target)};
     }
     const queue=hover.closest("[data-drop-inbox]");
@@ -6106,8 +6233,8 @@ function geometryFor(current,target) {
     const start=current.session.start;
     return {start,duration:Math.max(5,target.start-start)};
   }
-  const duration=current.session?.duration??(current.task?taskDuration(state,current.task):current.type==="template"?current.record.duration??30:current.type==="slot-template"?current.record.duration:60);
-  const start=current.session?Math.min(target.start,1440-duration):target.start;
+  const duration=current.session?.duration??(current.task?Math.max(5,current.task.slotEnd===undefined?taskDuration(state,current.task):current.task.slotEnd-current.task.slotStart):current.type==="template"?current.record.duration??30:current.type==="slot-template"?current.record.duration:60);
+  const start=current.session||current.task?.slotEnd!==undefined?Math.min(target.start,1440-duration):target.start;
   return {start,duration:Math.min(duration,1440-start)};
 }
 function startDrag(event) {
@@ -6127,12 +6254,17 @@ function startDrag(event) {
   const type=source.dataset.drag||source.dataset.tileDrag||"create", id=source.dataset.payload;
   const mobileCreate=type==="create"&&mobileCalendar.matches;
   const session=["session","resize"].includes(type)?slotById(state,id):null;
-  const task=type==="task"?resolveTask(state,id):null;
+  const task=["task","task-resize"].includes(type)?resolveTask(state,id):null;
   const record=type==="person"?find(state.people,id):type==="project"?find(state.projects,id):type==="template"?find(state.templates,id):type==="slot-template"?find(state.slotTemplates,id):null;
   if(session&&(session.locked||!canEditSession(state,actor,session))||
-     task&&(task.done||taskSession(state,task)?.locked||!canEditTask(state,actor,task))) return;
+     task&&(task.done||!canEditTask(state,actor,task))) return;
   const column=handle.closest("[data-calendar-day]"), article=handle.closest(".session-tile");
-  const offset=type==="session"&&column&&article?Math.max(0,minuteAt(column,event.clientY)-session.start):0;
+  const home=task&&taskSession(state,task);
+  if(type==="task-resize"&&(!home||!canEditSession(state,actor,home))) return;
+  let offset=0;
+  if(type==="session"&&column&&article) offset=minuteAt(column,event.clientY)-session.start;
+  if(task?.slotStart!==undefined&&column&&handle.closest(".fixed-time"))
+    offset=minuteAt(column,event.clientY)-home.start-(type==="task-resize"?task.slotEnd:task.slotStart);
   drag={type,id,session,task,record,handle,column,mobileCreate,pointer:event.pointerId,x:event.clientX,y:event.clientY,
     ox:event.clientX,oy:event.clientY,offset,anchor:type==="create"?snapMinute(minuteAt(column,event.clientY),1435):null,started:false};
   if(mobileCreate||(tile||type==="create")&&event.pointerType!=="mouse") {
@@ -6154,7 +6286,7 @@ function disarmDrag(current) {
 function showDrag() {
   drag.started=true;
   try {drag.handle.setPointerCapture?.(drag.pointer);} catch {}
-  if(!["create","resize"].includes(drag.type)) {
+  if(!["create","resize","task-resize"].includes(drag.type)) {
     const ghost=document.createElement("div");
     const color=drag.task?.projectId||drag.record?.id||(drag.session&&sessionProjects(state,drag.session)[0]);
     const title=drag.task?taskTitle(state,drag.task):(drag.session&&sessionLabel(drag.session))||drag.record?.name||drag.record?.title;
@@ -6174,7 +6306,7 @@ function dragFrame() {
     const rect=scroll.getBoundingClientRect();
     if(y>rect.bottom-38) scroll.scrollTop+=Math.min(15,(y-(rect.bottom-38))/2);
     if(y<rect.top+44) scroll.scrollTop-=Math.min(15,(rect.top+44-y)/2);
-    if(scroll.classList.contains("calendar-scroll")&&!["create","resize"].includes(drag.type)){
+    if(scroll.classList.contains("calendar-scroll")&&!["create","resize","task-resize"].includes(drag.type)){
       if(x>rect.right-35) scroll.scrollLeft+=Math.min(13,(x-(rect.right-35))/2);
       if(x<rect.left+34) scroll.scrollLeft-=Math.min(13,(rect.left+34-x)/2);
     }
@@ -6202,7 +6334,8 @@ function paintDrag() {
       paintSpread(target.day,start,duration);
     }
     else {
-      if(!drag.marker) {
+      if(!drag.marker||drag.marker.className!=="drop-marker") {
+        drag.marker?.remove();
         drag.marker=document.createElement("div");
         drag.marker.className="drop-marker";
       }
@@ -6211,9 +6344,21 @@ function paintDrag() {
       drag.marker.style.height=duration/14.4+"%";
       if(drag.type==="create") drag.marker.textContent=label;
     }
+  } else if(target?.timing?.start!==undefined&&!target.rejected) {
+    const slot=slotById(state,target.id), {start,end}=target.timing;
+    label=mins(slot.start+start)+(end===undefined?"":"–"+mins(slot.start+end));
+    const surface=target.el.querySelector(".slot-schedule")||target.el;
+    if(!drag.marker||drag.marker.className!=="task-time-marker") {
+      drag.marker?.remove();
+      drag.marker=document.createElement("div");
+      drag.marker.className="task-time-marker";
+    }
+    if(drag.marker.parentNode!==surface) surface.append(drag.marker);
+    drag.marker.style.top=100*start/slot.duration+"%";
+    drag.marker.style.height=100*((end??start)-start)/slot.duration+"%";
   } else {
     drag.marker?.remove();
-    if(target?.kind==="session") label=target.rejected|| (target.id==="new"?"Uusi slotti":sessionLabel(slotById(state,target.id)));
+    if(target?.kind==="session") label=target.rejected||sessionLabel(slotById(state,target.id));
     if(target?.kind==="timeline") label=target.rejected||fmtDay(target.day);
     if(["inbox","hold"].includes(target?.kind)) label="Inbox";
   }
@@ -6285,7 +6430,7 @@ function dropDrag(event,cancel=false) {
   const {type,task,session,record}=current;
   try {
     ensure(!target.rejected,target.rejected);
-    const slot=target.kind==="calendar"?geometryFor(current,target):{start:540,duration:task?taskDuration(state,task):60};
+    const slot=target.kind==="calendar"?geometryFor(current,target):{start:540,duration:task?Math.max(5,task.slotEnd===undefined?taskDuration(state,task):task.slotEnd-task.slotStart):60};
     let changed=session;
     if(type==="create") changed=createCalendarSession(target.day,slot.start,slot.start+slot.duration);
     else if(type==="resize"||type==="session") {
@@ -6294,6 +6439,7 @@ function dropDrag(event,cancel=false) {
       if(type==="resize") {
         const days=session.day&&target.day!==session.day?spreadDays(session.day,target.day):[];
         ensure(days.length<=13,"Rinnakkaisia slotteja voi tehdä kerralla enintään kahdelle viikolle.");
+        ensure(slotFitsTaskTimes(state,session,slot.duration),"Slotin tehtävien kellonaikojen on mahduttava uuteen kestoon.");
         applySlotChanges(session,{duration:slot.duration});
         if(days.length) {
           spreadSession(session,days);
@@ -6307,6 +6453,9 @@ function dropDrag(event,cancel=false) {
       } else if(target.kind==="hold") session.day="";
       else return;
       storeSlot(state,session);
+    } else if(type==="task-resize") {
+      changed=taskSession(state,task);
+      transferTask(task,changed,false,target.timing);
     } else if(type==="slot-template") {
       changed=createCalendarSession(target.day,slot.start,slot.start+slot.duration,{slotTemplateId:record.id});
     } else if(type==="person"||type==="project") {
@@ -6317,7 +6466,10 @@ function dropDrag(event,cancel=false) {
       const create=target.kind!=="session"||target.id==="new";
       changed=create?makeSession(actor,{day:target.day||"",...slot,
         title:task?taskTitle(state,task):record.title,assignees:task?[taskPerson(state,task)||actor]:[actor]}):slotById(state,target.id);
-      if(type==="task") transferTask(task.id,changed,create);
+      if(type==="task") {
+        const timing=create&&task.slotStart!==undefined?{start:0,end:task.slotEnd===undefined?undefined:task.slotEnd-task.slotStart}:target.timing;
+        transferTask(task.id,changed,create,timing);
+      }
       else {
         const projectId=destinationForTemplate(changed,record);
         ensure(projectId!==null);
@@ -6328,7 +6480,7 @@ function dropDrag(event,cancel=false) {
           if(projectId) rule.start=changed.day||TODAY();
           state.rules.push(rule);
         } else if(rule.detached) delete rule.detached;
-        transferTask(nextTaskForRule(rule,changed,fresh),changed,create);
+        transferTask(nextTaskForRule(rule,changed,fresh),changed,create,target.timing);
       }
     }
     change();
