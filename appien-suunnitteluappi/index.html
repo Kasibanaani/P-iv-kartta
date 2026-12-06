@@ -1,0 +1,1820 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Appien suunnitteluappi</title>
+<style>
+:root{font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0}
+body,.visual{--bg:#f1f3f4;--cell:#fdfefe;--ink:#263039;--muted:#586977;--border:#d9e0e5;--accent:#386ea2;--fill:#e3edf7;--tint:#e9eff4;--primary:#225ca2;--on-primary:#fff;--hero:#163453;--on-hero:#fff;--hero-sub:#c9dbef;--dot:#8ea6be;--shadow:rgba(25,49,76,.13)}
+[data-palette="dark"]{color-scheme:dark;--bg:#151b22;--cell:#202b35;--ink:#eaf0f5;--muted:#adbcc9;--border:#3b4a57;--accent:#a8c8e7;--fill:#293e52;--tint:#1a2631;--primary:#a8c8e7;--on-primary:#152639;--hero:#263f59;--on-hero:#fff;--hero-sub:#d0e0f1;--dot:#648098;--shadow:rgba(0,0,0,.30)}
+body{background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input:not([type=file],[type=checkbox],[type=range]),textarea{border:1px solid var(--border);border-radius:10px;background:var(--cell);min-height:36px;padding:7px 10px}
+button{cursor:pointer;white-space:normal;font-weight:590}
+button:disabled{opacity:.42;cursor:default}
+button:not(:disabled):hover,select:hover{border-color:var(--accent);background:var(--fill)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1,h2,h3,p{margin:0}
+h1{font-size:19px;letter-spacing:-.045em;line-height:1.15}
+h2{font-size:25px;letter-spacing:-.045em;line-height:1.12}
+h3{font-size:11px;letter-spacing:.075em;text-transform:uppercase}
+small,.muted{color:var(--muted);font-size:12px}
+strong{font-weight:670}
+select{max-width:100%}
+input,textarea{min-width:0;max-width:100%}
+textarea{resize:vertical}
+button.primary{background:var(--primary);color:var(--on-primary);border-color:transparent}
+button.primary:hover{background:var(--primary);filter:brightness(.9);border-color:transparent}
+button.flat{background:transparent;border-color:transparent}
+button.selected,button[aria-pressed=true]{background:var(--fill);color:var(--accent);border-color:var(--border)}
+.icon{display:inline-grid;place-items:center;min-width:20px;line-height:1;font-size:16px;font-weight:600}
+.icon-button{min-width:36px;padding-inline:8px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.stack{display:grid;gap:10px}
+.site-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:13px 22px;background:var(--cell);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-icon{display:grid;place-items:center;flex:0 0 36px;height:36px;background:var(--primary);color:var(--on-primary);border-radius:12px;font-weight:700;font-size:21px}
+.brand small{display:block;margin-top:2px}
+.segmented{display:flex;background:var(--bg);padding:3px;gap:2px;border:1px solid var(--border);border-radius:12px;justify-self:center;max-width:100%}
+.segmented button{border-radius:9px;min-height:34px;padding:5px 13px;background:transparent;border-color:transparent;flex:1;white-space:nowrap}
+.segmented button[aria-pressed=true]{background:var(--cell);color:var(--ink);border-color:var(--border);box-shadow:0 1px 3px var(--shadow)}
+.header-actions{justify-self:end;justify-content:flex-end}
+.workbench{display:grid;grid-template-columns:212px minmax(0,1fr) 270px;min-height:calc(100vh - 68px)}
+.rail{background:var(--cell);padding:19px 15px;min-width:0}
+.left{border-right:1px solid var(--border)}
+.inspector{border-left:1px solid var(--border)}
+.rail h3{color:var(--muted)}
+.rail-section + .rail-section,#inspector + .rail-section{margin-top:20px;padding-top:19px;border-top:1px solid var(--border)}
+.rail-head{margin-bottom:11px;min-height:26px}
+.rail-head button{min-height:30px}
+.screen-list{display:grid;gap:7px}
+.screen-row{display:grid;grid-template-columns:30px minmax(0,1fr);text-align:left;align-items:center;gap:10px;padding:8px;width:100%;min-height:54px;border:1px solid transparent}
+.screen-row strong,.layer-row span:last-child{overflow-wrap:anywhere}
+.screen-row small{display:block;margin-top:2px}
+.screen-icon{height:35px;width:30px;display:grid;place-items:center;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--accent);font-size:17px}
+.screen-row[aria-pressed=true] .screen-icon{background:var(--cell)}
+.palette{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.palette button{min-height:55px;display:grid;justify-items:start;align-content:center;gap:4px;font-size:12px;text-align:left}
+.palette .icon{color:var(--accent);justify-content:start}
+.flow-list{display:grid;gap:7px}
+.flow-list button{text-align:left;overflow-wrap:anywhere}
+.center{min-width:0;display:flex;flex-direction:column}
+.stage-header{min-height:68px;padding:11px 18px;display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap;background:var(--cell);border-bottom:1px solid var(--border)}
+.stage-header h2{font-size:21px;overflow-wrap:anywhere}
+.stage-header small{display:block;margin-top:2px}
+.stage-tools{gap:5px}
+.stage-tools label{max-width:100%}
+.stage-tools select{padding-right:4px}
+#toggle-inspector,#toggle-library{display:none}
+.stage{height:calc(100vh - 182px);min-height:390px;overflow:auto;position:relative;background-color:var(--tint);background-image:radial-gradient(circle,var(--border) 1px,transparent 1px);background-size:16px 16px}
+body[data-mode="edit"] .stage{touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
+.stage-inner{display:grid;justify-items:center;align-content:start;min-width:100%;min-height:100%;width:max-content;padding:22px 24px 24px}
+.holder{position:relative;flex:none}
+.device{position:absolute;left:0;top:0;transform-origin:top left;background:var(--cell);border-radius:35px;box-shadow:0 0 0 1px var(--border),0 12px 38px var(--shadow);overflow:hidden;color:var(--ink);isolation:isolate}
+.device[data-device^=ipad]{border-radius:25px}
+.device[data-device=desktop]{border-radius:15px}
+.device-bar{position:absolute;top:14px;left:22px;right:22px;display:flex;justify-content:space-between;align-items:center;font-size:13px;pointer-events:none;z-index:2;height:21px;color:var(--muted)}
+.device-bar span:nth-child(2){width:80px;height:17px;background:var(--ink);border-radius:20px}
+.device:not([data-device=iphone]) .device-bar{display:none}
+.artboard{position:absolute;inset:0}
+.artboard .object{position:absolute}
+.edit-object{padding:0!important;background:transparent!important;outline-offset:3px;border:0!important;border-radius:6px;touch-action:none;cursor:grab;text-align:left;font-weight:400;min-height:0}
+.edit-object .component{pointer-events:none;height:100%;width:100%}
+.edit-object[aria-pressed=true]{outline:2px solid var(--accent);z-index:1}
+.edit-object:hover{outline:1px dashed var(--accent)}
+.component{color:var(--ink);display:flex;align-items:center;text-align:left;font-size:17px;line-height:1.22;overflow:hidden;overflow-wrap:anywhere}
+.component p{margin:0;white-space:pre-wrap}
+.component[data-appearance=kicker]{color:var(--accent);font-size:12px;letter-spacing:.1em;font-weight:760;text-transform:uppercase}
+.component[data-appearance=heading]{font-weight:780;letter-spacing:-.06em;font-size:41px;line-height:1.05}
+.component[data-appearance=body]{color:var(--muted);font-size:17px;line-height:1.42}
+.component[data-appearance=card]{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:18px 20px;background:var(--hero);color:var(--on-hero);border-radius:19px}
+.card-symbol{display:grid;place-items:center;width:31px;height:31px;background:var(--hero-sub);color:var(--hero);font-size:17px;border-radius:9px;flex:none}
+.card-copy{display:grid;gap:4px}
+.card-copy strong{font-size:20px;letter-spacing:-.025em}
+.card-copy small{font-size:13px;color:var(--hero-sub)}
+.component[data-appearance=button],.component[data-appearance=outline]{justify-content:space-between;gap:8px;padding:0 15px;border-radius:13px;font-size:16px;font-weight:710;width:100%;height:100%}
+.component[data-appearance=button]{background:var(--primary);color:var(--on-primary);border:1px solid transparent}
+.component[data-appearance=outline]{background:var(--cell);border:1px solid var(--border);color:var(--accent)}
+.component[data-appearance=slider],.component[data-appearance=input],.component[data-appearance=result]{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:5px;padding:12px 14px;border-radius:15px;border:1px solid var(--border);background:var(--bg);font-size:15px}
+.component input[type=range]{width:100%;margin:0;height:32px;accent-color:var(--primary)}
+.component input[type=text]{width:100%;min-height:36px;font-size:16px;padding:5px 8px}
+.component .ticks{display:flex;justify-content:space-between;color:var(--muted);padding:0 2px}
+.component output{font-variant-numeric:tabular-nums;font-weight:780;color:var(--accent)}
+.component[data-appearance=switch]{justify-content:space-between;gap:10px;font-weight:620;font-size:15px;padding:0 3px}
+.component .switch{width:45px;height:27px;border-radius:20px;appearance:none;-webkit-appearance:none;flex:none;background:var(--border);position:relative;margin:0;cursor:pointer}
+.component .switch::before{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;background:var(--cell);border-radius:50%;box-shadow:0 1px 4px var(--shadow)}
+.component .switch:checked{background:var(--primary)}
+.component .switch:checked::before{left:21px}
+.component[data-appearance=result]{justify-content:flex-start;gap:5px;padding:14px 16px}
+.component[data-appearance=result] output{font-size:39px;line-height:1}
+.component[data-appearance=result] small{font-size:13px}
+.result-detail{max-height:4em;overflow:auto;flex-shrink:0}
+.result-count{flex:none}
+.ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.edit-ink{cursor:crosshair}
+.editor-footer{padding:8px 18px;min-height:42px;color:var(--muted);font-size:12px;background:var(--cell);border-top:1px solid var(--border)}
+.field{display:grid;gap:4px;font-size:12px;font-weight:620;color:var(--muted);min-width:0}
+.field input,.field select,.field textarea{width:100%;font-size:14px;font-weight:400;color:var(--ink)}
+.fields-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.layer-list{display:grid;gap:4px}
+.layer-row{text-align:left;display:flex;align-items:center;gap:6px;width:100%;padding-inline:6px}
+.layer-row .icon{color:var(--accent);flex:none}
+.danger{color:#a13241}
+[data-palette=dark] .danger{color:#f6adbb}
+.preview,.share{max-width:1040px;margin:auto;padding:20px 24px}
+.preview .stage{margin-top:13px;height:auto;min-height:680px;border:1px solid var(--border);border-radius:18px}
+.preview .stage-inner{width:100%;padding-inline:16px;min-height:680px}
+.preview .device{box-shadow:0 0 0 1px var(--border),0 9px 32px var(--shadow)}
+.preview .artboard{overflow:auto;overscroll-behavior:contain}
+.share{max-width:850px;display:grid;gap:16px}
+.share-panel{background:var(--cell);padding:18px;border:1px solid var(--border);border-radius:18px;display:grid;gap:13px}
+.share-panel fieldset{min-width:0;border:0;padding:0;margin:0}
+.share-panel legend{font-weight:650;margin-bottom:6px}
+.check{display:inline-flex;align-items:center;gap:7px;min-height:35px}
+.check input{accent-color:var(--primary)}
+#export-preview{display:block;max-width:100%;max-height:410px;object-fit:contain;object-position:left top;margin-top:6px;border-radius:8px}
+#export-text{width:100%;min-height:145px;font:12px/1.5 ui-monospace,monospace}
+#export-id{font:600 15px ui-monospace,monospace;color:var(--accent)}
+dialog{max-width:min(500px,calc(100% - 26px));width:100%;max-height:calc(100% - 26px);overflow:auto;border:1px solid var(--border);border-radius:24px;padding:24px;background:var(--cell);color:var(--ink);box-shadow:0 16px 58px var(--shadow)}
+dialog::backdrop{background:rgba(20,30,45,.42)}
+dialog h2{font-size:23px}
+#calibration-scroll{overflow:auto;padding:9px 0}
+#calibration-line{height:14px;border-left:2px solid var(--accent);border-right:2px solid var(--accent);background:linear-gradient(var(--accent),var(--accent)) center / 100% 2px no-repeat}
+#notice{position:fixed;z-index:10;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);background:var(--cell);border:1px solid var(--accent);border-radius:12px;padding:10px 14px;box-shadow:0 5px 25px var(--shadow)}
+@media(max-width:1100px){
+  .workbench{grid-template-columns:192px minmax(0,1fr)}
+  #toggle-inspector{display:inline-block}
+  .inspector{display:none}
+  .inspector.open{display:block;position:fixed;z-index:7;right:0;top:0;bottom:0;width:min(330px,calc(100% - 24px));overflow:auto;box-shadow:0 0 42px var(--shadow)}
+}
+@media(min-width:1101px){#close-inspector{display:none}}
+@media(max-width:760px){
+  .site-header{grid-template-columns:1fr auto;padding:10px 12px;gap:8px}
+  .segmented{grid-column:1/-1;grid-row:2;justify-self:stretch}
+  .workbench{display:flex;flex-direction:column}
+  .left{border-right:0;border-bottom:1px solid var(--border);padding:8px 12px}
+  .left .rail-section + .rail-section{margin-top:8px;padding-top:8px}
+  .screen-list{display:flex;overflow:auto;padding-bottom:4px}
+  .screen-row{width:max-content;min-width:126px;max-width:200px}
+  .palette{display:flex;overflow:auto}
+  .palette button{flex:none}
+  #toggle-library{display:inline-block}
+  #library:not(.open){display:none}
+  .stage-header{padding:8px 12px}
+  .stage{min-height:370px;height:calc(100vh - 305px)}
+  .stage-inner{padding-inline:12px}
+  .preview,.share{padding:14px 12px}
+  .preview .stage-inner{padding-inline:8px}
+}
+@media(pointer:coarse){
+  button,select,input:not([type=file],[type=range],[type=checkbox]),.segmented button,.rail-head button,.check{min-height:44px}
+  .edit-object{min-height:0}
+  .field input,.field select,.field textarea,dialog input,dialog textarea,dialog select{font-size:16px}
+  .icon-button{min-width:44px}
+}
+</style>
+</head>
+<body data-palette="light" data-mode="edit">
+<header class="site-header">
+  <div class="brand"><span class="brand-icon" aria-hidden="true">⌘</span><div><h1>Appien suunnitteluappi</h1><small id="save-status" role="status"></small></div></div>
+  <nav class="segmented" aria-label="Työtapa">
+    <button type="button" data-mode="edit" aria-pressed="true">Luonnostele</button>
+    <button type="button" data-mode="play" aria-pressed="false">Kokeile</button>
+    <button type="button" data-mode="share" aria-pressed="false">Jaa tekoälylle</button>
+  </nav>
+  <div class="row header-actions">
+    <button type="button" id="undo" class="flat icon-button" aria-label="Kumoa" title="Kumoa (⌘/Ctrl+Z)">↶</button>
+    <button type="button" id="redo" class="flat icon-button" aria-label="Tee uudelleen" title="Tee uudelleen (⇧⌘/Ctrl+Z)">↷</button>
+    <button type="button" id="files">Projekti</button>
+  </div>
+</header>
+<main>
+  <div class="workbench" id="editor">
+    <aside class="rail left" aria-label="Ruudut ja paletti">
+      <section class="rail-section">
+        <div class="row between rail-head"><h3>Ruudut</h3><div class="row"><button id="toggle-library" type="button" class="flat" aria-controls="library" aria-expanded="false">Paletti</button><button type="button" id="add-screen" class="flat icon-button" aria-label="Lisää ruutu" title="Lisää ruutu">＋</button></div></div>
+        <div class="screen-list" id="screen-list"></div>
+      </section>
+      <div id="library">
+        <section class="rail-section" style="margin-top:19px">
+          <div class="rail-head"><h3>Paletti</h3></div>
+          <div class="palette" id="palette"></div>
+        </section>
+        <section class="rail-section" id="flow-section">
+          <div class="rail-head"><h3>Ruutusiirtymät</h3></div>
+          <div class="flow-list" id="flow"></div>
+        </section>
+      </div>
+    </aside>
+    <section class="center" aria-label="Luonnos">
+      <div class="stage-header">
+        <div><h2 id="screen-title"></h2><small id="screen-meta"></small></div>
+        <div class="row stage-tools">
+          <button type="button" id="select-tool" aria-pressed="true">Valitse</button>
+          <button type="button" id="pen-tool" aria-pressed="false">Kynä</button>
+          <label><select id="zoom" aria-label="Mittakaava">
+            <option value="fit">Sovita</option><option value="one">100 %</option><option value="physical">Todellinen koko</option>
+            <option value="custom" disabled hidden>Mukautettu</option>
+          </select></label>
+          <button type="button" id="toggle-inspector" aria-controls="inspector-panel" aria-expanded="false">Tiedot</button>
+        </div>
+      </div>
+      <div class="stage" id="stage" role="region" aria-label="Luonnostelupinta" tabindex="0">
+        <div class="stage-inner"><div class="holder" id="hold"></div></div>
+      </div>
+      <footer class="row between editor-footer"><span id="editor-hint"></span><span id="zoom-status"></span></footer>
+    </section>
+    <aside class="rail inspector" id="inspector-panel" aria-label="Ominaisuudet">
+      <div class="row between rail-head"><h3 id="inspector-title">Ominaisuudet</h3><button type="button" id="close-inspector" class="flat">Sulje</button></div>
+      <div id="inspector"></div>
+      <section class="rail-section"><div class="rail-head"><h3>Tasot</h3></div><div class="layer-list" id="layers"></div></section>
+    </aside>
+  </div>
+  <section class="preview" id="play" hidden aria-label="Kokeile prototyyppiä">
+    <div class="row between"><div><h2 id="play-title" tabindex="-1"></h2><small id="play-meta"></small></div><button type="button" id="restart">Aloita alusta</button></div>
+    <div class="stage" id="play-stage"><div class="stage-inner"><div class="holder" id="play-hold"></div></div></div>
+  </section>
+  <section class="share" id="share" hidden aria-labelledby="share-title">
+    <div><h2 id="share-title">Jaa tekoälylle</h2><p class="muted">Lataa kuva ja suunnitelmateksti samalla vientitunnuksella. Liitä ne itse chattiin.</p></div>
+    <div class="share-panel">
+      <fieldset><legend>Kuvaan tulevat ruudut</legend><div class="row" id="share-screens"></div></fieldset>
+      <div><button type="button" id="make-export" class="primary">Muodosta vienti</button></div>
+    </div>
+    <div class="share-panel" id="export-package" hidden>
+      <div class="row between"><strong>Vientitunnus</strong><output id="export-id"></output></div>
+      <div class="row"><button type="button" id="save-png">Lataa PNG</button><button type="button" id="copy-png">Kopioi PNG</button><button type="button" id="save-md">Lataa Markdown</button><button type="button" id="save-json">Lataa JSON</button><button type="button" id="copy-md">Kopioi teksti</button></div>
+      <p class="muted" id="export-summary"></p>
+      <label class="field">Agentin Markdown<textarea id="export-text" readonly></textarea></label>
+      <img id="export-preview" alt="">
+    </div>
+  </section>
+</main>
+<dialog id="project-dialog" aria-labelledby="project-title">
+  <div class="stack">
+    <div class="row between"><h2 id="project-title">Projekti</h2><button type="button" data-close="project-dialog" class="flat">Sulje</button></div>
+    <label class="field">Projektin nimi<input id="project-name" maxlength="100"></label>
+    <div class="fields-2">
+      <label class="field">Editorin teema<select id="editor-theme"><option value="auto">Laitteen mukaan</option><option value="light">Vaalea</option><option value="dark">Tumma</option></select></label>
+      <label class="field">Prototyypin teema<select id="project-theme"><option value="auto">Laitteen mukaan</option><option value="light">Vaalea</option><option value="dark">Tumma</option></select></label>
+    </div>
+    <div class="fields-2">
+      <label class="field">Editorin väripaletti<select id="editor-palette"></select></label>
+      <label class="field">Prototyypin väripaletti<select id="project-palette"></select></label>
+    </div>
+    <div class="row"><button id="export-project" type="button">Vie projektitiedosto</button><button id="import-project" type="button">Tuo tiedosto</button><input id="file-input" type="file" accept=".json,application/json" hidden></div>
+    <details><summary>Tuo tai kopioi projektiteksti</summary><div class="stack">
+      <label class="field">Projektin JSON<textarea id="project-text" rows="4"></textarea></label>
+      <div class="row"><button type="button" id="show-project-text">Näytä nykyinen JSON</button><button type="button" id="import-text">Tuo tekstistä</button></div>
+    </div></details>
+    <div class="row"><button type="button" id="new-project">Uusi tyhjä projekti</button><button type="button" id="load-demo">Avaa synteettinen demo</button></div>
+  </div>
+</dialog>
+<dialog id="calibration" aria-labelledby="calibration-title">
+  <div class="stack">
+    <div class="row between"><h2 id="calibration-title">Kalibroi 50 mm</h2><button type="button" class="flat" data-close="calibration">Sulje</button></div>
+    <p>Aseta viivain näytölle. Säädä viivaa, kunnes päätymerkkien väli on 50 mm. Tarkista mitta uudelleen, jos vaihdat näyttöä tai selaimen zoomia.</p>
+    <div id="calibration-scroll"><div id="calibration-line" aria-hidden="true"></div></div>
+    <label class="field">Viivan pituus selaimessa <input id="calibration-range" type="range" min="90" max="650" step="1"></label>
+    <label class="field">Pikseliä / 50 mm <input id="calibration-px" type="number" min="90" max="650" step="1"></label>
+    <div><button type="button" class="primary" id="save-calibration">Tallenna tälle selaimelle</button></div>
+  </div>
+</dialog>
+<p id="notice" role="status" hidden></p>
+<noscript>Ota JavaScript käyttöön luonnostelua ja paikallista tallennusta varten.</noscript>
+
+<script id="model">
+"use strict";
+
+const APP = "appien-suunnitteluappi";
+const VERSION = 1;
+const DEVICES = {
+  iphone: { name: "iPhone 17", width: 402, height: 874, mm: 1206 / 460 * 25.4, icon: "▯" },
+  ipad: { name: "iPad Air 11″ pysty", width: 820, height: 1180, mm: 1640 / 264 * 25.4, icon: "▯" },
+  "ipad-wide": { name: "iPad Air 11″ vaaka", width: 1180, height: 820, mm: 2360 / 264 * 25.4, icon: "▭" },
+  desktop: { name: "Työpöytä 1440", width: 1440, height: 900, mm: null, icon: "▭" }
+};
+const PARTS = {
+  text: { name: "Teksti", icon: "T", w: 290, h: 38 },
+  button: { name: "Painike", icon: "→", w: 250, h: 52 },
+  slider: { name: "Asteikko", icon: "⟷", w: 334, h: 106 },
+  input: { name: "Tekstikenttä", icon: "▤", w: 334, h: 85 },
+  switch: { name: "Kytkin", icon: "◉", w: 270, h: 50 },
+  result: { name: "Tulos", icon: "%", w: 334, h: 138 }
+};
+const STYLE_OPTIONS = {
+  text: [["body", "Leipäteksti"], ["heading", "Otsikko"], ["kicker", "Ylätunniste"], ["card", "Kortti"]],
+  button: [["button", "Täytetty"], ["outline", "Reunallinen"]]
+};
+const ACTIONS = [["none", "Oletuskäytös"], ["go", "Siirry ruutuun"], ["complete", "Simuloi kirjaus"], ["reset", "Aloita kokeilu uudelleen"]];
+const LIMIT = { screens: 24, items: 96, strokes: 240, points: 1200, file: 16_000_000 };
+const MODES = ["auto", "light", "dark"];
+// Appipaja 2.0 · design/appipaja-2.0.json
+const THEMES = {
+  "forest": { name: "Metsä", light: ["#F5F3EE","#FFFEFA","#252B28","#5E685F","#DDE2D9","#39775A","#E7F0E7","#EDF1EA"], dark: ["#151B18","#202922","#EEF1E9","#ACB8AE","#3B473E","#A2C9B6","#2B4032","#1A251E"] },
+  "lake": { name: "Järvi", light: ["#F1F3F4","#FDFEFE","#263039","#586977","#D9E0E5","#386EA2","#E3EDF7","#E9EFF4"], dark: ["#151B22","#202B35","#EAF0F5","#ADBCC9","#3B4A57","#A8C8E7","#293E52","#1A2631"] },
+  "plum": { name: "Luumu", light: ["#F5F1F3","#FFFCFE","#322A31","#705D6D","#E4DCE2","#87597E","#F2E9EF","#F0E9EE"], dark: ["#20191F","#2C222B","#F4ECF3","#C2AFC0","#4B3A48","#D9B7D1","#483144","#291F27"] },
+  "sand": { name: "Hiekka", light: ["#F6F2EA","#FFFDFA","#332D26","#726453","#E5DDD0","#8D642C","#F3EAD8","#F0E9DC"], dark: ["#211C16","#2D261D","#F4EEE2","#C4B7A2","#4E4334","#DCC18D","#493A25","#2A2219"] },
+  "rose": { name: "Ruusu", light: ["#F7F1EE","#FFFDFA","#362C29","#795F59","#E7DDD7","#A05245","#F5E7E1","#F1E8E2"], dark: ["#241B19","#302420","#F7ECE7","#CCB1A6","#514039","#E7B2A2","#51352D","#2D211D"] },
+  "graphite": { name: "Harmaa", light: ["#F3F3F3","#FEFEFE","#282828","#646464","#DDDDDD","#595959","#E9E9E9","#EEEEEE"], dark: ["#191919","#262626","#EFEFEF","#B4B4B4","#444444","#BFBFBF","#393939","#202020"] },
+  "lagoon": { name: "Laguuni", light: ["#EFF4F3","#FBFEFD","#243330","#586D67","#D8E3DF","#276F6A","#E0EFEC","#E7F0ED"], dark: ["#15211F","#21302D","#E9F4F0","#ACC4BC","#3C514A","#9DCEC4","#2C4640","#1B2925"] },
+  "lavender": { name: "Laventeli", light: ["#F3F1F7","#FEFCFF","#302B3A","#696175","#E1DCE9","#6F5B94","#ECE6F3","#ECE8F2"], dark: ["#1D1925","#2A2434","#F0EBF7","#BFB2D0","#493E57","#C4B5E2","#403350","#241E2D"] },
+  "olive": { name: "Oliivi", light: ["#F3F3EC","#FEFEF9","#303226","#656B54","#DFE2D3","#616F32","#EBEFD9","#ECEFDF"], dark: ["#1D2016","#292E20","#F0F2E4","#BFC5A5","#484F35","#C1CD92","#3F482C","#24291C"] },
+  "copper": { name: "Kupari", light: ["#F6F0EA","#FFFCF8","#372D26","#776456","#E7DCCF","#965F32","#F4E7D8","#F1E6DB"], dark: ["#241B15","#32261D","#F5ECE2","#CCB5A0","#554232","#E2BB93","#513A26","#2D2118"] },
+};
+const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
+const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const clone = value => JSON.parse(JSON.stringify(value));
+function id(prefix) {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return prefix + Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+function exportId() {
+  const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return "AP-" + Array.from(bytes, byte => alphabet[byte % alphabet.length]).join("");
+}
+function geometry(item, device) {
+  item.w = clamp(Math.round(item.w), 28, device.width);
+  item.h = clamp(Math.round(item.h), 24, device.height);
+  item.x = clamp(Math.round(item.x), 0, device.width - item.w);
+  item.y = clamp(Math.round(item.y), 0, device.height - item.h);
+  return item;
+}
+function makeItem(type, x, y, fields = {}) {
+  const part = PARTS[type];
+  const appearance = STYLE_OPTIONS[type]?.[0][0] ?? type;
+  return { id: id("osa-"), type, appearance, label: part.name, subtitle: "", note: "",
+    x, y, w: part.w, h: part.h, when: null, action: { type: "none", target: "", source: "" }, ...fields };
+}
+function makeScreen(name, device = "iphone", sid = id("ruutu-")) {
+  return { id: sid, name, device, note: "", inkVisible: true, strokes: [], items: [] };
+}
+function makeProject(name, screens, demo = false) {
+  return { app: APP, version: VERSION, id: id("projekti-"), revision: id("r-"), name, theme: "light", palette: "lake",
+    demo, start: screens[0].id, screens };
+}
+function demoProject() {
+  const start = makeScreen("Rupeama", "iphone", "rupeama");
+  const meter = makeScreen("Mittari", "iphone", "mittari");
+  const summary = makeScreen("Yhteenveto", "iphone", "yhteenveto");
+  start.note = "Avaa synteettisen rupeaman arviointi.";
+  meter.note = "Asteikko 0–4. Tarkenne pyydetään vain, kun pisteitä on vähintään 3.";
+  summary.note = "Näyttää tämän kokeilun paikallisen kirjauksen.";
+  const text = (key, y, label, appearance, h, subtitle = "") =>
+    makeItem("text", 34, y, { id: key, label, appearance, w: 334, h, subtitle });
+  const button = (key, y, label, type, target = "", source = "", appearance = "button") =>
+    makeItem("button", 34, y, { id: key, label, appearance, w: 334, h: 62, action: { type, target, source } });
+  start.items = [
+    text("rupeama-tunniste", 68, "Projektipöytä / Rupeama", "kicker", 24),
+    text("rupeama-otsikko", 104, "Pieni askel\nkerrallaan.", "heading", 104),
+    text("rupeama-kuvaus", 226, "Hetki keskittynyttä työtä. Arvioi, miten rupeama sujui.", "body", 58),
+    text("rupeama-kortti", 314, "Luonnoksen viimeistely", "card", 120, "Suunnittelurupeama · 25 min"),
+    makeItem("switch", 34, 457, { id: "rauhallinen", label: "Rauhallinen työhetki", w: 334 }),
+    button("avaa-mittari", 540, "Avaa mittari", "go", meter.id)
+  ];
+  meter.items = [
+    text("mittari-tunniste", 68, "Projektipöytä / Mittari", "kicker", 24),
+    text("mittari-otsikko", 106, "Miten sujui?", "heading", 57),
+    text("mittari-kuvaus", 173, "Valitse arvo nollasta neljään.", "body", 45),
+    makeItem("slider", 34, 234, { id: "mittari-asteikko", label: "Rupeaman arvio", note: "Pisteet / 4 × 100 %. Pisteet vähintään 3 avaavat tarkenteen." }),
+    makeItem("input", 34, 357, { id: "mittari-tarkenne", label: "Tarkenne", subtitle: "Mikä auttoi?", when: { source: "mittari-asteikko", min: 3 }, note: "Arvon laskiessa alle rajan tarkenne tyhjennetään." }),
+    button("valmis", 477, "Valmis", "complete", summary.id, "mittari-asteikko"),
+    button("mittari-takaisin", 543, "Takaisin rupeamaan", "go", start.id, "", "outline")
+  ];
+  summary.items = [
+    text("yhteenveto-tunniste", 68, "Projektipöytä / Yhteenveto", "kicker", 24),
+    text("yhteenveto-otsikko", 106, "Rupeama\nkirjattu", "heading", 104),
+    text("yhteenveto-kuvaus", 226, "Mittarin tulos tässä kokeilussa.", "body", 48),
+    makeItem("result", 34, 290, { id: "mittari-tulos", label: "Rupeaman tulos", note: "Lähteenä kokeilun viimeisin simuloitu kirjaus.", h: 166 }),
+    button("yhteenveto-takaisin", 480, "Takaisin mittariin", "go", meter.id, "", "outline"),
+    button("aloita-uudelleen", 547, "Uusi kokeilu", "reset")
+  ];
+  return makeProject("Rupeaman arviointi", [start, meter, summary], true);
+}
+function blankProject() {
+  return makeProject("Nimetön projekti", [makeScreen("Aloitus")]);
+}
+
+function parseProject(value) {
+  if (!value || value.app !== APP || value.version !== VERSION) throw new Error("Tiedosto ei ole tämän version projektitiedosto.");
+  function fail() { throw new Error("Projektitiedostossa on puuttuvia tai virheellisiä tietoja."); }
+  function string(value, limit, allowEmpty = true) {
+    if (typeof value !== "string" || value.length > limit || (!allowEmpty && !value.trim())) fail();
+    return value;
+  }
+  function key(value) {
+    if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(value)) fail();
+    return value;
+  }
+  function number(value, min, max) {
+    if (!Number.isFinite(value) || value < min || value > max) fail();
+    return value;
+  }
+  function list(value, max, min = 0) {
+    if (!Array.isArray(value) || value.length > max || value.length < min) fail();
+    return value;
+  }
+  const screening = new Set();
+  const objects = new Map();
+  const screens = list(value.screens, LIMIT.screens, 1).map(screen => {
+    if (!screen || !own(DEVICES, screen.device)) fail();
+    const sid = key(screen.id);
+    if (screening.has(sid)) fail();
+    screening.add(sid);
+    const device = DEVICES[screen.device];
+    const items = list(screen.items, LIMIT.items).map(item => {
+      if (!item || !own(PARTS, item.type)) fail();
+      const iid = key(item.id);
+      if (objects.has(iid)) fail();
+      objects.set(iid, item.type);
+      const allowedStyles = STYLE_OPTIONS[item.type] ?? [[item.type]];
+      if (!allowedStyles.some(([style]) => style === item.appearance)) fail();
+      if (!item.action || !ACTIONS.some(([action]) => action === item.action.type)) fail();
+      if (item.action.type !== "none" && item.type !== "button") fail();
+      const action = { type: item.action.type, target: item.action.target ? key(item.action.target) : "",
+        source: item.action.source ? key(item.action.source) : "" };
+      const when = item.when == null ? null : { source: key(item.when.source), min: number(item.when.min, 0, 4) };
+      return geometry({ id: iid, type: item.type, appearance: item.appearance, label: string(item.label, 220, false),
+        subtitle: string(item.subtitle, 220), note: string(item.note, 500), action, when,
+        x: number(item.x, 0, device.width), y: number(item.y, 0, device.height),
+        w: number(item.w, 28, device.width), h: number(item.h, 24, device.height) }, device);
+    });
+    const strokes = list(screen.strokes, LIMIT.strokes).map(stroke =>
+      list(stroke, LIMIT.points, 1).map(point => {
+        list(point, 3, 3);
+        return [number(point[0], 0, device.width), number(point[1], 0, device.height), number(point[2], 0, 1)];
+      })
+    );
+    return { id: sid, name: string(screen.name, 100, false), device: screen.device,
+      note: string(screen.note, 500), inkVisible: screen.inkVisible !== false, strokes, items };
+  });
+  for (const screen of screens) for (const item of screen.items) {
+    if ((item.action.target && !screening.has(item.action.target)) ||
+        (item.action.source && objects.get(item.action.source) !== "slider") ||
+        (item.when && objects.get(item.when.source) !== "slider")) fail();
+  }
+  if (!screening.has(value.start) || !MODES.includes(value.theme) || (value.palette !== undefined && !own(THEMES, value.palette))) fail();
+  return { app: APP, version: VERSION, id: key(value.id), revision: key(value.revision), name: string(value.name, 100, false),
+    theme: value.theme, palette: value.palette ?? "lake", demo: value.demo === true, start: value.start, screens };
+}
+function attempt(start) {
+  return { screen: start, values: new Map(), result: null };
+}
+function shown(item, run) {
+  return !item.when || (run.values.get(item.when.source) ?? 0) >= item.when.min;
+}
+function setValue(project, run, item, value) {
+  run.values.set(item.id, value);
+  if (item.type !== "slider") return;
+  for (const screen of project.screens) for (const child of screen.items) {
+    if (child.when?.source === item.id && !shown(child, run)) run.values.delete(child.id);
+  }
+}
+function activate(project, run, item) {
+  const { type, target, source } = item.action;
+  if (type === "reset") return attempt(project.start);
+  if (type === "complete" && !run.result) {
+    const score = run.values.get(source) ?? 0;
+    const detail = project.screens.flatMap(screen => screen.items).find(child =>
+      child.type === "input" && child.when?.source === source && shown(child, run));
+    const cleanDetail = detail ? (run.values.get(detail.id) ?? "").trim() : "";
+    run.result = { score, percent: score / 4 * 100, ...(cleanDetail ? { detail: cleanDetail } : {}), count: 1 };
+  }
+  if ((type === "go" || type === "complete") && target) run.screen = target;
+  return run;
+}
+function reframe(screen, deviceName) {
+  const previous = DEVICES[screen.device], next = DEVICES[deviceName];
+  const dx = (next.width - previous.width) / 2;
+  screen.device = deviceName;
+  for (const item of screen.items) {
+    item.x += dx;
+    geometry(item, next);
+  }
+  for (const stroke of screen.strokes) for (const point of stroke) {
+    point[0] = clamp(point[0] + dx, 0, next.width);
+    point[1] = clamp(point[1], 0, next.height);
+  }
+}
+</script>
+<script id="editor-code">
+const $ = id => document.getElementById(id);
+function node(tag, className = "", text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+function button(text, handler, className = "") {
+  const element = node("button", className, text);
+  element.type = "button";
+  element.addEventListener("click", handler);
+  return element;
+}
+function select(options, value, change) {
+  const element = node("select");
+  for (const [key, title] of options) {
+    const option = node("option", "", title);
+    option.value = key;
+    element.append(option);
+  }
+  element.value = value;
+  element.addEventListener("change", () => change(element.value));
+  return element;
+}
+function field(label, control) {
+  const wrapper = node("label", "field", label);
+  wrapper.append(control);
+  return wrapper;
+}
+function inputField(label, value, change, options = {}) {
+  const element = node(options.rows ? "textarea" : "input");
+  if (options.rows) element.rows = options.rows;
+  else element.type = options.type ?? "text";
+  for (const property of ["min", "max", "maxLength"]) {
+    if (options[property] !== undefined) element[property] = options[property];
+  }
+  element.value = value;
+  element.defaultValue = value;
+  element.addEventListener("change", () => {
+    if (!element.checkValidity() || (options.type === "number" && element.value === "")) {
+      element.value = element.defaultValue;
+      return;
+    }
+    if (options.required && !element.value.trim()) {
+      element.value = element.defaultValue;
+      return;
+    }
+    change(options.type === "number" ? Number(element.value) : element.value);
+    element.defaultValue = element.value;
+  });
+  return field(label, element);
+}
+function check(label, checked, change) {
+  const wrapper = node("label", "check");
+  const input = node("input");
+  input.type = "checkbox";
+  input.checked = checked;
+  input.addEventListener("change", () => change(input.checked));
+  wrapper.append(input, node("span", "", label));
+  return wrapper;
+}
+function icon(glyph) {
+  const element = node("span", "icon", glyph);
+  element.setAttribute("aria-hidden", "true");
+  return element;
+}
+function metaKey(name) { return APP + "-" + name + "-v1"; }
+function pref(name, fallback) {
+  try { return JSON.parse(localStorage.getItem(metaKey(name))) ?? fallback; }
+  catch { return fallback; }
+}
+function storePref(name, value) {
+  try { localStorage.setItem(metaKey(name), JSON.stringify(value)); return true; }
+  catch { return false; }
+}
+let project, loadWarning;
+try {
+  const saved = localStorage.getItem(metaKey("project"));
+  project = saved ? parseProject(JSON.parse(saved)) : demoProject();
+} catch {
+  project = demoProject();
+  loadWarning = "Tallennettua projektia ei voitu avata. Avasimme demon.";
+}
+let screenId = pref("screen", project.start);
+let selected = "";
+let mode = "edit", tool = "select", zoomMode = "fit", customZoom = 1, scale = 1;
+let run = attempt(project.start);
+let past = [], future = [];
+let editorTheme = pref("editor-theme", "light");
+let editorPalette = pref("editor-palette", "lake");
+const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+let noticeTimer, activeExport, exporting = false;
+let playParts = new Map();
+let editInk, editBoard, interaction;
+const touches = new Map();
+let gesture;
+const stage = $("stage");
+const holder = $("hold");
+const screen = () => project.screens.find(entry => entry.id === screenId) ?? project.screens[0];
+const item = () => screen().items.find(entry => entry.id === selected);
+const displayTheme = theme => theme === "auto" ? (systemTheme.matches ? "dark" : "light") : theme;
+const activeView = () => project.screens.find(entry => entry.id === run.screen) ?? project.screens[0];
+function applyTheme(element, theme, palette) {
+  const brightness = displayTheme(theme);
+  const colors = own(THEMES, palette) ? THEMES[palette] : THEMES.lake;
+  element.dataset.palette = brightness;
+  const keys = ["bg", "cell", "ink", "muted", "border", "accent", "fill", "tint"];
+  for (const [index, key] of keys.entries()) element.style.setProperty("--" + key, colors[brightness][index]);
+  const accents = ["primary", "on-primary", "hero", "hero-sub", "on-hero"];
+  if (palette === "lake") {
+    for (const key of accents) element.style.removeProperty("--" + key);
+  } else {
+    const values = [colors[brightness][5], brightness === "dark" ? colors.dark[0] : "#ffffff",
+      colors.dark[6], colors.dark[5], colors.dark[2]];
+    for (const [index, key] of accents.entries()) element.style.setProperty("--" + key, values[index]);
+  }
+}
+
+function notice(message) {
+  const box = $("notice");
+  clearTimeout(noticeTimer);
+  box.textContent = message;
+  box.hidden = false;
+  noticeTimer = setTimeout(() => { box.hidden = true; }, 3600);
+}
+function save() {
+  const saved = storePref("project", project);
+  $("save-status").textContent = saved ? "Tallennettu selaimeen" : "Tallennus ei onnistu";
+  if (!saved) notice("Selaintallennus ei onnistu. Vie projekti tiedostoksi.");
+}
+function snapshot() { return { project: clone(project), screenId, selected }; }
+function controls() {
+  $("undo").disabled = mode !== "edit" || !past.length;
+  $("redo").disabled = mode !== "edit" || !future.length;
+}
+function remember(before) {
+  past.push(before);
+  if (past.length > 24) past.shift();
+  future = [];
+  project.revision = id("r-");
+  save();
+  controls();
+}
+function edit(change, options = {}) {
+  const before = snapshot();
+  change();
+  remember(before);
+  if (options.render !== false) refreshEditor();
+}
+function restore(from, to) {
+  if (!from.length) return;
+  to.push(snapshot());
+  ({ project, screenId, selected } = from.pop());
+  storePref("screen", screenId);
+  save();
+  refreshEditor();
+}
+function chooseScreen(sid) {
+  if (screen().id === sid) return;
+  screenId = sid;
+  selected = "";
+  if (zoomMode === "physical" && !DEVICES[screen().device].mm) setZoomMode("fit");
+  storePref("screen", screenId);
+  refreshEditor();
+  stage.scrollTo(0, 0);
+}
+function setSelected(iid, redraw = true) {
+  selected = iid;
+  for (const element of editBoard.querySelectorAll(".edit-object")) {
+    element.setAttribute("aria-pressed", String(element.dataset.item === selected));
+  }
+  if (redraw) renderInspector();
+}
+function addScreen() {
+  if (project.screens.length >= LIMIT.screens) return notice("Projektissa voi olla enintään 24 ruutua.");
+  const entry = makeScreen("Uusi ruutu", screen().device);
+  edit(() => { project.screens.push(entry); screenId = entry.id; selected = ""; });
+  storePref("screen", screenId);
+  setInspector(true, false);
+  $("inspector").querySelector("input")?.focus();
+}
+function removeScreen(entry) {
+  if (project.screens.length === 1 || !confirm("Poistetaanko ruutu ja sen osat? Voit kumota poiston.")) return;
+  edit(() => {
+    const ids = new Set(entry.items.map(part => part.id));
+    project.screens = project.screens.filter(other => other !== entry);
+    screenId = project.screens[0].id;
+    if (project.start === entry.id) project.start = screenId;
+    selected = "";
+    removeReferences(ids, entry.id);
+  });
+  storePref("screen", screenId);
+}
+function removeReferences(ids, screenTarget) {
+  for (const entry of project.screens) for (const part of entry.items) {
+    if (ids.has(part.when?.source)) part.when = null;
+    if (part.action.target === screenTarget) part.action.target = "";
+    if (ids.has(part.action.source)) part.action.source = "";
+  }
+}
+function addItem(type, point) {
+  const entry = screen(), device = DEVICES[entry.device];
+  if (entry.items.length >= LIMIT.items) return notice("Ruudussa voi olla enintään 96 osaa.");
+  const width = PARTS[type].w;
+  const x = point ? point.x - width / 2 : (device.width - width) / 2;
+  const y = point ? point.y - PARTS[type].h / 2 : Math.min(90 + entry.items.length * 18, device.height / 2);
+  const part = geometry(makeItem(type, x, y), device);
+  tool = "select";
+  edit(() => { entry.items.push(part); selected = part.id; });
+  editBoard.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+}
+function removeItem() {
+  const part = item();
+  if (!part) return;
+  edit(() => {
+    screen().items = screen().items.filter(other => other !== part);
+    removeReferences(new Set([part.id]));
+    selected = "";
+  });
+  stage.focus({ preventScroll: true });
+}
+function duplicateItem() {
+  const part = item(), entry = screen();
+  if (!part || entry.items.length >= LIMIT.items) return;
+  const copy = geometry({ ...clone(part), id: id("osa-"), x: part.x + 16, y: part.y + 16 }, DEVICES[entry.device]);
+  edit(() => { entry.items.push(copy); selected = copy.id; });
+  editBoard.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+}
+
+function renderScreens() {
+  const list = $("screen-list");
+  list.replaceChildren();
+  for (const entry of project.screens) {
+    const device = DEVICES[entry.device];
+    const row = button("", () => chooseScreen(entry.id), "screen-row");
+    row.dataset.screen = entry.id;
+    row.setAttribute("aria-pressed", String(entry.id === screen().id));
+    const badge = node("span", "screen-icon", device.icon);
+    badge.setAttribute("aria-hidden", "true");
+    const copy = node("span");
+    copy.append(node("strong", "", entry.name), node("small", "", device.name));
+    row.append(badge, copy);
+    list.append(row);
+  }
+}
+function renderFlow() {
+  const container = $("flow");
+  container.replaceChildren();
+  const links = screen().items.filter(part => part.action.target);
+  if (!links.length) container.append(node("p", "muted", "Valitse painike ja lisää sille kohderuutu."));
+  for (const part of links) {
+    const target = project.screens.find(other => other.id === part.action.target);
+    container.append(button(part.label + " → " + target.name, () => chooseScreen(target.id), "flat"));
+  }
+}
+function renderPalette() {
+  for (const [type, part] of Object.entries(PARTS)) {
+    const entry = button("", () => addItem(type));
+    entry.append(icon(part.icon), node("span", "", part.name));
+    entry.draggable = true;
+    entry.addEventListener("dragstart", event => {
+      event.dataTransfer.setData("application/x-appipaja-part", type);
+      event.dataTransfer.effectAllowed = "copy";
+    });
+    $("palette").append(entry);
+  }
+}
+function renderLayers() {
+  const layers = $("layers");
+  layers.replaceChildren();
+  const entry = screen();
+  const pen = check("Näytä kynätaso", entry.inkVisible, value => edit(() => { entry.inkVisible = value; }));
+  layers.append(pen);
+  if (entry.strokes.length) {
+    layers.append(button("Poista viimeisin viiva", () => edit(() => entry.strokes.pop()), "flat"));
+  }
+  for (const part of entry.items) {
+    const row = button("", () => {
+      setSelected(part.id);
+      $("layers").querySelector('[aria-pressed="true"]')?.focus();
+    }, "flat layer-row");
+    row.setAttribute("aria-pressed", String(part.id === selected));
+    row.append(icon(PARTS[part.type].icon), node("span", "", part.label));
+    layers.append(row);
+  }
+}
+function renderInspector() {
+  const panel = $("inspector"), entry = screen(), part = item();
+  panel.replaceChildren();
+  panel.className = "stack";
+  $("inspector-title").textContent = part ? PARTS[part.type].name : "Ruudun tiedot";
+  const update = (key, value) => {
+    if (entry[key] === value) return;
+    edit(() => { entry[key] = value; }, { render: false });
+    if (key === "name") {
+      $("screen-title").textContent = value;
+      $("screen-list").querySelector('[aria-pressed="true"] strong').textContent = value;
+      holder.firstElementChild.setAttribute("aria-label", value + " · " + DEVICES[entry.device].name);
+      renderFlow();
+    }
+  };
+  if (!part) {
+    panel.append(inputField("Ruudun nimi", entry.name, value => update("name", value.trim()), { maxLength: 100, required: true }),
+      field("Laitekehys", select(Object.entries(DEVICES).map(([key, device]) => [key, device.name]), entry.device, key => {
+        if (!DEVICES[key].mm && zoomMode === "physical") setZoomMode("fit");
+        edit(() => reframe(entry, key));
+      })),
+      inputField("Ruudun selite", entry.note, value => update("note", value), { rows: 2, maxLength: 500 }),
+      button(entry.id === project.start ? "Aloitusruutu" : "Aseta aloitusruuduksi", () => edit(() => { project.start = entry.id; }), "flat"),
+      button("Kalibroi 50 mm", openCalibration),
+      button("Poista ruutu", () => removeScreen(entry), "flat danger")
+    );
+    panel.querySelectorAll("button")[0].disabled = entry.id === project.start;
+    panel.lastElementChild.disabled = project.screens.length === 1;
+  } else {
+    const patch = (key, value) => {
+      if (part[key] === value) return;
+      edit(() => { part[key] = value; }, { render: false });
+      if (key === "label" || key === "subtitle") {
+        const target = editBoard.querySelector('[aria-pressed="true"]');
+        if (target) {
+          const content = component(part);
+          content.setAttribute("aria-hidden", "true");
+          target.replaceChildren(content);
+          target.setAttribute("aria-label", PARTS[part.type].name + " · " + part.label);
+          $("layers").querySelector('[aria-pressed="true"] span:last-child').textContent = part.label;
+        }
+        renderFlow();
+      }
+    };
+    panel.append(button("← Ruudun tiedot", () => setSelected(""), "flat"),
+      inputField("Teksti", part.label, value => patch("label", value.trim()), { rows: 2, maxLength: 220, required: true }));
+    if (STYLE_OPTIONS[part.type]) {
+      panel.append(field("Tyyli", select(STYLE_OPTIONS[part.type], part.appearance, value => {
+        edit(() => {
+          part.appearance = value;
+          if (value === "card") part.h = Math.max(part.h, 117);
+          if (value === "heading") part.h = Math.max(part.h, 54);
+          geometry(part, DEVICES[entry.device]);
+        });
+      })));
+    }
+    if (part.appearance === "card" || part.type === "input") {
+      panel.append(inputField(part.type === "input" ? "Paikkamerkki" : "Kortin lisärivi", part.subtitle,
+        value => patch("subtitle", value), { maxLength: 220 }));
+    }
+    const grid = node("div", "fields-2");
+    for (const [key, label] of [["x","X"],["y","Y"],["w","Leveys"],["h","Korkeus"]]) {
+      const coordinate = inputField(label, part[key], value => {
+        edit(() => {
+          part[key] = value;
+          geometry(part, DEVICES[entry.device]);
+        }, { render: false });
+        const target = editBoard.querySelector('[aria-pressed="true"]');
+        if (target) elementPlacement(target, part);
+        for (const control of grid.querySelectorAll("input")) control.value = part[control.dataset.coordinate];
+      }, { type: "number" });
+      coordinate.querySelector("input").dataset.coordinate = key;
+      grid.append(coordinate);
+    }
+    const align = node("div", "row");
+    align.append(button("Keskitä", () => edit(() => { part.x = Math.round((DEVICES[entry.device].width - part.w) / 2); })),
+      button("Kopioi osa", duplicateItem), button("Poista", removeItem, "flat danger"));
+    panel.append(grid, align, inputField("Toteutushuomio", part.note, value => patch("note", value), { rows: 2, maxLength: 500 }));
+    const sources = project.screens.flatMap(view => view.items.filter(other => other.type === "slider" && other.id !== part.id)
+      .map(other => [other.id, view.name + " / " + other.label]));
+    if (part.type === "button") {
+      panel.append(field("Painikkeen toiminto", select(ACTIONS, part.action.type, value => edit(() => {
+        part.action = { type: value, target: "", source: "" };
+      }))));
+      if (["go", "complete"].includes(part.action.type)) {
+        panel.append(field("Kohderuutu", select([["", "Valitse ruutu"], ...project.screens.map(view => [view.id, view.name])],
+          part.action.target, value => edit(() => { part.action.target = value; }))));
+      }
+      if (part.action.type === "complete") {
+        panel.append(field("Kirjauksen asteikko", select([["", "Valitse asteikko"], ...sources], part.action.source,
+          value => edit(() => { part.action.source = value; }))));
+      }
+    }
+    if (sources.length && part.type !== "slider") {
+      panel.append(field("Näkyvyyden ehto", select([["", "Näytä aina"], ...sources], part.when?.source ?? "",
+        value => edit(() => { part.when = value ? { source: value, min: part.when?.min ?? 3 } : null; }))));
+      if (part.when) panel.append(inputField("Näytä, kun vähintään", part.when.min,
+        value => edit(() => { part.when.min = value; }), { type: "number", min: 0, max: 4 }));
+    }
+  }
+  renderLayers();
+}
+function setInspector(open, moveFocus = true) {
+  $("inspector-panel").classList.toggle("open", open);
+  $("toggle-inspector").setAttribute("aria-expanded", String(open));
+  if (moveFocus) (open ? $("close-inspector") : $("toggle-inspector")).focus();
+}
+
+function elementPlacement(element, part) {
+  Object.assign(element.style, { left: part.x + "px", top: part.y + "px", width: part.w + "px", height: part.h + "px" });
+}
+function component(part, interactive = false) {
+  let wrapper;
+  if (part.type === "text") {
+    wrapper = node("div", "component");
+    if (part.appearance === "card") {
+      const glyph = node("span", "card-symbol", "→");
+      glyph.setAttribute("aria-hidden", "true");
+      const copy = node("div", "card-copy");
+      copy.append(node("strong", "", part.label));
+      if (part.subtitle) copy.append(node("small", "", part.subtitle));
+      wrapper.append(glyph, copy);
+    } else {
+      wrapper.append(node(part.appearance === "heading" && interactive ? "h3" : "p", "", part.label));
+    }
+  } else if (part.type === "button") {
+    wrapper = interactive ? button("", () => {
+      const previous = run.screen;
+      run = activate(project, run, part);
+      if (part.action.type === "none") notice("Painiketta painettiin.");
+      if (run.screen !== previous || part.action.type === "reset" || part.action.type === "complete") renderPlay(true);
+    }, "component") : node("div", "component");
+    wrapper.append(node("span", "", part.label), icon(part.action.type === "reset" ? "↻" : "→"));
+  } else if (part.type === "result") {
+    const result = interactive ? run.result : null;
+    wrapper = node("div", "component");
+    wrapper.append(node("strong", "", part.label), node("output", "", result ? result.percent + " %" : "—"));
+    if (result?.detail) wrapper.append(node("small", "result-detail", "Tarkenne: " + result.detail));
+    wrapper.append(node("small", "result-count", result ? "Simuloituja kirjauksia: " + result.count : "Odottaa kirjausta"));
+  } else {
+    wrapper = interactive ? node("label", "component") : node("div", "component");
+    const label = node("strong", "", part.label);
+    const value = interactive ? run.values.get(part.id) : undefined;
+    if (part.type === "slider") {
+      const row = node("span", "row between");
+      const amount = node("output", "", value ?? 0);
+      row.append(label, amount);
+      wrapper.append(row);
+      if (interactive) {
+        const range = node("input");
+        range.type = "range";
+        range.min = 0;
+        range.max = 4;
+        range.value = value ?? 0;
+        range.setAttribute("aria-label", part.label);
+        range.addEventListener("input", () => {
+          setValue(project, run, part, Number(range.value));
+          amount.textContent = range.value;
+          refreshVisibility();
+        });
+        wrapper.append(range);
+      } else {
+        wrapper.append(node("span", "mock-range"));
+      }
+      const ticks = node("span", "ticks");
+      ticks.setAttribute("aria-hidden", "true");
+      for (let score = 0; score <= 4; score++) ticks.append(node("small", "", score));
+      wrapper.append(ticks);
+    } else if (part.type === "input") {
+      wrapper.append(label);
+      if (interactive) {
+        const input = node("input");
+        input.type = "text";
+        input.maxLength = 220;
+        input.value = value ?? "";
+        input.placeholder = part.subtitle;
+        input.addEventListener("input", () => setValue(project, run, part, input.value));
+        wrapper.append(input);
+      } else {
+        wrapper.append(node("span", "mock-input", part.subtitle || "Kirjoita tähän"));
+      }
+    } else {
+      wrapper.append(label);
+      if (interactive) {
+        const control = node("input", "switch");
+        control.type = "checkbox";
+        control.setAttribute("role", "switch");
+        control.checked = !!value;
+        control.addEventListener("change", () => setValue(project, run, part, control.checked));
+        wrapper.append(control);
+      } else {
+        wrapper.append(node("span", "switch"));
+      }
+    }
+  }
+  wrapper.dataset.appearance = part.appearance;
+  return wrapper;
+}
+function frame(view, mount, interactive) {
+  const device = DEVICES[view.device], surface = node("div", "device visual");
+  surface.dataset.device = view.device;
+  applyTheme(surface, project.theme, project.palette);
+  surface.setAttribute("aria-label", view.name + " · " + device.name);
+  surface.style.width = device.width + "px";
+  surface.style.height = device.height + "px";
+  const bar = node("div", "device-bar");
+  bar.setAttribute("aria-hidden", "true");
+  bar.append(node("strong", "", "9:41"), node("span"), node("span", "", "▮▮▮  ▰"));
+  const board = node("div", "artboard");
+  const ink = node("canvas", "ink");
+  ink.setAttribute("aria-hidden", "true");
+  if (!interactive) board.classList.toggle("edit-ink", tool === "pen");
+  surface.append(board, bar, ink);
+  mount.replaceChildren(surface);
+  for (const part of view.items) {
+    const content = component(part, interactive);
+    if (interactive) {
+      content.classList.add("object");
+      content.dataset.item = part.id;
+      elementPlacement(content, part);
+      playParts.set(part.id, content);
+      board.append(content);
+    } else {
+      const control = button("", () => {
+        if (tool === "select") setSelected(part.id);
+      }, "object edit-object");
+      control.setAttribute("aria-label", PARTS[part.type].name + " · " + part.label);
+      control.setAttribute("aria-pressed", String(part.id === selected));
+      control.dataset.item = part.id;
+      content.setAttribute("aria-hidden", "true");
+      control.append(content);
+      elementPlacement(control, part);
+      board.append(control);
+    }
+  }
+  if (interactive) ink.hidden = true;
+  else {
+    editBoard = board;
+    editInk = ink;
+    initInk(device);
+    paintInk();
+  }
+}
+function paintStroke(context, stroke, color, start = 0) {
+  context.strokeStyle = color;
+  context.fillStyle = color;
+  context.lineCap = "round";
+  const width = pressure => 1.4 + pressure * 3.3;
+  if (start === 0) {
+    context.beginPath();
+    context.arc(stroke[0][0], stroke[0][1], width(stroke[0][2]) / 2, 0, Math.PI * 2);
+    context.fill();
+  }
+  for (let index = Math.max(1, start); index < stroke.length; index++) {
+    const [a, b] = [stroke[index - 1], stroke[index]];
+    context.lineWidth = width((a[2] + b[2]) / 2);
+    context.beginPath();
+    context.moveTo(a[0], a[1]);
+    context.lineTo(b[0], b[1]);
+    context.stroke();
+  }
+}
+function initInk(device) {
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  editInk.width = Math.round(device.width * ratio);
+  editInk.height = Math.round(device.height * ratio);
+  editInk.getContext("2d").setTransform(ratio, 0, 0, ratio, 0, 0);
+}
+function paintInk() {
+  const entry = screen(), device = DEVICES[entry.device], context = editInk.getContext("2d");
+  editInk.hidden = !entry.inkVisible;
+  context.clearRect(0, 0, device.width, device.height);
+  if (entry.inkVisible) {
+    const color = getComputedStyle(editInk).getPropertyValue("--accent");
+    for (const stroke of entry.strokes) paintStroke(context, stroke, color);
+  }
+}
+function applyScale(mount, device, zoom) {
+  const surface = mount.firstElementChild;
+  if (!surface) return;
+  mount.style.width = device.width * zoom + "px";
+  mount.style.height = device.height * zoom + "px";
+  surface.style.transform = "scale(" + zoom + ")";
+}
+function setZoomMode(value) {
+  zoomMode = value;
+  $("zoom").value = value;
+}
+function calibrationKey() {
+  return [window.screen.width, window.screen.height, window.devicePixelRatio || 1].join("x");
+}
+function updateZoom() {
+  if (mode !== "edit") return;
+  const device = DEVICES[screen().device];
+  if ((zoomMode === "physical" && !device.mm) || !zoomMode) setZoomMode("fit");
+  const mm = pref("calibration", {})[calibrationKey()];
+  if (zoomMode === "physical" && mm) scale = device.mm * mm / (50 * device.width);
+  else if (zoomMode === "one") scale = 1;
+  else if (zoomMode === "custom") scale = customZoom;
+  else scale = Math.min(1, Math.max(100, stage.clientWidth - 52) / device.width,
+    Math.max(130, stage.clientHeight - 48) / device.height);
+  if (zoomMode === "physical") {
+    const visualScale = window.visualViewport?.scale ?? 1;
+    $("zoom-status").textContent = mm && visualScale === 1
+      ? "Todellinen koko · " + device.mm.toFixed(1).replace(".", ",") + " mm leveä"
+      : "Tarkista selaimen zoom ja kalibrointi";
+  } else $("zoom-status").textContent = Math.round(scale * 100) + " %";
+  applyScale(holder, device, scale);
+}
+function refreshEditor() {
+  const entry = screen(), device = DEVICES[entry.device];
+  applyTheme(document.body, editorTheme, editorPalette);
+  $("screen-title").textContent = entry.name;
+  $("screen-meta").textContent = device.name + " · " + device.width + " × " + device.height;
+  $("select-tool").setAttribute("aria-pressed", String(tool === "select"));
+  $("pen-tool").setAttribute("aria-pressed", String(tool === "pen"));
+  $("editor-hint").textContent = tool === "pen" ? "Piirrä kynällä tai hiirellä · siirrä ja zoomaa kahdella sormella"
+    : "Siirrä osaa raahaamalla tai nuolinäppäimillä";
+  $("zoom").querySelector('[value="physical"]').disabled = !device.mm;
+  renderScreens();
+  renderFlow();
+  renderInspector();
+  frame(entry, holder, false);
+  updateZoom();
+  controls();
+}
+function refreshVisibility() {
+  for (const part of activeView().items) {
+    const control = playParts.get(part.id);
+    const visible = shown(part, run);
+    control.hidden = !visible;
+    if (!visible && part.type === "input" && !run.values.has(part.id)) control.querySelector("input").value = "";
+  }
+}
+function resizePlay() {
+  const device = DEVICES[activeView().device];
+  applyScale($("play-hold"), device, Math.min(1, Math.max(120, $("play-stage").clientWidth - 24) / device.width));
+}
+function renderPlay(focus = false) {
+  const view = activeView();
+  $("play-title").textContent = view.name;
+  $("play-meta").textContent = DEVICES[view.device].name + " · Paikallinen kokeilu";
+  playParts = new Map();
+  frame(view, $("play-hold"), true);
+  refreshVisibility();
+  resizePlay();
+  if (focus) {
+    window.scrollTo(0, 0);
+    $("play-title").focus({ preventScroll: true });
+  }
+}
+function switchMode(next) {
+  if (mode === next) return;
+  cancelInteraction();
+  mode = next;
+  document.body.dataset.mode = next;
+  for (const control of document.querySelectorAll("nav [data-mode]")) control.setAttribute("aria-pressed", String(control.dataset.mode === next));
+  $("editor").hidden = next !== "edit";
+  $("play").hidden = next !== "play";
+  $("share").hidden = next !== "share";
+  if (next === "play") {
+    run = attempt(project.start);
+    renderPlay();
+  } else if (next === "edit") refreshEditor();
+  else renderShare();
+  controls();
+}
+function point(event) {
+  const rect = editBoard.getBoundingClientRect(), device = DEVICES[screen().device];
+  const round = value => Math.round(value * 10) / 10;
+  return { x: round(clamp((event.clientX - rect.left) / scale, 0, device.width)),
+    y: round(clamp((event.clientY - rect.top) / scale, 0, device.height)) };
+}
+function inkPoint(event) {
+  const position = point(event);
+  return [position.x, position.y, event.pointerType === "pen" ? event.pressure : 0.48];
+}
+function cancelInteraction() {
+  if (interaction?.type === "drag") {
+    Object.assign(interaction.part, interaction.original);
+    elementPlacement(interaction.element, interaction.part);
+  }
+  if (interaction?.type === "ink") {
+    screen().inkVisible = interaction.before.project.screens.find(entry => entry.id === screen().id).inkVisible;
+    paintInk();
+  }
+  interaction = null;
+  gesture = null;
+  touches.clear();
+}
+function fingerPair() {
+  const pair = [...touches.values()];
+  const [first, second] = pair;
+  return {
+    x: (first.x + second.x) / 2, y: (first.y + second.y) / 2,
+    distance: Math.max(12, Math.hypot(second.x - first.x, second.y - first.y))
+  };
+}
+function beginGesture() {
+  if (interaction?.type === "drag") {
+    Object.assign(interaction.part, interaction.original);
+    elementPlacement(interaction.element, interaction.part);
+  }
+  interaction = null;
+  const middle = fingerPair(), rect = editBoard.getBoundingClientRect();
+  gesture = { ...middle, scale, anchorX: (middle.x - rect.left) / scale, anchorY: (middle.y - rect.top) / scale };
+}
+stage.addEventListener("pointerdown", event => {
+  if (mode !== "edit" || event.button !== 0) return;
+  if (event.pointerType === "touch") {
+    if (interaction?.type === "ink") return;
+    if (touches.size >= 2) return;
+    touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (touches.size === 2) {
+      stage.setPointerCapture(event.pointerId);
+      beginGesture();
+      event.preventDefault();
+      return;
+    }
+  }
+  if (gesture || interaction) return;
+  const hit = event.target.closest(".edit-object");
+  const boardHit = editBoard.contains(event.target) || event.target.closest(".device");
+  if (tool === "pen" && boardHit && event.pointerType !== "touch") {
+    if (screen().strokes.length >= LIMIT.strokes) return notice("Kynätasolla voi olla enintään 240 viivaa.");
+    const before = snapshot();
+    if (!screen().inkVisible) {
+      screen().inkVisible = true;
+      paintInk();
+      renderLayers();
+    }
+    const stroke = [inkPoint(event)];
+    const color = getComputedStyle(editInk).getPropertyValue("--accent");
+    interaction = { id: event.pointerId, type: "ink", before, stroke, color };
+    paintStroke(editInk.getContext("2d"), stroke, color);
+  } else if (tool === "select" && hit) {
+    setSelected(hit.dataset.item);
+    hit.focus({ preventScroll: true });
+    const part = item();
+    interaction = { id: event.pointerId, type: "drag", element: hit, part, before: snapshot(),
+      original: { x: part.x, y: part.y }, x: event.clientX, y: event.clientY };
+  } else if (event.pointerType === "touch") {
+    stage.setPointerCapture(event.pointerId);
+    return;
+  } else {
+    if (tool === "select") setSelected("");
+    return;
+  }
+  event.preventDefault();
+  stage.setPointerCapture(event.pointerId);
+});
+stage.addEventListener("pointermove", event => {
+  if (touches.has(event.pointerId)) touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (gesture && touches.size === 2) {
+    const middle = fingerPair();
+    customZoom = clamp(gesture.scale * middle.distance / gesture.distance, 0.15, 3);
+    setZoomMode("custom");
+    updateZoom();
+    const rect = editBoard.getBoundingClientRect();
+    stage.scrollBy(rect.left + gesture.anchorX * scale - middle.x, rect.top + gesture.anchorY * scale - middle.y);
+    return;
+  }
+  if (interaction?.id !== event.pointerId) return;
+  if (interaction.type === "ink") {
+    const { stroke, color } = interaction;
+    if (stroke.length >= LIMIT.points) {
+      // Keep the tail drawable on a long continuous stroke.
+      stroke.splice(1, LIMIT.points - 2, ...stroke.slice(1, -1).filter((_, index) => index % 2 === 0));
+    }
+    stroke.push(inkPoint(event));
+    paintStroke(editInk.getContext("2d"), stroke, color, stroke.length - 1);
+  } else {
+    const { part, original, element, x, y } = interaction;
+    const dx = event.clientX - x, dy = event.clientY - y;
+    if (!interaction.moved && Math.hypot(dx, dy) < 3) return;
+    interaction.moved = true;
+    part.x = original.x + dx / scale;
+    part.y = original.y + dy / scale;
+    geometry(part, DEVICES[screen().device]);
+    elementPlacement(element, part);
+  }
+});
+function endPointer(event, cancelled = false) {
+  touches.delete(event.pointerId);
+  if (gesture) {
+    if (!touches.size) gesture = null;
+    return;
+  }
+  if (interaction?.id !== event.pointerId) return;
+  const current = interaction;
+  interaction = null;
+  if (current.type === "ink") {
+    if (cancelled) screen().inkVisible = current.before.project.screens.find(entry => entry.id === screen().id).inkVisible;
+    else {
+      screen().strokes.push(current.stroke);
+      remember(current.before);
+    }
+    paintInk();
+    renderLayers();
+  } else if (cancelled) {
+    Object.assign(current.part, current.original);
+    elementPlacement(current.element, current.part);
+  } else if (current.moved) {
+    remember(current.before);
+    renderInspector();
+  }
+}
+stage.addEventListener("pointerup", event => endPointer(event));
+stage.addEventListener("pointercancel", event => endPointer(event, true));
+stage.addEventListener("lostpointercapture", event => endPointer(event, true));
+stage.addEventListener("dragover", event => {
+  if (event.dataTransfer.types.includes("application/x-appipaja-part")) event.preventDefault();
+});
+stage.addEventListener("drop", event => {
+  const type = event.dataTransfer.getData("application/x-appipaja-part");
+  if (!own(PARTS, type) || !event.target.closest(".device")) return;
+  event.preventDefault();
+  addItem(type, point(event));
+});
+document.addEventListener("keydown", event => {
+  if (mode !== "edit" || document.querySelector("dialog[open]") || event.target.closest("input,textarea,select,[contenteditable]")) return;
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "z") {
+    event.preventDefault();
+    if (event.shiftKey) restore(future, past);
+    else restore(past, future);
+    return;
+  }
+  const part = item();
+  if (!part || !stage.contains(event.target)) return;
+  if (event.key === "Escape") { setSelected(""); stage.focus(); return; }
+  if (["Delete", "Backspace"].includes(event.key)) {
+    event.preventDefault();
+    removeItem();
+    return;
+  }
+  const directions = { ArrowLeft: [-1,0], ArrowRight: [1,0], ArrowUp: [0,-1], ArrowDown: [0,1] };
+  if (!own(directions, event.key)) return;
+  const direction = directions[event.key];
+  event.preventDefault();
+  const amount = event.shiftKey ? 10 : 1;
+  edit(() => {
+    part.x += direction[0] * amount;
+    part.y += direction[1] * amount;
+    geometry(part, DEVICES[screen().device]);
+  }, { render: false });
+  const element = editBoard.querySelector('[aria-pressed="true"]');
+  if (element) elementPlacement(element, part);
+  renderInspector();
+});
+
+function openCalibration() {
+  const value = pref("calibration", {})[calibrationKey()] ?? 189;
+  updateCalibration(value);
+  $("calibration").showModal();
+}
+function updateCalibration(value) {
+  $("calibration-range").value = value;
+  $("calibration-px").value = value;
+  $("calibration-line").style.width = value + "px";
+}
+$("calibration-range").addEventListener("input", event => updateCalibration(Number(event.target.value)));
+$("calibration-px").addEventListener("input", event => {
+  if (event.target.value && event.target.checkValidity()) updateCalibration(Number(event.target.value));
+});
+$("save-calibration").addEventListener("click", () => {
+  const field = $("calibration-px");
+  if (!field.value || !field.reportValidity()) return;
+  const values = pref("calibration", {});
+  values[calibrationKey()] = Number(field.value);
+  if (!storePref("calibration", values)) return notice("Kalibrointia ei voitu tallentaa.");
+  $("calibration").close();
+  if (DEVICES[screen().device].mm) setZoomMode("physical");
+  updateZoom();
+});
+$("zoom").addEventListener("change", event => {
+  if (event.target.value === "physical" && !pref("calibration", {})[calibrationKey()]) {
+    event.target.value = zoomMode;
+    openCalibration();
+    return;
+  }
+  setZoomMode(event.target.value);
+  updateZoom();
+  stage.scrollTo(0, 0);
+});
+
+function wrapCanvas(context, text, width) {
+  const lines = [];
+  for (const paragraph of String(text).split("\n")) {
+    let line = "";
+    for (let word of paragraph.split(/\s+/)) {
+      if (line && context.measureText(line + " " + word).width > width) {
+        lines.push(line);
+        line = "";
+      }
+      while (context.measureText(word).width > width && word.length > 1) {
+        let end = 1;
+        while (end < word.length && context.measureText(word.slice(0, end + 1)).width <= width) end++;
+        lines.push(word.slice(0, end));
+        word = word.slice(end);
+      }
+      line = line ? line + " " + word : word;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+function textCanvas(context, text, x, y, w, h, size, color, weight = 400, lineHeight = 1.25) {
+  context.font = weight + " " + size + "px system-ui, sans-serif";
+  context.fillStyle = color;
+  context.textBaseline = "middle";
+  const lines = wrapCanvas(context, text, w);
+  const step = size * lineHeight;
+  const visible = Math.min(lines.length, Math.max(1, Math.floor(h / step)));
+  for (let index = 0; index < visible; index++) context.fillText(lines[index], x, y + (h - (visible - 1) * step) / 2 + index * step, w);
+}
+function rounded(context, x, y, w, h, r, fill, border) {
+  r = Math.min(r, w / 2, h / 2);
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + w, y, x + w, y + h, r);
+  context.arcTo(x + w, y + h, x, y + h, r);
+  context.arcTo(x, y + h, x, y, r);
+  context.arcTo(x, y, x + w, y, r);
+  context.closePath();
+  if (fill) { context.fillStyle = fill; context.fill(); }
+  if (border) { context.strokeStyle = border; context.lineWidth = 1; context.stroke(); }
+}
+function drawPart(context, part, theme) {
+  const { x, y, w, h, label, appearance } = part;
+  const text = (value, left, top, width, height, size, color = theme.ink, weight) =>
+    textCanvas(context, value, left, top, Math.max(1, width), height, size, color, weight);
+  context.save();
+  context.beginPath();
+  context.rect(x, y, w, h);
+  context.clip();
+  if (appearance === "kicker") text(label.toLocaleUpperCase("fi"), x, y, w, h, 12, theme.accent, 740);
+  else if (appearance === "heading") textCanvas(context, label, x, y, w, h, 41, theme.ink, 780, 1.06);
+  else if (appearance === "body") text(label, x, y, w, h, 17, theme.muted);
+  else if (appearance === "card") {
+    rounded(context, x, y, w, h, 19, theme.hero);
+    rounded(context, x + 20, y + 18, 31, 31, 9, theme["hero-sub"]);
+    text("→", x + 27, y + 18, 25, 31, 18, theme.hero, 710);
+    text(label, x + 20, y + 58, w - 40, 28, 20, theme["on-hero"], 680);
+    text(part.subtitle, x + 20, y + 86, w - 40, 19, 13, theme["hero-sub"]);
+  } else if (appearance === "button" || appearance === "outline") {
+    const filled = appearance === "button";
+    const color = filled ? theme["on-primary"] : theme.accent;
+    rounded(context, x, y, w, h, 13, filled ? theme.primary : theme.cell, filled ? undefined : theme.border);
+    text(label, x + 15, y, w - 52, h, 16, color, 700);
+    text(part.action.type === "reset" ? "↻" : "→", x + w - 31, y, 22, h, 16, color, 700);
+  } else if (appearance === "switch") {
+    text(label, x + 3, y, w - 55, h, 15, theme.ink, 620);
+    rounded(context, x + w - 48, y + (h - 27) / 2, 45, 27, 14, theme.border);
+    rounded(context, x + w - 45, y + (h - 21) / 2, 21, 21, 11, theme.cell);
+  } else {
+    rounded(context, x, y, w, h, 15, theme.bg, theme.border);
+    text(label, x + 14, y + 10, w - 44, 22, 15, theme.ink, 660);
+    if (appearance === "slider") {
+      text("0", x + w - 25, y + 10, 15, 22, 15, theme.accent, 700);
+      rounded(context, x + 17, y + 51, Math.max(1, w - 34), 4, 2, theme.border);
+      rounded(context, x + 14, y + 46, 14, 14, 7, theme.accent);
+      for (let value = 0; value <= 4; value++) text(value, x + 14 + Math.max(0, w - 38) * value / 4, y + 70, 14, 20, 12, theme.muted);
+    } else if (appearance === "input") {
+      rounded(context, x + 14, y + 34, Math.max(1, w - 28), 37, 8, theme.cell, theme.border);
+      text(part.subtitle || "Kirjoita tähän", x + 22, y + 34, w - 44, 37, 15, theme.muted);
+    } else {
+      text("—", x + 14, y + 36, w - 28, 46, 39, theme.accent, 750);
+      text("Odottaa kirjausta", x + 14, y + 85, w - 28, 26, 13, theme.muted);
+    }
+  }
+  context.restore();
+}
+function exportTheme(theme, palette) {
+  const source = node("div", "visual");
+  applyTheme(source, theme, palette);
+  source.hidden = true;
+  document.body.append(source);
+  const css = getComputedStyle(source);
+  const keys = ["bg", "cell", "ink", "muted", "border", "accent", "primary", "on-primary", "hero", "on-hero", "hero-sub"];
+  const colors = Object.fromEntries(keys.map(key => [key, css.getPropertyValue("--" + key).trim()]));
+  source.remove();
+  return colors;
+}
+function renderImage(snapshot, selectedIds, code) {
+  const views = snapshot.screens.filter(entry => selectedIds.includes(entry.id));
+  const cols = Math.min(3, views.length);
+  const cellWidth = 320, gap = 24, banner = 64;
+  const thumb = views.map(view => {
+    const device = DEVICES[view.device];
+    const zoom = Math.min(cellWidth / device.width, 610 / device.height);
+    return { view, device, zoom, w: device.width * zoom, h: device.height * zoom };
+  });
+  const rowHeights = [];
+  for (let index = 0; index < thumb.length; index += cols) {
+    rowHeights.push(Math.max(...thumb.slice(index, index + cols).map(cell => cell.h)) + 63);
+  }
+  const canvas = node("canvas");
+  const width = cols * cellWidth + (cols + 1) * gap;
+  const height = banner + rowHeights.reduce((sum, height) => sum + height, 0) + 54;
+  const ratio = Math.min(1, 4096 / height);
+  canvas.width = Math.ceil(width * ratio);
+  canvas.height = Math.ceil(height * ratio);
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio);
+  const theme = exportTheme(snapshot.theme, snapshot.palette);
+  ctx.fillStyle = "#e9eff4";
+  ctx.fillRect(0, 0, width, height);
+  textCanvas(ctx, snapshot.name, gap, 13, width - gap * 2, 40, 22, "#263039", 750);
+  thumb.forEach(({ view, device, zoom, w, h }, index) => {
+    const row = Math.floor(index / cols);
+    const cellLeft = gap + index % cols * (cellWidth + gap);
+    const y = banner + rowHeights.slice(0, row).reduce((sum, height) => sum + height, 0);
+    const x = cellLeft + (cellWidth - w) / 2;
+    const radius = view.device === "iphone" ? 27 : 15;
+    ctx.save();
+    rounded(ctx, x, y, w, h, radius, theme.cell);
+    ctx.clip();
+    ctx.translate(x, y);
+    ctx.scale(zoom, zoom);
+    if (view.device === "iphone") {
+      textCanvas(ctx, "9:41", 23, 14, 42, 20, 13, theme.muted, 700);
+      rounded(ctx, (device.width - 80) / 2, 16, 80, 17, 9, theme.ink);
+      textCanvas(ctx, "▮▮▮  ▰", device.width - 72, 14, 50, 20, 13, theme.muted, 600);
+    }
+    for (const part of view.items) drawPart(ctx, part, theme);
+    if (view.inkVisible) for (const stroke of view.strokes) paintStroke(ctx, stroke, theme.accent);
+    ctx.restore();
+    rounded(ctx, x, y, w, h, radius, null, "#c5d1de");
+    textCanvas(ctx, view.name, cellLeft, y + h + 7, cellWidth, 22, 16, "#263039", 700);
+    textCanvas(ctx, device.name + " · " + device.width + " × " + device.height, cellLeft, y + h + 30, cellWidth, 17, 12, "#586977");
+  });
+  const baseline = height - 48;
+  rounded(ctx, gap, baseline, width - gap * 2, 33, 8, "#163453");
+  textCanvas(ctx, code, gap + 12, baseline, 160, 33, 16, "#fff", 740);
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("PNG:n luonti epäonnistui.")), "image/png"));
+}
+const md = value => String(value).replace(/([\\`*_{}\[\]<>#!|])/g, "\\$1").replace(/\s+/g, " ").trim();
+function agentData(snapshot, selectedIds, code) {
+  const screens = snapshot.screens.map(({ strokes, ...view }) => {
+    const device = DEVICES[view.device];
+    return { ...view, frame: { name: device.name, width: device.width, height: device.height, widthMm: device.mm },
+      imageIncluded: selectedIds.includes(view.id), inkStrokeCount: strokes.length,
+      items: view.items.map(part => ({ ...part, component: { id: APP + "." + part.type, version: 1,
+        source: "appien-suunnitteluappi/index.html#editor-code" } })) };
+  });
+  return {
+    app: APP, version: VERSION, exportId: code, revision: snapshot.revision,
+    project: { id: snapshot.id, name: snapshot.name, theme: snapshot.theme, palette: snapshot.palette, start: snapshot.start, screens },
+    image: { filename: code + ".png", source: "Paikallinen luonnos", includedScreens: selectedIds },
+    behavior: {
+      slider: { min: 0, max: 4, step: 1, initial: 0 },
+      visibility: { rule: "source >= min", onHide: "clear" },
+      complete: { runsPerAttempt: 1, formula: "score / 4 * 100", detail: "First visible input conditioned on the submitted slider",
+        destination: "Simuloitu paikallinen kirjaus", reset: "Clear values and result; open start screen" }
+    },
+    acceptance: snapshot.demo ? [
+      "Avaa synteettinen demo ja siirry Rupeama → Mittari.",
+      "Aseta 3, kirjoita tarkenne ja paina Valmis. Yhteenveto näyttää 75 %, tarkenteen ja yhden simuloidun kirjauksen.",
+      "Aloita alusta. Aseta 4, kirjoita tarkenne ja laske arvoon 2. Valmis näyttää 50 % ja yhden kirjauksen ilman tarkennetta.",
+      "Palaa Mittariin ja paina Valmis uudelleen. Kirjauksia on yhä yksi."
+    ] : []
+  };
+}
+function agentMarkdown(data) {
+  const { project: definition } = data;
+  const viewName = sid => definition.screens.find(entry => entry.id === sid)?.name ?? sid;
+  const partName = iid => definition.screens.flatMap(view => view.items).find(part => part.id === iid)?.label ?? iid;
+  const lines = [
+    "# " + md(definition.name), "", "Vientitunnus **" + data.exportId + "**",
+    "Projektiversio `" + data.revision + "`", "Kuva `" + data.image.filename + "` liitetään käsin.",
+    "Aloitusruutu **" + md(viewName(definition.start)) + "** (`" + definition.start + "`).",
+    "Väripaletti " + md(THEMES[definition.palette].name) + " · " + { auto: "laitteen mukaan", light: "vaalea", dark: "tumma" }[definition.theme] + ".", "",
+    "## Ruudut ja osat", ""
+  ];
+  for (const view of definition.screens) {
+    lines.push("### " + md(view.name) + " (" + view.id + ")", "",
+      md(view.frame.name) + " · " + view.frame.width + " × " + view.frame.height + ". " +
+      (view.imageIncluded ? "Mukana kuvassa." : "Ruutu kuuluu tekstipakettiin."),
+      ...(view.note ? [md(view.note)] : []),
+      ...(view.inkStrokeCount ? ["Kynäviivoja " + view.inkStrokeCount + ". Piirros näkyy kuvassa, kun kynätaso on näkyvissä ja ruutu on valittu vientiin."] : []), "");
+    for (const part of view.items) {
+      const kind = PARTS[part.type].name;
+      const description = "- **" + md(part.label) + "** · " + kind + " · `" + part.id + "` · x " +
+        part.x + ", y " + part.y + ", " + part.w + " × " + part.h + ".";
+      const catalog = "  Komponentti `" + part.component.id + " @1` · `" + part.component.source + "`. Tyyli `" + part.appearance + "`.";
+      lines.push(description, catalog);
+      if (part.subtitle) lines.push("  Lisäteksti " + md(part.subtitle) + ".");
+      if (part.note) lines.push("  " + md(part.note));
+      if (part.when) lines.push("  Näytä, kun " + md(partName(part.when.source)) + " (`" + part.when.source + "`) ≥ " + part.when.min + ".");
+      if (part.action.target) lines.push("  Siirry ruutuun " + md(viewName(part.action.target)) + " (`" + part.action.target + "`).");
+      if (part.action.type === "reset") lines.push("  Aloita kokeilu uudelleen.");
+      if (part.action.type === "complete") lines.push("  Simuloi kirjaus kerran kokeilua kohti. Asteikko `" +
+        (part.action.source || "valitsematta") + "`. Tulos näytetään yhteenvetokomponentissa.");
+    }
+    lines.push("");
+  }
+  lines.push("## Toimintasäännöt", "",
+    "- Asteikko käyttää kokonaislukuja 0–4. Alkuarvo on 0.",
+    "- Kun ehto piilottaa syötteen, sen arvo tyhjennetään. Kirjaus ottaa mukaan vain valitun asteikon ensimmäisen näkyvän ehdollisen tekstikentän.",
+    "- Prosentti lasketaan kaavalla pisteet / 4 × 100. Kirjaus jää tämän kokeilun muistiin.",
+    "- Uusi kokeilu tyhjentää arvot ja kirjauksen sekä avaa aloitusruudun.", "");
+  if (data.acceptance.length) lines.push("## Demon hyväksymiskokeet", "", ...data.acceptance.map(test => "- " + test), "");
+  return lines.join("\n");
+}
+function renderShare() {
+  $("share-screens").replaceChildren();
+  for (const entry of project.screens) {
+    const toggle = check(entry.name, true, () => {});
+    toggle.querySelector("input").value = entry.id;
+    $("share-screens").append(toggle);
+  }
+  renderPackage();
+}
+function renderPackage() {
+  $("export-package").hidden = !activeExport;
+  if (!activeExport) {
+    $("export-preview").removeAttribute("src");
+    return;
+  }
+  $("export-id").textContent = activeExport.code;
+  $("export-text").value = activeExport.markdown;
+  $("export-preview").src = activeExport.url;
+  $("export-preview").alt = "Luonnoskuva, vientitunnus " + activeExport.code;
+  $("export-summary").textContent = "Kuvan ruudut: " + activeExport.names.join(", ") + ".";
+}
+function clearExport() {
+  if (activeExport) URL.revokeObjectURL(activeExport.url);
+  activeExport = null;
+}
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = node("a");
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+const textBlob = (value, type) => new Blob([value], { type });
+$("make-export").addEventListener("click", async () => {
+  if (exporting) return;
+  const selectedIds = [...$("share-screens").querySelectorAll("input:checked")].map(toggle => toggle.value);
+  if (!selectedIds.length) return notice("Valitse kuvaan vähintään yksi ruutu.");
+  exporting = true;
+  $("make-export").disabled = true;
+  const snapshot = clone(project), code = exportId();
+  try {
+    const data = agentData(snapshot, selectedIds, code);
+    const png = await renderImage(snapshot, selectedIds, code);
+    if (project.id !== snapshot.id) return;
+    clearExport();
+    activeExport = { code, data, png, markdown: agentMarkdown(data), url: URL.createObjectURL(png),
+      names: data.project.screens.filter(view => view.imageIncluded).map(view => view.name) };
+    renderPackage();
+    notice("Vienti " + code + " valmis.");
+  } catch (error) {
+    notice("Vienti epäonnistui. Kokeile pienempää ruutuvalintaa.");
+  } finally {
+    $("make-export").disabled = false;
+    exporting = false;
+  }
+});
+$("save-png").addEventListener("click", () => download(activeExport.png, activeExport.code + ".png"));
+$("save-md").addEventListener("click", () => download(textBlob(activeExport.markdown, "text/markdown;charset=utf-8"), activeExport.code + ".md"));
+$("save-json").addEventListener("click", () => download(textBlob(JSON.stringify(activeExport.data, null, 2), "application/json"), activeExport.code + ".json"));
+$("copy-png").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": activeExport.png })]);
+    notice("PNG kopioitu.");
+  } catch { notice("Kopiointi ei onnistunut. Valitse Lataa PNG."); }
+});
+$("copy-md").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(activeExport.markdown);
+    notice("Markdown kopioitu.");
+  } catch {
+    $("export-text").focus();
+    $("export-text").select();
+    notice("Markdown on valittu kopioitavaksi.");
+  }
+});
+
+function setProject(next) {
+  edit(() => { project = next; screenId = next.start; selected = ""; }, { render: mode === "edit" });
+  storePref("screen", screenId);
+  clearExport();
+  if (mode === "edit") stage.scrollTo(0, 0);
+  else if (mode === "play") {
+    run = attempt(project.start);
+    renderPlay();
+  } else renderShare();
+  $("project-dialog").close();
+}
+function openProjectText(raw) {
+  try {
+    if (new Blob([raw]).size > LIMIT.file) throw new Error("Projektitiedosto on liian suuri (enintään 16 Mt).");
+    const next = parseProject(JSON.parse(raw));
+    if (!confirm("Avataanko ”" + next.name + "” nykyisen projektin tilalle? Voit kumota vaihdon.")) return;
+    setProject(next);
+  } catch (error) {
+    notice(error instanceof SyntaxError ? "JSON ei ole kelvollista projektitekstiä." : error.message);
+  }
+}
+function updateTheme() {
+  applyTheme(document.body, editorTheme, editorPalette);
+  if (mode === "edit") refreshEditor();
+  else if (mode === "play") {
+    applyTheme($("play-hold").firstElementChild, project.theme, project.palette);
+  }
+}
+function changeTool(next) {
+  cancelInteraction();
+  tool = next;
+  refreshEditor();
+}
+$("files").addEventListener("click", () => {
+  $("project-name").value = project.name;
+  $("editor-theme").value = editorTheme;
+  $("project-theme").value = project.theme;
+  $("editor-palette").value = editorPalette;
+  $("project-palette").value = project.palette;
+  $("project-text").value = "";
+  $("project-dialog").showModal();
+});
+$("project-name").addEventListener("change", event => {
+  const value = event.target.value.trim();
+  if (value && value !== project.name) edit(() => { project.name = value; }, { render: mode === "edit" });
+  else event.target.value = project.name;
+});
+$("editor-theme").addEventListener("change", event => {
+  editorTheme = event.target.value;
+  storePref("editor-theme", editorTheme);
+  updateTheme();
+});
+$("project-theme").addEventListener("change", event => {
+  edit(() => { project.theme = event.target.value; }, { render: false });
+  updateTheme();
+});
+for (const control of [$("editor-palette"), $("project-palette")]) {
+  for (const [key, colors] of Object.entries(THEMES)) {
+    const option = node("option", "", colors.name);
+    option.value = key;
+    control.append(option);
+  }
+}
+$("editor-palette").addEventListener("change", event => {
+  editorPalette = event.target.value;
+  storePref("editor-palette", editorPalette);
+  updateTheme();
+});
+$("project-palette").addEventListener("change", event => {
+  edit(() => { project.palette = event.target.value; }, { render: false });
+  updateTheme();
+});
+$("export-project").addEventListener("click", () => download(textBlob(JSON.stringify(project), "application/json"), project.id + ".json"));
+$("import-project").addEventListener("click", () => $("file-input").click());
+$("file-input").addEventListener("change", async () => {
+  const file = $("file-input").files[0];
+  $("file-input").value = "";
+  if (!file) return;
+  if (file.size > LIMIT.file) return notice("Projektitiedosto on liian suuri (enintään 16 Mt).");
+  try { openProjectText(await file.text()); }
+  catch { notice("Tiedoston lukeminen epäonnistui."); }
+});
+$("show-project-text").addEventListener("click", () => {
+  const area = $("project-text");
+  area.value = JSON.stringify(project, null, 2);
+  area.focus();
+  area.select();
+});
+$("import-text").addEventListener("click", () => openProjectText($("project-text").value));
+$("new-project").addEventListener("click", () => {
+  if (confirm("Avataanko tyhjä projekti nykyisen tilalle? Voit kumota vaihdon.")) setProject(blankProject());
+});
+$("load-demo").addEventListener("click", () => {
+  if (confirm("Avataanko synteettinen demo nykyisen projektin tilalle? Voit kumota vaihdon.")) setProject(demoProject());
+});
+for (const control of document.querySelectorAll("[data-close]")) {
+  control.addEventListener("click", () => $(control.dataset.close).close());
+}
+for (const control of document.querySelectorAll("nav [data-mode]")) {
+  control.addEventListener("click", () => switchMode(control.dataset.mode));
+}
+$("add-screen").addEventListener("click", addScreen);
+$("toggle-library").addEventListener("click", () => {
+  const open = $("library").classList.toggle("open");
+  $("toggle-library").setAttribute("aria-expanded", String(open));
+});
+$("toggle-inspector").addEventListener("click", () => setInspector(true));
+$("close-inspector").addEventListener("click", () => setInspector(false));
+$("inspector-panel").addEventListener("keydown", event => {
+  if (event.key === "Escape" && $("inspector-panel").classList.contains("open")) setInspector(false);
+});
+$("select-tool").addEventListener("click", () => changeTool("select"));
+$("pen-tool").addEventListener("click", () => changeTool("pen"));
+$("undo").addEventListener("click", () => restore(past, future));
+$("redo").addEventListener("click", () => restore(future, past));
+$("restart").addEventListener("click", () => {
+  run = attempt(project.start);
+  renderPlay(true);
+});
+systemTheme.addEventListener("change", updateTheme);
+window.addEventListener("resize", () => {
+  if (mode === "edit") updateZoom();
+  if (mode === "play") resizePlay();
+});
+window.visualViewport?.addEventListener("resize", updateZoom);
+renderPalette();
+refreshEditor();
+if (loadWarning) {
+  $("save-status").textContent = "Avoinna oletusdemo";
+  notice(loadWarning);
+} else save();
+</script>
+<style>
+.component h3{font:inherit;letter-spacing:inherit;text-transform:none;white-space:pre-wrap}
+.mock-range{height:32px;position:relative;display:block;background:linear-gradient(var(--border),var(--border)) center / 100% 4px no-repeat}
+.mock-range::before{content:"";position:absolute;width:14px;height:14px;top:9px;left:0;border-radius:50%;background:var(--accent)}
+.mock-input{display:flex;align-items:center;min-height:36px;border:1px solid var(--border);border-radius:8px;padding:0 8px;background:var(--cell);color:var(--muted)}
+dialog details summary{cursor:pointer;padding-block:7px}
+.preview .component[data-appearance=button]:hover{background:var(--primary);filter:brightness(.92)}
+</style>
+</body>
+</html>
