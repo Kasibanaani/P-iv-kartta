@@ -800,6 +800,18 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .process-inspector{flex:0 1 auto;max-height:47%;overflow:auto;overscroll-behavior:contain;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--panel)}
 .process-inspector .field{margin:0}
 .process-inspector textarea{min-height:72px;margin-bottom:8px}
+.process-inspector h3{margin:0;font-size:1rem;overflow-wrap:anywhere}
+.process-inspector h4{margin:12px 0 3px;font-size:.85rem}
+.process-inspector p,.process-inspector ul{margin:4px 0 10px}
+.process-card-info header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.process-card-info ul{padding-left:22px}
+.process-card-fields{display:grid;gap:8px;margin-top:8px}
+.process-proposals{padding:10px 13px;background:var(--field);border:1px solid var(--border);border-radius:9px}
+.process-proposals article+article{border-top:1px solid var(--border);padding-top:8px}
+.process-proposals strong,.process-proposals small{overflow-wrap:anywhere}
+.process-preview-text,.process-list .process-preview-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.process-list h3{margin:12px 0 4px;font-size:.85rem;color:var(--muted)}
+.process-catalog-list .row-button>span{min-width:0;overflow-wrap:anywhere}
 .process-form-row{align-items:flex-end}
 .process-form-row .field{flex:1 1 165px;max-width:330px}
 .process-form-row .btn{min-height:41px}
@@ -836,6 +848,7 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .process-card button:hover,.process-edge-label:hover{background-color:var(--accent-soft)}
 .process-card-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem;line-height:1.5;color:var(--muted)}
 .process-card>.process-card-text{overflow:hidden;padding:7px 17px 10px 10px}
+.process-card .process-preview-text{margin:7px 17px 0 10px}
 .process-note-ref{display:grid;align-content:start;gap:4px;text-align:left;padding:8px 28px 8px 9px;min-height:54px;overflow:hidden}
 .process-note-ref span{display:flex;align-items:center;gap:4px}
 .process-note-ref small,.vault-note-source small{overflow-wrap:anywhere;color:var(--muted)}
@@ -866,6 +879,8 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
   .process-toolbar{padding:6px 9px;gap:5px}
   .process-toolbar .btn,.process-shell .modal-header .btn{min-height:44px;padding-inline:8px;font-size:.83rem}
   .process-inspector{padding-inline:9px}
+  .process-shell.list-inspector .process-inspector{flex:1;max-height:none}
+  .process-shell.list-inspector .process-list{display:none}
 }
 
 </style>
@@ -885,17 +900,19 @@ const APP = "Projektipöytä";
 /* 1.7: kaksi erillistä työtilaa. Paikallinen pitää vanhat avaimet (vanha data kuuluu sille), Holvi saa omansa.
    Tila tulee osoitteesta (?tila=holvi), muuten viimeksi käytetty. Puolten välillä ei siirry mitään itsestään. */
 const TILA_KEY = "projektipoyta.tila";
+const route = new URLSearchParams(globalThis.location?.search||"");
+const PREVIEW = route.get("kokeilu")==="1";
 const MODE = (()=>{
-  let mode="";
-  try{mode=new URLSearchParams(globalThis.location?.search||"").get("tila")||"";}catch{}
+  if(PREVIEW) return "paikallinen";
+  let mode=route.get("tila")||"";
   if(mode!=="holvi"&&mode!=="paikallinen"){try{mode=localStorage.getItem(TILA_KEY)||"";}catch{}}
   return mode==="holvi"?"holvi":"paikallinen";
 })();
 const HOLVI = MODE==="holvi";
 const MODE_NAME = {paikallinen:"Paikallinen",holvi:"Holvi"};
 const FILE_NAME = HOLVI?"Projektipöytä-Holvi.json":"Projektipöytä.json";
-const STORAGE = HOLVI?"projektipoyta.holvi.data.v1":"projektipoyta.data.v1";
-const EXPORT_KEY = HOLVI?"projektipoyta.holvi.vienti":"projektipoyta.vienti";
+const STORAGE = PREVIEW?"projektipoyta.kokeilu.data.v1":HOLVI?"projektipoyta.holvi.data.v1":"projektipoyta.data.v1";
+const EXPORT_KEY = PREVIEW?"projektipoyta.kokeilu.vienti":HOLVI?"projektipoyta.holvi.vienti":"projektipoyta.vienti";
 const HOLVI_REPO = "Kasibanaani/vault123", HOLVI_BRANCH = "main", HOLVI_PATH = "data/projektipoyta.json";
 const HOLVI_TOKEN_KEY = "projektipoyta.holvi.avain", HOLVI_META_KEY = "projektipoyta.holvi.synkka", HOLVI_BASE_KEY = "projektipoyta.holvi.pohja";
 const TZ = "Europe/Helsinki";
@@ -919,7 +936,7 @@ const uid = () => globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)+M
 const makeState = () => ({
   version: 1, demo: false, accent: "coral",
   people: [{id:"owner",name:"Pääkäyttäjä",handle:"paakayttaja",permission:"admin"}],
-  projects: [], templates: [], rules: [], tasks: [], sessions: [], notes: [],
+  projects: [], processes: [], templates: [], rules: [], tasks: [], sessions: [], notes: [],
   surveys: [], responses: [], chartPrefs: {}, slotTemplates: [], slotSeries: [], messages: []
 });
 const find = (rows,id) => rows.find(row=>row.id===id);
@@ -1345,6 +1362,7 @@ function normalizeState(raw) {
       throw new Error("Varmuuskopion rakenne on virheellinen.");
     s[key]=raw[key];
   }
+  if(raw.processes!==undefined) s.processes=readProcessRegistry(raw.processes);
   /* Kyselyt, vastaukset ja kaavioasetukset tulivat versiossa 1.5; vanhassa varmuuskopiossa niitä ei ole. */
   if(raw.surveys!==undefined) {
     if(!Array.isArray(raw.surveys)) throw new Error("Varmuuskopion kyselyt ovat virheellisiä.");
@@ -2093,7 +2111,7 @@ let persisted="";
 let state;
 let actor;
 const mobileCalendar=matchMedia("(max-width: 720px) and (orientation: portrait)");
-let view="calendar";
+let view=route.get("demo")==="luovutus"&&!HOLVI?"processes":"calendar";
 let week=monday(TODAY()), focusedDay=TODAY(), period="week";
 const calendarPeriod=()=>mobileCalendar.matches?"day":period;
 mobileCalendar.addEventListener?.("change",()=>{if(!drag) render();});
@@ -2114,7 +2132,7 @@ function fileHandleStore(action,handle){
     request.onsuccess=()=>{
       const db=request.result, transaction=db.transaction("files",action==="get"?"readonly":"readwrite");
       const box=transaction.objectStore("files");
-      const key=HOLVI?"backup-holvi":"backup";
+      const key=PREVIEW?"backup-kokeilu":HOLVI?"backup-holvi":"backup";
       const call=action==="get"?box.get(key):action==="delete"?box.delete(key):box.put(handle,key);
       transaction.oncomplete=()=>{db.close();resolve(call.result);};
       transaction.onerror=()=>{db.close();reject(transaction.error);};
@@ -2173,7 +2191,7 @@ function change(refreshModal=true) {
   if (activeModal && refreshModal) drawModal();
   queueHolvi();
 }
-const navItems=[["calendar","Kalenteri","calendar"],["inbox","Inbox","inbox"],["agent","Viestit","notes"],["timeline","Aikajana","timeline"],["projects","Projektit","folder"],["data","Tietokanta","table"],["notes","Muistiinpanot","notes"],["surveys","Kyselyt ja mittarit","chart"]];
+const navItems=[["calendar","Kalenteri","calendar"],["inbox","Inbox","inbox"],["agent","Viestit","notes"],["timeline","Aikajana","timeline"],["projects","Projektit","folder"],["processes","Prosessit","link"],["data","Tietokanta","table"],["notes","Muistiinpanot","notes"],["surveys","Kyselyt ja mittarit","chart"]];
 const navButton=([id,label,glyph])=>'<button type="button" class="nav-item '+(view===id?"selected":"")+'" data-action="view" data-id="'+id+'" '+(view===id?'aria-current="page"':"")+'>'+icon(glyph,18)+'<span>'+label+'</span></button>';
 const phoneDayView=()=>mobileCalendar.matches&&view==="calendar";
 function header(){
@@ -2182,8 +2200,8 @@ function header(){
   const title=view==="calendar"?(calendarPeriod()==="day"?"Päiväkalenteri":"Viikkokalenteri"):navItems.find(item=>item[0]===view)?.[1];
   return '<header class="topbar"><div class="breadcrumb"><details class="main-menu" data-pop-menu><summary class="icon-btn" aria-label="Päävalikko" title="Päävalikko">'+icon("menu",19)+'</summary>'+
     '<nav aria-label="Työtila" class="popup-panel">'+navItems.map(navButton).join("")+quickMenu+'<button type="button" class="nav-item" data-action="settings">'+icon("settings",18)+' Asetukset</button></nav></details>'+
-    '<span class="workspace-name">Projektipöytä</span><span class="slash">/</span><strong>'+h(title)+'</strong></div>'+(phone?"":filters())+
-    '<div class="top-controls">'+modeMenu()+(isAdmin(state,actor)?(HOLVI?holviButton():exportButton()):"")+'<button class="icon-btn" type="button" aria-label="Vaihda käyttäjää" data-action="profile">'+avatar(actor,"mini")+'</button>'+
+    '<span class="workspace-name">Projektipöytä</span><span class="slash">/</span><strong>'+h(title)+'</strong></div>'+(phone||view==="processes"?"":filters())+
+    '<div class="top-controls">'+(PREVIEW?'<span class="mode-pill">Kokeilu</span>':modeMenu())+(isAdmin(state,actor)?(HOLVI?holviButton():exportButton()):"")+'<button class="icon-btn" type="button" aria-label="Vaihda käyttäjää" data-action="profile">'+avatar(actor,"mini")+'</button>'+
     (isWritable()&&!phone?iconBtn("quick","plus","Luo uusi","","quick"):"")+'</div></header>';
 }
 function modeMenu(){
@@ -3594,7 +3612,7 @@ function spreadSession(session,days) {
 
 function render(){
   for (const pane of root.querySelectorAll("[data-pane]")) paneState[pane.dataset.pane]=[pane.scrollTop,pane.scrollLeft];
-  const content=view==="calendar"?calendar():deskContent(view==="inbox"?'<div class="page inbox-page">'+inboxPanel(true)+'</div>':
+  const content=view==="calendar"?calendar():view==="processes"?processesPage():deskContent(view==="inbox"?'<div class="page inbox-page">'+inboxPanel(true)+'</div>':
     view==="agent"?'<div class="page agent-page">'+agentPanel(true)+'</div>':
     view==="timeline"?timeline():view==="projects"?projectsPage():view==="data"?table():view==="surveys"?'<div class="page survey-page">'+surveysPage()+'</div>':notesPage());
   document.body.dataset.accent=state.accent;
@@ -3709,7 +3727,8 @@ function infoProject(p){
     (edit?btn("edit-project","Muokkaa","","outline",p.id):"")+'</div></div>'+
     (edit?multiChoices("project-templates",p.id,"Liitä tehtäväpohjia",state.templates.map(t=>({id:t.id,name:t.title})),
       rulesFor(state,p.id).map(r=>r.templateId),"Ei linkitettyjä tehtäviä"):"")+
-    paneTitle("Prosessikanvas",rowButton("open-process",p.id,"Avaa prosessikanvas","","link"))+
+    paneTitle("Prosessikanvaasit",rowButton("open-process",p.id,"Avaa prosessikanvas","","link")+
+      state.processes.filter(process=>process.projectId===p.id).map(process=>rowButton("open-independent",process.id,process.name)).join(""))+
     paneTitle("Tehtäväpohjat",rules.map(r=>rowButton("rule",r.id,find(state.templates,r.templateId).title,ruleLabel(r)+" · "+pName(r.assignee)+(r.enabled?"":" · Tauolla"),"repeat")).join("")||
       '<p class="hint">Projektiin ei ole vielä liitetty tehtäväpohjia.</p>')+
     paneTitle("Tehtävien aikataulu",tasks.length?'<div class="project-occurrences">'+tasks.map(t=>taskCard(t,true)).join("")+'</div>':'<p class="hint">Tehtäväkertoja ei ole tällä rajauksella.</p>')+
@@ -4148,6 +4167,8 @@ function modalContent(modal){
     case "holvi-conflict": return holviConflictModal(modal);
     case "project": return infoProject(find(state.projects,id));
     case "new-project": return projectForm();
+    case "new-independent": return processForm();
+    case "edit-independent": return processForm(find(state.processes,id));
     case "edit-project": return projectForm(find(state.projects,id));
     case "attach": return attachForm(id,modal.preferred);
     case "template": return templateForm(find(state.templates,id));
@@ -4579,6 +4600,20 @@ function onSubmit(event){
   const title=val("title");
   try {
     switch(kind){
+      case "independent": {
+        const record=find(state.processes,id), projectId=val("project");
+        ensure(title,"Kirjoita kartan nimi.");
+        ensure(record?canEditIndependent(record):!id&&isWritable());
+        ensure(!projectId||find(state.projects,projectId)&&canEditProject(state,actor,projectId),
+          "Valitse projekti, jota voit muokata.");
+        if(record) Object.assign(record,{name:title,projectId});
+        else {
+          const newId=uid();
+          state.processes.push({id:newId,name:title,projectId,canvasPath:independentCanvasPath(newId)});
+          closeModal();change(false);openProcess(newId,true);break;
+        }
+        closeModal();change(false);break;
+      }
       case "project": {
         const project=find(state.projects,id);
         ensure(project?canEditProject(state,actor,id):isAdmin(state,actor));
@@ -4949,7 +4984,7 @@ function stateHash(){
 function markExported(){storeSet(EXPORT_KEY,textHash(JSON.stringify(state)));render();}
 function switchMode(mode){
   for(const menu of root.querySelectorAll("[data-pop-menu][open]")) menu.open=false;
-  if(mode!=="holvi"&&mode!=="paikallinen"||mode===MODE) return;
+  if(PREVIEW||mode!=="holvi"&&mode!=="paikallinen"||mode===MODE) return;
   if(drag||inlineDraft) return;
   persist();
   storeSet(TILA_KEY,mode);
@@ -5051,6 +5086,9 @@ function deskProjection(s) {
     taskLinks.get(rule.templateId).push(rule);
   }
   for(const p of s.projects) declare("projekti",p.id,p.name,"Projektit","Projektipöydän projekti",p);
+  for(const {id,name,projectId,canvasPath} of s.processes)
+    declare("prosessi",id,name,"Prosessit","Itsenäinen prosessikanvas",
+      {id,name,projectId,canvasPath,proposalsPath:processProposalsPath(canvasPath)});
   for(const t of s.templates) declare("tehtavapohja",t.id,t.title,"Tehtäväpohjat","Vakiotehtävän oletukset ja projektikohtaiset asetukset",
     {...t,rules:taskLinks.get(t.id)||[]});
   for(const t of s.tasks) declare("tehtava",t.id,taskTitle(s,t),"Tehtäväkerrat","Yksittäinen tehtäväkerta",t);
@@ -5536,7 +5574,7 @@ function clickAction(event){
   const control=event.target.closest("[data-action]");
   if(!control) return;
   const {action,id=""}=control.dataset;
-  const details=["quick","settings","profile","project","edit-project","new-project","new-template","new-task-once","template","rule","task","session","note","person","new-person","deps","unlocks","place","confirm-reset","confirm-demo","session-note","slot-agent","slot-template","new-slot-template","confirm-delete-session","timeline-window","timeline-week-alert",
+  const details=["quick","settings","profile","project","edit-project","new-project","new-independent","edit-independent","new-template","new-task-once","template","rule","task","session","note","person","new-person","deps","unlocks","place","confirm-reset","confirm-demo","session-note","slot-agent","slot-template","new-slot-template","confirm-delete-session","timeline-window","timeline-week-alert",
     "survey","survey-item","survey-section","survey-add","survey-import","response","confirm-delete-survey","confirm-delete-survey-item","confirm-delete-response"];
   try {
     if(details.includes(action)) {
@@ -5546,6 +5584,8 @@ function clickAction(event){
     switch(action){
       case "view":setView(id);break;
       case "open-process":openProcess(id);break;
+      case "open-independent":openProcess(id,true);break;
+      case "open-handoff-demo":openHandoffDemo();break;
       case "open-vault-notes":openVaultNotes();break;
       case "catalog-mode":catalogMode=id;render();break;
       case "inline-task": {
@@ -6547,6 +6587,9 @@ const EMPTY_CANVAS=()=>({nodes:[],edges:[]});
 const CANVAS_CARD_WIDTH=238, CANVAS_CARD_HEIGHT=144, CANVAS_GUTTER=80;
 const CANVAS_SIDES=["top","right","bottom","left"];
 const canvasFilePath=id=>HOLVI_DESK+"/kanvaasit/"+docId(id)+".canvas";
+const independentCanvasPath=id=>HOLVI_DESK+"/prosessit/"+id+".canvas";
+const processProposalsPath=path=>path.replace(/\.canvas$/,".ehdotukset.json");
+const processIdOk=id=>typeof id==="string"&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(id);
 const vaultNotePath=path=>typeof path==="string"&&/\.md$/i.test(path)&&
   !/[\x00-\x1f\\]/.test(path)&&path.split("/").every(part=>part&&part!=="."&&part!=="..");
 const vaultFileName=path=>path.split("/").at(-1).replace(/\.md$/i,"");
@@ -6570,6 +6613,85 @@ function readProcessCanvas(raw) {
     (edge.label===undefined||typeof edge.label==="string")),"Kanvaasilla on virheellinen nuoli tai puuttuva kortti.");
   ensure(new Set(edges.map(edge=>edge.id)).size===edges.length,"Nuolitunnukset eivät ole yksilöllisiä.");
   return {...raw,nodes,edges};
+}
+
+function readProcessProposals(raw,id){
+  ensure(raw?.version===1&&raw.canvasId===id&&Array.isArray(raw.proposals),
+    "Ehdotustiedoston versio tai karttatunnus ei täsmää.");
+  const nonempty=value=>typeof value==="string"&&value.trim().length>0;
+  ensure(raw.proposals.every(item=>item&&
+    ["id","nodeId","author","body","reason"].every(key=>nonempty(item[key]))&&
+    typeof item.at==="string"&&Number.isFinite(Date.parse(item.at)))&&
+    new Set(raw.proposals.map(item=>item.id)).size===raw.proposals.length,"Ehdotustiedostossa on virheellinen tai toistuva ehdotus.");
+  return raw.proposals;
+}
+function mergeProcessProposals(previous,updates){
+  const rows=new Map(previous.map(item=>[item.id,item]));
+  for(const item of updates){
+    ensure(!rows.has(item.id)||holviSame(rows.get(item.id),item),"Ehdotuksen "+item.id+" sisältö muuttui. Käytä uudelle ehdotukselle uutta tunnusta.");
+    rows.set(item.id,item);
+  }
+  return [...rows.values()];
+}
+function readProcessRegistry(raw){
+  ensure(Array.isArray(raw)&&raw.every(item=>item&&processIdOk(item.id)&&
+    typeof item.name==="string"&&item.name.trim()&&item.canvasPath===independentCanvasPath(item.id)&&
+    (item.projectId===undefined||typeof item.projectId==="string"))&&
+    new Set(raw.map(item=>item.id)).size===raw.length,"Varmuuskopion prosessikartat ovat virheellisiä.");
+  return raw.map(item=>({...item,
+    ...(item.canvas!==undefined?{canvas:readProcessCanvas(item.canvas)}:{}),
+    ...(item.proposals!==undefined?{proposals:readProcessProposals({version:1,canvasId:item.id,proposals:item.proposals},item.id)}:{})
+  }));
+}
+
+const HANDOFF_DEMO="demo-luovutus";
+function handoffDemo(){
+  const card=(id,x,title,preview,details)=>({id,type:"text",x,y:0,width:248,height:160,
+    text:"# "+title+"\n\n"+preview,projektipoyta:{version:1,...details}});
+  return {id:HANDOFF_DEMO,name:"Työn luovutus kahden tiimin välillä",projectId:"",canvasPath:independentCanvasPath(HANDOFF_DEMO),canvas:{
+    nodes:[
+      card("lahettaja",0,"Valmisteleva tiimi","Vastaa työstä, kunnes vastaanottaja kuittaa sen.",{
+        purpose:"Kokoa luovutuspakettiin työn tila, aineisto ja seuraava askel. Nimeä lähettäjän yhteyshenkilö.",
+        sources:["Demolähde: luovutuslista (tila, aineisto ja seuraava askel)"],
+        questions:["Kuka muistuttaa vastaanottajaa, jos kuittausta ei kuulu?"]}),
+      card("vastaanottaja",485,"Vastaanottava tiimi","Kuittaus kertoo molemmille tiimeille, milloin vastuu vaihtui.",{
+        purpose:"Tarkista luovutuspaketti ja nimeä vastaanottava vastuuhenkilö. Lähetä kuittaus takaisin valmistelevalle tiimille.",
+        sources:["Demolähde: tiimien yhteinen luovutusloki"],
+        questions:["Mihin kanavaan kuittaus kuuluu, jotta molemmat tiimit löytävät sen?"],
+        decision:"Vastuu siirtyy, kun vastaanottajan nimi ja kuittausaika näkyvät yhteisessä luovutuslokissa."})
+    ],
+    edges:[
+      {id:"lahetys",fromNode:"lahettaja",toNode:"vastaanottaja",toEnd:"arrow",label:"Luovutuspaketti"},
+      {id:"kuittaus",fromNode:"vastaanottaja",toNode:"lahettaja",toEnd:"arrow",label:"Vastaanottokuittaus"}
+    ]
+  }};
+}
+function openHandoffDemo(){
+  ensure(!HOLVI);
+  if(!find(state.processes,HANDOFF_DEMO)){
+    ensure(isWritable());
+    state.processes.push(handoffDemo());
+    change(false);
+  }
+  openProcess(HANDOFF_DEMO,true);
+}
+const canEditIndependent=record=>Boolean(record&&isWritable()&&
+  (!find(state.projects,record.projectId)||canEditProject(state,actor,record.projectId)));
+function processesPage(){
+  const rows=state.processes.map(record=>rowButton("open-independent",record.id,record.name,
+    projectName(record.projectId)||(record.id===HANDOFF_DEMO?"Kuvitteellinen esimerkki":"Ilman projektia")));
+  return '<div class="page">'+pageHeading("Prosessit","",
+    isWritable()?btn("new-independent","Uusi kartta","plus","primary"):"")+
+    '<section class="process-catalog-list" aria-label="Prosessikartat">'+(rows.join("")||
+      empty("Ei vielä prosessikarttoja","","link"))+'</section>'+
+    (!HOLVI&&isWritable()&&!find(state.processes,HANDOFF_DEMO)?btn("open-handoff-demo","Avaa luovutusdemo","link","outline"):"")+'</div>';
+}
+function processForm(record){
+  const allowed=state.projects.filter(project=>canEditProject(state,actor,project.id));
+  const opts=option("","Ei projektia",record?.projectId)+allowed.map(project=>option(project.id,project.name,record?.projectId)).join("");
+  return {title:record?"Kartan asetukset":"Uusi kartta",eyebrow:"Prosessit",body:form("independent",record?.id,
+    field("Kartan nimi",input("title",record?.name,"text","required maxlength='120'"))+
+    field("Projekti (valinnainen)",select("project",opts))+saveFooter(record?"Tallenna":"Luo kartta"))};
 }
 function processNoteReference(reference,paths) {
   const name=reference.trim();
@@ -6713,7 +6835,8 @@ const processDialog=document.getElementById("process");
 const vaultNotesDialog=document.getElementById("vault-notes");
 let processView=null, vaultNotesView=null, noteIndex=null, noteIndexRequest=null;
 const canvasCacheKey=path=>"projektipoyta.holvi.kanvas:"+path;
-const canvasEditable=view=>canEditProject(state,actor,view.projectId);
+const processRecord=view=>find(view.independent?state.processes:state.projects,view.id);
+const canvasEditable=view=>view.independent?canEditIndependent(processRecord(view)):canEditProject(state,actor,view.id);
 const fileVersionConflict=result=>result.status===409||
   result.status===422&&/sha|already exists/i.test(result.json?.message||"");
 
@@ -6769,25 +6892,29 @@ async function putCanvasFile(path,text,sha) {
   throw Error(holviError(result));
 }
 function stageImportedCanvases(backup) {
-  const withCanvas=backup.projects.filter(project=>project.canvas!==undefined);
-  for(const project of withCanvas) {
-    const key=canvasCacheKey(canvasFilePath(project.id));
+  const withCanvas=[
+    ...backup.projects.map(project=>({record:project,path:canvasFilePath(project.id)})),
+    ...backup.processes.map(record=>({record,path:record.canvasPath}))
+  ].filter(({record})=>record.canvas!==undefined);
+  for(const {record,path} of withCanvas) {
+    const key=canvasCacheKey(path);
     const previous=JSON.parse(storeGet(key)||"null");
-    ensure(!previous?.dirty||holviSame(previous.data,project.canvas),
-      "Projektin "+project.name+" kanvaasilla on jo toinen tallentamaton luonnos.");
+    ensure(!previous?.dirty||holviSame(previous.data,record.canvas),
+      "Kartalla "+record.name+" on jo toinen tallentamaton luonnos.");
   }
-  for(const project of withCanvas) {
-    const key=canvasCacheKey(canvasFilePath(project.id));
+  for(const {record,path} of withCanvas) {
+    const key=canvasCacheKey(path);
     const previous=JSON.parse(storeGet(key)||"null");
-    if(!previous?.dirty&&!holviSame(previous?.data,project.canvas))
-      ensure(storeSet(key,JSON.stringify({data:project.canvas,sha:previous?.sha||"",dirty:true})),
+    if(!previous?.dirty&&!holviSame(previous?.data,record.canvas))
+      ensure(storeSet(key,JSON.stringify({...previous,data:record.canvas,sha:previous?.sha||"",dirty:true})),
         "Kanvaasiluonnosta ei voitu tallentaa tähän selaimeen.");
   }
-  for(const project of withCanvas) delete project.canvas;
+  for(const {record} of withCanvas) delete record.canvas;
 }
 function cacheProcess(view) {
   const key=canvasCacheKey(view.path);
-  const saved=JSON.stringify({data:view.data,sha:view.sha,dirty:view.dirty});
+  const saved=JSON.stringify({data:view.data,sha:view.sha,dirty:view.dirty,
+    ...(view.independent?{proposals:view.proposals}:{})});
   const current=storeGet(key);
   if(current!==view.cached&&current!==saved){
     view.status="Kanvaasin paikallinen kopio muuttui toisessa välilehdessä. Tämän välilehden kartan voit viedä tiedostona.";
@@ -6810,33 +6937,54 @@ async function loadProcess(view,{takeRemote=false}={}) {
   view.loading=true;
   view.status="Avataan kanvaasia…";
   repaintProcess(view);
+  let proposalsChanged=false;
   try{
-    const remote=await holviContent(view.path,HOLVI_BRANCH,true);
+    const [canvasFile,proposalsFile]=await Promise.allSettled([
+      holviContent(view.path,HOLVI_BRANCH,true),
+      view.independent?holviContent(processProposalsPath(view.path),HOLVI_BRANCH,true):null
+    ]);
     if(processView!==view) return;
+    if(view.independent){
+      try {
+        if(proposalsFile.status==="rejected") throw proposalsFile.reason;
+        const text=proposalsFile.value?.text;
+        const latest=text===undefined?[]:readProcessProposals(JSON.parse(text),view.id);
+        const proposals=mergeProcessProposals(view.proposals,latest);
+        proposalsChanged=!holviSame(proposals,view.proposals);
+        view.proposals=proposals;
+        view.proposalError="";
+      } catch(error){view.proposalError="Ehdotusten haku epäonnistui. "+cleanError(error);}
+    }
+    if(canvasFile.status==="rejected") throw canvasFile.reason;
+    const remote=canvasFile.value;
     const sha=remote?.sha||"";
-    const alreadySaved=view.dirty&&remote&&view.sha!==sha&&holviSame(JSON.parse(remote.text),view.data);
+    const data=remote?readProcessCanvas(JSON.parse(remote.text)):EMPTY_CANVAS();
+    const alreadySaved=view.dirty&&remote&&view.sha!==sha&&holviSame(data,view.data);
     if(view.dirty&&!takeRemote&&!alreadySaved&&view.sha!==sha){
       view.conflict=true;
-      view.status="Kanvaasi muuttui Holvissa. Laitteen luonnos on tallessa. Voit viedä sen tai avata Holvin version.";
+      view.status="";
       return;
     }
     if(!view.dirty||takeRemote||alreadySaved){
-      const data=remote?readProcessCanvas(JSON.parse(remote.text)):EMPTY_CANVAS();
       if(takeRemote&&view.dirty) downloadProcessCanvas(view,"-luonnos");
-      view.data=data;
+      const changed=!holviSame(view.data,data);
+      view.data=changed?data:view.data;
       view.sha=sha;
-      view.dirty=false;
-      view.history=[];
-      view.selected=null;
-      view.editor="";
-      view.fit=true;
+      view.dirty=view.independent&&!remote;
+      if(changed){
+        view.history=[];
+        view.selected=null;
+        view.editor="";
+        view.fit=true;
+      }
     }
     view.status="";
     view.conflict=false;
-    cacheProcess(view);
+    if(cacheProcess(view)) proposalsChanged=false;
   } catch(error) {
     if(processView===view) view.status=cleanError(error);
   } finally{
+    if(proposalsChanged) cacheProcess(view);
     view.loading=false;
     view.allowed=true;
     repaintProcess(view);
@@ -6852,14 +7000,14 @@ async function saveProcessToVault(view) {
     const sha=await putCanvasFile(view.path,JSON.stringify(data,null,2)+"\n",view.sha);
     if(!sha){
       view.conflict=true;
-      view.status="Kanvaasi muuttui Holvissa. Laitteen luonnos on tallessa. Voit viedä sen tai avata Holvin version.";
+      view.status="";
       return;
     }
     view.sha=sha;
     view.dirty=!holviSame(data,view.data);
     view.status=view.dirty?"Kanvaasilla on uusia paikallisia muutoksia.":"Kanvaasi synkattu Holviin.";
     cacheProcess(view);
-    const project=find(state.projects,view.projectId);
+    const project=!view.independent&&processRecord(view);
     if(project&&project.canvasPath!==view.path){
       project.canvasPath=view.path;
       change(false);
@@ -6878,23 +7026,29 @@ const processControl=(action,label,{id="",aria="",cls="outline",disabled=false}=
   (id?' data-key="'+attr(id)+'"':"")+(aria?' aria-label="'+attr(aria)+'" title="'+attr(aria)+'"':"")+
   (disabled?" disabled":"")+'>'+h(label)+'</button>';
 const currentProcess=()=>processView&&processDialog.open?processView:null;
-const processStatus=view=>view.status||(HOLVI&&view.dirty?"Tallennettu laitteelle · odottaa Holvi-synkkaa":"");
-function openProcess(id) {
-  const project=find(state.projects,id);
-  ensure(project);
-  const path=project.canvasPath||canvasFilePath(id);
+const processStatus=view=>[
+  view.status||(view.conflict?"Kanvaasi muuttui Holvissa. Laitteen luonnos on tallessa. Voit viedä sen tai avata Holvin version.":
+    HOLVI&&view.dirty?"Tallennettu laitteelle · odottaa Holvi-synkkaa":""),
+  view.proposalError
+].filter(Boolean).join(" ");
+function openProcess(id,independent=false) {
+  const record=find(independent?state.processes:state.projects,id);
+  ensure(record);
+  const path=record.canvasPath||canvasFilePath(id);
   const cached=HOLVI?storeGet(canvasCacheKey(path)):"";
-  let data=project.canvas||EMPTY_CANVAS(), sha="", dirty=false;
+  let data=record.canvas||EMPTY_CANVAS(), proposals=record.proposals||[], sha="", dirty=false;
   try {
     if(cached){
       const entry=JSON.parse(cached);
       data=readProcessCanvas(entry.data);
       sha=entry.sha||"";
       dirty=entry.dirty===true;
+      if(independent&&entry.proposals)
+        proposals=mergeProcessProposals(proposals,readProcessProposals({version:1,canvasId:id,proposals:entry.proposals},id));
     }
   } catch{}
-  const board={projectId:id,path,data,sha,dirty,cached,history:[],scale:1,fit:true,allowed:!HOLVI,
-    editor:"",source:"",preview:null,status:""};
+  const board={id,independent,path,data,proposals,sha,dirty,cached,history:[],scale:1,fit:true,allowed:!HOLVI,
+    list:independent&&matchMedia("(max-width: 540px)").matches,editor:"",source:"",preview:null,status:""};
   processView=board;
   processDialog.innerHTML='<h2 id="process-title" tabindex="-1">Prosessikanvas</h2>';
   processDialog.showModal();
@@ -6908,8 +7062,8 @@ function closeProcess() {
   processDialog.close();
 }
 function updateProcess(view,data,{undo=false,keepEditor=false}={}) {
-  const project=find(state.projects,view.projectId);
-  ensure(project&&canvasEditable(view)&&view.allowed&&!view.loading);
+  const record=processRecord(view);
+  ensure(record&&canvasEditable(view)&&view.allowed&&!view.loading);
   if(holviSame(view.data,data)) return;
   if(!undo){
     view.history.push(view.data);
@@ -6922,7 +7076,7 @@ function updateProcess(view,data,{undo=false,keepEditor=false}={}) {
     view.dirty=true;
     cacheProcess(view);
   } else {
-    project.canvas=data;
+    record.canvas=data;
     change(false);
     if(storageIssue) view.status=storageIssue;
   }
@@ -6963,8 +7117,12 @@ function processEdgeLayer(view,nodes,guide="") {
   const connections=view.data.edges.map(edge=>{
     const from=byId.get(edge.fromNode),to=byId.get(edge.toNode);
     const reverse=from!==to&&edgePairs.has(JSON.stringify([edge.toNode,edge.fromNode]));
-    const adjust=node=>reverse?{...node,y:node.y+(from.x<=to.x?-13:13),x:node.x+(from.y<=to.y?13:-13)}:node;
-    return {edge,from,to,...processEdgeGeometry(adjust(from),adjust(to),edge)};
+    const dx=to.x+to.width/2-from.x-from.width/2, dy=to.y+to.height/2-from.y-from.height/2;
+    const horizontal=Math.abs(dx)>=Math.abs(dy);
+    const direction=horizontal?(dx||dy):(dy||dx);
+    const offset=reverse?(direction<0||!direction&&from.id>to.id?-25:25):0;
+    const adjust=node=>horizontal?{...node,y:node.y+offset}:{...node,x:node.x+offset};
+    return {edge,from,to,...processEdgeGeometry(offset?adjust(from):from,offset?adjust(to):to,edge)};
   });
   const {x,y,width,height}=view.bounds;
   const paths=connections.map(({edge,d})=>'<path d="'+d+'"'+(edge.fromEnd==="arrow"?' marker-start="url(#process-arrow)"':"")+
@@ -6980,24 +7138,60 @@ function processEdgeLayer(view,nodes,guide="") {
 function processCardStyle(view,node) {
   return "left:"+(node.x-view.bounds.x)+"px;top:"+(node.y-view.bounds.y)+"px;width:"+node.width+"px;height:"+node.height+"px";
 }
+const processCardPreview=node=>node.type==="text"?node.text.split("\n").slice(1).join("\n").trim():
+  typeof node.projektipoyta?.preview==="string"?node.projektipoyta.preview:node.file||node.url||"";
+const processCardMeta=node=>node.projektipoyta?.version===1?node.projektipoyta:{};
+const processCardAction=(view,node)=>view.independent?"info":node.type==="file"?"note":"card";
 function processCard(view,node) {
   const name=canvasNodeName(node), file=node.type==="file";
   const missing=file&&(view.missingNotes?.has(node.file)||noteIndex&&!noteIndex.paths.includes(node.file));
   const edit=canvasEditable(view)&&view.allowed&&!view.loading;
   return '<article class="process-card '+(view.selected?.node===node.id?"selected":"")+'" style="'+processCardStyle(view,node)+'" data-process-card="'+attr(node.id)+'">'+
     '<div class="process-card-bar">'+(edit?'<button type="button" class="process-grip" data-process-gesture="move" aria-label="'+attr("Siirrä "+name+" nuolinäppäimillä tai vetämällä")+'" title="Siirrä korttia">'+icon("menu",15)+'</button>':"")+
-    '<button type="button" class="process-card-title" data-process="'+(file?"note":"card")+'" data-key="'+attr(node.id)+'" title="'+attr(name)+'">'+h(name)+'</button>'+
-    (file&&edit?processControl("card","⋯",{id:node.id,aria:"Kortin asetukset"}):"")+'</div>'+
-    (file?'<button type="button" class="process-note-ref" data-process="note" data-key="'+attr(node.id)+'" aria-label="'+
+    '<button type="button" class="process-card-title" data-process="'+processCardAction(view,node)+'" data-key="'+attr(node.id)+'" title="'+attr(name)+'">'+h(name)+'</button>'+
+    (file&&edit&&!view.independent?processControl("card","⋯",{id:node.id,aria:"Kortin asetukset"}):"")+'</div>'+
+    (view.independent?'<div class="process-card-text process-preview-text">'+h(processCardPreview(node))+'</div>':
+      file?'<button type="button" class="process-note-ref" data-process="note" data-key="'+attr(node.id)+'" aria-label="'+
       (missing?"Avaa puuttuva viite":"Avaa muistiinpano")+'">'+
       '<span>'+icon("notes",17)+(missing?" Viite puuttuu":" Avaa muistiinpano")+'</span><small>'+h(node.file)+'</small></button>':
       '<div class="process-card-text">'+h(node.type==="text"?node.text:node.url||node.label||"")+'</div>')+
     (edit?'<button type="button" class="process-port" data-process-gesture="link" data-process="link" data-key="'+attr(node.id)+'" aria-label="Luo nuoli tästä kortista">→</button>'+
       '<button type="button" class="process-size" data-process-gesture="resize" aria-label="Muuta kortin kokoa nuolinäppäimillä tai vetämällä">◢</button>':"")+'</article>';
 }
+const processLines=value=>Array.isArray(value)?value.filter(line=>typeof line==="string"):[];
+function processCardInfo(view,node,tools){
+  const meta=processCardMeta(node);
+  const section=(title,value,empty="Ei kirjattu.")=>'<h4>'+title+'</h4><p class="process-card-text">'+
+    h(typeof value==="string"&&value.trim()?value:empty)+'</p>';
+  const lines=(title,list)=>'<h4>'+title+'</h4>'+(list.length?'<ul class="process-card-text">'+
+    list.map(line=>'<li>'+h(line)+'</li>').join("")+'</ul>':'<p class="hint">Ei kirjattu.</p>');
+  const proposals=view.proposals.filter(item=>item.nodeId===node.id);
+  const sources=processLines(meta.sources);
+  if(node.type==="file"&&!sources.includes(node.file)) sources.unshift(node.file);
+  return '<section class="process-card-info"><header><h3 tabindex="-1">'+h(canvasNodeName(node))+'</h3>'+tools+'</header>'+
+    (processCardPreview(node)?'<p class="process-card-text">'+h(processCardPreview(node))+'</p>':"")+
+    '<div class="process-form-row">'+(canvasEditable(view)&&view.allowed&&!view.loading?processControl("card","Muokkaa korttia",{id:node.id}):"")+
+    (node.type==="file"&&HOLVI?processControl("note","Avaa muistiinpano",{id:node.id}):"")+'</div>'+
+    section("Tarkoitus",meta.purpose)+lines("Lähteet",sources)+lines("Avoimet kysymykset",processLines(meta.questions))+
+    section("Päätöksen ehto",meta.decision)+
+    '<div class="process-proposals"><h4>Ehdotukset</h4>'+(proposals.length?proposals.map(item=>
+      '<article><strong>'+h(item.author)+'</strong><p class="process-card-text">'+h(item.body)+'</p>'+
+      '<p class="process-card-text">Perustelu · '+h(item.reason)+'</p></article>').join(""):'<p class="hint">Ei ehdotuksia.</p>')+
+    '</div></section>';
+}
+function independentCardFields(node){
+  const meta=processCardMeta(node);
+  const details=!node.projektipoyta||node.projektipoyta.version===1;
+  return '<div class="process-card-fields">'+field("Otsikko",input("title",canvasNodeName(node),"text","required maxlength='160'"))+
+    field("Lyhyt esikatselu",textarea("preview",processCardPreview(node)))+
+    (details?field("Tarkoitus",textarea("purpose",typeof meta.purpose==="string"?meta.purpose:""))+
+      field("Lähteet (yksi rivillä)",textarea("sources",processLines(meta.sources).join("\n")))+
+      field("Avoimet kysymykset (yksi rivillä)",textarea("questions",processLines(meta.questions).join("\n")))+
+      field("Päätöksen ehto",textarea("decision",typeof meta.decision==="string"?meta.decision:"")):"")+'</div>';
+}
 function processInspector(view) {
   const node=find(view.data.nodes,view.selected?.node), edge=find(view.data.edges,view.selected?.edge);
-  const tools=processControl("inspector-close","Sulje");
+  const tools=processControl("inspector-close",view.independent?"Takaisin":"Sulje");
   const wrap=body=>'<div class="process-inspector">'+body+'</div>';
   if(view.editor==="import"){
     const preview=view.preview;
@@ -7030,11 +7224,12 @@ function processInspector(view) {
       processControl("reverse","Käännä suunta")+processControl("remove-edge","Poista nuoli")+tools+'</div></form>':
       '<div class="process-form-row"><span>'+h(edge.label||"")+'</span>'+tools+'</div>'));
   }
+  if(view.editor==="info"&&node) return wrap(processCardInfo(view,node,tools));
   if(view.editor==="card"&&node){
     if(!canvasEditable(view)) return wrap('<div class="process-form-row"><p class="process-card-text">'+h(node.text||node.url||node.label||node.file||"")+'</p>'+tools+'</div>');
     const isText=node.type==="text";
-    return wrap('<form data-canvas-form="card">'+(isText?field("Kortin teksti",textarea("text",node.text)):
-      field("Kortin nimi",input("text",node.title||"","text","maxlength='160'")))+
+    return wrap('<form data-canvas-form="card">'+(view.independent&&["text","file"].includes(node.type)?independentCardFields(node):
+      isText?field("Kortin teksti",textarea("text",node.text)):field("Kortin nimi",input("text",node.title||"","text","maxlength='160'")))+
       '<details class="process-position"><summary>Sijainti ja koko</summary><div class="process-form-row">'+
       field("X",input("x",node.x,"number","required"))+field("Y",input("y",node.y,"number","required"))+
       field("Leveys",input("width",node.width,"number","required min='1'"))+field("Korkeus",input("height",node.height,"number","required min='1'"))+
@@ -7043,10 +7238,24 @@ function processInspector(view) {
   }
   return "";
 }
+function processCardList(view){
+  const cards=view.data.nodes.map(node=>
+    '<button type="button" class="row-button" data-process="'+processCardAction(view,node)+'" data-key="'+attr(node.id)+'">'+
+    '<span><strong>'+h(canvasNodeName(node))+'</strong>'+
+    (view.independent?'<small class="process-preview-text">'+h(processCardPreview(node))+'</small>':
+      node.type==="file"?'<small>'+h(node.file)+'</small>':"")+'</span>'+icon("right",16)+'</button>').join("");
+  const edges=view.independent?view.data.edges.map(edge=>{
+    const from=canvasNodeName(find(view.data.nodes,edge.fromNode)),to=canvasNodeName(find(view.data.nodes,edge.toNode));
+    return '<button type="button" class="row-button" data-process="edge" data-key="'+attr(edge.id)+'"><span><strong>'+
+      h(edge.label||"Nuoli")+'</strong><small>'+h(from+" → "+to)+'</small></span>'+icon("right",16)+'</button>';
+  }).join(""):"";
+  return '<div class="process-list" aria-label="Kanvaasin kortit">'+(cards||'<p class="hint">Kanvaasilla ei ole vielä kortteja.</p>')+
+    (edges?'<h3>Yhteydet</h3>'+edges:"")+'</div>';
+}
 function repaintProcess(view,zoomOrigin=null) {
   if(currentProcess()!==view||view.gesture) return;
-  const project=find(state.projects,view.projectId);
-  if(!project){closeProcess();return;}
+  const record=processRecord(view);
+  if(!record){closeProcess();return;}
   const old=processDialog.querySelector(".process-scroller");
   const oldForm=processDialog.querySelector("[data-canvas-form]");
   const editorKey=JSON.stringify([view.editor,view.selected]);
@@ -7060,25 +7269,29 @@ function repaintProcess(view,zoomOrigin=null) {
   };
   view.bounds=canvasBounds(view.data.nodes);
   const edit=canvasEditable(view)&&view.allowed&&!view.loading;
+  const proposalTools=view.independent?(
+    !HOLVI&&edit?processControl("import-proposals","Tuo ehdotustiedosto")+
+      '<input type="file" accept=".json,application/json" data-process-proposals hidden>':""):"";
   const controls=processControl("list",view.list?"Näytä kartta":"Näytä korttilista")+(edit?processControl("add","Tekstikortti",{cls:"primary"})+
     (HOLVI?processControl("add-note","Holvi-kortti"):"")+processControl("import","Tuo tekstinä")+
-    processControl("undo","Kumoa",{disabled:!view.history.length}):"")+
+    processControl("undo","Kumoa",{disabled:!view.history.length}):"")+proposalTools+
     '<details class="process-download"><summary class="btn outline">Vie</summary><div class="process-download-menu">'+
     processControl("download","JSON Canvas (.canvas)")+
-    processControl("download-text","Prosessiteksti (.txt)")+'</div></details>'+
+    processControl("download-text","Prosessiteksti (.txt)")+
+    (view.independent&&view.proposals.length?processControl("download-proposals","Ehdotukset (.json)"):"")+'</div></details>'+
     (HOLVI?processControl("save-vault","Synkkaa Holviin",{disabled:!edit||!view.dirty||view.saving||view.conflict||!holviToken()})+
       (view.conflict?processControl("reload","Avaa Holvin versio",{disabled:view.loading||view.saving}):
         processControl("reload","Hae Holvista",{disabled:view.loading||view.saving||!holviToken()})):"");
-  processDialog.innerHTML='<section class="modal-panel process-shell"><header class="modal-header"><div><p class="eyebrow">'+h(project.name)+
-    '</p><h2 class="modal-title" id="process-title" tabindex="-1">Prosessikanvas</h2></div>'+processControl("close","Sulje")+'</header>'+
+  const label=view.independent?projectName(record.projectId)||"Prosessit":record.name;
+  processDialog.innerHTML='<section class="modal-panel process-shell'+(view.independent&&view.list&&view.editor?' list-inspector':'')+
+    '"><header class="modal-header"><div><p class="eyebrow">'+h(label)+
+    '</p><h2 class="modal-title" id="process-title" tabindex="-1">'+h(view.independent?record.name:"Prosessikanvas")+'</h2></div>'+
+    '<div class="process-form-row">'+(view.independent&&edit?processControl("settings","Asetukset"):"")+processControl("close","Sulje")+'</div></header>'+
     '<div class="process-toolbar"><div class="process-tools">'+controls+'</div><div class="process-zoom" aria-label="Kanvaasin zoomaus"'+(view.list?" hidden":"")+'>'+
     processControl("zoom-out","−",{aria:"Loitonna"})+'<output class="process-scale"></output>'+processControl("zoom-in","+",{aria:"Lähennä"})+
     processControl("fit","Sovita")+'</div></div>'+
     '<p class="process-status" role="status"'+(processStatus(view)?"":" hidden")+'>'+h(processStatus(view))+'</p>'+processInspector(view)+
-    (view.list?'<div class="process-list" aria-label="Kanvaasin kortit">'+(view.data.nodes.map(node=>
-      '<button type="button" class="row-button" data-process="'+(node.type==="file"?"note":"card")+'" data-key="'+attr(node.id)+'">'+
-      '<span><strong>'+h(canvasNodeName(node))+'</strong>'+(node.type==="file"?'<small>'+h(node.file)+'</small>':"")+
-      '</span>'+icon("right",16)+'</button>').join("")||'<p class="hint">Kanvaasilla ei ole vielä kortteja.</p>')+'</div>':"")+
+    (view.list?processCardList(view):"")+
     '<div class="process-scroller" tabindex="0" role="region" aria-label="Prosessikartta"'+(view.list?" hidden":"")+'><div class="process-space"><div class="process-scene">'+
     '<div class="process-edge-layer">'+processEdgeLayer(view,view.data.nodes)+'</div>'+view.data.nodes.map(node=>processCard(view,node)).join("")+
     '</div></div>'+(!view.data.nodes.length&&!view.loading?'<div class="process-empty">'+
@@ -7126,7 +7339,8 @@ function editProcess(view,kind,id) {
   view.selected=kind==="edge"?{edge:id}:{node:id};
   view.editor=kind;
   repaintProcess(view);
-  processDialog.querySelector(".process-inspector")?.querySelector("textarea,select,input,button")?.focus({preventScroll:true});
+  const panel=processDialog.querySelector(".process-inspector");
+  (kind==="info"?panel?.querySelector("h3"):panel?.querySelector("textarea,select,input,button"))?.focus({preventScroll:true});
 }
 function addProcessLink(view,from,to,label="") {
   ensure(find(view.data.nodes,from)&&find(view.data.nodes,to),"Valitse nuolen molemmat kortit.");
@@ -7152,20 +7366,27 @@ function processClick(event) {
   try{
     switch(action){
       case "close":closeProcess();break;
+      case "settings":
+        ensure(view.independent&&canvasEditable(view));
+        closeProcess();openModal("edit-independent",view.id);break;
       case "download":downloadProcessCanvas(view);break;
       case "download-text":downloadText(processAsText(view.data),"prosessi.txt","text/plain");break;
+      case "download-proposals":
+        downloadText(JSON.stringify({version:1,canvasId:view.id,proposals:view.proposals},null,2)+"\n",
+          view.id+".ehdotukset.json","application/json");break;
+      case "import-proposals":processDialog.querySelector("[data-process-proposals]")?.click();break;
       case "save-vault":saveProcessToVault(view);break;
       case "reload":loadProcess(view,{takeRemote:view.conflict});break;
       case "list":view.list=!view.list;if(!view.list) view.fit=true;repaintProcess(view);break;
       case "zoom-in":zoomProcess(view,1.25);break;
       case "zoom-out":zoomProcess(view,.8);break;
       case "fit":view.fit=true;repaintProcess(view);break;
-      case "card":case "edge":case "link":editProcess(view,action,id);break;
+      case "info":case "card":case "edge":case "link":editProcess(view,action,id);break;
       case "note":openVaultNotes({path:find(view.data.nodes,id).file});break;
       case "inspector-close":view.editor="";view.status="";repaintProcess(view);break;
       case "undo":if(view.history.length) updateProcess(view,view.history.pop(),{undo:true});break;
       case "add": {
-        const card=addProcessCard(view,{type:"text",text:""});
+        const card=addProcessCard(view,{type:"text",text:view.independent?"# Uusi kortti":""});
         editProcess(view,"card",card.id);
         break;
       }
@@ -7212,7 +7433,34 @@ function processClick(event) {
 function processIssue(view,error) {
   view.status=cleanError(error);
   const status=processDialog.querySelector(".process-status");
-  if(status){status.textContent=view.status;status.hidden=false;}
+  if(status){status.textContent=processStatus(view);status.hidden=false;}
+}
+async function importProcessProposals(event) {
+  const view=currentProcess(), file=event.target.files?.[0];
+  if(!view?.independent||HOLVI||!event.target.matches("[data-process-proposals]")||!file) return;
+  event.target.value="";
+  try{
+    const raw=JSON.parse(await file.text());
+    if(currentProcess()!==view) return;
+    ensure(canvasEditable(view));
+    view.proposals=mergeProcessProposals(view.proposals,readProcessProposals(raw,view.id));
+    processRecord(view).proposals=view.proposals;
+    change(false);
+    view.status=storageIssue||"Ehdotukset tuotu korttien tietoihin.";
+    repaintProcess(view);
+  }catch(error){if(currentProcess()===view) processIssue(view,error);}
+}
+function updateIndependentCard(node,value,hasDetails){
+  const title=value("title").trim(), preview=value("preview").trim();
+  ensure(title&&!/[\r\n]/.test(title),"Kirjoita kortille otsikko.");
+  const patch=node.type==="text"?{text:"# "+title+(preview?"\n\n"+preview:"")}:{title};
+  if(hasDetails){
+    const split=name=>value(name).split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
+    patch.projektipoyta={...processCardMeta(node),version:1,purpose:value("purpose").trim(),
+      sources:split("sources"),questions:split("questions"),decision:value("decision").trim(),
+      ...(node.type==="file"?{preview}:{})};
+  }
+  return {...node,...patch};
 }
 async function processSubmit(event) {
   const view=currentProcess(), kind=event.target.dataset.canvasForm;
@@ -7240,11 +7488,14 @@ async function processSubmit(event) {
       repaintProcess(view);
     } else if(kind==="card"){
       const bounds=Object.fromEntries(["x","y","width","height"].map(key=>[key,Number(value(key))]));
-      const nodes=view.data.nodes.map(node=>node.id!==view.selected.node?node:
-        {...node,...bounds,[node.type==="text"?"text":"title"]:value("text")});
+      const id=view.selected.node;
+      const nodes=view.data.nodes.map(node=>node.id!==id?node:{...(
+        view.independent&&values.has("title")?updateIndependentCard(node,value,values.has("purpose")):
+          {...node,[node.type==="text"?"text":"title"]:value("text")}
+      ),...bounds});
       updateProcess(view,readProcessCanvas({...view.data,nodes}));
-      view.editor="";
-      repaintProcess(view);
+      if(view.independent) editProcess(view,"info",id);
+      else{view.editor="";repaintProcess(view);}
     }
   } catch(error){
     if(currentProcess()===view) processIssue(view,error);
@@ -7353,6 +7604,7 @@ function keyboardProcessMove(event) {
 }
 processDialog.addEventListener("click",processClick);
 processDialog.addEventListener("submit",processSubmit);
+processDialog.addEventListener("change",importProcessProposals);
 processDialog.addEventListener("pointerdown",processPointerDown);
 processDialog.addEventListener("keydown",keyboardProcessMove);
 processDialog.addEventListener("cancel",event=>{
@@ -7512,13 +7764,19 @@ try {
   storageIssue=persisted?"Selaimen tallenne ei auennut. Voit palauttaa JSON-varmuuskopion asetuksissa.":"Selaintallennus on estetty. Vie JSON ennen sulkemista.";
 }
 actor=state.people.find(p=>p.permission==="admin").id;
-storeSet(TILA_KEY,MODE);
-try{if(globalThis.location&&new URLSearchParams(location.search).get("tila")!==MODE) history.replaceState(null,"",location.pathname+"?tila="+MODE+location.hash);}catch{}
+if(!PREVIEW) storeSet(TILA_KEY,MODE);
+try{
+  if(globalThis.location&&!PREVIEW&&route.get("tila")!==MODE){
+    route.set("tila",MODE);
+    history.replaceState(null,"",location.pathname+"?"+route+location.hash);
+  }
+}catch{}
 document.title=HOLVI?APP+" · Holvi":APP;
 document.body.dataset.tila=MODE;
 materialize(state);
 persist();
 render();
+if(view==="processes"&&route.get("demo")==="luovutus") openHandoffDemo();
 wakeHolvi();
 
 </script>

@@ -1,6 +1,10 @@
 # Projektipöytä
 
-**Versio 1.12** · **5.12.2026** · [Holvi](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=holvi) · [Paikallinen](https://kasibanaani.github.io/P-iv-kartta/projektipoyta/?tila=paikallinen)
+**Versio 1.13, kokeiluhaarassa** · **6.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+
+## Kokeiltavana
+
+- **Prosessit.** Luo kartta ilman projektia ja linkitä se halutessasi projektin tietoihin. Kortin otsikko ja lyhyt esikatselu näkyvät kartalla. Napauttamalla näet tarkoituksen, lähteet, avoimet kysymykset ja päätöksen ehdon. Ehdotuksilla on Holvissa ja paikallisessa kokeilussa oma JSON-tiedosto. Avaa kuvitteellinen kahden tiimin luovutusdemo Prosessit-näkymästä paikallisessa työtilassa.
 
 ## Käytössä
 
@@ -27,12 +31,16 @@
 
 ## Tallennus ja yhteensopivuus
 
+- V1-työtilan `processes[]` sisältää itsenäisten karttojen tunnukset ja polut sekä paikalliset kartat ja tuodut ehdotukset. Holvissa kartat ja ehdotukset ovat erillisissä tiedostoissa. Kortin kentät käyttävät versioitua JSON Canvas -lisäkenttää. Vanhojen projektikarttojen polut toimivat edelleen.
+
 - Tehtäväkerran valinnaiset `slotStart` ja `slotEnd` ovat minuutteja slotin alusta. Ne kulkevat mukana, kun koko slottia siirretään. Slottia voi lyhentää, kun kaikki kellonajat mahtuvat uuteen kestoon. Inboxiin palautus poistaa kellonajat.
 
 - Varmuuskopio on yhä v1. Aiemmat projektit, tehtäväpohjat, säännöt, kuittaukset, slotit, ketjut ja kyselyvastaukset luetaan. Vanha nimi `Työskentelyistunto` muuttuu nimettömäksi slotiksi vanhaa tallennetta avattaessa.
 - Lisäkentät ovat `slotTemplates`, `slotSeries`, `messages`, `sessions[].slotTemplateId`, `description`, `seriesId`, `seriesDay` ja `slotOverrides`. Tehtäväpohjalla on `contexts`, `avoidContexts` ja `materials`, tehtävällä `workFinishedOn`, säännöllä `cadenceAnchor`, kyselyllä `vaultSource` sekä vastauksella valinnainen `templateId`. `sessions` säilyttää vanhan nimen tiedostossa tunnusten yhteensopivuuden vuoksi.
 
 ## Testit
+
+- 1.13-kokeilu: 185 Node.js-tarkistusta. Chromium 156 ja WebKit 27.2 ajoivat paikallisen demon, kortin siirron ja tietojen avauksen, itsenäisen kartan, projektin linkityksen ja vanhan kartan. Holvin kaksoisolennossa ajettiin työtilan synkka, luonnoksen siirto ja rinnakkainen agenttiehdotus, kartan uudelleenavaus, SHA-ristiriita ja vanha muistiinpanoviite. 320, 390 ja 820 px tarkistettiin molemmissa selaimissa, kosketusraahaus Chromiumissa ja napautukset myös WebKitissä. Modern Web Guidance luettu dialogeista ja raahauksesta.
 
 - 1.12: 177 Node.js-tarkistusta. Chromium ja WebKit 26.5 leveyksillä 320, 390, 820, 1280 ja 1440 px. Tarkistettu lukitus ja avaus, kolmen ajan esitystavat, tehtävän raahaus ja keston veto, kellonaikojen muokkaus ja säilyminen sivun latauksessa. Chromiumilla kosketussimulaatio 320, 390 ja 820 px. Modern Web Guidance luettu raahauksesta.
 
@@ -54,7 +62,7 @@
 
 ## Seuraava askel
 
-- Lukitun slotin ja tehtävien ajoituksen kokeilu oikealla iPhonella ja iPadilla Holvi-tilassa. Työtilasta voi ottaa JSON-varmuuskopion Asetuksissa.
+- Luovutusdemon ensikokeilu iPadilla. Ota varsinaisesta työtilasta JSON-varmuuskopio ennen Holvi-kokeilua omalla tilillä.
 
 ## Avoimet kysymykset
 

@@ -548,4 +548,37 @@ check(normalizeState(processBackup).projects[0].canvasPath.endsWith(".canvas")&&
   !Object.hasOwn(processBackup.projects[0],"canvas"),"a Holvi project can store only the canvas file reference");
 check(vaultNoteDisplay("---\notsikko: Åä\n---\n# Otsikko").title==="Åä"&&vaultNoteDisplay("Ilman alkutietoja").body==="Ilman alkutietoja",
   "the note viewer handles front matter and plain Markdown");
+const independent=handoffDemo();
+const independentBackup={...makeState(),processes:[independent]};
+const restored=normalizeState(JSON.parse(JSON.stringify(independentBackup)));
+check(restored.processes[0].canvasPath===independentCanvasPath(independent.id)&&
+  restored.processes[0].canvas.nodes[1].projektipoyta.decision===independent.canvas.nodes[1].projektipoyta.decision,
+  "independent map and versioned decision details survive the workspace backup");
+const handoff=independent.canvas;
+const sameCard=applyProcessText(handoff,parseProcessText("vastaanottaja: Uusi sisältö",[],handoff.nodes),false,"horizontal").nodes[1];
+check(eq(sameCard.projektipoyta,handoff.nodes[1].projektipoyta)&&sameCard.x===handoff.nodes[1].x,
+  "updating structured card text preserves its details and layout");
+const handoffProposal={id:"ehdotus",nodeId:"vastaanottaja",author:"Demo",at:"2026-12-06T12:00:00Z",body:"Kuittaus lokiin",reason:"Yhteinen lähde"};
+const proposed={version:1,canvasId:independent.id,proposals:[handoffProposal]};
+const acceptedProposals=readProcessProposals(proposed,independent.id);
+check(eq(mergeProcessProposals(acceptedProposals,acceptedProposals),acceptedProposals)&&
+  eq(mergeProcessProposals(acceptedProposals,[]),acceptedProposals),"reading an append-only proposal file is idempotent");
+for(const [change,label] of [
+  [{canvasId:"vieras"},"another map"],
+  [{version:2},"unsupported version"],
+  [{proposals:[handoffProposal,handoffProposal]},"duplicate proposal id"],
+]) {
+  let rejected=false;
+  try {readProcessProposals({...proposed,...change},independent.id);} catch {rejected=true;}
+  check(rejected,"proposal import rejects "+label);
+}
+let changedProposalRejected=false;
+try {mergeProcessProposals(acceptedProposals,[{...handoffProposal,reason:"Muuttunut perustelu"}]);}
+catch {changedProposalRejected=true;}
+check(changedProposalRejected&&acceptedProposals[0].reason==="Yhteinen lähde","a same-id revision preserves the prior proposal");
+const independentIndex=deskProjection(independentBackup);
+check(independentIndex.get(HOLVI_INDEX).includes("## Prosessit")&&
+  independentIndex.get(HOLVI_DESK+"/projektipoyta-prosessi-"+independent.id+".md").includes(processProposalsPath(independent.canvasPath))&&
+  !independentIndex.get(HOLVI_DESK+"/projektipoyta-prosessi-"+independent.id+".md").includes("Vastaanottava tiimi"),
+  "Holvi search projection indexes map identity and both paths without duplicating card data");
 print("Checks passed: "+passed);
