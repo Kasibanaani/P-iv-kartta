@@ -2,7 +2,7 @@ var stored = new Map();
 const el = () => ({innerHTML:"",dataset:{},classList:{add(){},remove(){},toggle(){}},
   addEventListener(){},querySelectorAll(){return []},querySelector(){return null;}});
 const app=el(), detail=el(), inputFile=el(), toastElement=el(), body=el();
-globalThis.document = {body,activeElement:null,getElementById(id){return {app,detail,process:el(),"vault-notes":el(),"file-input":inputFile,toast:toastElement}[id]},
+globalThis.document = {body,activeElement:null,getElementById(id){return {app,detail,process:el(),"process-detail":el(),"vault-notes":el(),"file-input":inputFile,toast:toastElement}[id]},
   addEventListener(){},querySelector(){return null;}};
 globalThis.localStorage={getItem(id){return stored.get(id)??null},setItem(id,value){stored.set(id,value)}};
 globalThis.window={innerWidth:1440,addEventListener(){}};
@@ -581,4 +581,56 @@ check(independentIndex.get(HOLVI_INDEX).includes("## Prosessit")&&
   independentIndex.get(HOLVI_DESK+"/projektipoyta-prosessi-"+independent.id+".md").includes(processProposalsPath(independent.canvasPath))&&
   !independentIndex.get(HOLVI_DESK+"/projektipoyta-prosessi-"+independent.id+".md").includes("Vastaanottava tiimi"),
   "Holvi search projection indexes map identity and both paths without duplicating card data");
+const syntheticObservationNote='---\nluotu: 2026-12-03\n---\n'+
+  '((ti 1.12.2026 klo 12.30; Asema: pisteet = 0; toimitettu = false; paino = 2,5 kg)) '+
+  'ja ((2.12.2026; Asema: pisteet = 9; selite = "A; B = C"))\n'+
+  '((Asema @2026-12-03 | pisteet: 5))\n((Asema: pisteet = 6,5))\n'+
+  '!!eilen: Vire: 8!!\n((vk 48/2026; Asema: pisteet = 10))\n'+
+  '```md\n((Asema: pisteet = 1000))\n```\n'+
+  '`((Asema: pisteet = 1000))`';
+const observations=processObservationText(syntheticObservationNote);
+check(eq(observations.filter(row=>row.variable==="pisteet").map(row=>row.value),[0,9,5,6.5,10])&&
+  observations.find(row=>row.variable==="toimitettu").value===false&&
+  observations.find(row=>row.variable==="paino (kg)").value===2.5&&
+  observations.find(row=>row.variable==="selite").value==="A; B = C",
+  "Holvi observation formats preserve amounts, units, quoted texts, zero and false");
+check(observations.find(row=>row.variable==="Vire").at==="2026-12-02"&&
+  observations.at(-1).at==="2026-11-23"&&observations.at(-1).until==="2026-11-29",
+  "observation dates use note creation for relative days and preserve week windows");
+const processTestNode=(id,meta={},text="# "+id)=>({id,type:"text",text,x:0,y:0,width:180,height:120,
+  projektipoyta:{version:1,...meta}});
+const sourceNode=processTestNode("kortti-lahde",{value:3});
+const calcNode=processTestNode("kortti-kaava",{formula:"=2 * [[kortti-lahde]].arvo"});
+const cycleNode=processTestNode("kortti-sykli",{formula:"=[[kortti-sykli]].arvo"});
+const processTestView={independent:true,id:"testi",observations,constants:[["Asema","tavoite",4]],
+  catalog:{subjects:[{id:"s-asema",name:"Asema",aliases:["Piste"]}]},
+  vaultInputs:new Map([["muistiinpanot/asema.md",syntheticObservationNote]]),
+  data:{nodes:[sourceNode,calcNode,cycleNode],edges:[]}};
+check(evaluateProcess(processTestView,calcNode,"=VAKIO(\"Piste\"; \"tavoite\") * [[kortti-lahde]].arvo")===12&&
+  evaluateProcess(processTestView,calcNode,"=HAVAINTO(\"Asema\"; \"pisteet\"; \"2026-12-01\")")===0&&
+  evaluateProcess(processTestView,calcNode,"=SUMMA(Asema.pisteet)")===30.5&&
+  evaluateProcess(processTestView,calcNode,"=[[muistiinpanot/asema.md]].toimitettu")===false,
+  "canvas uses Sivut-compatible references, constants, aliases, observation series and dated selection");
+check(evaluateProcess(processTestView,calcNode,"=JOSPUUTTUU(VAKIO(\"Asema\"; \"puuttuva\"); 0)")===0&&
+  evaluateProcess(processTestView,calcNode,"=[[kortti-lahde]].arvo")===3,
+  "missing values and exact stable card identifiers can be referenced without an edge");
+for(const [formula,pattern] of [
+  ["=[[kortti-sykli]].arvo",/sykli/],["=[[puuttuva]].arvo",/puuttuu/],["=globalThis.fetch(\"x\")",/KAAVA/]
+]){
+  let error;
+  try{evaluateProcess(processTestView,calcNode,formula);}catch(caught){error=caught;}
+  check(pattern.test(error?.code||error?.message||""),"invalid canvas formula reports the problem: "+formula);
+}
+const renamedNode=processPatch(sourceNode,"title","Uusi otsikko");
+processTestView.data.nodes[0]={...renamedNode,x:300,y:80};
+check(evaluateProcess(processTestView,calcNode,"=[[kortti-lahde]].arvo")===3&&
+  processFormulaLines(processTestNode("inline",{},"# Kaava\nRivin kaava {=1 + 2}\n((Tulos: =SUMMA(2; 3)))")).length===2,
+  "renaming and repositioning a source preserve stable bindings, inline expressions are recognized");
+const namedIndependent={...independent,name:"Uusi kartan nimi",projectId:"design",taskId:"d-a@2026-11-30"};
+const namedState=demoState("2026-11-30");
+namedState.processes.push(namedIndependent);
+const namedProjected=deskProjection(normalizeState(structuredClone(namedState)));
+check(namedProjected.get(HOLVI_INDEX).includes("Uusi kartan nimi")&&
+  namedProjected.get(HOLVI_DESK+"/projektipoyta-prosessi-"+independent.id+".md").includes(namedIndependent.taskId),
+  "agent index includes renamed process by stable identifier with its task link");
 print("Checks passed: "+passed);

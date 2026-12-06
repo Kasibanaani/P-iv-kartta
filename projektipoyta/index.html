@@ -785,8 +785,53 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
   .mobile-slot-actions .tile-delete{margin-left:auto;color:var(--warning)}
 }
 /* ---------- Prosessikanvas ja Holvin muistiinpanot ---------- */
-#process{width:min(1360px,calc(100% - 32px));height:min(920px,calc(100dvh - 32px));max-height:none}
-.process-shell{height:100%;background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none}
+#process{position:fixed;inset:0;z-index:30;background:var(--panel)}
+#process[hidden], #process [hidden], #process-detail [hidden]{display:none}
+.process-shell{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.process-heading{min-width:0;display:flex;align-items:center;gap:9px;flex:1}
+.process-heading h2{margin:0;font-size:1.1rem;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.process-heading small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.process-overlay{width:min(720px,calc(100% - 28px));overscroll-behavior:contain}
+.process-overlay .process-inspector{max-height:none;padding:12px 16px;overflow:visible;border:0}
+.process-overlay .process-card-text{color:var(--text)}
+.process-scroller{touch-action:pan-x pan-y;cursor:grab}
+.process-space{touch-action:none}
+.process-scroller:active{cursor:grabbing}
+.process-card{cursor:auto}
+.process-card-bar[data-process-gesture]{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.process-card-bar[data-process-gesture]:active{cursor:grabbing}
+.process-card-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 14px 13px 9px;touch-action:pan-y}
+.process-direct{display:block;width:100%;min-height:75px;flex:1;resize:none;border:1px solid transparent;background:var(--field);
+  border-radius:5px;padding:7px;color:var(--text);font:inherit;font-size:.88rem;line-height:1.45;touch-action:pan-y}
+.process-direct:focus{border-color:var(--accent);outline:none}
+.process-card-body:has(>.process-direct){display:flex;flex-direction:column;gap:5px;overflow:hidden}
+.process-card .process-direct{min-height:0}
+.process-text-read{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.process-card-title{line-height:38px}
+.process-widget{overflow-wrap:anywhere}
+.process-widget :is(input,select,textarea){max-width:100%;min-width:0}
+.process-widget input[type=range],.process-widget progress{width:100%}
+.process-widget output{font-variant-numeric:tabular-nums}
+.process-widget fieldset{min-width:0;border:none;padding:0;margin:0}
+.process-widget [data-process-fill]>form>fieldset:disabled{opacity:.72}
+.process-widget .fill-q{padding:6px 0}
+.process-widget .fill-choices{display:flex;flex-wrap:wrap;gap:4px}
+.process-widget .fill-choice{min-height:38px}
+.process-widget .fill-range,.process-widget .fill-control{min-width:0}
+.process-overlay .process-direct{margin-bottom:12px}
+.process-overlay .process-inspector details{margin-top:10px}
+.process-overlay .process-inspector select{min-width:0}
+.process-widget svg{display:block;width:100%;height:auto;max-height:310px}
+.process-widget table{border-collapse:collapse;width:100%;text-align:left;font-size:.82rem}
+.process-widget td,.process-widget th{padding:3px 6px;border-bottom:1px solid var(--border)}
+.process-ref-list{display:grid;gap:5px;margin:6px 0}
+.process-ref-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.process-live{font-size:.8rem;color:var(--muted);margin:3px 0}
+.process-live:empty{display:none}
+.process-catalog-list .field{max-width:24rem}
+.process-catalog-list .row-button[hidden]{display:none}
+.process-shell>.modal-header{padding:8px 13px}
+.process-shell{height:100%;border:0;border-radius:0;background:var(--panel);backdrop-filter:none;-webkit-backdrop-filter:none}
 .process-toolbar,.process-tools,.process-zoom,.process-form-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .process-toolbar{padding:9px 13px;justify-content:space-between;border-bottom:1px solid var(--border)}
 .process-toolbar .btn,.process-shell .modal-header .btn{min-height:38px;white-space:nowrap}
@@ -841,7 +886,10 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .process-card.moving{cursor:grabbing}
 .process-card-bar{display:flex;align-items:center;min-height:43px;gap:4px;padding:2px 6px;border-bottom:1px solid var(--border);border-radius:11px 11px 0 0;background:#303541}
 .process-card-bar button,.process-port,.process-size,.process-note-ref{border:0;background:transparent;color:var(--text)}
-.process-card-bar .btn{min-height:30px;font-size:1.04rem;padding:0 7px}
+.process-card-bar .btn{min-height:32px;padding:0 7px}
+.process-card-body:has(>.process-direct){padding-bottom:16px}
+.process-heading .btn{flex:none}
+@media(pointer:coarse){.process-card-bar .btn{min-height:40px;min-width:40px}}
 .process-grip,.process-size,.process-port{touch-action:none;user-select:none;-webkit-user-select:none}
 .process-grip{display:grid;place-items:center;align-self:stretch;width:33px;flex:none;cursor:grab;color:var(--muted)}
 .process-card-title{flex:1;min-width:0;min-height:38px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;padding:0 3px}
@@ -875,12 +923,11 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
   .process-edge-label{min-width:44px;min-height:44px}
 }
 @media(max-width:720px){
-  #process{width:calc(100% - 12px);height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .process-heading small{display:none}
+  .process-direct,.process-widget input,.process-widget select{font-size:16px}
   .process-toolbar{padding:6px 9px;gap:5px}
   .process-toolbar .btn,.process-shell .modal-header .btn{min-height:44px;padding-inline:8px;font-size:.83rem}
   .process-inspector{padding-inline:9px}
-  .process-shell.list-inspector .process-inspector{flex:1;max-height:none}
-  .process-shell.list-inspector .process-list{display:none}
 }
 
 </style>
@@ -888,7 +935,8 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 <body>
 <div id="app"></div>
 <dialog id="detail" aria-labelledby="modal-title"></dialog>
-<dialog id="process" aria-labelledby="process-title"></dialog>
+<main id="process" aria-labelledby="process-title" hidden></main>
+<dialog id="process-detail" class="process-overlay" aria-labelledby="process-overlay-title"></dialog>
 <dialog id="vault-notes" aria-labelledby="vault-notes-title"></dialog>
 <input id="file-input" type="file" accept=".json,application/json" hidden>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -902,6 +950,8 @@ const APP = "Projektipöytä";
 const TILA_KEY = "projektipoyta.tila";
 const route = new URLSearchParams(globalThis.location?.search||"");
 const PREVIEW = route.get("kokeilu")==="1";
+let pendingProcessRoute=route.get("kanvas")?{id:route.get("kanvas"),independent:true}:
+  route.get("projektikanvas")?{id:route.get("projektikanvas"),independent:false}:null;
 const MODE = (()=>{
   if(PREVIEW) return "paikallinen";
   let mode=route.get("tila")||"";
@@ -1379,6 +1429,8 @@ function normalizeState(raw) {
   for(const project of s.projects){
     if(project.canvasPath!==undefined&&project.canvasPath!==canvasFilePath(project.id))
       throw Error("Projektin kanvaasiviite on virheellinen.");
+    if(project.canvasName!==undefined&&typeof project.canvasName!=="string")
+      throw new Error("Projektikanvaksen nimi on virheellinen.");
     if(project.canvas!==undefined) project.canvas=readProcessCanvas(project.canvas);
   }
   const str=(...values)=>values.every(v=>typeof v==="string");
@@ -1720,8 +1772,10 @@ function compile(source, names) {
   return ast;
 }
 const isBlank = value => value == null || value === '' || (Array.isArray(value) && value.length === 0);
-function evaluate(ast, fields) {
-  const ev = node => evaluate(node, fields);
+function evaluate(ast, fields, resolve) {
+  const ev = node => evaluate(node, fields, resolve);
+  const external = resolve?.(ast,ev);
+  if(external!==undefined) return external;
   const get = name => fields.get(name) ?? null;
   switch (ast.type) {
     case 'value': return ast.value;
@@ -2067,6 +2121,7 @@ const icons={
   box:'<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M4 10h16M8 7.5h.01"/>',
   chart:'<path d="M4 4v16h16"/><path d="m7 15 4-5 3 3 5-6"/>',
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  enlarge:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>',
   up:'<path d="m6 15 6-6 6 6"/>'
 };
 const icon=(name,size=19)=>'<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>';
@@ -2111,7 +2166,7 @@ let persisted="";
 let state;
 let actor;
 const mobileCalendar=matchMedia("(max-width: 720px) and (orientation: portrait)");
-let view=route.get("demo")==="luovutus"&&!HOLVI?"processes":"calendar";
+let view=["luovutus","mittari"].includes(route.get("demo"))&&!HOLVI?"processes":"calendar";
 let week=monday(TODAY()), focusedDay=TODAY(), period="week";
 const calendarPeriod=()=>mobileCalendar.matches?"day":period;
 mobileCalendar.addEventListener?.("change",()=>{if(!drag) render();});
@@ -2229,6 +2284,8 @@ function holviButton(){
 }
 function refreshHolviStatus(){
   if(!HOLVI) return;
+  const board=currentProcess();
+  if(board) paintProcessStatus(board);
   const button=root.querySelector('[data-action="holvi-sync"]');
   if(button){
     const label=holviButtonLabel(), dot=button.querySelector(".xdot");
@@ -2979,22 +3036,25 @@ function paintMatrix(box) {
   }
 }
 /* Matriisin ruutu: uusi napautus valittuun tyhjentää rivin. Otsikkorivi seuraa sivuvieritystä. */
-let matrixPressed=null;
-dialog.addEventListener("pointerdown",event=>{
-  const input=event.target.closest?.(".matrix-cell")?.querySelector("input");
-  matrixPressed=input?.checked?input:null;
-},true);
-dialog.addEventListener("click",event=>{
-  const input=event.target.closest?.(".matrix-cell input");
-  if(!input||input!==matrixPressed) return;
-  matrixPressed=null;
-  input.checked=false;
-  onFillInput({target:input});
-});
-dialog.addEventListener("scroll",event=>{
-  const body=event.target;
-  if(body.classList?.contains("matrix-body")) body.previousElementSibling.scrollLeft=body.scrollLeft;
-},true);
+function bindFillMatrix(surface,onInput){
+  let pressed=null;
+  surface.addEventListener("pointerdown",event=>{
+    const input=event.target.closest?.(".matrix-cell")?.querySelector("input");
+    pressed=input?.checked&&!input.matches(":disabled")?input:null;
+  },true);
+  surface.addEventListener("click",event=>{
+    const input=event.target.closest?.(".matrix-cell input");
+    if(!input||input!==pressed) return;
+    pressed=null;
+    input.checked=false;
+    onInput({target:input});
+  });
+  surface.addEventListener("scroll",event=>{
+    const body=event.target;
+    if(body.classList?.contains("matrix-body")) body.previousElementSibling.scrollLeft=body.scrollLeft;
+  },true);
+}
+bindFillMatrix(dialog,onFillInput);
 function readFillValue(q,box) {
   const inputs=[...box.querySelectorAll('[name="q:'+q.id+'"]')], checked=inputs.filter(input=>input.checked);
   switch(q.type) {
@@ -3017,23 +3077,26 @@ function fillModal(modal) {
   catch(error) {return {title:surveyName(survey),eyebrow:"Kysely",body:'<p class="hint">'+h(cleanError(error))+'</p>'+
     (isAdmin(state,actor)?btn("survey","Avaa kyselyn rakentaja","","outline",survey.id):"")};}
   modal.program=program;
-  const view=snapshot(survey,modal.fill,program), active=new Set(view.active.map(g=>g.section.id));
   const stamp=fillStamp(t,session);
   const context=modal.preview?'<p class="modal-hint">Esikatselu. Vastausta ei tallenneta.</p>':
     t?'<div class="tag-row fill-context">'+(t.projectId?projectTag(t.projectId):"")+'<span class="static-tag">'+icon("box",15)+h(taskTitle(state,t))+'</span><span class="static-tag">'+icon("clock",15)+h(stampLabel(stamp))+'</span></div>':
     field("Projekti",select("fill-project",option("","Ilman projektia",modal.fill.project)+projectOpts(modal.fill.project,false)))+'<p class="hint">Aikaleima '+h(stampLabel(stamp))+'</p>';
+  return {title:surveyName(survey),eyebrow:modal.preview?"Kyselyn esikatselu":sub?"Kysely · "+(sub.required?"pakollinen alitehtävä":"vapaaehtoinen"):"Kysely",body:
+    context+fillContent(survey,modal.fill,program)+
+    '<div class="form-actions">'+(modal.preview?btn("back","Sulje esikatselu","","outline"):btn("back","Peruuta","","outline")+btn("fill-ok","OK · kysely tehty","check","primary"))+'</div>'};
+}
+function fillContent(survey,fill,program){
+  const view=snapshot(survey,fill,program), active=new Set(view.active.map(group=>group.section.id));
   const groups=program.groups.map(group=>{
     const s=group.section;
     return '<section class="fill-section" data-fill-section="'+attr(s.id)+'"'+(active.has(s.id)?"":" hidden")+'>'+
       (s.showTitle&&s.title.trim()?'<h3>'+h(s.title)+'</h3>':"")+
-      group.questions.map(q=>'<fieldset class="fill-q" data-q="'+attr(q.id)+'"'+(view.shown.has(q.id)?"":" hidden")+'>'+fillQuestion(q,isMatrix(q)?modal.fill.values:modal.fill.values.get(q.id)??null)+'</fieldset>').join("")+
+      group.questions.map(q=>'<fieldset class="fill-q" data-q="'+attr(q.id)+'"'+(view.shown.has(q.id)?"":" hidden")+'>'+fillQuestion(q,isMatrix(q)?fill.values:fill.values.get(q.id)??null)+'</fieldset>').join("")+
       (group.results.some(r=>r.showDuring)?'<dl class="fill-results during">'+group.results.filter(r=>r.showDuring).map(r=>resultLine(r,view)).join("")+'</dl>':"")+'</section>';
   }).join("");
   const results=[...program.groups.flatMap(g=>g.results),...finalResults(survey)];
-  return {title:surveyName(survey),eyebrow:modal.preview?"Kyselyn esikatselu":sub?"Kysely · "+(sub.required?"pakollinen alitehtävä":"vapaaehtoinen"):"Kysely",body:
-    context+(survey.intro?'<p class="long-text fill-intro">'+h(survey.intro)+'</p>':"")+'<div class="fill-form">'+groups+'</div>'+
-    (results.length?paneTitle("Tulokset",'<dl class="fill-results">'+results.map(r=>resultLine(r,view,r.section&&!active.has(r.section))).join("")+'</dl>'):"")+
-    '<div class="form-actions">'+(modal.preview?btn("back","Sulje esikatselu","","outline"):btn("back","Peruuta","","outline")+btn("fill-ok","OK · kysely tehty","check","primary"))+'</div>'};
+  return (survey.intro?'<p class="long-text fill-intro">'+h(survey.intro)+'</p>':"")+'<div class="fill-form">'+groups+'</div>'+
+    (results.length?paneTitle("Tulokset",'<dl class="fill-results">'+results.map(r=>resultLine(r,view,r.section&&!active.has(r.section))).join("")+'</dl>'):"");
 }
 function resultLine(r,view,hidden=false) {
   const error=view.errors.get(r.id), value=view.totals.get(r.id);
@@ -3046,12 +3109,9 @@ function fillStamp(t,session) {
   if(t?.done&&t.performedOn) return localStamp(t.performedOn);
   return localStamp();
 }
-function updateFill() {
-  const modal=activeModal;
-  if(modal?.kind!=="fill"||!modal.program) return;
-  const {survey}=fillContext(modal);
-  const view=snapshot(survey,modal.fill,modal.program), active=new Set(view.active.map(g=>g.section.id));
-  for(const box of dialog.querySelectorAll("[data-q]")) {
+function updateFill(survey,fill,program,surface) {
+  const view=snapshot(survey,fill,program), active=new Set(view.active.map(g=>g.section.id));
+  for(const box of surface.querySelectorAll("[data-q]")) {
     const hidden=!view.shown.has(box.dataset.q);
     if(hidden&&!box.hidden) for(const input of box.querySelectorAll("input,textarea")) {
       if(input.type==="radio"||input.type==="checkbox") input.checked=false;
@@ -3061,8 +3121,8 @@ function updateFill() {
     box.hidden=hidden;
     paintMatrix(box);
   }
-  for(const box of dialog.querySelectorAll("[data-fill-section]")) box.hidden=!active.has(box.dataset.fillSection);
-  for(const line of dialog.querySelectorAll("[data-result-line]")) {
+  for(const box of surface.querySelectorAll("[data-fill-section]")) box.hidden=!active.has(box.dataset.fillSection);
+  for(const line of surface.querySelectorAll("[data-result-line]")) {
     const r=survey.results.find(x=>x.id===line.dataset.resultLine);
     if(!r) continue;
     if(!line.closest(".during")) line.hidden=Boolean(r.section&&!active.has(r.section));
@@ -3072,28 +3132,37 @@ function updateFill() {
   }
 }
 function onFillInput(event) {
-  if(activeModal?.kind!=="fill") return;
-  if(event.target.name==="fill-project") {activeModal.fill.project=event.target.value;return;}
-  const box=event.target.closest?.("[data-q]");
+  const modal=activeModal;
+  if(modal?.kind!=="fill"||!modal.program) return;
+  if(event.target.name==="fill-project"){modal.fill.project=event.target.value;return;}
+  readFillInput(event.target,fillContext(modal).survey,modal.fill,modal.program,dialog);
+}
+function readFillInput(target,survey,fill,program,surface){
+  const box=target.closest?.("[data-q]");
   if(!box) return;
-  const {survey}=fillContext(activeModal), q=survey?.questions.find(x=>x.id===box.dataset.q);
+  const q=survey?.questions.find(x=>x.id===box.dataset.q);
   if(!q) return;
   if(q.type==="range") {
-    delete event.target.dataset.untouched;
-    box.querySelector("output").textContent=fmtValue(Number(event.target.value));
+    delete target.dataset.untouched;
+    box.querySelector("output").textContent=fmtValue(Number(target.value));
   }
   for(const f of isMatrix(q)?q.rows:[q]) {
     const value=isMatrix(q)?q.options[Number(box.querySelector('[name="q:'+f.id+'"]:checked')?.value)]??null:readFillValue(q,box);
-    if(isBlank(value)) activeModal.fill.values.delete(f.id);
-    else activeModal.fill.values.set(f.id,value);
+    if(isBlank(value)) fill.values.delete(f.id);
+    else fill.values.set(f.id,value);
   }
   box.classList.remove("invalid");
-  updateFill();
+  updateFill(survey,fill,program,surface);
 }
 function finishFill() {
   const modal=activeModal;
   ensure(modal?.kind==="fill"&&modal.program&&!modal.preview);
-  const {t,sub,survey,session}=fillContext(modal);
+  const record=archiveFill(modal,fillContext(modal),dialog);
+  ensure(record,storageIssue);
+  if(modal.previous) backModal(); else openModal("response",record.id,{},true);
+  notifyUser("Kysely arkistoitu ja tulokset lisätty mittareihin.");
+}
+function archiveFill(modal,{t,sub,survey,session},surface){
   ensure(survey);
   if(t) {
     ensure(canEditTask(state,actor,t),"Sinulla ei ole oikeutta täyttää tämän tehtävän kyselyä.");
@@ -3102,11 +3171,12 @@ function finishFill() {
   const view=snapshot(survey,modal.fill,modal.program);
   const missing=survey.questions.find(q=>q.required&&view.shown.has(q.id)&&fieldsOf(q).some(f=>isBlank(modal.fill.values.get(f.id))));
   if(missing) {
-    const box=[...dialog.querySelectorAll("[data-q]")].find(el=>el.dataset.q===missing.id);
+    const box=[...surface.querySelectorAll("[data-q]")].find(el=>el.dataset.q===missing.id);
     box?.classList.add("invalid");
     box?.scrollIntoView({block:"center",behavior:"smooth"});
     throw new Error("Vastaa pakolliseen kysymykseen: "+(missing.title||missing.id)+".");
   }
+  const addedTask=t&&!find(state.tasks,t.id);
   const actual=t?storeTask(state,t):null;
   const projectId=actual?actual.projectId:(find(state.projects,modal.fill.project)?modal.fill.project:"");
   const results=[...view.active.flatMap(g=>g.results),...finalResults(survey)];
@@ -3118,9 +3188,14 @@ function finishFill() {
     })),
     results:results.map(r=>({id:r.id,title:r.title||r.id,variable:r.variable||"",value:view.totals.get(r.id)??null,...(view.errors.has(r.id)?{error:view.errors.get(r.id)}:{})}))};
   state.responses.push(record);
+  persist();
+  if(storageIssue){
+    state.responses.pop();
+    if(addedTask) state.tasks=state.tasks.filter(task=>task.id!==t.id);
+    return null;
+  }
   change(false);
-  if(modal.previous) backModal(); else openModal("response",record.id,{},true);
-  notifyUser("Kysely arkistoitu ja tulokset lisätty mittareihin.");
+  return record;
 }
 function responseModal(r) {
   if(!r) return null;
@@ -3727,8 +3802,8 @@ function infoProject(p){
     (edit?btn("edit-project","Muokkaa","","outline",p.id):"")+'</div></div>'+
     (edit?multiChoices("project-templates",p.id,"Liitä tehtäväpohjia",state.templates.map(t=>({id:t.id,name:t.title})),
       rulesFor(state,p.id).map(r=>r.templateId),"Ei linkitettyjä tehtäviä"):"")+
-    paneTitle("Prosessikanvaasit",rowButton("open-process",p.id,"Avaa prosessikanvas","","link")+
-      state.processes.filter(process=>process.projectId===p.id).map(process=>rowButton("open-independent",process.id,process.name)).join(""))+
+    paneTitle("Prosessikanvaasit",rowButton("open-process",p.id,p.canvasName||"Avaa prosessikanvas","","link")+
+      linkedProcessRows("projectId",p.id))+
     paneTitle("Tehtäväpohjat",rules.map(r=>rowButton("rule",r.id,find(state.templates,r.templateId).title,ruleLabel(r)+" · "+pName(r.assignee)+(r.enabled?"":" · Tauolla"),"repeat")).join("")||
       '<p class="hint">Projektiin ei ole vielä liitetty tehtäväpohjia.</p>')+
     paneTitle("Tehtävien aikataulu",tasks.length?'<div class="project-occurrences">'+tasks.map(t=>taskCard(t,true)).join("")+'</div>':'<p class="hint">Tehtäväkertoja ei ole tällä rajauksella.</p>')+
@@ -3890,7 +3965,7 @@ function detailTask(t){
     (r.description?paneTitle("Projektikohtainen lisätieto",'<p class="long-text">'+h(r.description)+'</p>'):"")+
     [["Sopivat tilanteet ja slotit",template.contexts],["Poissuljetut tilanteet",template.avoidContexts],["Materiaalit",template.materials]]
       .map(([label,value])=>value?paneTitle(label,'<p class="long-text">'+h(value)+'</p>'):"").join("");
-  return {title:template.title,eyebrow:projectLabel(t.projectId)+" · Tehtäväkerta",body:
+  return {title:template.title,eyebrow:projectLabel(t.projectId)+" · Tehtäväkerta",body:(linkedProcessRows("taskId",t.id)?paneTitle("Prosessikanvaasit",linkedProcessRows("taskId",t.id)):"")+
     '<div class="tag-row"><span class="static-tag">'+icon(t.done?"check":session?"calendar":"inbox",16)+h(stateLabel(t))+'</span>'+(!plan?'<span class="static-tag">'+icon("clock",15)+' Inbox '+fmtDay(t.release)+'</span>':"")+'</div>'+
     notes+dateMeta+'<p class="hint">'+h(planLabel(r))+' · '+h(ruleLabel(r))+' · '+taskDuration(state,t)+' min · Tärkeys '+taskPriority(state,t)+'</p>'+
     (r.projectId&&planMode(r)==="release"?'<p class="hint">Ensimmäinen inbox-päivä '+fmtDay(r.start)+
@@ -4601,15 +4676,14 @@ function onSubmit(event){
   try {
     switch(kind){
       case "independent": {
-        const record=find(state.processes,id), projectId=val("project");
+        const record=find(state.processes,id);
         ensure(title,"Kirjoita kartan nimi.");
         ensure(record?canEditIndependent(record):!id&&isWritable());
-        ensure(!projectId||find(state.projects,projectId)&&canEditProject(state,actor,projectId),
-          "Valitse projekti, jota voit muokata.");
-        if(record) Object.assign(record,{name:title,projectId});
+        const links=processLinks(val,record);
+        if(record) Object.assign(record,{name:title,...links});
         else {
           const newId=uid();
-          state.processes.push({id:newId,name:title,projectId,canvasPath:independentCanvasPath(newId)});
+          state.processes.push({id:newId,name:title,...links,canvasPath:independentCanvasPath(newId)});
           closeModal();change(false);openProcess(newId,true);break;
         }
         closeModal();change(false);break;
@@ -5086,9 +5160,14 @@ function deskProjection(s) {
     taskLinks.get(rule.templateId).push(rule);
   }
   for(const p of s.projects) declare("projekti",p.id,p.name,"Projektit","Projektipöydän projekti",p);
-  for(const {id,name,projectId,canvasPath} of s.processes)
+  for(const {id,name,projectId,taskId,canvasPath} of s.processes)
     declare("prosessi",id,name,"Prosessit","Itsenäinen prosessikanvas",
-      {id,name,projectId,canvasPath,proposalsPath:processProposalsPath(canvasPath)});
+      {id,name,projectId,taskId,canvasPath,proposalsPath:processProposalsPath(canvasPath)});
+  for(const p of s.projects.filter(project=>project.canvasPath||project.canvasName)){
+    const canvasPath=p.canvasPath||canvasFilePath(p.id);
+    const name=p.canvasName||p.name+" · Prosessikanvas";
+    declare("projektikanvas",p.id,name,"Prosessit","Projektin prosessikanvas",{id:p.id,name,projectId:p.id,canvasPath});
+  }
   for(const t of s.templates) declare("tehtavapohja",t.id,t.title,"Tehtäväpohjat","Vakiotehtävän oletukset ja projektikohtaiset asetukset",
     {...t,rules:taskLinks.get(t.id)||[]});
   for(const t of s.tasks) declare("tehtava",t.id,taskTitle(s,t),"Tehtäväkerrat","Yksittäinen tehtäväkerta",t);
@@ -5329,6 +5408,14 @@ function holviAdopt(remote,sha,sourceVersion="",head="",synced=remote){
   if(personFilter&&personFilter!=="~"&&!find(state.people,personFilter)) personFilter="";
   if(calendarPerson&&calendarPerson!=="~"&&!find(state.people,calendarPerson)) calendarPerson="";
   holvi.repaint=true;
+  const board=currentProcess();
+  if(board){
+    if(!processRecord(board)) closeProcess();
+    else {
+      refreshProcessResults(board);
+      if(canvasEditable(board)!==board.lastEditable) repaintProcess(board);
+    }
+  } else if(!activeModal) openProcessRoute();
   return true;
 }
 async function holviUpload(snapshot,{projectionOnly=false,merged=null}={}) {
@@ -5586,6 +5673,7 @@ function clickAction(event){
       case "open-process":openProcess(id);break;
       case "open-independent":openProcess(id,true);break;
       case "open-handoff-demo":openHandoffDemo();break;
+      case "open-metric-demo":openProcessMetricDemo();break;
       case "open-vault-notes":openVaultNotes();break;
       case "catalog-mode":catalogMode=id;render();break;
       case "inline-task": {
@@ -6636,7 +6724,7 @@ function mergeProcessProposals(previous,updates){
 function readProcessRegistry(raw){
   ensure(Array.isArray(raw)&&raw.every(item=>item&&processIdOk(item.id)&&
     typeof item.name==="string"&&item.name.trim()&&item.canvasPath===independentCanvasPath(item.id)&&
-    (item.projectId===undefined||typeof item.projectId==="string"))&&
+    ["projectId","taskId"].every(key=>item[key]===undefined||typeof item[key]==="string"))&&
     new Set(raw.map(item=>item.id)).size===raw.length,"Varmuuskopion prosessikartat ovat virheellisiä.");
   return raw.map(item=>({...item,
     ...(item.canvas!==undefined?{canvas:readProcessCanvas(item.canvas)}:{}),
@@ -6675,24 +6763,97 @@ function openHandoffDemo(){
   }
   openProcess(HANDOFF_DEMO,true);
 }
-const canEditIndependent=record=>Boolean(record&&isWritable()&&
-  (!find(state.projects,record.projectId)||canEditProject(state,actor,record.projectId)));
+const METRIC_DEMO="demo-mittari";
+function openProcessMetricDemo(){
+  ensure(!HOLVI&&isWritable());
+  const surveyId="kprosessidemomittari";
+  if(!find(state.surveys,surveyId)){
+    state.surveys.push(readSurveyMarkdown('# Luovutuksen mittari\n\n'+
+      '((Valmiit: =LUKUKENTTÄ(pakollinen=true)))\n'+
+      '((Tarkistetut: =LUKUKENTTÄ(pakollinen=true)))\n'+
+      '((Pisteet: =Valmiit + Tarkistetut))'));
+    state.surveys.at(-1).id=surveyId;
+  }
+  if(!find(state.processes,METRIC_DEMO)){
+    const card=(id,title,x,y,width,height,meta,body="")=>({id,type:"text",text:"# "+title+"\n\n"+body,x,y,width,height,
+      projektipoyta:{version:1,...meta}});
+    state.processes.push({id:METRIC_DEMO,name:"Demo · luovutuksen mittari",projectId:"",
+      canvasPath:independentCanvasPath(METRIC_DEMO),canvas:{nodes:[
+        card("demo-kysely","Luovutuksen mittari",0,0,315,376,{kind:"survey",mode:"use",surveyId}),
+        card("demo-kaava","Viimeisin yhteistulos",405,0,325,152,{mode:"edit",purpose:"Pisteet luetaan kyselyn arkistoidusta vastauksesta.",formula:"=JOSPUUTTUU([[demo-kysely]].pisteet; 0)"},
+          "Anna kyselyyn esimerkkiluvut 0–10."),
+        card("demo-kuvaaja","Luovutusten kehitys",405,213,390,265,{kind:"series",mode:"use",
+          dataSources:["=[[demo-kysely]].valmiit","=[[demo-kysely]].tarkistetut","=[[demo-kysely]].pisteet"]}),
+        card("demo-tavoite","Tavoite",0,446,300,153,{kind:"slider",mode:"use",min:0,max:20,step:1,value:10}),
+        card("demo-edistyminen","Osuus tavoitteesta",405,526,390,142,{kind:"progress",mode:"read",
+          dataSources:["=JOS([[demo-tavoite]].arvo > 0; [[demo-kaava]].arvo / [[demo-tavoite]].arvo * 100; 0)"]})
+      ],edges:[{id:"demo-konteksti",fromNode:"demo-kysely",toNode:"demo-kaava",toEnd:"arrow"}]}});
+  }
+  change(false);
+  openProcess(METRIC_DEMO,true);
+}
+function canEditIndependent(record){
+  if(!record||!isWritable()) return false;
+  const project=find(state.projects,record.projectId), task=find(state.tasks,record.taskId);
+  return (!project||canEditProject(state,actor,project.id))&&(!task||canEditTask(state,actor,task));
+}
+function processContext(record){
+  const task=find(state.tasks,record.taskId);
+  const project=record.projectId&&(projectName(record.projectId)||"Projekti puuttuu");
+  const work=record.taskId&&(task?taskTitle(state,task)+" · "+fmtDay(task.release):"Tehtävä puuttuu");
+  return [project,work].filter(Boolean).join(" / ")||(record.id===HANDOFF_DEMO?"Kuvitteellinen esimerkki":"Itsenäinen");
+}
+function processCatalogContext(record){
+  const context=processContext(record);
+  const same=state.processes.some(item=>item!==record&&nameKey(item.name)===nameKey(record.name)&&processContext(item)===context);
+  return same?context+" · "+record.id.slice(0,8):context;
+}
+function linkedProcessRows(field,id){
+  return state.processes.filter(record=>record[field]===id).map(record=>
+    rowButton("open-independent",record.id,record.name,processCatalogContext(record),"link")).join("");
+}
 function processesPage(){
-  const rows=state.processes.map(record=>rowButton("open-independent",record.id,record.name,
-    projectName(record.projectId)||(record.id===HANDOFF_DEMO?"Kuvitteellinen esimerkki":"Ilman projektia")));
+  const rows=[
+    ...state.processes.map(record=>rowButton("open-independent",record.id,record.name,processCatalogContext(record),"link")),
+    ...state.projects.filter(project=>project.canvas||project.canvasPath||project.canvasName).map(project=>
+      rowButton("open-process",project.id,project.canvasName||"Projektin prosessikanvas",project.name,"link"))
+  ];
   return '<div class="page">'+pageHeading("Prosessit","",
     isWritable()?btn("new-independent","Uusi kartta","plus","primary"):"")+
-    '<section class="process-catalog-list" aria-label="Prosessikartat">'+(rows.join("")||
+    '<section class="process-catalog-list" aria-label="Prosessikartat">'+
+    (rows.length?field("Hae nimellä",'<input type="search" data-process-search placeholder="Etsi kanvasta">')+rows.join(""):
       empty("Ei vielä prosessikarttoja","","link"))+'</section>'+
-    (!HOLVI&&isWritable()&&!find(state.processes,HANDOFF_DEMO)?btn("open-handoff-demo","Avaa luovutusdemo","link","outline"):"")+'</div>';
+    (!HOLVI&&isWritable()&&!find(state.processes,HANDOFF_DEMO)?btn("open-handoff-demo","Avaa luovutusdemo","link","outline"):"")+
+    (!HOLVI&&isWritable()&&!find(state.processes,METRIC_DEMO)?btn("open-metric-demo","Avaa mittaridemo","chart","outline"):"")+'</div>';
+}
+function processSettingsFields(record,legacy=false){
+  const projects=state.projects.filter(project=>canEditProject(state,actor,project.id));
+  const tasks=state.tasks.filter(task=>canEditTask(state,actor,task));
+  const choices=(value,rows,title,missing)=>option("","Ei linkkiä",value)+
+    (value&&!find(rows,value)?option(value,missing,value):"")+rows.map(row=>option(row.id,title(row),value)).join("");
+  return field("Kartan nimi",input("title",legacy?record.canvasName||"Projektin prosessikanvas":record?.name,"text","required maxlength='120'"))+
+    (legacy?"":field("Projekti (valinnainen)",select("project",choices(record?.projectId,projects,project=>project.name,"Projekti puuttuu")))+
+      field("Tehtävä (valinnainen)",select("task",choices(record?.taskId,tasks,task=>taskTitle(state,task)+" · "+fmtDay(task.release)+
+        (task.projectId?" · "+projectName(task.projectId):""),"Tehtävä puuttuu"))));
 }
 function processForm(record){
-  const allowed=state.projects.filter(project=>canEditProject(state,actor,project.id));
-  const opts=option("","Ei projektia",record?.projectId)+allowed.map(project=>option(project.id,project.name,record?.projectId)).join("");
   return {title:record?"Kartan asetukset":"Uusi kartta",eyebrow:"Prosessit",body:form("independent",record?.id,
-    field("Kartan nimi",input("title",record?.name,"text","required maxlength='120'"))+
-    field("Projekti (valinnainen)",select("project",opts))+saveFooter(record?"Tallenna":"Luo kartta"))};
+    processSettingsFields(record)+saveFooter(record?"Tallenna":"Luo kartta"))};
 }
+function processLinks(value,previous){
+  const projectId=value("project"),taskId=value("task");
+  const task=find(state.tasks,taskId);
+  ensure(!projectId||projectId===previous?.projectId||find(state.projects,projectId)&&canEditProject(state,actor,projectId),
+    "Valitse projekti, jota voit muokata.");
+  ensure(!taskId||taskId===previous?.taskId||task&&canEditTask(state,actor,task),"Valitse tehtävä, jota voit muokata.");
+  return {projectId,...(taskId||previous?.taskId?{taskId}:{})};
+}
+root.addEventListener("input",event=>{
+  if(!event.target.matches("[data-process-search]")) return;
+  const query=KAAVA.key(event.target.value);
+  for(const row of event.target.closest(".process-catalog-list").querySelectorAll(".row-button"))
+    row.hidden=!KAAVA.key(row.textContent).includes(query);
+});
 function processNoteReference(reference,paths) {
   const name=reference.trim();
   if(name.includes("/")||/\.md$/i.test(name)) {
@@ -6832,6 +6993,8 @@ function processAsText(canvas) {
 
 /* ---------- Holvi-muistiinpanojen ja kanvaasin tiedostot ---------- */
 const processDialog=document.getElementById("process");
+const processDetail=document.getElementById("process-detail");
+const pendingCanvases=new Map();
 const vaultNotesDialog=document.getElementById("vault-notes");
 let processView=null, vaultNotesView=null, noteIndex=null, noteIndexRequest=null;
 const canvasCacheKey=path=>"projektipoyta.holvi.kanvas:"+path;
@@ -6980,7 +7143,8 @@ async function loadProcess(view,{takeRemote=false}={}) {
     }
     view.status="";
     view.conflict=false;
-    if(cacheProcess(view)) proposalsChanged=false;
+    view.cachedDraft=cacheProcess(view);
+    if(view.cachedDraft) proposalsChanged=false;
   } catch(error) {
     if(processView===view) view.status=cleanError(error);
   } finally{
@@ -6988,13 +7152,17 @@ async function loadProcess(view,{takeRemote=false}={}) {
     view.loading=false;
     view.allowed=true;
     repaintProcess(view);
+    if(view.dirty) queueProcessSave(view); else pendingCanvases.delete(view.path);
+    void loadProcessInputs(view,true);
   }
 }
 async function saveProcessToVault(view) {
-  ensure(canvasEditable(view)&&view.dirty&&!view.saving&&!view.conflict&&!view.loading&&holviToken());
+  if(!canvasEditable(view)||!view.dirty||view.saving||view.conflict||view.loading||!holviToken()) return;
+  clearTimeout(view.saveTimer);
+  view.saveFailed=false;
   view.saving=true;
   view.status="Synkataan kanvaasia…";
-  repaintProcess(view);
+  paintProcessStatus(view);
   const data=view.data;
   try {
     const sha=await putCanvasFile(view.path,JSON.stringify(data,null,2)+"\n",view.sha);
@@ -7006,34 +7174,698 @@ async function saveProcessToVault(view) {
     view.sha=sha;
     view.dirty=!holviSame(data,view.data);
     view.status=view.dirty?"Kanvaasilla on uusia paikallisia muutoksia.":"Kanvaasi synkattu Holviin.";
-    cacheProcess(view);
+    view.cachedDraft=cacheProcess(view);
     const project=!view.independent&&processRecord(view);
     if(project&&project.canvasPath!==view.path){
       project.canvasPath=view.path;
       change(false);
     }
   } catch(error) {
-    view.status=cleanError(error);
+    view.saveFailed=true;
+    view.status=cleanError(error)+" Luonnos on laitteella, jos selaintallennus onnistui.";
   } finally {
     view.saving=false;
-    repaintProcess(view);
+    if(view.dirty) queueProcessSave(view);
+    else pendingCanvases.delete(view.path);
+    paintProcessStatus(view);
   }
 }
 
+/* ---------- Prosessikanvaksen tietolähteet ---------- */
+const PROCESS_REF_LABELS={note:"Holvi-muistiinpano",person:"Henkilö",agent:"AI-agentti",project:"Projekti",task:"Tehtävä"};
+const PROCESS_CONTROL_TYPES=["slider","number","choice"];
+const PROCESS_CHART_TYPES=["value","progress","bars","series","table"];
+function processRefs(node){
+  const refs=processCardMeta(node).refs;
+  return Array.isArray(refs)?refs.filter(ref=>ref&&Object.hasOwn(PROCESS_REF_LABELS,ref.type)&&typeof ref.id==="string"):[];
+}
+function processTargets(type){
+  switch(type){
+    case "person": return state.people.filter(person=>person.kind!=="agent").map(person=>({id:person.id,label:person.name+" · @"+person.handle}));
+    case "agent": {
+      const agents=new Map(state.people.filter(person=>person.kind==="agent").map(person=>[person.id,person.name]));
+      for(const message of state.messages) if(message.role==="agent"&&message.author&&!agents.has(message.author)) agents.set(message.author,message.author);
+      return [...agents].map(([id,label])=>({id,label}));
+    }
+    case "project": return state.projects.map(project=>({id:project.id,label:project.name}));
+    case "task": return state.tasks.map(task=>({id:task.id,label:taskTitle(state,task)+" · "+fmtDay(task.release)+
+      (task.projectId?" · "+projectName(task.projectId):"")}));
+    default: return [];
+  }
+}
+function processReferences(view,node){
+  const refs=processRefs(node), edit=processNodeEditable(view,node);
+  if(!refs.length&&!edit) return "";
+  const rows=refs.map((ref,index)=>{
+    const target=processTargets(ref.type).find(item=>item.id===ref.id);
+    const missing=ref.type==="note"?view.vaultInputs?.get(ref.id)===null||noteIndex&&!noteIndex.paths.includes(ref.id):!target;
+    const label=PROCESS_REF_LABELS[ref.type]+" · "+(missing?"Kohde puuttuu · ":"")+(target?.label||ref.id);
+    const open=!missing&&["project","task","note"].includes(ref.type);
+    return '<div class="process-ref-row">'+(open?processControl("open-ref",label,{id:String(index)}):'<span>'+h(label)+'</span>')+
+      (edit?processControl("remove-ref","Irrota",{id:String(index),aria:"Irrota "+label}):"")+'</div>';
+  }).join("");
+  const picker=Object.keys(PROCESS_REF_LABELS).filter(type=>type!=="note").map(type=>[type,processTargets(type)]).flatMap(([type,targets])=>
+    targets.map(target=>option(JSON.stringify([type,target.id]),PROCESS_REF_LABELS[type]+" · "+target.label,""))).join("");
+  return '<section><h4>Viitteet</h4><div class="process-ref-list">'+rows+'</div>'+
+    (edit?'<form data-canvas-form="reference"><div class="process-form-row">'+
+      field("Hae kohdetta",'<input type="search" data-process-ref-filter>')+
+      field("Viitattava kohde",select("reference",option("","Valitse kohde","")+picker,"required"))+
+      '<button type="submit" class="btn outline">Lisää viite</button></div></form>'+
+      (HOLVI?processControl("pick-note-ref","Hae Holvi-muistiinpano"):""):"")+'</section>';
+}
+function processReplaceNode(view,node,replacement,keepEditor=true){
+  updateProcess(view,{...view.data,nodes:view.data.nodes.map(item=>item===node?replacement:item)},{keepEditor});
+}
+function addProcessReference(view,node,type,id){
+  ensure(processNodeEditable(view,node));
+  ensure(type==="note"?HOLVI&&vaultNotePath(id):processTargets(type).some(item=>item.id===id),"Kohdetta ei löydy.");
+  const refs=processRefs(node);
+  if(refs.some(ref=>ref.type===type&&ref.id===id)) return;
+  processReplaceNode(view,node,processPatch(node,"refs",[...refs,{type,id}]));
+  void loadProcessInputs(view);
+}
+const processFormulaLines=node=>{
+  const meta=processCardMeta(node), source=typeof meta.formula==="string"?meta.formula.trim():"";
+  if(source) return [source];
+  if(processKind(node)!=="text") return [];
+  return processBody(node).split(/\r?\n/).flatMap(line=>{
+    const text=line.trim();
+    const cell=text.match(/^\(\(\s*(?:[^:=]+:\s*)?(=.*)\)\)$/);
+    if(text.startsWith("=")) return [text];
+    if(cell) return [cell[1]];
+    return [...text.matchAll(/{(=[^{}]+)}/g)].map(match=>match[1]);
+  }).slice(0,12);
+};
+function processFormulaSources(node){
+  const choices=processCardMeta(node).dataSources;
+  if(!Array.isArray(choices)) return [];
+  return choices.filter(source=>typeof source==="string"&&source.trim()).slice(0,12);
+}
+const processDataError=message=>{throw new Error(message);};
+function processHistoryScope(view){
+  const record=processRecord(view);
+  return {projectId:view.independent?record?.projectId:record?.id,taskId:view.independent?record?.taskId:""};
+}
+function processSurveyHistory(view,node,name){
+  const id=processCardMeta(node).surveyId, survey=find(state.surveys,id);
+  if(!survey) return processDataError("Kyselyn lähde puuttuu.");
+  const names=[...survey.results,...survey.questions.flatMap(fieldsOf)];
+  const matches=names.filter(item=>KAAVA.key(item.id)===name);
+  const items=matches.length?matches:names.filter(item=>[item.title,item.variable].some(value=>KAAVA.key(value)===name));
+  if(items.length!==1) return processDataError(items.length?"Kyselyn kenttä on moniselitteinen. Käytä kentän tunnistetta.":"Kyselyn kenttä puuttuu: "+name);
+  const {projectId,taskId}=processHistoryScope(view), subId=processCardMeta(node).taskSurvey;
+  return state.responses.filter(row=>row.surveyId===id&&
+    (subId?row.taskId===taskId&&row.subId===subId:row.projectId===(projectId||"")))
+    .slice().sort((a,b)=>a.at.localeCompare(b.at)||(a.savedAt||"").localeCompare(b.savedAt||"")||a.id.localeCompare(b.id))
+    .map(row=>{
+      const field=find(row.results,items[0].id)||find(row.answers,items[0].id);
+      return {at:row.at,value:field?.error?null:field?.score??field?.value??null};
+    });
+}
+function processSourceName(view,axis,name){
+  const key=KAAVA.key(name);
+  for(const item of Array.isArray(view.catalog?.[axis])?view.catalog[axis]:[]){
+    if(typeof item?.id!=="string"||typeof item.name!=="string") continue;
+    const aliases=processLines(item.aliases);
+    if(axis==="variables"&&typeof item.unit==="string"&&item.unit){
+      for(const alias of [item.name,...aliases].filter(label=>!label.endsWith(")"))) aliases.push(alias+" ("+item.unit+")");
+    }
+    if([item.name,item.id,...aliases].some(alias=>KAAVA.key(alias)===key)) return item.id;
+  }
+  return key;
+}
+function processSplitOutside(text,delimiter){
+  const parts=[];
+  let start=0,quoted=false,escaped=false;
+  for(let i=0;i<text.length;i++){
+    const char=text[i];
+    if(escaped){escaped=false;continue;}
+    if(quoted&&char==="\\"){escaped=true;continue;}
+    if(char==='"') quoted=!quoted;
+    else if(!quoted&&char===delimiter){parts.push(text.slice(start,i));start=i+1;}
+  }
+  return [...parts,text.slice(start)];
+}
+function processObservationDate(raw,base=""){
+  const input=raw.trim();
+  const iso=input.match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?$/);
+  const local=input.match(/^(?:(?:ma|ti|ke|to|pe|la|su)\s+)?(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})?(?:\s+klo\s+(\d{1,2})[.:](\d\d))?$/i);
+  const week=input.match(/^(?:vk|viikko)\s+(\d{1,2})\/(\d{4})$/i);
+  if(week&&+week[1]>=1&&+week[1]<=53){
+    const jan4=monday(week[2]+"-01-04");
+    const start=dayPlus(jan4,(Number(week[1])-1)*7);
+    return {at:start,until:dayPlus(start,6)};
+  }
+  let day=iso?.[1],time=iso?.[2]||"";
+  if(!day&&local){
+    const [,d,m,y,hh,mm]=local;
+    let year=y?(y.length===2?"20"+y:y):base.slice(0,4);
+    if(!year) return null;
+    day=year+"-"+m.padStart(2,"0")+"-"+d.padStart(2,"0");
+    if(!y&&day>base) day=(Number(year)-1)+day.slice(4);
+    if(hh) time=hh.padStart(2,"0")+":"+mm;
+  }
+  if(!day&&base){
+    const offset={"tänään":0,"eilen":-1,"toissapäivänä":-2,"huomenna":1}[input.toLocaleLowerCase("fi")];
+    if(offset!==undefined) day=dayPlus(base,offset);
+  }
+  return day&&validDay(day)&&(!time||/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))?{at:day+(time?"T"+time:"")}:null;
+}
+function* processObservationMarks(text){
+  for(const line of text.split(/\r?\n/)){
+    const starts=/\(\(|!!/g;
+    let opening;
+    while((opening=starts.exec(line))){
+      const start=starts.lastIndex;
+      if(opening[0]==="!!"){
+        const end=line.indexOf("!!",start);
+        if(end>start&&line[start]?.trim()){
+          yield {legacy:true,text:line.slice(start,end)};
+          starts.lastIndex=end+2;
+        }
+        continue;
+      }
+      let quoted=false,depth=0;
+      for(let end=start;end<line.length;end++){
+        const char=line[end];
+        if(quoted&&char==="\\"){end++;continue;}
+        if(char==='"') quoted=!quoted;
+        if(quoted) continue;
+        if(char==="(") depth++;
+        if(char!==")") continue;
+        if(depth>0){depth--;continue;}
+        if(line[end+1]!==")") break;
+        yield {legacy:false,text:line.slice(start,end)};
+        starts.lastIndex=end+2;
+        break;
+      }
+    }
+  }
+}
+function processObservationText(markdown){
+  const base=markdown.match(/^luotu:\s*["']?(\d{4}-\d{2}-\d{2})/m)?.[1]||"";
+  const clean=vaultNoteDisplay(markdown).body
+    .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[ \t]*$|(?![\s\S]))/gm,"")
+    .replace(/`+[^`\n]*`+/g,"");
+  const out=[];
+  const quoted=text=>text.startsWith('"')?JSON.parse(text):text;
+  const scalar=(raw,key,pipe=false)=>{
+    const amount=!pipe&&raw.match(/^([+-]?[\d.,]+)\s+([^\d=;]+)$/);
+    if(amount){
+      const unit=amount[2].trim(),named=key.match(/\(([^()]+)\)$/)?.[1];
+      if(!named||KAAVA.key(named)===KAAVA.key(unit))
+        return {variable:named?key:key+" ("+unit+")",value:numericValue(amount[1])??raw};
+    }
+    return {variable:key,value:raw.startsWith('"')?quoted(raw):/^(true|false)$/i.test(raw)?raw.toLowerCase()==="true":numericValue(raw)??raw};
+  };
+  for(const mark of processObservationMarks(clean)){
+    try{
+      if(mark.legacy){
+        const [first,...rest]=processSplitOutside(mark.text,":");
+        const head=processObservationDate(first,base);
+        const variable=(head?rest.shift()||"":first).trim(),raw=rest.join(":").trim();
+        if(variable&&raw) out.push({subject:"",...scalar(raw,variable),...head});
+        continue;
+      }
+      const block=mark.text.trim();
+      if(!block||/^(?:[^=]+:\s*)?=/.test(block)) continue;
+      const pipes=processSplitOutside(block,"|"), pipe=pipes.length>1;
+      const semi=processSplitOutside(block,";");
+      const comma=processSplitOutside(block,",");
+      let parts=pipe?pipes:semi.length>1?semi:comma.slice(0,1);
+      if(!pipe&&semi.length===1){
+        for(const part of comma.slice(1)){
+          if(part.includes("=")||/^\s*[#^]/.test(part)||processObservationDate(parts.at(-1),base)) parts.push(part);
+          else parts[parts.length-1]+=","+part;
+        }
+      }
+      const head=pipe?parts.shift().trim():"";
+      let subject="", date=pipe?processObservationDate(head.split("@").at(-1),base):processObservationDate(parts[0]||"",base);
+      if(pipe) subject=head.split("@")[0].trim()===head&&date?"":quoted(head.split("@")[0].trim());
+      else{
+        if(date) parts.shift();
+        const pos=processSplitOutside(parts[0]||"",":");
+        if(pos.length>1&&!pos[0].includes("=")){subject=quoted(pos.shift().trim());parts[0]=pos.join(":");}
+      }
+      const seen=new Set(), fields=[];
+      for(const part of parts){
+        if(/^\s*[#^]/.test(part)) continue;
+        const [key,...rest]=processSplitOutside(part,pipe?":":"=");
+        const variable=quoted(key.trim()),raw=rest.join(pipe?":":"=").trim();
+        if(!variable||!raw||raw.startsWith("=")) continue;
+        const field=scalar(raw,variable,pipe);
+        const normalized=KAAVA.key(field.variable);
+        if(seen.has(normalized)){fields.length=0;break;}
+        seen.add(normalized);
+        fields.push({subject,...field,...date});
+      }
+      out.push(...fields);
+    }catch{/* Virheellinen lohko jää muistiinpanoon. */}
+  }
+  return out;
+}
+function processDeskObservations(){
+  const projects=JSON.stringify(state.projects.map(project=>[project.id,project.name]));
+  if(observationResponseList===state.responses&&observationResponseCount===state.responses.length&&observationProjects===projects)
+    return observationRows;
+  observationResponseList=state.responses;
+  observationResponseCount=state.responses.length;
+  observationProjects=projects;
+  observationRows=state.responses.flatMap(row=>processObservationText(observationLine(row,state,true)));
+  return observationRows;
+}
+let observationResponseList,observationResponseCount,observationProjects,observationRows;
+function processObservationRows(view,subject,variable){
+  const subjectKey=processSourceName(view,"subjects",subject), variableKey=processSourceName(view,"variables",variable);
+  const rows=[...(view.observations||[]),...processDeskObservations()].filter(row=>
+    (!subjectKey||processSourceName(view,"subjects",row.subject)===subjectKey)&&processSourceName(view,"variables",row.variable)===variableKey);
+  return rows.slice().sort((a,b)=>(a.at||"").localeCompare(b.at||""));
+}
+function processConstant(view,subject,variable,legacy){
+  if(!HOLVI&&view.constants===undefined) return null;
+  const subjectKey=processSourceName(view,"subjects",subject),variableKey=processSourceName(view,"variables",variable);
+  const matches=(view.constants||[]).filter(([s,v])=>processSourceName(view,"subjects",s)===subjectKey&&processSourceName(view,"variables",v)===variableKey);
+  if(matches.length>1) return processDataError("Samalle vakiolle on monta arvoa.");
+  if(matches.length) return matches[0][2];
+  if(legacy){
+    const rows=processObservationRows(view,subject,variable).filter(row=>!row.at);
+    if(rows.length>1) return processDataError("Päivättömiä arvoja on monta.");
+    return rows[0]?.value??null;
+  }
+  return null;
+}
+function processObservationCall(view,ast,ev,history){
+  const name=ast.name, limit={SARJA:2,VAKIO:2,HAVAINNOT:3,HAVAINTO:4}[name];
+  if(ast.args.length<2||ast.args.length>limit) return processDataError("Tarkista funktion "+name+" argumentit.");
+  const [subject,variable]=ast.args.slice(0,2).map(ev);
+  ensure(typeof subject==="string"&&typeof variable==="string"&&variable.trim(),"Anna kohde ja muuttuja lainausmerkeissä.");
+  const range=ast.args[2]?String(ev(ast.args[2])??""):"";
+  const mode=ast.args[3];
+  const calculation=KAAVA.key(mode?.type==="name"?mode.name:mode?ev(mode):"viimeisin");
+  if(name==="VAKIO"||name==="HAVAINTO"&&!range&&["viimeisin","arvo"].includes(calculation)){
+    const constant=processConstant(view,subject,variable,name==="VAKIO");
+    if(name==="VAKIO"||!isBlank(constant)) return constant;
+  }
+  let rows=processObservationRows(view,subject,variable);
+  if(range){
+    const days=range.match(/^(\d+)\s+(?:päivää|pv)$/i);
+    const day=processObservationDate(range,TODAY());
+    ensure(day||days&&+days[1]>0,"Aikaväli on päivä tai esimerkiksi 7 päivää.");
+    const start=day?.at.slice(0,10)||dayPlus(TODAY(),1-Number(days[1]));
+    const end=day?.until||day?.at.slice(0,10)||TODAY();
+    rows=rows.filter(row=>row.at&&(row.until||row.at.slice(0,10))>=start&&row.at.slice(0,10)<=end);
+  }
+  if(history) return rows;
+  const values=rows.map(row=>row.value);
+  if(name==="SARJA"||name==="HAVAINNOT") return values;
+  if(calculation==="viimeisin"){
+    if(rows.length>1&&rows.at(-1).at===rows.at(-2).at) return processDataError("Uusimmalla ajalla on useita havaintoja.");
+    return values.at(-1)??null;
+  }
+  if(calculation==="arvo"){
+    if(values.length>1) return processDataError("Havaintoja on useita. Rajaa aikaa tai valitse kooste.");
+    return values[0]??null;
+  }
+  const action={summa:"SUMMA",keskiarvo:"KESKIARVO",min:"MIN",max:"MAX",pienin:"MIN",suurin:"MAX","määrä":"MÄÄRÄ",maara:"MÄÄRÄ"}[calculation];
+  ensure(action,"Tuntematon havaintojen laskutapa.");
+  return evaluate({type:"call",name:action,args:values.map(value=>({type:"value",value}))},new Map());
+}
+function processNoteHistory(view,reference,variable){
+  const inputs=view.vaultInputs;
+  if(!inputs?.size) return null;
+  const paths=[...inputs.keys()];
+  const exact=paths.find(path=>KAAVA.key(path)===reference);
+  const matches=exact?[exact]:paths.filter(path=>KAAVA.key(vaultFileName(path))===reference);
+  if(matches.length!==1) return null;
+  const text=inputs.get(matches[0]);
+  if(!text) return processDataError("Holvi-muistiinpanoa ei voitu lukea: "+matches[0]);
+  const key=processSourceName(view,"variables",variable);
+  return processObservationText(text).filter(item=>processSourceName(view,"variables",item.variable)===key)
+    .sort((a,b)=>(a.at||"").localeCompare(b.at||""));
+}
+function evaluateProcess(view,node,source,trail=new Set(),history=false){
+  if(trail.size>=80||trail.has(node.id)) return processDataError("Korttien viittauksissa on sykli.");
+  const chain=new Set(trail).add(node.id);
+  const ast=KAAVA.parse(source);
+  const resolve=(part,ev)=>{
+    if(part.type==="ref"){
+      const candidates=view.data.nodes.filter(item=>KAAVA.key(item.id)===part.note);
+      const target=candidates.length===1?candidates[0]:null;
+      if(!target){
+        const rows=!candidates.length&&processNoteHistory(view,part.note,part.name);
+        if(rows) return history&&part===ast?rows:rows.at(-1)?.value??null;
+        return processDataError("Kortti tai valittu Holvi-lähde puuttuu: "+part.note);
+      }
+      if(processKind(target)==="survey"){
+        const rows=processSurveyHistory(view,target,part.name);
+        return history&&part===ast?rows:rows.at(-1)?.value??null;
+      }
+      ensure(part.name==="arvo","Kortin tulosviite on .arvo.");
+      const formula=processFormulaLines(target)[0]||processFormulaSources(target)[0];
+      if(formula) return evaluateProcess(view,target,formula,chain,history&&part===ast);
+      return processCardMeta(target).value??numericValue(processBody(target));
+    }
+    if(part.type==="observationSet"){
+      const rows=processObservationRows(view,part.subject,part.variable);
+      return history&&part===ast?rows:rows.map(row=>row.value);
+    }
+    if(part.type==="call"&&["VAKIO","SARJA","HAVAINTO","HAVAINNOT"].includes(part.name))
+      return processObservationCall(view,part,ev,history&&part===ast&&["SARJA","HAVAINNOT"].includes(part.name));
+    if(part.type==="call"){
+      const args=part.args;
+      if(part.name==="TÄNÄÄN"&&!args.length) return TODAY();
+      if(part.name==="VIIMEISIN"&&args.length===1){
+        const value=ev(args[0]);
+        return Array.isArray(value)?value.at(-1)??null:value;
+      }
+      if(part.name==="PYÖRISTÄ"&&args.length>=1&&args.length<=2){
+        const value=ev(args[0]), digits=args[1]?ev(args[1]):0;
+        if(isBlank(value)) return null;
+        ensure(Number.isInteger(digits)&&Math.abs(digits)<=12,"Anna pyöristyksen desimaalit kokonaislukuna.");
+        const scale=10**digits;
+        return KAAVA.finite(Math.round(KAAVA.numeric(value)*scale)/scale);
+      }
+    }
+    if(part.type==="name"&&!["true","false"].includes(part.name)) return processDataError("Tuntematon viite: "+part.name);
+    if(part.type==="note"||part.type==="cell") return processDataError("Valitse kortti ja tuloskenttä, esimerkiksi [[kortti-id]].arvo.");
+  };
+  return evaluate(ast,new Map(),resolve);
+}
+async function loadProcessInputs(view,refresh=false){
+  if(!HOLVI||!holviToken()||currentProcess()!==view) return;
+  const paths=[...new Set(view.data.nodes.flatMap(node=>[
+    ...processRefs(node).filter(ref=>ref.type==="note").map(ref=>ref.id),...(node.type==="file"?[node.file]:[])
+  ]))].filter(vaultNotePath).filter(path=>!/^sivudata\/projektipoyta-havainnot-/.test(path));
+  const dataNeeded=view.data.nodes.some(node=>processFormulaLines(node).length||processFormulaSources(node).length);
+  if(!dataNeeded) return;
+  const signature=JSON.stringify(paths);
+  if(!refresh&&view.sourceSignature===signature) return;
+  view.sourceSignature=signature;
+  const request=view.inputsRequest=(view.inputsRequest||0)+1;
+  try{
+    const entries=await Promise.allSettled(["data/sivut-vakiot.json","data/havaintomaaritykset.json",...paths]
+      .map(path=>holviContent(path,HOLVI_BRANCH,true)));
+    if(currentProcess()!==view||request!==view.inputsRequest) return;
+    const [constants,catalog,...notes]=entries;
+    const read=result=>result.status==="fulfilled"&&result.value?.text?JSON.parse(result.value.text):null;
+    const fixed=read(constants);
+    view.constants=fixed?.version===1&&Array.isArray(fixed.values)?fixed.values.filter(row=>Array.isArray(row)&&row.length===3):[];
+    view.catalog=read(catalog)||{};
+    view.vaultInputs=new Map(paths.map((path,index)=>[path,notes[index].status==="fulfilled"?notes[index].value?.text??null:undefined]));
+    view.observations=[...view.vaultInputs.values()].filter(text=>typeof text==="string").flatMap(processObservationText);
+    const missing=paths.filter(path=>view.vaultInputs.get(path)===null).length;
+    view.dataError=entries.some(result=>result.status==="rejected")?"Osa Holvi-lähteistä jäi hakematta.":
+      missing?"Holvi-lähteitä puuttuu: "+missing+".":"";
+  }catch(error){
+    view.dataError="Holvi-arvoja ei voitu lukea. "+cleanError(error);
+  }
+  paintProcessStatus(view);
+  refreshProcessResults(view);
+}
+function processWidgetSettings(view,node){
+  const meta=processCardMeta(node),kind=processKind(node);
+  const choices=Object.fromEntries(state.surveys.map(survey=>[survey.id,surveyName(survey)]));
+  const surveyOptions=Object.assign({"":"Valitse kysely"},choices);
+  if(meta.surveyId&&!Object.hasOwn(choices,meta.surveyId)) surveyOptions[meta.surveyId]="Kysely puuttuu";
+  const {taskId}=processHistoryScope(view);
+  const task=find(state.tasks,taskId);
+  const subtasks=task?subtasksOf(state,task).filter(sub=>sub.kind==="survey"&&sub.surveyId===meta.surveyId):[];
+  const parts=kind==="survey"?
+    processMetaSelect(node,"surveyId","Olemassa oleva kysely",surveyOptions,meta.surveyId||"")+
+    (subtasks.length||meta.taskSurvey?processMetaSelect(node,"taskSurvey","Vastauksen kohde",Object.assign({"":"Kyselyn yleinen historia"},
+      Object.fromEntries(subtasks.map(sub=>[sub.id,"Linkitetyn tehtävän alikysely · "+subtaskLabel(state,sub)])),
+      meta.taskSurvey&&!find(subtasks,meta.taskSurvey)?{[meta.taskSurvey]:"Alikysely puuttuu"}:{}),meta.taskSurvey||""):""):
+    PROCESS_CONTROL_TYPES.includes(kind)?
+      '<p class="hint">Tallennuksen kohde on tämän kortin oma arvo. Viite: '+h("[["+node.id+"]].arvo")+'</p>'+
+      (kind==="choice"?processEditorField("Vaihtoehdot (yksi rivillä)",node,"options",processLines(meta.options).join("\n"),true):
+        '<div class="process-form-row">'+processEditorField("Minimi",node,"min",meta.min??0,false,'inputmode="decimal"')+
+          processEditorField("Maksimi",node,"max",meta.max??100,false,'inputmode="decimal"')+
+          processEditorField("Askel",node,"step",meta.step??1,false,'inputmode="decimal"')+'</div>'):
+      kind==="text"?processEditorField("Kaava (valinnainen)",node,"formula",meta.formula,true)+
+        '<p class="hint">Käytä tekstissä =kaavaa, {=kaavaa} tai ((Nimi: =kaavaa)). Kortin tulosviite on '+h("[["+node.id+"]].arvo")+'.</p>':
+        processEditorField("Tietolähteet (yksi kaava rivillä)",node,"dataSources",processFormulaSources(node).join("\n"),true);
+  const otherCards=view.data.nodes.filter(item=>item!==node).flatMap(item=>{
+    const survey=find(state.surveys,processCardMeta(item).surveyId);
+    const ref=(field,label)=>option("=[["+item.id+"]]."+field,canvasNodeName(item)+" · "+label,"");
+    return processKind(item)==="survey"&&survey?[...survey.results,...survey.questions.flatMap(fieldsOf)].map(field=>ref(field.id,field.title||field.id)):
+      [ref("arvo","arvo")];
+  });
+  const insert=(kind==="text"||PROCESS_CHART_TYPES.includes(kind))&&otherCards.length?
+    field("Lisää korttiviite",select("insert-source",option("","Valitse kortin kenttä","")+otherCards.join(""),'data-process-source="'+attr(node.id)+'"')):"";
+  return parts+insert+((kind==="text"||PROCESS_CHART_TYPES.includes(kind))&&HOLVI?
+    '<p class="hint">Holvi: VAKIO("Kohde"; "muuttuja") tai SARJA("Kohde"; "muuttuja"). Lisää havaintojen muistiinpanot viitteiksi.</p>':"");
+}
+function processDisplay(value){
+  return isBlank(value)?"–":Array.isArray(value)?value.map(processDisplay).join(", "):fmtValue(value);
+}
+function processResult(view,node){
+  if(processKind(node)!=="text") return "";
+  const formulas=processFormulaLines(node);
+  return formulas.map(formula=>{
+    try{return '<output>'+h(processDisplay(evaluateProcess(view,node,formula)))+'</output>';}
+    catch(error){return '<span class="result-error">'+h(cleanError(error))+'</span>';}
+  }).join("<br>");
+}
+function processSeries(view,node){
+  return processFormulaSources(node).map(source=>{
+    const match=source.match(/\[\[([^\]]+)\]\]/);
+    const target=match&&find(view.data.nodes,match[1]);
+    const key=match?source.slice(source.indexOf("]].")+3):"";
+    const survey=target&&find(state.surveys,processCardMeta(target).surveyId);
+    const field=survey&&[...survey.results,...survey.questions.flatMap(fieldsOf)].find(item=>KAAVA.key(item.id)===KAAVA.key(key));
+    const label=target?canvasNodeName(target)+" · "+(field?.title||key):source;
+    try{
+      const result=evaluateProcess(view,node,source,new Set(),true);
+      return {label,points:Array.isArray(result)?result.map(value=>value&&typeof value==="object"&&"value" in value?value:{value}):[{value:result}]};
+    }catch(error){return {label,error:cleanError(error),points:[]};}
+  });
+}
+const PROCESS_PLOT_COLORS=["#b8adff","#80d9bb","#ffc883","#84c5ff","#ffabbc","#d7df84"];
+function processChart(series,kind){
+  const indexed=series.map(({points})=>points.slice(-100).map((point,index)=>({...point,index,numeric:numericValue(point.value)})));
+  const values=indexed.flat().filter(point=>point.numeric!==null);
+  if(!values.length) return '<p class="hint">Ei lukuarvoja.</p>';
+  const dates=values.map(point=>point.at?Date.parse(point.at):NaN).filter(Number.isFinite);
+  const time=kind==="series"&&dates.length>0, first=Math.min(...dates),last=Math.max(...dates);
+  const slots=Math.max(...indexed.map(points=>points.length));
+  const lo=Math.min(0,...values.map(point=>point.numeric)),hi=Math.max(lo+1,...values.map(point=>point.numeric));
+  const y=value=>108-90*(value-lo)/(hi-lo);
+  const x=point=>time&&point.at?10+280*(first===last?.5:(Date.parse(point.at)-first)/(last-first)):
+    10+280*((point.index+.5)/Math.max(1,slots));
+  const zero=y(0), width=Math.min(48,280/slots/series.length*.8);
+  const art=indexed.map((points,index)=>{
+    const color=PROCESS_PLOT_COLORS[index%PROCESS_PLOT_COLORS.length];
+    let prior=null;
+    return points.map(point=>{
+      if(point.numeric===null){prior=null;return "";}
+      const py=y(point.numeric),px=x(point);
+      const title=h((point.at?point.at+" · ":"")+processDisplay(point.value));
+      if(kind==="bars") return '<rect x="'+(px+(index-series.length/2)*width)+'" y="'+Math.min(zero,py)+'" width="'+width+
+        '" height="'+Math.max(1,Math.abs(zero-py))+'" fill="'+color+'"><title>'+title+'</title></rect>';
+      const line=prior?'<line x1="'+prior[0]+'" y1="'+prior[1]+'" x2="'+px+'" y2="'+py+'" stroke="'+color+'" stroke-width="2"/>':"";
+      prior=[px,py];
+      return line+'<circle cx="'+px+'" cy="'+py+'" r="3" fill="'+color+'"><title>'+title+'</title></circle>';
+    }).join("");
+  }).join("");
+  return '<svg viewBox="0 0 300 120" role="img" aria-label="'+attr((kind==="bars"?"Pylväskaavio":"Aikasarja")+
+    " · "+processDisplay(lo)+"–"+processDisplay(hi))+'"><path d="M 0 '+zero+' H 300" stroke="currentColor" opacity=".35"/>'+art+'</svg>'+
+    '<p class="process-live">'+series.map((item,index)=>'<span style="color:'+PROCESS_PLOT_COLORS[index%PROCESS_PLOT_COLORS.length]+'">●</span> '+
+      h(item.label)).join(" &nbsp; ")+'</p>'+
+    (time?'<p class="process-live">'+h(new Date(first).toISOString().slice(0,10))+' – '+h(new Date(last).toISOString().slice(0,10))+'</p>':"");
+}
+function processViz(view,node){
+  const kind=processKind(node),series=processSeries(view,node);
+  if(!series.length) return '<p class="hint">Valitse tietolähde kortin tiedoissa.</p>';
+  const errors=series.filter(item=>item.error).map(item=>'<p class="result-error">'+h(item.label+" · "+item.error)+'</p>').join("");
+  if(kind==="value"||kind==="progress"){
+    return errors+series.filter(item=>!item.error).map(item=>{
+      const value=item.points.at(-1)?.value;
+      const progress=numericValue(value);
+      return (series.length>1?'<p class="process-live">'+h(item.label)+'</p>':"")+
+        (kind==="progress"&&progress!==null?'<progress max="100" value="'+Math.max(0,Math.min(100,progress))+'" aria-label="'+attr(item.label)+'"></progress>':"")+
+        '<p><output>'+h(processDisplay(value)+(kind==="progress"&&progress!==null?" %":""))+'</output></p>';
+    }).join("");
+  }
+  if(kind==="table") return errors+'<table><thead><tr><th>Aika</th><th>Lähde</th><th>Arvo</th></tr></thead><tbody>'+
+    series.flatMap(item=>item.points.map(point=>({...point,label:item.label}))).sort((a,b)=>(b.at||"").localeCompare(a.at||"")).slice(0,100)
+      .map(point=>'<tr><td>'+h(point.at?.replace("T"," ")||"–")+'</td><td>'+h(point.label)+'</td><td>'+h(processDisplay(point.value))+'</td></tr>').join("")+'</tbody></table>';
+  return errors+processChart(series,kind);
+}
+function processControlConfig(node){
+  const meta=processCardMeta(node);
+  const min=Number.isFinite(meta.min)?meta.min:0,max=Number.isFinite(meta.max)?meta.max:100,step=meta.step??1;
+  return {min,max,step,options:processLines(meta.options),value:meta.value??null,
+    valid:min<=max&&Number.isFinite(step)&&step>0};
+}
+function processFill(view,node){
+  const meta=processCardMeta(node), {projectId,taskId}=processHistoryScope(view);
+  const survey=find(state.surveys,meta.surveyId);
+  if(!survey) return {error:meta.surveyId?"Kyselyn lähde puuttuu.":"Valitse olemassa oleva kysely kortin tiedoissa."};
+  const t=meta.taskSurvey?find(state.tasks,taskId):null;
+  const sub=t?find(subtasksOf(state,t),meta.taskSurvey):null;
+  if(meta.taskSurvey&&(!t||sub?.kind!=="survey"||sub.surveyId!==survey.id)) return {error:"Tehtävän alikysely puuttuu."};
+  const session=t?taskSession(state,t):null;
+  const key=JSON.stringify([survey.id,survey.revision,t?.id,sub?.id,projectId]);
+  let draft=view.fills.get(node.id);
+  if(draft?.key!==key){
+    draft={key,fill:{values:new Map(),skipped:new Set(),project:projectId||""}};
+    view.fills.set(node.id,draft);
+  }
+  try {
+    draft.program ||= instructions(survey);
+    return {draft,survey,t,sub,session,allowed:processUse(view,node)&&(!t||!t.done&&canEditTask(state,actor,t))};
+  }catch(error){return {error:cleanError(error)};}
+}
+function processWidget(view,node,overlay){
+  const kind=processKind(node), meta=processCardMeta(node);
+  if(PROCESS_CHART_TYPES.includes(kind)) return '<div data-process-viz="'+attr(node.id)+'">'+processViz(view,node)+'</div>';
+  if(kind==="survey"){
+    const {draft,survey,t,session,allowed,error}=processFill(view,node);
+    if(error) return '<p class="hint">'+h(error)+'</p>';
+    return '<div data-process-fill="'+attr(node.id)+'" role="group" aria-label="'+attr(surveyName(survey))+'">'+
+      '<p class="process-live">'+h((t?taskTitle(state,t):projectName(draft.fill.project)||"Ilman projektia")+" · "+stampLabel(fillStamp(t,session)))+'</p>'+
+      // Separate form owners keep the same survey's radio groups independent in each card and surface.
+      '<form id="process-fill-'+(overlay?"large-":"card-")+attr(node.id)+'" data-canvas-form="fill" data-node="'+attr(node.id)+'">'+
+      '<fieldset'+(allowed?"":" disabled")+'>'+fillContent(survey,draft.fill,draft.program)+'</fieldset>'+
+      (allowed?processControl("submit-fill","Lähetä vastaus",{id:node.id,cls:"primary"}):"")+
+      '</form><p data-process-fill-status class="hint" role="status">'+h(draft.status||"")+'</p></div>';
+  }
+  if(PROCESS_CONTROL_TYPES.includes(kind)){
+    const config=processControlConfig(node);
+    if(kind!=="choice"&&!config.valid) return '<p class="result-error">Tarkista minimi, maksimi ja askel.</p>';
+    if(kind==="choice"&&!config.options.length) return '<p class="hint">Lisää vaihtoehtoja kortin tiedoissa.</p>';
+    if(!processUse(view,node)) return '<p>Arvo: '+h(processDisplay(config.value))+'</p>';
+    const attributes='data-process-value aria-label="'+attr(canvasNodeName(node))+'"';
+    const control=kind==="choice"?select("process-value",option("","Valitse",config.value)+config.options.map(value=>option(value,value,config.value)).join(""),attributes):
+      '<input type="'+(kind==="slider"?"range":"number")+'" '+attributes+' min="'+config.min+'" max="'+config.max+'" step="'+config.step+
+      '" value="'+attr(config.value??(kind==="slider"?config.min:""))+'">';
+    return '<div data-process-control="'+attr(node.id)+'">'+control+
+      '<p class="process-live">Tallennettu arvo: <output>'+h(processDisplay(config.value))+'</output></p>'+
+      processControl("write-value","Kirjaa kortin arvo",{id:node.id})+'</div>';
+  }
+  return h(meta.value??"");
+}
+function refreshProcessResults(view){
+  if(currentProcess()!==view) return;
+  for(const surface of [processDialog,processDetail]){
+    for(const output of surface.querySelectorAll("[data-process-result],[data-process-viz]")){
+      const node=find(view.data.nodes,output.dataset.processResult||output.dataset.processViz);
+      if(node) output.innerHTML=output.hasAttribute("data-process-viz")?processViz(view,node):processResult(view,node);
+    }
+  }
+}
+function processInput(event){
+  const view=currentProcess(), target=event.target;
+  if(!view) return;
+  if(target.matches("[data-process-ref-filter]")){
+    const query=KAAVA.key(target.value),select=target.form.elements.reference;
+    for(const option of select.options) option.hidden=Boolean(option.value&&!KAAVA.key(option.text).includes(query));
+    if(select.selectedOptions[0]?.hidden) select.value="";
+    return;
+  }
+  const box=target.closest("[data-process-fill]");
+  if(box){
+    const node=find(view.data.nodes,box.dataset.processFill);
+    if(!node) return;
+    const {draft,survey,allowed}=processFill(view,node);
+    if(allowed) readFillInput(target,survey,draft.fill,draft.program,box);
+    return;
+  }
+  const key=target.dataset.processEdit;
+  if(!key||target.tagName==="SELECT") return;
+  const node=find(view.data.nodes,target.dataset.node);
+  if(!processNodeEditable(view,node)) return;
+  const lines=["questions","sources","dataSources","options"].includes(key);
+  const value=lines?target.value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,100):
+    ["min","max","step"].includes(key)?numericValue(target.value):target.value;
+  processLiveEdit(view,node,key,value,target);
+  if(["formula","dataSources","body"].includes(key)&&!view.sourceSignature) {
+    clearTimeout(view.sourceTimer);
+    view.sourceTimer=setTimeout(()=>loadProcessInputs(view),300);
+  }
+}
+function processFieldChange(event){
+  const view=currentProcess(), target=event.target;
+  if(!view) return;
+  if(target.dataset.processSource&&target.value){
+    const node=find(view.data.nodes,target.dataset.processSource);
+    if(!processNodeEditable(view,node)) return;
+    const key=processKind(node)==="text"?"formula":"dataSources";
+    const field=processDetail.querySelector('[data-process-edit="'+key+'"]');
+    field.value=key==="formula"?target.value:[...processFormulaSources(node),target.value].join("\n");
+    target.value="";
+    field.focus();
+    processInput({target:field});
+    return;
+  }
+  const key=target.dataset.processEdit;
+  if(!key||target.tagName!=="SELECT") return;
+  const node=find(view.data.nodes,target.dataset.node);
+  if(key==="mode"?node&&processCanWrite(view):processNodeEditable(view,node)){
+    let change=processPatch(node,key,target.value);
+    if(key==="surveyId") change=processPatch(change,"taskSurvey","");
+    processReplaceNode(view,node,change);
+  }
+}
+function submitProcessFill(view,node,button){
+  const box=button.closest("[data-process-fill]");
+  const {draft,survey,t,sub,session,allowed,error}=processFill(view,node);
+  ensure(allowed,error||"Tämän kortin kyselyä ei voi lähettää.");
+  const record=archiveFill({fill:draft.fill,program:draft.program},{t,sub,survey,session},box);
+  ensure(record,storageIssue);
+  view.status="";
+  view.fills.delete(node.id);
+  const newDraft=processFill(view,node).draft;
+  newDraft.status="Vastaus tallennettu mittarihistoriaan.";
+  repaintProcess(view);
+}
+function writeProcessValue(view,node,button){
+  ensure(node&&processUse(view,node)&&PROCESS_CONTROL_TYPES.includes(processKind(node)));
+  const control=button.closest("[data-process-control]")?.querySelector("[data-process-value]");
+  const {min,max,valid,options}=processControlConfig(node);
+  const choice=processKind(node)==="choice";
+  const value=choice?control?.value:control?.valueAsNumber;
+  ensure(choice?options.includes(value):valid&&Number.isFinite(value)&&value>=min&&value<=max&&control.validity.valid,"Valitse sallittu arvo.");
+  processReplaceNode(view,node,processPatch(node,"value",value));
+}
+
 /* ---------- Projektin prosessikanvas ---------- */
-const processControl=(action,label,{id="",aria="",cls="outline",disabled=false}={})=>
+const processControl=(action,label,{id="",aria="",cls="outline",disabled=false,glyph=""}={})=>
   '<button type="button" class="btn '+cls+'" data-process="'+action+'"'+
   (id?' data-key="'+attr(id)+'"':"")+(aria?' aria-label="'+attr(aria)+'" title="'+attr(aria)+'"':"")+
-  (disabled?" disabled":"")+'>'+h(label)+'</button>';
-const currentProcess=()=>processView&&processDialog.open?processView:null;
+  (disabled?" disabled":"")+'>'+(glyph?icon(glyph,15):"")+h(label)+'</button>';
+const currentProcess=()=>processView&&!processDialog.hidden?processView:null;
+function processAddress(board) {
+  if(!globalThis.location||!globalThis.history) return;
+  const address=new URL(location.href);
+  address.searchParams.delete("demo");
+  address.searchParams.delete("kanvas");
+  address.searchParams.delete("projektikanvas");
+  if(board) address.searchParams.set(board.independent?"kanvas":"projektikanvas",board.id);
+  history.replaceState(null,"",address);
+}
+function processName(board,record=processRecord(board)){
+  return board.independent?record.name:record.canvasName||"Projektin prosessikanvas";
+}
 const processStatus=view=>[
   view.status||(view.conflict?"Kanvaasi muuttui Holvissa. Laitteen luonnos on tallessa. Voit viedä sen tai avata Holvin version.":
     HOLVI&&view.dirty?"Tallennettu laitteelle · odottaa Holvi-synkkaa":""),
-  view.proposalError
+  view.proposalError,view.dataError,
+  HOLVI&&(holvi.error||holvi.remoteNewer)&&holviStatus()
 ].filter(Boolean).join(" ");
+function openProcessRoute(){
+  const target=pendingProcessRoute;
+  if(!target||!find(target.independent?state.processes:state.projects,target.id)) return false;
+  view="processes";
+  render();
+  openProcess(target.id,target.independent);
+  return true;
+}
 function openProcess(id,independent=false) {
   const record=find(independent?state.processes:state.projects,id);
   ensure(record);
+  pendingProcessRoute=null;
+  if(currentProcess()) closeProcess();
   const path=record.canvasPath||canvasFilePath(id);
   const cached=HOLVI?storeGet(canvasCacheKey(path)):"";
   let data=record.canvas||EMPTY_CANVAS(), proposals=record.proposals||[], sha="", dirty=false;
@@ -7047,40 +7879,111 @@ function openProcess(id,independent=false) {
         proposals=mergeProcessProposals(proposals,readProcessProposals({version:1,canvasId:id,proposals:entry.proposals},id));
     }
   } catch{}
-  const board={id,independent,path,data,proposals,sha,dirty,cached,history:[],scale:1,fit:true,allowed:!HOLVI,
-    list:independent&&matchMedia("(max-width: 540px)").matches,editor:"",source:"",preview:null,status:""};
+  const waiting=pendingCanvases.get(path);
+  const board=waiting||{id,independent,path,data,proposals,sha,dirty,cached,history:[],scale:1,
+    allowed:!HOLVI,fit:true,list:matchMedia("(max-width: 540px)").matches,editor:"",source:"",preview:null,status:"",fills:new Map()};
+  board.returnFocus=document.activeElement;
+  board.returnModal=activeModal;
+  board.modalFocus=modalReturn;
+  if(dialog.open) dialog.close();
+  activeModal=null;
+  modalReturn=null;
   processView=board;
-  processDialog.innerHTML='<h2 id="process-title" tabindex="-1">Prosessikanvas</h2>';
-  processDialog.showModal();
-  if(HOLVI) loadProcess(board);
+  root.inert=true;
+  processDialog.hidden=false;
+  processAddress(board);
+  if(HOLVI&&!waiting) loadProcess(board);
   else repaintProcess(board);
   processDialog.querySelector("#process-title")?.focus({preventScroll:true});
+  if(HOLVI){
+    queueProcessSave(board);
+    board.inputPoll=setInterval(()=>{
+      if(!document.hidden) void loadProcessInputs(board,true);
+    },45000);
+  }
 }
 function closeProcess() {
-  if(processView?.gesture) endProcessGesture(processView,true);
+  const board=currentProcess();
+  if(!board) return;
+  if(board.gesture) endProcessGesture(board,true);
+  finishProcessEdit(board);
+  closeProcessOverlay(board,false);
+  clearInterval(board.inputPoll);
+  clearTimeout(board.sourceTimer);
   processView=null;
-  processDialog.close();
+  processDialog.hidden=true;
+  processDialog.innerHTML="";
+  root.inert=false;
+  processAddress(null);
+  if(HOLVI) queueProcessSave(board,0);
+  if(board.returnModal){
+    activeModal=board.returnModal;
+    modalReturn=board.modalFocus;
+    drawModal();
+    if(activeModal&&!dialog.open) dialog.showModal();
+    dialog.querySelector(".modal-title")?.focus({preventScroll:true});
+  } else if(board.returnFocus?.isConnected) board.returnFocus.focus({preventScroll:true});
+  board.returnModal=null;
+  board.returnFocus=null;
+}
+function rememberProcess(view,data=view.data) {
+  view.history.push(data);
+  if(view.history.length>40) view.history.shift();
+}
+function persistProcess(view,data) {
+  view.data=data;
+  if(HOLVI){
+    view.dirty=true;
+    view.cachedDraft=cacheProcess(view);
+    queueProcessSave(view);
+  }else{
+    processRecord(view).canvas=data;
+    persist();
+    view.status=storageIssue;
+  }
+  paintProcessStatus(view);
+}
+function finishProcessEdit(view) {
+  const edit=view.edit;
+  if(!edit) return;
+  delete view.edit;
+  if(!holviSame(edit.before,view.data)) rememberProcess(view,edit.before);
+  const undo=processDialog.querySelector('[data-process="undo"]');
+  if(undo) undo.disabled=!view.history.length;
+  if(HOLVI&&view.dirty) queueProcessSave(view);
 }
 function updateProcess(view,data,{undo=false,keepEditor=false}={}) {
   const record=processRecord(view);
   ensure(record&&canvasEditable(view)&&view.allowed&&!view.loading);
+  finishProcessEdit(view);
   if(holviSame(view.data,data)) return;
-  if(!undo){
-    view.history.push(view.data);
-    if(view.history.length>40) view.history.shift();
-  }
-  view.data=data;
-  if(!keepEditor) view.editor="";
+  if(!undo) rememberProcess(view);
+  if(!keepEditor) closeProcessOverlay(view,false);
   view.status="";
-  if(HOLVI){
-    view.dirty=true;
-    cacheProcess(view);
-  } else {
-    record.canvas=data;
-    change(false);
-    if(storageIssue) view.status=storageIssue;
-  }
+  persistProcess(view,data);
   repaintProcess(view);
+}
+function paintProcessStatus(view){
+  if(currentProcess()!==view) return;
+  const status=processDialog.querySelector(".process-status");
+  if(status){
+    const message=processStatus(view);
+    status.textContent=message;
+    status.hidden=!message;
+  }
+  for(const control of processDialog.querySelectorAll('[data-process="save-vault"],[data-process="reload"]')){
+    control.disabled=view.saving||view.loading||!holviToken()||
+      control.dataset.process==="save-vault"&&(!view.dirty||view.conflict||!canvasEditable(view));
+    if(control.dataset.process==="reload") control.textContent=view.conflict?"Avaa Holvin versio":"Hae Holvista";
+  }
+}
+function queueProcessSave(view,delay=1100){
+  if(!HOLVI||!view.dirty) return;
+  pendingCanvases.set(view.path,view);
+  clearTimeout(view.saveTimer);
+  if(view.edit||view.loading||view.saving||view.conflict||view.cachedDraft===false||
+    !canvasEditable(view)||!holviToken()||view.saveFailed||globalThis.navigator?.onLine===false) return;
+  view.saveTimer=setTimeout(()=>saveProcessToVault(view),delay);
 }
 function downloadProcessCanvas(view,suffix="") {
   downloadText(JSON.stringify(view.data,null,2)+"\n",vaultFileName(view.path).replace(/\.canvas$/,"")+suffix+".canvas","application/json");
@@ -7141,53 +8044,109 @@ function processCardStyle(view,node) {
 const processCardPreview=node=>node.type==="text"?node.text.split("\n").slice(1).join("\n").trim():
   typeof node.projektipoyta?.preview==="string"?node.projektipoyta.preview:node.file||node.url||"";
 const processCardMeta=node=>node.projektipoyta?.version===1?node.projektipoyta:{};
-const processCardAction=(view,node)=>view.independent?"info":node.type==="file"?"note":"card";
+const PROCESS_MODES={edit:"Muokkaa",use:"Käytä",read:"Vain katso"};
+const PROCESS_TYPES={text:"Teksti",survey:"Kysely",slider:"Liukusäädin",number:"Numerokenttä",choice:"Valinta",value:"Arvo",
+  progress:"Edistymispalkki",bars:"Pylväskaavio",series:"Aikasarja",table:"Taulukko"};
+const processKind=node=>Object.hasOwn(PROCESS_TYPES,processCardMeta(node).kind)?processCardMeta(node).kind:"text";
+const processMode=node=>Object.hasOwn(PROCESS_MODES,processCardMeta(node).mode)?processCardMeta(node).mode:"edit";
+const processCanWrite=view=>canvasEditable(view)&&view.allowed&&!view.loading;
+const processNodeEditable=(view,node)=>node&&processCanWrite(view)&&processMode(node)==="edit";
+const processUse=(view,node)=>processCanWrite(view)&&processMode(node)!=="read";
+const processBody=node=>typeof node.text==="string"?node.text.replace(/^#+[ \t]+[^\n]*(?:\n\n?|$)/,""):"";
+function processPatch(node,key,value){
+  if(key==="body"&&node.type==="text") {
+    const heading=node.text.match(/^#+[ 	]+[^\n]*/)?.[0];
+    return {...node,text:heading?heading+"\n\n"+value:value};
+  }
+  if(key==="title") return node.type==="text"?{...node,text:"# "+value.replace(/[\r\n]/g," ")+(processBody(node)?"\n\n"+processBody(node):"")}:{...node,title:value};
+  return {...node,projektipoyta:{...processCardMeta(node),version:1,[key]:value}};
+}
+function processLiveEdit(view,node,key,value,target){
+  const before=view.data;
+  const replacement=processPatch(node,key,value);
+  if(holviSame(replacement,node)) return;
+  if(!view.edit||view.edit.target!==target){
+    finishProcessEdit(view);
+    view.edit={before,target};
+  }
+  persistProcess(view,{...before,nodes:before.nodes.map(item=>item===node?replacement:item)});
+  for(const title of processDialog.querySelectorAll(".process-card-title")){
+    if(title.closest("[data-process-card]").dataset.processCard===node.id) title.textContent=canvasNodeName(replacement);
+  }
+  if(key==="title"&&processDetail.open) processDetail.querySelector("h2").textContent=canvasNodeName(replacement);
+  refreshProcessResults(view);
+}
+function processTextField(view,node,overlay=false){
+  const value=processBody(node), name=canvasNodeName(node);
+  return processNodeEditable(view,node)?
+    '<textarea class="process-direct" data-process-edit="body" data-node="'+attr(node.id)+'" rows="'+(overlay?6:3)+
+    '" spellcheck="true" aria-label="'+attr("Kortin teksti · "+name)+'" placeholder="Kirjoita korttiin…">'+h(value)+'</textarea>':
+    '<p class="process-text-read">'+h(value)+'</p>';
+}
+function processNodeContent(view,node,overlay=false){
+  if(node.type==="file"){
+    const missing=view.missingNotes?.has(node.file)||noteIndex&&!noteIndex.paths.includes(node.file);
+    return processControl("note",missing?"Viite puuttuu":"Avaa muistiinpano",{id:node.id})+
+      '<p class="process-live">'+h(node.file)+'</p>'+(processCardMeta(node).preview?'<p>'+h(processCardMeta(node).preview)+'</p>':"");
+  }
+  if(node.type!=="text") return '<p class="process-text-read">'+h(node.url||node.label||"")+'</p>';
+  return (processKind(node)==="text"?processTextField(view,node,overlay):
+    '<div class="process-widget">'+processWidget(view,node,overlay)+'</div>')+
+    '<div class="process-live" data-process-result="'+attr(node.id)+'">'+processResult(view,node)+'</div>';
+}
 function processCard(view,node) {
-  const name=canvasNodeName(node), file=node.type==="file";
-  const missing=file&&(view.missingNotes?.has(node.file)||noteIndex&&!noteIndex.paths.includes(node.file));
-  const edit=canvasEditable(view)&&view.allowed&&!view.loading;
-  return '<article class="process-card '+(view.selected?.node===node.id?"selected":"")+'" style="'+processCardStyle(view,node)+'" data-process-card="'+attr(node.id)+'">'+
-    '<div class="process-card-bar">'+(edit?'<button type="button" class="process-grip" data-process-gesture="move" aria-label="'+attr("Siirrä "+name+" nuolinäppäimillä tai vetämällä")+'" title="Siirrä korttia">'+icon("menu",15)+'</button>':"")+
-    '<button type="button" class="process-card-title" data-process="'+processCardAction(view,node)+'" data-key="'+attr(node.id)+'" title="'+attr(name)+'">'+h(name)+'</button>'+
-    (file&&edit&&!view.independent?processControl("card","⋯",{id:node.id,aria:"Kortin asetukset"}):"")+'</div>'+
-    (view.independent?'<div class="process-card-text process-preview-text">'+h(processCardPreview(node))+'</div>':
-      file?'<button type="button" class="process-note-ref" data-process="note" data-key="'+attr(node.id)+'" aria-label="'+
-      (missing?"Avaa puuttuva viite":"Avaa muistiinpano")+'">'+
-      '<span>'+icon("notes",17)+(missing?" Viite puuttuu":" Avaa muistiinpano")+'</span><small>'+h(node.file)+'</small></button>':
-      '<div class="process-card-text">'+h(node.type==="text"?node.text:node.url||node.label||"")+'</div>')+
+  const name=canvasNodeName(node),edit=processNodeEditable(view,node);
+  return '<article class="process-card" style="'+processCardStyle(view,node)+'" data-process-card="'+attr(node.id)+'">'+
+    '<div class="process-card-bar"'+(edit?' data-process-gesture="move"':"")+'>'+
+    (edit?'<button type="button" class="process-grip" data-process-gesture="move" aria-label="'+attr("Siirrä "+name+" nuolinäppäimillä tai vetämällä")+'">'+icon("menu",15)+'</button>':"")+
+    '<span class="process-card-title" title="'+attr(name)+'">'+h(name)+'</span>'+
+    processControl("info","",{id:node.id,aria:"Suurenna kortti "+name,glyph:"enlarge"})+'</div>'+
+    '<div class="process-card-body">'+processNodeContent(view,node)+'</div>'+
     (edit?'<button type="button" class="process-port" data-process-gesture="link" data-process="link" data-key="'+attr(node.id)+'" aria-label="Luo nuoli tästä kortista">→</button>'+
       '<button type="button" class="process-size" data-process-gesture="resize" aria-label="Muuta kortin kokoa nuolinäppäimillä tai vetämällä">◢</button>':"")+'</article>';
 }
 const processLines=value=>Array.isArray(value)?value.filter(line=>typeof line==="string"):[];
-function processCardInfo(view,node,tools){
-  const meta=processCardMeta(node);
-  const section=(title,value,empty="Ei kirjattu.")=>'<h4>'+title+'</h4><p class="process-card-text">'+
-    h(typeof value==="string"&&value.trim()?value:empty)+'</p>';
-  const lines=(title,list)=>'<h4>'+title+'</h4>'+(list.length?'<ul class="process-card-text">'+
-    list.map(line=>'<li>'+h(line)+'</li>').join("")+'</ul>':'<p class="hint">Ei kirjattu.</p>');
-  const proposals=view.proposals.filter(item=>item.nodeId===node.id);
-  const sources=processLines(meta.sources);
-  if(node.type==="file"&&!sources.includes(node.file)) sources.unshift(node.file);
-  return '<section class="process-card-info"><header><h3 tabindex="-1">'+h(canvasNodeName(node))+'</h3>'+tools+'</header>'+
-    (processCardPreview(node)?'<p class="process-card-text">'+h(processCardPreview(node))+'</p>':"")+
-    '<div class="process-form-row">'+(canvasEditable(view)&&view.allowed&&!view.loading?processControl("card","Muokkaa korttia",{id:node.id}):"")+
-    (node.type==="file"&&HOLVI?processControl("note","Avaa muistiinpano",{id:node.id}):"")+'</div>'+
-    section("Tarkoitus",meta.purpose)+lines("Lähteet",sources)+lines("Avoimet kysymykset",processLines(meta.questions))+
-    section("Päätöksen ehto",meta.decision)+
-    '<div class="process-proposals"><h4>Ehdotukset</h4>'+(proposals.length?proposals.map(item=>
-      '<article><strong>'+h(item.author)+'</strong><p class="process-card-text">'+h(item.body)+'</p>'+
-      '<p class="process-card-text">Perustelu · '+h(item.reason)+'</p></article>').join(""):'<p class="hint">Ei ehdotuksia.</p>')+
-    '</div></section>';
+function processEditorField(label,node,key,value,multiline=false,attrs=""){
+  const data=' data-process-edit="'+key+'" data-node="'+attr(node.id)+'" '+attrs;
+  return field(label,multiline?'<textarea'+data+' rows="2">'+h(value||"")+'</textarea>':
+    '<input'+data+' value="'+attr(value||"")+'">');
 }
-function independentCardFields(node){
-  const meta=processCardMeta(node);
-  const details=!node.projektipoyta||node.projektipoyta.version===1;
-  return '<div class="process-card-fields">'+field("Otsikko",input("title",canvasNodeName(node),"text","required maxlength='160'"))+
-    field("Lyhyt esikatselu",textarea("preview",processCardPreview(node)))+
-    (details?field("Tarkoitus",textarea("purpose",typeof meta.purpose==="string"?meta.purpose:""))+
-      field("Lähteet (yksi rivillä)",textarea("sources",processLines(meta.sources).join("\n")))+
-      field("Avoimet kysymykset (yksi rivillä)",textarea("questions",processLines(meta.questions).join("\n")))+
-      field("Päätöksen ehto",textarea("decision",typeof meta.decision==="string"?meta.decision:"")):"")+'</div>';
+function processMetaSelect(node,key,label,values,current){
+  return field(label,select(key,Object.entries(values).map(([id,title])=>option(id,title,current)).join(""),
+    'data-process-edit="'+key+'" data-node="'+attr(node.id)+'"'));
+}
+function processCardInfo(view,node){
+  const meta=processCardMeta(node), edit=processNodeEditable(view,node);
+  const proposals=view.proposals.filter(item=>item.nodeId===node.id);
+  const relations=view.data.edges.filter(edge=>edge.fromNode===node.id||edge.toNode===node.id);
+  const context=relations.map(edge=>{
+    const outgoing=edge.fromNode===node.id, other=find(view.data.nodes,outgoing?edge.toNode:edge.fromNode);
+    return '<li>'+processControl("info",(outgoing?"→ ":"← ")+canvasNodeName(other),{id:other.id})+
+      (edge.label?" "+h(edge.label):"")+'</li>';
+  }).join("");
+  const prose=(label,key,value)=>edit?processEditorField(label,node,key,value,true):
+    value?'<h4>'+label+'</h4><p class="process-card-text">'+h(value)+'</p>':"";
+  const sources=processLines(meta.sources).join("\n");
+  const questions=processLines(meta.questions).join("\n");
+  const bounds='<form data-canvas-form="position"><div class="process-form-row">'+
+    [["x","X"],["y","Y"],["width","Leveys"],["height","Korkeus"]].map(([key,label])=>
+      field(label,input(key,node[key],"number","required "+(["width","height"].includes(key)?" min='1'":"")))).join("")+
+      '<button type="submit" class="btn outline">Aseta</button></div></form>';
+  return '<section class="process-card-info">'+
+    (processCanWrite(view)?processMetaSelect(node,"mode","Kortin tila",PROCESS_MODES,processMode(node)):"")+
+    (edit?processEditorField("Otsikko",node,"title",canvasNodeName(node),false,'maxlength="160"'):"")+
+    processNodeContent(view,node,true)+
+    prose("Taustakuvaus tai tarkoitus","purpose",meta.purpose)+
+    prose("Ohjaavat kysymykset (yksi rivillä)","questions",questions)+
+    prose("Päätöksen ehto","decision",meta.decision)+
+    (sources?prose("Aiemmat lähdemerkinnät","sources",sources):"")+
+    processReferences(view,node)+
+    (edit&&node.type==="text"?'<details open><summary>Kaavat ja tietolähteet</summary>'+processWidgetSettings(view,node)+'</details>':"")+
+    (context?'<h4>Kytketyt kortit</h4><ul>'+context+'</ul>':"")+
+    (proposals.length?'<section class="process-proposals"><h4>Ehdotukset</h4>'+proposals.map(item=>
+      '<article><strong>'+h(item.author)+'</strong> <small>'+h(holviWhen(item.at))+'</small><p>'+h(item.body)+'</p><p>'+h(item.reason)+'</p></article>').join("")+'</section>':"")+
+    (edit?'<details class="process-position"><summary>Sijainti ja koko</summary>'+bounds+'</details>'+
+      processControl("remove-card","Irrota kortti",{id:node.id}):"")+'</section>';
 }
 function processInspector(view) {
   const node=find(view.data.nodes,view.selected?.node), edge=find(view.data.edges,view.selected?.edge);
@@ -7224,56 +8183,50 @@ function processInspector(view) {
       processControl("reverse","Käännä suunta")+processControl("remove-edge","Poista nuoli")+tools+'</div></form>':
       '<div class="process-form-row"><span>'+h(edge.label||"")+'</span>'+tools+'</div>'));
   }
-  if(view.editor==="info"&&node) return wrap(processCardInfo(view,node,tools));
-  if(view.editor==="card"&&node){
-    if(!canvasEditable(view)) return wrap('<div class="process-form-row"><p class="process-card-text">'+h(node.text||node.url||node.label||node.file||"")+'</p>'+tools+'</div>');
-    const isText=node.type==="text";
-    return wrap('<form data-canvas-form="card">'+(view.independent&&["text","file"].includes(node.type)?independentCardFields(node):
-      isText?field("Kortin teksti",textarea("text",node.text)):field("Kortin nimi",input("text",node.title||"","text","maxlength='160'")))+
-      '<details class="process-position"><summary>Sijainti ja koko</summary><div class="process-form-row">'+
-      field("X",input("x",node.x,"number","required"))+field("Y",input("y",node.y,"number","required"))+
-      field("Leveys",input("width",node.width,"number","required min='1'"))+field("Korkeus",input("height",node.height,"number","required min='1'"))+
-      '</div></details><div class="process-form-row"><button type="submit" class="btn primary">Tallenna</button>'+
-      processControl("remove-card","Irrota kortti")+tools+'</div></form>');
-  }
+  if(view.editor==="settings") return wrap('<form data-canvas-form="settings">'+
+    processSettingsFields(processRecord(view),!view.independent)+saveFooter("Tallenna asetukset")+'</form>');
+  if((view.editor==="info"||view.editor==="card")&&node) return wrap(processCardInfo(view,node));
   return "";
 }
 function processCardList(view){
   const cards=view.data.nodes.map(node=>
-    '<button type="button" class="row-button" data-process="'+processCardAction(view,node)+'" data-key="'+attr(node.id)+'">'+
+    '<button type="button" class="row-button" data-process="info" data-key="'+attr(node.id)+'">'+
     '<span><strong>'+h(canvasNodeName(node))+'</strong>'+
     (view.independent?'<small class="process-preview-text">'+h(processCardPreview(node))+'</small>':
       node.type==="file"?'<small>'+h(node.file)+'</small>':"")+'</span>'+icon("right",16)+'</button>').join("");
-  const edges=view.independent?view.data.edges.map(edge=>{
+  const edges=view.data.edges.map(edge=>{
     const from=canvasNodeName(find(view.data.nodes,edge.fromNode)),to=canvasNodeName(find(view.data.nodes,edge.toNode));
     return '<button type="button" class="row-button" data-process="edge" data-key="'+attr(edge.id)+'"><span><strong>'+
       h(edge.label||"Nuoli")+'</strong><small>'+h(from+" → "+to)+'</small></span>'+icon("right",16)+'</button>';
-  }).join(""):"";
+  }).join("");
   return '<div class="process-list" aria-label="Kanvaasin kortit">'+(cards||'<p class="hint">Kanvaasilla ei ole vielä kortteja.</p>')+
     (edges?'<h3>Yhteydet</h3>'+edges:"")+'</div>';
 }
-function repaintProcess(view,zoomOrigin=null) {
+function repaintProcess(view) {
   if(currentProcess()!==view||view.gesture) return;
   const record=processRecord(view);
   if(!record){closeProcess();return;}
   const old=processDialog.querySelector(".process-scroller");
-  const oldForm=processDialog.querySelector("[data-canvas-form]");
+  const oldForm=processDetail.querySelector("[data-canvas-form]");
   const editorKey=JSON.stringify([view.editor,view.selected]);
-  const formDraft=oldForm&&view.editorKey===editorKey?new FormData(oldForm):null;
+  const formDraft=oldForm&&view.editorKey===editorKey&&["preview","link","edge","settings"].includes(oldForm.dataset.canvasForm)?new FormData(oldForm):null;
   view.editorKey=editorKey;
   const focus=document.activeElement?.closest?.("[data-process]");
   const priorBounds=view.bounds;
-  const point=zoomOrigin||{
+  const point={
     x:(old?.scrollLeft||0)/view.scale+(priorBounds?.x||0),
     y:(old?.scrollTop||0)/view.scale+(priorBounds?.y||0)
   };
   view.bounds=canvasBounds(view.data.nodes);
-  const edit=canvasEditable(view)&&view.allowed&&!view.loading;
+  view.lastEditable=canvasEditable(view);
+  const edit=processCanWrite(view);
   const proposalTools=view.independent?(
     !HOLVI&&edit?processControl("import-proposals","Tuo ehdotustiedosto")+
       '<input type="file" accept=".json,application/json" data-process-proposals hidden>':""):"";
   const controls=processControl("list",view.list?"Näytä kartta":"Näytä korttilista")+(edit?processControl("add","Tekstikortti",{cls:"primary"})+
-    (HOLVI?processControl("add-note","Holvi-kortti"):"")+processControl("import","Tuo tekstinä")+
+    '<details class="process-download"><summary class="btn outline">Lisää kortti</summary><div class="process-download-menu">'+
+    Object.entries(PROCESS_TYPES).filter(([key])=>key!=="text").map(([key,label])=>processControl("add-widget",label,{id:key})).join("")+
+    (HOLVI?processControl("add-note","Holvi-kortti"):"")+'</div></details>'+processControl("import","Tuo tekstinä")+
     processControl("undo","Kumoa",{disabled:!view.history.length}):"")+proposalTools+
     '<details class="process-download"><summary class="btn outline">Vie</summary><div class="process-download-menu">'+
     processControl("download","JSON Canvas (.canvas)")+
@@ -7282,21 +8235,21 @@ function repaintProcess(view,zoomOrigin=null) {
     (HOLVI?processControl("save-vault","Synkkaa Holviin",{disabled:!edit||!view.dirty||view.saving||view.conflict||!holviToken()})+
       (view.conflict?processControl("reload","Avaa Holvin versio",{disabled:view.loading||view.saving}):
         processControl("reload","Hae Holvista",{disabled:view.loading||view.saving||!holviToken()})):"");
-  const label=view.independent?projectName(record.projectId)||"Prosessit":record.name;
-  processDialog.innerHTML='<section class="modal-panel process-shell'+(view.independent&&view.list&&view.editor?' list-inspector':'')+
-    '"><header class="modal-header"><div><p class="eyebrow">'+h(label)+
-    '</p><h2 class="modal-title" id="process-title" tabindex="-1">'+h(view.independent?record.name:"Prosessikanvas")+'</h2></div>'+
-    '<div class="process-form-row">'+(view.independent&&edit?processControl("settings","Asetukset"):"")+processControl("close","Sulje")+'</div></header>'+
+  const label=view.independent?processContext(record):record.name;
+  processDialog.innerHTML='<section class="modal-panel process-shell"><header class="modal-header"><div class="process-heading">'+
+    processControl("close","← Takaisin")+'<h2 id="process-title" tabindex="-1">'+h(processName(view,record))+'</h2><small>'+h(label)+'</small></div>'+
+    (edit?processControl("settings","Asetukset"):"")+'</header>'+
     '<div class="process-toolbar"><div class="process-tools">'+controls+'</div><div class="process-zoom" aria-label="Kanvaasin zoomaus"'+(view.list?" hidden":"")+'>'+
     processControl("zoom-out","−",{aria:"Loitonna"})+'<output class="process-scale"></output>'+processControl("zoom-in","+",{aria:"Lähennä"})+
     processControl("fit","Sovita")+'</div></div>'+
-    '<p class="process-status" role="status"'+(processStatus(view)?"":" hidden")+'>'+h(processStatus(view))+'</p>'+processInspector(view)+
+    '<p class="process-status" role="status"'+(processStatus(view)?"":" hidden")+'>'+h(processStatus(view))+'</p>'+
     (view.list?processCardList(view):"")+
     '<div class="process-scroller" tabindex="0" role="region" aria-label="Prosessikartta"'+(view.list?" hidden":"")+'><div class="process-space"><div class="process-scene">'+
     '<div class="process-edge-layer">'+processEdgeLayer(view,view.data.nodes)+'</div>'+view.data.nodes.map(node=>processCard(view,node)).join("")+
     '</div></div>'+(!view.data.nodes.length&&!view.loading?'<div class="process-empty">'+
       (edit?"Lisää tekstikortti tai tuo prosessi tekstinä.":"Kanvaasilla ei ole kortteja.")+'</div>':"")+'</div></section>';
-  const nextForm=processDialog.querySelector("[data-canvas-form]");
+  paintProcessOverlay(view);
+  const nextForm=processDetail.querySelector("[data-canvas-form]");
   if(formDraft&&nextForm) for(const control of nextForm.elements){
     if(!control.name) continue;
     if(control.type==="checkbox") control.checked=formDraft.has(control.name);
@@ -7309,18 +8262,22 @@ function repaintProcess(view,zoomOrigin=null) {
     point.x=x;
     point.y=y;
   }
-  const space=processDialog.querySelector(".process-space"), scene=processDialog.querySelector(".process-scene");
-  space.style.width=width*view.scale+"px";
-  space.style.height=height*view.scale+"px";
-  scene.style.cssText="width:"+width+"px;height:"+height+"px;transform:scale("+view.scale+")";
-  processDialog.querySelector(".process-scale").textContent=Math.round(view.scale*100)+" %";
-  scroller.scrollLeft=(point.x-x)*view.scale-(point.offsetX||0);
-  scroller.scrollTop=(point.y-y)*view.scale-(point.offsetY||0);
+  placeProcessScene(view,scroller,point);
   if(focus){
     const next=[...processDialog.querySelectorAll("[data-process]")].find(button=>button.dataset.process===focus.dataset.process&&
       button.dataset.key===focus.dataset.key&&!button.closest("[hidden]"));
     (next?.disabled?null:next)?.focus({preventScroll:true});
   }
+}
+function placeProcessScene(view,scroller,point){
+  const {width,height,x,y}=view.bounds, {scale}=view;
+  const space=scroller.querySelector(".process-space"), scene=scroller.querySelector(".process-scene");
+  space.style.width=(width*scale+scroller.clientWidth*.8)+"px";
+  space.style.height=(height*scale+scroller.clientHeight*.8)+"px";
+  scene.style.cssText="width:"+width+"px;height:"+height+"px;transform:scale("+scale+")";
+  processDialog.querySelector(".process-scale").textContent=Math.round(scale*100)+" %";
+  scroller.scrollLeft=(point.x-x)*scale-(point.offsetX||0);
+  scroller.scrollTop=(point.y-y)*scale-(point.offsetY||0);
 }
 function addProcessCard(view,props) {
   const scroller=processDialog.querySelector(".process-scroller");
@@ -7335,47 +8292,82 @@ function addProcessCard(view,props) {
   updateProcess(view,{...view.data,nodes:[...view.data.nodes,node]});
   return node;
 }
+function closeProcessOverlay(view,repaint=true) {
+  view.editor="";
+  finishProcessEdit(view);
+  if(processDetail.open) processDetail.close();
+  processDetail.innerHTML="";
+  if(repaint){
+    repaintProcess(view);
+    const invoker=[...processDialog.querySelectorAll("[data-process]")].find(control=>
+      control.dataset.process===view.overlayInvoker?.action&&control.dataset.key===view.overlayInvoker?.key&&!control.closest("[hidden]"));
+    (invoker||processDialog.querySelector("#process-title"))?.focus({preventScroll:true});
+  }
+}
+function paintProcessOverlay(view) {
+  if(!view.editor) return;
+  const node=find(view.data.nodes,view.selected?.node);
+  const active=processDetail.contains(document.activeElement)?document.activeElement:null;
+  const scroll=processDetail.querySelector(".modal-body")?.scrollTop||0;
+  const heading=node?canvasNodeName(node):({settings:"Kanvaksen asetukset",import:"Tuo prosessi",edge:"Nuolen tiedot"})[view.editor]||"Prosessikanvas";
+  processDetail.innerHTML='<section class="modal-panel"><header class="modal-header"><h2 class="modal-title" tabindex="-1" id="process-overlay-title">'+h(heading)+'</h2>'+
+    processControl("inspector-close","Sulje")+'</header><div class="modal-body"><p class="process-overlay-error hint" role="status" hidden></p>'+
+    processInspector(view)+'</div></section>';
+  if(!processDetail.open){
+    const invoker=document.activeElement?.closest?.("[data-process]");
+    view.overlayInvoker=invoker?{action:invoker.dataset.process,key:invoker.dataset.key}:null;
+    processDetail.showModal();
+    processDetail.querySelector("h2").focus({preventScroll:true});
+  }else{
+    processDetail.querySelector(".modal-body").scrollTop=scroll;
+    if(active?.dataset.processEdit&&active.dataset.node===node?.id){
+      const control=[...processDetail.querySelectorAll("[data-process-edit]")].find(field=>field.dataset.processEdit===active.dataset.processEdit);
+      control?.focus({preventScroll:true});
+    }
+  }
+}
 function editProcess(view,kind,id) {
+  finishProcessEdit(view);
   view.selected=kind==="edge"?{edge:id}:{node:id};
   view.editor=kind;
-  repaintProcess(view);
-  const panel=processDialog.querySelector(".process-inspector");
-  (kind==="info"?panel?.querySelector("h3"):panel?.querySelector("textarea,select,input,button"))?.focus({preventScroll:true});
+  view.editorKey="";
+  paintProcessOverlay(view);
 }
 function addProcessLink(view,from,to,label="") {
-  ensure(find(view.data.nodes,from)&&find(view.data.nodes,to),"Valitse nuolen molemmat kortit.");
+  ensure(from!==to&&processNodeEditable(view,find(view.data.nodes,from))&&find(view.data.nodes,to),"Valitse nuolelle toinen kortti.");
   const existing=view.data.edges.find(edge=>edge.fromNode===from&&edge.toNode===to);
-  if(existing){editProcess(view,"edge",existing.id);return;}
+  if(existing) return;
   const edge={id:uid(),fromNode:from,toNode:to,toEnd:"arrow",label};
   updateProcess(view,{...view.data,edges:[...view.data.edges,edge]});
-  editProcess(view,"edge",edge.id);
 }
-function zoomProcess(view,amount) {
+function zoomProcess(view,amount,clientX,clientY) {
   const scroller=processDialog.querySelector(".process-scroller");
-  const offsetX=scroller.clientWidth/2,offsetY=scroller.clientHeight/2;
+  const rect=scroller.getBoundingClientRect();
+  const offsetX=clientX===undefined?scroller.clientWidth/2:clientX-rect.left;
+  const offsetY=clientY===undefined?scroller.clientHeight/2:clientY-rect.top;
   const point={x:(scroller.scrollLeft+offsetX)/view.scale+view.bounds.x,
     y:(scroller.scrollTop+offsetY)/view.scale+view.bounds.y,offsetX,offsetY};
   view.scale=Math.max(.15,Math.min(2.5,view.scale*amount));
-  repaintProcess(view,point);
+  placeProcessScene(view,scroller,point);
 }
 function processClick(event) {
   const view=currentProcess(), button=event.target.closest("[data-process]");
   if(!view||!button||view.gesture||view.blockClick) return;
+  finishProcessEdit(view);
   const id=button.dataset.key, action=button.dataset.process;
   const node=find(view.data.nodes,view.selected?.node),edge=find(view.data.edges,view.selected?.edge);
   try{
     switch(action){
       case "close":closeProcess();break;
       case "settings":
-        ensure(view.independent&&canvasEditable(view));
-        closeProcess();openModal("edit-independent",view.id);break;
+        ensure(canvasEditable(view));editProcess(view,"settings");break;
       case "download":downloadProcessCanvas(view);break;
       case "download-text":downloadText(processAsText(view.data),"prosessi.txt","text/plain");break;
       case "download-proposals":
         downloadText(JSON.stringify({version:1,canvasId:view.id,proposals:view.proposals},null,2)+"\n",
           view.id+".ehdotukset.json","application/json");break;
       case "import-proposals":processDialog.querySelector("[data-process-proposals]")?.click();break;
-      case "save-vault":saveProcessToVault(view);break;
+      case "save-vault":if(view.dirty&&!view.saving&&!view.conflict) void saveProcessToVault(view);break;
       case "reload":loadProcess(view,{takeRemote:view.conflict});break;
       case "list":view.list=!view.list;if(!view.list) view.fit=true;repaintProcess(view);break;
       case "zoom-in":zoomProcess(view,1.25);break;
@@ -7383,29 +8375,56 @@ function processClick(event) {
       case "fit":view.fit=true;repaintProcess(view);break;
       case "info":case "card":case "edge":case "link":editProcess(view,action,id);break;
       case "note":openVaultNotes({path:find(view.data.nodes,id).file});break;
-      case "inspector-close":view.editor="";view.status="";repaintProcess(view);break;
+      case "inspector-close":closeProcessOverlay(view);break;
       case "undo":if(view.history.length) updateProcess(view,view.history.pop(),{undo:true});break;
       case "add": {
-        const card=addProcessCard(view,{type:"text",text:view.independent?"# Uusi kortti":""});
-        editProcess(view,"card",card.id);
+        const card=addProcessCard(view,{type:"text",text:"# Uusi kortti"});
+        processDialog.querySelector('[data-process-card="'+card.id+'"] .process-direct')?.focus();
+
+        break;
+      }
+      case "add-widget":{
+        ensure(Object.hasOwn(PROCESS_TYPES,id));
+        const card=addProcessCard(view,{type:"text",text:"# "+PROCESS_TYPES[id],width:315,height:240,projektipoyta:{version:1,kind:id}});
+        editProcess(view,"info",card.id);
+        break;
+      }
+      case "submit-fill":submitProcessFill(view,find(view.data.nodes,id),button);break;
+      case "write-value":writeProcessValue(view,find(view.data.nodes,id),button);break;
+      case "pick-note-ref":
+        ensure(processNodeEditable(view,node));
+        openVaultNotes({pick:path=>{if(currentProcess()===view) addProcessReference(view,find(view.data.nodes,node.id),"note",path);}});
+        break;
+      case "remove-ref":
+        ensure(processNodeEditable(view,node));
+        processReplaceNode(view,node,processPatch(node,"refs",processRefs(node).filter((ref,index)=>index!==Number(id))));
+        void loadProcessInputs(view);
+        break;
+      case "open-ref":{
+        const ref=processRefs(node)[Number(id)];
+        if(ref?.type==="note") openVaultNotes({path:ref.id});
+        else if(ref&&["project","task"].includes(ref.type)&&processTargets(ref.type).some(item=>item.id===ref.id)){
+          closeProcess();
+          openModal(ref.type,ref.id);
+        }
         break;
       }
       case "add-note":
         openVaultNotes({pick:path=>{if(currentProcess()===view){
           const card=addProcessCard(view,{type:"file",file:path});
-          editProcess(view,"card",card.id);
+          editProcess(view,"info",card.id);
         }}});
         break;
       case "import":
         ensure(canvasEditable(view));
         Object.assign(view,{editor:"import",source:"",preview:null,replace:false,direction:"horizontal"});
         repaintProcess(view);
-        processDialog.querySelector('[name="source"]')?.focus();
+        processDetail.querySelector('[name="source"]')?.focus();
         break;
       case "apply":
-        ensure(view.preview?.source===processDialog.querySelector('[name="source"]')?.value&&
-          view.preview.direction===processDialog.querySelector('[name="direction"]')?.value&&
-          view.preview.replace===processDialog.querySelector('[name="replace"]')?.checked,
+        ensure(view.preview?.source===processDetail.querySelector('[name="source"]')?.value&&
+          view.preview.direction===processDetail.querySelector('[name="direction"]')?.value&&
+          view.preview.replace===processDetail.querySelector('[name="replace"]')?.checked,
           "Esikatsele muuttunut teksti tai valinta uudelleen.");
         if(!view.data.nodes.length) view.fit=true;
         updateProcess(view,applyProcessText(view.data,view.preview,view.replace,view.direction));
@@ -7423,7 +8442,7 @@ function processClick(event) {
         editProcess(view,"edge",edge.id);
         break;
       case "remove-card":
-        ensure(node);
+        ensure(processNodeEditable(view,node));
         updateProcess(view,{...view.data,nodes:view.data.nodes.filter(item=>item.id!==node.id),
           edges:view.data.edges.filter(item=>item.fromNode!==node.id&&item.toNode!==node.id)});
         break;
@@ -7432,8 +8451,9 @@ function processClick(event) {
 }
 function processIssue(view,error) {
   view.status=cleanError(error);
-  const status=processDialog.querySelector(".process-status");
-  if(status){status.textContent=processStatus(view);status.hidden=false;}
+  paintProcessStatus(view);
+  const status=processDetail.querySelector(".process-overlay-error");
+  if(status){status.textContent=view.status;status.hidden=false;}
 }
 async function importProcessProposals(event) {
   const view=currentProcess(), file=event.target.files?.[0];
@@ -7450,18 +8470,6 @@ async function importProcessProposals(event) {
     repaintProcess(view);
   }catch(error){if(currentProcess()===view) processIssue(view,error);}
 }
-function updateIndependentCard(node,value,hasDetails){
-  const title=value("title").trim(), preview=value("preview").trim();
-  ensure(title&&!/[\r\n]/.test(title),"Kirjoita kortille otsikko.");
-  const patch=node.type==="text"?{text:"# "+title+(preview?"\n\n"+preview:"")}:{title};
-  if(hasDetails){
-    const split=name=>value(name).split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
-    patch.projektipoyta={...processCardMeta(node),version:1,purpose:value("purpose").trim(),
-      sources:split("sources"),questions:split("questions"),decision:value("decision").trim(),
-      ...(node.type==="file"?{preview}:{})};
-  }
-  return {...node,...patch};
-}
 async function processSubmit(event) {
   const view=currentProcess(), kind=event.target.dataset.canvasForm;
   if(!view||!kind) return;
@@ -7469,8 +8477,12 @@ async function processSubmit(event) {
   const values=new FormData(event.target);
   const value=name=>String(values.get(name)??"");
   try{
+    if(kind==="fill") return;
     ensure(canvasEditable(view)&&view.allowed&&!view.loading);
-    if(kind==="preview"){
+    if(kind==="reference"){
+      const [type,id]=JSON.parse(value("reference"));
+      addProcessReference(view,find(view.data.nodes,view.selected?.node),type,id);
+    } else if(kind==="preview"){
       const source=value("source"),direction=value("direction"),replace=values.has("replace");
       Object.assign(view,{source,direction,replace,preview:null,status:""});
       const paths=HOLVI&&holviToken()&&source.includes("[[")?await holviNoteIndex():[];
@@ -7478,7 +8490,7 @@ async function processSubmit(event) {
         event.target.elements.direction.value!==direction||event.target.elements.replace.checked!==replace) return;
       view.preview={...parseProcessText(source,paths,replace?[]:view.data.nodes),source,direction,replace};
       repaintProcess(view);
-      processDialog.querySelector('[data-process="apply"]')?.focus();
+      processDetail.querySelector('[data-process="apply"]')?.focus();
     } else if(kind==="link") {
       addProcessLink(view,view.selected.node,value("target"),value("label").trim());
     } else if(kind==="edge"){
@@ -7486,17 +8498,22 @@ async function processSubmit(event) {
       updateProcess(view,{...view.data,edges});
       view.editor="";
       repaintProcess(view);
-    } else if(kind==="card"){
+    } else if(kind==="position"){
+      const node=find(view.data.nodes,view.selected?.node);
+      ensure(processNodeEditable(view,node));
       const bounds=Object.fromEntries(["x","y","width","height"].map(key=>[key,Number(value(key))]));
-      const id=view.selected.node;
-      const nodes=view.data.nodes.map(node=>node.id!==id?node:{...(
-        view.independent&&values.has("title")?updateIndependentCard(node,value,values.has("purpose")):
-          {...node,[node.type==="text"?"text":"title"]:value("text")}
-      ),...bounds});
-      updateProcess(view,readProcessCanvas({...view.data,nodes}));
-      if(view.independent) editProcess(view,"info",id);
-      else{view.editor="";repaintProcess(view);}
+      const nodes=view.data.nodes.map(item=>item===node?{...item,...bounds}:item);
+      updateProcess(view,readProcessCanvas({...view.data,nodes}),{keepEditor:true});
+    } else if(kind==="settings"){
+      const record=processRecord(view), title=value("title").trim();
+      ensure(title,"Kirjoita kartan nimi.");
+      if(view.independent) Object.assign(record,{name:title,...processLinks(value,record)});
+      else record.canvasName=title;
+      change(false);
+      view.status=storageIssue;
+      closeProcessOverlay(view);
     }
+
   } catch(error){
     if(currentProcess()===view) processIssue(view,error);
   }
@@ -7506,16 +8523,18 @@ function processPointerDown(event) {
   const view=currentProcess(), handle=event.target.closest("[data-process-gesture]");
   const scroller=event.target.closest(".process-scroller");
   if(!view||view.gesture||!scroller||event.button!==0||event.isPrimary===false) return;
-  if(!handle&&(event.pointerType!=="mouse"||event.target.closest("button,.process-card")||
+  if(handle?.classList.contains("process-card-bar")&&event.target.closest("button,input,select,textarea,a")) return;
+  if(!handle&&(event.target.closest("button,.process-card")||
     event.clientX>=scroller.getBoundingClientRect().left+scroller.clientWidth||
     event.clientY>=scroller.getBoundingClientRect().top+scroller.clientHeight)) return;
+  if(view.edit&&event.target!==view.edit.target) view.edit.target.blur();
   const card=handle?.closest("[data-process-card]");
   const node=card&&find(view.data.nodes,card.dataset.processCard);
-  if(handle&&(!node||!canvasEditable(view)||view.loading)) return;
+  if(handle&&!processNodeEditable(view,node)) return;
   const gesture={kind:handle?.dataset.processGesture||"pan",pointer:event.pointerId,handle:handle||scroller,
     x:event.clientX,y:event.clientY,scrollX:scroller.scrollLeft,scrollY:scroller.scrollTop,scroller,card,node};
   view.gesture=gesture;
-  if(gesture.kind!=="link") gesture.handle.setPointerCapture?.(event.pointerId);
+  gesture.handle.setPointerCapture?.(event.pointerId);
 }
 function snapProcessPosition(view,node,x,y) {
   const margin=6/view.scale;
@@ -7585,15 +8604,16 @@ function endProcessGesture(view,cancel=false) {
   setTimeout(()=>{view.blockClick=false;},0);
   if(!cancel&&gesture.changed){
     updateProcess(view,{...view.data,nodes:view.data.nodes.map(item=>item.id===gesture.node.id?gesture.changed:item)},{keepEditor:true});
-  } else if(!cancel&&gesture.kind==="link"&&gesture.target){
-    addProcessLink(view,gesture.node.id,gesture.target.dataset.processCard);
+  } else if(!cancel&&gesture.kind==="link"&&gesture.target&&gesture.target.dataset.processCard!==gesture.node.id){
+    try{addProcessLink(view,gesture.node.id,gesture.target.dataset.processCard);}catch(error){processIssue(view,error);}
   } else if(gesture.kind!=="pan") repaintProcess(view);
 }
 function keyboardProcessMove(event) {
   const view=currentProcess(),handle=event.target.closest("[data-process-gesture]");
   const direction=({ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]})[event.key];
-  if(!view||!handle||!direction||handle.dataset.processGesture==="link"||event.altKey||event.metaKey||!canvasEditable(view)) return;
+  if(!view||!handle||!direction||handle.dataset.processGesture==="link"||event.altKey||event.metaKey) return;
   const id=handle.closest("[data-process-card]").dataset.processCard;
+  if(!processNodeEditable(view,find(view.data.nodes,id))) return;
   const field=handle.dataset.processGesture;
   const [dx,dy]=direction.map(step=>step*(event.shiftKey?30:10));
   event.preventDefault();
@@ -7602,24 +8622,78 @@ function keyboardProcessMove(event) {
   const card=[...processDialog.querySelectorAll("[data-process-card]")].find(item=>item.dataset.processCard===id);
   card?.querySelector('[data-process-gesture="'+field+'"]')?.focus({preventScroll:true});
 }
-processDialog.addEventListener("click",processClick);
-processDialog.addEventListener("submit",processSubmit);
+for(const surface of [processDialog,processDetail]){
+  surface.addEventListener("click",processClick);
+  surface.addEventListener("submit",processSubmit);
+  surface.addEventListener("input",processInput);
+  surface.addEventListener("change",processFieldChange);
+  bindFillMatrix(surface,processInput);
+  surface.addEventListener("focusout",event=>{
+    if(event.target.matches(".process-direct,[data-process-edit]")) {
+      const view=currentProcess();
+      if(view) finishProcessEdit(view);
+    }
+  });
+}
 processDialog.addEventListener("change",importProcessProposals);
 processDialog.addEventListener("pointerdown",processPointerDown);
-processDialog.addEventListener("keydown",keyboardProcessMove);
-processDialog.addEventListener("cancel",event=>{
+processDialog.addEventListener("keydown",event=>{
+  const view=currentProcess();
+  if(event.key==="Escape"&&view){
+    event.preventDefault();
+    if(view.gesture) endProcessGesture(view,true);
+    else if(event.target.matches(".process-direct")) event.target.blur();
+    else closeProcess();
+  }else keyboardProcessMove(event);
+});
+processDialog.addEventListener("wheel",event=>{
+  const view=currentProcess();
+  if(!view||view.gesture||!event.target.closest(".process-scroller")) return;
+  if(!event.ctrlKey&&!event.metaKey) return;
+  event.preventDefault();
+  zoomProcess(view,Math.exp(-event.deltaY*.007),event.clientX,event.clientY);
+},{passive:false});
+processDetail.addEventListener("cancel",event=>{
   event.preventDefault();
   const view=currentProcess();
-  if(view?.gesture) endProcessGesture(view,true);
-  else if(view?.editor){view.editor="";repaintProcess(view);}
-  else closeProcess();
+  if(view) closeProcessOverlay(view);
 });
-document.addEventListener("pointermove",moveProcessPointer,{passive:false});
+let processBackdrop=false;
+processDetail.addEventListener("pointerdown",event=>{processBackdrop=event.target===processDetail;});
+processDetail.addEventListener("click",event=>{
+  if(!processBackdrop||event.target!==processDetail) return;
+  const rect=processDetail.getBoundingClientRect();
+  if(event.clientX>=rect.left&&event.clientX<=rect.right&&event.clientY>=rect.top&&event.clientY<=rect.bottom) return;
+  const view=currentProcess();
+  if(view) closeProcessOverlay(view);
+});
+window.addEventListener("online",()=>{
+  for(const board of pendingCanvases.values()){
+    board.saveFailed=false;
+    queueProcessSave(board);
+  }
+});
+let processPointerFrame=0,lastProcessPointer=null;
+function paintProcessPointer(){
+  if(processPointerFrame) cancelAnimationFrame(processPointerFrame);
+  processPointerFrame=0;
+  const position=lastProcessPointer;
+  lastProcessPointer=null;
+  if(position) moveProcessPointer(position);
+}
+document.addEventListener("pointermove",event=>{
+  const gesture=currentProcess()?.gesture;
+  if(!gesture||event.pointerId!==gesture.pointer) return;
+  if(event.cancelable) event.preventDefault();
+  lastProcessPointer={pointerId:event.pointerId,clientX:event.clientX,clientY:event.clientY};
+  if(!processPointerFrame) processPointerFrame=requestAnimationFrame(paintProcessPointer);
+},{passive:false});
 for(const type of ["pointerup","pointercancel","lostpointercapture"]){
   document.addEventListener(type,event=>{
     const view=currentProcess();
     if(view?.gesture?.pointer!==event.pointerId||
       (type==="lostpointercapture"&&event.target!==view.gesture.handle)) return;
+    paintProcessPointer();
     if(type==="pointerup"&&view.gesture.kind==="link"&&view.gesture.moved)
       view.gesture.target=document.elementFromPoint(event.clientX,event.clientY)?.closest("[data-process-card]");
     endProcessGesture(view,type!=="pointerup");
@@ -7776,7 +8850,10 @@ document.body.dataset.tila=MODE;
 materialize(state);
 persist();
 render();
-if(view==="processes"&&route.get("demo")==="luovutus") openHandoffDemo();
+if(!openProcessRoute()){
+  if(view==="processes"&&route.get("demo")==="luovutus") openHandoffDemo();
+  else if(view==="processes"&&route.get("demo")==="mittari") openProcessMetricDemo();
+}
 wakeHolvi();
 
 </script>

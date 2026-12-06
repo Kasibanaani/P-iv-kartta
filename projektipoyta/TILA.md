@@ -1,18 +1,16 @@
 # Projektipöytä
 
-**Versio 1.13, kokeiluhaarassa** · **6.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.14** · **6.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
 
-## Kokeiltavana
+## Prosessikanvakset
 
-- **Prosessit.** Luo kartta ilman projektia ja linkitä se halutessasi projektin tietoihin. Kortin otsikko ja lyhyt esikatselu näkyvät kartalla. Napauttamalla näet tarkoituksen, lähteet, avoimet kysymykset ja päätöksen ehdon. Ehdotuksilla on Holvissa ja paikallisessa kokeilussa oma JSON-tiedosto. Avaa kuvitteellinen kahden tiimin luovutusdemo Prosessit-näkymästä paikallisessa työtilassa.
+- **Prosessit.** Yhteinen koko näytön kanvas itsenäisille ja vanhoille projektikartoille. Kartan voi nimetä ja liittää projektiin ja tehtävään. Samasta kohteesta aukeaa useita karttoja omilla tunnisteillaan.
+- **Kortit ja tallennus.** Suora tekstimuokkaus, taustakuvaus suurennuksessa, nimettömät ja nimetyt yhteydet, tyypitetyt viitteet, kortin kolme tilaa ja Holvi-luonnoksen automaattisynkka.
+- **Mittaridemo.** Kysely tallentaa nykyiseen vastaushistoriaan. Kytketyt kaavat, kaaviot, taulukko ja tavoitesäädin päivittyvät kartalla. Holvi-arvoja voi lukea valituista muistiinpanoista ja Sivujen vakiotiedostosta.
 
 ## Käytössä
 
 - **Lukittu slotti kalenteripohjana.** Lukkopainike kiinnittää slotin tasareunaiseksi ja läpinäkyväksi. Tehtävän voi raahata kellonaikaan slotin sisällä tai slottien välillä. Pelkkä aloitusaika näkyy rivinä, alku ja loppu näkyvät aikaa vastaavana kalenterimerkintänä, ja kellottomat tehtävät tulevat alle listaan. Jos listalle ei mahdu rivejä, tehtävät löytyvät slotin ikkunasta. Tehtäväkerran Slotti-osiosta voi asettaa tai tyhjentää kellonajat. Aikavälin loppureunasta voi muuttaa kestoa.
-
-- **Prosessikanvas.** Projektin tiedoista aukeaa kartta, jolla voi siirtää ja venyttää tekstikortteja ja Holvi-viitteitä, vetää niiden välille suunnattuja nuolia, nimetä tai kääntää nuolen, zoomata ja kumota muutoksen. Korttilista helpottaa lukemista kapealla näytöllä. Tuo tekstinä esikatselee vaiheet ja yhteydet. Vanhat kortit pysyvät paikoillaan, kun päivityksessä käytetään samoja tunnuksia.
-- **Holvin muistiinpanot.** Muistiinpanot → Selaa Holvia hakee tiedostojen nimet ja polut. Kortin tai hakutuloksen avaaminen hakee yhden Markdown-tiedoston. Alkuperäisen voi avata GitHubissa. Kanvaasin kortin irrottaminen jättää lähdetiedoston Holviin.
-- **Kanvaasin tallennus.** Paikallinen työtila sisällyttää kartan JSON-varmuuskopioon. Holvi-tilassa luonnos tallentuu selaimeen heti ja Synkkaa Holviin kirjoittaa oman JSON Canvas -tiedoston. Jos agentti ehti muuttaa samaa karttaa, sovellus säilyttää luonnoksen ja tarjoaa Holvin version avaamisen luonnoskopion viennin kanssa.
 
 - **Puhelimen päiväkalenteri.** Yläpalkki käyttää näytön turva-aluetta ja yhtenäistä taustaa. Päivämäärä näkyy kalenterin yläpalkissa ja Tehtävät, Viestit, Rajaa ja Slotti ovat alareunassa. Suodattimet avautuvat napin yläpuolelle.
 - Puhelimen tyhjään kalenteriin luodaan slotti pitämällä sormea noin kolmannessekunnin paikallaan. Vedä alas määrittääksesi keston ja nosta sormi tallentaaksesi. Sivuttaissiirto peruu luonnin. Tavallinen napautus ja kalenterin vieritys säilyttävät tyhjän ajan. Suuren slotin poistopainikkeen kosketusalue on 44 × 44 px. Pienen tai päällekkäisen slotin poistaminen löytyy slotin ikkunan alareunasta.
@@ -40,6 +38,8 @@
 
 ## Testit
 
+- 1.14: 194 Node.js-tarkistusta. Chromium 156 ja WebKit 27.2 testasivat 1280 ja 1440 px näkymät, projektin ja tehtävän useat kartat, nimeämisen, linkin irrottamisen, vanhan kartan, klikkausmuokkauksen, suurennuksen, läpiklikkauksen eston, zoomauksen, panoroinnin, siirron, venytyksen, apuviivat, nimettömät nuolet, viitteet ja kortin tilat. Kysely, vastaushistoria, kaavat ja esityskortit testattiin keinotekoisella datalla. Holvin testirajapinnassa tarkistettiin muistiinpanohaku, vakiot, havaintohistoria, automaattisynkka, verkkovirhe ja ristiriita. Leveydet 320, 390 ja 820 px tarkistettiin molemmissa selaimissa, kosketusraahaus Chromiumilla. Modern Web Guidance luettu dialogeista ja osoittimen kaappauksesta.
+
 - 1.13-kokeilu: 185 Node.js-tarkistusta. Chromium 156 ja WebKit 27.2 ajoivat paikallisen demon, kortin siirron ja tietojen avauksen, itsenäisen kartan, projektin linkityksen ja vanhan kartan. Holvin kaksoisolennossa ajettiin työtilan synkka, luonnoksen siirto ja rinnakkainen agenttiehdotus, kartan uudelleenavaus, SHA-ristiriita ja vanha muistiinpanoviite. 320, 390 ja 820 px tarkistettiin molemmissa selaimissa, kosketusraahaus Chromiumissa ja napautukset myös WebKitissä. Modern Web Guidance luettu dialogeista ja raahauksesta.
 
 - 1.12: 177 Node.js-tarkistusta. Chromium ja WebKit 26.5 leveyksillä 320, 390, 820, 1280 ja 1440 px. Tarkistettu lukitus ja avaus, kolmen ajan esitystavat, tehtävän raahaus ja keston veto, kellonaikojen muokkaus ja säilyminen sivun latauksessa. Chromiumilla kosketussimulaatio 320, 390 ja 820 px. Modern Web Guidance luettu raahauksesta.
@@ -62,6 +62,7 @@
 
 ## Seuraava askel
 
+- Käyttökokeilu iPhonella ja iPadilla. Projektipöydän asetuksista saa JSON-varmuuskopion ja Holvi-kartasta erillisen JSON Canvas -kopion.
 - Luovutusdemon ensikokeilu iPadilla. Ota varsinaisesta työtilasta JSON-varmuuskopio ennen Holvi-kokeilua omalla tilillä.
 
 ## Avoimet kysymykset
