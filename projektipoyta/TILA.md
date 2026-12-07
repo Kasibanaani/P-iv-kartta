@@ -1,12 +1,14 @@
 # Projektipöytä
 
-**Versio 1.15** · **7.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.16** · **7.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
 
 ## Prosessikanvakset
 
 - **Prosessit.** Yhteinen koko näytön kanvas itsenäisille ja vanhoille projektikartoille. Kartan voi nimetä ja liittää projektiin ja tehtävään. Samasta kohteesta aukeaa useita karttoja omilla tunnisteillaan.
 - **Kortit ja tallennus.** Tekstikortin Sisältö ja Tarkoitus aukeavat ja muokkautuvat suoraan kortissa sekä suurennuksessa. Ohjaavat kysymykset yhdistyvät tarkoitukseen. Tekstissä `@` ja nimen alku ehdottavat korttiviitettä. Viite käyttää pysyvää tunnusta ja näyttää nykyisen nimen. Otsikkopalkin Viitteet näyttää saapuvat ja lähtevät viitteet sekä korostaa kortit kanvaksella. Kortilla on kolme käyttötilaa ja Holvi-luonnos synkkaa automaattisesti.
 - **Mittaridemo.** Kysely tallentaa nykyiseen vastaushistoriaan. Kytketyt kaavat, kaaviot, taulukko ja tavoitesäädin päivittyvät kartalla. Holvi-arvoja voi lukea valituista muistiinpanoista ja Sivujen vakiotiedostosta.
+- **Kanvas etusivuna.** Aloitusnäkymän voi valita selaimelle ja profiilille. Kanvaksen pysyvä osoite toimii myös nimen vaihtuessa. Kanvaksen tehtävät ja projektikortit avaavat tavalliset näkymät. Tehtäväkortin kuittaus ja edistyminen käyttävät työtilan tehtäväkertoja.
+- **Kaavat ja kyselyt.** Kanvas käyttää Kaikin kaavaytimestä koottua moduulia sekä rajattuja Holvi- ja työtilalähteitä. Tekstissä `3 + 7` antaa 10. Luvut-kortista voi valita pysyvän summaviitteen. Sama kysely ja vastausarkisto toimivat tavallisessa lomakkeessa ja kanvaksella. Vastaus voi kuulua yksittäiselle kanvakselle. Vanha yleishistoria säilyy.
 
 ## Käytössä
 
@@ -33,10 +35,12 @@
 
 - Tehtäväkerran valinnaiset `slotStart` ja `slotEnd` ovat minuutteja slotin alusta. Ne kulkevat mukana, kun koko slottia siirretään. Slottia voi lyhentää, kun kaikki kellonajat mahtuvat uuteen kestoon. Inboxiin palautus poistaa kellonajat.
 
-- Varmuuskopio on yhä v1. Aiemmat projektit, tehtäväpohjat, säännöt, kuittaukset, slotit, ketjut ja kyselyvastaukset luetaan. Vanha nimi `Työskentelyistunto` muuttuu nimettömäksi slotiksi vanhaa tallennetta avattaessa.
+- Varmuuskopio on yhä v1. Aiemmat projektit, tehtäväpohjat, säännöt, kuittaukset, slotit, ketjut ja kyselyvastaukset luetaan. Kyselyvastauksen valinnainen `processId` erottaa kanvaksen vastaukset. Vanhat vastaukset ovat edelleen yleishistoriassa. Vanha nimi `Työskentelyistunto` muuttuu nimettömäksi slotiksi vanhaa tallennetta avattaessa.
 - Lisäkentät ovat `slotTemplates`, `slotSeries`, `messages`, `sessions[].slotTemplateId`, `description`, `seriesId`, `seriesDay` ja `slotOverrides`. Tehtäväpohjalla on `contexts`, `avoidContexts` ja `materials`, tehtävällä `workFinishedOn`, säännöllä `cadenceAnchor`, kyselyllä `vaultSource` sekä vastauksella valinnainen `templateId`. `sessions` säilyttää vanhan nimen tiedostossa tunnusten yhteensopivuuden vuoksi.
 
 ## Testit
+
+- 1.16: 211 Node.js-tarkistusta, joista yhdeksän vertaa tulosta suoraan Kaikin moottoriin. Kaikin seitsemän kaava-, muuttuja- ja havaintotestitiedostoa ajettiin. Selaintestit kattavat tehtäväkerran yhteisen tilan, summan 24, prosessien kyselyeristyksen, kaavion päivityksen ja aloitusvalinnan. Modern Web Guidance luettu korttien toteutuksesta.
 
 - 1.15: 198 Node.js-tarkistusta ja selainajot Chromium 156:lla sekä WebKit 27.2:lla. Keinotekoinen Suunta–Tarve-kartta kattoi ehdotuksen näppäimistöllä ja hiirellä, nimen vaihdon, viitteiden suunnat, ruudun ulkopuolelle siirtymisen, Sisällön ja Tarkoituksen muokkauksen, vanhojen kysymysten yhdistämisen sekä lukitukset. JSON Canvas tarkistettiin Holvin testirajapinnassa. Vanha prosessinuoli, kaavatulos ja muut metatiedot säilyivät. Modern Web Guidance luettu näppäimistökäytöstä ja tekstikentän ehdotuksista.
 
@@ -60,7 +64,7 @@
 
 ## Ei tarkistettu
 
-- Oikea iPhone/iPad ja Safari. Holviin tehtävä oikea synkka käyttäjän avaimella.
+- Oikea iPhone/iPad ja Safari, käyttäjän Holvi sekä uuden kyselyvastauksen synkka kahden oikean laitteen välillä. Holvi-testeissä käytetään keinotekoista dataa ja testirajapintaa. Taulukkosolut, upotukset ja kirjoittavat kaavasäätimet jäävät Kaikkiin.
 
 ## Seuraava askel
 

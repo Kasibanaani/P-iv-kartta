@@ -3,8 +3,10 @@ const {createHash} = require("node:crypto");
 const {readFileSync} = require("node:fs");
 const path = require("node:path");
 const {chromium, webkit} = require("playwright");
+const {etusivuFixture}=require("./etusivu-fixture.cjs");
 
 const html = readFileSync(path.join(__dirname, "../index.html"), "utf8");
+const kaava = readFileSync(path.join(__dirname, "../kaava-ydin.js"), "utf8");
 const fixture = JSON.parse(readFileSync(path.join(__dirname, "demo-luovutus.ehdotukset.json"), "utf8"));
 const appUrl = "https://projektipoyta.test/";
 const holviUrl = "https://api.github.com/repos/Kasibanaani/vault123";
@@ -88,6 +90,7 @@ async function pageWith(browser,options={},setup=null,double=null) {
   if(setup) await context.addInitScript(setup.fn,setup.data);
   await context.route("**/*",async route=>{
     const url=route.request().url();
+    if(url===appUrl+"kaava-ydin.js") return route.fulfill({status:200,contentType:"text/javascript",body:kaava});
     if(url.startsWith(appUrl)) return route.fulfill({status:200,contentType:"text/html; charset=utf-8",body:html});
     if(double&&url.startsWith(holviUrl+"/")) return double.request(route);
     return route.abort();
@@ -570,6 +573,92 @@ async function textReferenceFlow(browser){
   assert.deepEqual(errors,[]);
   await context.close();
 }
+async function workspaceCanvasFlow(browser){
+  const data=etusivuFixture();
+  const {page,context,errors}=await pageWith(browser,{viewport:{width:1440,height:900}},{
+    fn:fixture=>{const key="projektipoyta.kokeilu.data.v1";if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(fixture));},
+    data
+  });
+  await page.goto(appUrl+"?kokeilu=1&kanvas=alfa");
+  await board(page).getByRole("heading",{name:"Esitteen kanvas",exact:true}).waitFor();
+  const tasks=card(page,"paivan-tehtavat"), progress=card(page,"edistyminen"), output=card(page,"ohje").locator("[data-process-result] output");
+  assert.deepEqual(await output.allTextContents(),["10","24"]);
+  await openCard(page,"ohje");
+  await overlay(page).getByLabel("Lisää korttiviite").selectOption("=SUMMA([[lista]].arvo)");
+  await overlay(page).locator("[data-process-result] output").getByText("24",{exact:true}).first().waitFor();
+  await closeCard(page);
+  await openCard(page,"lista");
+  await overlay(page).getByLabel("Otsikko",{exact:true}).fill("Uusi luettelo");
+  await closeCard(page);
+  assert.equal(await output.first().textContent(),"24");
+  assert.match((await storedNode(page,"ohje")).projektipoyta.formula,/\[\[lista\]\]/);
+  await card(page,"projekti-b").getByRole("button",{name:"Toinen projekti",exact:true}).click();
+  const dialog=page.locator("#detail");
+  await dialog.getByRole("heading",{name:"Toinen projekti",exact:true}).waitFor();
+  await dialog.getByRole("button",{name:"Sulje",exact:true}).click();
+  await openCard(page,"paivan-tehtavat");
+  await overlay(page).getByRole("button",{name:"Tarkista esite",exact:true}).click();
+  await dialog.getByRole("heading",{name:"Tarkista esite",exact:true}).waitFor();
+  await dialog.getByRole("button",{name:"Sulje",exact:true}).click();
+  await closeCard(page);
+  assert.equal(await progress.locator("progress").getAttribute("value"),"0");
+  await tasks.getByRole("button",{name:"Kuittaa Tarkista esite",exact:true}).click();
+  assert.equal(await progress.locator("progress").getAttribute("value"),"100");
+  assert.deepEqual(await page.evaluate(()=>state.tasks.filter(task=>task.ruleId==="viikko").map(task=>task.done)),[true,false]);
+  await control(page,"close").click();
+  await navigation(page,"inbox");
+  await page.locator('.inbox-panel.standalone [data-action="inbox-mode"][data-id="done"]').click();
+  await page.locator(".inbox-panel.standalone").getByText("Tarkista esite",{exact:true}).click();
+  await dialog.getByRole("button",{name:"Palauta avoimeksi",exact:true}).click();
+  await dialog.getByRole("button",{name:"Sulje",exact:true}).click();
+
+  await navigation(page,"surveys");
+  await page.locator('[data-action="fill-free"][data-id="ktyo"]').click();
+  await dialog.getByLabel("Projekti",{exact:true}).selectOption("esite");
+  await dialog.getByLabel("Prosessi",{exact:true}).selectOption("alfa");
+  await dialog.locator('[name="q:luku"]').fill("8");
+  await dialog.getByRole("button",{name:"OK · kysely tehty"}).click();
+  await dialog.getByRole("heading",{name:"Kierrosmittari"}).waitFor();
+  await dialog.getByRole("button",{name:"Sulje",exact:true}).click();
+  await navigation(page,"processes");
+  await page.locator('[data-action="open-independent"][data-id="alfa"]').click();
+  await board(page).getByRole("heading",{name:"Esitteen kanvas"}).waitFor();
+  assert.equal(await progress.locator("progress").getAttribute("value"),"0");
+  await tasks.getByRole("button",{name:"Kuittaa Tarkista esite",exact:true}).waitFor();
+  assert.equal(await card(page,"kuvaaja").locator("circle").count(),2);
+  assert.equal(await card(page,"kooste").locator("output").textContent(),"6");
+  await openCard(page,"mittari");
+  await overlay(page).getByRole("button",{name:"Avaa tavallinen kysely"}).click();
+  assert.equal(await dialog.getByLabel("Prosessi",{exact:true}).inputValue(),"alfa");
+  await dialog.locator('[name="q:luku"]').fill("12");
+  await dialog.getByRole("button",{name:"OK · kysely tehty"}).click();
+  await dialog.getByRole("button",{name:"Sulje",exact:true}).click();
+  await closeCard(page);
+  assert.equal(await card(page,"kuvaaja").locator("circle").count(),3);
+  assert.equal(await card(page,"kooste").locator("output").textContent(),"8");
+  assert.deepEqual(await page.evaluate(()=>state.responses.filter(row=>row.processId==="alfa").map(row=>row.results[0].value)),[4,8,12]);
+  await openCard(page,"kuvaaja");
+  await overlay(page).getByText("Mittari · Pisteet yhteensä · Esitteen julkaisu · Esitteen kanvas").waitFor();
+  await overlay(page).getByLabel("Aikavälin loppu (VVVV-KK-PP)",{exact:true}).fill("2000-01-01");
+  await closeCard(page);
+  assert.equal(await card(page,"kuvaaja").locator("circle").count(),0);
+
+  for(const id of ["beta","gamma"]){
+    await control(page,"close").click();
+    await page.locator('[data-action="open-independent"][data-id="'+id+'"]').click();
+    assert.equal(await card(page,"kuvaaja").locator("circle").count(),1);
+  }
+  await control(page,"home").click();
+  await overlay(page).getByRole("button",{name:"Valitse aloituskanvakseksi"}).click();
+  const direct=await overlay(page).getByRole("link",{name:"Suora linkki tähän kanvakseen"}).getAttribute("href");
+  assert.equal(new URL(direct).searchParams.get("kanvas"),"gamma");
+  await page.goto(appUrl+"?kokeilu=1");
+  await board(page).getByRole("heading",{name:"Toisen projektin kanvas",exact:true}).waitFor();
+  await board(page).getByRole("button",{name:"← Projektipöytään",exact:true}).click();
+  await page.locator("#app").getByText("Viikkokalenteri",{exact:true}).first().waitFor();
+  assert.deepEqual(errors,[]);
+  await context.close();
+}
 async function narrowFlow(browser,engine){
   for(const width of [320,390,820]){
     const {page,context,errors}=await pageWith(browser,{viewport:{width,height:900},hasTouch:true,isMobile:true});
@@ -612,6 +701,8 @@ async function main(){
       console.log("PASS "+engine+": Holvi-testirajapinta, automaattisynkka, kirjoitusvirhe ja SHA-ristiriita");
       await textReferenceFlow(browser);
       console.log("PASS "+engine+": Suunta–Tarve, korttiviitteet, tarkoituksen siirto ja julkaisuformaatti");
+      await workspaceCanvasFlow(browser);
+      console.log("PASS "+engine+": kanvaksen työtila, 10 ja 24, kyselyeristys ja henkilökohtainen aloitus");
       await narrowFlow(browser,engine);
     }finally{await browser.close();}
   }

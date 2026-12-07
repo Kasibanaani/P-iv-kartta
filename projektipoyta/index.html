@@ -842,6 +842,13 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .process-widget :is(input,select,textarea){max-width:100%;min-width:0}
 .process-widget input[type=range],.process-widget progress{width:100%}
 .process-widget output{font-variant-numeric:tabular-nums}
+.process-workspace-rows,.process-workspace-values{list-style:none;margin:5px 0;padding:0}
+.process-workspace-rows li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px;border-bottom:1px solid var(--border)}
+.process-workspace-rows .btn{min-height:32px;text-align:left;white-space:normal}
+.process-workspace-values li{padding:2px 4px;border-bottom:1px solid var(--border)}
+.process-data-scope{position:relative}
+.process-data-scope .process-download-menu{max-width:min(450px,85vw);max-height:42vh;overflow:auto;overflow-wrap:anywhere;padding:8px 12px}
+.process-data-scope ul{padding-left:1.25em;margin:4px 0}
 .process-widget fieldset{min-width:0;border:none;padding:0;margin:0}
 .process-widget [data-process-fill]>form>fieldset:disabled{opacity:.72}
 .process-widget .fill-q{padding:6px 0}
@@ -970,6 +977,7 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 <input id="file-input" type="file" accept=".json,application/json" hidden>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <noscript>Projektipöytä tarvitsee JavaScriptin.</noscript>
+<script src="kaava-ydin.js"></script>
 <script>
 "use strict";
 
@@ -1751,7 +1759,11 @@ const FUNCTIONS = {JOS:[3,3], JA:[1,99], TAI:[1,99], EI:[1,1], TYHJÄ:[1,1], JOS
 function cleanError(error) {
   return ({
     '#KAAVA!':'Tarkista kaavan kirjoitusasu.', '#ARVO!':'Kaava tarvitsee luvun tai muun yhteensopivan arvon.',
-    '#JAKO/0!':'Nollalla ei voi jakaa.', '#EHTO!':'Ehdon pitää antaa tulokseksi tosi tai epätosi.'
+    '#JAKO/0!':'Nollalla ei voi jakaa.', '#EHTO!':'Ehdon pitää antaa tulokseksi tosi tai epätosi.',
+    '#KEHÄ':'Kaavaviittauksissa on sykli.', '#NIMI?':'Kenttää tai kaavaa ei tunnistettu.',
+    '#PUUTTUU':'Lähde tai arvo puuttuu.', '#MONTA VIITETTÄ!':'Viite on moniselitteinen. Valitse kortti tunnisteella.',
+    '#MONTA ARVOA!':'Lähteessä on useita yhtä tuoreita arvoja.', '#AIKA!':'Tarkista kaavan aikarajat.',
+    '#YKSIKKÖ!':'Lähteiden yksiköt eivät täsmää.', '#VIITTAUS!':'Viittaus ei kelpaa.'
   })[error?.code] || error.message || 'Kaavaa ei voitu käyttää.';
 }
 function compile(source, names) {
@@ -2273,6 +2285,8 @@ function change(refreshModal=true) {
   persist();
   render();
   if (activeModal && refreshModal) drawModal();
+  const board=currentProcess();
+  if(board) refreshProcessWorkspace(board);
   queueHolvi();
 }
 const navItems=[["calendar","Kalenteri","calendar"],["inbox","Inbox","inbox"],["agent","Viestit","notes"],["timeline","Aikajana","timeline"],["projects","Projektit","folder"],["processes","Prosessit","link"],["data","Tietokanta","table"],["notes","Muistiinpanot","notes"],["surveys","Kyselyt ja mittarit","chart"]];
@@ -2950,6 +2964,7 @@ function subtasksValid(list,surveys) {
 function responsesValid(list) {
   return Array.isArray(list)&&list.every(r=>r&&typeof r.id==="string"&&typeof r.surveyId==="string"&&typeof r.surveyTitle==="string"&&
     typeof r.taskId==="string"&&typeof r.subId==="string"&&typeof r.sessionId==="string"&&typeof r.projectId==="string"&&
+    (r.processId===undefined||typeof r.processId==="string")&&
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(r.at)&&validDay(r.at.slice(0,10))&&Array.isArray(r.answers)&&Array.isArray(r.results)&&
     r.results.every(x=>x&&typeof x.id==="string"&&typeof x.title==="string"))&&new Set(list.map(r=>r.id)).size===list.length;
 }
@@ -3107,9 +3122,11 @@ function fillModal(modal) {
     (isAdmin(state,actor)?btn("survey","Avaa kyselyn rakentaja","","outline",survey.id):"")};}
   modal.program=program;
   const stamp=fillStamp(t,session);
-  const context=modal.preview?'<p class="modal-hint">Esikatselu. Vastausta ei tallenneta.</p>':
+  const context=modal.preview?'<p class="modal-hint">Esikatselu. Vastausta ei tallenneta.</p>':(
     t?'<div class="tag-row fill-context">'+(t.projectId?projectTag(t.projectId):"")+'<span class="static-tag">'+icon("box",15)+h(taskTitle(state,t))+'</span><span class="static-tag">'+icon("clock",15)+h(stampLabel(stamp))+'</span></div>':
-    field("Projekti",select("fill-project",option("","Ilman projektia",modal.fill.project)+projectOpts(modal.fill.project,false)))+'<p class="hint">Aikaleima '+h(stampLabel(stamp))+'</p>';
+    field("Projekti",select("fill-project",option("","Ilman projektia",modal.fill.project)+projectOpts(modal.fill.project,false),'aria-label="Projekti"'))+
+    '<p class="hint">Aikaleima '+h(stampLabel(stamp))+'</p>')+
+    field("Prosessi",select("fill-process",processScopeOptions(modal.fill.processId||"",t?.projectId??modal.fill.project,t?.id),'aria-label="Prosessi"'));
   return {title:surveyName(survey),eyebrow:modal.preview?"Kyselyn esikatselu":sub?"Kysely · "+(sub.required?"pakollinen alitehtävä":"vapaaehtoinen"):"Kysely",body:
     context+fillContent(survey,modal.fill,program)+
     '<div class="form-actions">'+(modal.preview?btn("back","Sulje esikatselu","","outline"):btn("back","Peruuta","","outline")+btn("fill-ok","OK · kysely tehty","check","primary"))+'</div>'};
@@ -3163,7 +3180,13 @@ function updateFill(survey,fill,program,surface) {
 function onFillInput(event) {
   const modal=activeModal;
   if(modal?.kind!=="fill"||!modal.program) return;
-  if(event.target.name==="fill-project"){modal.fill.project=event.target.value;return;}
+  if(event.target.name==="fill-project"){
+    modal.fill.project=event.target.value;
+    modal.fill.processId="";
+    dialog.querySelector('[name="fill-process"]').innerHTML=processScopeOptions("",modal.fill.project);
+    return;
+  }
+  if(event.target.name==="fill-process"){modal.fill.processId=event.target.value;return;}
   readFillInput(event.target,fillContext(modal).survey,modal.fill,modal.program,dialog);
 }
 function readFillInput(target,survey,fill,program,surface){
@@ -3188,6 +3211,10 @@ function finishFill() {
   ensure(modal?.kind==="fill"&&modal.program&&!modal.preview);
   const record=archiveFill(modal,fillContext(modal),dialog);
   ensure(record,storageIssue);
+  if(modal.canvasFiller&&currentProcess()===modal.canvasFiller.board){
+    modal.canvasFiller.board.fills.delete(modal.canvasFiller.id);
+    repaintProcess(modal.canvasFiller.board);
+  }
   if(modal.previous) backModal(); else openModal("response",record.id,{},true);
   notifyUser("Kysely arkistoitu ja tulokset lisätty mittareihin.");
 }
@@ -3205,12 +3232,14 @@ function archiveFill(modal,{t,sub,survey,session},surface){
     box?.scrollIntoView({block:"center",behavior:"smooth"});
     throw new Error("Vastaa pakolliseen kysymykseen: "+(missing.title||missing.id)+".");
   }
+  const projectId=t?t.projectId:(find(state.projects,modal.fill.project)?modal.fill.project:"");
+  const processId=modal.fill.processId||"";
+  ensure(validSurveyProcess(processId,projectId,t?.id),"Valitse käytössä oleva projektiin tai tehtävään kuuluva kanvas.");
   const addedTask=t&&!find(state.tasks,t.id);
   const actual=t?storeTask(state,t):null;
-  const projectId=actual?actual.projectId:(find(state.projects,modal.fill.project)?modal.fill.project:"");
   const results=[...view.active.flatMap(g=>g.results),...finalResults(survey)];
   const record={id:uid(),surveyId:survey.id,surveyTitle:surveyName(survey),revision:survey.revision,
-    taskId:actual?.id||"",templateId:find(state.rules,actual?.ruleId)?.templateId||"",subId:sub?.id||"",sessionId:session?.id||"",projectId,at:fillStamp(actual,session),savedAt:new Date().toISOString(),author:actor,
+    ...(processId?{processId}:{}),taskId:actual?.id||"",templateId:find(state.rules,actual?.ruleId)?.templateId||"",subId:sub?.id||"",sessionId:session?.id||"",projectId,at:fillStamp(actual,session),savedAt:new Date().toISOString(),author:actor,
     answers:survey.questions.filter(q=>view.shown.has(q.id)).flatMap(q=>fieldsOf(q).map(f=>{
       const value=modal.fill.values.get(f.id)??null;
       return {id:f.id,title:f.title,type:q.type,value,...(isMatrix(q)?{group:q.title||q.id,...(q.score!=null&&value!=null?{score:scoreOf(q,value)}:{})}:{})};
@@ -3232,6 +3261,7 @@ function responseModal(r) {
   const canDelete=isWritable()&&(!t||!t.done&&canEditTask(state,actor,t))&&(r.author===actor||isAdmin(state,actor)||!r.author);
   return {title:r.surveyTitle||"Kysely",eyebrow:"Arkistoitu vastaus · "+stampLabel(r.at),body:
     '<div class="tag-row">'+(r.projectId?projectTag(r.projectId):'<span class="static-tag">Ilman projektia</span>')+
+    (r.processId?'<span class="static-tag">'+h(processScopeName(r.processId))+'</span>':"")+
     (t?'<button type="button" class="project-tag" data-action="task" data-id="'+attr(t.id)+'">'+icon("box",15)+h(taskTitle(state,t))+'</button>':"")+'</div>'+
     (r.results.length?paneTitle("Tulokset",'<dl class="fill-results">'+r.results.map(x=>'<div class="result-line"><dt>'+h(x.title)+'</dt><dd class="'+(x.error?"result-error":"")+'">'+h(x.error||fmtValue(x.value)||"–")+'</dd></div>').join("")+'</dl>'):"")+
     paneTitle("Vastaukset",'<dl class="fill-results answers">'+(r.answers.map(a=>'<div class="result-line"><dt>'+h(a.title||a.id)+'</dt><dd>'+h(fmtValue(a.value)||"Ei vastausta")+'</dd></div>').join("")||'<p class="hint">Ei vastauksia.</p>')+'</dl>')+
@@ -3491,6 +3521,7 @@ function archivePage() {
   const rows=state.responses.filter(r=>(!projectFilter||r.projectId===projectFilter)).slice().sort((a,b)=>b.at.localeCompare(a.at)||b.savedAt.localeCompare(a.savedAt));
   if(!rows.length) return empty("Arkisto on tyhjä","Kysely arkistoituu tuloksineen, kun se kuitataan OK:lla.","chart");
   return '<div class="archive-list">'+rows.map(r=>rowButton("response",r.id,r.surveyTitle,stampLabel(r.at)+" · "+projectLabel(r.projectId)+
+    (r.processId?" · "+processScopeName(r.processId):"")+
     (r.results.length?" · "+r.results.slice(0,2).map(x=>x.title+" "+(x.error?"virhe":fmtValue(x.value)||"–")).join(", "):""),"chart")).join("")+'</div>';
 }
 function numericValue(value,type) {
@@ -3505,11 +3536,15 @@ function metricChoices() {
   const others=state.projects.filter(p=>!projects.includes(p));
   const loose=state.responses.some(r=>!r.projectId);
   if(metricProject===null||metricProject&&!find(state.projects,metricProject)) metricProject=projectFilter||projects[0]?.id||(loose?"":state.projects[0]?.id||"");
-  const surveys=[...new Set(state.responses.filter(r=>r.projectId===metricProject).map(r=>r.surveyId))]
+  const projectRows=state.responses.filter(r=>r.projectId===metricProject);
+  const processes=[...new Set(projectRows.map(row=>row.processId||""))];
+  if(!processes.includes(metricProcess)) metricProcess=processes[0]||"";
+  const surveys=[...new Set(projectRows.filter(row=>(row.processId||"")===metricProcess).map(r=>r.surveyId))]
     .map(id=>({id,title:find(state.surveys,id)?.title||state.responses.findLast(r=>r.surveyId===id).surveyTitle}));
   if(!surveys.some(s=>s.id===metricSurvey)) metricSurvey=surveys[0]?.id||"";
-  return {projects,others,loose,surveys};
+  return {projects,others,loose,surveys,processes};
 }
+let metricProcess="";
 function metricSeries(rows,survey) {
   const series=new Map();
   const add=(key,title,group,point)=>{
@@ -3528,17 +3563,19 @@ function metricSeries(rows,survey) {
   return [...series.values()];
 }
 function metricsPage() {
-  const {projects,others,loose,surveys}=metricChoices();
+  const {projects,others,loose,surveys,processes}=metricChoices();
   const projectSelect='<label class="zoom-label">'+select("metric-project",projects.map(p=>option(p.id,p.name,metricProject)).join("")+
     (loose?option("","Ilman projektia",metricProject):"")+(others.length?'<optgroup label="Ei vielä tuloksia">'+others.map(p=>option(p.id,p.name,metricProject)).join("")+'</optgroup>':""),'aria-label="Projekti"')+'</label>';
   const surveySelect=surveys.length?'<label class="zoom-label">'+select("metric-survey",surveys.map(s=>option(s.id,s.title||"Kysely",metricSurvey)).join(""),'aria-label="Kysely"')+'</label>':"";
   const rangeSelect='<label class="zoom-label">'+select("metric-range",[["0","Koko historia"],["30","30 päivää"],["90","3 kuukautta"],["365","12 kuukautta"]].map(([v,l])=>option(v,l,metricRange)).join(""),'aria-label="Aikaväli"')+'</label>';
-  const matching=state.responses.filter(r=>r.projectId===metricProject&&r.surveyId===metricSurvey);
+  const processSelect=processes.some(Boolean)?'<label class="zoom-label">'+select("metric-process",processes.map(id=>
+    option(id,id?processScopeName(id):"Projektin yleinen historia",metricProcess)).join(""),'aria-label="Prosessi"')+'</label>':"";
+  const matching=state.responses.filter(r=>r.projectId===metricProject&&(r.processId||"")===metricProcess&&r.surveyId===metricSurvey);
   const templates=[...new Set(matching.map(r=>responseTemplate(state,r)))].filter(Boolean).map(id=>find(state.templates,id)).filter(Boolean);
   if(!templates.some(t=>t.id===metricTask)) metricTask="";
   const taskSelect=templates.length?'<label class="zoom-label">'+select("metric-task",option("","Kaikki tehtäväpohjat",metricTask)+
     templates.map(t=>option(t.id,t.title,metricTask)).join(""),'aria-label="Tehtäväpohja"')+'</label>':"";
-  const head='<div class="metric-filters">'+projectSelect+surveySelect+taskSelect+rangeSelect+'</div>';
+  const head='<div class="metric-filters">'+projectSelect+processSelect+surveySelect+taskSelect+rangeSelect+'</div>';
   if(!state.responses.length) return head+empty("Ei vielä mittaustuloksia","","chart");
   if(!surveys.length) return head+empty("Ei vielä tuloksia","Kun kysely kuitataan OK:lla, sen tulokset kertyvät tähän projektin mittareiksi.","chart");
   const since=Number(metricRange)?dayPlus(TODAY(),-Number(metricRange)):"";
@@ -5441,7 +5478,7 @@ function holviAdopt(remote,sha,sourceVersion="",head="",synced=remote){
   if(board){
     if(!processRecord(board)) closeProcess();
     else {
-      refreshProcessResults(board);
+      refreshProcessWorkspace(board);
       if(canvasEditable(board)!==board.lastEditable) repaintProcess(board);
     }
   } else if(!activeModal) openProcessRoute();
@@ -5775,7 +5812,10 @@ function clickAction(event){
       case "close":closeModal();break;
       case "back":backModal();break;
       case "clear-filters":projectFilter="";personFilter="";render();break;
-      case "switch-person":actor=id;personFilter=isAdmin(state,actor)?"":id;closeModal();render();notifyUser("Käyttäjä: "+pName(actor));break;
+      case "switch-person":
+        actor=id;personFilter=isAdmin(state,actor)?"":id;closeModal();render();
+        pendingProcessRoute=processHomePreference();openProcessRoute();
+        notifyUser("Käyttäjä: "+pName(actor));break;
       case "inbox-mode":inboxMode=id;render();break;
       case "timeline-mode":timelineMode=id;render();break;
       case "table-mode":tableMode=id;render();break;
@@ -6253,8 +6293,9 @@ root.addEventListener("change",event=>{
     root.querySelector('[name="timeline-span"]')?.focus({preventScroll:true});
     return;
   }
-  if(["metric-project","metric-survey","metric-range","metric-task"].includes(name)) {
-    if(name==="metric-project"){metricProject=value;metricSurvey="";}
+  if(["metric-project","metric-process","metric-survey","metric-range","metric-task"].includes(name)) {
+    if(name==="metric-project"){metricProject=value;metricProcess="";metricSurvey="";}
+    else if(name==="metric-process"){metricProcess=value;metricSurvey="";}
     else if(name==="metric-survey") metricSurvey=value;
     else if(name==="metric-task") metricTask=value;
     else metricRange=value;
@@ -7273,18 +7314,29 @@ function addProcessReference(view,node,type,id){
   processReplaceNode(view,node,processPatch(node,"refs",[...refs,{type,id}]));
   void loadProcessInputs(view);
 }
-const processFormulaLines=node=>{
+function processFormulaLines(node){
   const meta=processCardMeta(node), source=typeof meta.formula==="string"?meta.formula.trim():"";
-  if(source) return [source];
-  if(processKind(node)!=="text") return [];
-  return processBody(node).split(/\r?\n/).flatMap(line=>{
-    const text=line.trim();
-    const cell=text.match(/^\(\(\s*(?:[^:=]+:\s*)?(=.*)\)\)$/);
-    if(text.startsWith("=")) return [text];
-    if(cell) return [cell[1]];
-    return [...text.matchAll(/{(=[^{}]+)}/g)].map(match=>match[1]);
-  }).slice(0,12);
-};
+  if(processKind(node)!=="text") return source?[source]:[];
+  const body=processBody(node), spans=PROS_KAAVA.KAAVA.noteSpans(body);
+  const wrapped=[...spans.blocks,...spans.inlines].filter(span=>span.source)
+    .map(span=>({at:span.start,source:span.source}));
+  const masked=PROS_KAAVA.KAAVA.maskCells(body);
+  let fence="",at=0;
+  for(const line of masked.split("\n")){
+    const marker=line.match(/^\s*(`{3,}|~{3,})/)?.[1];
+    if(marker){
+      if(!fence) fence=marker;
+      else if(marker[0]===fence[0]&&marker.length>=fence.length) fence="";
+    }else if(!fence){
+      const text=line.trim();
+      const arithmetic=/^[+-]?\d+(?:[.,]\d+)?(?:\s*[+*×÷]\s*[+-]?\d+(?:[.,]\d+)?|\s+[-−/]\s+[+-]?\d+(?:[.,]\d+)?)+$/u;
+      const date=/^\d{4}\s*[-/]\s*\d{1,2}\s*[-/]\s*\d{1,2}$/;
+      if(text.startsWith("=")||arithmetic.test(text)&&!date.test(text)) wrapped.push({at,source:text.startsWith("=")?text:"="+text});
+    }
+    at+=line.length+1;
+  }
+  return [...(source?[source]:[]),...wrapped.sort((a,b)=>a.at-b.at).map(item=>item.source)].slice(0,12);
+}
 function processFormulaSources(node){
   const choices=processCardMeta(node).dataSources;
   if(!Array.isArray(choices)) return [];
@@ -7293,7 +7345,7 @@ function processFormulaSources(node){
 const processDataError=message=>{throw new Error(message);};
 function processHistoryScope(view){
   const record=processRecord(view);
-  return {projectId:view.independent?record?.projectId:record?.id,taskId:view.independent?record?.taskId:""};
+  return {projectId:view.independent?record?.projectId:record?.id,taskId:view.independent?record?.taskId:"",processId:processKey(view)};
 }
 function processSurveyHistory(view,node,name){
   const id=processCardMeta(node).surveyId, survey=find(state.surveys,id);
@@ -7302,8 +7354,9 @@ function processSurveyHistory(view,node,name){
   const matches=names.filter(item=>KAAVA.key(item.id)===name);
   const items=matches.length?matches:names.filter(item=>[item.title,item.variable].some(value=>KAAVA.key(value)===name));
   if(items.length!==1) return processDataError(items.length?"Kyselyn kenttä on moniselitteinen. Käytä kentän tunnistetta.":"Kyselyn kenttä puuttuu: "+name);
-  const {projectId,taskId}=processHistoryScope(view), subId=processCardMeta(node).taskSurvey;
-  return state.responses.filter(row=>row.surveyId===id&&
+  const {projectId,taskId,processId}=processHistoryScope(view), subId=processCardMeta(node).taskSurvey;
+  const responseProcess=processSurveyScope(node)==="process"?processId:"";
+  return state.responses.filter(row=>row.surveyId===id&&(row.processId||"")===responseProcess&&
     (subId?row.taskId===taskId&&row.subId===subId:row.projectId===(projectId||"")))
     .slice().sort((a,b)=>a.at.localeCompare(b.at)||(a.savedAt||"").localeCompare(b.savedAt||"")||a.id.localeCompare(b.id))
     .map(row=>{
@@ -7311,280 +7364,166 @@ function processSurveyHistory(view,node,name){
       return {at:row.at,value:field?.error?null:field?.score??field?.value??null};
     });
 }
-function processSourceName(view,axis,name){
+function processSourceDefinition(view,axis,name){
   const key=KAAVA.key(name);
   for(const item of Array.isArray(view.catalog?.[axis])?view.catalog[axis]:[]){
     if(typeof item?.id!=="string"||typeof item.name!=="string") continue;
     const aliases=processLines(item.aliases);
-    if(axis==="variables"&&typeof item.unit==="string"&&item.unit){
-      for(const alias of [item.name,...aliases].filter(label=>!label.endsWith(")"))) aliases.push(alias+" ("+item.unit+")");
+    const unit=item.unit||PROS_KAAVA.MUUTTUJA.unitParts(item.name).unit;
+    if(axis==="variables"&&unit){
+      for(const alias of [item.name,...aliases].filter(label=>!label.endsWith(")"))) aliases.push(alias+" ("+unit+")");
     }
-    if([item.name,item.id,...aliases].some(alias=>KAAVA.key(alias)===key)) return item.id;
+    if([item.name,item.id,...aliases].some(alias=>KAAVA.key(alias)===key)) return {...item,key:item.id,unit};
   }
-  return key;
+  return {key,name,unit:axis==="variables"?PROS_KAAVA.MUUTTUJA.unitParts(name).unit:""};
 }
-function processSplitOutside(text,delimiter){
-  const parts=[];
-  let start=0,quoted=false,escaped=false;
-  for(let i=0;i<text.length;i++){
-    const char=text[i];
-    if(escaped){escaped=false;continue;}
-    if(quoted&&char==="\\"){escaped=true;continue;}
-    if(char==='"') quoted=!quoted;
-    else if(!quoted&&char===delimiter){parts.push(text.slice(start,i));start=i+1;}
-  }
-  return [...parts,text.slice(start)];
+function processNumberValues(node){
+  const raw=processLines(processCardMeta(node).numbers);
+  const values=raw.map(value=>numericValue(value));
+  if(values.some(value=>value===null)) throw {code:"#ARVO!"};
+  return values;
 }
-function processObservationDate(raw,base=""){
-  const input=raw.trim();
-  const iso=input.match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?$/);
-  const local=input.match(/^(?:(?:ma|ti|ke|to|pe|la|su)\s+)?(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})?(?:\s+klo\s+(\d{1,2})[.:](\d\d))?$/i);
-  const week=input.match(/^(?:vk|viikko)\s+(\d{1,2})\/(\d{4})$/i);
-  if(week&&+week[1]>=1&&+week[1]<=53){
-    const jan4=monday(week[2]+"-01-04");
-    const start=dayPlus(jan4,(Number(week[1])-1)*7);
-    return {at:start,until:dayPlus(start,6)};
-  }
-  let day=iso?.[1],time=iso?.[2]||"";
-  if(!day&&local){
-    const [,d,m,y,hh,mm]=local;
-    let year=y?(y.length===2?"20"+y:y):base.slice(0,4);
-    if(!year) return null;
-    day=year+"-"+m.padStart(2,"0")+"-"+d.padStart(2,"0");
-    if(!y&&day>base) day=(Number(year)-1)+day.slice(4);
-    if(hh) time=hh.padStart(2,"0")+":"+mm;
-  }
-  if(!day&&base){
-    const offset={"tänään":0,"eilen":-1,"toissapäivänä":-2,"huomenna":1}[input.toLocaleLowerCase("fi")];
-    if(offset!==undefined) day=dayPlus(base,offset);
-  }
-  return day&&validDay(day)&&(!time||/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))?{at:day+(time?"T"+time:"")}:null;
+function processFindFormulaCard(view,reference){
+  const exact=view.data.nodes.filter(item=>KAAVA.key(item.id)===reference);
+  if(exact.length>1) throw {code:"#MONTA VIITETTÄ!"};
+  if(exact.length) return exact[0];
+  const noteRef=reference.replace(/\.md$/i,"");
+  if([...view.vaultInputs?.keys()||[]].some(path=>KAAVA.key(path.replace(/\.md$/i,""))===noteRef||
+    KAAVA.key(vaultFileName(path))===noteRef)) return null;
+  const byName=view.data.nodes.filter(item=>KAAVA.key(canvasNodeName(item))===reference);
+  if(byName.length>1) throw {code:"#MONTA VIITETTÄ!"};
+  return byName[0]||null;
 }
-function* processObservationMarks(text){
-  for(const line of text.split(/\r?\n/)){
-    const starts=/\(\(|!!/g;
-    let opening;
-    while((opening=starts.exec(line))){
-      const start=starts.lastIndex;
-      if(opening[0]==="!!"){
-        const end=line.indexOf("!!",start);
-        if(end>start&&line[start]?.trim()){
-          yield {legacy:true,text:line.slice(start,end)};
-          starts.lastIndex=end+2;
+function processFormulaContext(view){
+  const {KAAVA:engine,MUUTTUJA,VAULT}=PROS_KAAVA;
+  const {projectId,processId}=processHistoryScope(view);
+  const today=TODAY();
+  const scope=[view.data,view.vaultInputs,view.constants,view.catalog,view.allowedFields,state.responses,state.responses.length,projectId,processId,today];
+  if(view.formulaCache?.scope.every((item,index)=>item===scope[index])) return view.formulaCache;
+  const selected=[...view.vaultInputs||[]].filter(([,text])=>typeof text==="string").map(([path,text])=>VAULT.noteOf(path,text));
+  const responseLines=state.responses.filter(row=>row.projectId===(projectId||"")&&(!row.processId||row.processId===processId))
+    .map(row=>observationLine(row,state,true)).filter(Boolean);
+  const observations=responseLines.length?[...selected,{vp:"",text:responseLines.join("\n")}]:selected;
+  const allowed=engine.allowedFields(view.allowedFields);
+  const owners=new Map(view.data.nodes.map(node=>[node.id,{vp:"",text:"# "+canvasNodeName(node)+"\n"+processBody(node)}]));
+  const resolve=(axis,name)=>processSourceDefinition(view,axis,name);
+  const valueOf=observation=>typeof observation.totuus==="boolean"?observation.totuus:observation.luku??observation.arvo;
+  const evaluating=new Set();
+  function terminal(target,field,runner){
+    const key=JSON.stringify([target.id,field]);
+    if(evaluating.has(key)||evaluating.size>=80) throw {code:"#KEHÄ"};
+    evaluating.add(key);
+    try{return runner();}finally{evaluating.delete(key);}
+  }
+  const lookup=(ast,_owner,ev)=>{
+    if(ast.type==="ref"){
+      const target=processFindFormulaCard(view,ast.note);
+      if(target) return terminal(target,ast.name,()=>{
+        const meta=processCardMeta(target), kind=processKind(target);
+        if(kind==="survey") {
+          if(ast.name.startsWith("historia:")) return processSurveyHistory(view,target,ast.name.slice(9))
+            .map(row=>row.value).filter(value=>value!=null);
+          const value=processSurveyHistory(view,target,ast.name).at(-1)?.value;
+          if(value==null) throw {code:"#PUUTTUU"};
+          return value;
         }
-        continue;
-      }
-      let quoted=false,depth=0;
-      for(let end=start;end<line.length;end++){
-        const char=line[end];
-        if(quoted&&char==="\\"){end++;continue;}
-        if(char==='"') quoted=!quoted;
-        if(quoted) continue;
-        if(char==="(") depth++;
-        if(char!==")") continue;
-        if(depth>0){depth--;continue;}
-        if(line[end+1]!==")") break;
-        yield {legacy:false,text:line.slice(start,end)};
-        starts.lastIndex=end+2;
-        break;
-      }
-    }
-  }
-}
-function processObservationText(markdown){
-  const base=markdown.match(/^luotu:\s*["']?(\d{4}-\d{2}-\d{2})/m)?.[1]||"";
-  const clean=vaultNoteDisplay(markdown).body
-    .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^ {0,3}\1[ \t]*$|(?![\s\S]))/gm,"")
-    .replace(/`+[^`\n]*`+/g,"");
-  const out=[];
-  const quoted=text=>text.startsWith('"')?JSON.parse(text):text;
-  const scalar=(raw,key,pipe=false)=>{
-    const amount=!pipe&&raw.match(/^([+-]?[\d.,]+)\s+([^\d=;]+)$/);
-    if(amount){
-      const unit=amount[2].trim(),named=key.match(/\(([^()]+)\)$/)?.[1];
-      if(!named||KAAVA.key(named)===KAAVA.key(unit))
-        return {variable:named?key:key+" ("+unit+")",value:numericValue(amount[1])??raw};
-    }
-    return {variable:key,value:raw.startsWith('"')?quoted(raw):/^(true|false)$/i.test(raw)?raw.toLowerCase()==="true":numericValue(raw)??raw};
-  };
-  for(const mark of processObservationMarks(clean)){
-    try{
-      if(mark.legacy){
-        const [first,...rest]=processSplitOutside(mark.text,":");
-        const head=processObservationDate(first,base);
-        const variable=(head?rest.shift()||"":first).trim(),raw=rest.join(":").trim();
-        if(variable&&raw) out.push({subject:"",...scalar(raw,variable),...head});
-        continue;
-      }
-      const block=mark.text.trim();
-      if(!block||/^(?:[^=]+:\s*)?=/.test(block)) continue;
-      const pipes=processSplitOutside(block,"|"), pipe=pipes.length>1;
-      const semi=processSplitOutside(block,";");
-      const comma=processSplitOutside(block,",");
-      let parts=pipe?pipes:semi.length>1?semi:comma.slice(0,1);
-      if(!pipe&&semi.length===1){
-        for(const part of comma.slice(1)){
-          if(part.includes("=")||/^\s*[#^]/.test(part)||processObservationDate(parts.at(-1),base)) parts.push(part);
-          else parts[parts.length-1]+=","+part;
+        if(kind==="tasks"){
+          const counts=processTaskCounts(view,target);
+          const values={arvo:counts.percent,edistyminen:counts.percent,avoimet:counts.open,tehdyt:counts.done,kaikki:counts.total};
+          if(!Object.hasOwn(values,ast.name)) throw {code:"#NIMI?"};
+          if(values[ast.name]==null) throw {code:"#PUUTTUU"};
+          return values[ast.name];
         }
-      }
-      const head=pipe?parts.shift().trim():"";
-      let subject="", date=pipe?processObservationDate(head.split("@").at(-1),base):processObservationDate(parts[0]||"",base);
-      if(pipe) subject=head.split("@")[0].trim()===head&&date?"":quoted(head.split("@")[0].trim());
-      else{
-        if(date) parts.shift();
-        const pos=processSplitOutside(parts[0]||"",":");
-        if(pos.length>1&&!pos[0].includes("=")){subject=quoted(pos.shift().trim());parts[0]=pos.join(":");}
-      }
-      const seen=new Set(), fields=[];
-      for(const part of parts){
-        if(/^\s*[#^]/.test(part)) continue;
-        const [key,...rest]=processSplitOutside(part,pipe?":":"=");
-        const variable=quoted(key.trim()),raw=rest.join(pipe?":":"=").trim();
-        if(!variable||!raw||raw.startsWith("=")) continue;
-        const field=scalar(raw,variable,pipe);
-        const normalized=KAAVA.key(field.variable);
-        if(seen.has(normalized)){fields.length=0;break;}
-        seen.add(normalized);
-        fields.push({subject,...field,...date});
-      }
-      out.push(...fields);
-    }catch{/* Virheellinen lohko jää muistiinpanoon. */}
-  }
-  return out;
-}
-function processDeskObservations(){
-  const projects=JSON.stringify(state.projects.map(project=>[project.id,project.name]));
-  if(observationResponseList===state.responses&&observationResponseCount===state.responses.length&&observationProjects===projects)
-    return observationRows;
-  observationResponseList=state.responses;
-  observationResponseCount=state.responses.length;
-  observationProjects=projects;
-  observationRows=state.responses.flatMap(row=>processObservationText(observationLine(row,state,true)));
-  return observationRows;
-}
-let observationResponseList,observationResponseCount,observationProjects,observationRows;
-function processObservationRows(view,subject,variable){
-  const subjectKey=processSourceName(view,"subjects",subject), variableKey=processSourceName(view,"variables",variable);
-  const rows=[...(view.observations||[]),...processDeskObservations()].filter(row=>
-    (!subjectKey||processSourceName(view,"subjects",row.subject)===subjectKey)&&processSourceName(view,"variables",row.variable)===variableKey);
-  return rows.slice().sort((a,b)=>(a.at||"").localeCompare(b.at||""));
-}
-function processConstant(view,subject,variable,legacy){
-  if(!HOLVI&&view.constants===undefined) return null;
-  const subjectKey=processSourceName(view,"subjects",subject),variableKey=processSourceName(view,"variables",variable);
-  const matches=(view.constants||[]).filter(([s,v])=>processSourceName(view,"subjects",s)===subjectKey&&processSourceName(view,"variables",v)===variableKey);
-  if(matches.length>1) return processDataError("Samalle vakiolle on monta arvoa.");
-  if(matches.length) return matches[0][2];
-  if(legacy){
-    const rows=processObservationRows(view,subject,variable).filter(row=>!row.at);
-    if(rows.length>1) return processDataError("Päivättömiä arvoja on monta.");
-    return rows[0]?.value??null;
-  }
-  return null;
-}
-function processObservationCall(view,ast,ev,history){
-  const name=ast.name, limit={SARJA:2,VAKIO:2,HAVAINNOT:3,HAVAINTO:4}[name];
-  if(ast.args.length<2||ast.args.length>limit) return processDataError("Tarkista funktion "+name+" argumentit.");
-  const [subject,variable]=ast.args.slice(0,2).map(ev);
-  ensure(typeof subject==="string"&&typeof variable==="string"&&variable.trim(),"Anna kohde ja muuttuja lainausmerkeissä.");
-  const range=ast.args[2]?String(ev(ast.args[2])??""):"";
-  const mode=ast.args[3];
-  const calculation=KAAVA.key(mode?.type==="name"?mode.name:mode?ev(mode):"viimeisin");
-  if(name==="VAKIO"||name==="HAVAINTO"&&!range&&["viimeisin","arvo"].includes(calculation)){
-    const constant=processConstant(view,subject,variable,name==="VAKIO");
-    if(name==="VAKIO"||!isBlank(constant)) return constant;
-  }
-  let rows=processObservationRows(view,subject,variable);
-  if(range){
-    const days=range.match(/^(\d+)\s+(?:päivää|pv)$/i);
-    const day=processObservationDate(range,TODAY());
-    ensure(day||days&&+days[1]>0,"Aikaväli on päivä tai esimerkiksi 7 päivää.");
-    const start=day?.at.slice(0,10)||dayPlus(TODAY(),1-Number(days[1]));
-    const end=day?.until||day?.at.slice(0,10)||TODAY();
-    rows=rows.filter(row=>row.at&&(row.until||row.at.slice(0,10))>=start&&row.at.slice(0,10)<=end);
-  }
-  if(history) return rows;
-  const values=rows.map(row=>row.value);
-  if(name==="SARJA"||name==="HAVAINNOT") return values;
-  if(calculation==="viimeisin"){
-    if(rows.length>1&&rows.at(-1).at===rows.at(-2).at) return processDataError("Uusimmalla ajalla on useita havaintoja.");
-    return values.at(-1)??null;
-  }
-  if(calculation==="arvo"){
-    if(values.length>1) return processDataError("Havaintoja on useita. Rajaa aikaa tai valitse kooste.");
-    return values[0]??null;
-  }
-  const action={summa:"SUMMA",keskiarvo:"KESKIARVO",min:"MIN",max:"MAX",pienin:"MIN",suurin:"MAX","määrä":"MÄÄRÄ",maara:"MÄÄRÄ"}[calculation];
-  ensure(action,"Tuntematon havaintojen laskutapa.");
-  return evaluate({type:"call",name:action,args:values.map(value=>({type:"value",value}))},new Map());
-}
-function processNoteHistory(view,reference,variable){
-  const inputs=view.vaultInputs;
-  if(!inputs?.size) return null;
-  const paths=[...inputs.keys()];
-  const exact=paths.find(path=>KAAVA.key(path)===reference);
-  const matches=exact?[exact]:paths.filter(path=>KAAVA.key(vaultFileName(path))===reference);
-  if(matches.length!==1) return null;
-  const text=inputs.get(matches[0]);
-  if(!text) return processDataError("Holvi-muistiinpanoa ei voitu lukea: "+matches[0]);
-  const key=processSourceName(view,"variables",variable);
-  return processObservationText(text).filter(item=>processSourceName(view,"variables",item.variable)===key)
-    .sort((a,b)=>(a.at||"").localeCompare(b.at||""));
-}
-function evaluateProcess(view,node,source,trail=new Set(),history=false){
-  if(trail.size>=80||trail.has(node.id)) return processDataError("Korttien viittauksissa on sykli.");
-  const chain=new Set(trail).add(node.id);
-  const ast=KAAVA.parse(source);
-  const resolve=(part,ev)=>{
-    if(part.type==="ref"){
-      const candidates=view.data.nodes.filter(item=>KAAVA.key(item.id)===part.note);
-      const target=candidates.length===1?candidates[0]:null;
-      if(!target){
-        const rows=!candidates.length&&processNoteHistory(view,part.note,part.name);
-        if(rows) return history&&part===ast?rows:rows.at(-1)?.value??null;
-        return processDataError("Kortti tai valittu Holvi-lähde puuttuu: "+part.note);
-      }
-      if(processKind(target)==="survey"){
-        const rows=processSurveyHistory(view,target,part.name);
-        return history&&part===ast?rows:rows.at(-1)?.value??null;
-      }
-      ensure(part.name==="arvo","Kortin tulosviite on .arvo.");
-      const formula=processFormulaLines(target)[0]||processFormulaSources(target)[0];
-      if(formula) return evaluateProcess(view,target,formula,chain,history&&part===ast);
-      return processCardMeta(target).value??numericValue(processBody(target));
-    }
-    if(part.type==="observationSet"){
-      const rows=processObservationRows(view,part.subject,part.variable);
-      return history&&part===ast?rows:rows.map(row=>row.value);
-    }
-    if(part.type==="call"&&["VAKIO","SARJA","HAVAINTO","HAVAINNOT"].includes(part.name))
-      return processObservationCall(view,part,ev,history&&part===ast&&["SARJA","HAVAINNOT"].includes(part.name));
-    if(part.type==="call"){
-      const args=part.args;
-      if(part.name==="TÄNÄÄN"&&!args.length) return TODAY();
-      if(part.name==="VIIMEISIN"&&args.length===1){
-        const value=ev(args[0]);
-        return Array.isArray(value)?value.at(-1)??null:value;
-      }
-      if(part.name==="PYÖRISTÄ"&&args.length>=1&&args.length<=2){
-        const value=ev(args[0]), digits=args[1]?ev(args[1]):0;
-        if(isBlank(value)) return null;
-        ensure(Number.isInteger(digits)&&Math.abs(digits)<=12,"Anna pyöristyksen desimaalit kokonaislukuna.");
-        const scale=10**digits;
-        return KAAVA.finite(Math.round(KAAVA.numeric(value)*scale)/scale);
+        if(kind==="numbers"&&["arvo","luvut"].includes(ast.name)) return processNumberValues(target);
+        const owner=owners.get(target.id);
+        if(ast.name!=="arvo"){
+          const result=calculation.value(owner,ast.name);
+          if(result.error) throw {code:result.error};
+          return result.value;
+        }
+        const formula=processFormulaLines(target)[0]||processFormulaSources(target)[0];
+        if(formula){
+          const result=calculation.trace(formula,owner);
+          if(result.error) throw {code:result.error};
+          return result.value;
+        }
+        const value=meta.value??numericValue(processBody(target));
+        if(value==null) throw {code:"#PUUTTUU"};
+        return value;
+      });
+      // Old canvas formulas may refer to the latest observation of a selected note.
+      const reference=ast.note.replace(/\.md$/i,"");
+      const paths=selected.filter(note=>KAAVA.key(note.vp.replace(/\.md$/i,""))===reference);
+      const hits=paths.length?paths:selected.filter(note=>KAAVA.key(vaultFileName(note.vp))===reference);
+      if(hits.length===1&&!engine.ROW.has(ast.name)){
+        const field=calculation.value(hits[0],ast.name);
+        if(!field.error) return field.value;
+        if(!["#PUUTTUU","#NIMI?"].includes(field.error)) throw {code:field.error};
+        const observations=MUUTTUJA.observe(hits[0]).filter(observation=>resolve("variables",observation.nimi).key===resolve("variables",ast.name).key)
+          .sort((a,b)=>(MUUTTUJA.obsWhen(a)||"").localeCompare(MUUTTUJA.obsWhen(b)||""));
+        if(observations.length) return valueOf(observations.at(-1));
       }
     }
-    if(part.type==="name"&&!["true","false"].includes(part.name)) return processDataError("Tuntematon viite: "+part.name);
-    if(part.type==="note"||part.type==="cell") return processDataError("Valitse kortti ja tuloskenttä, esimerkiksi [[kortti-id]].arvo.");
+    if(ast.type==="call"&&(ast.name==="VAKIO"||ast.name==="HAVAINTO"&&ast.args.length>=2)){
+      if(ast.name==="VAKIO"&&ast.args.length!==2) throw {code:"#KAAVA!"};
+      if(ast.name==="HAVAINTO"&&(ast.args.length>4||ast.args[2]&&ev(ast.args[2])||ast.args[3]&&
+        !["viimeisin","arvo"].includes(KAAVA.key(ast.args[3].type==="name"?ast.args[3].name:ev(ast.args[3]))))) return undefined;
+      const names=ast.args.slice(0,2).map(ev);
+      if(names.some(name=>typeof name!=="string")) throw {code:"#ARVO!"};
+      const [subject,variable]=names;
+      const matches=(view.constants||[]).filter(([s,v])=>resolve("subjects",s).key===resolve("subjects",subject).key&&
+        resolve("variables",v).key===resolve("variables",variable).key);
+      if(matches.length>1) throw {code:"#MONTA ARVOA!"};
+      if(matches.length){
+        if(matches[0][2]==null) throw {code:"#PUUTTUU"};
+        return matches[0][2];
+      }
+      if(ast.name==="VAKIO"){
+        const values=new Set(selected.flatMap(note=>MUUTTUJA.observe(note)).filter(observation=>
+          !observation.paivat.length&&!observation.viikko&&resolve("subjects",observation.kohde).key===resolve("subjects",subject).key&&
+          resolve("variables",observation.nimi).key===resolve("variables",variable).key).map(valueOf));
+        if(values.size>1) throw {code:"#MONTA ARVOA!"};
+        if(!values.size) throw {code:"#PUUTTUU"};
+        return values.values().next().value;
+      }
+    }
   };
-  return evaluate(ast,new Map(),resolve);
+  const calculation=engine.create(observations,allowed,null,{today,lookup,resolve});
+  return view.formulaCache={scope,calculation,owners};
+}
+function evaluateProcess(view,node,source,history=false){
+  const {calculation,owners}=processFormulaContext(view);
+  if(history){
+    const ast=PROS_KAAVA.KAAVA.parse(source), target=ast.type==="ref"?processFindFormulaCard(view,ast.note):null;
+    if(target&&processKind(target)==="survey") return processSurveyHistory(view,target,ast.name.replace(/^historia:/,""));
+  }
+  const result=history?calculation.points(source,owners.get(node.id)):calculation.trace(source,owners.get(node.id));
+  if(result.error) throw {code:result.error};
+  if(result.value&&typeof result.value==="object"&&!Array.isArray(result.value)){
+    if(result.value.hidden) return null;
+    if(result.value.trend) return result.value.trend;
+    if(result.value.chart) return result.value.chart.points.map(point=>({at:point.day,value:point.value}));
+    throw {code:"#KAAVA!"};
+  }
+  return result.value;
+}
+function processSourcePaths(view){
+  return [...new Set(view.data.nodes.flatMap(node=>[
+    ...processRefs(node).filter(ref=>ref.type==="note").map(ref=>ref.id),...(node.type==="file"?[node.file]:[])
+  ]))].filter(vaultNotePath).filter(path=>!/^sivudata\/projektipoyta-havainnot-/.test(path));
+}
+function processSourcesMenu(view){
+  const paths=processSourcePaths(view);
+  return '<details class="process-download process-data-scope"><summary class="btn outline">Kaavojen lähteet</summary>'+
+    '<div class="process-download-menu"><strong>'+h(projectName(processHistoryScope(view).projectId)||"Ilman projektia")+'</strong>'+
+    '<p class="hint">Työtilan vastaushistoria ja kaavoissa valitut kortit.</p>'+
+    (HOLVI?'<strong>Valitut Holvi-muistiinpanot</strong>'+
+      (paths.length?'<ul>'+paths.map(path=>'<li>'+h(path)+'</li>').join("")+'</ul>':'<p>Ei valittuja muistiinpanoja.</p>')+
+      '<p class="hint">Lisäksi Holvin kenttämääritykset, havaintoluettelo ja Sivujen vakiot.</p>':"")+'</div></details>';
 }
 async function loadProcessInputs(view,refresh=false){
   if(!HOLVI||!holviToken()||currentProcess()!==view) return;
-  const paths=[...new Set(view.data.nodes.flatMap(node=>[
-    ...processRefs(node).filter(ref=>ref.type==="note").map(ref=>ref.id),...(node.type==="file"?[node.file]:[])
-  ]))].filter(vaultNotePath).filter(path=>!/^sivudata\/projektipoyta-havainnot-/.test(path));
+  const paths=processSourcePaths(view);
   const dataNeeded=view.data.nodes.some(node=>processFormulaLines(node).length||processFormulaSources(node).length);
   if(!dataNeeded) return;
   const signature=JSON.stringify(paths);
@@ -7592,16 +7531,16 @@ async function loadProcessInputs(view,refresh=false){
   view.sourceSignature=signature;
   const request=view.inputsRequest=(view.inputsRequest||0)+1;
   try{
-    const entries=await Promise.allSettled(["data/sivut-vakiot.json","data/havaintomaaritykset.json",...paths]
+    const entries=await Promise.allSettled(["data/sivut-vakiot.json","data/havaintomaaritykset.json","ohjeet/muistiinpanot.md",...paths]
       .map(path=>holviContent(path,HOLVI_BRANCH,true)));
     if(currentProcess()!==view||request!==view.inputsRequest) return;
-    const [constants,catalog,...notes]=entries;
+    const [constants,catalog,fields,...notes]=entries;
     const read=result=>result.status==="fulfilled"&&result.value?.text?JSON.parse(result.value.text):null;
     const fixed=read(constants);
     view.constants=fixed?.version===1&&Array.isArray(fixed.values)?fixed.values.filter(row=>Array.isArray(row)&&row.length===3):[];
     view.catalog=read(catalog)||{};
+    view.allowedFields=fields.status==="fulfilled"?fields.value?.text||"":"";
     view.vaultInputs=new Map(paths.map((path,index)=>[path,notes[index].status==="fulfilled"?notes[index].value?.text??null:undefined]));
-    view.observations=[...view.vaultInputs.values()].filter(text=>typeof text==="string").flatMap(processObservationText);
     const missing=paths.filter(path=>view.vaultInputs.get(path)===null).length;
     view.dataError=entries.some(result=>result.status==="rejected")?"Osa Holvi-lähteistä jäi hakematta.":
       missing?"Holvi-lähteitä puuttuu: "+missing+".":"";
@@ -7610,6 +7549,95 @@ async function loadProcessInputs(view,refresh=false){
   }
   paintProcessStatus(view);
   refreshProcessResults(view);
+}
+function processTaskRows(view,node){
+  const meta=processCardMeta(node), scope=processHistoryScope(view);
+  const day=TODAY();
+  const planned=planInboxIds(state,day);
+  return state.tasks.filter(task=>{
+    if(meta.taskProjectId&&task.projectId!==meta.taskProjectId) return false;
+    if(meta.taskPersonId&&!personMatches(meta.taskPersonId,taskPerson(state,task))) return false;
+    if(meta.taskScope==="process"&&(!scope.taskId||task.id!==scope.taskId)) return false;
+    const slot=taskSession(state,task);
+    if(slot?.day) return slot.day===day;
+    if(task.done) return (task.performedOn||task.completed)===day;
+    return inboxReady(state,task,day,planned);
+  }).sort((a,b)=>compareTasks(state,a,b));
+}
+function processTaskCounts(view,node){
+  const rows=processTaskRows(view,node), done=rows.filter(task=>task.done).length;
+  return {total:rows.length,done,open:rows.length-done,percent:rows.length?100*done/rows.length:null};
+}
+function processTaskWidget(view,node,overlay){
+  const meta=processCardMeta(node);
+  const {taskId}=processHistoryScope(view);
+  const label=["Tänään avoinna",meta.taskProjectId&&(projectName(meta.taskProjectId)||"Projekti puuttuu"),
+    meta.taskScope==="process"&&(taskId?"Linkitetty tehtävä":"Kanvaksella ei ole tehtävälinkkiä"),
+    meta.taskPersonId&&(meta.taskPersonId==="~"?"Ilman tekijää":pName(meta.taskPersonId))].filter(Boolean).join(" · ");
+  const rows=processTaskRows(view,node),open=rows.filter(task=>!task.done);
+  const items=(overlay?open:open.slice(0,6)).map(task=>
+    '<li>'+processControl("workspace-task",taskTitle(state,task),{id:task.id,cls:"ghost"})+
+    (processUse(view,node)&&canEditTask(state,actor,task)?processControl("workspace-done","Kuittaa",{id:task.id,
+      aria:"Kuittaa "+taskTitle(state,task)}):"")+'</li>').join("");
+  return '<p class="process-live">'+h(label)+'</p>'+
+    (items?'<ul class="process-workspace-rows">'+items+'</ul>':'<p class="hint">Ei avoimia tehtäviä.</p>')+
+    (!overlay&&open.length>6?'<p class="hint">'+(open.length-6)+' lisää kortin suurennuksessa</p>':"")+
+    (rows.length?'<p class="process-live">Tehty '+(rows.length-open.length)+' / '+rows.length+'</p>':"");
+}
+function processProjectWidget(node){
+  const id=processCardMeta(node).workspaceProjectId,project=find(state.projects,id);
+  if(!project) return '<p class="hint">'+(id?"Projektin lähde puuttuu.":"Valitse olemassa oleva projekti kortin tiedoista.")+'</p>';
+  return processControl("workspace-project",project.name,{id})+
+    (project.description?'<p class="process-live">'+h(project.description)+'</p>':"")+
+    (projectDates(project)?'<p class="process-live">'+h(projectDates(project))+'</p>':"")+
+    '<p class="process-live">Vastuuhenkilö · '+h(pName(project.owner))+'</p>';
+}
+function processWorkspaceWidget(view,node,overlay){
+  return processKind(node)==="tasks"?processTaskWidget(view,node,overlay):processProjectWidget(node);
+}
+function refreshProcessWorkspace(view){
+  refreshProcessResults(view);
+  for(const surface of [processDialog,processDetail]){
+    for(const region of surface.querySelectorAll("[data-process-workspace]")){
+      const node=find(view.data.nodes,region.dataset.processWorkspace);
+      if(node) region.innerHTML=processWorkspaceWidget(view,node,surface===processDetail);
+    }
+  }
+}
+function processScopeOptions(selected,projectId,taskId){
+  const legacy=state.projects.filter(project=>project.id===projectId&&canEditProject(state,actor,project.id))
+    .map(project=>[projectProcessKey(project.id),project.canvasName||project.name+" · Prosessikanvas"]);
+  const independent=state.processes.filter(item=>surveyProcessMatches(item,projectId,taskId)&&canEditIndependent(item))
+    .map(item=>[item.id,item.name+" · "+processCatalogContext(item)]);
+  return option("","Projektin yleinen historia",selected)+[...independent,...legacy].map(([id,label])=>option(id,label,selected)).join("");
+}
+function processScopeName(id){
+  const canvas=find(state.processes,id);
+  const project=id.startsWith("project:")?find(state.projects,id.slice(8)):null;
+  return canvas?.name||(project&&(project.canvasName||project.name+" · Prosessikanvas"))||"Aiempi prosessi · "+id;
+}
+const surveyProcessMatches=(board,projectId,taskId)=>Boolean(taskId&&board.taskId===taskId)||(board.projectId||"")===(projectId||"");
+function validSurveyProcess(id,projectId,taskId){
+  if(!id) return true;
+  const board=find(state.processes,id);
+  if(board) return surveyProcessMatches(board,projectId,taskId)&&canEditIndependent(board);
+  const project=find(state.projects,projectId);
+  return project&&id===projectProcessKey(project.id)&&canEditProject(state,actor,project.id);
+}
+const projectProcessKey=id=>"project:"+id;
+const processKey=view=>view.independent?view.id:projectProcessKey(view.id);
+const processSurveyScope=node=>processCardMeta(node).surveyScope==="process"?"process":"project";
+function processScopeLabel(view,node){
+  const scope=processHistoryScope(view);
+  const projectId=(processCardMeta(node).taskSurvey?find(state.tasks,scope.taskId)?.projectId:undefined)??scope.projectId;
+  const label=projectName(projectId)||(projectId?"Projekti puuttuu":"Ilman projektia");
+  return processSurveyScope(node)==="process"?label+" · "+processName(view):label+" · Projektin yleinen historia";
+}
+function processWorkspaceSetting(node,key,label,rows,blank){
+  const value=processCardMeta(node)[key]||"";
+  const options=Object.fromEntries([["",blank],...rows]);
+  if(value&&!Object.hasOwn(options,value)) options[value]="Kohde puuttuu";
+  return processMetaSelect(node,key,label,options,value);
 }
 function processWidgetSettings(view,node){
   const meta=processCardMeta(node),kind=processKind(node);
@@ -7621,9 +7649,16 @@ function processWidgetSettings(view,node){
   const subtasks=task?subtasksOf(state,task).filter(sub=>sub.kind==="survey"&&sub.surveyId===meta.surveyId):[];
   const parts=kind==="survey"?
     processMetaSelect(node,"surveyId","Olemassa oleva kysely",surveyOptions,meta.surveyId||"")+
+    processMetaSelect(node,"surveyScope","Vastaushistorian rajaus",{project:"Projektin yleinen historia",process:"Tämän kanvaksen vastaushistoria"},processSurveyScope(node))+
     (subtasks.length||meta.taskSurvey?processMetaSelect(node,"taskSurvey","Vastauksen kohde",Object.assign({"":"Kyselyn yleinen historia"},
       Object.fromEntries(subtasks.map(sub=>[sub.id,"Linkitetyn tehtävän alikysely · "+subtaskLabel(state,sub)])),
       meta.taskSurvey&&!find(subtasks,meta.taskSurvey)?{[meta.taskSurvey]:"Alikysely puuttuu"}:{}),meta.taskSurvey||""):""):
+    kind==="numbers"?processEditorField("Luvut (yksi rivillä)",node,"numbers",processLines(meta.numbers).join("\n"),true):
+    kind==="tasks"?
+      processWorkspaceSetting(node,"taskProjectId","Projekti",state.projects.map(p=>[p.id,p.name]),"Kaikki projektit")+
+      processWorkspaceSetting(node,"taskPersonId","Tekijä",[["~","Ilman tekijää"],...state.people.map(p=>[p.id,p.name])],"Kaikki tekijät")+
+      processMetaSelect(node,"taskScope","Tehtävien rajaus",{today:"Tänään avoinna",process:"Kanvaksen linkitetty tehtävä tänään"},meta.taskScope||"today"):
+    kind==="project"?processWorkspaceSetting(node,"workspaceProjectId","Olemassa oleva projekti",state.projects.map(p=>[p.id,p.name]),"Valitse projekti"):
     PROCESS_CONTROL_TYPES.includes(kind)?
       '<p class="hint">Tallennuksen kohde on tämän kortin oma arvo. Viite: '+h("[["+node.id+"]].arvo")+'</p>'+
       (kind==="choice"?processEditorField("Vaihtoehdot (yksi rivillä)",node,"options",processLines(meta.options).join("\n"),true):
@@ -7632,11 +7667,25 @@ function processWidgetSettings(view,node){
           processEditorField("Askel",node,"step",meta.step??1,false,'inputmode="decimal"')+'</div>'):
       kind==="text"?processEditorField("Kaava (valinnainen)",node,"formula",meta.formula,true)+
         '<p class="hint">Käytä tekstissä =kaavaa, {=kaavaa} tai ((Nimi: =kaavaa)). Kortin tulosviite on '+h("[["+node.id+"]].arvo")+'.</p>':
-        processEditorField("Tietolähteet (yksi kaava rivillä)",node,"dataSources",processFormulaSources(node).join("\n"),true);
-  const otherCards=view.data.nodes.filter(item=>item!==node).flatMap(item=>{
+        processEditorField("Tietolähteet (yksi kaava rivillä)",node,"dataSources",processFormulaSources(node).join("\n"),true)+
+        (["series","bars","table"].includes(kind)?pair(
+          processEditorField("Aikavälin alku (VVVV-KK-PP)",node,"dateFrom",meta.dateFrom),
+          processEditorField("Aikavälin loppu (VVVV-KK-PP)",node,"dateTo",meta.dateTo)):"");
+  const candidates=view.data.nodes.filter(item=>item!==node);
+  const titleCounts=new Map();
+  for(const item of candidates){
+    const title=KAAVA.key(canvasNodeName(item));
+    titleCounts.set(title,(titleCounts.get(title)||0)+1);
+  }
+  const otherCards=candidates.flatMap(item=>{
     const survey=find(state.surveys,processCardMeta(item).surveyId);
-    const ref=(field,label)=>option("=[["+item.id+"]]."+field,canvasNodeName(item)+" · "+label,"");
-    return processKind(item)==="survey"&&survey?[...survey.results,...survey.questions.flatMap(fieldsOf)].map(field=>ref(field.id,field.title||field.id)):
+    const title=canvasNodeName(item);
+    const choice=titleCounts.get(KAAVA.key(title))>1?title+" · "+item.id:title;
+    const ref=(field,label)=>option("=[["+item.id+"]]."+field,choice+" · "+label,"");
+    return processKind(item)==="survey"&&survey?[...survey.results,...survey.questions.flatMap(fieldsOf)].flatMap(field=>[
+      ref(field.id,field.title||field.id),ref(JSON.stringify("historia:"+field.id),(field.title||field.id)+" · historia")]):
+      processKind(item)==="tasks"?[ref("edistyminen","edistyminen %"),ref("avoimet","avoimet"),ref("tehdyt","tehdyt"),ref("kaikki","kaikki")]:
+      processKind(item)==="numbers"?[ref("arvo","lukulista"),option("=SUMMA([["+item.id+"]].arvo)",choice+" · summa","")]:
       [ref("arvo","arvo")];
   });
   const insert=(kind==="text"||PROCESS_CHART_TYPES.includes(kind))&&otherCards.length?
@@ -7656,16 +7705,26 @@ function processResult(view,node){
   }).join("<br>");
 }
 function processSeries(view,node){
+  const {dateFrom,dateTo}=processCardMeta(node);
   return processFormulaSources(node).map(source=>{
-    const match=source.match(/\[\[([^\]]+)\]\]/);
-    const target=match&&find(view.data.nodes,match[1]);
-    const key=match?source.slice(source.indexOf("]].")+3):"";
-    const survey=target&&find(state.surveys,processCardMeta(target).surveyId);
-    const field=survey&&[...survey.results,...survey.questions.flatMap(fieldsOf)].find(item=>KAAVA.key(item.id)===KAAVA.key(key));
-    const label=target?canvasNodeName(target)+" · "+(field?.title||key):source;
+    let label=source;
     try{
-      const result=evaluateProcess(view,node,source,new Set(),true);
-      return {label,points:Array.isArray(result)?result.map(value=>value&&typeof value==="object"&&"value" in value?value:{value}):[{value:result}]};
+      const ast=PROS_KAAVA.KAAVA.parse(source);
+      const target=ast.type==="ref"?processFindFormulaCard(view,ast.note):null;
+      if(target){
+        const key=ast.name.replace(/^historia:/,"");
+        const survey=find(state.surveys,processCardMeta(target).surveyId);
+        const field=survey&&[...survey.results,...survey.questions.flatMap(fieldsOf)].find(item=>KAAVA.key(item.id)===key);
+        label=canvasNodeName(target)+" · "+(field?.title||key)+(survey?" · "+processScopeLabel(view,target):"");
+      }
+      const result=evaluateProcess(view,node,source,true);
+      ensure((!dateFrom||validDay(dateFrom))&&(!dateTo||validDay(dateTo))&&(!dateFrom||!dateTo||dateFrom<=dateTo),
+        "Tarkista kuvaajan alku- ja loppupäivä.");
+      const points=Array.isArray(result)?result.map(value=>value&&typeof value==="object"&&"value" in value?value:{value}):[{value:result}];
+      return {label,points:dateFrom||dateTo?points.filter(point=>{
+        const day=point.at?.slice(0,10);
+        return day&&(!dateFrom||day>=dateFrom)&&(!dateTo||day<=dateTo);
+      }):points};
     }catch(error){return {label,error:cleanError(error),points:[]};}
   });
 }
@@ -7673,7 +7732,7 @@ const PROCESS_PLOT_COLORS=["#b8adff","#80d9bb","#ffc883","#84c5ff","#ffabbc","#d
 function processChart(series,kind){
   const indexed=series.map(({points})=>points.slice(-100).map((point,index)=>({...point,index,numeric:numericValue(point.value)})));
   const values=indexed.flat().filter(point=>point.numeric!==null);
-  if(!values.length) return '<p class="hint">Ei lukuarvoja.</p>';
+  if(!values.length) return '<p class="hint">Ei lukuarvoja.</p><p class="process-live">'+h(series.map(item=>item.label).join(" · "))+'</p>';
   const dates=values.map(point=>point.at?Date.parse(point.at):NaN).filter(Number.isFinite);
   const time=kind==="series"&&dates.length>0, first=Math.min(...dates),last=Math.max(...dates);
   const slots=Math.max(...indexed.map(points=>points.length));
@@ -7718,7 +7777,9 @@ function processViz(view,node){
   if(kind==="table") return errors+'<table><thead><tr><th>Aika</th><th>Lähde</th><th>Arvo</th></tr></thead><tbody>'+
     series.flatMap(item=>item.points.map(point=>({...point,label:item.label}))).sort((a,b)=>(b.at||"").localeCompare(a.at||"")).slice(0,100)
       .map(point=>'<tr><td>'+h(point.at?.replace("T"," ")||"–")+'</td><td>'+h(point.label)+'</td><td>'+h(processDisplay(point.value))+'</td></tr>').join("")+'</tbody></table>';
-  return errors+processChart(series,kind);
+  const {dateFrom,dateTo}=processCardMeta(node);
+  return errors+((dateFrom||dateTo)?'<p class="process-live">Aikaväli '+h(dateFrom||"alusta")+" – "+h(dateTo||"uusimpaan")+'</p>':"")+
+    processChart(series,kind);
 }
 function processControlConfig(node){
   const meta=processCardMeta(node);
@@ -7727,17 +7788,18 @@ function processControlConfig(node){
     valid:min<=max&&Number.isFinite(step)&&step>0};
 }
 function processFill(view,node){
-  const meta=processCardMeta(node), {projectId,taskId}=processHistoryScope(view);
+  const meta=processCardMeta(node), {projectId,taskId,processId}=processHistoryScope(view);
   const survey=find(state.surveys,meta.surveyId);
   if(!survey) return {error:meta.surveyId?"Kyselyn lähde puuttuu.":"Valitse olemassa oleva kysely kortin tiedoissa."};
   const t=meta.taskSurvey?find(state.tasks,taskId):null;
   const sub=t?find(subtasksOf(state,t),meta.taskSurvey):null;
   if(meta.taskSurvey&&(!t||sub?.kind!=="survey"||sub.surveyId!==survey.id)) return {error:"Tehtävän alikysely puuttuu."};
   const session=t?taskSession(state,t):null;
-  const key=JSON.stringify([survey.id,survey.revision,t?.id,sub?.id,projectId]);
+  const responseProcess=processSurveyScope(node)==="process"?processId:"";
+  const key=JSON.stringify([survey.id,survey.revision,t?.id,sub?.id,projectId,responseProcess]);
   let draft=view.fills.get(node.id);
   if(draft?.key!==key){
-    draft={key,fill:{values:new Map(),skipped:new Set(),project:projectId||""}};
+    draft={key,fill:{values:new Map(),skipped:new Set(),project:projectId||"",processId:responseProcess}};
     view.fills.set(node.id,draft);
   }
   try {
@@ -7747,16 +7809,26 @@ function processFill(view,node){
 }
 function processWidget(view,node,overlay){
   const kind=processKind(node), meta=processCardMeta(node);
+  if(kind==="tasks"||kind==="project") return '<div data-process-workspace="'+attr(node.id)+'">'+processWorkspaceWidget(view,node,overlay)+'</div>';
+  if(kind==="numbers"){
+    try{
+      const numbers=processNumberValues(node);
+      return numbers.length?'<ul class="process-workspace-values">'+numbers.map(number=>'<li>'+h(fmtValue(number))+'</li>').join("")+'</ul>':
+        '<p class="hint">Lisää luvut kortin tiedoissa.</p>';
+    }catch(error){return '<p class="result-error">Anna kullakin rivillä vain yksi luku.</p>';}
+  }
   if(PROCESS_CHART_TYPES.includes(kind)) return '<div data-process-viz="'+attr(node.id)+'">'+processViz(view,node)+'</div>';
   if(kind==="survey"){
     const {draft,survey,t,session,allowed,error}=processFill(view,node);
     if(error) return '<p class="hint">'+h(error)+'</p>';
     return '<div data-process-fill="'+attr(node.id)+'" role="group" aria-label="'+attr(surveyName(survey))+'">'+
-      '<p class="process-live">'+h((t?taskTitle(state,t):projectName(draft.fill.project)||"Ilman projektia")+" · "+stampLabel(fillStamp(t,session)))+'</p>'+
+      '<p class="process-live">'+h(surveyName(survey)+" · "+processScopeLabel(view,node)+(t?" · "+taskTitle(state,t):"")+
+        " · "+stampLabel(fillStamp(t,session)))+'</p>'+
       // Separate form owners keep the same survey's radio groups independent in each card and surface.
       '<form id="process-fill-'+(overlay?"large-":"card-")+attr(node.id)+'" data-canvas-form="fill" data-node="'+attr(node.id)+'">'+
       '<fieldset'+(allowed?"":" disabled")+'>'+fillContent(survey,draft.fill,draft.program)+'</fieldset>'+
-      (allowed?processControl("submit-fill","Lähetä vastaus",{id:node.id,cls:"primary"}):"")+
+      (allowed?processControl("submit-fill","Lähetä vastaus",{id:node.id,cls:"primary"})+
+        (overlay?processControl("workspace-survey","Avaa tavallinen kysely",{id:node.id}):""):"")+
       '</form><p data-process-fill-status class="hint" role="status">'+h(draft.status||"")+'</p></div>';
   }
   if(PROCESS_CONTROL_TYPES.includes(kind)){
@@ -7776,6 +7848,7 @@ function processWidget(view,node,overlay){
 }
 function refreshProcessResults(view){
   if(currentProcess()!==view) return;
+  view.formulaCache=null;
   for(const surface of [processDialog,processDetail]){
     for(const output of surface.querySelectorAll("[data-process-result],[data-process-viz]")){
       const node=find(view.data.nodes,output.dataset.processResult||output.dataset.processViz);
@@ -7813,7 +7886,7 @@ function processInput(event){
     value=processMentionSource(edited);
     if(!event.isComposing) suggestProcessMention(view,node,target,edited);
   }else{
-    const lines=["sources","dataSources","options"].includes(key);
+    const lines=["sources","dataSources","options","numbers"].includes(key);
     value=lines?target.value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,100):
       ["min","max","step"].includes(key)?numericValue(target.value):target.value;
   }
@@ -7831,7 +7904,9 @@ function processFieldChange(event){
     if(!processNodeEditable(view,node)) return;
     const key=processKind(node)==="text"?"formula":"dataSources";
     const field=processDetail.querySelector('[data-process-edit="'+key+'"]');
-    field.value=key==="formula"?target.value:[...processFormulaSources(node),target.value].join("\n");
+    if(key!=="formula") field.value=[...processFormulaSources(node),target.value].join("\n");
+    else if(!field.value.trim()) field.value=target.value;
+    else field.setRangeText(target.value.slice(1),field.selectionStart,field.selectionEnd,"end");
     target.value="";
     field.focus();
     processInput({target:field});
@@ -7874,14 +7949,34 @@ const processControl=(action,label,{id="",aria="",cls="outline",disabled=false,g
   (id?' data-key="'+attr(id)+'"':"")+(aria?' aria-label="'+attr(aria)+'" title="'+attr(aria)+'"':"")+
   (disabled?" disabled":"")+'>'+(glyph?icon(glyph,15):"")+h(label)+'</button>';
 const currentProcess=()=>processView&&!processDialog.hidden?processView:null;
-function processAddress(board) {
-  if(!globalThis.location||!globalThis.history) return;
+function processLink(board) {
+  if(!globalThis.location) return null;
   const address=new URL(location.href);
   address.searchParams.delete("demo");
   address.searchParams.delete("kanvas");
   address.searchParams.delete("projektikanvas");
   if(board) address.searchParams.set(board.independent?"kanvas":"projektikanvas",board.id);
-  history.replaceState(null,"",address);
+  return address;
+}
+function processAddress(board) {
+  const address=processLink(board);
+  if(address&&globalThis.history) history.replaceState(null,"",address);
+}
+const processHomeStorage=()=>STORAGE+".etusivu."+actor;
+function processHomePreference(){
+  try{
+    const entry=JSON.parse(storeGet(processHomeStorage())||"null");
+    return entry&&typeof entry.id==="string"&&typeof entry.independent==="boolean"?{...entry,home:true}:null;
+  }catch{return null;}
+}
+function processHomeMenu(view){
+  const home=processHomePreference();
+  const selected=home?.id===view.id&&home.independent===view.independent;
+  const address=processLink(view)?.href||"";
+  return '<p class="hint">Aloitusnäkymä tallennetaan tälle selaimelle ja käyttäjäprofiilille.</p>'+
+    (selected?processControl("unset-home","Palauta Projektipöytä aloitusnäkymäksi"):
+      processControl("set-home","Valitse aloituskanvakseksi",{cls:"primary"}))+
+    (address?'<p><a href="'+attr(address)+'">Suora linkki tähän kanvakseen</a></p>':"");
 }
 function processName(board,record=processRecord(board)){
   return board.independent?record.name:record.canvasName||"Projektin prosessikanvas";
@@ -7895,12 +7990,12 @@ const processStatus=view=>[
 function openProcessRoute(){
   const target=pendingProcessRoute;
   if(!target||!find(target.independent?state.processes:state.projects,target.id)) return false;
-  view="processes";
+  view=target.home?"calendar":"processes";
   render();
-  openProcess(target.id,target.independent);
+  openProcess(target.id,target.independent,Boolean(target.home));
   return true;
 }
-function openProcess(id,independent=false) {
+function openProcess(id,independent=false,home=false) {
   const record=find(independent?state.processes:state.projects,id);
   ensure(record);
   pendingProcessRoute=null;
@@ -7922,6 +8017,7 @@ function openProcess(id,independent=false) {
   const board=waiting||{id,independent,path,data,proposals,sha,dirty,cached,history:[],scale:1,
     allowed:!HOLVI,fit:true,list:matchMedia("(max-width: 540px)").matches,editor:"",source:"",preview:null,status:"",fills:new Map()};
   board.purposeSides=new Set();
+  board.home=home;
   board.returnFocus=document.activeElement;
   board.returnModal=activeModal;
   board.modalFocus=modalReturn;
@@ -8088,7 +8184,8 @@ const processCardPreview=node=>node.type==="text"?node.text.split("\n").slice(1)
 const processCardMeta=node=>node.projektipoyta?.version===1?node.projektipoyta:{};
 const PROCESS_MODES={edit:"Muokkaa",use:"Käytä",read:"Vain katso"};
 const PROCESS_TYPES={text:"Teksti",survey:"Kysely",slider:"Liukusäädin",number:"Numerokenttä",choice:"Valinta",value:"Arvo",
-  progress:"Edistymispalkki",bars:"Pylväskaavio",series:"Aikasarja",table:"Taulukko"};
+  progress:"Edistymispalkki",bars:"Pylväskaavio",series:"Aikasarja",table:"Taulukko",numbers:"Luvut",
+  tasks:"Tehtävät",project:"Projekti"};
 const processKind=node=>Object.hasOwn(PROCESS_TYPES,processCardMeta(node).kind)?processCardMeta(node).kind:"text";
 const processMode=node=>Object.hasOwn(PROCESS_MODES,processCardMeta(node).mode)?processCardMeta(node).mode:"edit";
 const processCanWrite=view=>canvasEditable(view)&&view.allowed&&!view.loading;
@@ -8542,6 +8639,7 @@ function processInspector(view) {
       processControl("reverse","Käännä suunta")+processControl("remove-edge","Poista nuoli")+tools+'</div></form>':
       '<div class="process-form-row"><span>'+h(edge.label||"")+'</span>'+tools+'</div>'));
   }
+  if(view.editor==="home") return wrap(processHomeMenu(view));
   if(view.editor==="settings") return wrap('<form data-canvas-form="settings">'+
     processSettingsFields(processRecord(view),!view.independent)+saveFooter("Tallenna asetukset")+'</form>');
   if((view.editor==="info"||view.editor==="card")&&node) return wrap(processCardInfo(view,node));
@@ -8587,7 +8685,7 @@ function repaintProcess(view) {
     '<details class="process-download"><summary class="btn outline">Lisää kortti</summary><div class="process-download-menu">'+
     Object.entries(PROCESS_TYPES).filter(([key])=>key!=="text").map(([key,label])=>processControl("add-widget",label,{id:key})).join("")+
     (HOLVI?processControl("add-note","Holvi-kortti"):"")+'</div></details>'+processControl("import","Tuo tekstinä")+
-    processControl("undo","Kumoa",{disabled:!view.history.length}):"")+proposalTools+
+    processControl("undo","Kumoa",{disabled:!view.history.length}):"")+proposalTools+processSourcesMenu(view)+
     '<details class="process-download"><summary class="btn outline">Vie</summary><div class="process-download-menu">'+
     processControl("download","JSON Canvas (.canvas)")+
     processControl("download-text","Prosessiteksti (.txt)")+
@@ -8597,8 +8695,8 @@ function repaintProcess(view) {
         processControl("reload","Hae Holvista",{disabled:view.loading||view.saving||!holviToken()})):"");
   const label=view.independent?processContext(record):record.name;
   processDialog.innerHTML='<section class="modal-panel process-shell"><header class="modal-header"><div class="process-heading">'+
-    processControl("close","← Takaisin")+'<h2 id="process-title" tabindex="-1">'+h(processName(view,record))+'</h2><small>'+h(label)+'</small></div>'+
-    (edit?processControl("settings","Asetukset"):"")+'</header>'+
+    processControl("close",view.home?"← Projektipöytään":"← Takaisin")+'<h2 id="process-title" tabindex="-1">'+h(processName(view,record))+'</h2><small>'+h(label)+'</small></div>'+
+    processControl("home","Aloitusnäkymä")+(edit?processControl("settings","Asetukset"):"")+'</header>'+
     '<div class="process-toolbar"><div class="process-tools">'+controls+'</div><div class="process-zoom" aria-label="Kanvaasin zoomaus"'+(view.list?" hidden":"")+'>'+
     processControl("zoom-out","−",{aria:"Loitonna"})+'<output class="process-scale"></output>'+processControl("zoom-in","+",{aria:"Lähennä"})+
     processControl("fit","Sovita")+'</div></div>'+
@@ -8672,7 +8770,7 @@ function paintProcessOverlay(view) {
   const node=find(view.data.nodes,view.selected?.node);
   const active=processDetail.contains(document.activeElement)?document.activeElement:null;
   const scroll=processDetail.querySelector(".modal-body")?.scrollTop||0;
-  const heading=node?canvasNodeName(node):({settings:"Kanvaksen asetukset",import:"Tuo prosessi",edge:"Nuolen tiedot"})[view.editor]||"Prosessikanvas";
+  const heading=node?canvasNodeName(node):({settings:"Kanvaksen asetukset",home:"Aloitusnäkymä",import:"Tuo prosessi",edge:"Nuolen tiedot"})[view.editor]||"Prosessikanvas";
   processDetail.innerHTML='<section class="modal-panel"><header class="modal-header"><h2 class="modal-title" tabindex="-1" id="process-overlay-title">'+h(heading)+'</h2>'+
     processControl("inspector-close","Sulje")+'</header><div class="modal-body"><p class="process-overlay-error hint" role="status" hidden></p>'+
     processInspector(view)+'</div></section>';
@@ -8722,6 +8820,16 @@ function processClick(event) {
   try{
     switch(action){
       case "close":closeProcess();break;
+      case "home":editProcess(view,"home");break;
+      case "set-home":
+        ensure(storeSet(processHomeStorage(),JSON.stringify({id:view.id,independent:view.independent})),
+          "Aloitusnäkymää ei voitu tallentaa selaimeen.");
+        paintProcessOverlay(view);
+        break;
+      case "unset-home":
+        ensure(storeSet(processHomeStorage(),"null"),"Aloitusnäkymää ei voitu tallentaa selaimeen.");
+        paintProcessOverlay(view);
+        break;
       case "edit-mentioned-text":editProcessMentionText(view,button.closest("[data-mention-reading]"));break;
       case "show-body":case "show-purpose":{
         const surface=button.closest("#process-detail")||processDialog;
@@ -8768,8 +8876,31 @@ function processClick(event) {
       }
       case "add-widget":{
         ensure(Object.hasOwn(PROCESS_TYPES,id));
-        const card=addProcessCard(view,{type:"text",text:"# "+PROCESS_TYPES[id],width:315,height:240,projektipoyta:{version:1,kind:id}});
+        const card=addProcessCard(view,{type:"text",text:"# "+PROCESS_TYPES[id],width:315,height:240,projektipoyta:{version:1,kind:id,...(id==="survey"?{surveyScope:"process"}:{})}});
         editProcess(view,"info",card.id);
+        break;
+      }
+      case "workspace-project":
+        ensure(find(state.projects,id),"Projekti puuttuu.");
+        openModal("project",id);
+        break;
+      case "workspace-survey":{
+        const item=find(view.data.nodes,id);
+        const {survey,t,sub,session,draft,allowed}=processFill(view,item);
+        ensure(allowed);
+        openModal("fill","",{surveyId:survey.id,taskId:t?.id,subId:sub?.id,sessionId:session?.id,
+          fill:{...draft.fill,values:new Map(draft.fill.values),skipped:new Set(draft.fill.skipped)},canvasFiller:{board:view,id}});
+        break;
+      }
+      case "workspace-task":
+        ensure(find(state.tasks,id),"Tehtäväkerta puuttuu.");
+        openModal("task",id);
+        break;
+      case "workspace-done":{
+        const widget=find(view.data.nodes,button.closest("[data-process-workspace]")?.dataset.processWorkspace);
+        const task=find(state.tasks,id);
+        ensure(widget&&processUse(view,widget)&&task&&!task.done&&canEditTask(state,actor,task)&&processTaskRows(view,widget).includes(task));
+        toggleDone(id);
         break;
       }
       case "submit-fill":submitProcessFill(view,find(view.data.nodes,id),button);break;
@@ -9268,6 +9399,7 @@ document.body.dataset.tila=MODE;
 materialize(state);
 persist();
 render();
+if(!pendingProcessRoute&&!route.get("demo")) pendingProcessRoute=processHomePreference();
 if(!openProcessRoute()){
   if(view==="processes"&&route.get("demo")==="luovutus") openHandoffDemo();
   else if(view==="processes"&&route.get("demo")==="mittari") openProcessMetricDemo();

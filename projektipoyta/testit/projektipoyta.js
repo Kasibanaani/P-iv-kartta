@@ -501,9 +501,9 @@ const processTextSample=[
   "haara-a -> loppu : kun valmis",
   "loppu -> haara-a : jos palaa tarkistukseen",
 ].join("\n");
-const processSourcePaths=["projektit/esimerkki/aloitus.md"];
-const parsedProcess=parseProcessText(processTextSample,processSourcePaths);
-check(parsedProcess.nodes[0].file===processSourcePaths[0]&&parsedProcess.warnings.length===0&&
+const processTestSourcePaths=["projektit/esimerkki/aloitus.md"];
+const parsedProcess=parseProcessText(processTextSample,processTestSourcePaths);
+check(parsedProcess.nodes[0].file===processTestSourcePaths[0]&&parsedProcess.warnings.length===0&&
   parsedProcess.edges.at(-1).fromNode==="loppu","process text resolves a wiki reference, directional labels and feedback loops");
 const laidOutProcess=applyProcessText(EMPTY_CANVAS(),parsedProcess,false,"horizontal");
 const [startCard,branchA,branchB]=laidOutProcess.nodes;
@@ -521,7 +521,7 @@ const appendedProcess=applyProcessText(laidOutProcess,
   parseProcessText("uusi: Lisävaihe\nloppu -> uusi",[],laidOutProcess.nodes),false,"horizontal");
 check(appendedProcess.edges.at(-1).fromNode==="loppu"&&appendedProcess.nodes[0].x===-230,
   "process patches can connect new steps to existing cards without restating them");
-check(parseProcessText(processAsText(laidOutProcess),processSourcePaths).edges.at(-1).label==="jos palaa tarkistukseen",
+check(parseProcessText(processAsText(laidOutProcess),processTestSourcePaths).edges.at(-1).label==="jos palaa tarkistukseen",
   "process text export can be reimported");
 const blankProcess=applyProcessText(EMPTY_CANVAS(),parseProcessText('t: ""',[]),false,"horizontal");
 check(parseProcessText(processAsText(blankProcess),[]).nodes[0].text==="","blank text cards survive text round-trip");
@@ -588,21 +588,22 @@ const syntheticObservationNote='---\nluotu: 2026-12-03\n---\n'+
   '!!eilen: Vire: 8!!\n((vk 48/2026; Asema: pisteet = 10))\n'+
   '```md\n((Asema: pisteet = 1000))\n```\n'+
   '`((Asema: pisteet = 1000))`';
-const observations=processObservationText(syntheticObservationNote);
-check(eq(observations.filter(row=>row.variable==="pisteet").map(row=>row.value),[0,9,5,6.5,10])&&
-  observations.find(row=>row.variable==="toimitettu").value===false&&
-  observations.find(row=>row.variable==="paino (kg)").value===2.5&&
-  observations.find(row=>row.variable==="selite").value==="A; B = C",
+const sourceNote=PROS_KAAVA.VAULT.noteOf("muistiinpanot/asema.md",syntheticObservationNote);
+const observations=PROS_KAAVA.MUUTTUJA.observe(sourceNote);
+check(eq(observations.filter(row=>row.nimi==="pisteet").map(row=>row.luku),[0,9,5,6.5,10])&&
+  observations.find(row=>row.nimi==="toimitettu").totuus===false&&
+  observations.find(row=>row.nimi==="paino (kg)").luku===2.5&&
+  observations.find(row=>row.nimi==="selite").arvo==="A; B = C",
   "Holvi observation formats preserve amounts, units, quoted texts, zero and false");
-check(observations.find(row=>row.variable==="Vire").at==="2026-12-02"&&
-  observations.at(-1).at==="2026-11-23"&&observations.at(-1).until==="2026-11-29",
+check(observations.find(row=>row.nimi==="Vire").paivat[0]==="2026-12-02"&&
+  observations.at(-1).viikko==="2026-W48",
   "observation dates use note creation for relative days and preserve week windows");
 const processTestNode=(id,meta={},text="# "+id)=>({id,type:"text",text,x:0,y:0,width:180,height:120,
   projektipoyta:{version:1,...meta}});
 const sourceNode=processTestNode("kortti-lahde",{value:3});
 const calcNode=processTestNode("kortti-kaava",{formula:"=2 * [[kortti-lahde]].arvo"});
 const cycleNode=processTestNode("kortti-sykli",{formula:"=[[kortti-sykli]].arvo"});
-const processTestView={independent:true,id:"testi",observations,constants:[["Asema","tavoite",4]],
+const processTestView={independent:true,id:"testi",constants:[["Asema","tavoite",4]],
   catalog:{subjects:[{id:"s-asema",name:"Asema",aliases:["Piste"]}]},
   vaultInputs:new Map([["muistiinpanot/asema.md",syntheticObservationNote]]),
   data:{nodes:[sourceNode,calcNode,cycleNode],edges:[]}};
@@ -615,7 +616,7 @@ check(evaluateProcess(processTestView,calcNode,"=JOSPUUTTUU(VAKIO(\"Asema\"; \"p
   evaluateProcess(processTestView,calcNode,"=[[kortti-lahde]].arvo")===3,
   "missing values and exact stable card identifiers can be referenced without an edge");
 for(const [formula,pattern] of [
-  ["=[[kortti-sykli]].arvo",/sykli/],["=[[puuttuva]].arvo",/puuttuu/],["=globalThis.fetch(\"x\")",/KAAVA/]
+  ["=[[kortti-sykli]].arvo",/KEHÄ/],["=[[puuttuva]].arvo",/PUUTTUU/],["=globalThis.fetch(\"x\")",/KAAVA/]
 ]){
   let error;
   try{evaluateProcess(processTestView,calcNode,formula);}catch(caught){error=caught;}
@@ -626,6 +627,54 @@ processTestView.data.nodes[0]={...renamedNode,x:300,y:80};
 check(evaluateProcess(processTestView,calcNode,"=[[kortti-lahde]].arvo")===3&&
   processFormulaLines(processTestNode("inline",{},"# Kaava\nRivin kaava {=1 + 2}\n((Tulos: =SUMMA(2; 3)))")).length===2,
   "renaming and repositioning a source preserve stable bindings, inline expressions are recognized");
+const parityAllowed="## Omat kentät\n- **Sovitut kentät:** `taso`.";
+const parityNote=syntheticObservationNote.replace("luotu: 2026-12-03","luotu: 2026-12-03\ntaso: 4")+
+  '\n((Tavoite: =taso * 2))';
+const parityBody='3 + 7\n2026-12-07\n2026 - 12 - 07\n3 + 7 tavallista tekstiä.\n((Paikallinen: =5))';
+const parityNode=processTestNode("Vertailu",{},"# Vertailu\n"+parityBody);
+const parityPath="muistiinpanot/vertailu.md";
+const parityView={independent:true,id:"pariteetti",allowedFields:parityAllowed,
+  vaultInputs:new Map([[parityPath,parityNote]]),data:{nodes:[parityNode],edges:[]}};
+const upstreamCore=KAIKKI_TEST_CORE.KAAVA;
+const upstream=upstreamCore.create([KAIKKI_TEST_CORE.VAULT.noteOf(parityPath,parityNote)],upstreamCore.allowedFields(parityAllowed),null,{today:TODAY()});
+const parityOwner={vp:"",text:"# Vertailu\n"+parityBody};
+check(eq(processFormulaLines(parityNode),["=3 + 7","=5"])&&evaluateProcess(parityView,parityNode,"=3 + 7")===10,
+  "standalone arithmetic calculates while dates and prose stay plain");
+for(const [formula,expected,cardRef] of [
+  ['=SUMMA(Asema.pisteet; aika="2026-12")',{value:14}],
+  ['=MEDIAANI(Asema.pisteet; alku="1.12.2026"; loppu="3.12.2026")',{value:5}],
+  ['=VIIMEISIN(Asema.pisteet; aika="2026-12-01")',{value:0}],
+  ['=TYHJÄ(VIIMEISIN(Asema.pisteet; aika="2026-12-01"))',{value:false}],
+  ['=TYHJÄ(VIIMEISIN(Asema.pisteet; aika="2025-12"))',{value:true}],
+  ['=JOS(EI(VIIMEISIN(Asema.toimitettu)); 10; 11)',{value:10}],
+  ['=[[muistiinpanot/vertailu]].taso + [[muistiinpanot/vertailu]].Tavoite',{value:12}],
+  ['=NIMETTY("Paikallinen") + [[Vertailu]].Paikallinen',{value:10},true],
+  ['=SUMMA(Asema.pisteet; alku="3.12.2026"; loppu="1.12.2026")',{error:"#AIKA!"}]
+]){
+  const owner=cardRef?{...parityOwner,vp:"vertailu-kortti.md"}:parityOwner;
+  const reference=cardRef?upstreamCore.create([owner],new Set()).run(formula.replace("[[Vertailu]]","[[vertailu-kortti]]"),owner):upstream.run(formula,owner);
+  let actual;
+  try {actual={value:evaluateProcess(parityView,parityNode,formula)};} catch(error){actual={error:error.code};}
+  check(eq(reference,expected)&&eq(actual,reference),"Kaikki / canvas parity: "+formula+" ("+JSON.stringify([expected,reference,actual])+")");
+}
+const savedTestState=state;
+const mixedSurvey={id:"k",results:[{id:"pisteet",title:"Pisteet"}],questions:[]};
+const mixedRows=[{id:"a",projectId:"p",processId:"polku",value:4},{id:"b",projectId:"p",processId:"naapuri",value:100},
+  {id:"c",projectId:"muu",processId:"polku",value:100},{id:"d",projectId:"p",value:100}];
+state={...state,processes:[{id:"polku",projectId:"p"}],surveys:[mixedSurvey],
+  responses:mixedRows.map(row=>({...row,surveyId:"k",at:"2026-12-01T12:00",answers:[],results:[{id:"pisteet",value:row.value}]}))};
+const mixedCards=[parityNode,processTestNode("l",{kind:"numbers",numbers:["3","5","7","9"]},"# Luvut"),
+  processTestNode("s",{kind:"survey",surveyId:"k",surveyScope:"process"}),processTestNode("l2",{value:9},"# Luvut")];
+const mixedView={...parityView,id:"polku",data:{nodes:mixedCards,edges:[]}};
+check(evaluateProcess(mixedView,parityNode,'=SUMMA([[l]].arvo)')===24&&
+  evaluateProcess(mixedView,parityNode,'=SUMMA([[l]].arvo) + KESKIARVO([[s]]."historia:pisteet") + [[muistiinpanot/vertailu]].taso')===32,
+  "typed numbers, scoped archive and selected Holvi field compose in one formula");
+let ambiguous;
+try {evaluateProcess(mixedView,parityNode,"=SUMMA([[Luvut]].arvo)");} catch(error){ambiguous=error.code;}
+check(ambiguous==="#MONTA VIITETTÄ!","same-name sources are ambiguous until selected by stable ID");
+check(surveyProcessMatches({taskId:"tehtava",projectId:""},"p","tehtava")&&
+  !surveyProcessMatches({taskId:"tehtava",projectId:""},"p","toinen"),"a task-only process can scope responses from the same linked task");
+state=savedTestState;
 const namedIndependent={...independent,name:"Uusi kartan nimi",projectId:"design",taskId:"d-a@2026-11-30"};
 const namedState=demoState("2026-11-30");
 namedState.processes.push(namedIndependent);

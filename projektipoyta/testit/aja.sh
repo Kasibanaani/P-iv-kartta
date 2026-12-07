@@ -11,10 +11,14 @@ from sys import argv
 
 tests_dir = Path(argv[1])
 page = (tests_dir.parent / "index.html").read_text(encoding="utf-8")
-assert page.count("<script>") == page.count("</script>") == 1
+assert page.count("<script>") == 1
+formula = (tests_dir.parent / "kaava-ydin.js").read_text(encoding="utf-8")
+kaikki = (tests_dir.parent.parent / "kaikki" / "index.html").read_text(encoding="utf-8")
+engine = kaikki.split('<script id="engine">', 1)[1].split("</script>", 1)[0]
+formula += "\nconst KAIKKI_TEST_CORE=(()=>{const module={exports:{}};\n" + engine + "\nreturn module.exports;\n})();\n"
 script = page.split("<script>", 1)[1].split("</script>", 1)[0]
 test_source = (tests_dir / "projektipoyta.js").read_text(encoding="utf-8")
-Path(argv[2]).write_text(test_source.replace("/* APP_SCRIPT */", script), encoding="utf-8")
+Path(argv[2]).write_text(test_source.replace("/* APP_SCRIPT */", formula+"\n"+script), encoding="utf-8")
 # Kyselymoottori on sama kuin Kyselyt-apissa: varoita, jos kaavakieli on eriytynyt.
 surveys_app = tests_dir.parent.parent / "kyselyt" / "appi.html"
 if surveys_app.exists():
