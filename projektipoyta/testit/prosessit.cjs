@@ -31,7 +31,7 @@ function oldWorkspace(projectCanvas) {
 const sha = text => createHash("sha1").update("blob "+Buffer.byteLength(text)+"\0").update(text).digest("hex");
 function holviDouble() {
   const files = new Map(), trees = new Map(), commits = new Map(), writes = [];
-  let failCanvas=false;
+  let failCanvas=false,failRead=false;
   let counter = 0, head = "head-0", tree = "tree-0";
   const put = (target,name,text) => target.set(name,{text,sha:sha(text)});
   const externalWrite = (name,value) => {
@@ -52,7 +52,10 @@ function holviDouble() {
     if(method==="GET"&&endpoint.startsWith("/git/trees/")) return respond(200,{tree:[...files].map(([path,file])=>({path,sha:file.sha,type:"blob"}))});
     if(endpoint.startsWith("/contents/")){
       const name=endpoint.slice("/contents/".length), file=files.get(name);
-      if(method==="GET") return file?respond(200,{sha:file.sha,encoding:"base64",content:Buffer.from(file.text).toString("base64")}):respond(404,{});
+      if(method==="GET"){
+        if(failRead&&name.endsWith(".canvas")){failRead=false;return respond(503,{message:"Testiverkko poikki"});}
+        return file?respond(200,{sha:file.sha,encoding:"base64",content:Buffer.from(file.text).toString("base64")}):respond(404,{});
+      }
       if(method==="PUT"){
         if(failCanvas&&name.endsWith(".canvas")){failCanvas=false;return respond(503,{message:"Testiverkko poikki"});}
         if((file?.sha||"")!==(body.sha||"")) return respond(409,{message:"SHA mismatch"});
@@ -83,7 +86,7 @@ function holviDouble() {
     }
     throw Error("Odottamaton Holvi-pyyntö "+method+" "+endpoint);
   }
-  return {request,externalWrite,read,writes,failNextCanvas:()=>{failCanvas=true;}};
+  return {request,externalWrite,read,writes,failNextCanvas:()=>{failCanvas=true;},failNextRead:()=>{failRead=true;}};
 }
 async function pageWith(browser,options={},setup=null,double=null) {
   const context=await browser.newContext(options);
@@ -103,11 +106,30 @@ async function pageWith(browser,options={},setup=null,double=null) {
 }
 const board = page => page.locator("main#process");
 const overlay = page => page.locator("#process-detail");
+const menu = page => page.locator("#process-menu");
 const control = (page,action) => board(page).locator('[data-process="'+action+'"]:visible');
 const card = (page,id) => board(page).locator('[data-process-card="'+id+'"]');
 const showPurpose = surface => surface.getByRole("button",{name:"Tarkoitus",exact:true}).click();
 const showBody = surface => surface.getByRole("button",{name:"Sisältö",exact:true}).click();
 const purposeField = surface => surface.locator('[data-process-edit="purpose"]');
+const menuAction=(page,action,key)=>menu(page).locator('[data-process="'+action+'"]'+(key?'[data-key="'+key+'"]':''));
+async function boardAction(page,action,touch=false){
+  const trigger=control(page,["reload","save-vault"].includes(action)?"sync-menu":"board-menu");
+  if(touch){await trigger.tap();await menuAction(page,action).tap();}
+  else {await trigger.click();await menuAction(page,action).click();}
+}
+async function cardAction(page,id,action,key){
+  await board(page).locator('[data-process="card-menu"][data-key="'+id+'"]:visible').click();
+  await menuAction(page,action,key).click();
+}
+async function addWidget(page,kind){
+  await control(page,"add").click();
+  const id=await page.evaluate(()=>currentProcess().data.nodes.at(-1).id);
+  await cardAction(page,id,"type-menu");
+  await menuAction(page,"set-card-type",kind).click();
+  await overlay(page).waitFor();
+  return id;
+}
 const storedNode = (page,id) => page.evaluate(id=>find(currentProcess().data.nodes,id),id);
 const position = async (page,id) => {
   const {x,y,width,height}=await storedNode(page,id);
@@ -138,7 +160,9 @@ async function drag(page,handle,xOffset,yOffset,touch=false){
   await page.waitForFunction(()=>!currentProcess()?.gesture);
 }
 async function openCard(page,id){
-  await board(page).locator('[data-process="info"][data-key="'+id+'"]:visible').click();
+  const listAction=board(page).locator('[data-process="info"][data-key="'+id+'"]:visible');
+  if(await listAction.isVisible()) await listAction.click();
+  else await cardAction(page,id,"info");
   await overlay(page).waitFor();
 }
 async function closeCard(page){
@@ -211,7 +235,7 @@ async function localFlow(browser){
   const scale=await page.evaluate(()=>currentProcess().scale);
   await control(page,"zoom-in").click();
   assert(await page.evaluate(scale=>currentProcess().scale>scale,scale),"Zoomaus muuttaa mittakaavaa.");
-  await control(page,"fit").click();
+  await boardAction(page,"fit");
   await board(page).getByRole("button",{name:/^Nuoli: Vastaanottava tiimi → Valmisteleva tiimi/}).click();
   await overlay(page).getByLabel("Nuolen selite").fill("Kuittaus yhteiseen lokiin");
   await overlay(page).getByRole("button",{name:"Tallenna",exact:true}).click();
@@ -262,7 +286,7 @@ async function localFlow(browser){
   await drag(page,card(page,firstCard).locator(".process-card-title"),40,26);
   assert.deepEqual(await position(page,firstCard),locked);
 
-  await control(page,"settings").click();
+  await boardAction(page,"settings");
   await overlay(page).getByLabel("Kartan nimi").fill("Nimetty uudelleen");
   await overlay(page).getByRole("button",{name:"Tallenna asetukset"}).click();
   await board(page).getByRole("heading",{name:"Nimetty uudelleen"}).waitFor();
@@ -303,7 +327,7 @@ async function localFlow(browser){
   await page.locator('#detail [data-action="task"][data-id="'+task.id+'"]').first().click();
   await page.locator('#detail [data-action="open-independent"][data-id="'+first+'"]').click();
   await board(page).getByRole("heading",{name:"Nimetty uudelleen"}).waitFor();
-  await control(page,"settings").click();
+  await boardAction(page,"settings");
   await overlay(page).getByLabel("Tehtävä (valinnainen)").selectOption("");
   await overlay(page).getByRole("button",{name:"Tallenna asetukset"}).click();
   await control(page,"close").click();
@@ -347,18 +371,14 @@ async function dataFlow(browser){
   assert.equal(await page.evaluate(()=>state.responses.length),2);
   assert.equal(await card(page,"demo-edistyminen").locator("progress").getAttribute("value"),"60");
   for(const [type,selector] of [["value","output"],["bars","rect"],["table","tbody tr"]]){
-    await board(page).locator("summary").filter({hasText:"Lisää kortti"}).click();
-    await board(page).locator('[data-process="add-widget"][data-key="'+type+'"]').click();
-    const widgetId=await page.evaluate(()=>currentProcess().data.nodes.at(-1).id);
+    const widgetId=await addWidget(page,type);
     await overlay(page).getByLabel("Lisää korttiviite").selectOption("=[[demo-kysely]].Pisteet");
     assert(await overlay(page).locator("[data-process-viz] "+selector).count(),"Esitystapa päivittyy valitusta lähteestä: "+type);
     await closeCard(page);
     assert(await card(page,widgetId).locator("[data-process-viz] "+selector).count());
   }
   for(const [type,value] of [["number","12"],["choice","Valmis"]]){
-    await board(page).locator("summary").filter({hasText:"Lisää kortti"}).click();
-    await board(page).locator('[data-process="add-widget"][data-key="'+type+'"]').click();
-    const widgetId=await page.evaluate(()=>currentProcess().data.nodes.at(-1).id);
+    const widgetId=await addWidget(page,type);
     if(type==="choice") await overlay(page).getByLabel("Vaihtoehdot (yksi rivillä)").fill("Kesken\nValmis");
     await overlay(page).getByLabel("Kortin tila").selectOption("use");
     const field=overlay(page).locator("[data-process-value]");
@@ -373,7 +393,7 @@ async function dataFlow(browser){
 }
 async function holviFlow(browser){
   const double=holviDouble();
-  const {page,context,errors}=await pageWith(browser,{viewport:{width:1440,height:900}},{
+  const {page,context,errors}=await pageWith(browser,{viewport:{width:1440,height:900},acceptDownloads:true},{
     fn:()=>localStorage.setItem("projektipoyta.holvi.avain","test-only")
   },double);
   await page.goto(appUrl+"?tila=holvi");
@@ -403,18 +423,35 @@ async function holviFlow(browser){
   const proposal={...fixture.proposals[0],nodeId};
   double.externalWrite(proposalPath,{version:1,canvasId:id,proposals:[proposal]});
   await page.waitForFunction(()=>!currentProcess().dirty&&!currentProcess().saving);
-  await control(page,"reload").click();
+  await control(page,"sync-menu").click();
+  await menu(page).getByText(/Viimeisin synkka · \d/).waitFor();
+  assert(await menuAction(page,"save-vault").isDisabled());
+  await menuAction(page,"reload").click();
   await page.waitForFunction(()=>!currentProcess().loading);
   await openCard(page,nodeId);
   await overlay(page).getByText(proposal.body,{exact:true}).waitFor();
   await closeCard(page);
 
+  const writesBeforeRead=double.writes.length;
+  const snapshot=await page.evaluate(()=>currentProcess().data);
+  double.failNextRead();
+  await boardAction(page,"reload");
+  await board(page).locator('[data-process="sync-menu"][data-alert]').waitFor();
+  await control(page,"sync-menu").click();
+  await menu(page).getByText(/Kanvaksen haku epäonnistui/).waitFor();
+  assert.deepEqual(await page.evaluate(()=>currentProcess().data),snapshot);
+  await menuAction(page,"reload").click();
+  await page.waitForFunction(()=>!currentProcess().loading&&!currentProcess().loadFailed);
+  assert.equal(double.writes.length,writesBeforeRead);
+
   double.failNextCanvas();
   await card(page,nodeId).locator(".process-direct").fill("Verkkovirheessä säilyvä luonnos.");
   await board(page).locator("#process-title").click();
-  await board(page).getByText(/Luonnos on laitteella/).waitFor();
+  await board(page).locator('[data-process="sync-menu"][data-alert]').waitFor();
   assert.match(await page.evaluate(path=>JSON.parse(localStorage.getItem(canvasCacheKey(path))).data.nodes[0].text,canvasPath),/Verkkovirheessä/);
-  await control(page,"save-vault").click();
+  await control(page,"sync-menu").click();
+  await menu(page).getByText(/Luonnos on laitteella/).waitFor();
+  await menuAction(page,"save-vault").click();
   await page.waitForFunction(()=>!currentProcess().dirty&&!currentProcess().saving);
   assert.match(double.read(canvasPath).nodes[0].text,/Verkkovirheessä/);
 
@@ -423,9 +460,27 @@ async function holviFlow(browser){
   double.externalWrite(canvasPath,other);
   await card(page,nodeId).locator(".process-direct").fill("Ristiriidassa säilyvä luonnos.");
   await board(page).locator("#process-title").click();
-  await board(page).getByText(/Kanvaasi muuttui Holvissa/).waitFor();
+  await board(page).locator('[data-process="sync-menu"][data-alert]').waitFor();
   assert.equal(double.read(canvasPath).nodes[0].x,other.nodes[0].x);
   assert.match(await page.evaluate(()=>currentProcess().data.nodes[0].text),/Ristiriidassa/);
+  await control(page,"sync-menu").click();
+  await menu(page).getByText(/Kanvaasi muuttui Holvissa/).waitFor();
+  assert(await menuAction(page,"save-vault").isDisabled());
+  assert(await menu(page).getByRole("button",{name:"Vie tämän laitteen luonnos"}).isVisible());
+  const download=page.waitForEvent("download");
+  await menu(page).getByRole("button",{name:"Avaa Holvin versio"}).click();
+  assert.match((await download).suggestedFilename(),/-luonnos\.canvas$/);
+  await page.waitForFunction(()=>!currentProcess().loading&&!currentProcess().conflict);
+  assert.deepEqual(await page.evaluate(()=>currentProcess().data),other);
+  const frameId=await addWidget(page,"frame");
+  await closeCard(page);
+  await cardAction(page,nodeId,"frame-menu");
+  await menuAction(page,"set-card-frame",frameId).click();
+  await page.waitForFunction(()=>!currentProcess().dirty&&!currentProcess().saving);
+  assert.equal(double.read(canvasPath).nodes.find(node=>node.id===nodeId).projektipoyta.frameId,frameId);
+  await page.reload();
+  await card(page,frameId).locator('[data-process-card="'+nodeId+'"].process-block').waitFor();
+  await card(page,nodeId).locator("output").getByText("19",{exact:true}).waitFor();
   await control(page,"close").click();
   await openOldProject(page,true);
   assert.deepEqual(double.read(oldPath),oldCanvas);
@@ -529,7 +584,7 @@ async function textReferenceFlow(browser){
   await page.waitForFunction(()=>processDialog.querySelector(".process-scroller").scrollLeft>300);
   assert.equal(await distant.evaluate(el=>document.activeElement===el),true);
 
-  await source.getByRole("button",{name:"Tekstiviitteet · Suunta"}).click();
+  await cardAction(page,"suunta","text-refs");
   assert.match(await distant.getAttribute("class"),/process-mention-related/);
   assert.equal(await panel.getByRole("button",{name:"Toteutustarve",exact:true}).count(),2);
   assert.equal(await panel.getByText("← Saapuvat").count(),1);
@@ -648,7 +703,7 @@ async function workspaceCanvasFlow(browser){
     await page.locator('[data-action="open-independent"][data-id="'+id+'"]').click();
     assert.equal(await card(page,"kuvaaja").locator("circle").count(),1);
   }
-  await control(page,"home").click();
+  await boardAction(page,"home");
   await overlay(page).getByRole("button",{name:"Valitse aloituskanvakseksi"}).click();
   const direct=await overlay(page).getByRole("link",{name:"Suora linkki tähän kanvakseen"}).getAttribute("href");
   assert.equal(new URL(direct).searchParams.get("kanvas"),"gamma");
@@ -659,18 +714,159 @@ async function workspaceCanvasFlow(browser){
   assert.deepEqual(errors,[]);
   await context.close();
 }
+async function frameFlow(browser){
+  const title="Kuormituspisteet ja tavoitearvio ".repeat(9).trim();
+  const node=(id,name,x,y,width,height,project={},body="")=>({id,type:"text",text:"# "+name+(body?"\n\n"+body:""),
+    x,y,width,height,projektipoyta:{version:1,...project}});
+  const registry={id:"kuormitus",name:title,canvasPath:"data/projektipoyta/prosessit/kuormitus.canvas",canvas:{nodes:[
+    node("paneeli","Kuormituspisteet",0,0,530,490,{kind:"frame"}),
+    node("selite","Miten lasketaan?",0,0,200,120,{frameId:"paneeli",frameOrder:0},"Arvioi tehtävän kuormitus."),
+    node("paino","Kuormitus",560,0,255,169,{kind:"slider",value:2,min:0,max:10,vieras:{säilyy:true}}),
+    node("kesto","Kesto",560,183,255,169,{kind:"slider",value:3,min:0,max:10}),
+    node("pisteet","Yhteensä",0,0,200,120,{kind:"value",frameId:"paneeli",frameOrder:3,dataSources:["=[[paino]].arvo + [[kesto]].arvo"]}),
+    node("ulkoinen","Tarkistus",827,45,255,213,{formula:"=[[pisteet]].arvo * 2"},"Näytä @{kortti:pisteet}.")
+  ],edges:[{id:"pisteet-nuoli",fromNode:"ulkoinen",toNode:"pisteet",label:"Sama tulos"}],vieras:{säilyy:true}}};
+  const data={...oldWorkspace(),processes:[registry]};
+  const {page,context,errors}=await pageWith(browser,{viewport:{width:1440,height:900},acceptDownloads:true},{
+    fn:fixture=>{const key="projektipoyta.kokeilu.data.v1";if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(fixture));},data
+  });
+  await page.goto(appUrl+"?kokeilu=1&kanvas=kuormitus");
+  await board(page).getByRole("heading",{name:title,exact:true}).waitFor();
+  await assertToolbar(page);
+  const frame=card(page,"paneeli"), grid=frame.locator(".process-frame-grid"), outside=card(page,"ulkoinen").locator("output");
+  const frameTitles=()=>grid.locator(".process-block-heading .process-card-title").allTextContents();
+  const columns=()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length);
+  const blockIds=()=>grid.locator(".process-block").evaluateAll(items=>items.map(el=>el.dataset.processCard));
+  assert.equal(await outside.textContent(),"10");
+  assert.equal(await columns(),2);
+  for(const id of ["paneeli","paino","ulkoinen"]){
+    const bar=card(page,id).locator(":scope > .process-card-bar");
+    assert.equal(await bar.locator('[data-process="card-menu"]').count(),1);
+    assert(await bar.evaluate(el=>Math.max(...[...el.children].map(c=>c.getBoundingClientRect().bottom))<=el.getBoundingClientRect().bottom+1));
+  }
+
+  const button=frame.locator(':scope > .process-card-bar [data-process="card-menu"]');
+  await button.focus();
+  await button.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await menu(page).evaluate(el=>el.ownerDocument.activeElement.textContent),"Muokkaa");
+  await page.keyboard.press("Escape");
+  await menu(page).waitFor({state:"hidden"});
+  assert(await button.evaluate(el=>el===el.ownerDocument.activeElement));
+
+  await cardAction(page,"selite","type-menu");
+  await menuAction(page,"set-card-type","slider").click();
+  await menu(page).getByText(/tyhjennä kortin teksti/).waitFor();
+  assert.match((await storedNode(page,"selite")).text,/Arvioi tehtävän kuormitus/);
+  await page.keyboard.press("Escape");
+
+  const sliderTitle=card(page,"paino").locator(".process-card-title");
+  const drop=frame.locator('[data-frame-drop="paneeli"]');
+  const from=await sliderTitle.boundingBox(),to=await drop.boundingBox();
+  await drag(page,sliderTitle,to.x+to.width/2-from.x-from.width/2,to.y+to.height/2-from.y-from.height/2);
+  assert.equal((await storedNode(page,"paino")).projektipoyta.frameId,"paneeli");
+  await cardAction(page,"kesto","frame-menu");
+  await menuAction(page,"set-card-frame","paneeli").click();
+  assert.deepEqual(await frameTitles(),["Miten lasketaan?","Yhteensä","Kuormitus","Kesto"]);
+  assert.equal(await grid.locator(".process-card-bar").count(),0);
+  await cardAction(page,"kesto","block-earlier");
+  assert.deepEqual(await blockIds(),["selite","pisteet","kesto","paino"]);
+
+  for(const [id,name,value] of [["paino","Kuormitus","6"],["kesto","Kesto","4"]]){
+    await card(page,id).getByRole("slider",{name,exact:true}).fill(value);
+    await card(page,id).getByRole("button",{name:"Kirjaa kortin arvo"}).click();
+    assert.equal(await card(page,id).locator(".process-block-heading output").textContent(),value);
+  }
+  assert.equal(await outside.textContent(),"20");
+  const childBefore=await card(page,"pisteet").boundingBox();
+  await drag(page,frame.locator(":scope > .process-card-bar .process-card-title"),48,34);
+  const childAfter=await card(page,"pisteet").boundingBox();
+  assert(childAfter.x>childBefore.x&&childAfter.y>childBefore.y);
+  await drag(page,frame.locator(":scope > .process-size"),-265,0);
+  assert.equal(await columns(),1);
+  assert.equal(await outside.textContent(),"20");
+
+  await cardAction(page,"paneeli","card-mode","use");
+  assert.equal(await frame.locator(":scope > .process-size").count(),0);
+  await card(page,"paino").getByRole("slider",{name:"Kuormitus",exact:true}).waitFor();
+  await cardAction(page,"paneeli","card-mode","read");
+  assert.equal(await frame.getByRole("slider").count(),0);
+  assert((await frameTitles()).includes("Kuormitus")&&(await frameTitles()).includes("Kesto"));
+  await openCard(page,"paino");
+  assert.equal(await overlay(page).getByLabel("Kortin tila").count(),0);
+  assert.equal(await overlay(page).getByRole("slider").count(),0);
+  await closeCard(page);
+  await cardAction(page,"paneeli","card-mode","edit");
+  await cardAction(page,"kesto","detach-block");
+  assert(!Object.hasOwn((await storedNode(page,"kesto")).projektipoyta,"frameId"));
+  assert.equal(await outside.textContent(),"20");
+  await page.reload();
+  assert.deepEqual(await blockIds(),["selite","pisteet","paino"]);
+  assert.equal(await outside.textContent(),"20");
+  assert.deepEqual((await storedNode(page,"paino")).projektipoyta.vieras,{säilyy:true});
+  await boardAction(page,"import");
+  await overlay(page).getByLabel("Prosessi tekstinä").waitFor();
+  await closeCard(page);
+  await control(page,"board-menu").click();
+  await menu(page).getByText("Vie",{exact:true}).click();
+  const exported=page.waitForEvent("download");
+  await menuAction(page,"download").click();
+  const canvas=JSON.parse(readFileSync(await (await exported).path(),"utf8"));
+  assert.equal(canvas.nodes.find(node=>node.id==="paino").projektipoyta.frameId,"paneeli");
+  assert.deepEqual(canvas.edges,registry.canvas.edges);
+  await card(page,"ulkoinen").getByRole("button",{name:"@Yhteensä"}).click();
+  assert.match(await card(page,"pisteet").getAttribute("class"),/process-mention-related/);
+  await page.keyboard.press("Escape");
+  await cardAction(page,"paneeli","remove-menu");
+  await menu(page).getByText(/Blokit siirtyvät kanvakselle/).waitFor();
+  await menuAction(page,"remove-card-now").click();
+  assert.equal(await frame.count(),0);
+  for(const id of ["pisteet","selite","paino","kesto"]) assert.equal(await card(page,id).count(),1);
+  assert.equal(await outside.textContent(),"20");
+  assert.deepEqual(await page.evaluate(()=>currentProcess().data.edges),registry.canvas.edges);
+  assert.deepEqual(errors,[]);
+  await context.close();
+}
+async function assertToolbar(page){
+  assert(await board(page).locator(".process-toolbar").evaluate(bar=>{
+    const rect=bar.getBoundingClientRect(), controls=[...bar.querySelectorAll("button")];
+    return rect.height<=55&&bar.scrollWidth<=bar.clientWidth+1&&controls.every(button=>{
+      const box=button.getBoundingClientRect();
+      return box.width>=44&&box.height>=44&&box.top>=rect.top&&box.bottom<=rect.bottom;
+    });
+  }),"Yksi rivi, ei ylivuotoa ja vähintään 44 px kosketuskohteet.");
+}
 async function narrowFlow(browser,engine){
   for(const width of [320,390,820]){
     const {page,context,errors}=await pageWith(browser,{viewport:{width,height:900},hasTouch:true,isMobile:true});
     await page.goto(appUrl+"?kokeilu=1&demo=luovutus");
+    await assertToolbar(page);
+    assert.equal(await control(page,"sync-menu").count(),0);
+    if(width===320) assert(await board(page).getByRole("heading",{name:"Työn luovutus kahden tiimin välillä"}).evaluate(title=>title.scrollWidth>title.clientWidth));
     if(width<=540) await board(page).getByRole("heading",{name:"Yhteydet"}).waitFor();
-    const receiving=board(page).locator('[data-process="info"][data-key="vastaanottaja"]:visible');
-    await receiving.tap();
+    if(width<=540) await board(page).locator('[data-process="info"][data-key="vastaanottaja"]:visible').tap();
+    else{
+      await board(page).locator('[data-process="card-menu"][data-key="vastaanottaja"]:visible').tap();
+      await menuAction(page,"info").tap();
+    }
     assert.match(await overlay(page).getByLabel("Aiemmat lähdemerkinnät").inputValue(),/tiimien yhteinen luovutusloki/i);
     assert(await page.evaluate(()=>document.documentElement.scrollWidth===innerWidth&&
       processDialog.querySelector(".process-shell").scrollWidth<=processDialog.clientWidth+1));
     await overlay(page).locator('header [data-process="inspector-close"]').tap();
-    if(width<=540) await control(page,"list").tap();
+    if(width<=540){
+      const before=await page.evaluate(()=>currentProcess().data.nodes.length);
+      await control(page,"board-menu").tap();
+      const add=await control(page,"add").boundingBox();
+      await page.touchscreen.tap(add.x+add.width/2,add.y+add.height/2);
+      await menu(page).waitFor({state:"hidden"});
+      assert.equal(await page.evaluate(()=>currentProcess().data.nodes.length),before);
+      await control(page,"zoom-in").tap();
+      assert.equal(await page.evaluate(()=>currentProcess().list),false);
+      const zoom=await page.evaluate(()=>currentProcess().scale);
+      await control(page,"zoom-out").tap();
+      assert(await page.evaluate(zoom=>currentProcess().scale<zoom,zoom));
+      await boardAction(page,"fit",true);
+    }
     const handle=card(page,"lahettaja").locator(".process-grip");
     if(engine==="chromium"){
       const before=await position(page,"lahettaja");
@@ -703,6 +899,8 @@ async function main(){
       console.log("PASS "+engine+": Suunta–Tarve, korttiviitteet, tarkoituksen siirto ja julkaisuformaatti");
       await workspaceCanvasFlow(browser);
       console.log("PASS "+engine+": kanvaksen työtila, 10 ja 24, kyselyeristys ja henkilökohtainen aloitus");
+      await frameFlow(browser);
+      console.log("PASS "+engine+": yksiriviset palkit, tyypinvaihto, sisäiset blokit, lukitus ja säilyvät suhteet");
       await narrowFlow(browser,engine);
     }finally{await browser.close();}
   }

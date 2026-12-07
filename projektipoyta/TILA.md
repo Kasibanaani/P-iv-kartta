@@ -1,11 +1,12 @@
 # Projektipöytä
 
-**Versio 1.16** · **7.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.17** · **7.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
 
 ## Prosessikanvakset
 
 - **Prosessit.** Yhteinen koko näytön kanvas itsenäisille ja vanhoille projektikartoille. Kartan voi nimetä ja liittää projektiin ja tehtävään. Samasta kohteesta aukeaa useita karttoja omilla tunnisteillaan.
-- **Kortit ja tallennus.** Tekstikortin Sisältö ja Tarkoitus aukeavat ja muokkautuvat suoraan kortissa sekä suurennuksessa. Ohjaavat kysymykset yhdistyvät tarkoitukseen. Tekstissä `@` ja nimen alku ehdottavat korttiviitettä. Viite käyttää pysyvää tunnusta ja näyttää nykyisen nimen. Otsikkopalkin Viitteet näyttää saapuvat ja lähtevät viitteet sekä korostaa kortit kanvaksella. Kortilla on kolme käyttötilaa ja Holvi-luonnos synkkaa automaattisesti.
+- **Kortit ja tallennus.** Kanvaksen sekä korttien otsikot mahtuvat yhdelle riville. Kortin ⋯ sisältää tilat, tyypin, viitteet, suurennuksen ja poistamisen. Sisältö ja Tarkoitus vaihtuvat kortissa sekä suurennuksessa. Ohjaavat kysymykset kuuluvat tarkoitukseen. `@` ehdottaa pysyvää korttiviitettä. Kortin valikon Viitteet näyttää saapuvat ja lähtevät tekstiviitteet. Holvi-symbolista avautuvat erilliset synkka ja haku, aika sekä ristiriidan palautuskeinot.
+- **Kehykset ja tyypit.** Lisää kortti luo tyhjän tekstikortin, jonka voi muuttaa esimerkiksi kehykseksi tai liukusäätimeksi. Vahingollinen tyypinvaihto estetään. Kehys järjestää blokit koon mukaan. Blokeissa näkyvät nimi ja sisältö, ja kytkennät säilyttävät lapsen tunnisteen. Kehyksen poisto palauttaa lapset kanvakselle. Yhden tason sisäkkäisyys tallentuu JSON Canvasiin.
 - **Mittaridemo.** Kysely tallentaa nykyiseen vastaushistoriaan. Kytketyt kaavat, kaaviot, taulukko ja tavoitesäädin päivittyvät kartalla. Holvi-arvoja voi lukea valituista muistiinpanoista ja Sivujen vakiotiedostosta.
 - **Kanvas etusivuna.** Aloitusnäkymän voi valita selaimelle ja profiilille. Kanvaksen pysyvä osoite toimii myös nimen vaihtuessa. Kanvaksen tehtävät ja projektikortit avaavat tavalliset näkymät. Tehtäväkortin kuittaus ja edistyminen käyttävät työtilan tehtäväkertoja.
 - **Kaavat ja kyselyt.** Kanvas käyttää Kaikin kaavaytimestä koottua moduulia sekä rajattuja Holvi- ja työtilalähteitä. Tekstissä `3 + 7` antaa 10. Luvut-kortista voi valita pysyvän summaviitteen. Sama kysely ja vastausarkisto toimivat tavallisessa lomakkeessa ja kanvaksella. Vastaus voi kuulua yksittäiselle kanvakselle. Vanha yleishistoria säilyy.
@@ -39,6 +40,8 @@
 - Lisäkentät ovat `slotTemplates`, `slotSeries`, `messages`, `sessions[].slotTemplateId`, `description`, `seriesId`, `seriesDay` ja `slotOverrides`. Tehtäväpohjalla on `contexts`, `avoidContexts` ja `materials`, tehtävällä `workFinishedOn`, säännöllä `cadenceAnchor`, kyselyllä `vaultSource` sekä vastauksella valinnainen `templateId`. `sessions` säilyttää vanhan nimen tiedostossa tunnusten yhteensopivuuden vuoksi.
 
 ## Testit
+
+- 1.17: 218 Node.js-tarkistusta sekä Chromium- ja WebKit-ajot. Keinotekoinen Kuormituspisteet-paneeli kattaa erilliset nimetyt säätimet, reaktiivisen kaavan, raahauksen ja valikosta sijoittamisen, asettelun kavennuksessa, tyypinvaihdon suojan, kehyslukituksen sekä irrotuksen ja poiston. Holvin testirajapinta kattaa synkka- ja hakusuunnan, virheet sekä ristiriidan ja luonnoksen viennin. Modern Web Guidance luettu valikoista ja ulkoklikkauksella suljettavasta dialogista.
 
 - 1.16: 211 Node.js-tarkistusta, joista yhdeksän vertaa tulosta suoraan Kaikin moottoriin. Kaikin seitsemän kaava-, muuttuja- ja havaintotestitiedostoa ajettiin. Selaintestit kattavat tehtäväkerran yhteisen tilan, summan 24, prosessien kyselyeristyksen, kaavion päivityksen ja aloitusvalinnan. Modern Web Guidance luettu korttien toteutuksesta.
 

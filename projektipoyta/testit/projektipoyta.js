@@ -2,7 +2,7 @@ var stored = new Map();
 const el = () => ({innerHTML:"",dataset:{},classList:{add(){},remove(){},toggle(){}},
   addEventListener(){},querySelectorAll(){return []},querySelector(){return null;}});
 const app=el(), detail=el(), inputFile=el(), toastElement=el(), body=el();
-globalThis.document = {body,activeElement:null,getElementById(id){return {app,detail,process:el(),"process-detail":el(),"vault-notes":el(),"file-input":inputFile,toast:toastElement}[id]},
+globalThis.document = {body,activeElement:null,getElementById(id){return {app,detail,process:el(),"process-detail":el(),"process-menu":el(),"vault-notes":el(),"file-input":inputFile,toast:toastElement}[id]},
   addEventListener(){},querySelector(){return null;}};
 globalThis.localStorage={getItem(id){return stored.get(id)??null},setItem(id,value){stored.set(id,value)}};
 globalThis.window={innerWidth:1440,addEventListener(){}};
@@ -701,4 +701,31 @@ check(extended.value==="Ensin Kysy @Uusi tarve."&&processMentionSource(extended)
 check(eq(processMentionRelations(contextView.data,"tarve }"),{outgoing:[],incoming:["suunta"]})&&
   processMentionTokens('=JOS(true; "@{kortti:tarve}"; "")\n{=1 + "@{kortti:x}"}\n[[Holvi @{kortti:x}]]\nposti@tarve.fi').length===0,
   "backlinks come from prose tokens, not formulas, wiki links or ordinary @ signs");
+const beforeFrameTest=state;
+const frameRoot=processTestNode("paneeli",{kind:"frame",purpose:"Ohjaa arviointia."});
+const frameChild=processTestNode("pisteet",{kind:"slider",frameId:"paneeli",frameOrder:7,value:0,vieras:{ok:true}});
+const frameFormula=processTestNode("summa",{formula:"=[[pisteet]].arvo"});
+const frameData={nodes:[frameRoot,frameChild,frameFormula],edges:[{id:"nuoli",fromNode:"summa",toNode:"pisteet"}],vieras:{ok:true}};
+const framed=readProcessCanvas(JSON.parse(JSON.stringify(frameData)));
+check(processRoots(framed.nodes).length===2&&processChildren(framed.nodes,"paneeli")[0].id==="pisteet"&&eq(framed.edges,frameData.edges)&&framed.vieras.ok,
+  "JSON Canvas retains frame membership, stable endpoints and unknown data");
+for(const parent of ["pisteet","summa","puuttuu"]){
+  let rejected=false;
+  try {readProcessCanvas({...frameData,nodes:[frameRoot,processPatch(frameChild,"frameId",parent),frameFormula]});}catch{rejected=true;}
+  check(rejected,"invalid nested parent is rejected: "+parent);
+}
+state={...state,processes:[{id:"paneelikoe"}]};
+const frameTest={id:"paneelikoe",independent:true,data:framed,allowed:true};
+check(processTypeProblem(frameTest,frameChild,"text").includes("tallennettu arvo")&&
+  processTypeProblem(frameTest,frameRoot,"text").includes("Irrota blokit")&&
+  !processTypeProblem(frameTest,processTestNode("uusi",{purpose:"Ohje",vieras:{ok:true}}),"frame")&&
+  !processTypeProblem(frameTest,frameChild,"number"),
+  "type change protects saved zero and descendants, and allows purpose-only cards");
+const detach=processDetachedBlock(frameChild,frameRoot,[frameRoot]);
+check(detach.id===frameChild.id&&detach.projektipoyta.value===0&&detach.projektipoyta.vieras.ok&&!Object.hasOwn(detach.projektipoyta,"frameId"),
+  "detaching preserves the same node and editable data");
+frameTest.data={...framed,nodes:[processPatch(frameRoot,"mode","read"),frameChild,frameFormula]};
+check(!processUse(frameTest,frameChild)&&!processCanSetMode(frameTest,frameChild)&&processMode(frameChild)==="edit",
+  "read-only frame blocks child writes without modifying the child's stored mode");
+state=beforeFrameTest;
 print("Checks passed: "+passed);
