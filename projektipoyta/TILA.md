@@ -1,12 +1,12 @@
 # Projektipöytä
 
-**Versio 1.17** · **7.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.18** · **7.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
 
 ## Prosessikanvakset
 
 - **Prosessit.** Yhteinen koko näytön kanvas itsenäisille ja vanhoille projektikartoille. Kartan voi nimetä ja liittää projektiin ja tehtävään. Samasta kohteesta aukeaa useita karttoja omilla tunnisteillaan.
-- **Kortit ja tallennus.** Kanvaksen sekä korttien otsikot mahtuvat yhdelle riville. Kortin ⋯ sisältää tilat, tyypin, viitteet, suurennuksen ja poistamisen. Sisältö ja Tarkoitus vaihtuvat kortissa sekä suurennuksessa. Ohjaavat kysymykset kuuluvat tarkoitukseen. `@` ehdottaa pysyvää korttiviitettä. Kortin valikon Viitteet näyttää saapuvat ja lähtevät tekstiviitteet. Holvi-symbolista avautuvat erilliset synkka ja haku, aika sekä ristiriidan palautuskeinot.
-- **Kehykset ja tyypit.** Lisää kortti luo tyhjän tekstikortin, jonka voi muuttaa esimerkiksi kehykseksi tai liukusäätimeksi. Vahingollinen tyypinvaihto estetään. Kehys järjestää blokit koon mukaan. Blokeissa näkyvät nimi ja sisältö, ja kytkennät säilyttävät lapsen tunnisteen. Kehyksen poisto palauttaa lapset kanvakselle. Yhden tason sisäkkäisyys tallentuu JSON Canvasiin.
+- **Kortit ja tallennus.** Kanvaksen sekä korttien otsikot mahtuvat yhdelle riville. Kortin otsikossa on suora Tyyppi-valikko ja kortin ⋯:ssa rinnakkaiset käyttötilat. Tekstikenttä täyttää kortin, nuolen lähdössä on piste ja koonmuutos on merkitty pyöristetyllä kulmaviivalla. Sisältö ja Tarkoitus vaihtuvat kortissa sekä suurennuksessa. `@` ehdottaa pysyvää korttiviitettä. Holvi-symbolista avautuvat erilliset synkka ja haku, aika sekä ristiriidan palautuskeinot.
+- **Kehykset ja tyypit.** Vedä kortti kehyksen tai sopivan tekstikortin päälle, odota korostusta ja vapauta. Tekstistä voi tulla kehyksen johdanto samalla tunnisteella. Kaavallinen tai lukittu kohde pysyy suojattuna. Blokkeja voi järjestää vetämällä sijoitusmerkkiin, nuolinäppäimillä tai valikosta. Kehyksen poisto palauttaa lapset kanvakselle. Yhden tason sisäkkäisyys tallentuu JSON Canvasiin.
 - **Mittaridemo.** Kysely tallentaa nykyiseen vastaushistoriaan. Kytketyt kaavat, kaaviot, taulukko ja tavoitesäädin päivittyvät kartalla. Holvi-arvoja voi lukea valituista muistiinpanoista ja Sivujen vakiotiedostosta.
 - **Kanvas etusivuna.** Aloitusnäkymän voi valita selaimelle ja profiilille. Kanvaksen pysyvä osoite toimii myös nimen vaihtuessa. Kanvaksen tehtävät ja projektikortit avaavat tavalliset näkymät. Tehtäväkortin kuittaus ja edistyminen käyttävät työtilan tehtäväkertoja.
 - **Kaavat ja kyselyt.** Kanvas käyttää Kaikin kaavaytimestä koottua moduulia sekä rajattuja Holvi- ja työtilalähteitä. Tekstissä `3 + 7` antaa 10. Luvut-kortista voi valita pysyvän summaviitteen. Sama kysely ja vastausarkisto toimivat tavallisessa lomakkeessa ja kanvaksella. Vastaus voi kuulua yksittäiselle kanvakselle. Vanha yleishistoria säilyy.
@@ -40,6 +40,8 @@
 - Lisäkentät ovat `slotTemplates`, `slotSeries`, `messages`, `sessions[].slotTemplateId`, `description`, `seriesId`, `seriesDay` ja `slotOverrides`. Tehtäväpohjalla on `contexts`, `avoidContexts` ja `materials`, tehtävällä `workFinishedOn`, säännöllä `cadenceAnchor`, kyselyllä `vaultSource` sekä vastauksella valinnainen `templateId`. `sessions` säilyttää vanhan nimen tiedostossa tunnusten yhteensopivuuden vuoksi.
 
 ## Testit
+
+- 1.18: 220 Node.js-tarkistusta sekä Chromium- ja WebKit-ajot. Tyhjän ja täytetyn kortin ulkoasua verrattiin tummassa työtilassa. Selaintesteissä tarkistettiin 136 px:n kortti, suora tyyppivalikko ja sen suoja, tilavalitsin, liitäntäpiste, koonmuutos, turvallinen upotus, sijoitusmerkki, kehyslukitus ja tallennus. Modern Web Guidance luettu kosketuskohteista ja raahattavasta järjestyksestä.
 
 - 1.17: 218 Node.js-tarkistusta sekä Chromium- ja WebKit-ajot. Keinotekoinen Kuormituspisteet-paneeli kattaa erilliset nimetyt säätimet, reaktiivisen kaavan, raahauksen ja valikosta sijoittamisen, asettelun kavennuksessa, tyypinvaihdon suojan, kehyslukituksen sekä irrotuksen ja poiston. Holvin testirajapinta kattaa synkka- ja hakusuunnan, virheet sekä ristiriidan ja luonnoksen viennin. Modern Web Guidance luettu valikoista ja ulkoklikkauksella suljettavasta dialogista.
 

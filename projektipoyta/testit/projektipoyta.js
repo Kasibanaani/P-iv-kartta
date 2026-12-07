@@ -724,6 +724,11 @@ check(processTypeProblem(frameTest,frameChild,"text").includes("tallennettu arvo
 const detach=processDetachedBlock(frameChild,frameRoot,[frameRoot]);
 check(detach.id===frameChild.id&&detach.projektipoyta.value===0&&detach.projektipoyta.vieras.ok&&!Object.hasOwn(detach.projektipoyta,"frameId"),
   "detaching preserves the same node and editable data");
+const proseTarget=processTestNode("muistio",{},"# Muistio\n\nOhje kortille @{kortti:pisteet}.");
+check(!processDropProblem(frameTest,frameChild,proseTarget)&&!processDropProblem(frameTest,frameChild,frameRoot),
+  "a frame or a text card with reusable prose accepts a block without removing its contents");
+check(Boolean(processDropProblem(frameTest,frameChild,frameFormula))&&
+  Boolean(processDropProblem(frameTest,frameRoot,proseTarget)),"formula targets and nesting a frame are blocked");
 frameTest.data={...framed,nodes:[processPatch(frameRoot,"mode","read"),frameChild,frameFormula]};
 check(!processUse(frameTest,frameChild)&&!processCanSetMode(frameTest,frameChild)&&processMode(frameChild)==="edit",
   "read-only frame blocks child writes without modifying the child's stored mode");

@@ -125,7 +125,7 @@ async function cardAction(page,id,action,key){
 async function addWidget(page,kind){
   await control(page,"add").click();
   const id=await page.evaluate(()=>currentProcess().data.nodes.at(-1).id);
-  await cardAction(page,id,"type-menu");
+  await card(page,id).getByRole("button",{name:"Tyyppi · Tekstikortti",exact:true}).click();
   await menuAction(page,"set-card-type",kind).click();
   await overlay(page).waitFor();
   return id;
@@ -214,6 +214,25 @@ async function connectCards(page,from,to){
   await page.mouse.move(end.x+end.width/2,end.y+end.height/2,{steps:8});
   await page.mouse.up();
   await overlay(page).waitFor({state:"hidden"});
+}
+async function holdCardOver(page,handle,target,{x=.5,y=.5,touch=false}={}){
+  await handle.scrollIntoViewIfNeeded();
+  const start=await handle.boundingBox(),end=await target.boundingBox();
+  const from={x:Math.round(start.x+start.width/2),y:Math.round(start.y+start.height/2)};
+  const to={x:Math.round(end.x+end.width*x),y:Math.round(end.y+end.height*y)};
+  if(touch){
+    const client=await page.context().newCDPSession(page);
+    await client.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[from]});
+    await client.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[to]});
+    return async()=>{
+      await client.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await client.detach();
+    };
+  }
+  await page.mouse.move(from.x,from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x,to.y,{steps:5});
+  return ()=>page.mouse.up();
 }
 async function localFlow(browser){
   const data=oldWorkspace({canvas:oldCanvas});
@@ -760,10 +779,10 @@ async function frameFlow(browser){
   assert.match((await storedNode(page,"selite")).text,/Arvioi tehtävän kuormitus/);
   await page.keyboard.press("Escape");
 
-  const sliderTitle=card(page,"paino").locator(".process-card-title");
-  const drop=frame.locator('[data-frame-drop="paneeli"]');
-  const from=await sliderTitle.boundingBox(),to=await drop.boundingBox();
-  await drag(page,sliderTitle,to.x+to.width/2-from.x-from.width/2,to.y+to.height/2-from.y-from.height/2);
+  const release=await holdCardOver(page,card(page,"paino").locator(".process-card-title"),frame,{x:.8,y:.8});
+  await frame.locator(".process-drop-after").waitFor();
+  await board(page).getByText(/Vapauta kortti · Kuormituspisteet/).waitFor();
+  await release();
   assert.equal((await storedNode(page,"paino")).projektipoyta.frameId,"paneeli");
   await cardAction(page,"kesto","frame-menu");
   await menuAction(page,"set-card-frame","paneeli").click();
@@ -771,6 +790,12 @@ async function frameFlow(browser){
   assert.equal(await grid.locator(".process-card-bar").count(),0);
   await cardAction(page,"kesto","block-earlier");
   assert.deepEqual(await blockIds(),["selite","pisteet","kesto","paino"]);
+  const placeFirst=await holdCardOver(page,card(page,"kesto").locator(".process-block-grip"),card(page,"selite"),{x:.15,y:.3});
+  await board(page).getByText("Vapauta kortti · Kuormituspisteet · Sija 1",{exact:true}).waitFor();
+  await placeFirst();
+  assert.deepEqual(await blockIds(),["kesto","selite","pisteet","paino"]);
+  await card(page,"kesto").locator(".process-block-grip").press("ArrowRight");
+  assert.deepEqual(await blockIds(),["selite","kesto","pisteet","paino"]);
 
   for(const [id,name,value] of [["paino","Kuormitus","6"],["kesto","Kesto","4"]]){
     await card(page,id).getByRole("slider",{name,exact:true}).fill(value);
@@ -791,6 +816,7 @@ async function frameFlow(browser){
   await card(page,"paino").getByRole("slider",{name:"Kuormitus",exact:true}).waitFor();
   await cardAction(page,"paneeli","card-mode","read");
   assert.equal(await frame.getByRole("slider").count(),0);
+  assert.equal(await frame.locator(".process-block-grip").count(),0);
   assert((await frameTitles()).includes("Kuormitus")&&(await frameTitles()).includes("Kesto"));
   await openCard(page,"paino");
   assert.equal(await overlay(page).getByLabel("Kortin tila").count(),0);
@@ -835,6 +861,130 @@ async function assertToolbar(page){
       return box.width>=44&&box.height>=44&&box.top>=rect.top&&box.bottom<=rect.bottom;
     });
   }),"Yksi rivi, ei ylivuotoa ja vähintään 44 px kosketuskohteet.");
+}
+async function cardAppearanceFlow(browser){
+  const text=(id,x,width,body)=>({id,type:"text",text:body,x,y:0,width,height:150});
+  const data={...oldWorkspace(),processes:[{id:"palkkitesti",name:"Korttien ulkoasu",canvasPath:"data/projektipoyta/prosessit/palkkitesti.canvas",
+    canvas:{nodes:[text("tyhja",0,136,"# Uusi kortti"),text("teksti",166,230,"# Ohje\n\nTarkista luovutus.")],edges:[]}}]};
+  for(const width of [1280,390]){
+    const touch=width<500;
+    const {page,context,errors}=await pageWith(browser,{viewport:{width,height:800},hasTouch:touch,isMobile:touch,colorScheme:"dark"},{
+      fn:fixture=>{const key="projektipoyta.kokeilu.data.v1";if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(fixture));},data
+    });
+    await page.goto(appUrl+"?kokeilu=1&kanvas=palkkitesti");
+    await board(page).getByRole("heading",{name:"Korttien ulkoasu"}).waitFor();
+    if(touch) await boardAction(page,"fit",true);
+    const empty=card(page,"tyhja"), type=empty.getByRole("button",{name:"Tyyppi · Tekstikortti",exact:true});
+    const header=empty.locator(".process-card-bar");
+    assert(await header.evaluate(bar=>{
+      const bounds=bar.getBoundingClientRect();
+      return bar.scrollWidth<=bar.clientWidth+1&&[...bar.children].every(element=>{
+        const box=element.getBoundingClientRect();
+        return box.width>0&&box.top>=bounds.top&&box.bottom<=bounds.bottom+1&&box.right<=bounds.right+1;
+      });
+    }),"136 px leveän kortin otsikkorivi mahtuu korttiin.");
+    for(const [selector,min] of [[".process-port",touch?44:30],[".process-size",touch?44:32]]){
+      assert(await empty.locator(selector).evaluate((el,min)=>el.offsetWidth>=min&&el.offsetHeight>=min&&
+        el.textContent===""&&parseFloat(getComputedStyle(el,"::before").width)<el.offsetWidth,min));
+    }
+    const rect=await position(page,"tyhja");
+    if(touch) await type.tap();
+    else {
+      await type.press("ArrowDown");
+      assert.deepEqual(await position(page,"tyhja"),rect,"Valikkopainikkeen nuolinäppäin ei siirrä korttia.");
+      await type.press("Enter");
+    }
+    await menu(page).getByRole("button",{name:"Luvut",exact:true}).waitFor();
+    assert.equal(await type.getAttribute("aria-expanded"),"true");
+    assert.equal(await menu(page).getByRole("button",{name:"Takaisin kortin toimintoihin"}).count(),0);
+    if(touch){
+      const add=await control(page,"add").boundingBox();
+      await page.touchscreen.tap(add.x+add.width/2,add.y+add.height/2);
+      assert.equal(await page.evaluate(()=>currentProcess().data.nodes.length),2);
+    }else await page.keyboard.press("Escape");
+    await menu(page).waitFor({state:"hidden"});
+    assert.equal(await type.getAttribute("aria-expanded"),"false");
+    if(!touch){
+      assert(await type.evaluate(el=>el===document.activeElement));
+      const resize=empty.locator(".process-size");
+      await resize.press("ArrowRight");
+      await page.keyboard.press("ArrowRight");
+      assert.equal((await position(page,"tyhja")).width,rect.width+20);
+      await connectCards(page,"tyhja","teksti");
+      assert.deepEqual(await page.evaluate(()=>currentProcess().data.edges.map(edge=>[edge.fromNode,edge.toNode])),[["tyhja","teksti"]]);
+    }
+    await empty.getByRole("button",{name:/Kortin toiminnot/}).click();
+    const modes=menu(page).getByRole("group",{name:"Kortin tila"});
+    assert.equal(await modes.locator('button[aria-pressed="true"]').textContent(),"Muokkaa");
+    assert(await modes.evaluate(group=>[...group.children].every(button=>button.offsetTop===group.firstElementChild.offsetTop)));
+    if(touch) await modes.getByRole("button",{name:"Vain katso"}).tap();
+    else {
+      const first=modes.getByRole("button",{name:"Muokkaa"});
+      await first.press("ArrowRight");
+      assert(await modes.getByRole("button",{name:"Käytä"}).evaluate(el=>el===document.activeElement));
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("Enter");
+    }
+    assert.equal(await empty.locator(".process-port,.process-size").count(),0);
+    await type.click();
+    await menuAction(page,"set-card-type","numbers").click();
+    await menu(page).getByText(/Muokkaa-tilaan/).waitFor();
+    assert.equal((await storedNode(page,"tyhja")).type,"text");
+    await menu(page).getByRole("button",{name:"Sulje valikko"}).click();
+    assert.deepEqual(errors,[]);
+    await context.close();
+  }
+}
+async function directNestingFlow(browser,engine){
+  const text=(id,x,y,w,height,body,meta={})=>({id,type:"text",text:body,x,y,width:w,height,projektipoyta:{version:1,...meta}});
+  const canvas={nodes:[text("kohde",0,0,330,240,"# Kohde",{purpose:"Arvioinnin ryhmä",vieras:true}),
+    text("lahde",360,0,230,155,"# Lähde\n\n3 + 7"),text("suojattu",0,270,330,180,"# Suojattu\n\nSäilytä tämä teksti.\n3 + 7"),
+    text("muisti",625,0,270,240,"# Muistio\n\nTässä on ohje kortille @{kortti:lahde}."),
+    text("lukittu",360,260,230,200,"# Lukittu",{kind:"frame",mode:"read"})],
+    edges:[{id:"sidos",fromNode:"lahde",toNode:"kohde",label:"Suhde"}]};
+  const data={...oldWorkspace(),processes:[{id:"upotuskoe",name:"Suora upotus",canvasPath:"data/projektipoyta/prosessit/upotuskoe.canvas",canvas}]};
+  const touch=engine==="chromium";
+  const {page,context,errors}=await pageWith(browser,{viewport:{width:1280,height:800},hasTouch:touch},{
+    fn:fixture=>{const key="projektipoyta.kokeilu.data.v1";if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(fixture));},data
+  });
+  await page.goto(appUrl+"?kokeilu=1&kanvas=upotuskoe");
+  const source=card(page,"lahde"),handle=source.locator(".process-grip"),target=card(page,"kohde");
+  await target.waitFor();
+  const quick=await holdCardOver(page,handle,target,{x:.5,y:.6,touch});
+  await quick();
+  assert.equal((await storedNode(page,"kohde")).projektipoyta.kind,undefined,"Nopea päälle siirtäminen ei upota.");
+  await boardAction(page,"undo");
+
+  for(const [id,warning] of [["suojattu",/tyhjennä kortin teksti/],["lukittu",/pitää olla Muokkaa-tilassa/]]){
+    const stop=await holdCardOver(page,handle,card(page,id),{touch});
+    await board(page).locator("[data-process-drop-status]").getByText(warning).waitFor();
+    assert.equal(await card(page,id).evaluate(el=>el.classList.contains("process-drop-armed")),false);
+    await stop();
+    assert.equal((await storedNode(page,"lahde")).projektipoyta.frameId,undefined);
+    await boardAction(page,"undo");
+  }
+  const release=await holdCardOver(page,handle,target,{x:.2,y:.65,touch});
+  await board(page).getByText("Vapauta kortti · Kohde · Sija 1",{exact:true}).waitFor();
+  assert(await target.evaluate(el=>el.classList.contains("process-drop-empty")&&el.classList.contains("process-drop-armed")));
+  await release();
+  assert.deepEqual((await storedNode(page,"kohde")).projektipoyta,{version:1,purpose:"Arvioinnin ryhmä",vieras:true,kind:"frame"});
+  assert.equal((await storedNode(page,"kohde")).text,"# Kohde");
+  assert.equal((await storedNode(page,"lahde")).projektipoyta.frameId,"kohde");
+  assert.equal(await source.locator("output").textContent(),"10");
+  const prose=card(page,"muisti");
+  const keepProse=await holdCardOver(page,source.locator(".process-block-grip"),prose,{x:.3,y:.7,touch});
+  await board(page).getByText("Vapauta kortti · Muistio · Sija 1",{exact:true}).waitFor();
+  await keepProse();
+  assert.equal((await storedNode(page,"muisti")).projektipoyta.kind,"frame");
+  await prose.getByRole("button",{name:"@Lähde",exact:true}).waitFor();
+  await page.reload();
+  await prose.locator('[data-process-card="lahde"]').waitFor();
+  await prose.getByRole("button",{name:"@Lähde",exact:true}).waitFor();
+  assert.deepEqual(await page.evaluate(()=>currentProcess().data.edges),canvas.edges);
+  assert.equal((await storedNode(page,"muisti")).text,"# Muistio\n\nTässä on ohje kortille @{kortti:lahde}.");
+  assert.equal((await storedNode(page,"suojattu")).text,"# Suojattu\n\nSäilytä tämä teksti.\n3 + 7");
+  assert.deepEqual(errors,[]);
+  await context.close();
 }
 async function narrowFlow(browser,engine){
   for(const width of [320,390,820]){
@@ -889,6 +1039,10 @@ async function main(){
     const executablePath=engine==="chromium"?process.env.CHROMIUM_PATH:undefined;
     const browser=await runner.launch({executablePath});
     try{
+      await cardAppearanceFlow(browser);
+      console.log("PASS "+engine+": suora tyyppivalikko, kapea otsikko, näppäimistö, kosketus ja kahvat");
+      await directNestingFlow(browser,engine);
+      console.log("PASS "+engine+": suora upotus, tarkoituksellinen pudotus, kohteen sisältösuoja ja tallennus");
       await localFlow(browser);
       console.log("PASS "+engine+" "+browser.version()+": vanha kanvas, rinnakkaiset kartat, nimet, kortit, viivat ja viitteet");
       await dataFlow(browser);
