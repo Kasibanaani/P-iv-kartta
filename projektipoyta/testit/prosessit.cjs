@@ -102,6 +102,9 @@ const board = page => page.locator("main#process");
 const overlay = page => page.locator("#process-detail");
 const control = (page,action) => board(page).locator('[data-process="'+action+'"]:visible');
 const card = (page,id) => board(page).locator('[data-process-card="'+id+'"]');
+const showPurpose = surface => surface.getByRole("button",{name:"Tarkoitus",exact:true}).click();
+const showBody = surface => surface.getByRole("button",{name:"Sisältö",exact:true}).click();
+const purposeField = surface => surface.locator('[data-process-edit="purpose"]');
 const storedNode = (page,id) => page.evaluate(id=>find(currentProcess().data.nodes,id),id);
 const position = async (page,id) => {
   const {x,y,width,height}=await storedNode(page,id);
@@ -158,7 +161,9 @@ async function addCard(page,title,text){
   await board(page).locator("#process-title").click();
   await openCard(page,id);
   await overlay(page).getByLabel("Otsikko",{exact:true}).fill(title);
-  await overlay(page).getByLabel("Taustakuvaus tai tarkoitus").fill("Testaa tallennus.");
+  await showPurpose(overlay(page));
+  await purposeField(overlay(page)).fill("Testaa tallennus.");
+  await showBody(overlay(page));
   await closeCard(page);
   return id;
 }
@@ -224,7 +229,8 @@ async function localFlow(browser){
   await board(page).locator(".process-guide-h").waitFor({state:"attached"});
   await page.mouse.up();
   await openCard(page,"vastaanottaja");
-  assert.match(await overlay(page).getByLabel("Ohjaavat kysymykset (yksi rivillä)").inputValue(),/Mihin kanavaan/);
+  await showPurpose(overlay(page));
+  assert.match(await purposeField(overlay(page)).inputValue(),/Mihin kanavaan/);
   await closeCard(page);
   await board(page).locator("[data-process-proposals]").setInputFiles(path.join(__dirname,"demo-luovutus.ehdotukset.json"));
   await openCard(page,"vastaanottaja");
@@ -267,7 +273,8 @@ async function localFlow(browser){
   assert.equal(await card(page,another).locator("textarea").inputValue(),"Tämän kartan oma teksti.");
 
   await openCard(page,another);
-  await overlay(page).getByLabel("Taustakuvaus tai tarkoitus").fill("Tallennetaan taustaklikkauksesta.");
+  await showPurpose(overlay(page));
+  await purposeField(overlay(page)).fill("Tallennetaan taustaklikkauksesta.");
   const target=await control(page,"add").boundingBox();
   await page.mouse.click(target.x+target.width/2,target.y+target.height/2);
   await overlay(page).waitFor({state:"hidden"});
@@ -425,6 +432,144 @@ async function holviFlow(browser){
   assert.deepEqual(errors,[]);
   await context.close();
 }
+async function textReferenceFlow(browser){
+  const fixture=JSON.parse(readFileSync(path.join(__dirname,"suunta-tarve.canvas"),"utf8"));
+  const double=holviDouble(), canvasPath="data/projektipoyta/prosessit/suunta-tarve.canvas";
+  const workspace=double.read(deskPath);
+  workspace.processes=[{id:"suunta-tarve",name:"Suunta ja tarve",projectId:"",canvasPath}];
+  double.externalWrite(deskPath,workspace);
+  double.externalWrite(canvasPath,fixture);
+  const {page,context,errors}=await pageWith(browser,{viewport:{width:1440,height:900},acceptDownloads:true},{
+    fn:()=>localStorage.setItem("projektipoyta.holvi.avain","test-only")
+  },double);
+  await page.goto(appUrl+"?tila=holvi&kanvas=suunta-tarve");
+  const source=card(page,"suunta"), distant=card(page,"tarve-1");
+  const ref=surface=>surface.locator(".process-text-mention");
+  const panel=board(page).locator("#process-text-refs");
+  const body=surface=>surface.locator('[data-process-edit="body"]');
+  await source.waitFor();
+  await page.waitForFunction(()=>!currentProcess().loading);
+  assert.equal(await source.locator('output').textContent(),"7");
+  assert.equal(await body(source).inputValue(),"Hae perustelu.");
+  await showPurpose(source);
+  assert.equal(await purposeField(source).inputValue(),
+    "Mihin työ johtaa?\nMitä tarvitaan?\n\nKuka käyttää tulosta?\nMissä järjestyksessä?");
+  assert.deepEqual(double.read(canvasPath),fixture,"Avaus ja lukupuolen vaihto ovat kirjoituksettomia.");
+  await purposeField(source).fill("Mihin työ johtaa?\nKuka käyttää tulosta?");
+  await showBody(source);
+  assert.equal(await body(source).inputValue(),"Hae perustelu.");
+
+  await body(source).fill("posti@Tar");
+  assert.equal(await page.getByRole("listbox",{name:"Korttiviitteet"}).count(),0);
+  await body(source).fill("Holvi [[@Tar");
+  assert.equal(await page.getByRole("listbox",{name:"Korttiviitteet"}).count(),0);
+  await body(source).fill('=JOS(true; "@Tar');
+  assert.equal(await page.getByRole("listbox",{name:"Korttiviitteet"}).count(),0);
+  await body(source).fill("Hae peruste @Tar");
+  const options=page.getByRole("listbox",{name:"Korttiviitteet"}).getByRole("option");
+  assert.deepEqual(await options.allTextContents(),["Tarve · tarve-1","Tarve · tarve-2"]);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("Enter");
+  assert.equal(await body(source).inputValue(),"Hae peruste @Tarve ");
+  await body(source).press("End");
+  await page.keyboard.insertText("ennen päätöstä. posti@example.test @");
+  await board(page).locator("#process-title").click();
+  await ref(source).getByText("@Tarve",{exact:true}).waitFor();
+  const added=(await storedNode(page,"suunta")).text;
+  assert.match(added,/@\{kortti:tarve-1\} ennen päätöstä\. posti@example\.test @$/);
+  await source.locator("[data-mention-text]").click({position:{x:8,y:4}});
+  assert.equal(await body(source).evaluate(field=>document.activeElement===field),true);
+  await board(page).locator("#process-title").click();
+  await openCard(page,"suunta");
+  await showPurpose(overlay(page));
+  assert.equal(await purposeField(overlay(page)).inputValue(),"Mihin työ johtaa?\nKuka käyttää tulosta?");
+  assert.equal(await overlay(page).getByLabel(/Ohjaavat kysymykset/).count(),0);
+  await purposeField(overlay(page)).fill("Kenelle tulos on tarkoitettu?");
+  await showBody(overlay(page));
+  await ref(overlay(page)).getByText("@Tarve",{exact:true}).waitFor();
+  await closeCard(page);
+
+  await openCard(page,"tarve-1");
+  await overlay(page).getByLabel("Otsikko",{exact:true}).fill("Toteutustarve");
+  await showPurpose(overlay(page));
+  await purposeField(overlay(page)).fill("Suunta löytyy kortilta @Suu");
+  await page.getByRole("option",{name:"Suunta",exact:true}).click();
+  await closeCard(page);
+  await page.waitForFunction(()=>!currentProcess().dirty&&!currentProcess().saving);
+  const saved=double.read(canvasPath);
+  const sourceData=saved.nodes.find(node=>node.id==="suunta");
+  const token=sourceData.text.match(/@\{kortti:([^{}]+)\}/)[1];
+  const contextNode=saved.nodes.find(node=>node.id===decodeURIComponent(token));
+  assert.match(contextNode.text,/^# Toteutustarve\n/,"Agentti löytää ja nimeää kohteen pelkän JSON Canvasin avulla.");
+  assert.match(contextNode.projektipoyta.purpose,/@\{kortti:suunta\}/);
+  assert.equal(sourceData.projektipoyta.purpose,"Kenelle tulos on tarkoitettu?");
+  assert(!("questions" in sourceData.projektipoyta));
+  assert.equal(sourceData.projektipoyta.decision,"Päätös säilyy.");
+  assert.deepEqual(sourceData.projektipoyta.vieras,{säilyy:true});
+  assert.deepEqual(saved.vierasKarttadata,fixture.vierasKarttadata);
+  assert.deepEqual(saved.edges,fixture.edges);
+  await page.reload();
+  await page.waitForFunction(()=>currentProcess()&&!currentProcess().loading);
+  await ref(source).getByText("@Toteutustarve",{exact:true}).waitFor();
+  await control(page,"zoom-in").click();
+  await control(page,"zoom-in").click();
+  await board(page).locator(".process-scroller").evaluate(el=>{el.scrollLeft=0;el.scrollTop=0;});
+  const before=await position(page,"tarve-1");
+  const viewport=await board(page).locator(".process-scroller").boundingBox();
+  assert((await distant.boundingBox()).x>viewport.x+viewport.width);
+  await ref(source).click();
+  assert.match(await distant.getAttribute("class"),/process-mention-related/);
+  assert.deepEqual(await position(page,"tarve-1"),before);
+  assert.equal(await board(page).locator(".process-mention-related").count(),1);
+  assert.equal(await overlay(page).evaluate(el=>el.open),false);
+  await page.waitForFunction(()=>processDialog.querySelector(".process-scroller").scrollLeft>300);
+  assert.equal(await distant.evaluate(el=>document.activeElement===el),true);
+
+  await source.getByRole("button",{name:"Tekstiviitteet · Suunta"}).click();
+  assert.match(await distant.getAttribute("class"),/process-mention-related/);
+  assert.equal(await panel.getByRole("button",{name:"Toteutustarve",exact:true}).count(),2);
+  assert.equal(await panel.getByText("← Saapuvat").count(),1);
+  assert.equal(await panel.getByText("Lähtevät →").count(),1);
+  assert.equal(await panel.getByText("Prosessivaihe").count(),0);
+  assert.equal(await panel.getByText("Laskenta").count(),0);
+  await panel.getByRole("button",{name:"Toteutustarve",exact:true}).last().click();
+  assert.equal(await distant.evaluate(el=>document.activeElement===el),true);
+  await panel.getByRole("button",{name:"Sulje tekstiviitteet"}).click();
+  assert.equal(await board(page).locator(".process-mention-related").count(),0);
+
+  await openCard(page,"suunta");
+  await overlay(page).getByLabel("Kortin tila").selectOption("use");
+  await showPurpose(overlay(page));
+  assert.equal(await purposeField(overlay(page)).count(),0);
+  await overlay(page).getByLabel("Kortin tila").selectOption("read");
+  await showPurpose(overlay(page));
+  await overlay(page).getByText("Kenelle tulos on tarkoitettu?",{exact:true}).waitFor();
+  assert.equal(await purposeField(overlay(page)).count(),0);
+  await closeCard(page);
+  assert.equal(await purposeField(source).count(),0);
+  await showBody(source);
+  assert.equal(await body(source).count(),0);
+  await ref(source).getByText("@Toteutustarve",{exact:true}).waitFor();
+  await showPurpose(card(page,"vaihe"));
+  await card(page,"vaihe").getByText(/Puuttuva kortti · kadonnut/).waitFor();
+  assert.equal(await source.locator('output').textContent(),"7");
+  assert.equal(await board(page).getByRole("button",{name:/Nuoli: Suunta → Prosessivaihe · Sovittu vaihe/}).count(),1);
+
+  const fresh=await addCard(page,"Uusi testikortti","Uuden kortin sisältö.");
+  const addedCard=card(page,fresh);
+  await showPurpose(addedCard);
+  assert.equal(await purposeField(addedCard).inputValue(),"Testaa tallennus.");
+  await purposeField(addedCard).fill("Uuden kortin tarkoitus.");
+  await openCard(page,fresh);
+  assert.equal(await purposeField(overlay(page)).inputValue(),"Uuden kortin tarkoitus.");
+  await showBody(overlay(page));
+  assert.equal(await body(overlay(page)).inputValue(),"Uuden kortin sisältö.");
+  await closeCard(page);
+  assert(!double.writes.some(path=>path.startsWith("muistiinpanot/")));
+  assert.deepEqual(errors,[]);
+  await context.close();
+}
 async function narrowFlow(browser,engine){
   for(const width of [320,390,820]){
     const {page,context,errors}=await pageWith(browser,{viewport:{width,height:900},hasTouch:true,isMobile:true});
@@ -465,6 +610,8 @@ async function main(){
       console.log("PASS "+engine+": sama vastaushistoria, kaava, kuvaaja, säädin ja lukitukset");
       await holviFlow(browser);
       console.log("PASS "+engine+": Holvi-testirajapinta, automaattisynkka, kirjoitusvirhe ja SHA-ristiriita");
+      await textReferenceFlow(browser);
+      console.log("PASS "+engine+": Suunta–Tarve, korttiviitteet, tarkoituksen siirto ja julkaisuformaatti");
       await narrowFlow(browser,engine);
     }finally{await browser.close();}
   }

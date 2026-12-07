@@ -804,10 +804,40 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .process-direct{display:block;width:100%;min-height:75px;flex:1;resize:none;border:1px solid transparent;background:var(--field);
   border-radius:5px;padding:7px;color:var(--text);font:inherit;font-size:.88rem;line-height:1.45;touch-action:pan-y}
 .process-direct:focus{border-color:var(--accent);outline:none}
-.process-card-body:has(>.process-direct){display:flex;flex-direction:column;gap:5px;overflow:hidden}
 .process-card .process-direct{min-height:0}
 .process-text-read{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .process-card-title{line-height:38px}
+.process-text-face,.process-text-surface{display:flex;flex-direction:column;flex:1;min-height:0}
+.process-text-face{gap:4px}
+.process-sides{display:flex;align-items:center;gap:3px}
+.process-sides .btn{min-height:24px;padding:2px 7px;font-size:.76rem}
+.process-sides [aria-pressed=true]{background:var(--accent-soft);font-weight:700}
+.process-text-face.purpose .process-text-surface{background:#292638;border-left:2px solid #b9a6d9;border-radius:5px}
+.process-text-face.purpose .process-direct{background:#292638}
+.process-card-body:has(>.process-text-face){display:flex;flex-direction:column;gap:4px;padding-bottom:16px;overflow:hidden}
+.process-text-surface .process-text-read{overflow:auto;flex:1;padding:5px 6px;font-size:.88rem;line-height:1.45}
+.process-text-mention{display:inline;border:0;border-radius:4px;background:var(--accent-soft);color:var(--text);
+  text-decoration:underline;text-underline-offset:2px;font:inherit;padding:1px 3px;overflow-wrap:anywhere}
+.process-missing-mention{color:var(--warning);text-decoration:underline dotted}
+.process-text-surface .process-mention-edit{float:right;min-height:23px;font-size:.75rem;padding:1px 6px;margin:0 0 3px 6px}
+.process-card-bar .process-text-refs{padding-inline:4px;font-size:.72rem;flex:none}
+.process-card.process-mention-related{outline:3px dashed var(--accent);outline-offset:3px}
+.process-card.process-mention-origin{outline:2px solid var(--text);outline-offset:3px}
+.process-card.process-mention-related:focus{outline:3px dashed var(--accent)}
+.process-mention-panel,.process-mention-choices{position:fixed;z-index:20;background:var(--panel);color:var(--text);
+  border:1px solid #656d7c;border-radius:10px;box-shadow:0 8px 22px #0008;overflow:auto;overscroll-behavior:contain}
+.process-mention-choices{z-index:40;padding:4px}
+.process-mention-choices [role=option]{padding:8px;min-height:34px;border-radius:5px;cursor:pointer;overflow-wrap:anywhere}
+.process-mention-choices [aria-selected=true],.process-mention-choices [role=option]:hover{background:var(--accent-soft);box-shadow:inset 2px 0 var(--accent)}
+.process-mention-panel{right:12px;top:var(--process-ref-top,112px);width:min(320px,calc(100% - 24px));max-height:min(45dvh,360px);padding:10px}
+.process-mention-panel header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.process-mention-panel h3,.process-mention-panel h4{margin:0;font-size:.86rem;overflow-wrap:anywhere}
+.process-mention-panel h4{margin-top:10px}
+.process-mention-panel ul{margin:4px 0 0;padding-left:20px}
+.process-mention-panel li .btn{min-height:32px;text-align:left;white-space:normal}
+.process-mention-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:540px){.process-mention-panel{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}}
+@media(pointer:coarse){.process-sides .btn,.process-mention-choices [role=option]{min-height:34px}}
 .process-widget{overflow-wrap:anywhere}
 .process-widget :is(input,select,textarea){max-width:100%;min-width:0}
 .process-widget input[type=range],.process-widget progress{width:100%}
@@ -887,7 +917,6 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .process-card-bar{display:flex;align-items:center;min-height:43px;gap:4px;padding:2px 6px;border-bottom:1px solid var(--border);border-radius:11px 11px 0 0;background:#303541}
 .process-card-bar button,.process-port,.process-size,.process-note-ref{border:0;background:transparent;color:var(--text)}
 .process-card-bar .btn{min-height:32px;padding:0 7px}
-.process-card-body:has(>.process-direct){padding-bottom:16px}
 .process-heading .btn{flex:none}
 @media(pointer:coarse){.process-card-bar .btn{min-height:40px;min-width:40px}}
 .process-grip,.process-size,.process-port{touch-action:none;user-select:none;-webkit-user-select:none}
@@ -7775,9 +7804,19 @@ function processInput(event){
   if(!key||target.tagName==="SELECT") return;
   const node=find(view.data.nodes,target.dataset.node);
   if(!processNodeEditable(view,node)) return;
-  const lines=["questions","sources","dataSources","options"].includes(key);
-  const value=lines?target.value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,100):
-    ["min","max","step"].includes(key)?numericValue(target.value):target.value;
+  let value;
+  if(target.hasAttribute("data-mention-editor")){
+      const model=processMentionModel(view,node,target);
+    const edited=processMentionEdit(model,target.value,model.selection);
+    delete edited.selection;
+    processMentionEditors.set(target,edited);
+    value=processMentionSource(edited);
+    if(!event.isComposing) suggestProcessMention(view,node,target,edited);
+  }else{
+    const lines=["sources","dataSources","options"].includes(key);
+    value=lines?target.value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,100):
+      ["min","max","step"].includes(key)?numericValue(target.value):target.value;
+  }
   processLiveEdit(view,node,key,value,target);
   if(["formula","dataSources","body"].includes(key)&&!view.sourceSignature) {
     clearTimeout(view.sourceTimer);
@@ -7882,6 +7921,7 @@ function openProcess(id,independent=false) {
   const waiting=pendingCanvases.get(path);
   const board=waiting||{id,independent,path,data,proposals,sha,dirty,cached,history:[],scale:1,
     allowed:!HOLVI,fit:true,list:matchMedia("(max-width: 540px)").matches,editor:"",source:"",preview:null,status:"",fills:new Map()};
+  board.purposeSides=new Set();
   board.returnFocus=document.activeElement;
   board.returnModal=activeModal;
   board.modalFocus=modalReturn;
@@ -7907,6 +7947,8 @@ function closeProcess() {
   if(!board) return;
   if(board.gesture) endProcessGesture(board,true);
   finishProcessEdit(board);
+  closeProcessSuggestions();
+  delete board.mentionFocus;
   closeProcessOverlay(board,false);
   clearInterval(board.inputPoll);
   clearTimeout(board.sourceTimer);
@@ -8056,7 +8098,17 @@ const processBody=node=>typeof node.text==="string"?node.text.replace(/^#+[ \t]+
 function processPatch(node,key,value){
   if(key==="body"&&node.type==="text") {
     const heading=node.text.match(/^#+[ 	]+[^\n]*/)?.[0];
-    return {...node,text:heading?heading+"\n\n"+value:value};
+    const edited={...node,text:heading?heading+"\n\n"+value:value};
+    return processLines(node.projektipoyta?.questions).length?processPatch(edited,"purpose",processPurpose(node)):edited;
+  }
+  if(key==="purpose"){
+    const meta={version:1,...node.projektipoyta,purpose:value};
+    if(Array.isArray(meta.questions)){
+      const other=meta.questions.filter(question=>typeof question!=="string");
+      if(other.length) meta.questions=other;
+      else delete meta.questions;
+    }
+    return {...node,projektipoyta:meta};
   }
   if(key==="title") return node.type==="text"?{...node,text:"# "+value.replace(/[\r\n]/g," ")+(processBody(node)?"\n\n"+processBody(node):"")}:{...node,title:value};
   return {...node,projektipoyta:{...processCardMeta(node),version:1,[key]:value}};
@@ -8076,12 +8128,316 @@ function processLiveEdit(view,node,key,value,target){
   if(key==="title"&&processDetail.open) processDetail.querySelector("h2").textContent=canvasNodeName(replacement);
   refreshProcessResults(view);
 }
+/* ---------- Tekstin korttiviitteet ja kortin puolet ---------- */
+function processPurpose(node){
+  const {purpose,questions}=node.projektipoyta||{};
+  const text=typeof purpose==="string"?purpose:"";
+  const key=line=>KAAVA.key(line.trim().replace(/^[-*]\s+/,""));
+  const seen=new Set(text.split(/\r?\n/).map(key));
+  const added=[];
+  for(const question of processLines(questions)){
+    const normalized=key(question);
+    if(!normalized||seen.has(normalized)) continue;
+    seen.add(normalized);
+    added.push(question);
+  }
+  return added.length?(text?text+"\n\n":"")+added.join("\n"):text;
+}
+function processMentionContext(text,at){
+  const line=text.slice(text.lastIndexOf("\n",at-1)+1,at);
+  return !/^\s*(?:=|\(\(\s*(?:[^:=]+:\s*)?=)/.test(line)&&
+    line.lastIndexOf("[[")<=line.lastIndexOf("]]")&&line.lastIndexOf("{=")<=line.lastIndexOf("}")&&
+    (line.match(/\x60/g)?.length||0)%2===0;
+}
+function processMentionTokens(text){
+  const tokens=[];
+  for(const match of text.matchAll(/@\{kortti:([^{}\s]+)\}/g)){
+    if(!processMentionContext(text,match.index)) continue;
+    try{
+      const id=decodeURIComponent(match[1]);
+      if(id) tokens.push({id,start:match.index,end:match.index+match[0].length});
+    }catch{/* Virheellinen tunnus jää tavalliseksi tekstiksi. */}
+  }
+  return tokens;
+}
+function processMentionTarget(view,id){
+  const card=find(view.data.nodes,id);
+  return {id,card,name:card?canvasNodeName(card):"Puuttuva kortti"};
+}
+function processMentionProjection(view,raw){
+  let value="",end=0;
+  const mentions=processMentionTokens(raw).map(token=>{
+    value+=raw.slice(end,token.start);
+    const start=value.length;
+    value+="@"+processMentionTarget(view,token.id).name;
+    end=token.end;
+    return {id:token.id,start,end:value.length};
+  });
+  return {value:value+raw.slice(end),mentions};
+}
+function processMentionSource({value,mentions}){
+  let raw="",end=0;
+  for(const mention of mentions){
+    raw+=value.slice(end,mention.start)+"@{kortti:"+encodeURIComponent(mention.id)+"}";
+    end=mention.end;
+  }
+  return raw+value.slice(end);
+}
+function processMentionEdit(model,value,selection){
+  const old=model.value;
+  if(old===value) return model;
+  const delta=value.length-old.length;
+  let start=selection?.start,end=selection?.end;
+  // Prefer the replaced selection when repeated letters admit several equal diffs.
+  if(!selection||end+delta<start||value.slice(0,start)!==old.slice(0,start)||value.slice(end+delta)!==old.slice(end)){
+    start=0;
+    while(start<old.length&&start<value.length&&old[start]===value[start]) start++;
+    end=old.length;
+    while(end>start&&end+delta>start&&old[end-1]===value[end+delta-1]) end--;
+  }
+  const mentions=model.mentions.flatMap(mention=>mention.end<=start?[mention]:
+    mention.start>=end?[{...mention,start:mention.start+delta,end:mention.end+delta}]:[]);
+  return {value,mentions};
+}
+const processMentionEditors=new WeakMap();
+let processSuggestion=null;
+function processEditableText(node,key){
+  return key==="purpose"?processPurpose(node):processBody(node);
+}
+function processMentionModel(view,node,field){
+  if(!processMentionEditors.has(field))
+    processMentionEditors.set(field,processMentionProjection(view,processEditableText(node,field.dataset.processEdit)));
+  return processMentionEditors.get(field);
+}
+function processMentionLabel(view,id){
+  const {card,name}=processMentionTarget(view,id);
+  if(!card) return name+" · "+id;
+  const matches=view.data.nodes.filter(item=>KAAVA.key(canvasNodeName(item))===KAAVA.key(name));
+  return matches.length>1?name+" · "+id:name;
+}
+function processMentionPreview(view,raw){
+  let end=0, html="";
+  for(const token of processMentionTokens(raw)){
+    const {card,name}=processMentionTarget(view,token.id);
+    html+=h(raw.slice(end,token.start));
+    html+=card?'<button type="button" class="process-text-mention" data-process="visit-text-ref" data-key="'+attr(token.id)+
+      '" title="'+attr(processMentionLabel(view,token.id))+'">@'+h(name)+'</button>':
+      '<span class="process-missing-mention" title="'+attr(token.id)+'">['+h(name)+' · '+h(token.id)+']</span>';
+    end=token.end;
+  }
+  return html+h(raw.slice(end));
+}
+function processTextSurface(view,node,key,overlay){
+  const raw=processEditableText(node,key), editable=processNodeEditable(view,node);
+  const {value,mentions}=processMentionProjection(view,raw);
+  const label=(key==="purpose"?"Tarkoitus":"Kortin teksti")+" · "+canvasNodeName(node);
+  const reading=!editable||mentions.length>0;
+  return '<div class="process-text-surface" data-text-surface>'+
+    (editable?'<textarea class="process-direct" data-process-edit="'+key+'" data-node="'+attr(node.id)+
+      '" data-mention-editor rows="'+(overlay?6:3)+'" aria-autocomplete="list" aria-label="'+attr(label)+'" placeholder="'+
+      (key==="purpose"?"Kirjoita tarkoitus tai ohjaava kysymys…":"Kirjoita korttiin…")+'"'+(reading?" hidden":"")+'>\n'+h(value)+'</textarea>':"")+
+    '<div data-mention-reading'+(reading?"":" hidden")+' class="process-text-read">'+
+    (editable?'<button type="button" class="process-mention-edit btn outline" data-process="edit-mentioned-text" aria-label="'+
+      attr("Muokkaa "+label)+'">Muokkaa</button>':"")+
+    '<span data-mention-text>'+processMentionPreview(view,raw)+'</span></div></div>';
+}
 function processTextField(view,node,overlay=false){
-  const value=processBody(node), name=canvasNodeName(node);
-  return processNodeEditable(view,node)?
-    '<textarea class="process-direct" data-process-edit="body" data-node="'+attr(node.id)+'" rows="'+(overlay?6:3)+
-    '" spellcheck="true" aria-label="'+attr("Kortin teksti · "+name)+'" placeholder="Kirjoita korttiin…">'+h(value)+'</textarea>':
-    '<p class="process-text-read">'+h(value)+'</p>';
+  const purpose=view.purposeSides?.has(node.id);
+  const button=(side,label)=>'<button type="button" class="process-side btn ghost" data-process="'+side+'" data-key="'+attr(node.id)+
+    '" aria-pressed="'+(side==="show-purpose"?Boolean(purpose):!purpose)+'">'+label+'</button>';
+  return '<div class="process-text-face'+(purpose?" purpose":"")+'"><div class="process-sides" role="group" aria-label="Kortin puoli">'+
+    button("show-body","Sisältö")+button("show-purpose","Tarkoitus")+'</div>'+
+    processTextSurface(view,node,purpose?"purpose":"body",overlay)+'</div>';
+}
+function closeProcessSuggestions(){
+  if(!processSuggestion) return;
+  const {field,list}=processSuggestion;
+  field.removeAttribute("aria-controls");
+  field.removeAttribute("aria-activedescendant");
+  list.remove();
+  processSuggestion=null;
+}
+function processSuggestionQuery(field,model){
+  const end=field.selectionStart;
+  if(field.selectionEnd!==end) return null;
+  const match=model.value.slice(0,end).match(/(?:^|[\s([{"'–—-])@([\p{L}\p{N}_-]+)$/u);
+  if(!match) return null;
+  const start=end-match[1].length-1;
+  if(!processMentionContext(model.value,start)||model.mentions.some(mention=>mention.start<end&&mention.end>start)) return null;
+  return {start,end,query:KAAVA.key(match[1])};
+}
+function paintProcessSuggestions(){
+  const {field,list,choices,index}=processSuggestion;
+  [...list.children].forEach((option,choice)=>option.setAttribute("aria-selected",String(choice===index)));
+  field.setAttribute("aria-activedescendant",list.children[index].id);
+  const rect=field.getBoundingClientRect(), viewport=window.visualViewport;
+  const width=Math.min(Math.max(rect.width,230),(viewport?.width||innerWidth)-16);
+  const room=(viewport?.offsetTop||0)+(viewport?.height||innerHeight);
+  const below=room-rect.bottom-8, above=rect.top-(viewport?.offsetTop||0)-8;
+  const position=below>=Math.min(choices.length*40,160)||below>=above;
+  list.style.cssText="width:"+width+"px;left:"+Math.max(8,Math.min(rect.left,innerWidth-width-8))+"px;max-height:"+
+    Math.max(65,position?below:above)+"px;"+(position?"top:"+(rect.bottom+4):"bottom:"+(innerHeight-rect.top+4))+"px";
+  const selected=list.children[index];
+  if(selected.offsetTop<list.scrollTop) list.scrollTop=selected.offsetTop;
+  if(selected.offsetTop+selected.offsetHeight>list.scrollTop+list.clientHeight)
+    list.scrollTop=selected.offsetTop+selected.offsetHeight-list.clientHeight;
+}
+function suggestProcessMention(view,node,field,model){
+  closeProcessSuggestions();
+  if(document.activeElement!==field) return;
+  const query=processSuggestionQuery(field,model);
+  if(!query) return;
+  const choices=view.data.nodes.filter(item=>item.id!==node.id&&KAAVA.key(canvasNodeName(item)).includes(query.query))
+    .sort((a,b)=>Number(KAAVA.key(canvasNodeName(b)).startsWith(query.query))-Number(KAAVA.key(canvasNodeName(a)).startsWith(query.query)))
+    .slice(0,8);
+  if(!choices.length) return;
+  const surface=field.closest("#process-detail")||processDialog;
+  const id="process-mention-choices";
+  surface.insertAdjacentHTML("beforeend",'<div id="'+id+'" class="process-mention-choices" role="listbox" aria-label="Korttiviitteet">'+
+    choices.map((item,index)=>'<div role="option" id="'+id+'-'+index+'" data-process-suggestion="'+index+'">'+
+      h(processMentionLabel(view,item.id))+'</div>').join("")+'</div>');
+  const list=surface.lastElementChild;
+  field.setAttribute("aria-controls",id);
+  processSuggestion={...query,field,list,choices,index:0};
+  paintProcessSuggestions();
+}
+function insertProcessMention(index){
+  const {field,choices,start,end}=processSuggestion;
+  const view=currentProcess(),node=view&&find(view.data.nodes,field.dataset.node);
+  const target=view&&find(view.data.nodes,choices[index]?.id);
+  if(!processNodeEditable(view,node)||!target) return closeProcessSuggestions();
+  const model=processMentionModel(view,node,field);
+  const query=processSuggestionQuery(field,model);
+  if(query?.start!==start||query.end!==end) return closeProcessSuggestions();
+  const label="@"+canvasNodeName(target), text=label+(model.value[end]&&/\s/.test(model.value[end])?"":" ");
+  const value=model.value.slice(0,start)+text+model.value.slice(end);
+  const edited=processMentionEdit(model,value,{start,end});
+  edited.mentions.push({id:target.id,start,end:start+label.length});
+  edited.mentions.sort((a,b)=>a.start-b.start);
+  processMentionEditors.set(field,edited);
+  field.value=value;
+  field.focus({preventScroll:true});
+  field.setSelectionRange(start+text.length,start+text.length);
+  closeProcessSuggestions();
+  processLiveEdit(view,node,field.dataset.processEdit,processMentionSource(edited),field);
+}
+function processMentionKeys(event){
+  if(!processSuggestion||processSuggestion.field!==event.target||event.isComposing||event.keyCode===229) return;
+  const step={ArrowDown:1,ArrowUp:-1}[event.key];
+  const modified=event.shiftKey||event.altKey||event.ctrlKey||event.metaKey;
+  if(step&&!modified){
+    event.preventDefault();
+    const {index,choices}=processSuggestion;
+    processSuggestion.index=(index+step+choices.length)%choices.length;
+    paintProcessSuggestions();
+  }else if(event.key==="Enter"&&!modified){
+    event.preventDefault();
+    insertProcessMention(processSuggestion.index);
+  }else if(event.key==="Escape"){
+    event.preventDefault();
+    closeProcessSuggestions();
+  }else if(step||["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) closeProcessSuggestions();
+}
+function finishProcessMention(field,view){
+  if(processSuggestion?.field===field) closeProcessSuggestions();
+  const node=find(view.data.nodes,field.dataset.node);
+  if(!node||!field.isConnected) return;
+  const raw=processEditableText(node,field.dataset.processEdit);
+  const reading=field.nextElementSibling;
+  const projection=processMentionProjection(view,raw);
+  processMentionEditors.set(field,projection);
+  if(field.value!==projection.value) field.value=projection.value;
+  field.hidden=projection.mentions.length>0;
+  reading.hidden=!field.hidden;
+  reading.querySelector("[data-mention-text]").innerHTML=processMentionPreview(view,raw);
+}
+function editProcessMentionText(view,reading,point){
+  const field=reading.previousElementSibling;
+  if(!field||!processNodeEditable(view,find(view.data.nodes,field.dataset.node))) return;
+  let offset=field.value.length;
+  if(point){
+    const at=document.caretPositionFromPoint?.(point.clientX,point.clientY);
+    const range=at?null:document.caretRangeFromPoint?.(point.clientX,point.clientY);
+    const node=at?.offsetNode||range?.startContainer;
+    const preview=reading.querySelector("[data-mention-text]");
+    if(node&&preview.contains(node)){
+      const text=document.createRange();
+      text.selectNodeContents(preview);
+      text.setEnd(node,at?.offset??range.startOffset);
+      offset=text.toString().length;
+    }
+  }
+  field.hidden=false;
+  reading.hidden=true;
+  field.focus({preventScroll:true});
+  field.setSelectionRange(offset,offset);
+}
+function processMentionRelations(canvas,id){
+  const refs=node=>node.type==="text"?[...new Set([processBody(node),processPurpose(node)].flatMap(text=>
+    processMentionTokens(text).map(token=>token.id)))]:[];
+  const outgoing=refs(find(canvas.nodes,id)||{});
+  const incoming=canvas.nodes.filter(node=>refs(node).includes(id)).map(node=>node.id);
+  return {outgoing,incoming};
+}
+function paintProcessMentionFocus(view){
+  const picked=view.mentionFocus;
+  const relations=picked?.source?processMentionRelations(view.data,picked.source):{incoming:[],outgoing:[]};
+  const related=new Set(picked?.target?[picked.target]:[...relations.incoming,...relations.outgoing]);
+  for(const card of processDialog.querySelectorAll("[data-process-card]")){
+    const id=card.dataset.processCard;
+    card.classList.toggle("process-mention-related",related.has(id));
+    card.classList.toggle("process-mention-origin",id===picked?.source);
+  }
+  for(const button of processDialog.querySelectorAll('[data-process="text-refs"]'))
+    button.setAttribute("aria-expanded",String(button.dataset.key===picked?.source));
+  const panel=processDialog.querySelector("#process-text-refs");
+  const status=processDialog.querySelector("[data-mention-status]");
+  if(!panel||!status) return;
+  const group=(title,ids)=>'<h4>'+title+'</h4>'+(ids.length?'<ul>'+ids.map(id=>{
+    const {card}=processMentionTarget(view,id), label=processMentionLabel(view,id);
+    return '<li>'+(card?processControl("visit-related-ref",label,{id}):h("Puuttuva kortti · "+id))+'</li>';
+  }).join("")+'</ul>':'<p class="hint">Ei viitteitä</p>');
+  panel.hidden=!picked?.source;
+  if(picked?.source){
+    const scroller=processDialog.querySelector(".process-scroller");
+    panel.style.setProperty("--process-ref-top",(scroller.getBoundingClientRect().top+8)+"px");
+  }
+  panel.innerHTML=picked?.source?'<header><h3>Viitteet · '+h(processMentionLabel(view,picked.source))+'</h3>'+
+    processControl("clear-text-refs","Sulje",{aria:"Sulje tekstiviitteet"})+'</header>'+
+    group("Lähtevät →",relations.outgoing)+group("← Saapuvat",relations.incoming):"";
+  status.textContent=picked?.target?"Korostettu kortti: "+processMentionLabel(view,picked.target):
+    picked?.source?related.size+" suoraan liittyvää korttia":"";
+}
+function clearProcessMentionFocus(view){
+  const button=[...processDialog.querySelectorAll('[data-process="text-refs"]')].find(item=>item.dataset.key===view.mentionFocus?.source);
+  const focusInPanel=processDialog.querySelector("#process-text-refs")?.contains(document.activeElement);
+  delete view.mentionFocus;
+  paintProcessMentionFocus(view);
+  if(focusInPanel) button?.focus({preventScroll:true});
+}
+function visitProcessMention(view,id,keepPanel=false){
+  if(!find(view.data.nodes,id)) return;
+  if(!keepPanel) view.mentionFocus={target:id};
+  const fromOverlay=processDetail.open;
+  if(fromOverlay) closeProcessOverlay(view,false);
+  if(view.list||fromOverlay){
+    view.list=false;
+    repaintProcess(view);
+  }
+  paintProcessMentionFocus(view);
+  const card=[...processDialog.querySelectorAll("[data-process-card]")].find(item=>item.dataset.processCard===id);
+  if(!card) return;
+  const scroller=processDialog.querySelector(".process-scroller");
+  const frame=scroller.getBoundingClientRect(), target=card.getBoundingClientRect();
+  const panel=keepPanel?processDialog.querySelector("#process-text-refs").getBoundingClientRect():null;
+  const covered=panel&&target.left<panel.right&&target.right>panel.left&&target.top<panel.bottom&&target.bottom>panel.top;
+  const height=panel&&matchMedia("(max-width: 540px)").matches?Math.max(80,panel.top-frame.top):frame.height;
+  if(covered||target.left<frame.left+10||target.right>frame.right-10||target.top<frame.top+10||target.bottom>frame.bottom-10){
+    scroller.scrollTo({left:scroller.scrollLeft+target.left-frame.left-(frame.width-target.width)/2,
+      top:scroller.scrollTop+target.top-frame.top-(height-target.height)/2,
+      behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  }
+  card.focus({preventScroll:true});
 }
 function processNodeContent(view,node,overlay=false){
   if(node.type==="file"){
@@ -8090,16 +8446,20 @@ function processNodeContent(view,node,overlay=false){
       '<p class="process-live">'+h(node.file)+'</p>'+(processCardMeta(node).preview?'<p>'+h(processCardMeta(node).preview)+'</p>':"");
   }
   if(node.type!=="text") return '<p class="process-text-read">'+h(node.url||node.label||"")+'</p>';
-  return (processKind(node)==="text"?processTextField(view,node,overlay):
-    '<div class="process-widget">'+processWidget(view,node,overlay)+'</div>')+
-    '<div class="process-live" data-process-result="'+attr(node.id)+'">'+processResult(view,node)+'</div>';
+  const text=processKind(node)==="text";
+  const result=text&&!view.purposeSides?.has(node.id)?
+    '<div class="process-live" data-process-result="'+attr(node.id)+'">'+processResult(view,node)+'</div>':"";
+  return (text?processTextField(view,node,overlay):
+    '<div class="process-widget">'+processWidget(view,node,overlay)+'</div>')+result;
 }
 function processCard(view,node) {
   const name=canvasNodeName(node),edit=processNodeEditable(view,node);
-  return '<article class="process-card" style="'+processCardStyle(view,node)+'" data-process-card="'+attr(node.id)+'">'+
+  return '<article class="process-card" tabindex="-1" aria-label="'+attr(name)+'" style="'+processCardStyle(view,node)+'" data-process-card="'+attr(node.id)+'">'+
     '<div class="process-card-bar"'+(edit?' data-process-gesture="move"':"")+'>'+
     (edit?'<button type="button" class="process-grip" data-process-gesture="move" aria-label="'+attr("Siirrä "+name+" nuolinäppäimillä tai vetämällä")+'">'+icon("menu",15)+'</button>':"")+
     '<span class="process-card-title" title="'+attr(name)+'">'+h(name)+'</span>'+
+    '<button type="button" class="btn process-text-refs" data-process="text-refs" data-key="'+attr(node.id)+
+    '" aria-expanded="false" aria-controls="process-text-refs" aria-label="'+attr("Tekstiviitteet · "+name)+'">Viitteet</button>'+
     processControl("info","",{id:node.id,aria:"Suurenna kortti "+name,glyph:"enlarge"})+'</div>'+
     '<div class="process-card-body">'+processNodeContent(view,node)+'</div>'+
     (edit?'<button type="button" class="process-port" data-process-gesture="link" data-process="link" data-key="'+attr(node.id)+'" aria-label="Luo nuoli tästä kortista">→</button>'+
@@ -8127,7 +8487,7 @@ function processCardInfo(view,node){
   const prose=(label,key,value)=>edit?processEditorField(label,node,key,value,true):
     value?'<h4>'+label+'</h4><p class="process-card-text">'+h(value)+'</p>':"";
   const sources=processLines(meta.sources).join("\n");
-  const questions=processLines(meta.questions).join("\n");
+  const textCard=node.type==="text"&&processKind(node)==="text";
   const bounds='<form data-canvas-form="position"><div class="process-form-row">'+
     [["x","X"],["y","Y"],["width","Leveys"],["height","Korkeus"]].map(([key,label])=>
       field(label,input(key,node[key],"number","required "+(["width","height"].includes(key)?" min='1'":"")))).join("")+
@@ -8136,8 +8496,7 @@ function processCardInfo(view,node){
     (processCanWrite(view)?processMetaSelect(node,"mode","Kortin tila",PROCESS_MODES,processMode(node)):"")+
     (edit?processEditorField("Otsikko",node,"title",canvasNodeName(node),false,'maxlength="160"'):"")+
     processNodeContent(view,node,true)+
-    prose("Taustakuvaus tai tarkoitus","purpose",meta.purpose)+
-    prose("Ohjaavat kysymykset (yksi rivillä)","questions",questions)+
+    (textCard?"":prose("Tarkoitus","purpose",processPurpose(node)))+
     prose("Päätöksen ehto","decision",meta.decision)+
     (sources?prose("Aiemmat lähdemerkinnät","sources",sources):"")+
     processReferences(view,node)+
@@ -8192,7 +8551,7 @@ function processCardList(view){
   const cards=view.data.nodes.map(node=>
     '<button type="button" class="row-button" data-process="info" data-key="'+attr(node.id)+'">'+
     '<span><strong>'+h(canvasNodeName(node))+'</strong>'+
-    (view.independent?'<small class="process-preview-text">'+h(processCardPreview(node))+'</small>':
+    (view.independent?'<small class="process-preview-text">'+h(processMentionProjection(view,processCardPreview(node)).value)+'</small>':
       node.type==="file"?'<small>'+h(node.file)+'</small>':"")+'</span>'+icon("right",16)+'</button>').join("");
   const edges=view.data.edges.map(edge=>{
     const from=canvasNodeName(find(view.data.nodes,edge.fromNode)),to=canvasNodeName(find(view.data.nodes,edge.toNode));
@@ -8204,6 +8563,7 @@ function processCardList(view){
 }
 function repaintProcess(view) {
   if(currentProcess()!==view||view.gesture) return;
+  closeProcessSuggestions();
   const record=processRecord(view);
   if(!record){closeProcess();return;}
   const old=processDialog.querySelector(".process-scroller");
@@ -8247,7 +8607,10 @@ function repaintProcess(view) {
     '<div class="process-scroller" tabindex="0" role="region" aria-label="Prosessikartta"'+(view.list?" hidden":"")+'><div class="process-space"><div class="process-scene">'+
     '<div class="process-edge-layer">'+processEdgeLayer(view,view.data.nodes)+'</div>'+view.data.nodes.map(node=>processCard(view,node)).join("")+
     '</div></div>'+(!view.data.nodes.length&&!view.loading?'<div class="process-empty">'+
-      (edit?"Lisää tekstikortti tai tuo prosessi tekstinä.":"Kanvaasilla ei ole kortteja.")+'</div>':"")+'</div></section>';
+      (edit?"Lisää tekstikortti tai tuo prosessi tekstinä.":"Kanvaasilla ei ole kortteja.")+'</div>':"")+'</div>'+
+    '<aside id="process-text-refs" class="process-mention-panel" aria-label="Tekstiviitteet" hidden></aside>'+
+    '<span class="process-mention-status" data-mention-status role="status"></span></section>';
+  paintProcessMentionFocus(view);
   paintProcessOverlay(view);
   const nextForm=processDetail.querySelector("[data-canvas-form]");
   if(formDraft&&nextForm) for(const control of nextForm.elements){
@@ -8359,6 +8722,26 @@ function processClick(event) {
   try{
     switch(action){
       case "close":closeProcess();break;
+      case "edit-mentioned-text":editProcessMentionText(view,button.closest("[data-mention-reading]"));break;
+      case "show-body":case "show-purpose":{
+        const surface=button.closest("#process-detail")||processDialog;
+        if(action==="show-purpose") view.purposeSides.add(id);
+        else view.purposeSides.delete(id);
+        repaintProcess(view);
+        [...surface.querySelectorAll('[data-process="'+action+'"]')].find(item=>item.dataset.key===id)?.focus({preventScroll:true});
+        break;
+      }
+      case "text-refs":
+        if(view.mentionFocus?.source===id) clearProcessMentionFocus(view);
+        else{
+          view.mentionFocus={source:id};
+          paintProcessMentionFocus(view);
+          processDialog.querySelector("#process-text-refs button")?.focus({preventScroll:true});
+        }
+        break;
+      case "clear-text-refs":clearProcessMentionFocus(view);break;
+      case "visit-text-ref":visitProcessMention(view,id);break;
+      case "visit-related-ref":visitProcessMention(view,id,true);break;
       case "settings":
         ensure(canvasEditable(view));editProcess(view,"settings");break;
       case "download":downloadProcessCanvas(view);break;
@@ -8626,12 +9009,45 @@ for(const surface of [processDialog,processDetail]){
   surface.addEventListener("click",processClick);
   surface.addEventListener("submit",processSubmit);
   surface.addEventListener("input",processInput);
+  surface.addEventListener("beforeinput",event=>{
+    const field=event.target;
+    const view=currentProcess();
+    const node=view&&field.hasAttribute("data-mention-editor")&&find(view.data.nodes,field.dataset.node);
+    if(node){
+      const model=processMentionModel(view,node,field);
+      model.selection={start:field.selectionStart,end:field.selectionEnd};
+    }
+  });
+  surface.addEventListener("keydown",processMentionKeys);
+  surface.addEventListener("scroll",event=>{
+    if(processSuggestion&&event.target!==processSuggestion.list) paintProcessSuggestions();
+  },true);
+  surface.addEventListener("pointerdown",event=>{
+    if(event.target.closest("[data-process-suggestion]")) event.preventDefault();
+  });
+  surface.addEventListener("click",event=>{
+    const choice=event.target.closest("[data-process-suggestion]");
+    if(choice&&processSuggestion) insertProcessMention(Number(choice.dataset.processSuggestion));
+    const text=event.target.closest("[data-mention-text]");
+    if(text&&!event.target.closest("button")&&window.getSelection()?.isCollapsed){
+      const view=currentProcess();
+      if(view) editProcessMentionText(view,text.parentElement,event);
+    }
+  });
+  surface.addEventListener("compositionend",event=>{
+    const field=event.target, view=currentProcess();
+    const node=view&&field.hasAttribute("data-mention-editor")&&find(view.data.nodes,field.dataset.node);
+    if(node) suggestProcessMention(view,node,field,processMentionModel(view,node,field));
+  });
   surface.addEventListener("change",processFieldChange);
   bindFillMatrix(surface,processInput);
   surface.addEventListener("focusout",event=>{
     if(event.target.matches(".process-direct,[data-process-edit]")) {
       const view=currentProcess();
-      if(view) finishProcessEdit(view);
+      if(view){
+        if(event.target.hasAttribute("data-mention-editor")) finishProcessMention(event.target,view);
+        finishProcessEdit(view);
+      }
     }
   });
 }
@@ -8639,10 +9055,12 @@ processDialog.addEventListener("change",importProcessProposals);
 processDialog.addEventListener("pointerdown",processPointerDown);
 processDialog.addEventListener("keydown",event=>{
   const view=currentProcess();
+  if(event.defaultPrevented) return;
   if(event.key==="Escape"&&view){
     event.preventDefault();
     if(view.gesture) endProcessGesture(view,true);
     else if(event.target.matches(".process-direct")) event.target.blur();
+    else if(view.mentionFocus) clearProcessMentionFocus(view);
     else closeProcess();
   }else keyboardProcessMove(event);
 });

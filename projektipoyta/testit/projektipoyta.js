@@ -370,7 +370,7 @@ check(stored.get("projektipoyta.tila")==="paikallinen","opened mode is remembere
 check(b64decode(b64encode("Äiti ö € 😀 "+"x".repeat(70000)))==="Äiti ö € 😀 "+"x".repeat(70000),"base64 round-trip keeps UTF-8 and long text");
 check(textHash("a")!==textHash("b")&&textHash("abc")===textHash("abc"),"text hash is stable");
 {
-  const day0="2026-11-30", base=demoState(day0);
+  const day0=dayPlus(TODAY(),-14), base=normalizeState(demoState(day0));
   const baseJson=JSON.stringify(base);
   stored.set(HOLVI_META_KEY,JSON.stringify({sha:"x",hash:textHash(baseJson),day:day0}));
   stored.set(HOLVI_BASE_KEY,baseJson);
@@ -633,4 +633,23 @@ const namedProjected=deskProjection(normalizeState(structuredClone(namedState)))
 check(namedProjected.get(HOLVI_INDEX).includes("Uusi kartan nimi")&&
   namedProjected.get(HOLVI_DESK+"/projektipoyta-prosessi-"+independent.id+".md").includes(namedIndependent.taskId),
   "agent index includes renamed process by stable identifier with its task link");
+const oldPurposeCard=processTestNode("suunta",{purpose:"Oma tarkoitus\n- Sama kysymys?",questions:["sama kysymys?","Toinen?","Kolmas?","Toinen?"],vieras:{ok:true}},
+  "# Suunta\n\nKysy @{kortti:tarve%20%7D}.");
+const matchingTarget=processTestNode("tarve }",{},"# Uusi tarve\n\n5");
+const contextView={data:{nodes:[oldPurposeCard,matchingTarget],edges:[]}};
+check(processPurpose(oldPurposeCard)==="Oma tarkoitus\n- Sama kysymys?\n\nToinen?\nKolmas?",
+  "legacy questions join purpose in order and duplicate lines stay single");
+const migratedPurpose=processPatch(oldPurposeCard,"purpose","Uusi tarkoitus");
+check(processPurpose(migratedPurpose)==="Uusi tarkoitus"&&!Object.hasOwn(migratedPurpose.projektipoyta,"questions")&&
+  migratedPurpose.projektipoyta.vieras.ok&&migratedPurpose.text===oldPurposeCard.text&&
+  processPurpose(processPatch(migratedPurpose,"body","Uusi sisältö"))==="Uusi tarkoitus",
+  "editing purpose consumes old questions and preserves body and unknown metadata");
+const projection=processMentionProjection(contextView,processBody(oldPurposeCard));
+const extended=processMentionEdit(projection,"Ensin "+projection.value,{start:0,end:0});
+check(extended.value==="Ensin Kysy @Uusi tarve."&&processMentionSource(extended)==="Ensin Kysy @{kortti:tarve%20%7D}."&&
+  processMentionSource(processMentionEdit(extended,"Ensin Kysy @Uusi suunta."))==="Ensin Kysy @Uusi suunta.",
+  "editing around a mention preserves its encoded ID, editing its label leaves plain text");
+check(eq(processMentionRelations(contextView.data,"tarve }"),{outgoing:[],incoming:["suunta"]})&&
+  processMentionTokens('=JOS(true; "@{kortti:tarve}"; "")\n{=1 + "@{kortti:x}"}\n[[Holvi @{kortti:x}]]\nposti@tarve.fi').length===0,
+  "backlinks come from prose tokens, not formulas, wiki links or ordinary @ signs");
 print("Checks passed: "+passed);

@@ -1,11 +1,11 @@
 # Projektipöytä
 
-**Versio 1.14** · **6.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.15** · **7.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
 
 ## Prosessikanvakset
 
 - **Prosessit.** Yhteinen koko näytön kanvas itsenäisille ja vanhoille projektikartoille. Kartan voi nimetä ja liittää projektiin ja tehtävään. Samasta kohteesta aukeaa useita karttoja omilla tunnisteillaan.
-- **Kortit ja tallennus.** Suora tekstimuokkaus, taustakuvaus suurennuksessa, nimettömät ja nimetyt yhteydet, tyypitetyt viitteet, kortin kolme tilaa ja Holvi-luonnoksen automaattisynkka.
+- **Kortit ja tallennus.** Tekstikortin Sisältö ja Tarkoitus aukeavat ja muokkautuvat suoraan kortissa sekä suurennuksessa. Ohjaavat kysymykset yhdistyvät tarkoitukseen. Tekstissä `@` ja nimen alku ehdottavat korttiviitettä. Viite käyttää pysyvää tunnusta ja näyttää nykyisen nimen. Otsikkopalkin Viitteet näyttää saapuvat ja lähtevät viitteet sekä korostaa kortit kanvaksella. Kortilla on kolme käyttötilaa ja Holvi-luonnos synkkaa automaattisesti.
 - **Mittaridemo.** Kysely tallentaa nykyiseen vastaushistoriaan. Kytketyt kaavat, kaaviot, taulukko ja tavoitesäädin päivittyvät kartalla. Holvi-arvoja voi lukea valituista muistiinpanoista ja Sivujen vakiotiedostosta.
 
 ## Käytössä
@@ -37,6 +37,8 @@
 - Lisäkentät ovat `slotTemplates`, `slotSeries`, `messages`, `sessions[].slotTemplateId`, `description`, `seriesId`, `seriesDay` ja `slotOverrides`. Tehtäväpohjalla on `contexts`, `avoidContexts` ja `materials`, tehtävällä `workFinishedOn`, säännöllä `cadenceAnchor`, kyselyllä `vaultSource` sekä vastauksella valinnainen `templateId`. `sessions` säilyttää vanhan nimen tiedostossa tunnusten yhteensopivuuden vuoksi.
 
 ## Testit
+
+- 1.15: 198 Node.js-tarkistusta ja selainajot Chromium 156:lla sekä WebKit 27.2:lla. Keinotekoinen Suunta–Tarve-kartta kattoi ehdotuksen näppäimistöllä ja hiirellä, nimen vaihdon, viitteiden suunnat, ruudun ulkopuolelle siirtymisen, Sisällön ja Tarkoituksen muokkauksen, vanhojen kysymysten yhdistämisen sekä lukitukset. JSON Canvas tarkistettiin Holvin testirajapinnassa. Vanha prosessinuoli, kaavatulos ja muut metatiedot säilyivät. Modern Web Guidance luettu näppäimistökäytöstä ja tekstikentän ehdotuksista.
 
 - 1.14: 194 Node.js-tarkistusta. Chromium 156 ja WebKit 27.2 testasivat 1280 ja 1440 px näkymät, projektin ja tehtävän useat kartat, nimeämisen, linkin irrottamisen, vanhan kartan, klikkausmuokkauksen, suurennuksen, läpiklikkauksen eston, zoomauksen, panoroinnin, siirron, venytyksen, apuviivat, nimettömät nuolet, viitteet ja kortin tilat. Kysely, vastaushistoria, kaavat ja esityskortit testattiin keinotekoisella datalla. Holvin testirajapinnassa tarkistettiin muistiinpanohaku, vakiot, havaintohistoria, automaattisynkka, verkkovirhe ja ristiriita. Leveydet 320, 390 ja 820 px tarkistettiin molemmissa selaimissa, kosketusraahaus Chromiumilla. Modern Web Guidance luettu dialogeista ja osoittimen kaappauksesta.
 
