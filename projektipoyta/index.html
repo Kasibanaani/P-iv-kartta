@@ -1020,6 +1020,20 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .vault-note-source{padding:0 0 8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .vault-note-source a.btn{text-decoration:none;display:inline-flex;align-items:center}
 .vault-note-body{margin:10px 0 3px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.vault-notes-page{display:grid;gap:16px;margin-bottom:20px}
+.vault-notes-section{padding:12px 14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.vault-notes-section h2,.vault-local-title{margin:0 0 8px;font-size:1rem}
+.vault-notes-section h3{margin:10px 0 4px;font-size:.9rem}
+.vault-notes-section .vault-search{padding:0;border:0;align-items:end;flex-wrap:wrap}
+.vault-notes-section .vault-search label{min-width:min(100%,170px)}
+.vault-notes-section .vault-search input,.vault-notes-section .vault-search .btn,.vault-notes-section .row-button{min-height:44px}
+.vault-pin{min-width:44px;min-height:44px;flex:none;justify-content:center;padding:0}
+.vault-pin[aria-pressed=true]{background:var(--accent-soft);color:var(--text);border-color:var(--accent-border)}
+.vault-pin[aria-pressed=true] svg{fill:currentColor}
+.vault-pin-scope{margin:0 0 10px}
+.vault-pin-scope select{min-height:44px;max-width:100%}
+.vault-pin-list .hint,.vault-notes-section .hint{margin:6px 0}
+.vault-note-row small{white-space:normal}
 @media(pointer:coarse){
   .process-size,.process-port,.process-card-bar .btn,.process-block>.process-block-actions{min-width:44px;min-height:44px}
   .process-block>.process-card-body{padding-right:47px}
@@ -2202,6 +2216,7 @@ function readSurveyMarkdown(text) {
 }
 
 const icons={
+  pin:'<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 15v6"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 3v6m4-6v6"/>',
   menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
   more:'<path stroke-width="3" d="M5 12h.01M12 12h.01M19 12h.01"/>',
@@ -2979,7 +2994,8 @@ function noteProjects(n){
 function notesPage(){
   const notes=state.notes.filter(n=>(!projectFilter||noteProjects(n).includes(projectFilter))&&(!personFilter||n.author===personFilter||mentionedPeople(state,n.body).some(p=>p.id===personFilter)));
   const sessions=state.sessions.filter(s=>s.notes.trim()&&bySession(s));
-  return '<div class="page">'+pageHeading("Muistiinpanot","Projektien kirjaukset ja slottien muistiinpanot.",(HOLVI?btn("open-vault-notes","Selaa Holvia","notes","outline"):"")+(isWritable()?btn("new-note","Uusi muistiinpano","plus","primary"):""))+
+  return '<div class="page">'+pageHeading("Muistiinpanot","",isWritable()?btn("new-note","Uusi muistiinpano","plus","primary"):"")+
+    (HOLVI?vaultNotesPage()+'<h2 class="vault-local-title">Projektien ja slottien muistiinpanot</h2>':"")+
     '<div class="note-grid">'+(notes.slice().reverse().map(n=>'<article class="note-card"><button type="button" class="note-hit" data-action="note" data-id="'+attr(n.id)+'"><small>'+fmtDay(n.day)+' · '+h(pName(n.author))+'</small><strong>'+h(n.title)+'</strong><span>'+h(n.body)+'</span></button><div class="tag-row">'+noteProjects(n).map(projectTag).join("")+'</div></article>').join("")+
     sessions.map(s=>'<article class="note-card"><button type="button" class="note-hit" data-action="session" data-id="'+attr(s.id)+'"><small>Slotti'+(s.day?' · '+fmtDay(s.day):"")+'</small><strong>'+h(sessionLabel(s))+'</strong><span>'+h(s.notes)+'</span></button><div class="tag-row">'+sessionProjects(state,s).map(projectTag).join("")+'</div></article>').join("")||empty("Ei muistiinpanoja","","notes"))+'</div></div>';
 }
@@ -3827,6 +3843,7 @@ function spreadSession(session,days) {
 }
 
 function render(){
+  const notesSearchFocused=document.activeElement?.name==="vault-page-search";
   for (const pane of root.querySelectorAll("[data-pane]")) paneState[pane.dataset.pane]=[pane.scrollTop,pane.scrollLeft];
   const content=view==="calendar"?calendar():view==="processes"?processesPage():deskContent(view==="inbox"?'<div class="page inbox-page">'+inboxPanel(true)+'</div>':
     view==="agent"?'<div class="page agent-page">'+agentPanel(true)+'</div>':
@@ -3841,6 +3858,7 @@ function render(){
   }
   const scroller=root.querySelector('[data-pane="project-weeks"]');
   if(scroller) syncProjectWeekScroll(scroller);
+  if(notesSearchFocused) root.querySelector('[name="vault-page-search"]')?.focus({preventScroll:true});
 }
 root.addEventListener("scroll",event=>{
   const scroller=event.target;
@@ -3887,6 +3905,7 @@ function openModal(kind,id="",options={},replace=false) {
   if (!dialog.open) dialog.showModal();
   dialog.querySelector(".modal-body").scrollTop=0;
   dialog.querySelector(".modal-title")?.focus({preventScroll:true});
+  if(kind==="project"&&HOLVI&&holviToken()) void loadVaultCatalogue();
 }
 function backModal(restore=true){
   if(!activeModal?.previous) return closeModal();
@@ -3952,6 +3971,7 @@ function infoProject(p){
       '<p class="hint">Ei slotteja.</p>',edit?btn("new-project-session","Lisää slotti","plus","outline",p.id):"")+
     (state.responses.some(r=>r.projectId===p.id)?paneTitle("Mittarit",rowButton("project-metrics",p.id,"Kyselyjen tulokset",
       state.responses.filter(r=>r.projectId===p.id).length+" arkistoitua vastausta","chart")):"")+
+    (HOLVI&&holviToken()?paneTitle("Pinnatut Holvista",'<div class="vault-pin-list" data-vault-pins="'+attr(p.id)+'">'+vaultPinnedRows(p.id)+'</div>'):"")+
     paneTitle("Muistiinpanot",(notes.map(n=>rowButton("note",n.id,n.title,fmtDay(n.day))).join("")+sessionNotes.map(s=>rowButton("session-note",s.id,sessionLabel(s),s.notes,"notes")).join(""))||
       '<p class="hint">Ei linkitettyjä muistiinpanoja.</p>',isWritable()?btn("new-project-note","Kirjoita","plus","outline",p.id):"")};
 }
@@ -5421,6 +5441,7 @@ async function holviFetch(appliedHead="") {
   if(result.status!==200) throw Error(holviError(result));
   const head=result.json.commit?.sha, tree=result.json.commit?.commit?.tree?.sha;
   ensure(head&&tree,"Holvin haaran versiota ei voitu lukea.");
+  if(!vaultCatalogue.saving&&vaultCatalogueActive()) void loadVaultCatalogue({head,tree});
   if(head===appliedHead) return null;
   if(head===holvi.snapshot?.head) return holvi.snapshot;
   const [workspace,definitions]=await Promise.all([holviContent(HOLVI_PATH,head,true),holviSurveyFiles(head)]);
@@ -5749,6 +5770,7 @@ function setView(id){
   view=id;
   render();
   root.querySelector(".main-scroll").scrollTop=0;
+  if(id==="notes"&&HOLVI&&holviToken()) void loadVaultCatalogue();
 }
 function adjustPeriod(amount){
   if(view==="projects"&&projectMode==="weeks") {
@@ -5815,7 +5837,6 @@ function clickAction(event){
       case "open-independent":openProcess(id,true);break;
       case "open-handoff-demo":openHandoffDemo();break;
       case "open-metric-demo":openProcessMetricDemo();break;
-      case "open-vault-notes":openVaultNotes();break;
       case "catalog-mode":catalogMode=id;render();break;
       case "inline-task": {
         ensure(canAddCatalog(catalogMode));
@@ -7158,39 +7179,46 @@ const canvasEditable=view=>view.independent?canEditIndependent(processRecord(vie
 const fileVersionConflict=result=>result.status===409||
   result.status===422&&/sha|already exists/i.test(result.json?.message||"");
 
+async function holviTreeEntries(tree) {
+  const result=await holviApi("/git/trees/"+tree+"?recursive=1");
+  if(result.status!==200) throw Error(holviError(result));
+  let entries=result.json.tree;
+  if(result.json.truncated){
+    entries=[];
+    let folders=[{sha:tree,path:""}];
+    while(folders.length) {
+      const batch=await Promise.all(folders.splice(0,6).map(async folder=>{
+        const listing=await holviApi("/git/trees/"+folder.sha);
+        if(listing.status!==200) throw Error(holviError(listing));
+        ensure(!listing.json.truncated,"Holvin kansio on liian suuri tiedostolistalle.");
+        return listing.json.tree.map(entry=>({...entry,path:folder.path+entry.path}));
+      }));
+      for(const entry of batch.flat()){
+        if(entry.type==="tree") folders.push({sha:entry.sha,path:entry.path+"/"});
+        else entries.push(entry);
+      }
+    }
+  }
+  ensure(Array.isArray(entries),"Holvin hakemisto ei auennut.");
+  return entries;
+}
+async function vaultBranch() {
+  const branch=await holviApi("/branches/"+HOLVI_BRANCH);
+  if(branch.status!==200) throw Error(holviError(branch));
+  const head=branch.json.commit?.sha, tree=branch.json.commit?.commit?.tree?.sha;
+  ensure(head&&tree,"Holvin hakemistoa ei voitu avata.");
+  return {head,tree};
+}
 async function holviNoteIndex(refresh=false) {
   if(noteIndexRequest) return noteIndexRequest;
   if(!refresh&&noteIndex&&Date.now()-noteIndex.at<60000) return noteIndex.paths;
   noteIndexRequest=(async()=>{
-    const branch=await holviApi("/branches/"+HOLVI_BRANCH);
-    if(branch.status!==200) throw Error(holviError(branch));
-    const tree=branch.json.commit?.commit?.tree?.sha;
-    ensure(tree,"Holvin hakemistoa ei voitu avata.");
+    const {tree}=await vaultBranch();
     if(noteIndex?.tree===tree){
       noteIndex.at=Date.now();
       return noteIndex.paths;
     }
-    const result=await holviApi("/git/trees/"+tree+"?recursive=1");
-    if(result.status!==200) throw Error(holviError(result));
-    let entries=result.json.tree;
-    if(result.json.truncated){
-      entries=[];
-      let folders=[{sha:tree,path:""}];
-      while(folders.length) {
-        const batch=await Promise.all(folders.splice(0,6).map(async folder=>{
-          const listing=await holviApi("/git/trees/"+folder.sha);
-          if(listing.status!==200) throw Error(holviError(listing));
-          ensure(!listing.json.truncated,"Holvin kansio on liian suuri tiedostolistalle.");
-          return listing.json.tree.map(entry=>({...entry,path:folder.path+entry.path}));
-        }));
-        for(const entry of batch.flat()){
-          if(entry.type==="tree") folders.push({sha:entry.sha,path:entry.path+"/"});
-          else entries.push(entry);
-        }
-      }
-    }
-    ensure(Array.isArray(entries),"Holvin hakemisto ei auennut.");
-    const paths=entries.filter(entry=>entry.type==="blob"&&vaultNotePath(entry.path))
+    const paths=(await holviTreeEntries(tree)).filter(entry=>entry.type==="blob"&&vaultNotePath(entry.path))
       .map(entry=>entry.path).sort((a,b)=>a.localeCompare(b,"fi"));
     noteIndex={tree,paths,at:Date.now()};
     return paths;
@@ -9729,17 +9757,263 @@ for(const type of ["pointerup","pointercancel","lostpointercapture"]){
 }
 
 /* ---------- Muistiinpanojen laiska Holvi-selain ---------- */
+const VAULT_NOTE_META=HOLVI_DESK+"/_muistiinpanoindeksi.json";
+const VAULT_NOTE_PINS=HOLVI_DESK+"/_pinnit.json";
+const vaultCatalogue={
+  head:"",rows:new Map(),pins:null,error:"",pinError:"",request:null,saving:false,
+  query:"",browse:false,fallback:false,limit:20
+};
+const vaultPrivateFolders=new Set(["arkisto","data","liitteet","listat","ohjeet","pohjat","taulukot","toistuvat","yllapito"]);
+function vaultCataloguePath(path) {
+  if(!vaultNotePath(path)) return false;
+  const parts=path.split("/");
+  return parts.length>1&&!vaultPrivateFolders.has(alias(parts[0]))&&parts.every(part=>!/^[_\.]/.test(part));
+}
+function vaultIndexedRows(entries,meta) {
+  const notes=new Map();
+  for(const {type,mode,path,sha} of entries) {
+    if(type!=="blob"||!["100644","100755"].includes(mode)||!vaultCataloguePath(path)) continue;
+    const data=meta&&Object.hasOwn(meta,path)?meta[path]:null;
+    const known=Boolean(typeof data?.sha==="string"&&data.sha===sha&&typeof data.hidden==="boolean");
+    if(data?.hidden===true) continue;
+    notes.set(path,{
+      path,sha,known,title:known&&typeof data.title==="string"&&data.title||vaultFileName(path).replace(/-/g," "),
+      description:known&&typeof data.description==="string"?data.description:"",
+      tags:known&&Array.isArray(data.tags)?data.tags.filter(tag=>typeof tag==="string"):[]
+    });
+  }
+  return notes;
+}
+function vaultMatchingNotes(rows,query) {
+  const terms=alias(query).split(/\s+/).filter(Boolean);
+  return [...rows.values()].filter(row=>{
+    const keywords=alias([row.title,row.description,row.path,row.path.replace(/[-_/]/g," "),...row.tags].join(" "));
+    return terms.every(term=>term.startsWith("#")?row.tags.some(tag=>alias(tag).replace(/^#/,"")===term.slice(1)):keywords.includes(term));
+  });
+}
+function readVaultPins(file) {
+  if(!file) return {version:1,pins:[]};
+  const data=JSON.parse(file.text);
+  ensure(data?.version===1&&Array.isArray(data.pins)&&data.pins.every(pin=>
+    vaultNotePath(pin?.path)&&typeof pin.projectId==="string"),"Holvin pinnilistaa ei voitu lukea.");
+  return data;
+}
+const sameVaultPin=(pin,path,projectId)=>pin.path===path&&pin.projectId===projectId;
+const hasVaultPin=(data,path,projectId)=>Boolean(data?.pins.some(pin=>sameVaultPin(pin,path,projectId)));
+function updateVaultPins(data,path,projectId,enabled) {
+  if(enabled===hasVaultPin(data,path,projectId)) return null;
+  const pins=enabled?[...data.pins,{path,projectId,source:"user"}]:data.pins.filter(pin=>!sameVaultPin(pin,path,projectId));
+  return {...data,pins};
+}
+const vaultCatalogueActive=()=>HOLVI&&(view==="notes"||activeModal?.kind==="project"||vaultNotesView?.managed);
+async function loadVaultCatalogue(snapshot=null) {
+  const catalogue=vaultCatalogue;
+  if(catalogue.request) {
+    if(!snapshot) return catalogue.request;
+    await catalogue.request;
+    if(!vaultCatalogueActive()) return;
+    if(catalogue.request||snapshot.head===catalogue.head&&!catalogue.error&&!catalogue.pinError) return;
+    // A request completed while the workspace poll was running. Read the current branch.
+    snapshot=null;
+  }
+  if(snapshot?.head===catalogue.head&&!catalogue.error&&!catalogue.pinError) return;
+  catalogue.request=(async()=>{
+    try {
+      const {head,tree}=snapshot||await vaultBranch();
+      if(head===catalogue.head&&!catalogue.error&&!catalogue.pinError) return;
+      const entries=await holviTreeEntries(tree);
+      const special=path=>entries.find(entry=>entry.type==="blob"&&entry.path===path);
+      const metaEntry=special(VAULT_NOTE_META);
+      const pinEntry=special(VAULT_NOTE_PINS);
+      const [metadata,pins]=await Promise.allSettled([
+        metaEntry&&(metaEntry.sha===catalogue.metaSha?catalogue.meta:holviContent(VAULT_NOTE_META,head).then(file=>{
+          const data=JSON.parse(file.text);
+          ensure(data?.version===1&&data.notes&&typeof data.notes==="object"&&!Array.isArray(data.notes),"Virheellinen Holvi-indeksi.");
+          return data.notes;
+        })),
+        pinEntry&&(pinEntry.sha===catalogue.pinSha&&catalogue.pins?catalogue.pins:holviContent(VAULT_NOTE_PINS,head).then(readVaultPins))
+      ]);
+      // Retain a known hidden path if metadata is temporarily unavailable.
+      if(metadata.status==="fulfilled"&&metadata.value) {
+        catalogue.meta=metadata.value;
+        catalogue.metaSha=metaEntry.sha;
+      }
+      const meta=metadata.value||Object.fromEntries(Object.entries(catalogue.meta||{}).filter(([,row])=>row?.hidden===true));
+      catalogue.rows=vaultIndexedRows(entries,meta);
+      catalogue.stale=!metadata.value||[...catalogue.rows.values()].some(row=>!row.known);
+      catalogue.head=head;
+      catalogue.error="";
+      catalogue.pinSha=pins.status==="fulfilled"?pinEntry?.sha:null;
+      catalogue.pins=pins.status==="fulfilled"?pins.value||readVaultPins(null):null;
+      catalogue.pinError=pins.status==="rejected"?cleanError(pins.reason):"";
+    } catch(error) {
+      catalogue.error=cleanError(error);
+    } finally {
+      paintVaultCatalogue();
+    }
+  })();
+  try {await catalogue.request;}
+  finally {catalogue.request=null;}
+}
+function canPinVaultNote(projectId) {
+  return projectId?Boolean(find(state.projects,projectId))&&canEditProject(state,actor,projectId):isWritable();
+}
+async function setVaultPin(path,projectId,enabled) {
+  for(let attempt=0;attempt<4;attempt++) {
+    const file=await holviContent(VAULT_NOTE_PINS,HOLVI_BRANCH,true);
+    const data=updateVaultPins(readVaultPins(file),path,projectId,enabled);
+    if(!data) return;
+    const result=await holviApi("/contents/"+holviEnc(VAULT_NOTE_PINS),"PUT",{
+      branch:HOLVI_BRANCH,message:enabled?"appi: lisää pinni Projektipöytään":"appi: poista Projektipöydän pinni",
+      content:b64encode(JSON.stringify(data,null,2)+"\n"),...(file?{sha:file.sha}:{})
+    });
+    if(result.status===200||result.status===201) return;
+    if(!fileVersionConflict(result)) throw Error(holviError(result));
+  }
+  throw Error("Pinnit päivittyivät toisella laitteella. Päivitä lista ja yritä uudelleen.");
+}
+async function toggleVaultPin(path,projectId) {
+  const catalogue=vaultCatalogue;
+  if(catalogue.saving||!catalogue.pins||catalogue.error||!canPinVaultNote(projectId)||!vaultCataloguePath(path)) return;
+  const enabled=!hasVaultPin(catalogue.pins,path,projectId);
+  catalogue.saving=true;
+  try {
+    await setVaultPin(path,projectId,enabled);
+    await catalogue.request;
+    await loadVaultCatalogue();
+    notifyUser(enabled?"Pinni tallennettu Holviin.":"Pinni poistettu.");
+  } catch(error) {
+    await loadVaultCatalogue();
+    notifyUser(cleanError(error).replace("Muutokset odottavat laitteella.","Tarkista yhteys ja päivitä pinnit."),true);
+  } finally {
+    catalogue.saving=false;
+  }
+}
+function vaultPinButton(path,projectId,title) {
+  const active=hasVaultPin(vaultCatalogue.pins,path,projectId);
+  const label=(active?"Poista pinni: ":"Pinnaa: ")+title;
+  return '<button type="button" class="btn outline vault-pin" data-vault-catalogue="pin" data-path="'+attr(path)+
+    '" data-project="'+attr(projectId)+'" aria-pressed="'+active+'" aria-label="'+attr(label)+'" title="'+attr(label)+'"'+
+    (!vaultCatalogue.pins||vaultCatalogue.error||!canPinVaultNote(projectId)?" disabled":"")+'>'+icon("pin",18)+'</button>';
+}
+function vaultCatalogueRow(row,projectId="",reason="") {
+  const subtitle=[row.description,row.tags.map(tag=>"#"+tag.replace(/^#/,"")).join(" "),row.path,reason].filter(Boolean);
+  return '<div class="vault-note-row"><button type="button" class="row-button" data-vault-catalogue="open" data-path="'+
+    attr(row.path)+'" data-project="'+attr(projectId)+'"><span><strong>'+h(row.title)+'</strong>'+
+    subtitle.map(line=>'<small>'+h(line)+'</small>').join("")+'</span>'+icon("right",16)+'</button>'+
+    (row.known?vaultPinButton(row.path,projectId,row.title):"")+'</div>';
+}
+function vaultPinnedRows(projectId=null) {
+  const {pins,rows,error,pinError}=vaultCatalogue;
+  if(error||pinError) return '<p class="hint" role="status">'+h(error||pinError)+'</p>';
+  if(!pins) return '<p class="hint" role="status">Haetaan pinnejä Holvista…</p>';
+  const groups=projectId===null?["",...state.projects.map(project=>project.id)]:[projectId];
+  const content=groups.map(id=>{
+    const visible=pins.pins.filter(pin=>pin.projectId===id&&rows.get(pin.path)?.known);
+    if(!visible.length) return "";
+    const heading=projectId===null&&id?'<h3>'+h(find(state.projects,id)?.name)+'</h3>':"";
+    return heading+visible.map(pin=>vaultCatalogueRow(rows.get(pin.path),id,typeof pin.reason==="string"?pin.reason:"")).join("");
+  }).join("");
+  return content||'<p class="hint">Ei näkyviä pinnejä.</p>';
+}
+function vaultSearchResults() {
+  const {query,rows,browse,stale,fallback,limit,head,error}=vaultCatalogue;
+  if(error) return '<p class="hint" role="status">'+h(error)+'</p>';
+  if(!head) return '<p class="hint" role="status">Haetaan Holvin hakemistoa…</p>';
+  const notice=stale?'<p class="hint">Hakemisto on vajaa. Tagit ja kuvaukset näkyvät päivitetyissä osumissa.</p>':"";
+  if(!query.trim()&&!browse) return notice;
+  const matches=vaultMatchingNotes(rows,query), hits=matches.filter(row=>row.known);
+  const unknown=matches.filter(row=>!row.known);
+  if(fallback) hits.push(...unknown);
+  return notice+'<p class="hint" role="status">'+(hits.length?hits.length+" muistiinpanoa":
+    stale?"Ei osumia tarkistetuissa hakutiedoissa.":"Ei osumia.")+'</p>'+
+    hits.slice(0,limit).map(row=>vaultCatalogueRow(row)).join("")+
+    (hits.length>limit?'<button type="button" class="btn outline" data-vault-catalogue="more">Näytä lisää</button>':"")+
+    (!fallback&&unknown.length?'<button type="button" class="btn outline" data-vault-catalogue="fallback">Hae myös tarkistamattomista nimistä ja poluista</button>':"");
+}
+function vaultNotesPage() {
+  if(!holviToken()) return '<p class="hint">Yhdistä Holvi Projektipöydän asetuksissa, niin voit hakea ja pinnata muistiinpanoja.</p>';
+  return '<div class="vault-notes-page"><section class="vault-notes-section"><h2 id="vault-pin-title" tabindex="-1">Pinnatut</h2>'+
+    '<div class="vault-pin-list" data-vault-pins>'+vaultPinnedRows()+'</div></section>'+
+    '<section class="vault-notes-section"><h2>Holvi-haku</h2><div class="vault-search"><label><span>Hae nimellä, kuvauksella, tagilla tai polulla</span>'+
+    input("vault-page-search",vaultCatalogue.query,"search",'autocomplete="off" placeholder="Esimerkiksi #tagi"')+'</label>'+
+    '<button type="button" class="btn outline" data-vault-catalogue="browse">Selaa Holvia</button>'+
+    '<button type="button" class="btn outline vault-pin" data-vault-catalogue="refresh" aria-label="Päivitä Holvi-haku ja pinnit" title="Päivitä Holvi-haku ja pinnit">'+
+    icon("sync",18)+'</button></div><div data-vault-results>'+vaultSearchResults()+'</div></section></div>';
+}
+function replaceVaultRows(container,html) {
+  if(!container||container.vaultHtml===html) return;
+  const focus=container.contains(document.activeElement)?document.activeElement.dataset:null;
+  container.vaultHtml=html;
+  container.innerHTML=html;
+  if(focus?.vaultCatalogue) {
+    const next=[...container.querySelectorAll("[data-vault-catalogue]")].find(button=>
+      ["vaultCatalogue","path","project"].every(key=>button.dataset[key]===focus[key]));
+    const fallback=container.parentElement.querySelector("[name='vault-page-search'],input")||
+      container.parentElement.querySelector("h2,h3");
+    if(!next&&fallback?.matches("h2,h3")) fallback.tabIndex=-1;
+    (next||fallback)?.focus({preventScroll:true});
+  }
+}
+function paintVaultCatalogue() {
+  if(view==="notes") {
+    replaceVaultRows(root.querySelector("[data-vault-pins]"),vaultPinnedRows());
+    replaceVaultRows(root.querySelector("[data-vault-results]"),vaultSearchResults());
+  }
+  if(activeModal?.kind==="project")
+    replaceVaultRows(dialog.querySelector("[data-vault-pins]"),vaultPinnedRows(activeModal.id));
+  paintVaultHeaderPin(vaultNotesView);
+}
+function clickVaultCatalogue(event) {
+  const button=event.target.closest("[data-vault-catalogue]");
+  if(!button) return;
+  const {vaultCatalogue:action,path,project=""}=button.dataset;
+  switch(action) {
+    case "open":openVaultNotes({path,managed:true,project});break;
+    case "pin":void toggleVaultPin(path,project);break;
+    case "refresh":void loadVaultCatalogue();break;
+    case "browse":vaultCatalogue.browse=true;paintVaultCatalogue();break;
+    case "fallback":vaultCatalogue.fallback=true;paintVaultCatalogue();break;
+    case "more":vaultCatalogue.limit+=20;paintVaultCatalogue();break;
+  }
+}
+[root,dialog,vaultNotesDialog].forEach(surface=>surface.addEventListener("click",clickVaultCatalogue));
+root.addEventListener("input",event=>{
+  if(event.target.name!=="vault-page-search") return;
+  Object.assign(vaultCatalogue,{query:event.target.value,limit:20,fallback:false});
+  replaceVaultRows(root.querySelector("[data-vault-results]"),vaultSearchResults());
+});
+
 const noteButton=(action,label,path="",cls="outline")=>
   '<button type="button" class="btn '+cls+'" data-vault-note="'+action+'"'+
   (path?' data-path="'+attr(path)+'"':"")+'>'+h(label)+'</button>';
+const vaultFrontMatter=raw=>raw.match(/^\uFEFF?---[ \t]*\r?\n((?:[^\n]*\n)*?)---[ \t]*(?:\r?\n|$)/);
 function vaultNoteDisplay(raw) {
-  const match=raw.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+  const match=vaultFrontMatter(raw);
   if(!match) return {body:raw,title:""};
-  const title=match[1].match(/^otsikko:\s*(.+)$/m)?.[1]?.trim()||"";
+  const title=match[1].match(/^otsikko:[ \t]*(.+)$/m)?.[1]?.trim()||"";
   return {body:raw.slice(match[0].length),title:title.replace(/^(['"])(.*)\1$/,"$2")};
 }
-function openVaultNotes({path="",pick=null}={}) {
-  const browser={pick,query:"",limit:80,index:null,note:null,request:0,busy:false,error:""};
+function vaultFallbackVisible(raw) {
+  if(!/^\uFEFF?---[ \t]*\r?\n/.test(raw)) return true;
+  const front=vaultFrontMatter(raw);
+  if(!front) return false;
+  const lines=front[1].split(/\r?\n/).filter(line=>!/^\s*(?:#.*)?$/.test(line));
+  const indent=lines.reduce((min,line)=>Math.min(min,line.match(/^ */)[0].length),Infinity);
+  for(const rawLine of lines) {
+    const line=rawLine.slice(indent).trimEnd();
+    if(/^ +\S/.test(line)) continue;
+    const field=line.match(/^([\p{L}\w-]+):(?:[ \t]+(.*)|$)/u);
+    if(!field) return false;
+    if(field[1]==="nakyy"||field[1]==="tyyppi"){
+      const value=alias((field[2]||"").replace(/\s+#.*$/,"").replace(/^(['"])(.*)\1$/,"$2"));
+      if(!/^[\p{L}\w-]+$/u.test(value)||value===(field[1]==="nakyy"?"ei":"ohje")) return false;
+    }
+  }
+  return true;
+}
+function openVaultNotes({path="",pick=null,managed=false,project=""}={}) {
+  const browser={pick,managed,project,query:"",limit:80,index:null,note:null,request:0,busy:false,error:""};
   vaultNotesView=browser;
   vaultNotesDialog.innerHTML='<h2 id="vault-notes-title" tabindex="-1">Holvin muistiinpanot</h2>';
   vaultNotesDialog.showModal();
@@ -9770,11 +10044,15 @@ async function readVaultNote(browser,path) {
   browser.error="";
   paintVaultNotes(browser);
   try{
-    ensure(vaultNotePath(path),"Virheellinen Holvi-polku.");
+    ensure(browser.managed?vaultCataloguePath(path):vaultNotePath(path),"Virheellinen Holvi-polku.");
     const file=await holviContent(path,HOLVI_BRANCH,true);
     if(request!==browser.request) return;
     if(file){
+      const row=vaultCatalogue.rows.get(path);
+      if(browser.managed&&!(row?.known&&row.sha===file.sha)&&!vaultFallbackVisible(file.text))
+        throw Error("Muistiinpano on piilotettu tai sen näkyvyyttä ei voitu tarkistaa.");
       Object.assign(browser.note,vaultNoteDisplay(file.text));
+      if(browser.managed&&!browser.note.title) browser.note.title=row?.title||"";
       processView?.missingNotes?.delete(path);
     } else {
       browser.error="Muistiinpanoa ei löytynyt Holvista. Tarkista polku tai käyttöoikeus.";
@@ -9788,6 +10066,11 @@ async function readVaultNote(browser,path) {
       vaultNotesDialog.querySelector("#vault-notes-title")?.focus({preventScroll:true});
     }
   }
+}
+function paintVaultHeaderPin(browser) {
+  const target=vaultNotesDialog.querySelector("[data-vault-header-pin]");
+  if(!target||!browser?.managed||browser.note?.body===undefined||browser.error) return;
+  replaceVaultRows(target,vaultPinButton(browser.note.path,browser.project,browser.note.title||vaultFileName(browser.note.path)));
 }
 function vaultNoteRows(browser) {
   const terms=alias(browser.query).split(/\s+/).filter(Boolean);
@@ -9806,11 +10089,15 @@ function paintVaultNotes(browser) {
   if(vaultNotesView!==browser||!vaultNotesDialog.open) return;
   const note=browser.note, browse=!note&&browser.index;
   const title=note?(note.title||vaultFileName(note.path)):"Holvin muistiinpanot";
-  const actions=(note&&browser.index?noteButton("back","Takaisin"):"")+noteButton("close","Sulje");
+  const actions=(browser.managed?'<span data-vault-header-pin></span>':"")+
+    (note&&browser.index?noteButton("back","Takaisin"):"")+noteButton("close","Sulje");
   const controls=browse?'<div class="vault-search"><label><span>Hae nimellä tai polulla</span>'+
     input("vault-search",browser.query,"search",'autocomplete="off"')+'</label>'+noteButton("refresh","Päivitä")+'</div>':"";
   const content=browser.busy?'<p role="status">Haetaan Holvista…</p>':browser.error?'<p role="status">'+h(browser.error)+'</p>':
-    note?'<div class="vault-note-source"><small>'+h(note.path)+'</small><div class="process-form-row">'+
+    note?(browser.managed&&state.projects.length?'<div class="vault-pin-scope">'+field("Pinnin kohde",select("vault-pin-scope",
+      option("","Yleinen lista",browser.project)+state.projects.filter(p=>p.id===browser.project||canPinVaultNote(p.id))
+        .map(p=>option(p.id,p.name,browser.project)).join("")))+'</div>':"")+
+      '<div class="vault-note-source"><small>'+h(note.path)+'</small><div class="process-form-row">'+
       (browser.pick?noteButton("pick","Liitä kortiksi",note.path,"primary"):"")+
       '<a class="btn outline" href="https://github.com/'+HOLVI_REPO+'/blob/'+HOLVI_BRANCH+'/'+attr(holviEnc(note.path))+
       '" target="_blank" rel="noopener noreferrer">Avaa GitHubissa</a></div></div>'+
@@ -9820,7 +10107,13 @@ function paintVaultNotes(browser) {
     (note?'<p class="eyebrow">Holvin muistiinpano</p>':"")+
     '<h2 class="modal-title" id="vault-notes-title" tabindex="-1">'+h(title)+'</h2></div><div class="modal-buttons">'+actions+
     '</div></header>'+controls+'<div class="modal-body">'+content+'</div></section>';
+  paintVaultHeaderPin(browser);
 }
+vaultNotesDialog.addEventListener("change",event=>{
+  if(event.target.name!=="vault-pin-scope"||!vaultNotesView?.managed) return;
+  vaultNotesView.project=event.target.value;
+  paintVaultHeaderPin(vaultNotesView);
+});
 vaultNotesDialog.addEventListener("input",event=>{
   const browser=vaultNotesView;
   if(!browser||event.target.name!=="vault-search") return;

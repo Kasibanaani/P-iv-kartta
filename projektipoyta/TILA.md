@@ -1,6 +1,11 @@
 # Projektipöytä
 
-**Versio 1.18** · **7.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.19** · **8.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+
+## Holvi-haku ja pinnit
+
+- Muistiinpanojen alussa näkyvät Pinnatut ja Holvi-haku. Hae otsikolla, kuvauksella, tagilla tai polulla. Osuma ja pinni avaavat koko muistiinpanon. Nasta kiinnittää yleiseen listaan. Avatussa muistiinpanossa Pinnin kohde voi olla myös projekti.
+- Emil ja agentti käyttävät yhtä Holvin pinnauslistaa. Poisto koskee yhtä pinniä. Vajaa hakemisto tarjoaa erillisen nimi- ja polkuhaun. Holvin käyttö- ja agenttiohje on `ohjeet/projektipoyta-holvi.md`.
 
 ## Prosessikanvakset
 
@@ -41,6 +46,8 @@
 
 ## Testit
 
+- 1.19: 220 Node.js-tarkistusta. Selainajo tarkistaa haun, muistiinpanon lataamisen vasta avattaessa, näkyvyyden, agentin pinnin synkassa, rinnakkaisen tallennuksen sekä projektipinnin poiston synteettisellä Holvilla. Chromium 320, 390, 1280 ja 1440 px. WebKit 320, 390 ja 1440 px. Modern Web Guidance luettu haun saavutettavuudesta.
+
 - 1.18: 220 Node.js-tarkistusta sekä Chromium- ja WebKit-ajot. Tyhjän ja täytetyn kortin ulkoasua verrattiin tummassa työtilassa. Selaintesteissä tarkistettiin 136 px:n kortti, suora tyyppivalikko ja sen suoja, tilavalitsin, liitäntäpiste, koonmuutos, turvallinen upotus, sijoitusmerkki, kehyslukitus ja tallennus. Modern Web Guidance luettu kosketuskohteista ja raahattavasta järjestyksestä.
 
 - 1.17: 218 Node.js-tarkistusta sekä Chromium- ja WebKit-ajot. Keinotekoinen Kuormituspisteet-paneeli kattaa erilliset nimetyt säätimet, reaktiivisen kaavan, raahauksen ja valikosta sijoittamisen, asettelun kavennuksessa, tyypinvaihdon suojan, kehyslukituksen sekä irrotuksen ja poiston. Holvin testirajapinta kattaa synkka- ja hakusuunnan, virheet sekä ristiriidan ja luonnoksen viennin. Modern Web Guidance luettu valikoista ja ulkoklikkauksella suljettavasta dialogista.
@@ -68,6 +75,8 @@
 - Modern Web Guidance haettu ja luettu raahauksesta ja responsiivisuudesta.
 
 ## Ei tarkistettu
+
+- 1.19: fyysiset iPhone ja iPad sekä pinnaaminen käyttäjän oikeassa Holvissa.
 
 - Oikea iPhone/iPad ja Safari, käyttäjän Holvi sekä uuden kyselyvastauksen synkka kahden oikean laitteen välillä. Holvi-testeissä käytetään keinotekoista dataa ja testirajapintaa. Taulukkosolut, upotukset ja kirjoittavat kaavasäätimet jäävät Kaikkiin.
 
