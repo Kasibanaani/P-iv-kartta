@@ -3372,6 +3372,23 @@ function responseModal(r) {
 }
 /* Kyselyn rakentaja */
 const surveyUse=sv=>state.templates.filter(t=>(t.subtasks||[]).some(sub=>sub.kind==="survey"&&sub.surveyId===sv.id));
+// Maps whose survey cards use this survey (K05). Holvi maps this browser has never opened cannot be checked.
+function surveyCanvasUse(id){
+  const used=[], unchecked=[];
+  const records=[...state.processes.map(r=>({r,name:r.name,path:r.canvasPath})),
+    ...state.projects.map(r=>({r,name:(r.canvasName||"Prosessikanvas")+" · "+r.name,path:r.canvasPath||canvasFilePath(r.id)}))];
+  for(const {r,name,path} of records){
+    let canvas=r.canvas;
+    if(HOLVI){
+      const open=currentProcess()?.path===path?currentProcess().data:null, cached=storeGet(canvasCacheKey(path));
+      try{canvas=open||(cached?JSON.parse(cached).data:null);}catch{canvas=null;}
+      if(!canvas){if(r.canvasPath) unchecked.push(name);continue;}
+    }
+    const cards=(canvas?.nodes||[]).filter(node=>processCardMeta(node).surveyId===id).length;
+    if(cards) used.push(name+" ("+cards+(cards===1?" kortti":" korttia")+")");
+  }
+  return {used,unchecked};
+}
 function surveyProblem(sv) {
   try {instructions(sv);return "";} catch(error) {return cleanError(error);}
 }
@@ -4481,10 +4498,15 @@ function modalContent(modal){
     case "confirm-delete-survey": {
       const sv=find(state.surveys,id);
       if(!sv||!isAdmin(state,actor)) return null;
-      const used=surveyUse(sv), count=state.responses.filter(r=>r.surveyId===id).length;
-      return {title:"Poistetaanko kysely?",eyebrow:surveyName(sv),body:'<p>'+(used.length?"Kysely irrotetaan tehtäväpohjista: "+h(used.map(t=>t.title).join(", "))+". ":"")+
-        (count?"Arkistoidut vastaukset ("+count+") ja mittarit säilyvät.":"")+'</p><div class="tag-row confirm-actions">'+
-        btn("back","Peruuta","","outline")+btn("delete-survey","Poista kysely","trash","danger",id)+'</div>'};
+      const used=surveyUse(sv), count=state.responses.filter(r=>r.surveyId===id).length, maps=surveyCanvasUse(id);
+      // Say separately what stays and what stops working (K05).
+      return {title:"Poistetaanko kysely?",eyebrow:surveyName(sv),body:
+        (maps.used.length?'<p class="modal-hint warning-hint">'+icon("warning",15)+" Käytössä kartoilla: "+h(maps.used.join(", "))+
+          ". Poiston jälkeen näiden kyselykortit ja niiden historiaa lukevat kaavat ja kuvaajat eivät toimi. Jos ne halutaan pitää toiminnassa, älä poista kyselyä.</p>":"")+
+        (maps.unchecked.length?'<p class="hint">Näitä Holvin karttoja ei ole avattu tällä laitteella, joten niiden käyttöä ei tarkistettu: '+h(maps.unchecked.join(", "))+'.</p>':"")+
+        '<p>'+(used.length?"Kysely irrotetaan tehtäväpohjista: "+h(used.map(t=>t.title).join(", "))+". ":"")+
+        (count?"Arkistoidut vastaukset ("+count+") säilyvät Arkistossa ja Mittareissa.":"Kyselyllä ei ole vastauksia.")+'</p><div class="tag-row confirm-actions">'+
+        btn("back","Peruuta","","outline")+btn("delete-survey",maps.used.length?"Poista silti":"Poista kysely","trash","danger",id)+'</div>'};
     }
     case "confirm-delete-survey-item": {
       const [svId,kindKey,itemId]=id.split("|"), sv=find(state.surveys,svId), item=sv&&(kindKey==="q"?sv.questions:sv.results).find(x=>x.id===itemId);
@@ -5756,6 +5778,8 @@ async function holviSync({reason="manual"}={}){
     if(manual||send) note=holvi.error;
   } finally{
     holvi.busy=false;
+    // The first finished sync decides whether a linked map exists in Holvi.
+    if(pendingProcessRoute&&!retry&&!holvi.remoteNewer&&!openProcessRoute()) missingProcessRoute(Boolean(holvi.error));
     if(holvi.repaint&&!holviBusyEditing()){
       holvi.repaint=false;
       render();
@@ -6871,7 +6895,11 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     if(drag?.mobileCreate) dropDrag({pointerId:drag.pointer},true);
     clearHolviTimer();
-  } else {checkReleases();queueHolvi(0);}
+  } else {
+    checkReleases();queueHolvi(0);
+    const open=currentProcess();
+    if(open) void checkRemoteCanvas(open);
+  }
 });
 if(HOLVI){
   window.addEventListener("pagehide",clearHolviTimer);
@@ -7435,6 +7463,7 @@ function mergeCachedCanvas(view,current){
     const changed=!holviSame(view.data,merged.data);
     view.data=merged.data;
     if(typeof entry.sha==="string") view.sha=entry.sha;
+    if(entry.dirty!==true) view.synced=theirs;
     view.dirty=entry.dirty===true||!holviSame(merged.data,theirs);
     if(view.independent&&Array.isArray(entry.proposals)) try{view.proposals=mergeProcessProposals(view.proposals,entry.proposals);}catch{}
     view.cached=current;
@@ -7443,19 +7472,41 @@ function mergeCachedCanvas(view,current){
     return true;
   }catch{return false;}
 }
-async function loadProcess(view,{takeRemote=false}={}) {
+// Open map in Holvi mode: is a newer version waiting there? Refresh at once unless an edit is under way.
+const processFieldBusy=view=>{
+  const field=document.activeElement;
+  return Boolean(view.edit||view.gesture||field&&(processDialog.contains(field)||processDetail.contains(field))&&field.matches("input,textarea,select"));
+};
+async function checkRemoteCanvas(view){
+  if(!HOLVI||currentProcess()!==view||document.hidden||view.loading||view.saving||view.conflict||!view.allowed||
+    !holviToken()||globalThis.navigator?.onLine===false) return;
+  let remote;
+  try{remote=await holviContent(view.path,HOLVI_BRANCH,true);}catch{return;}
+  if(currentProcess()!==view||!remote||remote.sha===view.sha) return;
+  if(processFieldBusy(view)||view.dirty&&!view.synced){
+    if(!view.remoteWaiting) notifyUser("Holvissa on tästä kartasta uudempi versio. Se haetaan, kun muokkauksesi on valmis.");
+    view.remoteWaiting=true;
+    return;
+  }
+  await loadProcess(view,{quiet:true});
+}
+async function loadProcess(view,{takeRemote=false,quiet=false}={}) {
+  if(quiet&&(view.loading||view.saving)) return;
   if(!holviToken()){
     view.status="Yhdistä Holvi Projektipöydän asetuksissa avataksesi tai synkataksesi kartan.";
     view.allowed=true;
     repaintProcess(view);
     return;
   }
-  view.loading=true;
-  view.loadFailed=false;
-  view.loadError="";
-  view.status="Avataan kanvaasia…";
-  repaintProcess(view);
-  let proposalsChanged=false;
+  // quiet: automatic refresh of an open map; keeps the view, selection and any open card (Emil 9.12.2026).
+  if(!quiet){
+    view.loading=true;
+    view.loadFailed=false;
+    view.loadError="";
+    view.status="Avataan kanvaasia…";
+    repaintProcess(view);
+  }
+  let proposalsChanged=false, refreshed=false;
   try{
     const [canvasFile,proposalsFile]=await Promise.allSettled([
       holviContent(view.path,HOLVI_BRANCH,true),
@@ -7479,11 +7530,21 @@ async function loadProcess(view,{takeRemote=false}={}) {
     const data=remote?readProcessCanvas(JSON.parse(remote.text)):EMPTY_CANVAS();
     const alreadySaved=view.dirty&&remote&&view.sha!==sha&&holviSame(data,view.data);
     if(view.dirty&&!takeRemote&&!alreadySaved&&view.sha!==sha){
-      view.conflict=true;
-      view.status="";
-      return;
-    }
-    if(!view.dirty||takeRemote||alreadySaved){
+      // Holvi changed while this device has unsent edits: combine them when the common version is known.
+      const merged=view.synced&&mergeProcessCanvas(view.synced,view.data,data);
+      if(!merged){
+        view.conflict=true;
+        view.status="";
+        return;
+      }
+      view.data=merged.data;
+      view.sha=sha;
+      view.synced=data;
+      view.dirty=!holviSame(merged.data,data);
+      view.history=[];
+      refreshed=true;
+      if(merged.copies) notifyUser("Sama kortti muuttui myös Holvissa. Holvin versio on nyt kortin alla, poista kumpi tahansa.",true);
+    } else if(!view.dirty||takeRemote||alreadySaved){
       if(takeRemote&&view.dirty) downloadProcessCanvas(view,"-luonnos");
       const changed=!holviSame(view.data,data);
       view.data=changed?data:view.data;
@@ -7491,11 +7552,15 @@ async function loadProcess(view,{takeRemote=false}={}) {
       view.dirty=view.independent&&!remote;
       view.saveFailed=false;
       view.saveError="";
+      view.synced=data;
       if(changed){
         view.history=[];
-        view.selected=null;
-        view.editor="";
-        view.fit=true;
+        refreshed=true;
+        if(!quiet){
+          view.selected=null;
+          view.editor="";
+          view.fit=true;
+        }
       }
     }
     view.status="";
@@ -7504,18 +7569,21 @@ async function loadProcess(view,{takeRemote=false}={}) {
     view.cachedDraft=cacheProcess(view);
     if(view.cachedDraft) proposalsChanged=false;
   } catch(error) {
-    if(processView===view){view.loadFailed=true;view.loadError="Kanvaksen haku epäonnistui. "+cleanError(error);view.status="";}
+    if(processView===view&&!quiet){view.loadFailed=true;view.loadError="Kanvaksen haku epäonnistui. "+cleanError(error);view.status="";}
   } finally{
     if(proposalsChanged) cacheProcess(view);
     view.loading=false;
     view.allowed=true;
-    repaintProcess(view);
+    view.remoteWaiting=false;
+    if(!quiet||refreshed||proposalsChanged) repaintProcess(view);
+    if(quiet&&refreshed) notifyUser("Kartta päivittyi Holvista.");
     if(view.dirty) queueProcessSave(view); else pendingCanvases.delete(view.path);
     void loadProcessInputs(view,true);
   }
 }
 async function saveProcessToVault(view) {
   if(!canvasEditable(view)||!view.dirty||view.saving||view.conflict||view.loading||view.cachedDraft===false||!holviToken()) return;
+  if(view.remoteWaiting&&!processFieldBusy(view)){void loadProcess(view,{quiet:true});return;}
   clearTimeout(view.saveTimer);
   view.saveFailed=false;
   view.saveError="";
@@ -7531,6 +7599,7 @@ async function saveProcessToVault(view) {
       return;
     }
     view.sha=sha;
+    view.synced=data;
     view.loadFailed=false;
     view.loadError="";
     view.syncedAt=new Date().toISOString();
@@ -7635,14 +7704,20 @@ function processFormulaSources(node){
   if(!Array.isArray(choices)) return [];
   return choices.filter(source=>typeof source==="string"&&source.trim()).slice(0,12);
 }
-const processDataError=message=>{throw new Error(message);};
+// A missing or ambiguous source travels through the formula core as its own code,
+// so the card names the source instead of blaming the formula's spelling (K10).
+const PROCESS_SOURCE_ERROR="#LÄHDE!";
+const processDataError=message=>{throw {code:PROCESS_SOURCE_ERROR+message,message};};
+const processError=error=>typeof error?.code==="string"&&error.code.startsWith(PROCESS_SOURCE_ERROR)?
+  error.code.slice(PROCESS_SOURCE_ERROR.length):cleanError(error);
 function processHistoryScope(view){
   const record=processRecord(view);
   return {projectId:view.independent?record?.projectId:record?.id,taskId:view.independent?record?.taskId:"",processId:processKey(view)};
 }
 function processSurveyHistory(view,node,name){
   const id=processCardMeta(node).surveyId, survey=find(state.surveys,id);
-  if(!survey) return processDataError("Kyselyn lähde puuttuu.");
+  if(!survey) return processDataError(id?"Kortin ”"+canvasNodeName(node)+"” kysely puuttuu, se on ehkä poistettu. Valitse kortille kysely.":
+    "Kortille ”"+canvasNodeName(node)+"” ei ole valittu kyselyä.");
   const names=[...survey.results,...survey.questions.flatMap(fieldsOf)];
   const matches=names.filter(item=>KAAVA.key(item.id)===name);
   const items=matches.length?matches:names.filter(item=>[item.title,item.variable].some(value=>KAAVA.key(value)===name));
@@ -7995,7 +8070,7 @@ function processResult(view,node){
   const formulas=processFormulaLines(node);
   return formulas.map(formula=>{
     try{return '<output>'+h(processDisplay(evaluateProcess(view,node,formula)))+'</output>';}
-    catch(error){return '<span class="result-error">'+h(cleanError(error))+'</span>';}
+    catch(error){return '<span class="result-error">'+h(processError(error))+'</span>';}
   }).join("<br>");
 }
 function processSeries(view,node){
@@ -8019,7 +8094,7 @@ function processSeries(view,node){
         const day=point.at?.slice(0,10);
         return day&&(!dateFrom||day>=dateFrom)&&(!dateTo||day<=dateTo);
       }):points};
-    }catch(error){return {label,error:cleanError(error),points:[]};}
+    }catch(error){return {label,error:processError(error),points:[]};}
   });
 }
 const PROCESS_PLOT_COLORS=["#b8adff","#80d9bb","#ffc883","#84c5ff","#ffabbc","#d7df84"];
@@ -8093,7 +8168,11 @@ function processFill(view,node){
   const key=JSON.stringify([survey.id,survey.revision,t?.id,sub?.id,projectId,responseProcess]);
   let draft=view.fills.get(node.id);
   if(draft?.key!==key){
-    draft={key,fill:{values:new Map(),skipped:new Set(),project:projectId||"",processId:responseProcess}};
+    // Each answer scope keeps its own unsent draft, so switching the history back restores it (K04).
+    view.fillDrafts ||= new Map();
+    if(draft&&(draft.fill.values.size||draft.fill.skipped.size)) view.fillDrafts.set(node.id+"\n"+draft.key,draft);
+    draft=view.fillDrafts.get(node.id+"\n"+key)||{key,fill:{values:new Map(),skipped:new Set(),project:projectId||"",processId:responseProcess}};
+    view.fillDrafts.delete(node.id+"\n"+key);
     view.fills.set(node.id,draft);
   }
   try {
@@ -8297,6 +8376,26 @@ const processStatus=view=>[
 const processHasAlert=view=>Boolean(view.conflict||view.saveFailed||view.loadFailed||view.cachedDraft===false||
   view.actionError||view.proposalError||view.dataError||storageIssue||
   HOLVI&&(holvi.error||holvi.remoteNewer||!holviToken()||globalThis.navigator?.onLine===false));
+// A link to a map that this workspace does not have (K07): say so and show the map list.
+function missingProcessRoute(offline=false){
+  const target=pendingProcessRoute;
+  if(!target) return;
+  if(offline){
+    if(!target.reported) notifyUser("Holviin ei saatu yhteyttä, joten linkin karttaa ei vielä voitu avata. Se avautuu, kun synkka onnistuu.",true);
+    target.reported=true;
+    return;
+  }
+  pendingProcessRoute=null;
+  if(target.home) return;
+  try{
+    const url=new URL(location.href);
+    url.searchParams.delete("kanvas");url.searchParams.delete("projektikanvas");
+    history.replaceState(null,"",url.pathname+url.search+url.hash);
+  }catch{}
+  view="processes";
+  render();
+  notifyUser("Linkin karttaa ei löydy työtilasta "+(PREVIEW?"Kokeilu":MODE_NAME[MODE])+". Se voi olla toisella laitteella tai toisessa työtilassa. Tässä ovat tämän työtilan kartat.",true);
+}
 function openProcessRoute(){
   const target=pendingProcessRoute;
   if(!target||!find(target.independent?state.processes:state.projects,target.id)) return false;
@@ -8325,7 +8424,7 @@ function openProcess(id,independent=false,home=false) {
     }
   } catch{}
   const waiting=pendingCanvases.get(path);
-  const board=waiting||{id,independent,path,data,base:data,proposals,sha,dirty,syncedAt,cached,history:[],scale:1,
+  const board=waiting||{id,independent,path,data,base:data,synced:dirty?null:data,proposals,sha,dirty,syncedAt,cached,history:[],scale:1,
     allowed:!HOLVI,fit:true,list:matchMedia("(max-width: 540px)").matches,editor:"",source:"",preview:null,status:"",fills:new Map()};
   board.purposeSides=new Set();
   board.home=home;
@@ -8347,6 +8446,7 @@ function openProcess(id,independent=false,home=false) {
     board.inputPoll=setInterval(()=>{
       if(!document.hidden) void loadProcessInputs(board,true);
     },45000);
+    board.canvasPoll=setInterval(()=>void checkRemoteCanvas(board),30000);
   }
 }
 function closeProcess() {
@@ -8359,6 +8459,7 @@ function closeProcess() {
   delete board.mentionFocus;
   closeProcessOverlay(board,false);
   clearInterval(board.inputPoll);
+  clearInterval(board.canvasPoll);
   clearTimeout(board.sourceTimer);
   processView=null;
   processDialog.hidden=true;
@@ -9887,6 +9988,7 @@ for(const surface of [processDialog,processDetail]){
       if(view){
         if(event.target.hasAttribute("data-mention-editor")) finishProcessMention(event.target,view);
         finishProcessEdit(view);
+        if(view.remoteWaiting) setTimeout(()=>{if(!processFieldBusy(view)) void checkRemoteCanvas(view);},0);
       }
     }
   });
@@ -10415,6 +10517,7 @@ if(!pendingProcessRoute&&!route.get("demo")) pendingProcessRoute=processHomePref
 if(!openProcessRoute()){
   if(view==="processes"&&route.get("demo")==="luovutus") openHandoffDemo();
   else if(view==="processes"&&route.get("demo")==="mittari") openProcessMetricDemo();
+  else if(pendingProcessRoute&&(!HOLVI||!holviToken())) missingProcessRoute();
 }
 wakeHolvi();
 

@@ -272,8 +272,109 @@ async function arrowFlow(browser) {
   await context.close();
 }
 
+async function draftScopeFlow(browser) {
+  const context=await newContext(browser,workspace());
+  const page=await open(context,"demo=mittari");
+  const id="demo-kysely";
+  await page.evaluate(id=>{const view=currentProcess(),node=find(view.data.nodes,id);processReplaceNode(view,node,processPatch(node,"mode","edit"));},id);
+  await card(page,id).locator('[name="q:Valmiit"]').fill("37");
+  await page.evaluate(id=>editProcess(currentProcess(),"info",id),id);
+  const scope=overlay(page).locator('select[data-process-edit="surveyScope"]');
+  assert.equal(await overlay(page).locator('[name="q:Valmiit"]').inputValue(),"37");
+  await scope.selectOption("process");
+  assert.equal(await overlay(page).locator('[name="q:Valmiit"]').inputValue(),"","Toinen rajaus aloittaa oman luonnoksensa");
+  await scope.selectOption("project");
+  assert.equal(await overlay(page).locator('[name="q:Valmiit"]').inputValue(),"37","Alkuperäinen luonnos palautui");
+  assert.equal(await page.evaluate(()=>state.responses.length),0,"Mitään ei arkistoitu");
+  assert.deepEqual(page.errors,[]);
+  await context.close();
+}
+async function deleteSurveyFlow(browser) {
+  const context=await newContext(browser,workspace());
+  const page=await open(context,"demo=mittari");
+  const id="demo-kysely";
+  await card(page,id).locator('[name="q:Valmiit"]').fill("3");
+  await card(page,id).locator('[name="q:Tarkistetut"]').fill("4");
+  await card(page,id).getByRole("button",{name:"Lähetä vastaus"}).click();
+  await card(page,"demo-kaava").locator("output").getByText("7",{exact:true}).waitFor();
+  await page.evaluate(()=>{closeProcess();openModal("confirm-delete-survey","kprosessidemomittari");});
+  const dialog=page.locator("dialog[open]");
+  await dialog.getByText("Käytössä kartoilla: Demo · luovutuksen mittari (1 kortti)",{exact:false}).waitFor();
+  await dialog.getByText("Arkistoidut vastaukset (1) säilyvät",{exact:false}).waitFor();
+  assert.equal(await dialog.getByText("mittarit säilyvät").count(),0,"Harhaanjohtava lupaus poistui");
+  await dialog.getByRole("button",{name:"Poista silti"}).click();
+  assert.equal(await page.evaluate(()=>state.responses.length),1);
+  for(const mode of ["metrics","archive"])
+    assert(await page.evaluate(mode=>{view="surveys";surveyMode=mode;render();return root.textContent.includes("Luovutuksen mittari");},mode),"Vastaus näkyy: "+mode);
+  // K10: the formula card names the missing survey instead of blaming the formula.
+  await page.evaluate(()=>openProcess(METRIC_DEMO,true));
+  const error=card(page,"demo-kaava").locator(".result-error");
+  await error.waitFor();
+  assert.match(await error.textContent(),/kysely puuttuu/);
+  assert.doesNotMatch(await error.textContent(),/kirjoitusasu/);
+  // A broken formula still gets the spelling message.
+  await page.evaluate(()=>{const view=currentProcess(),node=find(view.data.nodes,"demo-kaava");
+    processReplaceNode(view,node,processPatch(node,"formula","=1 +"));});
+  await card(page,"demo-kaava").locator(".result-error",{hasText:"kirjoitusasu"}).waitFor();
+  assert.deepEqual(page.errors,[]);
+  await context.close();
+}
+
+async function missingLinkFlow(browser) {
+  const context=await newContext(browser,workspace());
+  const page=await open(context,"kanvas=olematon");
+  await page.locator("#toast.visible",{hasText:"Linkin karttaa ei löydy työtilasta Kokeilu"}).waitFor();
+  assert.equal(await page.evaluate(()=>view),"processes","Karttaluettelo avautuu");
+  assert.doesNotMatch(page.url(),/kanvas=/);
+  assert.deepEqual(page.errors,[]);
+  await context.close();
+  // Holvi: wait for the sync, then report a map that really is missing.
+  const {holviDouble,pageWith}=require("./prosessit.cjs");
+  const double=holviDouble();
+  const holviPage=await pageWith(browser,{viewport:{width:1280,height:800}},{fn:()=>localStorage.setItem("projektipoyta.holvi.avain","test-only")},double);
+  await holviPage.page.goto(appUrl+"?tila=holvi&kanvas=olematon");
+  await holviPage.page.locator("#toast.visible",{hasText:"Linkin karttaa ei löydy työtilasta Holvi"}).waitFor();
+  assert.equal(await holviPage.page.evaluate(()=>state.projects.some(p=>p.id==="vanha")),true,"Ilmoitus tuli vasta Holvi-haun jälkeen");
+  assert.deepEqual(holviPage.errors,[]);
+  await holviPage.context.close();
+}
+
+async function remoteRefreshFlow(browser) {
+  const {holviDouble,pageWith,oldPath}=require("./prosessit.cjs");
+  const double=holviDouble();
+  const {page,context,errors}=await pageWith(browser,{viewport:{width:1280,height:800}},{fn:()=>localStorage.setItem("projektipoyta.holvi.avain","test-only")},double);
+  await page.goto(appUrl+"?tila=holvi");
+  await page.waitForFunction(()=>state.projects.some(p=>p.id==="vanha")&&!holvi.busy);
+  await page.evaluate(()=>openProcess("vanha",false));
+  await page.waitForFunction(()=>currentProcess()&&!currentProcess().loading&&currentProcess().data.nodes.length===1);
+  const old=double.read(oldPath);
+  // Nothing being edited: the map refreshes by itself and keeps the view.
+  double.externalWrite(oldPath,{...old,nodes:[...old.nodes,text("toinen",320,0,"# Toiselta laitteelta")]});
+  const scale=await page.evaluate(()=>currentProcess().scale);
+  await page.evaluate(()=>checkRemoteCanvas(currentProcess()));
+  await page.locator("#toast.visible",{hasText:"Kartta päivittyi Holvista"}).waitFor();
+  assert.equal(await page.evaluate(()=>currentProcess().data.nodes.length),2);
+  assert.equal(await page.evaluate(()=>currentProcess().scale),scale,"Näkymä ei hypännyt");
+  // An edit under way: only a notice; the newer version is combined when the edit is done.
+  await direct(page,"toinen").focus();
+  const remote=double.read(oldPath);
+  double.externalWrite(oldPath,{...remote,nodes:[...remote.nodes,text("kolmas",640,0,"# Kolmas")]});
+  await page.evaluate(()=>checkRemoteCanvas(currentProcess()));
+  await page.locator("#toast.visible",{hasText:"uudempi versio"}).waitFor();
+  assert.equal(await page.evaluate(()=>currentProcess().data.nodes.length),2,"Keskeneräistä muokkausta ei häiritty");
+  await direct(page,"toinen").fill("Oma lisäys");
+  await page.locator("#process-title").focus();
+  await page.waitForFunction(()=>currentProcess().data.nodes.length===3&&!currentProcess().dirty&&!currentProcess().saving);
+  const saved=double.read(oldPath);
+  assert.match(saved.nodes.find(node=>node.id==="toinen").text,/Oma lisäys/);
+  assert(saved.nodes.some(node=>node.id==="kolmas"),"Holvin muutos ja oma muokkaus yhdistyivät");
+  assert.deepEqual(errors,[]);
+  await context.close();
+}
+
 const flows=[["K01 kaksi välilehteä",tabsFlow],["T01 toistosarja",seriesFlow],["T02 korjaus",repairFlow],["T02 pelastusvienti",rescueFlow],["H01 Holvi-varmuuskopio",holviBackupFlow],
-  ["K02 Sovita",fitFlow],["K03 puhelimen Lisää kortti",phoneAddFlow],["K06 kortin koko",sizeFlow],["K08 irrotus ja poisto",removeFlow],["K09 nuolen kohde",arrowFlow]];
+  ["K02 Sovita",fitFlow],["K03 puhelimen Lisää kortti",phoneAddFlow],["K06 kortin koko",sizeFlow],["K08 irrotus ja poisto",removeFlow],["K09 nuolen kohde",arrowFlow],
+  ["K04 luonnos ja rajaus",draftScopeFlow],["K05 K10 kyselyn poisto",deleteSurveyFlow],["K07 puuttuva kartta",missingLinkFlow],["Holvi-päivitys avoimeen karttaan",remoteRefreshFlow]];
 async function main(){
   const only=process.argv.slice(2);
   const browser=await chromium.launch();

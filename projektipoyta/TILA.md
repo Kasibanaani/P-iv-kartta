@@ -1,8 +1,8 @@
 # Projektipöytä
 
-**Versio 1.21** · **9.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.22** · **9.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
 
-## Auditoinnin korjaukset (1.20–1.21)
+## Auditoinnin korjaukset (1.20–1.22)
 
 Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
@@ -15,6 +15,11 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 - **K06 kortin koko:** Sijainti ja koko -lomakkeen pienin koko on sama kuin vedossa (136 × 90). Vanha pienempi kortti säilyttää kokonsa, jos sitä ei muuteta.
 - **K08:** suurennuksen ”Irrota kortti” on nyt ”Poista kortti”. Kehyksessä olevalla kortilla on lisäksi ”Irrota kehyksestä”, joka säilyttää kortin ja nuolet.
 - **K09:** nuolen kohdevalikossa ei ole lähtökorttia; yhden kortin kartalla kerrotaan, että nuoli tarvitsee toisen kortin.
+- **K04:** kyselykortin lähettämätön luonnos säilyy rajauskohtaisesti. Historiarajauksen tai tehtävän alikyselyn vaihto aloittaa oman luonnoksen, ja paluu palauttaa alkuperäisen. Mitään ei arkistoida vahingossa uuteen kontekstiin.
+- **K05:** kyselyn poistovahvistus listaa kartat, joiden kyselykortit käyttävät kyselyä (korttimäärineen), ja kertoo, että niiden kortit ja kaavat lakkaavat toimimasta. Holvin kartat, joita tämä selain ei ole avannut, nimetään tarkistamattomiksi. Vastausten säilyminen Arkistossa ja Mittareissa kerrotaan erikseen. Käytössä olevan kyselyn painike on ”Poista silti”.
+- **K10:** puuttuva kyselylähde kulkee kaavaytimen läpi omana virheenään, ja kortti nimeää puuttuvan kyselyn. ”Tarkista kaavan kirjoitusasu” jää vain kirjoitusvirheille. Kaikin kaavaydintä tai Kyselyjen moottoria ei muutettu.
+- **K07:** linkki karttaan, jota työtilassa ei ole, avaa Prosessit-luettelon ja ilmoituksen työtilan nimen kanssa; osoitteesta poistuu kartan tunnus. Holvissa päätös tehdään vasta ensimmäisen synkan jälkeen, ja yhteysvirhe kerrotaan erikseen. Poistettu aloituskanvas ei ilmoita.
+- **Avoin kanvas ja Holvi (Emil 9.12.2026: ”päivitä itsestään, jos ei muokkausta”).** Avoin kartta tarkistaa Holvin 30 s välein ja appiin palatessa. Ilman kesken olevaa muokkausta se päivittyy hiljaa näkymä ja auki oleva kortti säilyttäen. Muokkauksen aikana tulee ilmoitus, ja muokkauksen päätyttyä Holvin versio yhdistetään laitteen muutoksiin ennen tallennusta. Sama yhdistäminen korvaa aiemman SHA-ristiriidan, kun yhteinen versio tunnetaan; muuten ristiriitanäkymä toimii kuten ennen.
 
 ## Holvi-haku ja pinnit
 
@@ -60,6 +65,7 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Testit
 
+- 1.22: 220 Node.js-tarkistusta, `prosessit.cjs` ja `auditointi.cjs` (14 kulkua) Chromiumilla. WebKit-ajo ja `holvi-muistiinpanot.py` (Pythonin Playwright puuttui) jäivät tekemättä. Modern Web Guidance luettu lomakkeiden rajoitteista.
 - 1.21: 220 Node.js-tarkistusta, `prosessit.cjs` ja `auditointi.cjs` Chromiumilla (K02 kolmella sijoittelulla, K03 320 ja 390 px kosketuksella). WebKit-ajo jäi tekemättä.
 - 1.20: 220 Node.js-tarkistusta, `testit/prosessit.cjs` Chromiumilla ja uusi `testit/auditointi.cjs` (auditoinnin korjaukset, synteettinen data). WebKit ei ollut tässä ympäristössä asennettuna, joten WebKit-ajo jäi tekemättä.
 
@@ -93,10 +99,11 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Löydökset
 
-- **9.12.2026 · Astra-auditointi (1.19):** [Löydökset ja rakentajan työlista](AUDITOINTI-2026-12-09.md). Kymmenen kanvaasin bugikorttia sekä Holvi-viennin ja kalenterin löydökset. Kanvaasi on kehityksen ykkönen, kalenteri toinen. 1.20 korjasi K01, T01, T02 ja H01, 1.21 K02, K03, K06, K08 ja K09.
+- **9.12.2026 · Astra-auditointi (1.19):** [Löydökset ja rakentajan työlista](AUDITOINTI-2026-12-09.md). Kymmenen kanvaasin bugikorttia sekä Holvi-viennin ja kalenterin löydökset. Kanvaasi on kehityksen ykkönen, kalenteri toinen. 1.20 korjasi K01, T01, T02 ja H01, 1.21 K02, K03, K06, K08 ja K09, 1.22 K04, K05, K07 ja K10 sekä Holvi-synkan avoimen rajauksen. Kaikki auditoinnin kortit on käsitelty; käytettävyys- ja rajaussuunnitelma jäi auditoinnissa kesken.
 
 ## Ei tarkistettu
 
+- 1.22: avoimen kartan Holvi-päivitys oikealla Holvilla ja kahdella oikealla laitteella.
 - 1.20: WebKit-ajo, fyysiset laitteet sekä kahden välilehden yhdistäminen oikealla Holvi-synkalla (testattu paikallisessa työtilassa ja Holvin varmuuskopiossa testirajapinnalla).
 - 1.19: fyysiset iPhone ja iPad sekä pinnaaminen käyttäjän oikeassa Holvissa.
 
@@ -104,6 +111,8 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Seuraava askel
 
+- Kokeile oikealla iPadilla ja iPhonella: kaksi välilehteä samassa kartassa, kartan muokkaus toisella laitteella kun kartta on auki toisessa, puhelimen Lisää kortti ja Holvi-varmuuskopion palautus.
+- WebKit-ajo (`node testit/prosessit.cjs webkit`) ympäristössä, jossa WebKit on asennettu.
 - Käyttökokeilu iPhonella ja iPadilla. Projektipöydän asetuksista saa JSON-varmuuskopion ja Holvi-kartasta erillisen JSON Canvas -kopion.
 - Luovutusdemon ensikokeilu iPadilla. Ota varsinaisesta työtilasta JSON-varmuuskopio ennen Holvi-kokeilua omalla tilillä.
 
