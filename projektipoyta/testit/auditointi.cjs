@@ -172,7 +172,108 @@ async function holviBackupFlow(browser) {
   await context.close();
 }
 
-const flows=[["K01 kaksi välilehteä",tabsFlow],["T01 toistosarja",seriesFlow],["T02 korjaus",repairFlow],["T02 pelastusvienti",rescueFlow],["H01 Holvi-varmuuskopio",holviBackupFlow]];
+const canvasData=(id,name,nodes,edges=[])=>workspace({processes:[{id,name,canvasPath:"data/projektipoyta/prosessit/"+id+".canvas",canvas:{nodes,edges}}]});
+async function boardMenu(page,action){
+  await board(page).locator('[data-process="board-menu"]:visible').click();
+  await menu(page).locator('[data-process="'+action+'"]').click();
+}
+const visibleIn=(page,id)=>page.evaluate(id=>{
+  const scroller=document.querySelector("main#process .process-scroller").getBoundingClientRect();
+  const box=document.querySelector('[data-process-card="'+id+'"]').getBoundingClientRect();
+  return box.width>0&&box.left>=scroller.left-1&&box.right<=scroller.right+1&&box.top>=scroller.top-1&&box.bottom<=scroller.bottom+1;
+},id);
+async function fitFlow(browser) {
+  const cases=[
+    ["kaukana",[text("a",12000,0,"# A"),text("b",12320,0,"# B")]],
+    ["negatiivinen",[text("a",-9000,-7000,"# A"),text("b",-8700,-7000,"# B")]],
+    ["hajallaan",[text("a",-20000,0,"# A"),text("b",20000,9000,"# B")]]
+  ];
+  for(const [name,nodes] of cases){
+    const context=await newContext(browser,canvasData("k02","Sovitus",nodes));
+    const page=await open(context,"kanvas=k02");
+    await board(page).getByRole("heading",{name:"Sovitus"}).waitFor();
+    await boardMenu(page,"fit");
+    for(const id of ["a","b"]) assert(await visibleIn(page,id),name+": kortti "+id+" näkyy sovituksen jälkeen");
+    assert.deepEqual(page.errors,[]);
+    await context.close();
+  }
+}
+async function phoneAddFlow(browser) {
+  const nodes=[...Array(29)].map((_,i)=>text("k"+i,0,i*200,"# Kortti "+i));
+  for(const width of [320,390]){
+    const context=await newContext(browser,canvasData("k03","Pitkä",nodes),{viewport:{width,height:800},isMobile:true,hasTouch:true});
+    const page=await open(context,"kanvas=k03");
+    await board(page).getByRole("heading",{name:"Pitkä"}).waitFor();
+    assert(await page.evaluate(()=>currentProcess().list),"Puhelin avaa korttilistan");
+    await board(page).locator('[data-process="add"]:visible').tap();
+    await page.keyboard.type("Ensimmäiset merkit");
+    const last=await page.evaluate(()=>currentProcess().data.nodes.at(-1));
+    assert.equal(await page.evaluate(()=>currentProcess().data.nodes.length),30,"Yksi napautus, yksi kortti");
+    assert.match(last.text,/Ensimmäiset merkit/,width+" px: kirjoitus menee uuteen korttiin");
+    assert(await page.evaluate(()=>processDetail.open&&processDetail.contains(document.activeElement)));
+    await context.close();
+  }
+}
+async function sizeFlow(browser) {
+  const tiny={...text("vanha",300,0,"# Vanha pieni"),width:40,height:30};
+  const context=await newContext(browser,canvasData("k06","Koko",[text("a",0,0,"# A"),tiny]));
+  const page=await open(context,"kanvas=k06");
+  await board(page).getByRole("heading",{name:"Koko"}).waitFor();
+  await page.evaluate(()=>editProcess(currentProcess(),"info","a"));
+  const form=overlay(page).locator('[data-canvas-form="position"]');
+  await overlay(page).locator(".process-position summary").click();
+  await form.locator('[name="width"]').fill("1");
+  await form.locator('[name="height"]').fill("1");
+  await form.getByRole("button",{name:"Aseta"}).click();
+  assert.equal(await form.locator('[name="width"]').evaluate(input=>input.validity.rangeUnderflow),true,"Lomake kertoo rajan");
+  await page.evaluate(()=>{const form=processDetail.querySelector('[data-canvas-form="position"]');form.noValidate=true;form.requestSubmit();});
+  let node=await page.evaluate(()=>find(currentProcess().data.nodes,"a"));
+  assert.deepEqual([node.width,node.height],[136,90],"Pienin koko on sama kuin vedossa");
+  // An older small card keeps its size when only its place changes.
+  await page.evaluate(()=>editProcess(currentProcess(),"info","vanha"));
+  await overlay(page).locator(".process-position summary").click();
+  await overlay(page).locator('[data-canvas-form="position"] [name="x"]').fill("400");
+  await overlay(page).locator('[data-canvas-form="position"]').getByRole("button",{name:"Aseta"}).click();
+  node=await page.evaluate(()=>find(currentProcess().data.nodes,"vanha"));
+  assert.deepEqual([node.x,node.width,node.height],[400,40,30]);
+  assert.deepEqual(page.errors,[]);
+  await context.close();
+}
+async function removeFlow(browser) {
+  const frame={...text("kehys",0,0,"# Kehys",{projektipoyta:{version:1,kind:"frame"}}),width:400,height:400};
+  const child=text("lapsi",20,60,"# Lapsi",{projektipoyta:{version:1,frameId:"kehys",frameOrder:0}});
+  const context=await newContext(browser,canvasData("k08","Irrotus",[frame,child,text("yksin",600,0,"# Yksin")],[{id:"n",fromNode:"lapsi",toNode:"yksin",toEnd:"arrow"}]));
+  const page=await open(context,"kanvas=k08");
+  await board(page).getByRole("heading",{name:"Irrotus"}).waitFor();
+  await page.evaluate(()=>editProcess(currentProcess(),"info","lapsi"));
+  assert.equal(await overlay(page).getByRole("button",{name:"Irrota kortti"}).count(),0,"Harhaanjohtava nimi poistui");
+  await overlay(page).getByRole("button",{name:"Irrota kehyksestä"}).click();
+  const node=await page.evaluate(()=>find(currentProcess().data.nodes,"lapsi"));
+  assert(node&&!node.projektipoyta?.frameId,"Kortti irtosi kehyksestä ja säilyi");
+  assert.equal(await page.evaluate(()=>currentProcess().data.edges.length),1,"Nuoli säilyi");
+  await page.evaluate(()=>editProcess(currentProcess(),"info","yksin"));
+  assert.equal(await overlay(page).getByRole("button",{name:"Irrota kehyksestä"}).count(),0);
+  await overlay(page).getByRole("button",{name:"Poista kortti"}).click();
+  await menu(page).getByRole("button",{name:"Poista kortti"}).click();
+  assert.equal(await page.evaluate(()=>find(currentProcess().data.nodes,"yksin")),undefined);
+  assert.deepEqual(page.errors,[]);
+  await context.close();
+}
+async function arrowFlow(browser) {
+  const context=await newContext(browser,canvasData("k09","Nuolet",[text("a",0,0,"# A"),text("b",320,0,"# B")]));
+  const page=await open(context,"kanvas=k09");
+  await board(page).getByRole("heading",{name:"Nuolet"}).waitFor();
+  await page.evaluate(()=>editProcess(currentProcess(),"link","a"));
+  const options=await overlay(page).locator('[name="target"] option').evaluateAll(list=>list.map(option=>option.value).filter(Boolean));
+  assert.deepEqual(options,["b"],"Lähtökortti ei ole kohdevaihtoehto");
+  await page.evaluate(()=>{const view=currentProcess();updateProcess(view,{...view.data,nodes:view.data.nodes.filter(node=>node.id==="a")});editProcess(view,"link","a");});
+  await overlay(page).getByText("Nuoli tarvitsee toisen kortin").waitFor();
+  assert.deepEqual(page.errors,[]);
+  await context.close();
+}
+
+const flows=[["K01 kaksi välilehteä",tabsFlow],["T01 toistosarja",seriesFlow],["T02 korjaus",repairFlow],["T02 pelastusvienti",rescueFlow],["H01 Holvi-varmuuskopio",holviBackupFlow],
+  ["K02 Sovita",fitFlow],["K03 puhelimen Lisää kortti",phoneAddFlow],["K06 kortin koko",sizeFlow],["K08 irrotus ja poisto",removeFlow],["K09 nuolen kohde",arrowFlow]];
 async function main(){
   const only=process.argv.slice(2);
   const browser=await chromium.launch();

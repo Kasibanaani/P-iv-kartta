@@ -6920,7 +6920,7 @@ window.addEventListener("storage",event=>{
 });
 /* ---------- Prosessikanvas, JSON Canvas 1.0 ---------- */
 const EMPTY_CANVAS=()=>({nodes:[],edges:[]});
-const CANVAS_CARD_WIDTH=238, CANVAS_CARD_HEIGHT=144, CANVAS_GUTTER=80;
+const CANVAS_CARD_WIDTH=238, CANVAS_CARD_HEIGHT=144, CANVAS_GUTTER=80, CANVAS_MIN_WIDTH=136, CANVAS_MIN_HEIGHT=90;
 const CANVAS_SIDES=["top","right","bottom","left"];
 const canvasFilePath=id=>HOLVI_DESK+"/kanvaasit/"+docId(id)+".canvas";
 const independentCanvasPath=id=>HOLVI_DESK+"/prosessit/"+id+".canvas";
@@ -8481,8 +8481,10 @@ function queueProcessSave(view,delay=1100){
 function downloadProcessCanvas(view,suffix="") {
   downloadText(JSON.stringify(view.data,null,2)+"\n",vaultFileName(view.path).replace(/\.canvas$/,"")+suffix+".canvas","application/json");
 }
-function canvasBounds(nodes) {
-  let left=0,top=0,right=0,bottom=0;
+function canvasBounds(nodes,origin=true) {
+  // The scene keeps the origin so moving a card never shifts the view; Sovita uses the cards alone (K02).
+  if(!nodes.length) return {x:-CANVAS_GUTTER,y:-CANVAS_GUTTER,width:2*CANVAS_GUTTER,height:2*CANVAS_GUTTER};
+  let left=origin?0:Infinity,top=origin?0:Infinity,right=origin?0:-Infinity,bottom=origin?0:-Infinity;
   for(const node of nodes){
     left=Math.min(left,node.x);
     top=Math.min(top,node.y);
@@ -9064,7 +9066,8 @@ function processCardInfo(view,node){
   const sources=processLines(meta.sources).join("\n");
   const bounds='<form data-canvas-form="position"><div class="process-form-row">'+
     [["x","X"],["y","Y"],["width","Leveys"],["height","Korkeus"]].map(([key,label])=>
-      field(label,input(key,node[key],"number","required "+(["width","height"].includes(key)?" min='1'":"")))).join("")+
+      field(label,input(key,node[key],"number","required step='1'"+(key==="width"?" min='"+Math.min(CANVAS_MIN_WIDTH,node.width)+"'":
+        key==="height"?" min='"+Math.min(CANVAS_MIN_HEIGHT,node.height)+"'":"")))).join("")+
       '<button type="submit" class="btn outline">Aseta</button></div></form>';
   return '<section class="process-card-info">'+
     (processCanSetMode(view,node)?processMetaSelect(node,"mode","Kortin tila",PROCESS_MODES,processMode(node)):
@@ -9079,7 +9082,8 @@ function processCardInfo(view,node){
     (proposals.length?'<section class="process-proposals"><h4>Ehdotukset</h4>'+proposals.map(item=>
       '<article><strong>'+h(item.author)+'</strong> <small>'+h(holviWhen(item.at))+'</small><p>'+h(item.body)+'</p><p>'+h(item.reason)+'</p></article>').join("")+'</section>':"")+
     (edit?'<details class="process-position"><summary>Sijainti ja koko</summary>'+bounds+'</details>'+
-      processControl("remove-menu","Irrota kortti",{id:node.id}):"")+'</section>';
+      (processFrameId(node)?processControl("detach-block","Irrota kehyksestä",{id:node.id}):"")+
+      processControl("remove-menu","Poista kortti",{id:node.id,glyph:"trash"}):"")+'</section>';
 }
 function processInspector(view) {
   const node=find(view.data.nodes,view.selected?.node), edge=find(view.data.edges,view.selected?.edge);
@@ -9102,7 +9106,10 @@ function processInspector(view) {
         processControl("apply","Tuo kanvaasille",{cls:"primary"})+'</section>':""));
   }
   if(view.editor==="link"&&node){
-    const choices=view.data.nodes.map(item=>option(item.id,canvasNodeName(item),"")).join("");
+    // Only cards the arrow can point to; the source card itself is left out (K09).
+    const targets=view.data.nodes.filter(item=>item.id!==node.id);
+    if(!targets.length) return wrap('<p class="hint">Nuoli tarvitsee toisen kortin. Lisää kanvakselle ensin toinen kortti.</p>'+tools);
+    const choices=targets.map(item=>option(item.id,canvasNodeName(item),"")).join("");
     return wrap('<form data-canvas-form="link">'+
       '<div class="process-form-row">'+field("Nuolen kohdekortti",select("target",option("","Valitse kortti","")+choices,"required"))+
       field("Nuolen selite",input("label","","text","maxlength='160'"))+
@@ -9159,7 +9166,7 @@ function processMenuContent(view,kind,node){
   if(kind==="frame-menu") return ["Siirrä kehykseen",processControl("card-menu","Takaisin kortin toimintoihin",{id})+
     view.data.nodes.filter(frame=>processCanPlaceBlock(view,node,frame)).map(frame=>processControl("set-card-frame",canvasNodeName(frame),{id:frame.id})).join("")];
   if(kind==="remove-menu") return ["Poista · "+canvasNodeName(node),'<p>'+
-    (processChildren(view.data.nodes,id).length?"Blokit siirtyvät kanvakselle omina kortteinaan.":"Kortti ja siihen päättyvät nuolet irrotetaan kanvakselta.")+
+    (processChildren(view.data.nodes,id).length?"Blokit siirtyvät kanvakselle omina kortteinaan.":"Kortti ja sen nuolet poistetaan kanvakselta.")+
     '</p>'+processControl("remove-card-now","Poista kortti",{id,glyph:"trash"})];
   const peers=processChildren(view.data.nodes,processFrameId(node)), index=peers.indexOf(node), nested=Boolean(processFrameId(node));
   return [canvasNodeName(node),(processCanSetMode(view,node)?'<div class="process-menu-modes" role="group" aria-label="Kortin tila">'+
@@ -9334,9 +9341,9 @@ function repaintProcess(view) {
     if(control.type==="checkbox") control.checked=formDraft.has(control.name);
     else if(formDraft.has(control.name)) control.value=formDraft.get(control.name);
   }
-  const scroller=processDialog.querySelector(".process-scroller"), {width,height,x,y}=view.bounds;
+  const scroller=processDialog.querySelector(".process-scroller"), {width,height,x,y}=canvasBounds(roots,false);
   if(view.fit&&scroller.clientWidth&&scroller.clientHeight) {
-    view.scale=view.data.nodes.length?Math.max(.15,Math.min(1,scroller.clientWidth/width,scroller.clientHeight/height)):1;
+    view.scale=view.data.nodes.length?Math.max(.02,Math.min(1,scroller.clientWidth/width,scroller.clientHeight/height)):1;
     view.fit=false;
     point.x=x;
     point.y=y;
@@ -9428,7 +9435,7 @@ function zoomProcess(view,amount,clientX,clientY) {
   const offsetY=clientY===undefined?scroller.clientHeight/2:clientY-rect.top;
   const point={x:(scroller.scrollLeft+offsetX)/view.scale+view.bounds.x,
     y:(scroller.scrollTop+offsetY)/view.scale+view.bounds.y,offsetX,offsetY};
-  view.scale=Math.max(.15,Math.min(2.5,view.scale*amount));
+  view.scale=Math.max(Math.min(.15,view.scale),Math.min(2.5,view.scale*amount));
   placeProcessScene(view,scroller,point);
 }
 function processClick(event) {
@@ -9494,10 +9501,22 @@ function processClick(event) {
       case "info":case "card":case "edge":case "link":editProcess(view,action,id);break;
       case "note":openVaultNotes({path:find(view.data.nodes,id).file});break;
       case "inspector-close":closeProcessOverlay(view);break;
+      case "detach-block":{
+        // Frees the card from its frame and keeps it, unlike Poista kortti (K08).
+        const node=find(view.data.nodes,id);
+        ensure(processNodeEditable(view,node)&&processFrameId(node));
+        processReplaceNode(view,node,processDetachedBlock(node,processParent(view,node),processRoots(view.data.nodes)));
+        repaintProcess(view);
+        break;
+      }
       case "undo":if(view.history.length) updateProcess(view,view.history.pop(),{undo:true});break;
       case "add": {
         const card=addProcessCard(view,{type:"text",text:"# Uusi kortti"});
-        processDialog.querySelector('[data-process-card="'+card.id+'"] .process-direct')?.focus();
+        if(view.list){
+          // The card list hides the map: open the new card large and start writing in it (K03).
+          editProcess(view,"info",card.id);
+          processDetail.querySelector('[data-process-edit="body"][data-node="'+card.id+'"]')?.focus();
+        } else processDialog.querySelector('[data-process-card="'+card.id+'"] .process-direct')?.focus();
 
         break;
       }
@@ -9633,7 +9652,10 @@ async function processSubmit(event) {
     } else if(kind==="position"){
       const node=find(view.data.nodes,view.selected?.node);
       ensure(processNodeEditable(view,node));
-      const bounds=Object.fromEntries(["x","y","width","height"].map(key=>[key,Number(value(key))]));
+      const bounds=Object.fromEntries(["x","y","width","height"].map(key=>[key,Math.round(Number(value(key)))]));
+      // Same smallest size as dragging and the keyboard; an older smaller card may keep its size (K06).
+      if(bounds.width!==node.width) bounds.width=Math.max(CANVAS_MIN_WIDTH,bounds.width);
+      if(bounds.height!==node.height) bounds.height=Math.max(CANVAS_MIN_HEIGHT,bounds.height);
       const nodes=view.data.nodes.map(item=>item===node?{...item,...bounds}:item);
       updateProcess(view,readProcessCanvas({...view.data,nodes}),{keepEditor:true});
     } else if(kind==="settings"){
@@ -9771,7 +9793,7 @@ function moveProcessPointer(event) {
   }
   const position=gesture.kind==="move"?snapProcessPosition(view,node,node.x+x,node.y+y):null;
   gesture.changed=position?{...node,x:position.x,y:position.y}:
-    {...node,width:Math.max(136,node.width+x),height:Math.max(90,node.height+y)};
+    {...node,width:Math.max(CANVAS_MIN_WIDTH,node.width+x),height:Math.max(CANVAS_MIN_HEIGHT,node.height+y)};
   card.style.cssText=processCardStyle(view,gesture.changed);
   card.classList.add("moving");
   layer.innerHTML=processEdgeLayer(view,view.data.nodes.map(item=>item.id===node.id?gesture.changed:item));
@@ -9818,7 +9840,7 @@ function keyboardProcessMove(event) {
   }else{
     const [dx,dy]=direction.map(step=>step*(event.shiftKey?30:10));
     updateProcess(view,{...view.data,nodes:view.data.nodes.map(node=>node.id!==id?node:field==="move"?
-      {...node,x:node.x+dx,y:node.y+dy}:{...node,width:Math.max(136,node.width+dx),height:Math.max(90,node.height+dy)})},{keepEditor:true});
+      {...node,x:node.x+dx,y:node.y+dy}:{...node,width:Math.max(CANVAS_MIN_WIDTH,node.width+dx),height:Math.max(CANVAS_MIN_HEIGHT,node.height+dy)})},{keepEditor:true});
   }
   const card=[...processDialog.querySelectorAll("[data-process-card]")].find(item=>item.dataset.processCard===id);
   card?.querySelector('button[data-process-gesture="'+field+'"]')?.focus({preventScroll:true});
