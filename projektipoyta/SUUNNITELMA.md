@@ -2,6 +2,8 @@
 
 Katso julkaistun version toiminnot ja testit tiedostosta [TILA.md](TILA.md).
 
+[9.12.2026 Astra-auditointi](AUDITOINTI-2026-12-09.md) kokoaa löydökset ja rajausehdotukset: kanvaasi ensin, kalenteri toisena. Aloita tallennuksesta ja palautuksesta ennen käytettävyyden laajempaa muutosta.
+
 ## Avoin idea: käyttäjien viestiketjut
 
 Käyttäjällä olisi oma viestilaatikko sekä mahdollisuus aloittaa keskustelu yhden tai useamman työntekijän kanssa. Ketjun voisi linkittää projektiin, rupeamaan tai yksittäiseen tehtäväkertaan. Tehtäväkertaan linkitetty viesti näkyisi juuri kyseisen rupeaman tehtävässä. Saman tehtäväpohjan muut tehtäväkerrat säilyisivät itsenäisinä.
