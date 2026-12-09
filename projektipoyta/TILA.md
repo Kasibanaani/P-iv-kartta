@@ -1,8 +1,8 @@
 # Projektipöytä
 
-**Versio 1.20** · **9.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.21** · **9.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
 
-## Auditoinnin korjaukset (1.20)
+## Auditoinnin korjaukset (1.20–1.21)
 
 Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
@@ -10,6 +10,11 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 - **T01 toistosarja.** Sarjaa tai slottia ei voi lyhentää niin, että ajoitettu tehtävä jää ulos: ilmoitus nimeää tehtävän ja vähimmäiskeston. Selaimeen ei kirjoiteta työtilaa, joka ei aukeaisi, vaan palataan viimeksi tallennettuun.
 - **T02 palautus.** Vanhan version tallentama liian lyhyt slotti korjataan avattaessa pidentämällä slottia; alkuperäinen tallenne jää avaimeen `….ennen-korjausta`. Jos tallenne ei aukea, Tallenna JSON vie alkuperäisen muuttamattomana tiedostoon `…-pelastus.json` eikä tyhjää työtilaa.
 - **H01 varmuuskopio.** Holvi-tilan varmuuskopio sisältää karttojen sisällön (`canvas`), ei pelkkiä polkuja. Sisältö otetaan laiteluonnoksesta tai haetaan Holvista; jos haku epäonnistuu, vientiä ei tehdä ja ilmoitus nimeää kartat. Palautus vie kartat laiteluonnoksiksi kuten ennenkin.
+- **K02 Sovita** laskee mittakaavan korteista eikä origosta, ja sovitus saa loitontaa alle 15 %:n, jotta kaukana toisistaan olevat kortit näkyvät. Käsin loitonnus pysähtyy edelleen 15 %:iin (tai sovitukseen).
+- **K03 puhelimen Lisää kortti** korttilistassa avaa uuden kortin isona ja kirjoitus alkaa sen Sisältöön.
+- **K06 kortin koko:** Sijainti ja koko -lomakkeen pienin koko on sama kuin vedossa (136 × 90). Vanha pienempi kortti säilyttää kokonsa, jos sitä ei muuteta.
+- **K08:** suurennuksen ”Irrota kortti” on nyt ”Poista kortti”. Kehyksessä olevalla kortilla on lisäksi ”Irrota kehyksestä”, joka säilyttää kortin ja nuolet.
+- **K09:** nuolen kohdevalikossa ei ole lähtökorttia; yhden kortin kartalla kerrotaan, että nuoli tarvitsee toisen kortin.
 
 ## Holvi-haku ja pinnit
 
@@ -55,6 +60,7 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Testit
 
+- 1.21: 220 Node.js-tarkistusta, `prosessit.cjs` ja `auditointi.cjs` Chromiumilla (K02 kolmella sijoittelulla, K03 320 ja 390 px kosketuksella). WebKit-ajo jäi tekemättä.
 - 1.20: 220 Node.js-tarkistusta, `testit/prosessit.cjs` Chromiumilla ja uusi `testit/auditointi.cjs` (auditoinnin korjaukset, synteettinen data). WebKit ei ollut tässä ympäristössä asennettuna, joten WebKit-ajo jäi tekemättä.
 
 - 1.19: 220 Node.js-tarkistusta. Selainajo tarkistaa haun, muistiinpanon lataamisen vasta avattaessa, näkyvyyden, agentin pinnin synkassa, rinnakkaisen tallennuksen sekä projektipinnin poiston synteettisellä Holvilla. Chromium 320, 390, 1280 ja 1440 px. WebKit 320, 390 ja 1440 px. Modern Web Guidance luettu haun saavutettavuudesta.
@@ -87,7 +93,7 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Löydökset
 
-- **9.12.2026 · Astra-auditointi (1.19):** [Löydökset ja rakentajan työlista](AUDITOINTI-2026-12-09.md). Kymmenen kanvaasin bugikorttia sekä Holvi-viennin ja kalenterin löydökset. Kanvaasi on kehityksen ykkönen, kalenteri toinen. 1.20 korjasi K01, T01, T02 ja H01.
+- **9.12.2026 · Astra-auditointi (1.19):** [Löydökset ja rakentajan työlista](AUDITOINTI-2026-12-09.md). Kymmenen kanvaasin bugikorttia sekä Holvi-viennin ja kalenterin löydökset. Kanvaasi on kehityksen ykkönen, kalenteri toinen. 1.20 korjasi K01, T01, T02 ja H01, 1.21 K02, K03, K06, K08 ja K09.
 
 ## Ei tarkistettu
 
