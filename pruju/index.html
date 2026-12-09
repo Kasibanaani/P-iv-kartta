@@ -1,0 +1,1084 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pruju">
+<meta name="theme-color" content="#191b20">
+<title>Pruju</title>
+<style>
+:root{
+  --bg:#191b20;--fg:#f0efed;--mu:#a8aab4;--su:#202329;--li:#30343d;--nr:255,255,255;
+  --a1:#f49a80;--a2:#f1c06f;--a3:#bba7fa;--a4:#91d6b6;
+  --a1r:244,154,128;--a2r:241,192,111;--a3r:187,167,250;--a4r:145,214,182;
+  --lc:var(--a1);--fs:16px;--barh:57px;--kbB:0px;
+  --ok:#86c99d;--wait:#e8c06f;--err:#e69191;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;color-scheme:dark;font-synthesis:none
+}
+html.light{color-scheme:light}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg);overscroll-behavior-y:none}
+html,body{margin:0;overflow-x:hidden;overflow-x:clip}
+body{color:var(--fg);font-size:15px;line-height:1.45;min-height:100vh;min-height:100dvh;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-user-select:none;user-select:none}
+button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
+[hidden]{display:none!important}
+svg.i{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+#bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 38% at 88% 6%,rgba(var(--a1r),.17),transparent 72%),
+    radial-gradient(55% 40% at 0% 42%,rgba(var(--a3r),.13),transparent 72%),
+    radial-gradient(65% 42% at 92% 96%,rgba(var(--a2r),.12),transparent 72%),var(--bg)}
+
+/* yläreunan inforivi */
+.hd{position:sticky;top:0;z-index:15;background:var(--bg);display:flex;align-items:center;gap:8px;min-height:38px;
+  padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px))}
+.hd.ed{box-shadow:inset 0 -2px 0 rgba(var(--a4r),.75)}
+.hdt{flex:1;min-width:0;font-size:13.5px;font-weight:650;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdt b{color:var(--fg);font-weight:700}
+.hdt .em{color:var(--a4);font-weight:700}
+.sync{flex:none;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 4px 0 8px;border:0;background:none;color:var(--mu);font-size:12px;position:relative}
+.sync::after{content:"";position:absolute;inset:-8px -6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--mu)}
+.sync.ok i{background:var(--ok)}.sync.wait i{background:var(--wait)}.sync.err i{background:var(--err)}.sync.busy i{background:var(--wait);animation:pl 1s infinite alternate}
+@keyframes pl{to{opacity:.3}}
+
+#app{max-width:760px;margin:0 auto;padding:4px max(10px,env(safe-area-inset-right,0px)) calc(var(--barh) + 22px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+.empty{color:var(--mu);padding:28px 6px;text-align:center}
+
+/* alapalkki */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--su);border-top:1px solid var(--li);
+  padding:6px max(6px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+.bar .in{max-width:760px;margin:0 auto;display:flex;gap:4px;align-items:center}
+.bmid{flex:1;min-width:0;display:flex;justify-content:center;gap:4px}
+.bb{flex:none;height:44px;min-width:44px;padding:0 9px;border-radius:12px;border:1px solid transparent;background:none;color:var(--fg);
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:600;white-space:nowrap}
+.bb:disabled{opacity:.32;cursor:default}
+.bb.on{background:var(--fg);color:var(--bg)}
+.bb.out{border-color:var(--li)}
+.bsp{flex:none;width:44px;height:44px}
+.kb .bar{display:none}
+
+/* muokkauksen työkalurivi näppäimistön yläpuolella */
+.ebar{position:fixed;left:0;right:0;bottom:var(--kbB);z-index:30;background:var(--su);border-top:1px solid var(--li);
+  padding:5px max(6px,env(safe-area-inset-right,0px)) calc(5px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px))}
+.kb .ebar{padding-bottom:5px}
+.ebar .in{max-width:760px;margin:0 auto;display:flex;gap:4px;align-items:center}
+.ebar .lkb{flex:1;min-width:0;justify-content:flex-start;border-color:rgba(var(--a1r),.5);background:rgba(var(--a1r),.14)}
+.ebar .lkb span{overflow:hidden;text-overflow:ellipsis}
+.ebar .bb b{font-size:16px}
+
+/* pienet ikkunat */
+.pkbg{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.28);display:flex;align-items:flex-end;justify-content:center;
+  padding:12px 8px calc(var(--barh) + 6px + env(safe-area-inset-bottom,0px))}
+.kb .pkbg{align-items:flex-start;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+.pkd{background:var(--su);border:1px solid var(--li);border-radius:18px;padding:12px;width:100%;max-width:430px;max-height:74vh;max-height:74dvh;overflow:auto;
+  overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 70px rgba(0,0,0,.4)}
+.pkh{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mu);min-height:26px}
+.pkh span{flex:1}
+.pkh .bk{border:0;background:none;color:var(--fg);font-weight:600;font-size:14px;padding:0 6px;height:30px;position:relative}
+.pkh .bk::after{content:"";position:absolute;inset:-7px -4px}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px 10px;border-radius:12px;border:1px solid transparent;background:none;color:var(--fg);text-align:left;font-size:15px}
+.mi:hover{background:rgba(var(--nr),.05)}
+.mi small{color:var(--mu);font-size:12.5px;margin-left:auto;white-space:nowrap}
+.mi[aria-current=true]{background:var(--fg);color:var(--bg);font-weight:650}
+.mi[aria-current=true] small{color:inherit;opacity:.75}
+.lab{font-size:12px;font-weight:650;color:var(--mu);margin:4px 2px -2px}
+.seg{display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(var(--nr),.06);border:1px solid var(--li)}
+.seg button{flex:1;min-height:36px;border:0;border-radius:9px;background:none;color:var(--fg);font-size:14px;padding:0 6px}
+.seg button[aria-pressed=true]{background:var(--fg);color:var(--bg);font-weight:700}
+.fld{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--li);background:rgba(var(--nr),.05);padding:8px 12px;font-size:16px}
+.txtl{border:0;background:none;color:var(--fg);text-decoration:underline;text-underline-offset:3px;padding:8px 4px;font-size:14px;text-align:left}
+.txtl.mu{color:var(--mu)}
+.cfm{display:flex;align-items:center;gap:8px;min-height:44px}
+.cfm span{flex:1;text-align:center;font-size:13.5px;color:var(--mu)}
+.btn{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--li);background:rgba(var(--nr),.04);color:var(--fg);font-weight:600;font-size:14px}
+.btn.pri{background:var(--a1);border-color:var(--a1);color:#1d1410}
+.btn.del{background:#8f2f3c;border-color:#8f2f3c;color:#fff}
+.note{font-size:13px;color:var(--mu);line-height:1.4;padding:0 2px}
+.note.err{color:var(--err)}
+.sws{display:flex;gap:4px}
+.sws i{width:14px;height:14px;border-radius:50%;display:block}
+.svy{display:flex;gap:8px;flex-wrap:wrap}
+.svy button{width:38px;height:38px;border-radius:11px;border:1px solid var(--li);position:relative}
+.svy button[aria-pressed=true]{outline:2px solid var(--fg);outline-offset:2px}
+.pvw{max-height:44px;overflow:hidden;font-size:13px;color:var(--mu)}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--barh) + 12px + env(safe-area-inset-bottom,0px));z-index:80;
+  background:var(--fg);color:var(--bg);font-size:13.5px;font-weight:600;padding:9px 14px;border-radius:12px;max-width:calc(100% - 24px);box-shadow:0 8px 30px rgba(0,0,0,.35);pointer-events:none}
+
+/* lasi */
+.glass{-webkit-backdrop-filter:blur(18px) saturate(1.35);backdrop-filter:blur(18px) saturate(1.35)}
+
+/* kirjahylly */
+.kcard{display:block;width:100%;text-align:left;padding:15px 16px;border-radius:18px;margin:0 0 10px;color:var(--fg);
+  border:1px solid rgba(var(--c1),.42);background:linear-gradient(135deg,rgba(var(--c1),.20),rgba(var(--c3),.09));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 22px rgba(0,0,0,.16)}
+.kcard b{display:block;font-size:17px;line-height:1.25}
+.kcard small{display:block;color:var(--mu);font-size:12.5px;margin-top:2px}
+.kcard .sws{margin-top:10px}
+.newrow{min-height:48px;display:flex;align-items:center}
+
+/* sisällys */
+.tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 10px}
+.tags .seg{padding:2px}
+.tags .seg button{min-height:30px;font-size:13px;padding:0 10px}
+.chip{height:32px;padding:0 11px;border-radius:999px;border:1px solid rgba(var(--a3r),.45);background:rgba(var(--a3r),.10);color:var(--fg);font-size:13px;position:relative}
+.chip[aria-pressed=true]{background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:650}
+.chip.add{border-style:dashed;background:none;color:var(--mu)}
+.chip.x::after{content:" ×";color:var(--mu)}
+.tocp{border-radius:18px;padding:2px 12px;background:rgba(var(--nr),.045);border:1px solid rgba(var(--nr),.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.trow{display:flex;align-items:center;min-height:48px;border-bottom:1px solid var(--li);gap:4px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:transparent}
+.trow:last-child{border-bottom:0}
+.trow.lift{background:var(--su);box-shadow:0 8px 24px rgba(0,0,0,.35);border-radius:10px;position:relative;z-index:2}
+.tgo{flex:1;min-width:0;text-align:left;background:none;border:0;color:var(--fg);padding:10px 2px;font-size:15px;display:flex;gap:10px;align-items:baseline}
+.tgo .tt{min-width:0;flex:1}
+.tnum{color:var(--mu);font-variant-numeric:tabular-nums;min-width:1.5em;font-size:13px}
+.ttags{display:block;font-size:12px;color:var(--mu);margin-top:1px}
+.tgrip{flex:none;width:36px;height:44px;border:0;background:none;color:var(--mu);display:grid;place-items:center;touch-action:none}
+.tdel{flex:1;display:flex;align-items:center;gap:8px}
+.tdel span{flex:1;text-align:center;color:var(--mu);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* sivu */
+.pg{font-size:var(--fs);line-height:1.5}
+.pt{font-size:calc(var(--fs) + 3px);font-weight:750;line-height:1.25;margin:6px 2px 4px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.pti{display:block;width:100%;border:0;border-bottom:1px dashed rgba(var(--a4r),.5);background:none;padding:6px 2px;margin:2px 0 4px;font-size:max(16px,calc(var(--fs) + 3px));font-weight:750;color:var(--fg);border-radius:0}
+.ptags{display:flex;flex-wrap:wrap;gap:5px;margin:2px 2px 12px}
+.ptags .chip{height:26px;font-size:12px;padding:0 9px}
+.row{display:flex;gap:8px;margin:0 0 10px;align-items:stretch}
+.blk{min-width:0;overflow-wrap:anywhere;position:relative}
+.blk p{margin:0 0 .45em}.blk p:last-child{margin-bottom:0}
+.blk h2,.blk h3{margin:.5em 0 .2em;line-height:1.3}.blk h2:first-child,.blk h3:first-child{margin-top:0}
+.blk h2{font-size:calc(var(--fs) + 1px);font-weight:720}
+.blk h3{font-size:var(--fs);font-weight:700}
+.blk ul,.blk ol{margin:.15em 0 .45em;padding-left:1.25em}.blk ul:last-child,.blk ol:last-child{margin-bottom:0}
+.blk li{margin:.1em 0}
+.k-teksti{padding:2px 2px}
+.k-laatikko{background:rgba(var(--sr),.13);border:1px solid rgba(var(--sr),.36);border-radius:15px;padding:12px 14px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 6px 22px rgba(0,0,0,.16)}
+.k-nappi{display:flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:10px 14px;border-radius:15px;text-align:center;
+  background:rgba(var(--sr),.22);border:1px solid rgba(var(--sr),.55);font-weight:650;color:var(--fg);font-size:var(--fs);line-height:1.3;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 6px 20px rgba(0,0,0,.18)}
+.s0{--sr:var(--nr)}.s1{--sr:var(--a1r)}.s2{--sr:var(--a2r)}.s3{--sr:var(--a3r)}.s4{--sr:var(--a4r)}
+.s0.k-laatikko{background:rgba(var(--nr),.06);border-color:rgba(var(--nr),.15)}
+.s0.k-nappi{background:rgba(var(--nr),.09);border-color:rgba(var(--nr),.22)}
+.k-teksti.s1,.k-teksti.s2,.k-teksti.s3,.k-teksti.s4{color:rgb(var(--sr))}
+html.light .k-teksti.s1,html.light .k-teksti.s2,html.light .k-teksti.s3,html.light .k-teksti.s4{color:color-mix(in srgb,rgb(var(--sr)) 50%,#000)}
+.golink{cursor:pointer}
+.golink:not(.k-nappi)::after{content:"›";position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--mu)}
+.golink.k-laatikko,.golink.k-teksti{padding-right:28px}
+.k-nappi:active,.golink:active{filter:brightness(1.15)}
+.lk{color:var(--lc);font-weight:620;text-decoration:none;cursor:pointer}
+.lk.broken{color:var(--mu);text-decoration:underline dotted;cursor:default}
+.k-nappi .lk{color:inherit}
+.miss{color:var(--mu);font-size:13px;font-style:italic}
+
+/* muokkaustila */
+.pg.edit .blk{outline:1px dashed rgba(var(--a4r),.5);outline-offset:3px;border-radius:12px}
+.pg.edit .k-teksti{padding:2px 6px 6px}
+.pg.edit .k-nappi{display:block}
+.pg.edit .blk.drg{opacity:.3}
+.bh{display:flex;align-items:center;gap:2px;height:26px;margin:-6px -8px 4px;font-size:11.5px;font-weight:600;color:var(--mu);text-align:left}
+.k-teksti .bh{margin:0 -6px 2px}
+.bh .bl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgrip,.bdots{flex:none;width:30px;height:26px;border:0;background:none;color:var(--mu);display:grid;place-items:center;position:relative;padding:0}
+.bgrip{touch-action:none}
+.bgrip::after,.bdots::after{content:"";position:absolute;inset:-9px -6px}
+.bgrip svg,.bdots svg{width:18px;height:18px}
+.brs{position:absolute;right:-4px;bottom:-4px;width:24px;height:24px;touch-action:none;color:rgba(var(--a4r),.95);display:grid;place-items:center;cursor:nwse-resize}
+.brs::after{content:"";position:absolute;inset:-10px}
+.brs svg{width:16px;height:16px}
+.ed{outline:none;min-height:1.5em;caret-color:var(--a1);-webkit-user-select:text;user-select:text;white-space:pre-wrap;cursor:text}
+.ed:empty::before{content:attr(data-ph);color:var(--mu)}
+.ed .lk{text-decoration:underline;text-decoration-color:rgba(var(--a1r),.5)}
+.tail{height:55vh;min-height:260px;border-radius:14px;margin-top:4px;cursor:text}
+.ghost{position:fixed;z-index:60;pointer-events:none;opacity:.92;box-shadow:0 14px 40px rgba(0,0,0,.45);border-radius:14px}
+.dropl{position:absolute;z-index:55;background:var(--a4);border-radius:2px;pointer-events:none}
+.szb{position:fixed;z-index:61;background:var(--fg);color:var(--bg);font-size:12px;font-weight:700;padding:3px 7px;border-radius:8px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bgfx" aria-hidden="true"></div>
+<header class="hd" id="hd"></header>
+<main id="app"></main>
+<nav class="bar" id="bar" aria-label="Ohjaimet"></nav>
+<div class="ebar" id="ebar" hidden></div>
+<div id="pop"></div>
+<div id="toastw"></div>
+<input type="file" id="tuonti" accept=".json,application/json" hidden>
+<script>
+'use strict';
+/* =================== Pruju: ohjekirjat Holvista =================== */
+const VER='0.1', KEY='pruju.v1', GH_OWN='pruju:gh', REPO='Kasibanaani/vault123', BRANCH='main', ROOT='pruju/';
+const $=id=>document.getElementById(id);
+const h=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const base=p=>String(p).split('/').pop().replace(/\.md$/,'');
+const arr=v=>Array.isArray(v)?v.map(String):(v?[String(v)]:[]);
+const fi=(a,b)=>a.localeCompare(b,'fi');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
+const stamp=()=>{const d=new Date();return today()+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0');};
+const slug=s=>String(s).toLowerCase().replace(/[äå]/g,'a').replace(/ö/g,'o').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'sivu';
+
+const SV='<svg class="i" viewBox="0 0 20 20" aria-hidden="true">';
+const I={
+  list:SV+'<path d="M7.5 5.5h9M7.5 10h9M7.5 14.5h9M3.6 5.5h.01M3.6 10h.01M3.6 14.5h.01"/></svg>',
+  left:SV+'<path d="m12.5 4-6 6 6 6"/></svg>',
+  right:SV+'<path d="m7.5 4 6 6-6 6"/></svg>',
+  back:SV+'<path d="M7.5 5.5 4 9l3.5 3.5"/><path d="M4 9h8.5a3.5 3.5 0 0 1 0 7H10"/></svg>',
+  pen:SV+'<path d="m13.2 3.8 3 3L7 16H4v-3z"/><path d="m11.5 5.5 3 3"/></svg>',
+  check:SV+'<path d="m4 10.5 4 4 8-9"/></svg>',
+  menu:SV+'<path d="M3.5 6h13M3.5 10h13M3.5 14h13"/></svg>',
+  plus:SV+'<path d="M10 4v12M4 10h12"/></svg>',
+  undo:SV+'<path d="M7 5 3.5 8.5 7 12"/><path d="M3.5 8.5H12a4.5 4.5 0 0 1 0 9H9"/></svg>',
+  books:SV+'<path d="M3.5 3.5h3v13h-3zM8.5 3.5h3v13h-3zM13.2 4.3l2.8-.7 2.6 12.3-2.8.7z"/></svg>',
+  grip:SV+'<path d="M5.5 7h9M5.5 10h9M5.5 13h9"/></svg>',
+  dots:SV+'<path d="M5 10h.01M10 10h.01M15 10h.01" stroke-width="2.6"/></svg>',
+  link:SV+'<path d="M8.6 11.4a3 3 0 0 0 4.2 0l2.6-2.6a3 3 0 0 0-4.2-4.2l-1 1"/><path d="M11.4 8.6a3 3 0 0 0-4.2 0l-2.6 2.6a3 3 0 0 0 4.2 4.2l1-1"/></svg>',
+  down:SV+'<path d="m5 8 5 5 5-5"/></svg>',
+  open:SV+'<path d="M3 5c2.5-1 5-1 7 .8C12 4 14.5 4 17 5v10.5c-2.5-1-5-1-7 .8-2-1.8-4.5-1.8-7-.8z"/><path d="M10 5.8v10.5"/></svg>',
+  corner:SV+'<path d="M16 8.5 8.5 16M16 13l-3 3"/></svg>'
+};
+
+/* ---------- ulkoasu: pohjat ja paletit (Hiillos + lasi) ---------- */
+const BASES={
+  hiillos:{n:'Hiillos',bg:'#191b20',fg:'#f0efed',mu:'#a8aab4',su:'#202329',li:'#30343d'},
+  musta:{n:'Musta',bg:'#0b0b0d',fg:'#ecebe8',mu:'#a0a2aa',su:'#16171a',li:'#2b2d32'},
+  yo:{n:'Yö',bg:'#111823',fg:'#e9eef5',mu:'#a3afc0',su:'#192230',li:'#2b3648'},
+  paperi:{n:'Paperi',bg:'#f3f0e9',fg:'#23211d',mu:'#5c5850',su:'#fbf9f4',li:'#d8d2c5',light:true}
+};
+const PALS={
+  hiillos:{n:'Hiillos',a:['#f49a80','#f1c06f','#bba7fa','#91d6b6']},
+  merituuli:{n:'Merituuli',a:['#8cc8f2','#8fd6c0','#b9b0f5','#e9cf98']},
+  metsa:{n:'Metsä',a:['#a9cf8c','#7fd0c4','#e8c27a','#e9a2a8']},
+  ilta:{n:'Ilta',a:['#bba7fa','#f0a3c8','#91c9f1','#f6b48f']},
+  kupari:{n:'Kupari',a:['#e7a072','#e2c47c','#e48f8f','#a9c6a0']},
+  jaa:{n:'Jää',a:['#a8d8f0','#a9b4f5','#9fe0cf','#d2b8f0']},
+  kanerva:{n:'Kanerva',a:['#d39fd6','#f1a0b0','#b6a4f2','#ecc787']},
+  sammal:{n:'Sammal',a:['#b3c99a','#d9c77d','#9db8d9','#d9a58a']}
+};
+const hexRgb=x=>{const n=parseInt(String(x).slice(1),16);return [(n>>16)&255,(n>>8)&255,n&255].join(',');};
+
+/* ---------- tallennus laitteelle ---------- */
+function blank(){return {v:1,files:{},del:[],extra:[],scan:{},prefs:{},nav:{v:'hylly'},filters:{}};}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.v===1&&d.files)return Object.assign(blank(),d);}catch(e){}return blank();}
+let S=load(), storeErr='';
+let saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,200);}
+function saveNow(){clearTimeout(saveT);try{localStorage.setItem(KEY,JSON.stringify(S));storeErr='';}catch(e){storeErr='Laitteen muisti on täynnä: viimeisin muutos ei tallentunut.';toast(storeErr);}}
+
+/* ---------- alkutiedot (YAML-alku) ---------- */
+function splitFm(md){
+  const t=String(md||'').replace(/\r\n?/g,'\n');
+  if(!t.startsWith('---\n'))return {fm:[],body:t};
+  const e=t.indexOf('\n---',3);if(e<0)return {fm:[],body:t};
+  const nl=t.indexOf('\n',e+4);
+  return {fm:t.slice(4,e).split('\n'),body:nl<0?'':t.slice(nl+1)};
+}
+function unq(v){v=String(v).trim();
+  if(v.length>=2&&v[0]==='"'&&v.endsWith('"')){try{return JSON.parse(v);}catch(e){return v.slice(1,-1);}}
+  if(v.length>=2&&v[0]==="'"&&v.endsWith("'"))return v.slice(1,-1).replace(/''/g,"'");
+  return v;}
+function splitList(s){const out=[];let cur='',q='';
+  for(const c of s){if(q){cur+=c;if(c===q)q='';}else if(c==='"'||c==="'"){q=c;cur+=c;}else if(c===','){out.push(cur);cur='';}else cur+=c;}
+  if(cur.trim())out.push(cur);return out.map(x=>x.trim()).filter(Boolean);}
+function fmVal(v){v=String(v).trim();if(v.startsWith('[')&&v.endsWith(']'))return splitList(v.slice(1,-1)).map(unq);return unq(v);}
+function fmGet(lines,k){for(const l of lines){const m=/^([^:\s]+):\s?(.*)$/.exec(l);if(m&&m[1]===k)return fmVal(m[2]);}return undefined;}
+const fmQ=v=>{const s=String(v);return /^[\p{L}\p{N}][\p{L}\p{N} .\-]*$/u.test(s)&&!/\s$/.test(s)&&!/^(true|false|null|yes|no|on|off)$/i.test(s)?s:JSON.stringify(s);};
+const fmFmt=v=>Array.isArray(v)?'['+v.map(fmQ).join(', ')+']':fmQ(v);
+function fmSet(lines,k,v){const i=lines.findIndex(l=>l.startsWith(k+':'));
+  if(v===undefined||v===null){if(i>=0)lines.splice(i,1);return;}
+  const line=k+': '+fmFmt(v);if(i>=0)lines[i]=line;else lines.push(line);}
+
+/* ---------- sivun runko: kappaleet ja :::-elementit ---------- */
+const KINDS=['teksti','laatikko','nappi','upotus'];
+const FENCE=/^:::\s*([\p{L}]+)\s*(\{.*\})?\s*$/u;
+const AORDER=['vieri','lev','kork','savy','linkki','id','lahde'];
+function parseAttrs(s){const a={};s=String(s||'').replace(/^\{|\}$/g,'');const re=/([\p{L}\p{N}_-]+)(?:=("([^"]*)"|[^\s}]+))?/gu;let m;
+  while((m=re.exec(s)))a[m[1]]=m[2]===undefined?true:(m[3]!==undefined?m[3]:m[2]);return a;}
+function serAttrs(a){const ks=Object.keys(a).filter(k=>a[k]!==undefined&&a[k]!==false&&a[k]!==''&&a[k]!==null)
+  .sort((x,y)=>{const i=AORDER.indexOf(x),j=AORDER.indexOf(y);return (i<0?99:i)-(j<0?99:j);});
+  if(!ks.length)return '';
+  return ' {'+ks.map(k=>a[k]===true?k:k+'='+(/^[^\s"{}]+$/.test(String(a[k]))?a[k]:'"'+String(a[k]).replace(/"/g,"'")+'"')).join(' ')+'}';}
+function parseDoc(md){
+  const {fm,body}=splitFm(md);const L=body.split('\n');let i=0,title='';
+  while(i<L.length&&!L[i].trim())i++;
+  if(i<L.length&&/^# /.test(L[i])){title=L[i].slice(2).trim();i++;}
+  const blocks=[];let para=[];
+  const flush=()=>{if(para.length){blocks.push({t:'teksti',text:para.join('\n'),a:{}});para=[];}};
+  for(;i<L.length;i++){const l=L[i];const m=FENCE.exec(l);
+    if(m){flush();const t=m[1].toLowerCase();const a=parseAttrs(m[2]);const inner=[];i++;
+      while(i<L.length&&L[i].trim()!==':::'){inner.push(L[i]);i++;}
+      const b={t:KINDS.includes(t)?t:'teksti',text:inner.join('\n').replace(/^\n+|\s+$/g,''),a};
+      if(!KINDS.includes(t))b.raw=t;blocks.push(b);continue;}
+    if(!l.trim()){flush();continue;}
+    para.push(l);}
+  flush();
+  return {fm,title,blocks};
+}
+function serDoc(d){
+  const out=['---',...d.fm,'---','# '+(String(d.title||'').replace(/\n/g,' ').trim()||'Nimetön'),''];
+  for(const b of d.blocks){const at=serAttrs(b.a||{});
+    const text=String(b.text||'').replace(/\r/g,'').replace(/\n{3,}/g,'\n\n').replace(/\s+$/,'').replace(/^:::\s*$/gm,': : :');
+    if(b.t==='teksti'&&!b.raw&&!at&&text&&!text.includes('\n\n')&&!/^:::/m.test(text)&&!/^#\s/.test(text))out.push(text,'');
+    else out.push('::: '+(b.raw||b.t)+at,...(text?[text]:[]),':::','');}
+  return out.join('\n').replace(/\n+$/,'\n');
+}
+
+/* ---------- tiedostot, ohjekirjat ja sivut ---------- */
+let rev=1, IX=null;
+const PC=new Map();
+function doc(f){let c=PC.get(f.path);if(!c||c.md!==f.md){c={md:f.md,d:parseDoc(f.md)};PC.set(f.path,c);}return c.d;}
+function ix(){
+  if(IX&&IX.rev===rev)return IX;
+  const K={},P={};
+  for(const f of Object.values(S.files)){
+    if(/-ristiriita-/.test(f.path))continue;
+    const d=doc(f);const k=fmGet(d.fm,'pruju');if(!k)continue;
+    if(fmGet(d.fm,'tyyppi')==='pruju-kirja'){
+      K[k]={id:k,path:f.path,title:fmGet(d.fm,'otsikko')||d.title||k,order:arr(fmGet(d.fm,'jarjestys')),
+        pohja:fmGet(d.fm,'pohja')||'hiillos',paletti:fmGet(d.fm,'paletti')||'hiillos',fontti:Math.min(21,Math.max(13,+fmGet(d.fm,'fontti')||16)),luotu:fmGet(d.fm,'luotu')||''};
+    }else{
+      const name=base(f.path);
+      P[name]={name,path:f.path,k,title:d.title||fmGet(d.fm,'otsikko')||name,tags:arr(fmGet(d.fm,'aihesanat'))};
+    }
+  }
+  for(const p of Object.values(P))if(!K[p.k])K[p.k]={id:p.k,path:ROOT+p.k+'/_kirja.md',title:p.k,order:[],pohja:'hiillos',paletti:'hiillos',fontti:16,luotu:'',virtual:true};
+  for(const k of Object.values(K)){
+    const ps=Object.values(P).filter(p=>p.k===k.id);
+    const ord=[...new Set(k.order)].filter(n=>P[n]&&P[n].k===k.id);
+    const rest=ps.filter(p=>!ord.includes(p.name)).sort((a,b)=>fi(a.title,b.title)).map(p=>p.name);
+    k.pages=[...ord,...rest];
+    k.tags=[...new Set(ps.flatMap(p=>p.tags))].sort(fi);
+  }
+  IX={rev,K,P};return IX;
+}
+const pageOf=name=>ix().P[name];
+const titleOf=name=>{const p=pageOf(name);return p?p.title:name;};
+function knownNames(){const s=new Set(Object.keys(S.files).map(base));if(net.names)for(const n of net.names)s.add(n);return s;}
+function setFile(path,md){
+  const f=S.files[path]||(S.files[path]={path,md:'',sha:''});
+  if(f.md===md)return;
+  f.md=md;f.dirty=true;f.at=Date.now();rev++;save();queueSync();
+}
+/* kumoa: muokkaustilan muutokset (laite) */
+let U=[], lastTyping={path:'',at:0};
+function pushUndo(path,md,typing){
+  if(typing&&lastTyping.path===path&&Date.now()-lastTyping.at<2500){lastTyping.at=Date.now();return;}
+  lastTyping=typing?{path,at:Date.now()}:{path:'',at:0};
+  U.push({path,md});if(U.length>80)U.shift();
+}
+function editDoc(path,fn,typing){const f=S.files[path];if(!f)return;const d=clone(doc(f));pushUndo(path,f.md,typing);fn(d);setFile(path,serDoc(d));}
+function undo(){flushEds();const u=U.pop();if(!u)return;const f=S.files[u.path];if(f)setFile(u.path,u.md);lastTyping={path:'',at:0};render();}
+
+function ensureKirjaFile(K){
+  if(!K.virtual&&S.files[K.path])return K.path;
+  const fm=['tyyppi: pruju-kirja','pruju: '+fmQ(K.id),'otsikko: '+fmQ(K.title),'pohja: '+K.pohja,'paletti: '+K.paletti,'fontti: '+K.fontti,
+    'jarjestys: '+fmFmt(K.pages||[]),'luotu: '+today(),'lahde: emil','nakyy: ei'];
+  setFile(K.path,serDoc({fm,title:K.title,blocks:[{t:'teksti',text:'Pruju-appin ohjekirja. Sivut ovat tämän kansion tiedostoja, joissa on alkutieto `pruju: '+K.id+'`. Muoto: ohjeet/pruju.md.',a:{}}]}));
+  return K.path;
+}
+function kirjaSet(K,key,val){const p=ensureKirjaFile(K);editDoc(p,d=>{fmSet(d.fm,key,val);if(key==='otsikko')d.title=val;});}
+function newKirja(title){
+  title=String(title).trim();if(!title)return null;
+  const K0=ix().K;let id=slug(title),n=2;while(K0[id]||Object.keys(S.files).some(p=>p.startsWith(ROOT+id+'/')))id=slug(title)+'-'+(n++);
+  const K={id,path:ROOT+id+'/_kirja.md',title,order:[],pages:[],pohja:'hiillos',paletti:Object.keys(PALS)[Object.keys(K0).length%8],fontti:16,virtual:true};
+  ensureKirjaFile(K);return id;
+}
+function newPage(kid,title){
+  title=String(title).trim();if(!title)return null;
+  const K=ix().K[kid];if(!K)return null;
+  const names=knownNames();let name=slug(kid)+'-'+slug(title),root=name,n=2;while(names.has(name))name=root+'-'+(n++);
+  const path=(K.path.replace(/[^/]+$/,''))+name+'.md';
+  const fm=['tyyppi: pruju','pruju: '+fmQ(kid),'otsikko: '+fmQ(title),'aihesanat: []','luotu: '+today(),'lahde: emil'];
+  const order=[...K.pages,name];
+  setFile(path,serDoc({fm,title,blocks:[]}));
+  kirjaSet(ix().K[kid],'jarjestys',order);
+  return name;
+}
+function archivePage(name){
+  const P=pageOf(name);if(!P)return;const f=S.files[P.path];
+  if(f.sha)S.del.push({path:f.path,sha:f.sha,md:f.md});
+  const K=ix().K[P.k];
+  delete S.files[P.path];S.extra=S.extra.filter(p=>p!==P.path);rev++;
+  if(K)kirjaSet(ix().K[P.k],'jarjestys',K.pages.filter(n=>n!==name));
+  save();queueSync();
+}
+function archiveKirja(kid){
+  const K=ix().K[kid];if(!K)return;
+  for(const n of K.pages)archivePage(n);
+  const f=S.files[K.path];if(f){if(f.sha)S.del.push({path:f.path,sha:f.sha,md:f.md});delete S.files[K.path];rev++;}
+  save();queueSync();
+}
+
+/* ---------- tekstin muotoilu: lukutila ---------- */
+function inl(s){
+  const re=/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*\*(.+?)\*\*/g;
+  let out='',last=0,m;
+  while((m=re.exec(s))){
+    out+=h(s.slice(last,m.index));
+    if(m[1]!=null){const t=m[1].trim(),ok=!!pageOf(t),lab=m[2]!=null&&m[2]!==''?m[2]:titleOf(t);
+      out+='<a class="lk'+(ok?'':' broken')+'"'+(ok?' data-go="'+h(t)+'" role="link" tabindex="0"':'')+'>'+h(lab)+'</a>';}
+    else if(m[3]!=null)out+='<a class="lk" href="'+h(m[4])+'" target="_blank" rel="noopener">'+h(m[3])+'</a>';
+    else out+='<strong>'+inl(m[5])+'</strong>';
+    last=re.lastIndex;}
+  return out+h(s.slice(last));
+}
+function md(text){
+  const L=String(text||'').split('\n');let out='',list=null,para=[];
+  const fp=()=>{if(para.length){out+='<p>'+para.map(inl).join('<br>')+'</p>';para=[];}};
+  const fl=()=>{if(list){out+='</'+list+'>';list=null;}};
+  for(const l of L){let m;
+    if((m=/^(#{2,3})\s+(.*)$/.exec(l))){fp();fl();out+='<h'+m[1].length+'>'+inl(m[2])+'</h'+m[1].length+'>';continue;}
+    if((m=/^\s*[-*]\s+(.*)$/.exec(l))){fp();if(list!=='ul'){fl();out+='<ul>';list='ul';}out+='<li>'+inl(m[1])+'</li>';continue;}
+    if((m=/^\s*\d+[.)]\s+(.*)$/.exec(l))){fp();if(list!=='ol'){fl();out+='<ol>';list='ol';}out+='<li>'+inl(m[1])+'</li>';continue;}
+    if(!l.trim()){fp();fl();continue;}
+    fl();para.push(l);}
+  fp();fl();return out;
+}
+/* ---------- tekstin muokkaus: contenteditable <-> markdown ---------- */
+function toEdit(text){
+  const re=/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]|\*\*(.+?)\*\*/g;
+  const line=s=>{let out='',last=0,m;re.lastIndex=0;
+    while((m=re.exec(s))){out+=h(s.slice(last,m.index));
+      if(m[1]!=null){const t=m[1].trim();out+='<span class="lk" data-l="'+h(t)+'">'+h(m[2]!=null&&m[2]!==''?m[2]:titleOf(t))+'</span>';}
+      else out+='<b>'+h(m[3])+'</b>';
+      last=re.lastIndex;}
+    return out+h(s.slice(last));};
+  return String(text||'').split('\n').map(line).join('<br>');
+}
+function fromEdit(el){
+  let out='';
+  const walk=n=>{for(const c of n.childNodes){
+    if(c.nodeType===3){out+=c.nodeValue.replace(/ /g,' ').replace(/​/g,'');continue;}
+    if(c.nodeType!==1)continue;const tg=c.tagName;
+    if(tg==='BR'){out+='\n';continue;}
+    if(c.classList.contains('lk')&&c.dataset.l){const t=c.textContent.replace(/ /g,' ').replace(/[\[\]|]/g,'');if(t.trim())out+='[['+c.dataset.l+'|'+t+']]';else out+=t;continue;}
+    if(tg==='B'||tg==='STRONG'){const keep=out;out='';walk(c);const inner=out;out=keep+(inner.trim()?'**'+inner+'**':inner);continue;}
+    if(tg==='DIV'||tg==='P'||tg==='LI'){if(out&&!out.endsWith('\n'))out+='\n';walk(c);if(!out.endsWith('\n'))out+='\n';continue;}
+    walk(c);}};
+  walk(el);
+  return out.replace(/\*\*\*\*/g,'').replace(/[ \t]+\n/g,'\n').replace(/\n+$/,'');
+}
+
+/* ---------- näkymän tila ---------- */
+let editing=false, hist=[], pop=null, drag=null, selI=-1, pendingFocus=null, newKOpen=false, newPOpen=false, tocDel='';
+const ui={};
+function cur(){const n=S.nav;const X=ix();
+  if(n.v!=='hylly'&&!X.K[n.k]){S.nav={v:'hylly'};}
+  if(S.nav.v==='sivu'&&!X.P[S.nav.n]){S.nav={v:'sisallys',k:S.nav.k};}
+  return S.nav;}
+function flt(kid){return S.filters[kid]||{tags:[],mode:'jokin'};}
+function visible(K){const f=flt(K.id);if(!f.tags.length)return K.pages;
+  return K.pages.filter(n=>{const t=pageOf(n).tags;return f.mode==='kaikki'?f.tags.every(x=>t.includes(x)):f.tags.some(x=>t.includes(x));});}
+function navList(K,name){const v=visible(K);return v.includes(name)?v:K.pages;}
+function go(nav,opts={}){
+  flushEds();
+  const was=S.nav;
+  if(nav.v==='sivu'&&was.v==='sivu'&&opts.push!==false&&was.n!==nav.n)hist.push(was.n);
+  if(nav.v==='sivu'&&was.v!=='sivu')hist=[];
+  if(nav.v!==was.v)editing=!!opts.edit;
+  if(nav.v==='sivu'){S.prefs.last=S.prefs.last||{};S.prefs.last[nav.k]=nav.n;}
+  S.nav=nav;pop=null;tocDel='';newKOpen=false;newPOpen=false;selI=-1;save();
+  render();window.scrollTo(0,0);
+}
+function openName(name){const P=pageOf(name);if(P)go({v:'sivu',k:P.k,n:name});}
+
+/* ---------- teema ---------- */
+function applyTheme(){
+  const n=S.nav, K=n.v!=='hylly'?ix().K[n.k]:null;
+  const B=BASES[K&&K.pohja]||BASES.hiillos, P=PALS[K&&K.paletti]||PALS.hiillos, r=document.documentElement.style;
+  r.setProperty('--bg',B.bg);r.setProperty('--fg',B.fg);r.setProperty('--mu',B.mu);r.setProperty('--su',B.su);r.setProperty('--li',B.li);
+  r.setProperty('--nr',B.light?'0,0,0':'255,255,255');
+  P.a.forEach((c,i)=>{r.setProperty('--a'+(i+1),c);r.setProperty('--a'+(i+1)+'r',hexRgb(c));});
+  r.setProperty('--lc',B.light?'color-mix(in srgb,var(--a1) 52%,#000)':'var(--a1)');
+  r.setProperty('--fs',(K?K.fontti:16)+'px');
+  document.documentElement.classList.toggle('light',!!B.light);
+  const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=B.bg;
+}
+
+/* ---------- piirto ---------- */
+function render(){
+  cur();applyTheme();renderHd();renderMain();renderBar();renderPop();
+  if(pendingFocus){const pf=pendingFocus;pendingFocus=null;const el=document.querySelector(pf);if(el){el.focus({preventScroll:false});placeEnd(el);}}
+}
+function renderSoft(){const a=document.activeElement;if(a&&(a.classList.contains('ed')||a.tagName==='INPUT')||drag){renderHd();return;}
+  const y=window.scrollY;render();window.scrollTo(0,y);}
+function syncState(){
+  if(!token())return ['','Laite'];
+  if(net.busy)return ['busy','Synkka'];
+  if(net.err)return ['err','Virhe'];
+  if(pendingCount())return ['wait','Odottaa'];
+  return ['ok','Holvi'];
+}
+function renderHd(){
+  const n=S.nav,X=ix();let t='<b>Pruju</b>';
+  if(n.v==='sisallys')t='<b>'+h(X.K[n.k].title)+'</b> · Sisällys';
+  if(n.v==='sivu'){const K=X.K[n.k],L=navList(K,n.n);t='<b>'+h(K.title)+'</b> · '+(L.indexOf(n.n)+1)+'/'+L.length+(L!==K.pages?' · suodatettu':'');}
+  if(editing)t+=' · <span class="em">Muokkaus</span>';
+  const [c,l]=syncState();
+  $('hd').className='hd'+(editing?' ed':'');
+  $('hd').innerHTML='<div class="hdt">'+t+'</div><button class="sync '+c+'" data-act="holvi" aria-label="Holvi: '+l+'"><i></i><span>'+l+'</span></button>';
+}
+function bb(act,icon,label,extra=''){return '<button class="bb" data-act="'+act+'" aria-label="'+h(label)+'" '+extra+'>'+icon+'</button>';}
+function renderBar(){
+  const n=S.nav,X=ix();let L='',M='',R='';
+  const menu=bb('menu',I.menu,'Valikko');
+  const tog='<button class="bb'+(editing?' on':'')+'" data-act="edit" aria-pressed="'+editing+'" aria-label="'+(editing?'Lopeta muokkaus':'Muokkaa')+'">'+(editing?I.check:I.pen)+'</button>';
+  if(n.v==='hylly'){L='<span class="bsp"></span>';M='<button class="bb out" data-act="newK">'+I.plus+'<span>Ohjekirja</span></button>';R='<span class="bsp"></span>'+menu;}
+  if(n.v==='sisallys'){const K=X.K[n.k];L=bb('home',I.books,'Ohjekirjat');
+    const last=S.prefs.last&&S.prefs.last[K.id];
+    M=editing?'<button class="bb out" data-act="newP">'+I.plus+'<span>Sivu</span></button>'
+      :(last&&X.P[last]?'<button class="bb out" data-act="cont">'+I.open+'<span>Jatka</span></button>':(K.pages.length?'<button class="bb out" data-act="first">'+I.open+'<span>Lue</span></button>':''));
+    R=tog+menu;}
+  if(n.v==='sivu'){const K=X.K[n.k],Ls=navList(K,n.n),i=Ls.indexOf(n.n);L=bb('toc',I.list,'Sisällys');
+    M=editing?'<button class="bb out" data-act="add">'+I.plus+'<span>Lisää</span></button>'+bb('undo',I.undo,'Kumoa',U.length?'':'disabled')
+      :bb('prev',I.left,'Edellinen sivu',i>0?'':'disabled')+bb('next',I.right,'Seuraava sivu',i<Ls.length-1?'':'disabled')+bb('back',I.back,'Takaisin',hist.length?'':'disabled');
+    R=tog+menu;}
+  $('bar').innerHTML='<div class="in">'+L+'<div class="bmid">'+M+'</div>'+R+'</div>';
+}
+function renderMain(){
+  const n=S.nav;const app=$('app');
+  if(n.v==='hylly')app.innerHTML=vShelf();
+  else if(n.v==='sisallys')app.innerHTML=vToc(ix().K[n.k]);
+  else app.innerHTML=vPage(ix().K[n.k],n.n);
+}
+function vShelf(){
+  const ks=Object.values(ix().K).sort((a,b)=>(a.luotu||'').localeCompare(b.luotu||'')||fi(a.title,b.title));
+  let s='';
+  for(const K of ks){const P=(PALS[K.paletti]||PALS.hiillos).a;
+    s+='<button class="kcard glass" data-act="openK" data-k="'+h(K.id)+'" style="--c1:'+hexRgb(P[0])+';--c3:'+hexRgb(P[2])+'"><b>'+h(K.title)+'</b><small>'+K.pages.length+' sivua'+(K.tags.length?' · '+K.tags.length+' aihesanaa':'')+'</small><span class="sws">'+P.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span></button>';}
+  if(newKOpen)s+='<div class="newrow"><input class="fld" id="newK" placeholder="Uuden ohjekirjan nimi" enterkeyhint="done" autocomplete="off"></div>';
+  else if(!ks.length)s+='<div class="empty">Ei ohjekirjoja</div>';
+  return s;
+}
+function vToc(K){
+  const f=flt(K.id);let s='';
+  if(K.tags.length&&!editing){
+    s+='<div class="tags">'+(K.tags.length>1?'<div class="seg" role="group" aria-label="Suodatus"><button data-act="fmode" data-m="jokin" aria-pressed="'+(f.mode!=='kaikki')+'">Jokin</button><button data-act="fmode" data-m="kaikki" aria-pressed="'+(f.mode==='kaikki')+'">Kaikki</button></div>':'')
+      +K.tags.map(t=>'<button class="chip" data-act="ftag" data-t="'+h(t)+'" aria-pressed="'+f.tags.includes(t)+'">'+h(t)+'</button>').join('')+'</div>';}
+  const list=editing?K.pages:visible(K);
+  let rows='';
+  list.forEach(nm=>{const P=pageOf(nm),num=K.pages.indexOf(nm)+1;
+    if(editing&&tocDel===nm){rows+='<div class="trow" data-n="'+h(nm)+'"><div class="tdel"><button class="btn" data-act="tdelNo">Peru</button><span>'+h(P.title)+'</span><button class="btn del" data-act="tdelYes" data-n="'+h(nm)+'">Poista</button></div></div>';return;}
+    rows+='<div class="trow" data-n="'+h(nm)+'">'+(editing?'<button class="tgrip" data-act="tgrip" aria-label="Siirrä">'+I.grip+'</button>':'')
+      +'<button class="tgo" data-act="openP" data-n="'+h(nm)+'"><span class="tnum">'+num+'</span><span class="tt">'+h(P.title)+(P.tags.length?'<span class="ttags">'+P.tags.map(h).join(' · ')+'</span>':'')+'</span></button></div>';});
+  if(editing&&newPOpen)rows+='<div class="newrow"><input class="fld" id="newP" placeholder="Uuden sivun nimi" enterkeyhint="done" autocomplete="off"></div>';
+  if(!rows)return s+'<div class="empty">'+(K.pages.length?'Ei sivuja näillä aihesanoilla':'Ei sivuja')+'</div>';
+  return s+'<div class="tocp glass" id="toc">'+rows+'</div>';
+}
+function rowsOf(B){const R=[];B.forEach((b,i)=>{if(!R.length||!b.a.vieri)R.push([]);R[R.length-1].push(i);});return R;}
+function resolveEmbed(lahde){const [nm,id]=String(lahde||'').split('#');const P=pageOf(nm);if(!P||!id)return null;
+  const d=doc(S.files[P.path]);const bi=d.blocks.findIndex(b=>b.a.id===id&&b.t!=='upotus');return bi<0?null:{P,b:d.blocks[bi],bi};}
+function defSavy(t){return t==='nappi'?1:t==='laatikko'?2:0;}
+function vPage(K,name){
+  const P=pageOf(name),d=doc(S.files[P.path]);
+  let s='<article class="pg'+(editing?' edit':'')+'" id="pg">';
+  if(editing){
+    s+='<input class="pti" id="ptitle" value="'+h(d.title)+'" aria-label="Sivun otsikko" autocomplete="off">';
+    s+='<div class="ptags">'+P.tags.map(t=>'<button class="chip x" data-act="tagRm" data-t="'+h(t)+'" aria-label="Poista aihesana '+h(t)+'">'+h(t)+'</button>').join('')+'<button class="chip add" data-act="tagAdd">+ Aihesana</button></div>';
+  }else{
+    s+='<h1 class="pt">'+h(d.title)+'</h1>';
+    if(P.tags.length)s+='<div class="ptags">'+P.tags.map(t=>'<button class="chip" data-act="tagGo" data-t="'+h(t)+'">'+h(t)+'</button>').join('')+'</div>';
+  }
+  const B=d.blocks;
+  for(const row of rowsOf(B)){
+    s+='<div class="row">';
+    for(const i of row){const b=B[i];
+      const lev=Math.max(.1,parseFloat(b.a.lev)||1);
+      let st=row.length>1?'flex:'+lev+' 1 0;':'flex:none;width:'+Math.min(1,lev)*100+'%;'+(b.t==='nappi'&&lev<1?'margin:0 auto;':'');
+      if(+b.a.kork>0)st+='min-height:'+(+b.a.kork)+'px;';
+      s+=editing?blockEdit(b,i,st):blockRead(b,i,st);}
+    s+='</div>';}
+  if(editing)s+='<div class="tail" data-act="tail" aria-label="Lisää tekstiä loppuun"></div>';
+  else if(!B.length)s+='<div class="empty">Tyhjä sivu</div>';
+  return s+'</article>';
+}
+function blockRead(b,i,st){
+  let src=b,miss=false;
+  if(b.t==='upotus'){const e=resolveEmbed(b.a.lahde);if(e)src=e.b;else miss=true;}
+  const t=miss?'teksti':src.t;const sv=b.a.savy!=null?+b.a.savy:(src.a.savy!=null?+src.a.savy:defSavy(t));
+  const ln=b.a.linkki||(b.t==='upotus'&&!miss?src.a.linkki:'');const ok=ln&&pageOf(ln);
+  const cls='blk k-'+t+' s'+sv+(t!=='teksti'?' glass':'')+(ok?' golink':'');
+  const inner=miss?'<span class="miss">Upotettu kappale puuttuu</span>':md(src.text);
+  if(t==='nappi')return '<button class="'+cls+'" style="'+st+'"'+(ok?' data-go="'+h(ln)+'"':'')+'>'+(inner||h(ok?titleOf(ln):''))+'</button>';
+  return '<div class="'+cls+'" style="'+st+'"'+(ok?' data-go="'+h(ln)+'" role="link" tabindex="0"':'')+'>'+inner+'</div>';
+}
+const KN={teksti:'Teksti',laatikko:'Laatikko',nappi:'Nappi',upotus:'Upotus'};
+function blockEdit(b,i,st){
+  let src=b,miss=false,e=null;
+  if(b.t==='upotus'){e=resolveEmbed(b.a.lahde);if(e)src=e.b;else miss=true;}
+  const t=b.t==='upotus'?(miss?'teksti':src.t):b.t;const sv=b.a.savy!=null?+b.a.savy:(src.a.savy!=null?+src.a.savy:defSavy(t));
+  let lab=KN[b.t];
+  if(b.t==='upotus')lab='Upotus · '+(e?e.P.title:'puuttuu');
+  const ln=b.a.linkki;if(ln)lab+=' → '+titleOf(ln);
+  const ed=miss?'<div class="miss">Upotettu kappale puuttuu</div>'
+    :'<div class="ed" contenteditable="true" data-i="'+i+'"'+(e?' data-src="'+h(b.a.lahde)+'"':'')+' data-ph="'+(t==='nappi'?'Napin teksti':'Kirjoita…')+'" spellcheck="true">'+toEdit(src.text)+'</div>';
+  return '<div class="blk k-'+t+' s'+sv+(t!=='teksti'?' glass':'')+'" data-i="'+i+'" style="'+st+'"><div class="bh"><button class="bgrip" data-act="bgrip" data-i="'+i+'" aria-label="Siirrä">'+I.grip+'</button><span class="bl">'+h(lab)+'</span><button class="bdots" data-act="bmenu" data-i="'+i+'" aria-label="Elementin asetukset">'+I.dots+'</button></div>'+ed+'<span class="brs" data-act="brs" data-i="'+i+'" aria-label="Muuta kokoa">'+I.corner+'</span></div>';
+}
+
+/* ---------- pienet ikkunat ---------- */
+function openPop(p){pop=p;renderPop();}
+function closePop(){pop=null;renderPop();}
+function renderPop(){
+  const w=$('pop');if(!pop){w.innerHTML='';return;}
+  let s='';const X=ix(),n=S.nav,K=n.v!=='hylly'?X.K[n.k]:null;
+  if(pop.k==='menu'){
+    s+='<div class="pkh"><span>Valikko</span></div>';
+    if(K)s+='<button class="mi" data-act="sub" data-s="kirja">Ohjekirjan asetukset<small>'+h(K.title)+'</small></button>';
+    s+='<button class="mi" data-act="holvi">Holvi<small>'+syncState()[1]+'</small></button>';
+    s+='<button class="mi" data-act="export">Vie tiedostona<small>Pruju.json</small></button>';
+    s+='<button class="mi" data-act="import">Tuo tiedostosta</button>';
+    s+='<div class="note">Pruju '+VER+'</div>';
+  }
+  if(pop.k==='kirja'&&K){
+    s+='<div class="pkh"><button class="bk" data-act="sub" data-s="menu">‹ Valikko</button><span></span></div>';
+    s+='<div class="lab">Nimi</div><input class="fld" id="kname" value="'+h(K.title)+'" autocomplete="off" enterkeyhint="done">';
+    s+='<div class="lab">Pohja</div><div class="seg">'+Object.entries(BASES).map(([k,v])=>'<button data-act="kset" data-key="pohja" data-v="'+k+'" aria-pressed="'+(K.pohja===k)+'">'+v.n+'</button>').join('')+'</div>';
+    s+='<div class="lab">Tekstikoko</div><div class="seg">'+[14,15,16,17,18,19].map(v=>'<button data-act="kset" data-key="fontti" data-v="'+v+'" aria-pressed="'+(K.fontti===v)+'">'+v+'</button>').join('')+'</div>';
+    s+='<div class="lab">Väripaletti</div>'+Object.entries(PALS).map(([k,v])=>'<button class="mi" data-act="kset" data-key="paletti" data-v="'+k+'" aria-current="'+(K.paletti===k)+'"><span class="sws">'+v.a.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+v.n+'</button>').join('');
+    s+=pop.confirm?'<div class="cfm"><button class="btn" data-act="kdelNo">Peru</button><span>Ohjekirja ja sivut arkistoon</span><button class="btn del" data-act="kdelYes">Poista</button></div>'
+      :'<button class="txtl mu" data-act="kdel">Poista ohjekirja</button>';
+  }
+  if(pop.k==='holvi'){
+    const own=tokenOwn(),src=own?'own':token()?'kaikki':'';
+    s+='<div class="pkh"><button class="bk" data-act="sub" data-s="menu">‹ Valikko</button><span></span></div>';
+    s+='<div class="note'+(net.err?' err':'')+'">'+h(net.err||holviText())+'</div>';
+    if(net.note)s+='<div class="note">'+h(net.note)+'</div>';
+    s+='<button class="btn pri" data-act="syncNow"'+(token()&&!net.busy?'':' disabled')+'>Synkkaa nyt</button>';
+    s+='<div class="lab">GitHub-avain (vault123, Contents: read and write)</div>';
+    s+='<input class="fld" id="tok" type="password" autocomplete="off" placeholder="'+(src==='kaikki'?'Kaikki-appin avain käytössä':'Liitä avain')+'" value="'+h(own)+'">';
+    s+='<div class="lab">Muualla Holvissa olevat Pruju-sivut</div>';
+    s+='<button class="btn" data-act="scan"'+(token()&&!net.busy?'':' disabled')+'>'+(net.scanning?'Etsitään… '+(net.scanDone||0)+'/'+(net.scanN||0):'Etsi koko Holvista')+'</button>';
+  }
+  if(pop.k==='bmenu'){
+    const P=pageOf(n.n),d=doc(S.files[P.path]),b=d.blocks[pop.i];if(!b){pop=null;w.innerHTML='';return;}
+    const e=b.t==='upotus'?resolveEmbed(b.a.lahde):null;const t=b.t==='upotus'?(e?e.b.t:'teksti'):b.t;
+    const sv=b.a.savy!=null?+b.a.savy:(e&&e.b.a.savy!=null?+e.b.a.savy:defSavy(t));
+    s+='<div class="pkh"><span>'+(b.t==='upotus'?'Upotus · '+h(e?e.P.title:'puuttuu'):'Elementti')+'</span></div>';
+    if(b.t!=='upotus')s+='<div class="seg">'+['teksti','laatikko','nappi'].map(k=>'<button data-act="btype" data-v="'+k+'" aria-pressed="'+(b.t===k)+'">'+KN[k]+'</button>').join('')+'</div>';
+    s+='<div class="lab">Sävy</div><div class="svy">'+[0,1,2,3,4].map(v=>'<button data-act="bsavy" data-v="'+v+'" aria-pressed="'+(sv===v)+'" aria-label="Sävy '+v+'" style="background:'+(v?'rgba(var(--a'+v+'r),.45)':'rgba(var(--nr),.10)')+'"></button>').join('')+'</div>';
+    s+='<div class="lab">Linkki koko elementistä</div>'+(b.a.linkki?'<button class="mi" data-act="blink">→ '+h(titleOf(b.a.linkki))+'<small>Vaihda</small></button><button class="txtl mu" data-act="bunlink">Poista linkki</button>':'<button class="mi" data-act="blink">'+I.link+'Linkitä sivuun</button>');
+    const R=rowsOf(d.blocks).find(r=>r.includes(pop.i));
+    s+='<div class="lab">Asettelu</div><div class="seg"><button data-act="bown" aria-pressed="'+(!b.a.vieri)+'">Oma rivi</button><button data-act="bside"'+(pop.i===0?' disabled':'')+' aria-pressed="'+(!!b.a.vieri)+'">Edellisen viereen</button></div>';
+    if(R.length>1||+b.a.lev!==1&&b.a.lev||b.a.kork)s+='<button class="mi" data-act="beven">Tasaa koko</button>';
+    if(e)s+='<button class="mi" data-act="bsrc">Avaa lähdesivu<small>'+h(e.P.title)+'</small></button><button class="mi" data-act="bdetach">Irrota omaksi tekstiksi</button>';
+    s+=pop.confirm?'<div class="cfm"><button class="btn" data-act="bdelNo">Peru</button><span></span><button class="btn del" data-act="bdelYes">Poista</button></div>'
+      :'<button class="txtl mu" data-act="bdel">Poista elementti</button>';
+  }
+  if(pop.k==='add'){
+    s+='<div class="pkh"><span>Lisää</span></div>';
+    for(const [k,l] of [['teksti','Teksti'],['laatikko','Laatikko'],['nappi','Nappi'],['upotus','Upotus toiselta sivulta']])s+='<button class="mi" data-act="addK" data-v="'+k+'">'+l+'</button>';
+  }
+  if(pop.k==='pick'){
+    const Kp=X.K[pop.kid];const q=(pop.q||'').toLowerCase();
+    s+='<div class="pkh"><span>'+h(pop.title)+'</span></div>';
+    if(Kp.pages.length>10)s+='<input class="fld" id="pickq" placeholder="Hae sivua" value="'+h(pop.q||'')+'" autocomplete="off">';
+    s+='<div id="pickl">'+pickList(Kp,q)+'</div>';
+    if(pop.word&&!pop.noNew)s+='<button class="mi" data-act="pickNew" data-v="'+h(pop.word)+'">'+I.plus+'Uusi sivu: '+h(pop.word)+'</button>';
+    else if(!pop.noNew)s+='<input class="fld" id="pickNewIn" placeholder="+ Uusi sivu nimellä…" enterkeyhint="done" autocomplete="off">';
+  }
+  if(pop.k==='pickBlock'){
+    const Pp=pageOf(pop.name),d=doc(S.files[Pp.path]);
+    s+='<div class="pkh"><button class="bk" data-act="addK" data-v="upotus">‹</button><span>'+h(Pp.title)+'</span></div>';
+    d.blocks.forEach((b,i)=>{if(b.t==='upotus')return;s+='<button class="mi" data-act="pickB" data-i="'+i+'"><span><b style="font-size:12px;color:var(--mu)">'+KN[b.t]+'</b><div class="pvw">'+h(b.text.slice(0,160))+'</div></span></button>';});
+    if(!d.blocks.some(b=>b.t!=='upotus'))s+='<div class="note">Sivulla ei ole upotettavaa</div>';
+  }
+  if(pop.k==='tags'){
+    const P=pageOf(n.n);const other=K.tags.filter(t=>!P.tags.includes(t));
+    s+='<div class="pkh"><span>Aihesana</span></div>';
+    if(other.length)s+='<div class="tags">'+other.map(t=>'<button class="chip" data-act="tagPut" data-t="'+h(t)+'">'+h(t)+'</button>').join('')+'</div>';
+    s+='<input class="fld" id="tagIn" placeholder="Uusi aihesana" enterkeyhint="done" autocomplete="off">';
+  }
+  if(pop.k==='lnk'){
+    s+='<div class="pkh"><span>Linkki → '+h(titleOf(pop.span.dataset.l))+'</span></div>';
+    s+='<button class="mi" data-act="lnkChange">Vaihda kohde</button><button class="mi" data-act="lnkOpen">Avaa sivu</button><button class="mi" data-act="lnkRm">Poista linkki</button>';
+  }
+  w.innerHTML='<div class="pkbg"><div class="pkd" role="dialog" aria-modal="true">'+s+'</div></div>';
+}
+function pickList(K,q){return K.pages.filter(nm=>nm!==pop.exclude&&(!q||titleOf(nm).toLowerCase().includes(q)))
+  .map(nm=>'<button class="mi" data-act="pickP" data-n="'+h(nm)+'">'+h(titleOf(nm))+'</button>').join('')||'<div class="note">Ei sivuja</div>';}
+function holviText(){
+  if(!token())return 'Ei yhteyttä Holviin: sisältö on vain tällä laitteella. Liitä avain, niin synkka alkaa.';
+  const p=pendingCount();
+  return (p?p+' muutosta odottaa lähtöä. ':'Kaikki muutokset ovat Holvissa. ')+(S.prefs.syncAt?'Viimeksi '+new Date(S.prefs.syncAt).toLocaleString('fi-FI',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+'.':'');
+}
+let toastT=0;
+function toast(t){$('toastw').innerHTML='<div class="toast" role="status">'+h(t)+'</div>';clearTimeout(toastT);toastT=setTimeout(()=>{$('toastw').innerHTML='';},2800);}
+
+/* ---------- toiminnot ---------- */
+function curPage(){const n=S.nav;return n.v==='sivu'?pageOf(n.n):null;}
+function insertAt(){const P=curPage();const d=doc(S.files[P.path]);if(selI>=0&&selI<d.blocks.length){const R=rowsOf(d.blocks).find(r=>r.includes(selI));return R[R.length-1]+1;}return d.blocks.length;}
+function addBlock(b){const P=curPage();const at=insertAt();editDoc(P.path,d=>{d.blocks.splice(Math.min(at,d.blocks.length),0,b);});selI=at;return at;}
+function pickPage(o){openPop(Object.assign({k:'pick',kid:S.nav.k},o));}
+
+const ACT={
+  home(){go({v:'hylly'});},
+  openK(t){go({v:'sisallys',k:t.dataset.k});},
+  openP(t){if(editing)return;go({v:'sivu',k:S.nav.k,n:t.dataset.n});},
+  toc(){go({v:'sisallys',k:S.nav.k});},
+  cont(){openName(S.prefs.last[S.nav.k]);},
+  first(){const K=ix().K[S.nav.k];const v=visible(K);if(v.length)openName(v[0]);},
+  prev(){const n=S.nav,L=navList(ix().K[n.k],n.n),i=L.indexOf(n.n);if(i>0)go({v:'sivu',k:n.k,n:L[i-1]});},
+  next(){const n=S.nav,L=navList(ix().K[n.k],n.n),i=L.indexOf(n.n);if(i<L.length-1)go({v:'sivu',k:n.k,n:L[i+1]});},
+  back(){const nm=hist.pop();if(nm&&pageOf(nm))go({v:'sivu',k:pageOf(nm).k,n:nm},{push:false});else renderBar();},
+  edit(){flushEds();editing=!editing;tocDel='';newPOpen=false;selI=-1;if(!editing){queueSync(900);}const y=window.scrollY;render();window.scrollTo(0,y);},
+  menu(){openPop({k:'menu'});},
+  holvi(){openPop({k:'holvi'});},
+  sub(t){openPop({k:t.dataset.s});},
+  newK(){newKOpen=true;renderMain();const el=$('newK');if(el){el.focus();el.scrollIntoView({block:'nearest'});}},
+  newP(){newPOpen=true;renderMain();const el=$('newP');if(el){el.focus();el.scrollIntoView({block:'nearest'});}},
+  ftag(t){const k=S.nav.k,f=clone(flt(k)),v=t.dataset.t;f.tags=f.tags.includes(v)?f.tags.filter(x=>x!==v):[...f.tags,v];S.filters[k]=f;save();render();},
+  fmode(t){const k=S.nav.k,f=clone(flt(k));f.mode=t.dataset.m;S.filters[k]=f;save();render();},
+  tagGo(t){S.filters[S.nav.k]={tags:[t.dataset.t],mode:flt(S.nav.k).mode};go({v:'sisallys',k:S.nav.k});},
+  tagRm(t){const P=curPage();editDoc(P.path,d=>fmSet(d.fm,'aihesanat',arr(fmGet(d.fm,'aihesanat')).filter(x=>x!==t.dataset.t)));renderKeep();},
+  tagAdd(){openPop({k:'tags'});},
+  tagPut(t){addTag(t.dataset.t);},
+  tdelNo(){tocDel='';renderMain();},
+  tdelYes(t){archivePage(t.dataset.n);tocDel='';render();toast('Sivu siirtyi arkistoon');},
+  kset(t){const K=ix().K[S.nav.k];const v=t.dataset.key==='fontti'?+t.dataset.v:t.dataset.v;kirjaSet(K,t.dataset.key,v);applyTheme();renderMain();renderPop();},
+  kdel(){pop.confirm=true;renderPop();},
+  kdelNo(){pop.confirm=false;renderPop();},
+  kdelYes(){archiveKirja(S.nav.k);go({v:'hylly'});toast('Ohjekirja siirtyi arkistoon');},
+  syncNow(){syncNow();},
+  scan(){scanNow();},
+  export(){vienti();closePop();},
+  import(){closePop();$('tuonti').click();},
+  /* sivun muokkaus */
+  add(){flushEds();openPop({k:'add'});},
+  undo(){undo();},
+  tail(){flushEds();const at=addBlock({t:'teksti',text:'',a:{}});renderKeep();focusBlock(at);},
+  addK(t){const v=t.dataset.v;
+    if(v==='teksti'||v==='laatikko'){closePop();const at=addBlock({t:v,text:'',a:{}});renderKeep();focusBlock(at);}
+    else if(v==='nappi')pickPage({title:'Napin kohde',exclude:S.nav.n,noNew:false,on:nm=>{addBlock({t:'nappi',text:titleOf(nm),a:{linkki:nm}});closePop();renderKeep();}});
+    else pickPage({title:'Upotus: mistä sivulta',exclude:S.nav.n,noNew:true,on:nm=>openPop({k:'pickBlock',name:nm})});},
+  pickP(t){const f=pop&&pop.on;if(f)f(t.dataset.n);},
+  pickNew(t){const f=pop&&pop.on;const nm=newPage(S.nav.k,cap(t.dataset.v));if(f&&nm)f(nm);},
+  pickB(t){const Pp=pageOf(pop.name),i=+t.dataset.i;let id=doc(S.files[Pp.path]).blocks[i].a.id;
+    if(!id){id='k'+Math.random().toString(36).slice(2,7);editDoc(Pp.path,d=>{d.blocks[i].a.id=id;});}
+    addBlock({t:'upotus',text:'',a:{lahde:Pp.name+'#'+id}});closePop();renderKeep();},
+  bmenu(t){flushEds();selI=+t.dataset.i;openPop({k:'bmenu',i:+t.dataset.i});},
+  btype(t){bset(b=>{b.t=t.dataset.v;delete b.a.savy;});},
+  bsavy(t){bset((b,d)=>{const v=+t.dataset.v;const e=b.t==='upotus'?resolveEmbed(b.a.lahde):null;const dt=e?e.b.t:b.t;if(v===defSavy(dt)&&!e)delete b.a.savy;else b.a.savy=v;});},
+  blink(){const i=pop.i;pickPage({title:'Linkki sivuun',exclude:S.nav.n,on:nm=>{const P=curPage();editDoc(P.path,d=>{d.blocks[i].a.linkki=nm;});openPop({k:'bmenu',i});renderKeep();}});},
+  bunlink(){bset(b=>{delete b.a.linkki;});},
+  bown(){bset((b,d,i)=>{if(!b.a.vieri)return;delete b.a.vieri;delete b.a.lev;const R=rowsOf(d.blocks).find(r=>r.includes(i));R&&R.forEach(j=>delete d.blocks[j].a.lev);});},
+  bside(){bset((b,d,i)=>{if(i===0||b.a.vieri)return;b.a.vieri=true;const R=rowsOf(d.blocks).find(r=>r.includes(i));R.forEach(j=>delete d.blocks[j].a.lev);});},
+  beven(){bset((b,d,i)=>{const R=rowsOf(d.blocks).find(r=>r.includes(i));R.forEach(j=>{delete d.blocks[j].a.lev;delete d.blocks[j].a.kork;});});},
+  bsrc(){const e=resolveEmbed(doc(S.files[curPage().path]).blocks[pop.i].a.lahde);if(e)go({v:'sivu',k:e.P.k,n:e.P.name},{edit:true});},
+  bdetach(){bset(b=>{const e=resolveEmbed(b.a.lahde);b.t=e?e.b.t:'teksti';b.text=e?e.b.text:'';if(e&&e.b.a.savy!=null&&b.a.savy==null)b.a.savy=e.b.a.savy;delete b.a.lahde;});},
+  bdel(){pop.confirm=true;renderPop();},
+  bdelNo(){pop.confirm=false;renderPop();},
+  bdelYes(){const P=curPage(),i=pop.i;editDoc(P.path,d=>{const b=d.blocks[i];if(!b.a.vieri&&d.blocks[i+1]&&d.blocks[i+1].a.vieri)delete d.blocks[i+1].a.vieri;d.blocks.splice(i,1);});closePop();selI=-1;renderKeep();},
+  /* sanalinkit tekstissä */
+  elink(){const r=ui.range;if(!r)return;const ed=ui.ed;const sp=linkSpanAt(r);
+    if(sp){openPop({k:'lnk',span:sp,ed});return;}
+    const word=r.toString().trim();if(!word)return;
+    const saved=r.cloneRange();
+    pickPage({title:'Linkki: '+word.slice(0,40),exclude:S.nav.n,word,on:nm=>{const sp=wrapLink(saved,nm);commitEd(ed);closePop();caretAfter(ed,sp);}});},
+  lnkChange(){const sp=pop.span,ed=pop.ed;pickPage({title:'Uusi kohde',exclude:S.nav.n,on:nm=>{sp.dataset.l=nm;commitEd(ed);closePop();}});},
+  lnkOpen(){const nm=pop.span.dataset.l;closePop();flushEds();if(pageOf(nm))openName(nm);},
+  lnkRm(){const sp=pop.span,ed=pop.ed;sp.replaceWith(document.createTextNode(sp.textContent));commitEd(ed);closePop();},
+  ebold(){document.execCommand('bold');const ed=activeEd();if(ed)commitEd(ed);},
+  ehead(){linePrefix('## ');},
+  elist(){linePrefix('- ');},
+  ehide(){const a=document.activeElement;if(a)a.blur();}
+};
+const cap=s=>String(s).charAt(0).toUpperCase()+String(s).slice(1);
+function addTag(v){v=String(v||'').trim();if(!v)return;const P=curPage();editDoc(P.path,d=>{const t=arr(fmGet(d.fm,'aihesanat'));if(!t.includes(v))t.push(v);fmSet(d.fm,'aihesanat',t);});closePop();renderKeep();}
+function bset(fn){const P=curPage(),i=pop.i;editDoc(P.path,d=>fn(d.blocks[i],d,i));renderKeep();renderPop();}
+function renderKeep(){const y=window.scrollY;renderHd();renderMain();renderBar();window.scrollTo(0,y);}
+function focusBlock(i){const el=document.querySelector('.ed[data-i="'+i+'"]');if(el){el.focus({preventScroll:true});placeEnd(el);el.scrollIntoView({block:'center'});}}
+function placeEnd(el){try{if(el.isContentEditable){const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r);}}catch(e){}}
+
+/* kirjoituksen tallennus elementtiin (ei Tallenna-nappia) */
+function activeEd(){const a=document.activeElement;return a&&a.classList&&a.classList.contains('ed')?a:null;}
+function commitEd(ed){clearTimeout(ed._t);ed._t=0;const text=fromEdit(ed);
+  if(ed.dataset.src){const e=resolveEmbed(ed.dataset.src);if(!e)return;if(e.b.text===text)return;editDoc(e.P.path,d=>{d.blocks[e.bi].text=text;},true);}
+  else{const P=curPage();if(!P)return;const i=+ed.dataset.i;const d0=doc(S.files[P.path]);if(!d0.blocks[i]||d0.blocks[i].text===text)return;editDoc(P.path,d=>{d.blocks[i].text=text;},true);}
+  renderHd();const ub=document.querySelector('[data-act=undo]');if(ub)ub.disabled=!U.length;}
+function flushEds(){document.querySelectorAll('.ed').forEach(ed=>{if(ed._t)commitEd(ed);});const ti=$('ptitle');if(ti&&ti._t){clearTimeout(ti._t);ti._t=0;commitTitle(ti);}}
+function commitTitle(el){const P=curPage();if(!P)return;const v=el.value.trim()||'Nimetön';editDoc(P.path,d=>{d.title=v;fmSet(d.fm,'otsikko',v);},true);renderHd();}
+function linkSpanAt(r){let n=r.startContainer;while(n&&n!==document.body){if(n.nodeType===1&&n.classList.contains('lk'))return n;if(n.nodeType===1&&n.classList.contains('ed'))return null;n=n.parentNode;}return null;}
+function wordRange(){const s=getSelection();if(!s.rangeCount)return null;const r=s.getRangeAt(0).cloneRange();
+  const ed=(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentNode).closest&&(r.startContainer.nodeType===1?r.startContainer:r.startContainer.parentNode).closest('.ed');if(!ed)return null;
+  if(!r.collapsed)return r;const n=r.startContainer;if(n.nodeType!==3)return r;const t=n.nodeValue;let a=r.startOffset,b=a;const W=/[\p{L}\p{N}_-]/u;
+  while(a>0&&W.test(t[a-1]))a--;while(b<t.length&&W.test(t[b]))b++;r.setStart(n,a);r.setEnd(n,b);return r;}
+function wrapLink(r,nm){const sp=document.createElement('span');sp.className='lk';sp.dataset.l=nm;sp.appendChild(r.extractContents());r.insertNode(sp);return sp;}
+function caretAfter(ed,node){try{ed.focus({preventScroll:true});const r=document.createRange();r.setStartAfter(node);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);}catch(e){}}
+function linePrefix(p){const ed=activeEd();if(!ed)return;const s=getSelection();try{s.modify('move','backward','lineboundary');}catch(e){}document.execCommand('insertText',false,p);commitEd(ed);}
+function updEbar(){
+  const ed=activeEd();const eb=$('ebar');
+  if(!ed||!editing){eb.hidden=true;ui.ed=null;return;}
+  ui.ed=ed;const r=wordRange();ui.range=r;const sp=r&&linkSpanAt(r);const w=sp?sp.textContent:(r?r.toString().trim():'');
+  const lbl=sp?'Linkki: '+w:(w?'Linkitä: '+w:'Linkki');
+  if(eb.hidden||!eb.firstChild){eb.innerHTML='<div class="in"><button class="bb lkb" data-act="elink">'+I.link+'<span id="elbl"></span></button><button class="bb" data-act="add" aria-label="Lisää elementti">'+I.plus+'</button><button class="bb" data-act="ebold" aria-label="Lihavoi"><b>B</b></button><button class="bb" data-act="ehead" aria-label="Väliotsikko"><b>H</b></button><button class="bb" data-act="elist" aria-label="Luettelo">'+I.list+'</button><button class="bb" data-act="ehide" aria-label="Piilota näppäimistö">'+I.down+'</button></div>';}
+  eb.hidden=false;$('elbl').textContent=lbl;eb.querySelector('.lkb').disabled=!w;
+}
+
+/* ---------- tapahtumat ---------- */
+window.addEventListener('click',e=>{if(pop&&!e.target.closest('.pkd')){e.preventDefault();e.stopPropagation();closePop();}},true);
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');
+  if(g&&!editing){e.preventDefault();openName(g.dataset.go);return;}
+  const t=e.target.closest('[data-act]');if(!t||t.disabled)return;
+  if(editing&&S.nav.v==='sivu'&&t.closest('.ed'))return;
+  const f=ACT[t.dataset.act];if(f){f(t,e);}
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.isComposing){const id=e.target.id;
+    if(id==='newK'){e.preventDefault();const k=newKirja(e.target.value);if(k){newKOpen=false;go({v:'sisallys',k},{edit:true});newPOpen=true;renderMain();const el=$('newP');if(el)el.focus();}}
+    if(id==='newP'){e.preventDefault();const v=e.target.value;if(v.trim()){newPage(S.nav.k,v);renderMain();renderBar();const el=$('newP');if(el){el.focus();el.scrollIntoView({block:'nearest'});}}}
+    if(id==='tagIn'){e.preventDefault();addTag(e.target.value);}
+    if(id==='kname'){e.preventDefault();e.target.blur();}
+    if(id==='pickNewIn'){e.preventDefault();const f=pop&&pop.on;const nm=newPage(S.nav.k,e.target.value);if(f&&nm)f(nm);}
+    if(id==='ptitle'){e.preventDefault();e.target.blur();}}
+  if(e.key==='Escape'&&pop){closePop();}
+  if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&S.nav.v==='sivu'&&!editing&&!pop&&!/INPUT|TEXTAREA/.test(e.target.tagName)){ACT[e.key==='ArrowRight'?'next':'prev']();}
+});
+document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('[data-go]');if(g&&!editing&&(e.key==='Enter'||e.key===' ')&&g.tagName!=='BUTTON'){e.preventDefault();openName(g.dataset.go);}});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.classList&&t.classList.contains('ed')){clearTimeout(t._t);t._t=setTimeout(()=>commitEd(t),350);return;}
+  if(t.id==='ptitle'){clearTimeout(t._t);t._t=setTimeout(()=>{t._t=0;commitTitle(t);},400);return;}
+  if(t.id==='kname'){clearTimeout(t._t);t._t=setTimeout(()=>{const v=t.value.trim();if(v)kirjaSet(ix().K[S.nav.k],'otsikko',v);renderHd();},400);return;}
+  if(t.id==='tok'){setTokenOwn(t.value.trim());renderHd();return;}
+  if(t.id==='pickq'){pop.q=t.value;$('pickl').innerHTML=pickList(ix().K[pop.kid],t.value.toLowerCase());}
+});
+document.addEventListener('focusout',e=>{const t=e.target;
+  if(t.classList&&t.classList.contains('ed')&&t._t)commitEd(t);
+  if(t.id==='ptitle'&&t._t){clearTimeout(t._t);t._t=0;commitTitle(t);}
+  if(t.id==='newK'&&t.value.trim()===''){setTimeout(()=>{if(newKOpen&&document.activeElement!==$('newK')){newKOpen=false;renderMain();}},150);}
+  setTimeout(updEbar,30);
+});
+document.addEventListener('focusin',e=>{const t=e.target;if(t.classList&&t.classList.contains('ed'))selI=+t.dataset.i;updEbar();});
+document.addEventListener('selectionchange',()=>{if(ui.ed||activeEd())updEbar();});
+$('ebar').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault();});
+$('ebar').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault();});
+/* näppäimistö: muokkausrivi sen yläpuolelle, alapalkki piiloon */
+(function(){const vv=window.visualViewport;if(!vv)return;
+  function upd(){const kb=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);const r=document.documentElement;
+    r.style.setProperty('--kbB',(kb>120?kb:0)+'px');r.classList.toggle('kb',kb>120&&vv.scale<1.05);}
+  vv.addEventListener('resize',upd);vv.addEventListener('scroll',upd);upd();})();
+
+/* pitkä painallus sisällyksessä (muokkaus): Peru / Poista */
+let lp=null;
+document.addEventListener('pointerdown',e=>{
+  const g=e.target.closest('[data-act=tgrip]');if(g&&editing){tocDrag(e,g.closest('.trow'));return;}
+  const bg=e.target.closest('[data-act=bgrip]');if(bg&&editing){blockDrag(e,+bg.dataset.i);return;}
+  const rs=e.target.closest('[data-act=brs]');if(rs&&editing){blockResize(e,+rs.dataset.i);return;}
+  const row=e.target.closest('.trow');
+  if(row&&editing&&S.nav.v==='sisallys'&&!e.target.closest('.tdel')){const x=e.clientX,y=e.clientY;
+    lp={x,y,t:setTimeout(()=>{lp=null;tocDel=row.dataset.n;renderMain();},550)};}
+});
+document.addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.t);lp=null;}});
+document.addEventListener('pointerup',()=>{if(lp){clearTimeout(lp.t);lp=null;}});
+document.addEventListener('pointercancel',()=>{if(lp){clearTimeout(lp.t);lp=null;}});
+document.addEventListener('contextmenu',e=>{if(editing&&e.target.closest('.trow,.bgrip,.brs,.tgrip'))e.preventDefault();});
+
+/* ---------- raahaus: sisällyksen järjestys ---------- */
+function autoScroll(y){const m=90,bot=window.innerHeight-(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--barh'))||57)-30;
+  if(y<m)window.scrollBy(0,-Math.ceil((m-y)/6));else if(y>bot-m+30)window.scrollBy(0,Math.ceil((y-(bot-m+30))/6));}
+function tocDrag(e,row){
+  e.preventDefault();const list=$('toc');if(!list||!row)return;row.classList.add('lift');drag={k:'toc'};
+  const g=e.target.closest('.tgrip');try{g.setPointerCapture(e.pointerId);}catch(er){}
+  let lastY=e.clientY,raf=0;
+  const place=()=>{const rows=[...list.querySelectorAll('.trow')].filter(r=>r!==row);let before=null;
+    for(const r of rows){const b=r.getBoundingClientRect();if(lastY<b.top+b.height/2){before=r;break;}}
+    if(before){if(row.nextElementSibling!==before)list.insertBefore(row,before);}else{const last=rows[rows.length-1];if(last&&last.nextElementSibling!==row)last.after(row);}};
+  const loop=()=>{autoScroll(lastY);place();raf=requestAnimationFrame(loop);};raf=requestAnimationFrame(loop);
+  const mv=ev=>{ev.preventDefault();lastY=ev.clientY;};
+  const up=()=>{cancelAnimationFrame(raf);window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    row.classList.remove('lift');drag=null;const order=[...list.querySelectorAll('.trow')].map(r=>r.dataset.n);const K=ix().K[S.nav.k];
+    if(order.join('|')!==K.pages.join('|'))kirjaSet(K,'jarjestys',order);renderKeep();};
+  window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+}
+/* ---------- raahaus: elementin siirto (allekkain tai rinnakkain) ---------- */
+function blockDrag(e,i){
+  e.preventDefault();flushEds();const el=document.querySelector('.blk[data-i="'+i+'"]');if(!el)return;
+  const g=e.target.closest('.bgrip');try{g.setPointerCapture(e.pointerId);}catch(er){}
+  const r=el.getBoundingClientRect();const gh=el.cloneNode(true);gh.classList.add('ghost');gh.style.width=r.width+'px';gh.style.left=r.left+'px';gh.style.top=r.top+'px';gh.style.margin='0';
+  document.body.appendChild(gh);el.classList.add('drg');
+  const ind=document.createElement('div');ind.className='dropl';ind.hidden=true;$('app').style.position='relative';$('app').appendChild(ind);
+  const ox=e.clientX-r.left,oy=e.clientY-r.top;let lx=e.clientX,ly=e.clientY,raf=0,tgt=null;drag={k:'blk'};
+  const calc=()=>{const app=$('app').getBoundingClientRect();const bl=[...document.querySelectorAll('#pg .blk[data-i]')].filter(b=>b!==el);tgt=null;
+    for(const b of bl){const q=b.getBoundingClientRect();if(lx>=q.left&&lx<=q.right&&ly>=q.top&&ly<=q.bottom){const rx=(lx-q.left)/q.width;
+        const z=rx<.25?'L':rx>.75?'R':((ly-q.top)/q.height<.5?'U':'D');tgt={j:+b.dataset.i,z,q,row:b.parentNode};break;}}
+    if(!tgt){let best=null,bd=1e9;for(const rw of document.querySelectorAll('#pg .row')){const q=rw.getBoundingClientRect();const kids=[...rw.children].filter(b=>b!==el);if(!kids.length)continue;
+        const dd=ly<q.top?q.top-ly:ly>q.bottom?ly-q.bottom:0;if(dd<bd){bd=dd;best={j:+kids[0].dataset.i,z:ly<q.top+q.height/2?'U':'D',q,row:rw};}}tgt=best;}
+    if(!tgt){ind.hidden=true;return;}
+    ind.hidden=false;const rq=tgt.row.getBoundingClientRect();
+    if(tgt.z==='L'||tgt.z==='R'){const x=tgt.z==='L'?tgt.q.left-5:tgt.q.right+3;Object.assign(ind.style,{left:(x-app.left)+'px',top:(tgt.q.top-app.top)+'px',width:'3px',height:tgt.q.height+'px'});}
+    else{const y=tgt.z==='U'?rq.top-6:rq.bottom+3;Object.assign(ind.style,{left:(rq.left-app.left)+'px',top:(y-app.top)+'px',width:rq.width+'px',height:'3px'});}};
+  const loop=()=>{autoScroll(ly);gh.style.left=(lx-ox)+'px';gh.style.top=(ly-oy)+'px';calc();raf=requestAnimationFrame(loop);};raf=requestAnimationFrame(loop);
+  const mv=ev=>{ev.preventDefault();lx=ev.clientX;ly=ev.clientY;};
+  const up=()=>{cancelAnimationFrame(raf);window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);
+    gh.remove();ind.remove();el.classList.remove('drg');drag=null;
+    if(tgt){const P=curPage();editDoc(P.path,d=>moveBlock(d,i,tgt.j,tgt.z));selI=-1;}
+    renderKeep();};
+  window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+}
+function moveBlock(d,i,j,z){
+  const B=d.blocks;if(i===j)return;const b=B[i];
+  if(!b.a.vieri&&B[i+1]&&B[i+1].a.vieri)delete B[i+1].a.vieri;
+  B.splice(i,1);if(j>i)j--;
+  const R=rowsOf(B).find(r=>r.includes(j));
+  delete b.a.lev;
+  if(z==='L'){if(B[j].a.vieri)b.a.vieri=true;else delete b.a.vieri;B.splice(j,0,b);B[j+1].a.vieri=true;rowsOf(B).find(r=>r.includes(j)).forEach(k=>delete B[k].a.lev);}
+  else if(z==='R'){b.a.vieri=true;B.splice(j+1,0,b);rowsOf(B).find(r=>r.includes(j)).forEach(k=>delete B[k].a.lev);}
+  else if(z==='U'){delete b.a.vieri;B.splice(R[0],0,b);}
+  else{delete b.a.vieri;B.splice(R[R.length-1]+1,0,b);}
+}
+/* ---------- raahaus: koon muutos alakulman väkäsestä ---------- */
+function blockResize(e,i){
+  e.preventDefault();flushEds();const el=document.querySelector('.blk[data-i="'+i+'"]');if(!el)return;
+  const h0=e.target.closest('.brs');try{h0.setPointerCapture(e.pointerId);}catch(er){}
+  const P=curPage();const d0=doc(S.files[P.path]);const R=rowsOf(d0.blocks).find(r=>r.includes(i));
+  const rowEl=el.parentNode;const W=rowEl.getBoundingClientRect().width;const r0=el.getBoundingClientRect();
+  const keepMin=el.style.minHeight;el.style.minHeight='0';const natural=el.getBoundingClientRect().height;el.style.minHeight=keepMin;
+  let partner=-1,pEl=null,pw=0;
+  if(R.length>1){const k=R.indexOf(i);partner=k<R.length-1?R[k+1]:R[k-1];pEl=document.querySelector('.blk[data-i="'+partner+'"]');pw=pEl.getBoundingClientRect().width;}
+  const sumW=r0.width+pw;const sx=e.clientX,sy=e.clientY;let nw=r0.width,nh=0;
+  const bad=document.createElement('div');bad.className='szb';document.body.appendChild(bad);drag={k:'rs'};
+  const mv=ev=>{ev.preventDefault();const dx=(partner>=0&&R.indexOf(partner)<R.indexOf(i))?-(ev.clientX-sx):ev.clientX-sx;const dy=ev.clientY-sy;
+    if(partner>=0){nw=Math.max(56,Math.min(sumW-56,r0.width+dx));if(Math.abs(nw-sumW/2)<10)nw=sumW/2;el.style.flex=nw+' 1 0';pEl.style.flex=(sumW-nw)+' 1 0';bad.textContent=Math.round(nw/sumW*100)+' %';}
+    else{nw=Math.max(80,Math.min(W,r0.width+dx));if(nw>W*.96)nw=W;el.style.width=nw/W*100+'%';bad.textContent=Math.round(nw/W*100)+' %';}
+    nh=Math.abs(dy)>6?r0.height+dy:0;if(nh){if(nh<=natural+6){el.style.minHeight='0';nh=-1;}else el.style.minHeight=nh+'px';}
+    bad.style.left=(ev.clientX-30)+'px';bad.style.top=(ev.clientY-44)+'px';};
+  const up=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);bad.remove();drag=null;
+    editDoc(P.path,d=>{const b=d.blocks[i];
+      if(partner>=0){const q=d.blocks[partner];const wa=parseFloat(b.a.lev)||1,wb=parseFloat(q.a.lev)||1,tot=wa+wb;
+        const na=Math.round(nw/sumW*tot*100)/100,nb=Math.round((tot-na)*100)/100;
+        if(Math.abs(na-nb)<.02&&R.every(k=>k===i||k===partner||!d.blocks[k].a.lev)){delete b.a.lev;delete q.a.lev;}else{b.a.lev=na;q.a.lev=nb;}}
+      else{const f=Math.round(nw/W*100)/100;if(f>=.99)delete b.a.lev;else b.a.lev=f;}
+      if(nh>0)b.a.kork=Math.round(nh);else if(nh<0)delete b.a.kork;});
+    renderKeep();};
+  window.addEventListener('pointermove',mv,{passive:false});window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+}
+
+/* ---------- vienti ja tuonti ---------- */
+function vienti(){
+  flushEds();
+  const data={app:'pruju',ver:1,savedAt:new Date().toISOString(),files:Object.values(S.files).map(f=>({path:f.path,md:f.md}))};
+  const blob=new Blob([JSON.stringify(data,null,1)],{type:'application/json'});
+  let file=null;try{file=new File([blob],'Pruju.json',{type:'application/json'});}catch(e){}
+  if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{});return;}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Pruju.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+$('tuonti').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());if(!d||d.app!=='pruju'||!Array.isArray(d.files))throw Error();
+    let n=0;for(const x of d.files){if(typeof x.path==='string'&&typeof x.md==='string'&&/\.md$/.test(x.path)&&(!S.files[x.path]||S.files[x.path].md!==x.md)){setFile(x.path,x.md);n++;}}
+    toast(n?'Tuotiin '+n+' tiedostoa':'Ei uutta tuotavaa');render();}
+  catch(er){toast('Tiedosto ei ole Prujun vienti');}});
+
+/* =================== Holvi-synkka (vault123) =================== */
+const net={busy:false,err:'',note:'',timer:0,tree:'',entries:null,names:null,again:false,blobs:new Map()};
+function tokenOwn(){try{const v=localStorage.getItem(GH_OWN);if(!v)return '';const j=JSON.parse(v);return String(j&&j.token||'');}catch(e){return '';}}
+function setTokenOwn(t){try{if(t)localStorage.setItem(GH_OWN,JSON.stringify({token:t}));else localStorage.removeItem(GH_OWN);}catch(e){}net.err='';if(t)queueSync(600);}
+function token(){const own=tokenOwn();if(own)return own;
+  try{const c=JSON.parse(localStorage.getItem('kaikki:gh')||'{}');const repo=String(c.repo||'').trim().replace(/^https?:\/\/(www\.)?github\.com\//i,'').replace(/\.git$/,'').replace(/\/+$/,'');
+    return repo.toLowerCase()===REPO.toLowerCase()&&(!c.branch||c.branch===BRANCH)?String(c.token||''):'';}catch(e){return '';}}
+function pendingCount(){return Object.values(S.files).filter(f=>f.dirty).length+S.del.length;}
+function queueSync(ms){clearTimeout(net.timer);net.timer=setTimeout(syncNow,ms==null?4000:ms);}
+function b64e(t){const by=new TextEncoder().encode(t);let s='';for(let i=0;i<by.length;i+=0x8000)s+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000));return btoa(s);}
+function b64d(d){const bin=atob(String(d).replace(/\s/g,''));const by=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)by[i]=bin.charCodeAt(i);return new TextDecoder().decode(by);}
+const enc=p=>p.split('/').map(encodeURIComponent).join('/');
+async function api(path,method='GET',body=null){
+  const url='https://api.github.com/repos/'+REPO+path;const ctl=new AbortController();const tm=setTimeout(()=>ctl.abort(),20000);
+  try{const r=await fetch(method==='GET'?url+(url.includes('?')?'&':'?')+'t='+Date.now():url,{method,cache:'no-store',signal:ctl.signal,
+      headers:Object.assign({Authorization:'Bearer '+token(),Accept:'application/vnd.github+json'},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined});
+    let j={};try{j=await r.json();}catch(e){}return {status:r.status,json:j};}
+  catch(e){return {status:0,json:{}};}finally{clearTimeout(tm);}
+}
+function apiErr(r){
+  if(r.status===0)return 'Ei yhteyttä GitHubiin. Muutokset odottavat laitteella.';
+  return ({401:'Avain ei kelpaa tai se on vanhentunut.',403:'Avaimella ei ole oikeutta Holviin, tai GitHubin pyyntöraja täyttyi.',404:'Holvia ei löydy, tai avaimella ei ole pääsyä siihen.'})[r.status]||('GitHub vastasi virheellä '+r.status+(r.json&&r.json.message?': '+r.json.message:'')+'.');
+}
+function need(r,ok=[200]){if(!ok.includes(r.status))throw Error(apiErr(r));return r;}
+async function blobText(sha){if(net.blobs.has(sha))return net.blobs.get(sha);const r=need(await api('/git/blobs/'+sha));const t=b64d(r.json.content||'');net.blobs.set(sha,t);return t;}
+async function put(path,mdText,sha,message){
+  const body={message,content:b64e(mdText),branch:BRANCH};if(sha)body.sha=sha;
+  const r=await api('/contents/'+enc(path),'PUT',body);
+  if(r.status===200||r.status===201)return r.json.content.sha;
+  if(r.status===409||r.status===422&&/sha|already exists/i.test(r.json&&r.json.message||''))return null;
+  throw Error(apiErr(r));
+}
+async function loadTree(force){
+  const br=need(await api('/branches/'+BRANCH));const tree=br.json.commit&&br.json.commit.commit&&br.json.commit.commit.tree&&br.json.commit.commit.tree.sha;
+  if(!tree)throw Error('Holvin hakemistoa ei voitu avata.');
+  if(force||tree!==net.tree||!net.entries){const t=need(await api('/git/trees/'+tree+'?recursive=1'));if(t.json.truncated)throw Error('Holvin tiedostolista on liian suuri.');
+    net.entries=t.json.tree.filter(e=>e.type==='blob');net.tree=tree;
+    net.names=new Set(net.entries.filter(e=>e.path.endsWith('.md')).map(e=>base(e.path)));}
+}
+const ours=p=>p.endsWith('.md')&&(p.startsWith(ROOT)||S.extra.includes(p))&&!/-ristiriita-/.test(p);
+async function syncOnce(){
+  await loadTree(false);
+  const all=net.entries,RM=new Map();for(const e of all)if(ours(e.path))RM.set(e.path,e.sha);
+  let pushed=false;
+  /* 1. arkistoon siirrot */
+  for(const d of [...S.del]){const rs=(all.find(e=>e.path===d.path)||{}).sha;
+    if(rs){let ap='arkisto/'+d.path;if(all.some(e=>e.path===ap))ap=ap.replace(/\.md$/,'-'+stamp()+'.md');
+      const remote=rs===d.sha?d.md:await blobText(rs);
+      if(await put(ap,remote,null,'appi: pruju arkistoon '+d.path)===null)throw Error('Arkistokopio epäonnistui: '+ap);
+      if(remote!==d.md)await put(ap.replace(/\.md$/,'-laite.md'),d.md,null,'appi: pruju arkistoon '+d.path);
+      const del=await api('/contents/'+enc(d.path),'DELETE',{message:'appi: pruju arkistoon '+d.path,sha:rs,branch:BRANCH});
+      if(del.status!==200&&del.status!==404)throw Error(apiErr(del));pushed=true;}
+    S.del=S.del.filter(x=>x!==d);RM.delete(d.path);saveNow();}
+  /* 2. laitteen tiedostot */
+  for(const f of Object.values(S.files)){const rs=RM.get(f.path);
+    if(rs){RM.delete(f.path);
+      if(rs===f.sha){if(f.dirty){const md0=f.md;const ns=await put(f.path,md0,rs,'appi: pruju '+base(f.path));if(ns){f.sha=ns;if(f.md===md0)f.dirty=false;pushed=true;}else net.again=true;}}
+      else{const txt=await blobText(rs);
+        if(!f.dirty||txt===f.md){if(f.md!==txt){f.md=txt;rev++;}f.sha=rs;f.dirty=false;}
+        else{const cp=f.path.replace(/\.md$/,'-ristiriita-'+stamp()+'.md');await put(cp,f.md,null,'appi: pruju ristiriita '+f.path);
+          f.md=txt;f.sha=rs;f.dirty=false;rev++;pushed=true;net.note='Ristiriita sivulla '+base(f.path)+': Holvin versio jäi voimaan, ja tämän laitteen versio tallentui viereen (-ristiriita-).';}}}
+    else{
+      if(f.sha&&!f.dirty){delete S.files[f.path];S.extra=S.extra.filter(p=>p!==f.path);rev++;}
+      else{const md0=f.md;const ns=await put(f.path,md0,null,'appi: pruju '+base(f.path));if(ns){f.sha=ns;if(f.md===md0)f.dirty=false;pushed=true;}else net.again=true;}}
+    saveNow();}
+  /* 3. Holvin uudet tiedostot */
+  for(const [p,sha] of RM){const txt=await blobText(sha);S.files[p]={path:p,md:txt,sha,dirty:false};rev++;}
+  if(pushed||net.again)net.tree='';
+  if(S.prefs.scanned)await scanEntries();
+}
+async function syncNow(){
+  clearTimeout(net.timer);
+  if(!token()){renderHd();return;}
+  if(net.busy){net.again=true;return;}
+  flushEds();net.busy=true;net.err='';renderHd();if(pop&&pop.k==='holvi')renderPop();
+  try{await syncOnce();let n=0;while(net.again&&n++<2){net.again=false;await syncOnce();}net.again=false;S.prefs.syncAt=new Date().toISOString();}
+  catch(e){net.err=String(e&&e.message||e);}
+  finally{net.busy=false;saveNow();renderSoft();if(pop&&(pop.k==='holvi'||pop.k==='menu'))renderPop();if(net.note){toast('Ristiriita: katso Holvi');}}
+}
+async function scanEntries(){
+  const cand=net.entries.filter(e=>e.path.endsWith('.md')&&!e.path.startsWith(ROOT)&&!e.path.startsWith('arkisto/')&&!S.extra.includes(e.path)&&S.scan[e.sha]===undefined&&!/-ristiriita-/.test(e.path));
+  net.scanN=cand.length;net.scanDone=0;
+  const work=async()=>{while(cand.length){const e=cand.shift();
+    try{const txt=await blobText(e.sha);net.blobs.delete(e.sha);const k=fmGet(splitFm(txt).fm,'pruju');S.scan[e.sha]=k?1:0;
+      if(k){S.extra.push(e.path);S.files[e.path]={path:e.path,md:txt,sha:e.sha,dirty:false};rev++;}}catch(er){}
+    net.scanDone++;if(net.scanDone%25===0&&pop&&pop.k==='holvi')renderPop();}};
+  await Promise.all([0,1,2,3,4,5].map(work));
+  const live=new Set(net.entries.map(e=>e.sha));for(const k of Object.keys(S.scan))if(!live.has(k))delete S.scan[k];
+  S.prefs.scanned=true;saveNow();
+}
+async function scanNow(){
+  if(!token()||net.busy)return;net.busy=true;net.scanning=true;net.err='';renderPop();renderHd();
+  try{await loadTree(true);const before=S.extra.length;await scanEntries();toast('Löytyi '+(S.extra.length-before)+' uutta sivua');}
+  catch(e){net.err=String(e&&e.message||e);}
+  finally{net.busy=false;net.scanning=false;saveNow();renderSoft();renderPop();}
+}
+setInterval(()=>{if(document.visibilityState==='visible'&&!net.busy&&!drag&&!activeEd())syncNow();},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flushEds();saveNow();if(pendingCount())syncNow();}else syncNow();});
+window.addEventListener('pagehide',()=>{flushEds();saveNow();});
+
+window.PRUJU={get S(){return S;},parseDoc,serDoc,ix,net,syncNow,newKirja,newPage,editDoc,render,go,fromEdit,toEdit,moveBlock};
+render();
+setTimeout(syncNow,300);
+</script>
+</body>
+</html>

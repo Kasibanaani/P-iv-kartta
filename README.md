@@ -39,6 +39,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 | `kyselyt/` | Kyselyt: iPadille optimoitu paikallinen kyselyrakentaja ja yhden vastauksen JSON-/A4-PDF-vienti (tila `kyselyt/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/kyselyt/ |
 | `paperipaja/` | Paperipaja (tulostettavien materiaalien sommittelu, paperikoot, tyylipresetit ja PDF-vienti; tila `paperipaja/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/paperipaja/ |
 | `pikseli/` | Pikseli (pikselikuvien piirto puhelimella: tatti ja zoomaussäädin, paletit pohjaväristä, PNG-jako terävin pikselein; tila `pikseli/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/pikseli/ |
+| `pruju/` | Pruju: omat ohjekirjat puhelimella (sivut, sisällys aihesanoin, lasihuurteiset laatikot ja napit, sanalinkit, upotukset; sivut Holvissa omina tiedostoina; tila `pruju/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/pruju/ |
 
 Uusi appi tulee omaan kansioonsa nimellä `index.html`. Osoite on silloin `https://kasibanaani.github.io/P-iv-kartta/<kansio>/`.
 
