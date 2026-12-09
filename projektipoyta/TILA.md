@@ -1,6 +1,15 @@
 # Projektipöytä
 
-**Versio 1.19** · **8.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.20** · **9.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+
+## Auditoinnin korjaukset (1.20)
+
+Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
+
+- **K01 kaksi välilehteä.** Saman kartan muutokset eri välilehdissä yhdistetään kortin ja kentän tarkkuudella, paikallisessa työtilassa ja Holvin laiteluonnoksessa. Avoin kenttä näyttää toisen välilehden uudemman tekstin heti. Jos sama kenttä ehti muuttua kummassakin, toisen välilehden versio jää kopioksi kortin alle ja ilmoitus kertoo sen.
+- **T01 toistosarja.** Sarjaa tai slottia ei voi lyhentää niin, että ajoitettu tehtävä jää ulos: ilmoitus nimeää tehtävän ja vähimmäiskeston. Selaimeen ei kirjoiteta työtilaa, joka ei aukeaisi, vaan palataan viimeksi tallennettuun.
+- **T02 palautus.** Vanhan version tallentama liian lyhyt slotti korjataan avattaessa pidentämällä slottia; alkuperäinen tallenne jää avaimeen `….ennen-korjausta`. Jos tallenne ei aukea, Tallenna JSON vie alkuperäisen muuttamattomana tiedostoon `…-pelastus.json` eikä tyhjää työtilaa.
+- **H01 varmuuskopio.** Holvi-tilan varmuuskopio sisältää karttojen sisällön (`canvas`), ei pelkkiä polkuja. Sisältö otetaan laiteluonnoksesta tai haetaan Holvista; jos haku epäonnistuu, vientiä ei tehdä ja ilmoitus nimeää kartat. Palautus vie kartat laiteluonnoksiksi kuten ennenkin.
 
 ## Holvi-haku ja pinnit
 
@@ -46,6 +55,8 @@
 
 ## Testit
 
+- 1.20: 220 Node.js-tarkistusta, `testit/prosessit.cjs` Chromiumilla ja uusi `testit/auditointi.cjs` (auditoinnin korjaukset, synteettinen data). WebKit ei ollut tässä ympäristössä asennettuna, joten WebKit-ajo jäi tekemättä.
+
 - 1.19: 220 Node.js-tarkistusta. Selainajo tarkistaa haun, muistiinpanon lataamisen vasta avattaessa, näkyvyyden, agentin pinnin synkassa, rinnakkaisen tallennuksen sekä projektipinnin poiston synteettisellä Holvilla. Chromium 320, 390, 1280 ja 1440 px. WebKit 320, 390 ja 1440 px. Modern Web Guidance luettu haun saavutettavuudesta.
 
 - 1.18: 220 Node.js-tarkistusta sekä Chromium- ja WebKit-ajot. Tyhjän ja täytetyn kortin ulkoasua verrattiin tummassa työtilassa. Selaintesteissä tarkistettiin 136 px:n kortti, suora tyyppivalikko ja sen suoja, tilavalitsin, liitäntäpiste, koonmuutos, turvallinen upotus, sijoitusmerkki, kehyslukitus ja tallennus. Modern Web Guidance luettu kosketuskohteista ja raahattavasta järjestyksestä.
@@ -76,10 +87,11 @@
 
 ## Löydökset
 
-- **9.12.2026 · Astra-auditointi (1.19):** [Löydökset ja rakentajan työlista](AUDITOINTI-2026-12-09.md). Kymmenen kanvaasin bugikorttia sekä Holvi-viennin ja kalenterin löydökset. Aloita tallennuksen ja palautuksen kohdista K01, T01, T02 ja H01. Kanvaasi on kehityksen ykkönen, kalenteri toinen. Auditointi ei muuttanut koodia.
+- **9.12.2026 · Astra-auditointi (1.19):** [Löydökset ja rakentajan työlista](AUDITOINTI-2026-12-09.md). Kymmenen kanvaasin bugikorttia sekä Holvi-viennin ja kalenterin löydökset. Kanvaasi on kehityksen ykkönen, kalenteri toinen. 1.20 korjasi K01, T01, T02 ja H01.
 
 ## Ei tarkistettu
 
+- 1.20: WebKit-ajo, fyysiset laitteet sekä kahden välilehden yhdistäminen oikealla Holvi-synkalla (testattu paikallisessa työtilassa ja Holvin varmuuskopiossa testirajapinnalla).
 - 1.19: fyysiset iPhone ja iPad sekä pinnaaminen käyttäjän oikeassa Holvissa.
 
 - Oikea iPhone/iPad ja Safari, käyttäjän Holvi sekä uuden kyselyvastauksen synkka kahden oikean laitteen välillä. Holvi-testeissä käytetään keinotekoista dataa ja testirajapintaa. Taulukkosolut, upotukset ja kirjoittavat kaavasäätimet jäävät Kaikkiin.

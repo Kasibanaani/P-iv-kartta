@@ -2294,6 +2294,7 @@ const dialog=document.getElementById("detail");
 const fileInput=document.getElementById("file-input");
 let storageIssue="";
 let persisted="";
+let rescueRaw="";
 let state;
 let actor;
 const mobileCalendar=matchMedia("(max-width: 720px) and (orientation: portrait)");
@@ -2360,6 +2361,15 @@ function persist(force=false) {
   if (!force && persisted && storageIssue) return;
   try {
     const value=JSON.stringify(state);
+    if(!force&&value!==persisted){
+      // Never store a workspace that would not open again; return to the last saved one instead.
+      try{normalizeState(JSON.parse(value));}
+      catch(error){
+        if(persisted) try{state=normalizeState(JSON.parse(persisted));}catch{}
+        notifyUser("Muutosta ei tallennettu, koska työtila ei olisi enää auennut. "+cleanError(error),true);
+        return;
+      }
+    }
     const latest=localStorage.getItem(STORAGE)||"";
     if(!force && latest!==persisted && latest!==value){
       storageIssue="Työtila muuttui toisella välilehdellä. Vie tämän välilehden JSON ennen sivun lataamista uudelleen.";
@@ -4258,10 +4268,19 @@ function createSlotSeries(slot,data) {
   ensureSessionOpen(slot);
   const {day,start,duration,title,slotTemplateId}=editSessionData(data);
   ensure(validDay(day)&&sessionFitsDate(state,slot,day),"Tarkista sarjan ensimmäinen päivä.");
+  ensureTaskTimesFit(slot,duration);
   const series={id:uid(),anchor:day,creator:slot.creator,assignees:[...slot.assignees],projectIds:[...explicitProjects(slot)],skipped:[],
     start,duration,title,slotTemplateId,...readSlotRhythm(data,day)};
   state.slotSeries.push(series);
   Object.assign(slot,{seriesId:series.id,seriesDay:day,day,start,duration,title,slotTemplateId});
+}
+// Name the scheduled task that would fall outside a shorter slot, so the user can fix either one.
+function ensureTaskTimesFit(slot,duration){
+  const late=sessionTasks(state,slot).find(t=>!validTaskTiming({duration},t.slotStart,t.slotEnd));
+  if(!late) return;
+  const need=late.slotEnd??late.slotStart+5;
+  ensure(false,"Tehtävä ”"+taskTitle(state,late)+"” on ajoitettu "+mins(slot.start+late.slotStart)+(late.slotEnd===undefined?"":"–"+mins(slot.start+late.slotEnd))+
+    ". Kesto on oltava vähintään "+need+" min, tai muuta ensin tehtävän aikaa.");
 }
 const slotTimeLabel=s=>s.day?fmtDay(s.day)+" · "+mins(s.start)+"–"+mins(s.start+s.duration):"Ilman aikaa";
 
@@ -4373,7 +4392,7 @@ function settingsModal(){
     paneTitle("Hiillos · aksenttiväri",'<div class="swatches">'+COLORS.map(color=>'<button type="button" class="swatch '+color+'" aria-label="'+({coral:"Koralli",violet:"Violetti",mint:"Minttu",sky:"Sininen",amber:"Meripihka"})[color]+'" aria-pressed="'+(state.accent===color)+'" data-action="accent" data-id="'+color+'">'+(state.accent===color?icon("check",20):"")+'</button>').join("")+'</div>')+
     paneTitle("Käyttäjät",state.people.map(p=>rowButton("person",p.id,p.name,"@"+p.handle+" · "+permissionLabel[p.permission])).join(""),
       admin?btn("new-person","Lisää","plus","outline"):"")+
-    (admin?paneTitle(HOLVI?"Varmuuskopio tiedostoon":"Paikallinen varmuuskopio",'<p class="hint">Kaikki Projektipöydän tiedot yhdessä tiedostossa. Nimi on aina '+FILE_NAME+'. Jos selain avaa latauksen, valitse Tiedostoissa olemassa olevan kopion korvaaminen.</p>'+
+    (admin?paneTitle(HOLVI?"Varmuuskopio tiedostoon":"Paikallinen varmuuskopio",'<p class="hint">Kaikki Projektipöydän tiedot'+(HOLVI?" ja karttojen sisältö":"")+' yhdessä tiedostossa. Nimi on aina '+FILE_NAME+'. Jos selain avaa latauksen, valitse Tiedostoissa olemassa olevan kopion korvaaminen.</p>'+
       '<div class="tag-row">'+btn("backup","Tallenna JSON","download","outline")+btn("import","Palauta JSON","inbox","outline")+'</div>'+
       (trackedFile?'<p class="hint">Tallennuskohde: '+h(trackedFile.name)+'</p>':"")):"")+
     (admin?paneTitle(state.demo?"Oma työtila":"Esimerkkiaineisto",state.demo?
@@ -4787,7 +4806,7 @@ function saveSlotEditor(event) {
       if(!patch) {
         patch=readSlotPlacement(data);
         ensure(sessionFitsDate(state,slot,patch.day),"Slotilla on tehtävä, jonka aikaväli ei kata valittua päivää.");
-        ensure(slotFitsTaskTimes(state,slot,patch.duration),"Slotin tehtävien kellonaikojen on mahduttava uuteen kestoon.");
+        ensureTaskTimesFit(slot,patch.duration);
       }
       if(Object.entries(patch).some(([key,value])=>(slot[key]??"")!==value)) {
         const dayChanged=Object.hasOwn(patch,"day")&&patch.day!==slot.day;
@@ -5160,17 +5179,64 @@ function onSubmit(event){
     }
   } catch(error){notifyUser(error.message||"Tallennus epäonnistui.",true);}
 }
-function downloadBackup(text){
+// Known faults that made an otherwise intact workspace fail to open (T01: a series shorter than its scheduled tasks).
+function repairStoredState(raw){
+  const fixes=[];
+  if(!raw||!Array.isArray(raw.tasks)||!Array.isArray(raw.sessions)) return {raw,fixes};
+  for(const task of raw.tasks){
+    const slot=raw.sessions.find(x=>x&&x.id===task.sessionId);
+    if(!slot||task.slotStart===undefined||validTaskTiming(slot,task.slotStart,task.slotEnd)) continue;
+    if(!Number.isInteger(task.slotStart)||task.slotStart<0||task.slotEnd!==undefined&&!(Number.isInteger(task.slotEnd)&&task.slotEnd>task.slotStart)) continue;
+    const need=Math.max(5,task.slotEnd??task.slotStart+5);
+    if(Number.isInteger(slot.start)&&slot.start+need<=1440){
+      fixes.push("slotin "+(slot.title||"")+" "+(slot.day||"")+" kesto "+slot.duration+" → "+need+" min");
+      slot.duration=need;
+      if(slot.seriesId) slot.slotOverrides=[...new Set([...(Array.isArray(slot.slotOverrides)?slot.slotOverrides:[]),"duration"])];
+    } else {
+      fixes.push("tehtävän kellonaika poistettiin slotista "+(slot.day||""));
+      delete task.slotStart;delete task.slotEnd;
+    }
+  }
+  return {raw,fixes};
+}
+function downloadBackup(text,name=FILE_NAME){
   const link=document.createElement("a");
-  link.download=FILE_NAME;
+  link.download=name;
   link.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));
   document.body.append(link);
   link.click();
   setTimeout(()=>{URL.revokeObjectURL(link.href);link.remove();},1000);
 }
+// Holvi keeps each map in its own .canvas file; a full backup carries their contents too.
+async function holviBackupJson(){
+  const copy=structuredClone(state), missing=[];
+  const records=[...copy.processes.map(record=>({record,path:record.canvasPath})),
+    ...copy.projects.map(record=>({record,path:record.canvasPath||(storeGet(canvasCacheKey(canvasFilePath(record.id)))?canvasFilePath(record.id):"")}))]
+    .filter(item=>item.path);
+  await Promise.all(records.map(async({record,path})=>{
+    try{
+      const open=currentProcess()?.path===path?currentProcess().data:null;
+      const cached=storeGet(canvasCacheKey(path));
+      if(open||cached){record.canvas=readProcessCanvas(open||JSON.parse(cached).data);return;}
+      const remote=await holviContent(path,HOLVI_BRANCH,true);
+      if(remote) record.canvas=readProcessCanvas(JSON.parse(remote.text));
+    }catch{missing.push(record.name||record.canvasName||path);}
+  }));
+  ensure(!missing.length,"Varmuuskopiota ei tehty: karttojen "+missing.join(", ")+" sisältöä ei saatu Holvista. Tarkista yhteys ja yritä uudelleen.");
+  return {json:JSON.stringify(copy,null,2),maps:records.filter(item=>item.record.canvas).length};
+}
 async function backup(){
   if(!isAdmin(state,actor)) return;
-  const json=JSON.stringify(state,null,2);
+  if(rescueRaw){
+    // The stored workspace did not open: hand it out unchanged instead of the empty fallback.
+    downloadBackup(rescueRaw,FILE_NAME.replace(/\.json$/,"-pelastus.json"));
+    notifyUser("Alkuperäinen selaintallenne vietiin muuttamattomana pelastustiedostoon.");
+    return;
+  }
+  let json, maps=0;
+  try{({json,maps}=HOLVI?await holviBackupJson():{json:JSON.stringify(state,null,2)});}
+  catch(error){notifyUser(cleanError(error),true);return;}
+  const saved=maps?" Mukana "+maps+" kartan sisältö.":"";
   try {
     if(typeof window.showSaveFilePicker==="function"){
       if(trackedFile?.queryPermission && await trackedFile.queryPermission({mode:"readwrite"})!=="granted" &&
@@ -5181,7 +5247,7 @@ async function backup(){
       await stream.close();
       void fileHandleStore("put",trackedFile).catch(()=>{});
       markExported();
-      notifyUser("Varmuuskopio tallennettu.");
+      notifyUser("Varmuuskopio tallennettu."+saved);
       return;
     }
   } catch(error){
@@ -5194,13 +5260,13 @@ async function backup(){
     try {
       await navigator.share({files:[backupFile]});
       markExported();
-      notifyUser("JSON jaettu laitteen tallennusvalikkoon.");
+      notifyUser("JSON jaettu laitteen tallennusvalikkoon."+saved);
       return;
     } catch(error) {if(error.name==="AbortError") return;}
   }
   downloadBackup(json);
   markExported();
-  notifyUser("JSON valmis. Korvaa tarvittaessa samanniminen tiedosto Tiedostoissa.");
+  notifyUser("JSON valmis."+saved+" Korvaa tarvittaessa samanniminen tiedosto Tiedostoissa.");
 }
 /* ---------- Tila ja Holvi ---------- */
 function storeGet(key){try{return localStorage.getItem(key)||"";}catch{return "";}}
@@ -6818,6 +6884,16 @@ if(HOLVI){
 }
 setInterval(checkReleases,45000);
 window.addEventListener("storage",event=>{
+  const open=currentProcess();
+  if(HOLVI&&open&&!open.loading&&!open.saving&&event.newValue&&event.key===canvasCacheKey(open.path)&&event.newValue!==open.cached){
+    if(mergeCachedCanvas(open,event.newValue)&&!holviSame(open.data,JSON.parse(event.newValue).data)){
+      // This tab still has its own edits on top of the other tab's version.
+      open.cachedDraft=cacheProcess(open);
+      queueProcessSave(open);
+    } else if(open.cachedDraft===false&&open.cached===event.newValue) open.cachedDraft=true;
+    paintProcessStatus(open);
+    return;
+  }
   if(event.key!==STORAGE||!event.newValue||event.newValue===persisted) return;
   if(drag||activeModal||inlineDraft){
     // Prevent an open editor in this tab from silently overwriting newer edits.
@@ -6834,6 +6910,12 @@ window.addEventListener("storage",event=>{
     if(calendarPerson&&calendarPerson!=="~"&&!find(state.people,calendarPerson)) calendarPerson="";
     if(personFilter&&personFilter!=="~"&&!find(state.people,personFilter)) personFilter="";
     render();
+    const board=currentProcess(), record=board&&!HOLVI&&processRecord(board);
+    if(record&&absorbProcessCanvas(board,record.canvas||EMPTY_CANVAS())){
+      record.canvas=board.data;
+      persist();
+      if(!storageIssue) board.base=board.data;
+    }
   } catch {}
 });
 /* ---------- Prosessikanvas, JSON Canvas 1.0 ---------- */
@@ -6876,6 +6958,74 @@ function readProcessCanvas(raw) {
     (edge.label===undefined||typeof edge.label==="string")),"Kanvaasilla on virheellinen nuoli tai puuttuva kortti.");
   ensure(new Set(edges.map(edge=>edge.id)).size===edges.length,"Nuolitunnukset eivät ole yksilöllisiä.");
   return {...raw,nodes,edges};
+}
+// Combine two edits of the same canvas made from a common base (another tab or device).
+// Cards and arrows merge by id and field. When both sides changed the same field,
+// this side keeps its value and the other version stays as a copy next to the card.
+function mergeProcessCanvas(base,local,remote){
+  const conflict=Symbol("conflict");
+  const choose=(before,here,there)=>holviSame(here,there)||holviSame(here,before)?there:holviSame(there,before)?here:conflict;
+  const fields=(before,here,there)=>{
+    const out={};
+    let clash=false;
+    for(const key of new Set([...Object.keys(here),...Object.keys(there)])){
+      let value=choose(before?.[key],here[key],there[key]);
+      if(value===conflict&&key==="projektipoyta"&&[before?.[key]||{},here[key],there[key]].every(item=>item&&typeof item==="object"&&!Array.isArray(item))){
+        const inner=fields(before?.[key]||{},here[key],there[key]);
+        value=inner.value;clash||=inner.clash;
+      }
+      if(value===conflict){value=here[key];clash=true;}
+      if(value!==undefined) out[key]=value;
+    }
+    return {value:out,clash};
+  };
+  const rows=(before,here,there,copies)=>{
+    const old=new Map(before.map(row=>[row.id,row])), mine=new Map(here.map(row=>[row.id,row])), theirs=new Map(there.map(row=>[row.id,row]));
+    const order=[...here.map(row=>row.id),...there.map(row=>row.id).filter(id=>!mine.has(id))];
+    const result=[];
+    for(const id of order){
+      const a=old.get(id), b=mine.get(id), c=theirs.get(id);
+      let row=choose(a,b,c);
+      if(row===conflict){
+        if(!b||!c) row=b||c; // deleted on one side, edited on the other: keep the edit
+        else{
+          const merged=fields(a,b,c);
+          row=merged.value;
+          if(merged.clash&&copies) copies.push(c);
+        }
+      }
+      if(row!==undefined) result.push(row);
+    }
+    return result;
+  };
+  const copies=[];
+  const nodes=rows(base.nodes||[],local.nodes||[],remote.nodes||[],copies);
+  const ids=new Set(nodes.map(node=>node.id));
+  for(const other of copies){
+    const meta={...processCardMeta(other)};
+    delete meta.frameId;delete meta.frameOrder;
+    let id=other.id+"-toinen";
+    while(ids.has(id)) id+="-"+uid().slice(0,4);
+    ids.add(id);
+    const copy={...other,id,x:other.x+32,y:other.y+other.height+32};
+    if(Object.keys(meta).length>1) copy.projektipoyta=meta; else delete copy.projektipoyta;
+    nodes.push(copy);
+  }
+  nodes.forEach((node,index)=>{
+    const frame=processCardMeta(node).frameId;
+    if(!frame||ids.has(frame)) return;
+    const meta={...node.projektipoyta};
+    delete meta.frameId;delete meta.frameOrder;
+    nodes[index]={...node,projektipoyta:meta};
+  });
+  const edges=rows(base.edges||[],local.edges||[],remote.edges||[],null).filter(edge=>ids.has(edge.fromNode)&&ids.has(edge.toNode));
+  const top={};
+  for(const key of new Set([...Object.keys(local),...Object.keys(remote)])){
+    if(key==="nodes"||key==="edges") continue;
+    const value=choose(base[key],local[key],remote[key]);
+    top[key]=value===conflict?local[key]:value;
+  }
+  try{return {data:readProcessCanvas({...top,nodes,edges}),copies:copies.length};}catch{return null;}
 }
 
 function readProcessProposals(raw,id){
@@ -7263,6 +7413,7 @@ function cacheProcess(view) {
     ...(view.independent?{proposals:view.proposals}:{})});
   const current=storeGet(key);
   if(current!==view.cached&&current!==saved){
+    if(current&&mergeCachedCanvas(view,current)) return cacheProcess(view);
     view.status="Kanvaasin paikallinen kopio muuttui toisessa välilehdessä. Tämän välilehden kartan voit viedä tiedostona.";
     return false;
   }
@@ -7272,6 +7423,25 @@ function cacheProcess(view) {
   }
   view.cached=saved;
   return true;
+}
+// Holvi: another tab wrote its draft of this canvas to the shared browser copy.
+function mergeCachedCanvas(view,current){
+  try{
+    const entry=JSON.parse(current), theirs=readProcessCanvas(entry.data);
+    if(!view.cached) return false;
+    const base=readProcessCanvas(JSON.parse(view.cached).data);
+    const merged=holviSame(view.data,base)?{data:theirs,copies:0}:mergeProcessCanvas(base,view.data,theirs);
+    if(!merged) return false;
+    const changed=!holviSame(view.data,merged.data);
+    view.data=merged.data;
+    if(typeof entry.sha==="string") view.sha=entry.sha;
+    view.dirty=entry.dirty===true||!holviSame(merged.data,theirs);
+    if(view.independent&&Array.isArray(entry.proposals)) try{view.proposals=mergeProcessProposals(view.proposals,entry.proposals);}catch{}
+    view.cached=current;
+    view.status="";
+    if(changed) noteProcessMerge(view,merged.copies);
+    return true;
+  }catch{return false;}
 }
 async function loadProcess(view,{takeRemote=false}={}) {
   if(!holviToken()){
@@ -8155,7 +8325,7 @@ function openProcess(id,independent=false,home=false) {
     }
   } catch{}
   const waiting=pendingCanvases.get(path);
-  const board=waiting||{id,independent,path,data,proposals,sha,dirty,syncedAt,cached,history:[],scale:1,
+  const board=waiting||{id,independent,path,data,base:data,proposals,sha,dirty,syncedAt,cached,history:[],scale:1,
     allowed:!HOLVI,fit:true,list:matchMedia("(max-width: 540px)").matches,editor:"",source:"",preview:null,status:"",fills:new Map()};
   board.purposeSides=new Set();
   board.home=home;
@@ -8217,11 +8387,46 @@ function persistProcess(view,data) {
     view.cachedDraft=cacheProcess(view);
     queueProcessSave(view);
   }else{
-    processRecord(view).canvas=data;
+    const record=processRecord(view), stored=record.canvas||EMPTY_CANVAS();
+    if(view.base&&!holviSame(stored,view.base)&&!holviSame(stored,data)){
+      // Another tab saved this canvas meanwhile: keep its changes alongside this edit.
+      const merged=mergeProcessCanvas(view.base,data,stored);
+      if(merged){data=merged.data;view.data=data;noteProcessMerge(view,merged.copies);}
+    }
+    record.canvas=data;
     persist();
+    if(!storageIssue) view.base=data;
     view.status=storageIssue;
   }
   paintProcessStatus(view);
+}
+function noteProcessMerge(view,copies){
+  view.history=[];
+  if(copies) notifyUser(copies===1?"Sama kortti muuttui toisella välilehdellä. Sen versio on nyt kortin alla, poista kumpi tahansa.":
+    copies+" korttia muuttui myös toisella välilehdellä. Toisen välilehden versiot ovat korttien alla.",true);
+  const field=document.activeElement;
+  const inField=field&&(processDialog.contains(field)||processDetail.contains(field))&&field.matches("[data-process-edit][data-node]");
+  // Every keystroke is already saved, so the open field can show the merged text right away.
+  finishProcessEdit(view);
+  view.history=[];
+  const spot=inField&&{node:field.dataset.node,key:field.dataset.processEdit,direct:field.classList.contains("process-direct"),
+    start:field.selectionStart,end:field.selectionEnd};
+  repaintProcess(view);
+  if(!spot) return;
+  const next=[...processDialog.querySelectorAll("[data-process-edit][data-node]"),...processDetail.querySelectorAll("[data-process-edit][data-node]")]
+    .find(item=>item.dataset.node===spot.node&&item.dataset.processEdit===spot.key&&item.classList.contains("process-direct")===spot.direct);
+  next?.focus({preventScroll:true});
+  try{next?.setSelectionRange(Math.min(spot.start,next.value.length),Math.min(spot.end,next.value.length));}catch{}
+}
+// Another tab changed this canvas while it is open here (local workspace or Holvi draft).
+function absorbProcessCanvas(view,theirs){
+  if(!view.base||holviSame(theirs,view.base)) return false;
+  const merged=holviSame(view.data,view.base)?{data:theirs,copies:0}:mergeProcessCanvas(view.base,view.data,theirs);
+  if(!merged) return false;
+  view.data=merged.data;
+  view.base=theirs;
+  noteProcessMerge(view,merged.copies);
+  return !holviSame(merged.data,theirs);
 }
 function finishProcessEdit(view) {
   const edit=view.edit;
@@ -10151,12 +10356,23 @@ vaultNotesDialog.addEventListener("cancel",event=>{
   closeVaultNotes();
 });
 
+let startupRepairs=[];
 try {
   persisted=localStorage.getItem(STORAGE)||"";
-  state=persisted?normalizeState(JSON.parse(persisted)):makeState();
+  try{state=persisted?normalizeState(JSON.parse(persisted)):makeState();}
+  catch(error){
+    if(!persisted) throw error;
+    const repaired=repairStoredState(JSON.parse(persisted));
+    state=normalizeState(repaired.raw);
+    startupRepairs=repaired.fixes;
+    if(!startupRepairs.length) throw error;
+    storeSet(STORAGE+".ennen-korjausta",persisted);
+  }
 } catch {
   state=makeState();
-  storageIssue=persisted?"Selaimen tallenne ei auennut. Voit palauttaa JSON-varmuuskopion asetuksissa.":"Selaintallennus on estetty. Vie JSON ennen sulkemista.";
+  rescueRaw=persisted;
+  storageIssue=persisted?"Selaimen tallenne ei auennut. Alkuperäinen tallenne on yhä selaimessa: Tallenna JSON vie sen muuttamattomana pelastustiedostoksi.":
+    "Selaintallennus on estetty. Vie JSON ennen sulkemista.";
 }
 actor=state.people.find(p=>p.permission==="admin").id;
 if(!PREVIEW) storeSet(TILA_KEY,MODE);
@@ -10171,6 +10387,8 @@ document.body.dataset.tila=MODE;
 materialize(state);
 persist();
 render();
+if(startupRepairs.length) notifyUser("Työtila ei auennut sellaisenaan ja se korjattiin: "+startupRepairs.join("; ")+". Alkuperäinen on tallessa selaimessa.",true);
+else if(rescueRaw) notifyUser(storageIssue,true);
 if(!pendingProcessRoute&&!route.get("demo")) pendingProcessRoute=processHomePreference();
 if(!openProcessRoute()){
   if(view==="processes"&&route.get("demo")==="luovutus") openHandoffDemo();
