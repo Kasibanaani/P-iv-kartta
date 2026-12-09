@@ -2,6 +2,10 @@
 
 Katso julkaistun version toiminnot ja testit tiedostosta [TILA.md](TILA.md).
 
+## Ruutuorganisaatio (9.12.2026)
+
+Kanvaksen ruuduille oma rooli, tekoälyohje ja yhden ruudun tekoälyajo viittauksineen. Suunnitelma ja avoimet kysymykset: [RUUTUORGANISAATIO.md](RUUTUORGANISAATIO.md). Ei toteutettu.
+
 ## Avoin idea: käyttäjien viestiketjut
 
 Käyttäjällä olisi oma viestilaatikko sekä mahdollisuus aloittaa keskustelu yhden tai useamman työntekijän kanssa. Ketjun voisi linkittää projektiin, rupeamaan tai yksittäiseen tehtäväkertaan. Tehtäväkertaan linkitetty viesti näkyisi juuri kyseisen rupeaman tehtävässä. Saman tehtäväpohjan muut tehtäväkerrat säilyisivät itsenäisinä.
