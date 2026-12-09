@@ -74,7 +74,9 @@ async function noOverflow(page, label) {
 async function barFits(page, label) {
   const r = await page.evaluate(() => [...document.querySelectorAll('#bar button,#bar .bsp')].map(b => { const q = b.getBoundingClientRect(); return [q.left, q.right, q.height]; }));
   const w = await page.evaluate(() => innerWidth);
-  for (const [l, rr, hh] of r) { assert.ok(l >= 0 && rr <= w + 0.5, label + ': alapalkin nappi ulkona ' + l + '..' + rr); assert.ok(hh >= 44, label + ': nappi alle 44 px'); }
+  const bh = await page.evaluate(() => document.getElementById('bar').getBoundingClientRect().height);
+  assert.ok(bh <= 46, label + ': alapalkki liian korkea ' + bh);
+  for (const [l, rr, hh] of r) { assert.ok(l >= 0 && rr <= w + 0.5, label + ': alapalkin nappi ulkona ' + l + '..' + rr); assert.ok(hh >= 36, label + ': nappi alle 36 px'); }
 }
 
 test('tiedostomuoto: jäsennys ja kirjoitus säilyvät', async () => {

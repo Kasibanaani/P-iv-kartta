@@ -1,8 +1,14 @@
 # Pruju
 
-**Versio 0.1** · **9.12.2026** · [Avaa Pruju](https://kasibanaani.github.io/P-iv-kartta/pruju/)
+**Versio 0.2** · **9.12.2026** · [Avaa Pruju](https://kasibanaani.github.io/P-iv-kartta/pruju/)
 
 Pruju tekee puhelimesta omien ohjekirjojen lukulaitteen. Ohjekirjat ja sivut ovat Holvissa (vault123) tavallisina Markdown-tiedostoina, joten tekoäly voi kirjoittaa niitä suoraan. Puhelin ensin, toimii myös tietokoneella.
+
+## 0.2 (9.12.2026, Emilin palaute puhelimelta)
+
+- Yläreuna: kotinäytöltä avattuna 30 px lisätilaa Dynamic Islandin sumennuksen alle (sama ratkaisu kuin Juuressa ja Kaikissa), tilarivi `default` eikä läpikuultava.
+- Alapalkki kompaktiksi: napit 36 px, alapalkki noin 45 px + pieni kotiviivan väli (aiemmin 56 px + koko turva-alue). Poikkeama appilinjan 44 px:stä Emilin pyynnöstä.
+- Ei tarkistettu iPhonella: poistuuko alareunan ylimääräinen kaistale (johtui todennäköisesti läpikuultavasta tilarivistä kotinäytön apissa).
 
 ## Mitä on rakennettu (0.1)
 
