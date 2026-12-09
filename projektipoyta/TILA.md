@@ -74,6 +74,10 @@
 - Chromium ja valettu GitHub. Testattu ulkoinen mittaritiedosto, pakollinen kuittaus, kuvaajat, Holvi-merkinnän päivittyminen, kaksisuuntainen viestiketju ja kirjoituksen turvallinen uusinta haaran vaihtuessa.
 - Modern Web Guidance haettu ja luettu raahauksesta ja responsiivisuudesta.
 
+## Löydökset
+
+- **9.12.2026 · Astra-auditointi (1.19):** [Löydökset ja rakentajan työlista](AUDITOINTI-2026-12-09.md). Kymmenen kanvaasin bugikorttia sekä Holvi-viennin ja kalenterin löydökset. Aloita tallennuksen ja palautuksen kohdista K01, T01, T02 ja H01. Kanvaasi on kehityksen ykkönen, kalenteri toinen. Auditointi ei muuttanut koodia.
+
 ## Ei tarkistettu
 
 - 1.19: fyysiset iPhone ja iPad sekä pinnaaminen käyttäjän oikeassa Holvissa.
