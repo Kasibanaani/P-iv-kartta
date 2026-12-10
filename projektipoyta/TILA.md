@@ -1,8 +1,14 @@
 # Projektipöytä
 
-**Versio 1.22** · **9.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.23** · **10.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
 
-**Auditoinnin jatko 10.12.2026:** [Versiota 1.22 koskeva käytettävyysohjelma rakentajalle](AUDITOINTI-2026-12-10.md). Kanvaasi ensin, kalenteri toisena. Alla linkitetyn 1.19-auditoinnin bugikortit säilyvät regressiotesteinä.
+## Auditoinnin jatko (1.23)
+
+- **Paluu kanvakselle.** Kalenterista aukeaa viimeksi käytetty kanvas yhdellä painalluksella. Pikareitti käyttää kartan tunnistetta, on työtila- ja profiilikohtainen ja säilyttää erillisen aloitusvalinnan.
+- **Kanvaksen tehtävärivi.** Aikatauluta näyttää saman tehtäväkerran nykyisen slotin ja sopivat olemassa olevat slotit. Lukitut ovat listassa ensin päivineen ja aikoineen. Uuden slotin luonti avataan erikseen. Kuittaus ja pakolliset kyselyt toimivat yhteisen tehtäväkerran kautta.
+- **Kortit ja kartta.** Korttilistassa nimeämätön kortti tunnistuu ensimmäisestä sisältörivistä. Kortin suurennus aloittaa sisällöstä ja kaava-asetukset avataan tarvittaessa. Sovita on zoomin vieressä. Suurennus ja korttilistan käyttö säilyttävät kartan paikan.
+- **Kalenteri ja valikot.** Slotin avauksessa voi muuttaa päivää, aikaa ja kestoa. Toistuvan slotin omat kentät koskevat yhtä kertaa. Koko sarja avautuu omasta painikkeestaan. Viestit, työtilan vienti, kaavalähteet, kyselypohjat ja demot löytyvät nimetyistä valikoista tai avattavista osioista. Tallennusongelma näkyy kanvaksen yläpalkin alla.
+- Kyselyn **Tallenna vastaus** arkistoi vastauksen. Tehtävän **Kuittaa** merkitsee tehtävän tehdyksi. [1.22-käytettävyysauditointi](AUDITOINTI-2026-12-10.md)
 
 ## Auditoinnin korjaukset (1.20–1.22)
 
@@ -41,7 +47,7 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 - **Lukittu slotti kalenteripohjana.** Lukkopainike kiinnittää slotin tasareunaiseksi ja läpinäkyväksi. Tehtävän voi raahata kellonaikaan slotin sisällä tai slottien välillä. Pelkkä aloitusaika näkyy rivinä, alku ja loppu näkyvät aikaa vastaavana kalenterimerkintänä, ja kellottomat tehtävät tulevat alle listaan. Jos listalle ei mahdu rivejä, tehtävät löytyvät slotin ikkunasta. Tehtäväkerran Slotti-osiosta voi asettaa tai tyhjentää kellonajat. Aikavälin loppureunasta voi muuttaa kestoa.
 
-- **Puhelimen päiväkalenteri.** Yläpalkki käyttää näytön turva-aluetta ja yhtenäistä taustaa. Päivämäärä näkyy kalenterin yläpalkissa ja Tehtävät, Viestit, Rajaa ja Slotti ovat alareunassa. Suodattimet avautuvat napin yläpuolelle.
+- **Puhelimen päiväkalenteri.** Yläpalkki käyttää näytön turva-aluetta ja yhtenäistä taustaa. Päivämäärä näkyy kalenterin yläpalkissa ja Kanvas (tai Prosessit), Tehtävät, Rajaa ja Slotti ovat alareunassa. Viestit löytyvät päävalikosta. Suodattimet avautuvat napin yläpuolelle.
 - Puhelimen tyhjään kalenteriin luodaan slotti pitämällä sormea noin kolmannessekunnin paikallaan. Vedä alas määrittääksesi keston ja nosta sormi tallentaaksesi. Sivuttaissiirto peruu luonnin. Tavallinen napautus ja kalenterin vieritys säilyttävät tyhjän ajan. Suuren slotin poistopainikkeen kosketusalue on 44 × 44 px. Pienen tai päällekkäisen slotin poistaminen löytyy slotin ikkunan alareunasta.
 
 - **Automaattinen Holvi-synkka.** Valmis muutos käynnistää synkan lyhyen koontiviiveen jälkeen. Tekstimuutos odottaa muokkausikkunasta poistumista. Viestin Lähetä tai Vastaa käynnistää heti koko työtilan synkan. Näkyvissä oleva appi tarkistaa Holvin haaran version noin 30 sekunnin välein ja hakee sisällön version muuttuessa. Piilotetun sivun tarkistukset pysähtyvät. Paluu appiin ja verkkoyhteyden palautuminen käynnistävät tarkistuksen.
@@ -66,6 +72,8 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 - Lisäkentät ovat `slotTemplates`, `slotSeries`, `messages`, `sessions[].slotTemplateId`, `description`, `seriesId`, `seriesDay` ja `slotOverrides`. Tehtäväpohjalla on `contexts`, `avoidContexts` ja `materials`, tehtävällä `workFinishedOn`, säännöllä `cadenceAnchor`, kyselyllä `vaultSource` sekä vastauksella valinnainen `templateId`. `sessions` säilyttää vanhan nimen tiedostossa tunnusten yhteensopivuuden vuoksi.
 
 ## Testit
+
+- 1.23 · 220 Node.js-tarkistusta, aiemman auditoinnin 14 regressiopolkua Chromiumilla sekä `prosessit.cjs` ja `jatko.cjs` Chromiumilla ja WebKitillä. Hyväksyntäkokeet käyttävät Pagesin normaalia osoitetta eristetyllä testiaineistolla. Puhelinkoot 320 ja 390 px, kosketusnäkymä 820 px sekä tietokonekoot 1280 ja 1440 px. Chromiumilla testattu myös pitkä painallus, veto, sivuttaisperuutus ja vieritys. Holvin muistiinpanot tarkistettu Chromiumilla testirajapintaa vasten. Modern Web Guidance luettu kosketuskohteista, näkymäkoista ja lomakkeista.
 
 - 1.22: 220 Node.js-tarkistusta, `prosessit.cjs` ja `auditointi.cjs` (14 kulkua) Chromiumilla. WebKit-ajo ja `holvi-muistiinpanot.py` (Pythonin Playwright puuttui) jäivät tekemättä. Modern Web Guidance luettu lomakkeiden rajoitteista.
 - 1.21: 220 Node.js-tarkistusta, `prosessit.cjs` ja `auditointi.cjs` Chromiumilla (K02 kolmella sijoittelulla, K03 320 ja 390 px kosketuksella). WebKit-ajo jäi tekemättä.
@@ -105,7 +113,7 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Ei tarkistettu
 
-- 1.22: avoimen kartan Holvi-päivitys oikealla Holvilla ja kahdella oikealla laitteella.
+- 1.23 · Fyysinen iPhone ja iPad, iOS Safarin näppäimistö sekä synkka käyttäjän Holviin ja kahden fyysisen laitteen välillä.
 - 1.20: WebKit-ajo, fyysiset laitteet sekä kahden välilehden yhdistäminen oikealla Holvi-synkalla (testattu paikallisessa työtilassa ja Holvin varmuuskopiossa testirajapinnalla).
 - 1.19: fyysiset iPhone ja iPad sekä pinnaaminen käyttäjän oikeassa Holvissa.
 
@@ -114,7 +122,6 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 ## Seuraava askel
 
 - Kokeile oikealla iPadilla ja iPhonella: kaksi välilehteä samassa kartassa, kartan muokkaus toisella laitteella kun kartta on auki toisessa, puhelimen Lisää kortti ja Holvi-varmuuskopion palautus.
-- WebKit-ajo (`node testit/prosessit.cjs webkit`) ympäristössä, jossa WebKit on asennettu.
 - Käyttökokeilu iPhonella ja iPadilla. Projektipöydän asetuksista saa JSON-varmuuskopion ja Holvi-kartasta erillisen JSON Canvas -kopion.
 - Luovutusdemon ensikokeilu iPadilla. Ota varsinaisesta työtilasta JSON-varmuuskopio ennen Holvi-kokeilua omalla tilillä.
 

@@ -51,6 +51,13 @@ small{font-size:.79rem}
 .breadcrumb,.top-controls{display:flex;align-items:center;gap:10px;min-width:0}
 .breadcrumb{color:var(--dim);font-size:.85rem;white-space:nowrap}
 .breadcrumb strong{color:var(--text);font-weight:650;overflow:hidden;text-overflow:ellipsis}
+.process-shortcut{max-width:min(24vw,230px);min-width:0}
+.process-shortcut svg{flex:none}
+.process-shortcut span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-controls .process-catalog-shortcut{display:none}
+@media(min-width:721px){
+  .top-controls:has(.process-shortcut[data-has-map]) .process-catalog-shortcut{display:inline-flex}
+}
 .slash{color:#666a75}
 .top-controls{gap:10px}
 .icon-btn,.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;border-radius:8px;border:1px solid var(--border);background:var(--panel);color:var(--text)}
@@ -376,6 +383,10 @@ summary.icon-btn::-webkit-details-marker{display:none}
 .calendar-range{font-size:.78rem;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap;text-align:center}
 .planning-rail{display:grid;grid-template-rows:minmax(0,42fr) minmax(0,58fr);gap:10px;min-height:0;min-width:0}
 .planning-rail>.catalog,.planning-rail>.inbox-panel{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.calendar-workspace .planning-rail:has(.agent-rail:not([open])){grid-template-rows:minmax(0,1fr) auto}
+.agent-rail{display:flex;flex-direction:column;min-height:0;border:1px solid var(--border);border-radius:12px;background:var(--panel);overflow:hidden}
+.agent-rail>summary{align-content:center;min-height:44px;padding-inline:10px;font-weight:650}
+.agent-rail>.agent-panel{display:flex;flex:1;flex-direction:column;min-height:0;overflow:hidden}
 .panel-top{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:6px 8px;border-bottom:1px solid var(--border);flex-shrink:0}
 .panel-top .icon-btn{width:28px;min-height:29px}
 .panel-top .segments button{padding-inline:6px}
@@ -715,6 +726,8 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
   }
   .topbar .breadcrumb>.main-menu>.icon-btn,.top-controls>.icon-btn{width:44px;min-height:44px}
   .topbar .mode-pill{min-height:44px}
+  .topbar .process-shortcut{width:44px;min-height:44px;max-width:none;padding:0;justify-content:center}
+  .topbar .process-shortcut span{display:none}
   .top-controls,.breadcrumb{gap:4px}
   .topbar .main-menu .nav-item,.topbar .mode-item{min-height:44px}
   .calendar-workspace .calendar-options,.calendar-workspace .day-heads{display:none}
@@ -747,6 +760,7 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
   .mobile-plan-nav :is(.btn,summary):active{background:var(--surface);color:var(--text)}
   .workspace:not(.calendar-workspace) .planning-rail{display:none}
   .workspace.calendar-workspace .planning-rail{grid-template-rows:minmax(220px,39vh) minmax(240px,45vh)}
+  .calendar-workspace .planning-rail:has(.agent-rail:not([open])){grid-template-rows:minmax(220px,39vh) auto}
   .event .session-hit{padding:5px 6px 2px}
   .event .session-hit .event-time{font-size:.78rem}
   .event .session-hit strong{font-size:.9rem}
@@ -788,7 +802,9 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 #process{position:fixed;inset:0;z-index:30;background:var(--panel)}
 #process[hidden], #process [hidden], #process-detail [hidden]{display:none}
 .process-shell{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-.process-overlay{width:min(720px,calc(100% - 28px));overscroll-behavior:contain}
+.process-overlay{--detail-top:max(clamp(12px,5vh,48px),env(safe-area-inset-top));
+  width:min(720px,calc(100% - 28px));margin:var(--detail-top) auto auto;
+  max-height:calc(100dvh - var(--detail-top) - max(12px,env(safe-area-inset-bottom)));overscroll-behavior:contain}
 .process-overlay .process-inspector{max-height:none;padding:12px 16px;overflow:visible;border:0}
 .process-overlay .process-card-text{color:var(--text)}
 .process-scroller{touch-action:pan-x pan-y;cursor:grab}
@@ -845,8 +861,11 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .process-widget input[type=range],.process-widget progress{width:100%}
 .process-widget output{font-variant-numeric:tabular-nums}
 .process-workspace-rows,.process-workspace-values{list-style:none;margin:5px 0;padding:0}
-.process-workspace-rows li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px;border-bottom:1px solid var(--border)}
+.process-workspace-rows li{display:flex;align-items:center;gap:3px;border-bottom:1px solid var(--border)}
 .process-workspace-rows .btn{min-height:32px;text-align:left;white-space:normal}
+.process-workspace-rows [data-process="workspace-task"]{flex:1;min-width:0;justify-content:flex-start}
+.process-workspace-rows .process-task-action{flex:none;min-width:32px;justify-content:center;padding:0}
+.process-workspace-rows .process-task-action.has-label{padding-inline:6px}
 .process-workspace-values li{padding:2px 4px;border-bottom:1px solid var(--border)}
 .process-widget fieldset{min-width:0;border:none;padding:0;margin:0}
 .process-widget [data-process-fill]>form>fieldset:disabled{opacity:.72}
@@ -877,6 +896,8 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
   color:#22170d;background:#ffd8a1;font-weight:800;font-size:.67rem;line-height:1}
 .process-toolbar [data-alert] svg{color:#ffd8a1}
 .process-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+.process-status[data-alert]:not(:empty){position:static;width:auto;height:auto;max-height:20vh;overflow:auto;clip-path:none;white-space:normal;
+  flex:none;padding:5px 10px;background:var(--field);color:var(--warning);font-size:.82rem}
 #process-menu{position:fixed;inset:auto;margin:0;width:min(300px,calc(100% - 16px));max-height:min(440px,calc(100dvh - 16px));
   overflow:auto;overscroll-behavior:contain;border:1px solid var(--border);border-radius:12px;background:var(--panel);box-shadow:0 10px 32px #0009;padding:7px}
 #process-menu::backdrop{background:#090b0f38;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -903,11 +924,15 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .process-inspector p,.process-inspector ul{margin:4px 0 10px}
 .process-card-info header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .process-card-info ul{padding-left:22px}
+.process-card-info summary,.secondary-options>summary,.place-new>summary{min-height:36px;align-content:center;font-weight:650}
+.place-new,.secondary-options{margin-block:8px;border-top:1px solid var(--border)}
+.slot-timing-label{margin:0 0 3px;font-size:.88rem}
 .process-card-fields{display:grid;gap:8px;margin-top:8px}
 .process-proposals{padding:10px 13px;background:var(--field);border:1px solid var(--border);border-radius:9px}
 .process-proposals article+article{border-top:1px solid var(--border);padding-top:8px}
 .process-proposals strong,.process-proposals small{overflow-wrap:anywhere}
 .process-preview-text,.process-list .process-preview-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+.process-list .row-button .process-list-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .process-list h3{margin:12px 0 4px;font-size:.85rem;color:var(--muted)}
 .process-catalog-list .row-button>span{min-width:0;overflow-wrap:anywhere}
 .process-form-row{align-items:flex-end}
@@ -1035,6 +1060,9 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .vault-pin-list .hint,.vault-notes-section .hint{margin:6px 0}
 .vault-note-row small{white-space:normal}
 @media(pointer:coarse){
+  .process-workspace-rows .btn,.process-workspace-rows .process-task-action,.process-card-info summary,
+  .secondary-options>summary,.place-new>summary,.modal-body:has(.place-new) .form-actions .btn{min-height:44px}
+  .process-workspace-rows .process-task-action{min-width:44px}
   .process-size,.process-port,.process-card-bar .btn,.process-block>.process-block-actions{min-width:44px;min-height:44px}
   .process-block>.process-card-body{padding-right:47px}
   .process-block-heading{margin-right:47px}
@@ -1048,6 +1076,10 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
   .process-toolbar{gap:2px}
   .process-toolbar .process-scale,.process-toolbar .process-toolbar-label{display:none}
   .process-inspector{padding-inline:9px}
+}
+@media(max-width:355px){
+  .process-toolbar:has([data-process="sync-menu"]){flex-wrap:wrap}
+  .process-toolbar:has([data-process="sync-menu"]) .process-zoom{order:1;flex-basis:100%;justify-content:flex-end}
 }
 
 </style>
@@ -2392,14 +2424,25 @@ function change(refreshModal=true) {
 const navItems=[["calendar","Kalenteri","calendar"],["inbox","Inbox","inbox"],["agent","Viestit","notes"],["timeline","Aikajana","timeline"],["projects","Projektit","folder"],["processes","Prosessit","link"],["data","Tietokanta","table"],["notes","Muistiinpanot","notes"],["surveys","Kyselyt ja mittarit","chart"]];
 const navButton=([id,label,glyph])=>'<button type="button" class="nav-item '+(view===id?"selected":"")+'" data-action="view" data-id="'+id+'" '+(view===id?'aria-current="page"':"")+'>'+icon(glyph,18)+'<span>'+label+'</span></button>';
 const phoneDayView=()=>mobileCalendar.matches&&view==="calendar";
+function processShortcut(phone=false){
+  const last=processPreference("viimeisin");
+  const record=last&&processRecord(last);
+  const name=record?processName(last,record):"Prosessit";
+  const label=record?"Avaa viimeisin kanvas: "+name:name;
+  return '<button type="button" class="btn ghost process-shortcut" data-action="last-process"'+(record?" data-has-map":"")+' aria-label="'+attr(label)+'" title="'+attr(label)+'">'+
+    icon("link",17)+'<span>'+h(record&&phone?"Kanvas":name)+'</span></button>';
+}
 function header(){
   const phone=phoneDayView();
   const quickMenu=phone&&isWritable()?'<button type="button" class="nav-item" data-action="quick">'+icon("plus",18)+' Luo uusi</button>':"";
   const title=view==="calendar"?(calendarPeriod()==="day"?"Päiväkalenteri":"Viikkokalenteri"):navItems.find(item=>item[0]===view)?.[1];
   return '<header class="topbar"><div class="breadcrumb"><details class="main-menu" data-pop-menu><summary class="icon-btn" aria-label="Päävalikko" title="Päävalikko">'+icon("menu",19)+'</summary>'+
-    '<nav aria-label="Työtila" class="popup-panel">'+navItems.map(navButton).join("")+quickMenu+'<button type="button" class="nav-item" data-action="settings">'+icon("settings",18)+' Asetukset</button></nav></details>'+
+    '<nav aria-label="Työtila" class="popup-panel">'+navItems.map(navButton).join("")+quickMenu+(isAdmin(state,actor)?exportButton(true):"")+
+    '<button type="button" class="nav-item" data-action="settings">'+icon("settings",18)+' Asetukset</button></nav></details>'+
     '<span class="workspace-name">Projektipöytä</span><span class="slash">/</span><strong>'+h(title)+'</strong></div>'+(phone||view==="processes"?"":filters())+
-    '<div class="top-controls">'+(PREVIEW?'<span class="mode-pill">Kokeilu</span>':modeMenu())+(isAdmin(state,actor)?(HOLVI?holviButton():exportButton()):"")+'<button class="icon-btn" type="button" aria-label="Vaihda käyttäjää" data-action="profile">'+avatar(actor,"mini")+'</button>'+
+    '<div class="top-controls">'+(phone?"":processShortcut()+btn("view","Prosessit","","ghost process-catalog-shortcut","processes"))+
+    (PREVIEW?'<span class="mode-pill">Kokeilu</span>':modeMenu())+
+    (isAdmin(state,actor)?(HOLVI?holviButton():storageIssue?exportButton():""):"")+'<button class="icon-btn" type="button" aria-label="Vaihda käyttäjää" data-action="profile">'+avatar(actor,"mini")+'</button>'+
     (isWritable()&&!phone?iconBtn("quick","plus","Luo uusi","","quick"):"")+'</div></header>';
 }
 function modeMenu(){
@@ -2408,9 +2451,11 @@ function modeMenu(){
   return '<details class="mode-menu" data-pop-menu><summary class="mode-pill" aria-label="Työtila: '+MODE_NAME[MODE]+'. Vaihda työtilaa">'+icon(HOLVI?"lock":"box",15)+'<span>'+MODE_NAME[MODE]+'</span></summary>'+
     '<div class="popup-panel" role="menu">'+item("paikallinen")+item("holvi")+'</div></details>';
 }
-function exportButton(){
+function exportButton(inMenu=false){
   const dirty=persisted&&stateHash()!==storeGet(EXPORT_KEY);
-  return '<button type="button" class="icon-btn dot-host" data-action="backup" aria-label="Vie '+h(FILE_NAME)+(dirty?" (muutoksia viennin jälkeen)":"")+'" title="Vie '+h(FILE_NAME)+'">'+icon("download",18)+(dirty?'<span class="xdot"></span>':"")+'</button>';
+  const label="Vie "+FILE_NAME+(dirty?" (muutoksia viennin jälkeen)":"");
+  return '<button type="button" class="'+(inMenu?"nav-item":"icon-btn dot-host")+'" data-action="backup" aria-label="'+attr(label)+'" title="'+attr(label)+'">'+
+    icon("download",18)+(inMenu?" Vie työtilan JSON":dirty?'<span class="xdot"></span>':"")+'</button>';
 }
 function holviButtonLabel(){
   if(holvi.busy) return "Synkataan…";
@@ -2689,7 +2734,7 @@ function calendarFilterMenu(mobile=false){
 }
 function mobileCalendarActions(){
   return '<nav class="mobile-plan-nav" aria-label="Kalenterin toiminnot">'+
-    btn("view","Tehtävät","inbox","ghost","inbox")+btn("view","Viestit","notes","ghost","agent")+
+    processShortcut(true)+btn("view","Tehtävät","inbox","ghost","inbox")+
     calendarFilterMenu(true)+(isWritable()?btn("new-slot-today","Slotti","plus","primary"):"")+'</nav>';
 }
 function calendar(){
@@ -2731,8 +2776,18 @@ function timelineList(){
     '<div class="timeline-body">'+rows+'</div></div>';
 }
 const deskViews=[["day","Päivä"],["week","Viikko"],["timeline","Aikajana"],["projects","Projektit"]];
+let calendarAgentOpen=false;
+root.addEventListener("toggle",event=>{
+  const panel=event.target;
+  if(!panel.matches?.(".agent-rail")||!panel.isConnected) return;
+  calendarAgentOpen=panel.open;
+  const log=panel.querySelector(".agent-scroll");
+  if(panel.open&&log) log.scrollTop=log.scrollHeight;
+},true);
 function workspace(content) {
-  return '<div class="workspace '+view+'-workspace"><div class="planning-rail">'+catalog()+(view==="agent"?"":agentPanel())+'</div>'+
+  const messages=view==="calendar"?'<details class="agent-rail"'+(calendarAgentOpen?" open":"")+'><summary>Viestit tekoälylle</summary>'+agentPanel()+'</details>':
+    view==="agent"?"":agentPanel();
+  return '<div class="workspace '+view+'-workspace"><div class="planning-rail">'+catalog()+messages+'</div>'+
     '<section class="calendar-area" aria-label="Työpöydän oikea paneeli"><div class="calendar-shell">'+content+'</div></section></div>';
 }
 function calendarToolbar() {
@@ -3230,7 +3285,7 @@ function fillModal(modal) {
     field("Prosessi",select("fill-process",processScopeOptions(modal.fill.processId||"",t?.projectId??modal.fill.project,t?.id),'aria-label="Prosessi"'));
   return {title:surveyName(survey),eyebrow:modal.preview?"Kyselyn esikatselu":sub?"Kysely · "+(sub.required?"pakollinen alitehtävä":"vapaaehtoinen"):"Kysely",body:
     context+fillContent(survey,modal.fill,program)+
-    '<div class="form-actions">'+(modal.preview?btn("back","Sulje esikatselu","","outline"):btn("back","Peruuta","","outline")+btn("fill-ok","OK · kysely tehty","check","primary"))+'</div>'};
+    '<div class="form-actions">'+(modal.preview?btn("back","Sulje esikatselu","","outline"):btn("back","Peruuta","","outline")+btn("fill-ok","Tallenna vastaus","check","primary"))+'</div>'};
 }
 function fillContent(survey,fill,program){
   const view=snapshot(survey,fill,program), active=new Set(view.active.map(group=>group.section.id));
@@ -3621,7 +3676,9 @@ const responseTemplate=(s,r)=>r.templateId||find(s.rules,find(s.tasks,r.taskId)?
 function surveyControls() {
   const modes='<div class="segments" aria-label="Kyselyt ja mittarit">'+[["surveys","Kyselyt"],["metrics","Mittarit"],["archive","Arkisto"]].map(([id,label])=>
     '<button type="button" data-action="survey-mode" data-id="'+id+'" class="'+(surveyMode===id?"active":"")+'" aria-pressed="'+(surveyMode===id)+'">'+label+'</button>').join("")+'</div>';
-  return '<div class="plan-header survey-controls">'+modes+(surveyMode==="surveys"&&isAdmin(state,actor)?'<div class="tag-row">'+btn("survey-import","Tuo","","outline")+btn("new-survey","Uusi kysely","plus","outline")+'</div>':
+  return '<div class="plan-header survey-controls">'+modes+(surveyMode==="surveys"&&isAdmin(state,actor)?
+    '<details class="calendar-menu" data-pop-menu><summary class="btn outline">Kyselypohjat</summary><div class="popup-panel tag-row">'+
+    btn("survey-import","Tuo kyselypohja","download","outline")+btn("new-survey","Uusi kysely","plus","outline")+'</div></details>':
     surveyMode==="metrics"&&state.responses.length?btn("export-observations","Vie havainnot","download","outline"):"")+'</div>';
 }
 function surveysPage() {
@@ -3637,7 +3694,7 @@ function surveysPage() {
 }
 function archivePage() {
   const rows=state.responses.filter(r=>(!projectFilter||r.projectId===projectFilter)).slice().sort((a,b)=>b.at.localeCompare(a.at)||b.savedAt.localeCompare(a.savedAt));
-  if(!rows.length) return empty("Arkisto on tyhjä","Kysely arkistoituu tuloksineen, kun se kuitataan OK:lla.","chart");
+  if(!rows.length) return empty("Arkisto on tyhjä","Kyselyn tallennettu vastaus ja sen tulokset näkyvät tässä.","chart");
   return '<div class="archive-list">'+rows.map(r=>rowButton("response",r.id,r.surveyTitle,stampLabel(r.at)+" · "+projectLabel(r.projectId)+
     (r.processId?" · "+processScopeName(r.processId):"")+
     (r.results.length?" · "+r.results.slice(0,2).map(x=>x.title+" "+(x.error?"virhe":fmtValue(x.value)||"–")).join(", "):""),"chart")).join("")+'</div>';
@@ -4199,14 +4256,35 @@ function alternateRules(t){
   const current=find(state.rules,t.ruleId);
   return state.rules.filter(r=>linked(r)&&r.id!==t.ruleId&&r.templateId===current.templateId&&canEditProject(state,actor,r.projectId));
 }
-function placeModal(t){
+function placeModal(t,fromCanvas=false){
   if(!t) return null;
   if(!canEditTask(state,actor,t)) return {title:"Ajastus",eyebrow:taskTitle(state,t),body:readOnly};
   const current=find(state.sessions,t.sessionId);
   const window=windowFor(state,t);
   const defaultDay=current?.day||(window?(TODAY()<window.start?window.start:TODAY()>window.end?window.end:TODAY()):t.release>TODAY()?t.release:TODAY());
   const days=Array.from({length:28},(_,i)=>dayPlus(defaultDay,i-7));
-  const candidates=[...slotsOnDays(state,days),...state.sessions.filter(s=>!days.includes(s.day))].filter(x=>canEditSession(state,actor,x)&&(fitsTaskDate(state,t,x.day)||alternateRules(t).length)).sort((a,b)=>Number(!sessionProjects(state,a).includes(t.projectId))-Number(!sessionProjects(state,b).includes(t.projectId))||
+  const available=[...slotsOnDays(state,days),...state.sessions.filter(s=>!days.includes(s.day))];
+  if(fromCanvas){
+    const candidates=available.filter(s=>canEditSession(state,actor,s)&&acceptsProject(s,t.projectId)&&fitsTaskDate(state,t,s.day)&&(s.day||s.id===current?.id));
+    candidates.sort((a,b)=>Number(b.locked)-Number(a.locked)||
+      Number(a.day<defaultDay)-Number(b.day<defaultDay)||
+      Math.abs(dayDiff(a.day||defaultDay,defaultDay))-Math.abs(dayDiff(b.day||defaultDay,defaultDay))||a.start-b.start);
+    const selected=candidates.find(s=>s.id===current?.id)?.id||candidates[0]?.id;
+    const choices=locked=>candidates.filter(s=>Boolean(s.locked)===locked).map(s=>option(s.id,
+      sessionLabel(s)+" · "+(s.day?fullDate(s.day)+" klo "+mins(s.start)+"–"+mins(s.start+s.duration):"ilman aikaa"),selected)).join("");
+    const group=(label,choices)=>choices?'<optgroup label="'+label+'">'+choices+'</optgroup>':"";
+    const existing=candidates.length?form("place",t.id,field("Olemassa oleva slotti",
+      select("session",group("Lukitut slotit",choices(true))+group("Muut slotit",choices(false)),"required"))+saveFooter("Sijoita tehtävä")):
+      '<p class="hint">Tehtävälle ei löytynyt sopivaa olemassa olevaa slottia.</p>';
+    const newSlot=form("place",t.id,'<input type="hidden" name="session" value="new">'+
+      pair(field("Päivä",input("day",defaultDay,"date","required")),field("Kello",input("time",current?mins(current.start):"09:00","time","required")))+
+      field("Slotin nimi",input("title",taskTitle(state,t),"text","maxlength=120"))+saveFooter("Luo slotti ja sijoita"));
+    return {title:"Aikatauluta tehtävä",eyebrow:taskTitle(state,t),body:
+      (window?'<p class="hint">Tehtävän aikaväli '+h(intervalLabel(window.start,window.end))+'</p>':"")+existing+
+      '<details class="place-new"><summary>Luo uusi slotti</summary>'+newSlot+'</details>'+
+      (t.sessionId?btn("to-inbox","Palauta Inboxiin","inbox","outline",t.id):"")};
+  }
+  const candidates=available.filter(x=>canEditSession(state,actor,x)&&(fitsTaskDate(state,t,x.day)||alternateRules(t).length)).sort((a,b)=>Number(!sessionProjects(state,a).includes(t.projectId))-Number(!sessionProjects(state,b).includes(t.projectId))||
     prioritySessionDay(a).localeCompare(prioritySessionDay(b))||a.start-b.start);
   return {title:"Aikatauluta tehtävä",eyebrow:taskTitle(state,t),body:form("place",t.id,
     field("Kohdeprojekti",select("rule",option(t.ruleId,projectLabel(t.projectId),t.ruleId)+alternateRules(t).map(r=>option(r.id,projectName(r.projectId),t.ruleId)).join(""),t.done?"disabled":""))+
@@ -4332,15 +4410,16 @@ function sessionForm(s){
   const settings=edit?multiChoices("session-people",s.id,"Tekijät",state.people,s.assignees,"Ei tekijää")+
     multiChoices("session-projects",s.id,"Projektit",state.projects,explicitProjects(s),"Automaattinen")+chainPicker:"<p class='hint'>"+h(names(s.assignees))+"</p>";
   const timing=edit?slotEditor("session",s.id,
-    slotNameFields(s)+
+    '<h3 class="slot-timing-label">'+(s.seriesId?"Muokkaa vain tätä kertaa":"Muokkaa aikaa")+'</h3>'+
     '<div class="field-triple slot-placement">'+field("Päivä",input("day",s.day,"date"))+field("Alkaa",input("time",mins(s.start),"time","required"))+
     field("Kesto (min)",input("duration",s.duration,"number","min='5' max='1440' step='1' required"))+'</div>'+
-    field("Tämän slotin kuvaus",textarea("description",s.description)),
-    '<span data-slot-repeat'+(s.day?"":" hidden")+'>'+btn("slot-series",s.seriesId?"Muokkaa sarjaa":"Toista","repeat","outline",s.id)+'</span>'):"";
+    '<details class="secondary-options"><summary>Slotin nimi ja kuvaus</summary>'+slotNameFields(s)+
+    field("Tämän slotin kuvaus",textarea("description",s.description))+'</details>',
+    '<span data-slot-repeat'+(s.day?"":" hidden")+'>'+btn("slot-series",s.seriesId?"Muokkaa koko sarjaa":"Toista","repeat","outline",s.id)+'</span>'):"";
   const purpose=find(state.slotTemplates,s.slotTemplateId)?.description;
-  return {title:sessionLabel(s),eyebrow:inChain?"Slotti · ketjussa":s.seriesId?"Toistuva slotti":"Slotti",body:toolbar+series+
+  return {title:sessionLabel(s),eyebrow:inChain?"Slotti · ketjussa":s.seriesId?"Toistuva slotti":"Slotti",body:toolbar+timing+series+
     '<details class="slot-purpose"'+(purpose?"":" hidden")+'><summary>Slotin tarkoitus</summary><p class="long-text">'+h(purpose)+'</p></details>'+
-    timing+paneTitle("Tehtävät · "+complete+"/"+tasks.length,checklist)+settings+
+    paneTitle("Tehtävät · "+complete+"/"+tasks.length,checklist)+settings+
     (canEdit?pickerShell("session-tasks",s.id,"Liitä tehtäviä","",'<div class="session-picker-list">'+taskPicker(s)+'</div>'):"")+
     paneTitle("Slotin muistiinpano",sessionNote(s,edit),iconBtn("session-note","notes","Avaa slotin muistiinpano",s.id))+
     (mobile?"":btn("slot-agent","Viestitä tekoälylle","notes","outline",s.id)),
@@ -4460,7 +4539,7 @@ function modalContent(modal){
     case "task": return detailTask(resolveTask(state,id));
     case "deps": return depsModal(resolveTask(state,id),false);
     case "unlocks": return depsModal(resolveTask(state,id),true);
-    case "place": return placeModal(resolveTask(state,id));
+    case "place": return placeModal(resolveTask(state,id),modal.fromCanvas);
     case "slot-agent": {
       const slot=slotById(state,id);
       return slot?{title:"Viestit",eyebrow:sessionLabel(slot),body:agentPanel(true,slot)}:null;
@@ -5140,6 +5219,7 @@ function onSubmit(event){
         ensure(source&&canEditTask(state,actor,source));
         const other=alternateRules(source).find(r=>r.id===val("rule"));
         const existingSession=slotById(state,val("session"));
+        ensure(existingSession||val("session")==="new","Valittu slotti ei ole enää käytössä. Valitse toinen slotti.");
         const preferredDay=existingSession?.day || val("day") || source.release;
         const t=other ? (projectOccurrences(other).find(o=>o.release>=preferredDay&&!o.done&&!o.sessionId&&fitsTaskDate(state,o,preferredDay)) ||
           (planMode(other)==="release"?resolveTask(state,occurrenceId(other.id,preferredDay)):
@@ -5923,6 +6003,12 @@ function clickAction(event){
     }
     switch(action){
       case "view":setView(id);break;
+      case "last-process":{
+        const last=processPreference("viimeisin");
+        if(last&&processRecord(last)) openProcess(last.id,last.independent);
+        else setView("processes");
+        break;
+      }
       case "open-process":openProcess(id);break;
       case "open-independent":openProcess(id,true);break;
       case "open-handoff-demo":openHandoffDemo();break;
@@ -7171,13 +7257,15 @@ function processesPage(){
     ...state.projects.filter(project=>project.canvas||project.canvasPath||project.canvasName).map(project=>
       rowButton("open-process",project.id,project.canvasName||"Projektin prosessikanvas",project.name,"link"))
   ];
+  const demos=!HOLVI&&isWritable()?
+    (!find(state.processes,HANDOFF_DEMO)?btn("open-handoff-demo","Avaa luovutusdemo","link","outline"):"")+
+    (!find(state.processes,METRIC_DEMO)?btn("open-metric-demo","Avaa mittaridemo","chart","outline"):""):"";
   return '<div class="page">'+pageHeading("Prosessit","",
     isWritable()?btn("new-independent","Uusi kartta","plus","primary"):"")+
     '<section class="process-catalog-list" aria-label="Prosessikartat">'+
     (rows.length?field("Hae nimellä",'<input type="search" data-process-search placeholder="Etsi kanvasta">')+rows.join(""):
       empty("Ei vielä prosessikarttoja","","link"))+'</section>'+
-    (!HOLVI&&isWritable()&&!find(state.processes,HANDOFF_DEMO)?btn("open-handoff-demo","Avaa luovutusdemo","link","outline"):"")+
-    (!HOLVI&&isWritable()&&!find(state.processes,METRIC_DEMO)?btn("open-metric-demo","Avaa mittaridemo","chart","outline"):"")+'</div>';
+    (demos?'<details class="secondary-options"><summary>Demot</summary><div class="tag-row">'+demos+'</div></details>':"")+'</div>';
 }
 function processSettingsFields(record,legacy=false){
   const projects=state.projects.filter(project=>canEditProject(state,actor,project.id));
@@ -7943,10 +8031,14 @@ function processTaskWidget(view,node,overlay){
     meta.taskScope==="process"&&(taskId?"Linkitetty tehtävä":"Kanvaksella ei ole tehtävälinkkiä"),
     meta.taskPersonId&&(meta.taskPersonId==="~"?"Ilman tekijää":pName(meta.taskPersonId))].filter(Boolean).join(" · ");
   const rows=processTaskRows(view,node),open=rows.filter(task=>!task.done);
-  const items=(overlay?open:open.slice(0,6)).map(task=>
-    '<li>'+processControl("workspace-task",taskTitle(state,task),{id:task.id,cls:"ghost"})+
-    (processUse(view,node)&&canEditTask(state,actor,task)?processControl("workspace-done","Kuittaa",{id:task.id,
-      aria:"Kuittaa "+taskTitle(state,task)}):"")+'</li>').join("");
+  const items=(overlay?open:open.slice(0,6)).map(task=>{
+    const title=taskTitle(state,task);
+    return '<li>'+processControl("workspace-task",title,{id:task.id,cls:"ghost"})+
+      (processUse(view,node)&&canEditTask(state,actor,task)?
+        (overlay?processControl("workspace-place","Aikatauluta",{id:task.id,aria:"Aikatauluta "+title,cls:"outline process-task-action has-label"}):
+          processControl("workspace-place","",{id:task.id,glyph:"calendar",aria:"Aikatauluta "+title,cls:"outline process-task-action"}))+
+        processControl("workspace-done","Kuittaa",{id:task.id,aria:"Kuittaa "+title,cls:"outline process-task-action has-label"}):"")+'</li>';
+  }).join("");
   return '<p class="process-live">'+h(label)+'</p>'+
     (items?'<ul class="process-workspace-rows">'+items+'</ul>':'<p class="hint">Ei avoimia tehtäviä.</p>')+
     (!overlay&&open.length>6?'<p class="hint">'+(open.length-6)+' lisää kortin suurennuksessa</p>':"")+
@@ -7968,7 +8060,14 @@ function refreshProcessWorkspace(view){
   for(const surface of [processDialog,processDetail]){
     for(const region of surface.querySelectorAll("[data-process-workspace]")){
       const node=find(view.data.nodes,region.dataset.processWorkspace);
-      if(node) region.innerHTML=processWorkspaceWidget(view,node,surface===processDetail);
+      if(!node) continue;
+      const invoker=modalReturn&&region.contains(modalReturn)?modalReturn.dataset:null;
+      region.innerHTML=processWorkspaceWidget(view,node,surface===processDetail);
+      if(invoker){
+        modalReturn=[...region.querySelectorAll("[data-process]")].find(button=>
+          button.dataset.process===invoker.process&&button.dataset.key===invoker.key)||
+          region.closest("[data-process-card]")||surface.querySelector(".modal-title");
+      }
     }
   }
 }
@@ -8200,7 +8299,7 @@ function processWidget(view,node,overlay,block=false){
       // Separate form owners keep the same survey's radio groups independent in each card and surface.
       '<form id="process-fill-'+(overlay?"large-":"card-")+attr(node.id)+'" data-canvas-form="fill" data-node="'+attr(node.id)+'">'+
       '<fieldset'+(allowed?"":" disabled")+'>'+fillContent(survey,draft.fill,draft.program)+'</fieldset>'+
-      (allowed?processControl("submit-fill","Lähetä vastaus",{id:node.id,cls:"primary"})+
+      (allowed?processControl("submit-fill","Tallenna vastaus",{id:node.id,cls:"primary"})+
         (overlay?processControl("workspace-survey","Avaa tavallinen kysely",{id:node.id}):""):"")+
       '</form><p data-process-fill-status class="hint" role="status">'+h(draft.status||"")+'</p></div>';
   }
@@ -8348,12 +8447,17 @@ function processAddress(board) {
   const address=processLink(board);
   if(address&&globalThis.history) history.replaceState(null,"",address);
 }
-const processHomeStorage=()=>STORAGE+".etusivu."+actor;
-function processHomePreference(){
+const processPreferenceKey=kind=>STORAGE+"."+kind+"."+actor;
+const processHomeStorage=()=>processPreferenceKey("etusivu");
+function processPreference(kind){
   try{
-    const entry=JSON.parse(storeGet(processHomeStorage())||"null");
-    return entry&&typeof entry.id==="string"&&typeof entry.independent==="boolean"?{...entry,home:true}:null;
+    const entry=JSON.parse(storeGet(processPreferenceKey(kind))||"null");
+    return entry&&typeof entry.id==="string"&&typeof entry.independent==="boolean"?entry:null;
   }catch{return null;}
+}
+function processHomePreference(){
+  const entry=processPreference("etusivu");
+  return entry?{...entry,home:true}:null;
 }
 function processHomeMenu(view){
   const home=processHomePreference();
@@ -8435,6 +8539,7 @@ function openProcess(id,independent=false,home=false) {
   activeModal=null;
   modalReturn=null;
   processView=board;
+  storeSet(processPreferenceKey("viimeisin"),JSON.stringify({id,independent}));
   root.inert=true;
   processDialog.hidden=false;
   processAddress(board);
@@ -8466,6 +8571,8 @@ function closeProcess() {
   processDialog.innerHTML="";
   root.inert=false;
   processAddress(null);
+  const shortcut=root.querySelector('[data-action="last-process"]');
+  if(shortcut) shortcut.outerHTML=processShortcut(phoneDayView());
   if(HOLVI) queueProcessSave(board,0);
   if(board.returnModal){
     activeModal=board.returnModal;
@@ -8473,7 +8580,11 @@ function closeProcess() {
     drawModal();
     if(activeModal&&!dialog.open) dialog.showModal();
     dialog.querySelector(".modal-title")?.focus({preventScroll:true});
-  } else if(board.returnFocus?.isConnected) board.returnFocus.focus({preventScroll:true});
+  } else {
+    const target=board.returnFocus?.dataset?.action==="last-process"?
+      root.querySelector('[data-action="last-process"]'):board.returnFocus;
+    if(target?.isConnected) target.focus({preventScroll:true});
+  }
   board.returnModal=null;
   board.returnFocus=null;
 }
@@ -8556,6 +8667,7 @@ function paintProcessStatus(view){
   const status=processDialog.querySelector(".process-status");
   if(status&&status.textContent!==message) status.textContent=message;
   const alert=processHasAlert(view);
+  status?.toggleAttribute("data-alert",alert);
   const marker=processDialog.querySelector('[data-process="'+(HOLVI?"sync-menu":"board-menu")+'"]');
   if(marker){
     marker.toggleAttribute("data-alert",alert);
@@ -9171,18 +9283,19 @@ function processCardInfo(view,node){
         key==="height"?" min='"+Math.min(CANVAS_MIN_HEIGHT,node.height)+"'":"")))).join("")+
       '<button type="submit" class="btn outline">Aseta</button></div></form>';
   return '<section class="process-card-info">'+
+    processSides(view,node)+processNodeContent(view,node,true)+
+    (edit?processEditorField("Otsikko",node,"title",canvasNodeName(node),false,'maxlength="160"'):"")+
     (processCanSetMode(view,node)?processMetaSelect(node,"mode","Kortin tila",PROCESS_MODES,processMode(node)):
       '<p class="hint">Kortin tila · '+h(PROCESS_MODES[processEffectiveMode(view,node)])+'</p>')+
-    (edit?processEditorField("Otsikko",node,"title",canvasNodeName(node),false,'maxlength="160"'):"")+
-    processSides(view,node)+processNodeContent(view,node,true)+
-    prose("Päätöksen ehto","decision",meta.decision)+
-    (sources?prose("Aiemmat lähdemerkinnät","sources",sources):"")+
     processReferences(view,node)+
-    (edit&&node.type==="text"?'<details open><summary>Kaavat ja tietolähteet</summary>'+processWidgetSettings(view,node)+'</details>':"")+
+    (edit||meta.decision||sources?'<details data-card-section="decision"><summary>Päätöksen ehto ja lähdemerkinnät</summary>'+
+      prose("Päätöksen ehto","decision",meta.decision)+(sources?prose("Aiemmat lähdemerkinnät","sources",sources):"")+'</details>':"")+
+    (edit&&node.type==="text"?'<details data-card-section="formula"'+(processKind(node)==="text"?"":" open")+
+      '><summary>Kaavat ja tietolähteet</summary>'+processWidgetSettings(view,node)+'</details>':"")+
     (context?'<h4>Kytketyt kortit</h4><ul>'+context+'</ul>':"")+
     (proposals.length?'<section class="process-proposals"><h4>Ehdotukset</h4>'+proposals.map(item=>
       '<article><strong>'+h(item.author)+'</strong> <small>'+h(holviWhen(item.at))+'</small><p>'+h(item.body)+'</p><p>'+h(item.reason)+'</p></article>').join("")+'</section>':"")+
-    (edit?'<details class="process-position"><summary>Sijainti ja koko</summary>'+bounds+'</details>'+
+    (edit?'<details class="process-position" data-card-section="position"><summary>Sijainti ja koko</summary>'+bounds+'</details>'+
       (processFrameId(node)?processControl("detach-block","Irrota kehyksestä",{id:node.id}):"")+
       processControl("remove-menu","Poista kortti",{id:node.id,glyph:"trash"}):"")+'</section>';
 }
@@ -9231,12 +9344,19 @@ function processInspector(view) {
   return "";
 }
 function processCardList(view){
-  const cards=view.data.nodes.map(node=>
-    '<div class="process-ref-row"><button type="button" class="row-button" data-process="info" data-key="'+attr(node.id)+'">'+
-    '<span><strong>'+h(canvasNodeName(node))+'</strong>'+
-    (view.independent?'<small class="process-preview-text">'+h(processMentionProjection(view,processCardPreview(node)).value)+'</small>':
-      node.type==="file"?'<small>'+h(node.file)+'</small>':"")+'</span>'+icon("right",16)+'</button>'+
-    processMenuTrigger("card-menu","Kortin toiminnot · "+canvasNodeName(node),"more",{id:node.id})+'</div>').join("");
+  const cards=view.data.nodes.map(node=>{
+    const title=canvasNodeName(node);
+    const preview=processMentionProjection(view,processCardPreview(node)).value;
+    const unnamed=node.type==="text"&&(title==="Uusi kortti"||/^#*\s*$/.test(node.text.split("\n")[0]));
+    const [first,...rest]=preview.trim().split("\n");
+    const display=unnamed&&first.trim()?first.trim():title;
+    const snippet=unnamed&&first.trim()?rest.join("\n").trim():preview;
+    return '<div class="process-ref-row"><button type="button" class="row-button" data-process="info" data-key="'+attr(node.id)+'">'+
+      '<span><strong class="process-list-title">'+h(display)+'</strong>'+
+      (node.type==="file"?'<small>'+h(node.file)+'</small>':(view.independent||unnamed)&&snippet?
+        '<small class="process-preview-text">'+h(snippet)+'</small>':"")+'</span>'+icon("right",16)+'</button>'+
+      processMenuTrigger("card-menu","Kortin toiminnot · "+display,"more",{id:node.id})+'</div>';
+  }).join("");
   const edges=view.data.edges.map(edge=>{
     const from=canvasNodeName(find(view.data.nodes,edge.fromNode)),to=canvasNodeName(find(view.data.nodes,edge.toNode));
     return '<button type="button" class="row-button" data-process="edge" data-key="'+attr(edge.id)+'"><span><strong>'+
@@ -9256,8 +9376,9 @@ function processMenuContent(view,kind,node){
     processControl("home","Aloitusnäkymä")+(edit?processControl("settings","Asetukset")+
       processControl("import","Tuo tekstinä")+processControl("undo","Kumoa",{disabled:!view.history.length})+
       (HOLVI?processControl("add-note","Lisää Holvi-kortti"):view.independent?processControl("import-proposals","Tuo ehdotustiedosto"):""):"")+
-    processSourcesMenu(view)+'<details><summary>Vie</summary><div class="process-menu-items">'+
-    processControl("download","JSON Canvas (.canvas)")+processControl("download-text","Prosessiteksti (.txt)")+
+    processControl("download","Vie JSON Canvas (.canvas)",{glyph:"download"})+
+    processSourcesMenu(view)+'<details><summary>Muut vientimuodot</summary><div class="process-menu-items">'+
+    processControl("download-text","Prosessiteksti (.txt)")+
     (view.independent&&view.proposals.length?processControl("download-proposals","Ehdotukset (.json)"):"")+'</div></details>'];
   const id=node.id, editable=processNodeEditable(view,node), current=processEffectiveMode(view,node);
   if(kind==="type-menu") return ["Tyyppi · "+canvasNodeName(node),
@@ -9407,10 +9528,10 @@ function repaintProcess(view) {
   view.editorKey=editorKey;
   const focus=document.activeElement?.closest?.("[data-process]");
   const priorBounds=view.bounds;
-  const point={
+  const point=old&&!old.hidden?{
     x:(old?.scrollLeft||0)/view.scale+(priorBounds?.x||0),
     y:(old?.scrollTop||0)/view.scale+(priorBounds?.y||0)
-  };
+  }:{...view.mapPoint};
   const roots=processRoots(view.data.nodes);
   view.bounds=canvasBounds(roots);
   view.lastEditable=canvasEditable(view);
@@ -9419,7 +9540,8 @@ function repaintProcess(view) {
   processDialog.innerHTML='<section class="modal-panel process-shell"><header class="process-toolbar">'+
     processControl("close","",{aria:back,glyph:"left"})+'<h2 id="process-title" tabindex="-1" title="'+attr(title)+'">'+h(title)+'</h2>'+
     '<div class="process-zoom" role="group" aria-label="Kanvaasin zoomaus">'+
-    processControl("zoom-out","−",{aria:"Loitonna"})+'<output class="process-scale"></output>'+processControl("zoom-in","+",{aria:"Lähennä"})+'</div>'+
+    processControl("zoom-out","−",{aria:"Loitonna"})+'<output class="process-scale"></output>'+processControl("zoom-in","+",{aria:"Lähennä"})+
+    processControl("fit","Sovita")+'</div>'+
     (edit?'<button type="button" class="btn primary" data-process="add" aria-label="Lisää kortti" title="Lisää kortti">'+icon("plus",17)+
       '<span class="process-toolbar-label">Lisää kortti</span></button>':"")+
     (HOLVI?processMenuTrigger("sync-menu","Holvi-synkka","sync",{status:true}):"")+
@@ -9449,6 +9571,7 @@ function repaintProcess(view) {
     point.x=x;
     point.y=y;
   }
+  view.mapPoint=point;
   placeProcessScene(view,scroller,point);
   paintProcessStatus(view);
   if(focus){
@@ -9464,8 +9587,8 @@ function placeProcessScene(view,scroller,point){
   space.style.height=(height*scale+scroller.clientHeight*.8)+"px";
   scene.style.cssText="width:"+width+"px;height:"+height+"px;transform:scale("+scale+")";
   processDialog.querySelector(".process-scale").textContent=Math.round(scale*100)+" %";
-  scroller.scrollLeft=(point.x-x)*scale-(point.offsetX||0);
-  scroller.scrollTop=(point.y-y)*scale-(point.offsetY||0);
+  scroller.scrollLeft=((point.x??x)-x)*scale-(point.offsetX||0);
+  scroller.scrollTop=((point.y??y)-y)*scale-(point.offsetY||0);
 }
 function addProcessCard(view,props) {
   const scroller=processDialog.querySelector(".process-scroller");
@@ -9498,10 +9621,16 @@ function paintProcessOverlay(view) {
   const node=find(view.data.nodes,view.selected?.node);
   const active=processDetail.contains(document.activeElement)?document.activeElement:null;
   const scroll=processDetail.querySelector(".modal-body")?.scrollTop||0;
+  const sameCard=node&&processDetail.dataset.card===node.id;
+  const cardSections=new Map(sameCard?[...processDetail.querySelectorAll("[data-card-section]")].map(section=>[section.dataset.cardSection,section.open]):[]);
+  processDetail.dataset.card=node?.id||"";
   const heading=node?canvasNodeName(node):({settings:"Kanvaksen asetukset",home:"Aloitusnäkymä",import:"Tuo prosessi",edge:"Nuolen tiedot"})[view.editor]||"Prosessikanvas";
   processDetail.innerHTML='<section class="modal-panel"><header class="modal-header"><h2 class="modal-title" tabindex="-1" id="process-overlay-title">'+h(heading)+'</h2>'+
     processControl("inspector-close","Sulje")+'</header><div class="modal-body"><p class="process-overlay-error hint" role="status" hidden></p>'+
     processInspector(view)+'</div></section>';
+  for(const section of processDetail.querySelectorAll("[data-card-section]")) {
+    if(cardSections.has(section.dataset.cardSection)) section.open=cardSections.get(section.dataset.cardSection);
+  }
   if(!processDetail.open){
     const invoker=document.activeElement?.closest?.("[data-process]");
     view.overlayInvoker=invoker?{action:invoker.dataset.process,key:invoker.dataset.key}:null;
@@ -9594,12 +9723,17 @@ function processClick(event) {
       case "import-proposals":processDialog.querySelector("[data-process-proposals]")?.click();break;
       case "save-vault":if(view.dirty&&!view.saving&&!view.conflict) void saveProcessToVault(view);break;
       case "reload":loadProcess(view,{takeRemote:view.conflict});break;
-      case "list":view.list=!view.list;if(!view.list) view.fit=true;repaintProcess(view);break;
+      case "list":view.list=!view.list;repaintProcess(view);break;
       case "zoom-in":case "zoom-out":
         if(view.list){view.list=false;view.fit=true;repaintProcess(view);}
         zoomProcess(view,action==="zoom-in"?1.25:.8);break;
       case "fit":view.list=false;view.fit=true;repaintProcess(view);break;
-      case "info":case "card":case "edge":case "link":editProcess(view,action,id);break;
+      case "info":case "card":case "edge":case "link":
+        editProcess(view,action,id);
+        if(action==="info"&&button.closest(".process-list")){
+          processDetail.querySelector(".process-text-surface textarea:not([hidden])")?.focus({preventScroll:true});
+        }
+        break;
       case "note":openVaultNotes({path:find(view.data.nodes,id).file});break;
       case "inspector-close":closeProcessOverlay(view);break;
       case "detach-block":{
@@ -9637,11 +9771,15 @@ function processClick(event) {
         ensure(find(state.tasks,id),"Tehtäväkerta puuttuu.");
         openModal("task",id);
         break;
-      case "workspace-done":{
+      case "workspace-place":case "workspace-done":{
         const widget=find(view.data.nodes,button.closest("[data-process-workspace]")?.dataset.processWorkspace);
         const task=find(state.tasks,id);
         ensure(widget&&processUse(view,widget)&&task&&!task.done&&canEditTask(state,actor,task)&&processTaskRows(view,widget).includes(task));
-        toggleDone(id);
+        if(action==="workspace-place"){
+          button.focus({preventScroll:true});
+          openModal("place",id,{fromCanvas:true});
+        }
+        else toggleDone(id);
         break;
       }
       case "submit-fill":submitProcessFill(view,find(view.data.nodes,id),button);break;

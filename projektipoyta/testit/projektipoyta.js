@@ -274,7 +274,7 @@ check(auditTask.checks.c1===true&&subtaskProgress(sd,auditTask)==="1/2","checkin
 check(sessionForm(find(sd.sessions,"s-one")).body.includes('data-action="fill-survey"')&&detailTask(auditTask).body.includes("Pakollinen kysely"),"survey subtask is offered in the session and task views");
 activeModal={kind:"fill",id:"",taskId:auditTask.id,subId:"sv1",sessionId:"s-one",previous:{kind:"task",id:auditTask.id,previous:null}};
 const fillSpec=fillModal(activeModal);
-check(fillSpec.body.includes("OK · kysely tehty")&&fillSpec.body.includes("Miten työ eteni?"),"fill view renders questions and the OK button");
+check(fillSpec.body.includes("Tallenna vastaus")&&fillSpec.body.includes("Miten työ eteni?"),"fill view renders questions and the save button");
 let missing="";
 try {finishFill();} catch(error) {missing=error.message;}
 check(missing.includes("Miten työ eteni"),"required survey question must be answered");

@@ -6,7 +6,7 @@ const {chromium, webkit} = require("playwright");
 
 const html = readFileSync(path.join(__dirname, "../index.html"), "utf8");
 const kaava = readFileSync(path.join(__dirname, "../kaava-ydin.js"), "utf8");
-const appUrl = "https://projektipoyta.test/";
+const {appUrl}=require("./prosessit.cjs");
 const KEY = "projektipoyta.kokeilu.data.v1";
 const text=(id,x,y,body,extra={})=>({id,type:"text",text:body,x,y,width:240,height:150,...extra});
 function workspace(extra={}) {
@@ -295,7 +295,7 @@ async function deleteSurveyFlow(browser) {
   const id="demo-kysely";
   await card(page,id).locator('[name="q:Valmiit"]').fill("3");
   await card(page,id).locator('[name="q:Tarkistetut"]').fill("4");
-  await card(page,id).getByRole("button",{name:"Lähetä vastaus"}).click();
+  await card(page,id).getByRole("button",{name:"Tallenna vastaus"}).click();
   await card(page,"demo-kaava").locator("output").getByText("7",{exact:true}).waitFor();
   await page.evaluate(()=>{closeProcess();openModal("confirm-delete-survey","kprosessidemomittari");});
   const dialog=page.locator("dialog[open]");
