@@ -2,6 +2,8 @@
 
 **Versio 1.22** · **9.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
 
+**Auditoinnin jatko 10.12.2026:** [Versiota 1.22 koskeva käytettävyysohjelma rakentajalle](AUDITOINTI-2026-12-10.md). Kanvaasi ensin, kalenteri toisena. Alla linkitetyn 1.19-auditoinnin bugikortit säilyvät regressiotesteinä.
+
 ## Auditoinnin korjaukset (1.20–1.22)
 
 Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
