@@ -23,11 +23,21 @@ Blokissa näkyvät nimi ja sisältö tai säädin. Muokkaa-tilassa voit järjest
 - **Tehtävät** näyttää tänään ajastetut ja tänään Inboxissa käytettävissä olevat tehtävät. Rajaa projektiin, tekijään tai kanvakseen suoraan linkitettyyn tehtäväkertaan. Suurennus näyttää koko avoimen listan. Tehtävän nimestä avautuvat tavalliset tiedot. Tehtävärivin kalenteripainike **Aikatauluta** avaa olemassa olevat sopivat slotit. Lukitut ovat valinnassa ensin. Valitse aika ja paina **Sijoita tehtävä**. Tarvittaessa avaa erillinen **Luo uusi slotti**. **Kuittaa** käyttää samaa kuittausta, oikeuksia ja pakollisia alitehtäviä kuin tavallinen työpöytä. Toistossa muutos kohdistuu valittuun kertaan. Edistymispalkille voi valita tehtäväkortin `edistyminen`-lähteen (0–100 %).
 - **Projekti** näyttää valitsemasi nykyisen projektin kuvauksen ja perustiedot. Projektin nimestä avautuu sen normaali näkymä. Voit valita kartalle useita projekteja.
 
-## Kalenterin slotit
+## Kalenterin slotit ja tapahtumat
 
-Avaa slotti napauttamalla sen nimeä. Muuta päivää, aloitusaikaa tai kestoa suoraan kentästä. Arvo tallentuu, kun siirryt kentästä pois. Jos ajoitettu tehtävä tarvitsee pidemmän slotin, ilmoitus kertoo tehtävän nimen ja vähimmäiskeston. Lukitun slotin aikaa voi muuttaa avaamalla lukon.
+**Slotti** on kalenterin kehys, ei itsessään tehtävä. Avoin slotti avautuu sen nimestä. Lukittu slotti on tausta: avaa oikean yläkulman pieni **⋯ → Slotin tiedot** tai **Poista lukitus**. Otsikon, taustan tai tapahtuman painaminen ei avaa lukitun slotin tietoja. Muuta avoimen slotin päivää, aloitusaikaa tai kestoa kentistä; ne tallentuvat, kun siirryt kentästä pois. Jos ajoitettu tehtävä tarvitsee pidemmän slotin, ilmoitus kertoo tehtävän nimen ja vähimmäiskeston.
 
-Toistuvassa slotissa **Muokkaa vain tätä kertaa** siirtää tämän kerran ja pitää sen tehtävät mukana. **Muokkaa koko sarjaa** avaa sarjan asetukset. Puhelimella tyhjän ajan pitkä painallus ja veto sekä alareunan **Slotti** luovat uuden slotin. Viestit löytyvät **Päävalikosta** ja tietokoneella myös kalenterin avattavasta **Viestit tekoälylle** -osiosta.
+**Kalenteritapahtuma** on aikaan sijoitettu tavallinen tehtäväkerta. Paina kalenterissa **Kalenteritapahtuma** (puhelimella **Tapahtuma**), kirjoita otsikko ja aika tai valitse olemassa oleva tehtäväkerta. Projektia tai pohjan kyselyä ei tarvita. Tapahtuma näkyy omana peittävänä korttina myös lukitun slotin päällä. Vedä tapahtuman kahvaa, muuta loppua alakulmasta tai avaa kortti ja muuta Kalenteriaika-kenttiä. Pelkkä aloitusaika tekee rivin. Työlistalta voi myös vetää tehtävän suoraan kalenteriin.
+
+Slotin päälle asettaminen ei itsessään liitä tapahtumaa slottiin. Liitä tietoisesti **Aikatauluta → Olemassa oleva slotti** tai slotin **Liitä tehtäviä** -toiminnolla; työlistalta veto avoimen slotin korttiin liittää kuten ennen. Jo slottiin kellotettu tehtävä pysyy linkitettynä, jos uusi aika mahtuu samaan slottiin. Ulos vetäminen irrottaa sen slotista. Tapahtuman siirtäminen ei tarvitse lukituksen poistoa. **Slotti**-painike ja tyhjällä kalenteripinnalla hiiren veto tai kosketusnäytöllä pitkä painallus ja veto luovat edelleen slotin, eivät tapahtumaa.
+
+Toistuvassa slotissa **Muokkaa vain tätä kertaa** siirtää tämän kerran ja pitää sen tehtävät mukana. **Muokkaa koko sarjaa** avaa sarjan asetukset. Viestit löytyvät **Päävalikosta** ja tietokoneella myös kalenterin avattavasta **Viestit tekoälylle** -osiosta.
+
+### Tapahtuman alitehtävät
+
+Avaa esimerkiksi Sali kalenterista. Valitse **Alitehtävät → Valitse tehtävälistalta → Penkki → Liitä alitehtäväksi**. Valitse juuri haluttu tehtäväkerta (nimi ja päivämäärä). **Uusi tehtävä → Luo ja liitä alitehtäväksi** tekee tavallisen kertatehtävän, esimerkiksi Maven tai Jalkaprässin. Jos käytät toistuvaa tehtävää, valitse listalta haluttu kerta. Alitehtävä ei tarvitse omaa kellonaikaa eikä näy toisena korttina kalenterissa. Työlistalla ja puhelimen **Tehtävät → Kaikki** -listassa kaikki ovat tavallisia tehtäviä.
+Kuittaa Penkki, Mave ja Jalkaprässi erikseen; kuittaa Sali vasta niiden jälkeen. Päätehtävän omat pakolliset kyselyt ja pohjan tekstiruksit toimivat kuten aiemmin, eikä lasten kuittaus automaattisesti kuittaa päätehtävää. Jos päätehtävä on valmis, palauta se ensin avoimeksi ennen lapsen kuittauksen palauttamista tai irrottamista.
+**Irrota alitehtävä** jättää tehtävän tehtävälistaan sellaisenaan; sen voi myös sijoittaa omaksi tapahtumakseen. Suhde on yhden tehtäväkerran, ei pohjan tai sarjan; toisen päivän Penkki voi olla oma tapahtuma tai eri tehtävän alitehtävä. Päätehtävää siirrettäessä sen lapset seuraavat mukana. Ensimmäisessä versiossa suhde on yhden tason (ei sisäkkäisiä lapsiryhmiä).
 
 ## Tekstiviitteet
 

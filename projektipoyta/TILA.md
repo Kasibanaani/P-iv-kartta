@@ -1,6 +1,14 @@
 # Projektipöytä
 
-**Versio 1.23** · **10.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.24** · **11.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+
+## Kalenteritapahtuma on tehtäväkerta (1.24)
+
+- **Slotti** on erillinen aikakehys. Lukittu slotti on tasareunainen, läpinäkyvä tausta, ei aktiivinen kortti. Sen otsikko ja pinta eivät avaa tietoja; pieni ⋯-painike avaa **Slotin tiedot / Poista lukitus** -valikon. Kosketusalue on 44 px kosketusnäytöllä. Slotti ei estä kalenterin vieritystä tai tapahtuman vetoa.
+- **Kalenteritapahtuma** on tavallinen tehtäväkerta, jolle on asetettu aika. Kalenterin **Kalenteritapahtuma** (puhelimella **Tapahtuma**) luo kevyen tehtävän ilman projektia tai valitsee olemassa olevan tehtäväkerran. Kellotettu tehtävä näkyy peittävänä, reunustettuna omana korttina slotin päällä tai ulkopuolella. Vedä siirtokahvasta ja muuta loppua alakulmasta; avaa kortista tehtävän omat tiedot ja Kalenteriaika. Hyvin lyhyellä tapahtumalla on luettava vähimmäiskorkeus, todellinen aika näkyy kortissa.
+- **Kytkentä slottiin.** Suora tapahtuman luonti tai veto lukitun slotin päälle ei liitä sitä slottiin. Aikatauluta → olemassa oleva slotti (lukitut ensin kanvaksessa) tai tehtävän liittäminen slotin tiedoissa tekee varsinaisen slottiviitteen. Veto avoimen slotin korttiin työlistalta säilyttää aiemman liittämistoiminnon. Jo slottiin sidottu kellotettu tehtävä pysyy sidottuna, kun sen aika mahtuu samaan slottiin; ulos siirtäminen tekee siitä itsenäisen tapahtuman. Vapaa kalenteripinta luo edelleen slotin hiirellä tai pitkällä painalluksella ja vedolla, ei tapahtumaa.
+- **Alitehtävät ovat samoja tehtäviä.** Avaa esim. Sali, valitse *Alitehtävät → Valitse tehtävälistalta* ja liitä juuri haluttu Penkin tehtäväkerta; tai luo samassa kohdassa Mave ja Jalkaprässi tavallisiksi tehtäviksi. Ei kopiota eikä erillistä tehtävätyyppiä. Lapsella ei ole omaa kellonaikaa tai kalenterikorttia; se näkyy työlistalla ja Tehtävät/Inbox → **Kaikki** -listassa. Toisena päivänä Penkki voi olla itsenäinen tapahtuma. Irrotus säilyttää tunnisteen, kuittauksen ja muut kerrat. Kytkentä seuraa päätehtäväkertaa, kun sitä siirretään.
+- **Kuittaus.** Kuittaa liitetyt tehtäväkerrat yksi kerrallaan ja päätehtävä erikseen niiden jälkeen. Valmista päätehtävää ei muuteta avaamatta sitä ensin. Aiemmat pohjan tekstiruksit ja kyselyt säilyvät erillisinä, samoin pakollisten kyselyiden kuittauspolku. Kytkentä vain valitulle kerralle, ei toistosarjalle. Ensimmäisessä toteutuksessa yksi taso (ei lapsen lapsia); ristiriitaiset suhteet, puuttuvat viitteet ja tehtävien aikavälirajat tarkistetaan.
 
 ## Auditoinnin jatko (1.23)
 
@@ -45,17 +53,17 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Käytössä
 
-- **Lukittu slotti kalenteripohjana.** Lukkopainike kiinnittää slotin tasareunaiseksi ja läpinäkyväksi. Tehtävän voi raahata kellonaikaan slotin sisällä tai slottien välillä. Pelkkä aloitusaika näkyy rivinä, alku ja loppu näkyvät aikaa vastaavana kalenterimerkintänä, ja kellottomat tehtävät tulevat alle listaan. Jos listalle ei mahdu rivejä, tehtävät löytyvät slotin ikkunasta. Tehtäväkerran Slotti-osiosta voi asettaa tai tyhjentää kellonajat. Aikavälin loppureunasta voi muuttaa kestoa.
+- **Lukittu slotti kalenteripohjana.** Katso 1.24:n tapahtuma- ja slottierottelu yllä. Kellottomat, slottiin liitetyt tehtävät näkyvät edelleen mahdollisuuksien mukaan slotin listassa ja aina slotin tiedoissa. Tehtäväkerran Slotti-osiosta voi asettaa tai tyhjentää suhteelliset kellonajat.
 
-- **Puhelimen päiväkalenteri.** Yläpalkki käyttää näytön turva-aluetta ja yhtenäistä taustaa. Päivämäärä näkyy kalenterin yläpalkissa ja Kanvas (tai Prosessit), Tehtävät, Rajaa ja Slotti ovat alareunassa. Viestit löytyvät päävalikosta. Suodattimet avautuvat napin yläpuolelle.
-- Puhelimen tyhjään kalenteriin luodaan slotti pitämällä sormea noin kolmannessekunnin paikallaan. Vedä alas määrittääksesi keston ja nosta sormi tallentaaksesi. Sivuttaissiirto peruu luonnin. Tavallinen napautus ja kalenterin vieritys säilyttävät tyhjän ajan. Suuren slotin poistopainikkeen kosketusalue on 44 × 44 px. Pienen tai päällekkäisen slotin poistaminen löytyy slotin ikkunan alareunasta.
+- **Puhelimen päiväkalenteri.** Yläpalkki käyttää näytön turva-aluetta ja yhtenäistä taustaa. Päivämäärä näkyy kalenterin yläpalkissa ja Kanvas (tai Prosessit), Tehtävät, Rajaa, Tapahtuma ja Slotti ovat alareunassa. Viestit löytyvät päävalikosta. Suodattimet avautuvat napin yläpuolelle.
+- Kosketuksella tyhjään kalenteriin luodaan slotti pitämällä sormea noin kolmannessekunnin paikallaan. Vedä alas määrittääksesi keston ja nosta sormi tallentaaksesi. Sivuttaissiirto peruu luonnin. Tavallinen napautus ja kalenterin vieritys säilyttävät tyhjän ajan. Suuren slotin poistopainikkeen kosketusalue on 44 × 44 px. Pienen tai päällekkäisen slotin poistaminen löytyy slotin ikkunan alareunasta.
 
 - **Automaattinen Holvi-synkka.** Valmis muutos käynnistää synkan lyhyen koontiviiveen jälkeen. Tekstimuutos odottaa muokkausikkunasta poistumista. Viestin Lähetä tai Vastaa käynnistää heti koko työtilan synkan. Näkyvissä oleva appi tarkistaa Holvin haaran version noin 30 sekunnin välein ja hakee sisällön version muuttuessa. Piilotetun sivun tarkistukset pysähtyvät. Paluu appiin ja verkkoyhteyden palautuminen käynnistävät tarkistuksen.
 - Synkka ei piirrä näkymää uudelleen pelkästä versiotarkistuksesta. Laitteella odottavat muutokset säilyvät verkon katketessa. Eri tietueiden rinnakkaiset muutokset yhdistetään. Saman tietueen ristiriita jätetään käyttäjän ratkaistavaksi Synkkaa nyt -toiminnossa.
 
 - **Automaattitallennus.** Yksittäisen slotin, slottipohjan ja olemassa olevan toistosarjan muokkaus tallentuu selaimeen ilman tallennuspainiketta. Nimi ja kuvaus tallentuvat kirjoitettaessa, päivämäärät ja luvut kentän muokkauksen valmistuessa. Ikkunan voi sulkea ulkopuolelta napauttamalla. Holviin muutokset siirtyvät synkassa.
 
-- Kalenterin rupeamat ovat **slotteja**. Tietokoneella ja iPadilla aukeaa viikkonäkymä, puhelimen pystyasennossa päivä. Tyhjään kalenteriin voi luoda slotin hiirellä raahaamalla tai pitämällä sormea hetken pohjassa ja venyttämällä aikaa. Olemassa olevan slotin napautus avaa sen asetukset.
+- Kalenterissa **slotit** ovat aikakehyksiä ja **tapahtumat** aikaan asetettuja tehtäväkertoja. Tietokoneella ja iPadilla aukeaa viikkonäkymä, puhelimen pystyasennossa päivä. Tyhjään kalenteriin voi luoda slotin hiirellä raahaamalla tai pitämällä sormea hetken pohjassa ja venyttämällä aikaa. Avoimen slotin napautus avaa sen asetukset; lukitun slotin tiedot avataan ⋯-valikosta.
 - Slotilla voi olla oma nimi ja kuvaus tai **slottipohja**, jonka tarkoitusta ja oletuskestoa muokataan työlistan Slotit-välilehdessä. Pohjan voi raahata kalenteriin. Toisto voi olla päivittäin, viikoittain tai kuukausittain valittavalla välillä ja loppupäivällä. Tallennettu kerta voidaan siirtää, venyttää tai jättää väliin. Sarjan muutos säilyttää aiemmat ajat sekä yksittäisten kertojen poikkeukset. Jos avoimien tehtävien arvioitu kesto ylittää slotin pituuden, slotti näyttää huomion.
 - Työpöydän vasen alapaneeli näyttää **Viestit tekoälylle**. Inbox löytyy päävalikosta ja työlistan painikkeesta. Slotista voi lähettää kertaluonteisen tai pysyvän ohjeen. Holviin kirjoitettu agenttivastaus näkyy synkassa. Olemassa olevaa tehtäväkertaa voi ehdottaa slottiin ja käyttäjä voi hyväksyä tai hylätä ehdotuksen. Agentti avaa työtilan ulkopuolelta Holvi-yhteydellä.
 - Tehtäväpohjan kuvaus, sopivat tilanteet, poissuljetut tilanteet ja materiaalilinkit ovat muokattavissa. Päävalikon pluspainikkeesta saa luotua yksittäisen tehtävän suoraan Inboxiin. Tehtäväkerran toteutuspäivää voi korjata myös kuittauksen jälkeen. Varaustoiston voi ankkuroida toteutuspäivään.
@@ -68,10 +76,13 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 - Tehtäväkerran valinnaiset `slotStart` ja `slotEnd` ovat minuutteja slotin alusta. Ne kulkevat mukana, kun koko slottia siirretään. Slottia voi lyhentää, kun kaikki kellonajat mahtuvat uuteen kestoon. Inboxiin palautus poistaa kellonajat.
 
+- Tehtäväkerran valinnaiset `calendarDay`, `calendarStart` ja `calendarEnd` kuvaavat slotitonta kalenteriaikaa (päivä ja minuutit vuorokauden alusta; loppu voi puuttua). `parentTaskId` viittaa saman `tasks[]`-rekisterin päätehtäväkertaan. Lapsen oma `sessionId` on tyhjä eikä sillä ole omaa kellonaikaa. Slotiton, slottiin liitetty ja lapsena oleva sijoitus eivät voi olla yhtä aikaa voimassa. Päätehtävän siirto säilyttää lapsen viitteen; sen kalenteripäivä seuraa päätehtävää, myös aikavälisääntöjen tarkistuksissa. Kuittaus, kyselyvastaukset ja ID pysyvät omalla tehtäväkerralla. Holvin JSON ja tehtävien Markdown-projektiot vievät samat kentät; erillistä tapahtumarekisteriä ei ole. Vanhat tallenteet toimivat ilman uusia kenttiä. Ota JSON-varmuuskopio ennen päivitystä ja sulje vanhat 1.23-välilehdet: vanha käyttöliittymä ei tulkitse uusia sijoituskenttiä.
 - Varmuuskopio on yhä v1. Aiemmat projektit, tehtäväpohjat, säännöt, kuittaukset, slotit, ketjut ja kyselyvastaukset luetaan. Kyselyvastauksen valinnainen `processId` erottaa kanvaksen vastaukset. Vanhat vastaukset ovat edelleen yleishistoriassa. Vanha nimi `Työskentelyistunto` muuttuu nimettömäksi slotiksi vanhaa tallennetta avattaessa.
 - Lisäkentät ovat `slotTemplates`, `slotSeries`, `messages`, `sessions[].slotTemplateId`, `description`, `seriesId`, `seriesDay` ja `slotOverrides`. Tehtäväpohjalla on `contexts`, `avoidContexts` ja `materials`, tehtävällä `workFinishedOn`, säännöllä `cadenceAnchor`, kyselyllä `vaultSource` sekä vastauksella valinnainen `templateId`. `sessions` säilyttää vanhan nimen tiedostossa tunnusten yhteensopivuuden vuoksi.
 
 ## Testit
+
+- 1.24 · 235 Node.js-tarkistusta. Uusi `kalenteritapahtumat.cjs` Chromium 151:llä ja WebKit 26.5:llä (320, 390, 820, 1280 ja 1440 px; normaalin Pages-osoitteen eristetty synteettinen työtila). Päivä- ja viikkokalenteri, lukitun taustan läpipainallus ja vieritys, ⋯-valikko hiirellä/näppäimistöllä/kosketuksella, tapahtuman luonti, veto ja venytys (Chromiumin kosketussimulaatio, WebKitissä kosketusnapautukset ja aikakentät), slotin vanha linkki, Salin ja Penkin erilliset toistokerrat, irrotus ja kuittaukset, uudelleenlataus. Molemmissa selaimissa Holvin testirajapinnan tuonti ja synkka. Aiemmat `prosessit.cjs` ja `jatko.cjs` Chromiumilla ja WebKitillä sekä `auditointi.cjs` (14 kulkua) Chromiumilla vihreinä. Modern Web Guidance luettu valikoista ja raahauksesta.
 
 - 1.23 · 220 Node.js-tarkistusta, aiemman auditoinnin 14 regressiopolkua Chromiumilla sekä `prosessit.cjs` ja `jatko.cjs` Chromiumilla ja WebKitillä. Hyväksyntäkokeet käyttävät Pagesin normaalia osoitetta eristetyllä testiaineistolla. Puhelinkoot 320 ja 390 px, kosketusnäkymä 820 px sekä tietokonekoot 1280 ja 1440 px. Chromiumilla testattu myös pitkä painallus, veto, sivuttaisperuutus ja vieritys. Holvin muistiinpanot tarkistettu Chromiumilla testirajapintaa vasten. Modern Web Guidance luettu kosketuskohteista, näkymäkoista ja lomakkeista.
 
@@ -113,6 +124,8 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Ei tarkistettu
 
+- 1.24 · Fyysiset iPhone/iPad ja oikea iOS Safari, kaksi fyysistä laitetta ja käyttäjän todellinen Holvi. Selainkokeet eivät käytä Emilin oikeita tapahtumia.
+
 - 1.23 · Fyysinen iPhone ja iPad, iOS Safarin näppäimistö sekä synkka käyttäjän Holviin ja kahden fyysisen laitteen välillä.
 - 1.20: WebKit-ajo, fyysiset laitteet sekä kahden välilehden yhdistäminen oikealla Holvi-synkalla (testattu paikallisessa työtilassa ja Holvin varmuuskopiossa testirajapinnalla).
 - 1.19: fyysiset iPhone ja iPad sekä pinnaaminen käyttäjän oikeassa Holvissa.
@@ -120,6 +133,8 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 - Oikea iPhone/iPad ja Safari, käyttäjän Holvi sekä uuden kyselyvastauksen synkka kahden oikean laitteen välillä. Holvi-testeissä käytetään keinotekoista dataa ja testirajapintaa. Taulukkosolut, upotukset ja kirjoittavat kaavasäätimet jäävät Kaikkiin.
 
 ## Seuraava askel
+
+- 1.24: Ota varmuuskopio, sulje vanhat välilehdet ja kokeile tavallisessa appissa iPhonella/iPadilla tapahtumaa lukitun slotin päällä sekä saman toistuvan tehtävän eri kertojen liittämistä ja kuittaamista. Uuden kertatehtävän toisto käyttää jatkossakin nykyistä tehtäväpohja-/toistomallia; ei automaattista lapsisuhteen kopiointia sarjalle.
 
 - Kokeile oikealla iPadilla ja iPhonella: kaksi välilehteä samassa kartassa, kartan muokkaus toisella laitteella kun kartta on auki toisessa, puhelimen Lisää kortti ja Holvi-varmuuskopion palautus.
 - Käyttökokeilu iPhonella ja iPadilla. Projektipöydän asetuksista saa JSON-varmuuskopion ja Holvi-kartasta erillisen JSON Canvas -kopion.

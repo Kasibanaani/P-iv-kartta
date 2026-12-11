@@ -83,8 +83,8 @@ check(slotFitsTaskTimes(d,solo,40)&&!slotFitsTaskTimes(d,solo,39),"slot cannot b
 check(eq(slotDropTiming(newInLocked,solo,592),{start:40,end:60})&&eq(slotDropTiming(closing,solo,555),{start:15}),
   "drop keeps the range length, clamps at the edge, and assigns start only to an untimed task");
 const visualTime=eventLayout([solo]);
-check(visualTime.includes("locked-grid")&&visualTime.includes("fixed-time range")&&visualTime.includes('data-drag="task-resize"')&&
-  visualTime.indexOf("fixed-time range")<visualTime.indexOf("slot-untimed")&&!visualTime.includes('data-tile-drag="session"'),
+check(visualTime.includes("locked-grid")&&visualTime.includes("calendar-task slot-task fixed-time")&&visualTime.includes(" range")&&visualTime.includes('data-drag="task-resize"')&&
+  visualTime.indexOf("calendar-task slot-task fixed-time")>visualTime.indexOf("slot-untimed")&&visualTime.includes("locked-slot-menu")&&!visualTime.includes("locked-open")&&!visualTime.includes('data-tile-drag="session"'),
   "locked slot renders ranges on the grid with untimed tasks below and no slot drag");
 const timedCopy=normalizeState(JSON.parse(JSON.stringify(d)));
 check(find(timedCopy.tasks,newInLocked.id).slotEnd===40&&[...deskProjection(timedCopy).values()].some(text=>text.includes('"slotStart": 20')),
@@ -95,7 +95,7 @@ denied=false;
 try {normalizeState(invalidTime);} catch {denied=true;}
 check(denied,"out-of-slot task range is rejected on import");
 transferTask(newInLocked.id,solo,false,{start:5});
-check(newInLocked.slotStart===5&&newInLocked.slotEnd===undefined&&eventLayout([solo]).includes("fixed-time instant"),
+check(newInLocked.slotStart===5&&newInLocked.slotEnd===undefined&&eventLayout([solo]).includes(" instant"),
   "start-only task uses an individual calendar row");
 returnTask(newInLocked.id);
 check(!newInLocked.sessionId&&newInLocked.slotStart===undefined,"returning to Inbox clears slot-specific times");
@@ -733,4 +733,60 @@ frameTest.data={...framed,nodes:[processPatch(frameRoot,"mode","read"),frameChil
 check(!processUse(frameTest,frameChild)&&!processCanSetMode(frameTest,frameChild)&&processMode(frameChild)==="edit",
   "read-only frame blocks child writes without modifying the child's stored mode");
 state=beforeFrameTest;
+// 1.24: slot-free calendar placement and occurrence-level hierarchy use the same task registry.
+const beforeEvents=state, beforeActor=actor;
+state=makeState();actor="owner";
+const eventDay="2026-12-11", laterEventDay=dayPlus(eventDay,1);
+const sali=createLightTask("Sali",eventDay), penkki=createLightTask("Penkki",eventDay), mave=createLightTask("Mave",eventDay);
+const penkkiRule=find(state.rules,penkki.ruleId), penkki2=createOccurrence(state,penkkiRule,laterEventDay,true);
+const frameSlot=makeSession(actor,{id:"event-frame",day:eventDay,start:540,duration:180,locked:true});
+state.sessions.push(frameSlot);
+placeCalendarTask(sali,{day:eventDay,start:540,end:600});
+check(state.sessions.length===1&&!sali.sessionId&&taskBookingDay(state,sali)===eventDay&&
+  eq(taskCalendarRange(state,sali),{day:eventDay,start:540,end:600}),"independent task event can overlap a locked frame without adding or linking a slot");
+attachTaskChild(sali,penkki);
+attachTaskChild(sali,mave);
+placeCalendarTask(penkki2,{day:laterEventDay,start:600,end:630});
+check(state.tasks.length===4&&penkki.parentTaskId===sali.id&&!taskCalendarRange(state,penkki)&&
+  taskBookingDay(state,penkki)===eventDay&&taskCalendarRange(state,penkki2).day===laterEventDay,"same task rule has separate nested and standalone occurrences");
+check(visibleTask(state,penkki)&&!inboxReady(state,penkki,eventDay)&&visibleTask(state,penkki2),"nested tasks stay ordinary list records, not independent Inbox or calendar duplicates");
+let rejected=false;
+try{attachTaskChild(sali,sali);}catch{rejected=true;}
+check(rejected&&!sali.parentTaskId,"self-parenting is rejected without mutating the parent");
+rejected=false;try{attachTaskChild(penkki,mave);}catch{rejected=true;}
+check(rejected&&mave.parentTaskId===sali.id,"one-level hierarchy prevents nesting and cycles");
+rejected=false;try{toggleDone(sali.id);}catch{rejected=true;}
+check(rejected&&!sali.done&&!penkki.done,"parent cannot complete before its ordinary child tasks");
+penkki.done=true;
+check(!penkki2.done&&taskChildren(state,sali).filter(t=>t.done).length===1,"occurrence completion never affects another repeat");
+const newFormat=normalizeState(structuredClone(state));
+check(find(newFormat.tasks,penkki.id).done&&find(newFormat.tasks,penkki.id).parentTaskId===sali.id&&find(newFormat.tasks,penkki2.id).calendarDay===laterEventDay,
+  "calendar and child links round-trip without changing v1 IDs");
+const rejectedImport=(mutate)=>{
+  const raw=structuredClone(state);
+  mutate(raw);
+  try{normalizeState(raw);return false;}catch{return true;}
+};
+check(rejectedImport(raw=>{find(raw.tasks,penkki.id).parentTaskId="missing";})&&
+  rejectedImport(raw=>{find(raw.tasks,sali.id).parentTaskId=penkki.id;})&&
+  rejectedImport(raw=>{find(raw.tasks,sali.id).done=true;})&&
+  rejectedImport(raw=>{find(raw.tasks,penkki.id).calendarDay=eventDay;find(raw.tasks,penkki.id).calendarStart=500;}),
+  "imports reject dangling, cyclic, completed-parent/open-child and double placement records");
+check(rejectedImport(raw=>{find(raw.rules,mave.ruleId).needs=[sali.ruleId];}),"dependency on own parent cannot deadlock completion");
+check([...deskProjection(newFormat).values()].some(text=>text.includes('"parentTaskId": "'+sali.id+'"'))&&
+  [...deskProjection(newFormat).values()].some(text=>text.includes('"calendarDay": "'+laterEventDay+'"')),"Holvi projection retains absolute event time and occurrence relation");
+transferTask(sali,frameSlot,false,{start:0,end:60});
+placeCalendarTask(sali,{day:eventDay,start:570,end:630});
+check(sali.sessionId===frameSlot.id&&sali.slotStart===30&&sali.slotEnd===90&&!sali.calendarDay,"moving a previously linked timed task inside the same locked frame keeps its link");
+placeCalendarTask(sali,{day:eventDay,start:810,end:870});
+check(!sali.sessionId&&sali.slotStart===undefined&&sali.calendarStart===810&&penkki.parentTaskId===sali.id,"moving outside detaches only the slot, not the child tasks");
+placeCalendarTask(mave,{day:eventDay,start:900,end:930});
+check(!mave.parentTaskId&&mave.calendarDay===eventDay&&state.tasks.length===4,"scheduling a child as independent event moves its same occurrence, not a duplicate");
+const syncParentBase=normalizeState(structuredClone(state)), syncParentLocal=structuredClone(syncParentBase), syncParentRemote=structuredClone(syncParentBase);
+find(syncParentLocal.tasks,mave.id).notes="Testimuistiinpano";
+find(syncParentRemote.tasks,penkki2.id).calendarStart=605;
+const newMerge=holviMerge(syncParentBase,syncParentLocal,syncParentRemote);
+check(newMerge&&find(newMerge.tasks,mave.id).notes==="Testimuistiinpano"&&find(newMerge.tasks,penkki2.id).calendarStart===605&&find(newMerge.tasks,penkki.id).parentTaskId===sali.id,
+  "Holvi merge preserves unrelated updates without dropping calendar hierarchy");
+state=beforeEvents;actor=beforeActor;
 print("Checks passed: "+passed);
