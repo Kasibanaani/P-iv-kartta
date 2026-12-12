@@ -3,125 +3,132 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#cfe4df">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
 <title>Sidokset</title>
 <style>
 *{box-sizing:border-box}
-:root{--ink:#153935;--soft:#45645f;--glass:#f4faf6b8;--card:#ffffffad;--line:#264e461f;--green:#146459;--pick:#d2ede4;--accent:#116157;--shadow:0 12px 40px #173a3814;--edge:#ffffffad}
-body{margin:0;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#aacdc6}
+:root{color-scheme:light;--ink:#112f36;--muted:#213f4b;--accent:#004741;--line:#22495433;--pick:#b1eee4a6;--blur:#edf8ffa1;--glint:#ffffffa8;--fog:#f3faff85;--lit:#ffffff94}
+body{margin:0;color:var(--ink);font:16px/1.45 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#80bfc7}
 #scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
-button,input,textarea,select{font:inherit;color:inherit}
-button,select{cursor:pointer;border:none;background:none;touch-action:manipulation}
-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0;min-height:42px}
-button:active{transform:scale(.986)}
-button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-svg{width:20px;height:20px;flex:none}
-.glass,dialog{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--shadow);backdrop-filter:blur(24px) saturate(115%);-webkit-backdrop-filter:blur(24px) saturate(115%)}
-main{width:min(1170px,93%);margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:clamp(16px,3vh,36px) 0}
-header,.bar,.between,.row,.tools,.tabs,nav,.brand,.pill,.badges{display:flex;align-items:center;gap:10px}
-header,.between{justify-content:space-between}
-.brand{font-size:23px;font-weight:650;letter-spacing:-.9px;gap:8px}
-.brand svg{height:36px;width:36px}
-.pill{border-radius:40px;padding:0 17px;font-size:14px;font-weight:550}
+button,input,textarea{font:inherit;color:inherit}
+button{border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0;cursor:pointer;touch-action:manipulation}
+button:active{opacity:.7}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+svg{width:21px;height:21px;flex:none;vertical-align:middle}
+main{height:100vh;height:100dvh;display:flex;flex-direction:column;isolation:isolate}
+header,.bar,nav,.search,.switch,.tags,.top,.group,.trail{display:flex;align-items:center;gap:10px}
+header{padding:max(15px,env(safe-area-inset-top)) 4% 12px;justify-content:space-between}
 h1,h2,h3,p{margin:0}
-h1,h2,.lead{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.13;letter-spacing:-.035em}
-h1{font-size:clamp(32px,3.8vw,54px);max-width:820px;text-wrap:balance}
-.hero{margin:clamp(19px,3.5vh,46px) 0;align-self:start;text-align:left;justify-content:flex-start;max-width:80%;gap:16px}
-.hero svg{opacity:.68}
-.grid{display:grid;grid-template-columns:42fr 58fr;gap:20px;min-height:0;flex:1}
-section{min-width:0;display:flex;flex-direction:column;min-height:0;border-radius:28px;padding:23px 23px 0}
-h2{font-size:31px}
-.count,small,.muted,.badge{color:var(--soft);font-size:13px;font-weight:500;letter-spacing:0;font-family:inherit}
-.count{display:inline-block;vertical-align:middle;border-radius:30px;background:var(--card);padding:4px 10px;line-height:1.2;font-family:Arial,sans-serif}
-.action{color:var(--accent);font-weight:600;font-size:14px}
-.tools{margin:14px 0 6px}
-.search,select,textarea,.field{display:flex;align-items:center;gap:8px;border-radius:15px;background:var(--card);border:1px solid var(--edge);padding:0 12px;min-height:46px;min-width:0}
-.search{flex:1}
-.search input{width:100%;min-width:0;border:none;outline:none;background:none;font-size:16px}
+h1{display:flex;align-items:center;gap:8px;font-size:23px;letter-spacing:-.05em}
+h1 svg{width:33px;height:33px}
+#selection{font-weight:600;font-size:14px}
+#workspace{display:flex;flex:1;min-height:0}
+section{min-width:0;flex:1;display:flex;flex-direction:column;position:relative}
+#right{border-left:1px solid var(--glint)}
+.scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#28656855 transparent;flex:1;min-height:0;overflow-wrap:anywhere;padding:0 4vw 32px;background:linear-gradient(120deg,var(--blur),var(--fog));backdrop-filter:blur(13px) saturate(135%);-webkit-backdrop-filter:blur(13px) saturate(135%);border-top:1px solid var(--glint)}
+.glass,dialog{background:var(--fog);box-shadow:0 5px 25px #0e334125,inset 0 1px 2px var(--glint);border:1px solid var(--glint);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%)}
+.bar{margin:0 4vw 18px;gap:18px}
+nav,.switch,.search,#data{padding:4px;border-radius:26px}
+nav{flex:1;max-width:580px}
+nav button,.switch button{flex:1;border-radius:24px;padding:0 12px;font-size:14px;font-weight:600}
+.active{color:#fff;background:#123d43e8;box-shadow:0 2px 6px #00273f24}
+.active:focus-visible{outline-color:white}
+.search{padding:0 16px;flex:1;min-width:0;height:54px}
+input{background:none;border:none;outline:none!important;min-width:0;width:100%}
+input::placeholder{color:var(--muted)}
 .search:focus-within{box-shadow:0 0 0 2px var(--accent)}
-::placeholder{color:var(--soft)}
-select{width:35%;font-size:14px}
-.scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#567a7244 transparent;margin:0 -10px;padding:6px 10px 24px;min-height:0}
-.row{border-bottom:1px solid var(--line);gap:0;padding:4px 6px}
-.row.on{background:var(--pick);border-radius:16px;border:1px solid var(--edge);margin:4px 0;padding:3px 5px}
-.choose{text-align:left;flex:1;align-items:flex-start;justify-content:flex-start;padding:11px 6px;gap:12px}
-.choose small{display:block;margin-top:5px}
-.dot{width:22px;height:22px;border-radius:50%;border:1.5px solid #6f9289;flex:none;display:grid;place-items:center;font-size:12px;font-weight:bold}
-.on .dot,.number{background:var(--green);color:white;border-color:transparent}
-.icon{width:42px;flex:none;color:var(--soft);border-radius:50%}
-.tabs,nav{background:var(--line);border-radius:16px;gap:2px;padding:4px;margin:14px 0 10px}
-.tabs button,nav button{flex:1;border-radius:12px;font-size:14px;font-weight:550;color:var(--soft)}
-.active{background:var(--card);color:var(--ink)!important;box-shadow:0 2px 6px #20373213}
-.card{background:var(--card);border-radius:19px;border:1px solid var(--edge);padding:16px 18px 10px;margin-bottom:12px}
-.lead{font-size:24px;letter-spacing:-.02em;line-height:1.22}
-.badges{flex-wrap:wrap;gap:7px;margin-bottom:10px}
-.badge{min-height:28px;background:var(--pick);color:var(--accent);border-radius:18px;padding:3px 10px;font-weight:600;font-size:12px;gap:5px}
-.badge[data-n="2"]{background:#fbe2c9;color:#86441b}
-.badge[data-n="3"]{background:#e5e3fc;color:#504884}
-summary{cursor:pointer;padding:12px 0;font-weight:550}
-details{color:var(--soft);font-size:14px}
-details p{padding:5px 0 10px}
-.text{text-align:left;justify-content:flex-start;text-decoration:underline;text-underline-offset:3px;color:var(--accent)}
-.route{padding:12px 0;border-top:1px solid var(--line);margin-top:12px}
-.route p{margin:4px 0}
-.empty{padding:26px 8px;color:var(--soft)}
-nav{display:none}
-dialog{max-height:85vh;border-radius:24px;width:min(520px,94%);max-height:85dvh;color:inherit;padding:24px;overscroll-behavior:contain;background:var(--glass);overflow-wrap:anywhere}
-dialog::backdrop{background:#102f3059;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:hidden;overscroll-behavior:contain}
+#data{height:54px;min-width:54px;font-weight:600;font-size:14px;padding:0 16px}
+#data.warn{color:#862600;background:#ffe0cc}
+#right .scroll{padding:0 3vw 32px}
+.top{justify-content:space-between;padding:18px 0 9px}
+.switch{background:var(--line);gap:0;flex:1}
+.switch button{font-size:14px}
+h2{font-size:21px;letter-spacing:-.03em}
+.row,article{border-bottom:1px solid var(--line);padding:16px 0}
+.row{position:relative;padding:10px 0 6px}
+.row.on{background:linear-gradient(90deg,var(--pick),transparent);box-shadow:inset 3px 0 var(--accent);padding-left:16px}
+.choose,.thought,.path{display:flex;justify-content:flex-start;text-align:left;width:100%;font-size:17px;line-height:1.42;letter-spacing:-.013em;min-height:0;padding:7px 0}
+.on .choose{font-weight:600}
+.tags{gap:0;flex-wrap:wrap}
+.tags button,small,.muted,#status{color:var(--muted);font-size:14px}
+.tags button{min-height:34px;padding:0 10px 0 0;font-weight:500}
+.tags button+button:before{content:'·';opacity:.75}
+.tags button:hover,.thought:hover,.path:hover{text-decoration:underline}
+#filter,.action{font-weight:600;color:var(--accent);font-size:14px}
+#filter{white-space:nowrap;max-width:48%;overflow:hidden}
+#status{font-size:13px;font-weight:500;line-height:1.2}
+.group{gap:6px;flex-wrap:wrap}
+.group button{font-size:13px;color:var(--accent);font-weight:650;min-height:34px}
+.group button+button:before{content:'·'}
+.path{font-size:15px;align-items:flex-start;color:var(--muted);gap:10px}
+.trail{font-size:13px;font-weight:600;color:var(--accent);margin-top:12px}
+article .thought{font-weight:600;font-size:19px}
+.empty{padding:25px 0}
+dialog{background:var(--blur);border-radius:29px;width:min(510px,94%);max-height:85vh;max-height:85dvh;color:inherit;padding:0 22px 24px;overscroll-behavior:contain;overflow-wrap:anywhere}
+dialog::backdrop{background:#122c3566;overflow:hidden;overscroll-behavior:contain}
+#handle{display:flex;width:100%;min-height:32px;touch-action:none}
+#handle:before{content:"";width:48px;height:5px;border-radius:5px;background:var(--muted);opacity:.5}
 dialog h2,dialog p,dialog h3{margin-bottom:14px}
 dialog h3{margin-top:18px;font-size:16px}
-mark{background:#ffe5a0;color:#3e371c}
-.full,.field,textarea{width:100%;margin:7px 0;padding:11px;border-radius:14px;font-size:16px}
-.full{background:var(--card)}
-.primary{background:var(--green);color:white}
-#back{position:sticky;bottom:0}
-#list,#results,.choose{overflow-wrap:anywhere}
+mark{background:#fff0a1;color:#3e371c}
+.full,dialog input[type=password],textarea{width:100%;margin:7px 0;padding:12px;border-radius:16px;font-size:16px;background:var(--lit);border:none}
+dialog input[type=checkbox]{width:20px;height:20px}
+.primary{background:#155a58;color:white}
+summary{padding:14px 0;cursor:pointer}
+#problem{color:#932608;background:#fff2dc;border-radius:14px;padding:10px;margin-top:8px}
+#problem:empty{display:none}
 [hidden]{display:none!important}
-@media(hover:hover){.row:hover,.icon:hover,.full:not(.primary):hover,.tabs button:hover{background:var(--card);border-radius:14px}}
-@media(max-width:950px){section{padding:16px 15px 0}.grid{gap:12px}.tabs button{font-size:13px;gap:4px}.tabs svg{width:16px}}
-@media(max-width:760px){
-main{width:100%;padding:max(12px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom))}
-.brand{font-size:19px}.brand svg{width:30px}.pill{font-size:12px;padding:0 11px;gap:6px}
-header{margin:0 5px}
-.hero{max-width:100%;margin:14px 6px 18px;gap:6px}
-h1{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:clamp(25px,7vw,35px);text-wrap:pretty}
-.grid{display:flex}
-section{flex:1;border-radius:22px;padding:10px 13px 0}
-h2{font-size:25px}
-nav{display:flex;margin:8px 0 0;flex:none}
-nav button{flex-direction:column;font-size:12px;gap:2px;min-height:50px}
-body[data-view="0"] #right,body:not([data-view="0"]) #left,.tabs button:last-child,body[data-view="2"] .tabs{display:none}
-.tabs,.tools{order:3;flex:none;margin:5px 0 10px}
-.scroll{flex:1;padding-bottom:10px}
-.lead{font-size:21px}.card{padding:13px 13px 6px}
-dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:24px 24px 0 0;padding:20px 16px max(14px,env(safe-area-inset-bottom))}
-.action{font-size:13px}
+@media(min-width:861px){
+main:not(.split) #list{display:block;max-width:none;padding-left:max(4vw,calc((100vw - 1060px)/2));padding-right:max(4vw,calc((100vw - 1060px)/2))}
+main.split #list{padding-right:2vw}
+.row:hover{background-color:var(--fog)}
+header{padding-top:24px}
 }
-@media(max-height:650px){.hero{margin:6px}.hero h1{font-size:21px}main{padding-top:4px}.tools,.tabs{margin:3px 0 6px}section{padding-top:4px}}
-@media(max-height:480px){header{display:none}.hero{margin:0;min-height:32px}.hero h1{font-size:17px}}
+@media(max-width:860px){
+header{padding-left:18px;padding-right:18px;padding-bottom:8px}
+h1{font-size:21px}h1 svg{width:27px}
+main>.bar{order:3;position:absolute;bottom:0;left:0;right:0;z-index:2;display:grid;grid-template-columns:1fr auto;margin:0;padding:0 12px max(9px,env(safe-area-inset-bottom));gap:7px;pointer-events:none}
+.bar:before{content:"";position:absolute;inset:-26px 0 0;z-index:-1;background:linear-gradient(transparent,var(--fog));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);mask-image:linear-gradient(transparent,#000 30%);-webkit-mask-image:linear-gradient(transparent,#000 30%)}
+.bar>*{pointer-events:auto}
+nav{grid-column:1/-1;grid-row:2;max-width:none;gap:1px}
+nav button{flex-direction:column;font-size:12px;gap:2px;min-height:51px;padding:0}
+.search,#data{height:48px;border-radius:25px}
+#data{min-width:48px;padding:0 12px}
+#workspace{margin-bottom:0}
+#list,#right .scroll{padding:0 18px calc(155px + env(safe-area-inset-bottom));scroll-padding-bottom:155px}
+#right{border:0}
+.row.on{margin-left:-18px;padding-left:18px}
+.choose{font-size:16px}
+.row{padding-top:7px}
+.tags button{min-height:36px}
+dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:25px 25px 0 0;padding:0 17px max(18px,env(safe-area-inset-bottom))}
+#mobileTools{padding:3px}.switch{padding:0;background:none}
+.switch button{padding:0 5px;font-size:14px}
+#status{font-size:11px}
+}
 @media(prefers-color-scheme:dark){
-:root{--ink:#effaf7;--soft:#bad3ce;--glass:#102f30d9;--card:#254745eb;--line:#c3eae225;--pick:#235a54;--accent:#acf3dd;--edge:#ffffff24;color-scheme:dark}
-#scene{filter:brightness(.34) saturate(.75)}.dot{border-color:#b3cbc7}
+:root{color-scheme:dark;--ink:#f4fffe;--muted:#c8e3eb;--accent:#a7ffec;--line:#e4ffff36;--pick:#007a7294;--glint:#ffffff45;--blur:#082333aa;--fog:#092b396e;--lit:#25465dd6}
+#scene{filter:brightness(.46)}
+.active{background:#b1f3e7;color:#12383b}
 }
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass,dialog,.scroll{background:Canvas;color:CanvasText}}
 </style>
-<body data-view="0">
+<body>
 <canvas id="scene" aria-hidden="true"></canvas>
-<main>
-<header><div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8"><g transform="rotate(-40 20 20)"><rect x="3" y="12" width="23" height="16" rx="8"/><rect x="14" y="12" width="23" height="16" rx="8"/></g></svg>Sidokset</div><button id="data" class="glass pill"></button></header>
-<button class="hero" id="question"><h1 style="overflow-wrap:anywhere" id="title"></h1><span id="edit"></span></button>
-<div class="grid">
-<section class="glass" id="left">
-<div class="between"><h2>Ajatukset <span id="total" class="count"></span></h2><button class="action selection"></button></div>
-<div class="tools"><label class="search"><span id="lens"></span><input id="query" placeholder="Hae ajatusta" aria-label="Hae ajatusta" type="search"></label><select aria-label="Aihesana" id="tag"></select></div>
-<div class="scroll" id="list"></div></section>
-<section class="glass" id="right">
-<div class="between"><h2 id="heading"></h2><button class="action" id="notes"></button></div>
-<div class="tabs" id="tabs"></div><div class="scroll" id="results"></div>
-</section>
-</div>
+<main id="main">
+<header><div><h1><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8"><g transform="rotate(-40 20 20)"><rect x="3" y="12" width="23" height="16" rx="8"/><rect x="14" y="12" width="23" height="16" rx="8"/></g></svg>Sidokset</h1><div id="status"></div></div><button id="selection"></button></header>
+<div class="bar">
 <nav class="glass" id="nav" aria-label="Näkymät"></nav>
+<label id="searchBox" class="search glass"><span id="lens"></span><button hidden id="filter" type="button"></button><input id="query" placeholder="Hae ajatusta tai aihetta" aria-label="Hae ajatusta tai aihetta" type="search"></label>
+<div id="mobileTools" class="glass search" hidden></div>
+<button class="glass" id="data" aria-label="Holvi ja aineisto"></button>
+</div>
+<div id="workspace">
+<section id="left"><div class="scroll" id="list"></div></section>
+<section id="right" hidden><div class="scroll" id="results"></div></section>
+</div>
 </main>
-<dialog id="sheet" aria-labelledby="modalTitle" closedby="any"><h2 id="modalTitle"></h2><div id="content"></div><button id="back" class="full primary">Takaisin</button></dialog>
+<dialog id="sheet" aria-labelledby="modalTitle"><button id="handle" aria-label="Sulje"></button><h2 id="modalTitle"></h2><div id="content"></div></dialog>
 <input hidden id="file" type="file" accept=".json,application/json">
 <script id="example" type="application/json">
 {
@@ -499,7 +506,7 @@ function landscape(){
  let random=7
  const rand=()=> (random=random*16807%2147483647)/2147483647
  let sky=ctx.createLinearGradient(0,0,0,h)
- ;['#b2d8d8','#f4e9cf','#ffceaa','#95bdb8','#347573'].forEach((v,i)=>sky.addColorStop(i/4,v))
+ ;['#92dbef','#ffe9c9','#ffac82','#95bdb8','#347573'].forEach((v,i)=>sky.addColorStop(i/4,v))
  ctx.fillStyle=sky;ctx.fillRect(0,0,w,h)
  const x=w*.84,y=h*.177,s=Math.min(w*.067,h*.052)
  let glow=ctx.createRadialGradient(x,y,s,x,y,s*6)
@@ -510,7 +517,7 @@ function landscape(){
   let bx=x-s*(1.9+rand()*2.2),by=y+(rand()-.6)*s*1.6,b=s*(.08+rand()*.1)
   ctx.strokeStyle='#365c59';ctx.beginPath();ctx.moveTo(bx-b,by-b*.4);ctx.quadraticCurveTo(bx,by-b*.32,bx,by+b*.21);ctx.quadraticCurveTo(bx+b*.4,by-b*.34,bx+b,by-b*.33);ctx.stroke()
  }
- ;['#a6bcb5','#83aaa5','#5f928f','#397877','#215b5c'].forEach((color,i)=>{
+ ;['#d28a91','#9686ad','#487fa2','#176e88','#094a59'].forEach((color,i)=>{
   ctx.fillStyle=color;let noise=0
   for(let j=0;j<w;j++){
    let t=j/w
@@ -523,6 +530,23 @@ function landscape(){
    }
   }
  })
+ // Reflected dusk light and ripples
+ const water=ctx.createLinearGradient(0,.69*h,0,h)
+ water.addColorStop(0,'#ffb197');water.addColorStop(.22,'#80cadd');water.addColorStop(1,'#297486')
+ ctx.fillStyle=water;ctx.beginPath();ctx.moveTo(w*.44,h*.68);ctx.lineTo(w*.59,h*.68);ctx.lineTo(w*1.6,h);ctx.lineTo(-w*.8,h);ctx.fill()
+ for(let n=0;n<550;n++){
+  ctx.fillStyle=n%2?'#ffffff66':'#005b7b40'
+  ctx.fillRect(rand()*w,h*(.7+rand()*.31),rand()*75,rand()*3)
+ }
+ for(let n=0;n<40;n++){
+  const side=n%2?0:1,baseX=side*w+(side?-1:1)*rand()*w*.18
+  const height=h*(.1+rand()*.46)*(1-Math.abs(baseX/w-side)*3)
+  ctx.fillStyle=n%3?'#093e4f':'#15616a'
+  for(let i=1;i<=16;i++){
+   const a=height*i/120,top=h-height+i*height/16
+   ctx.beginPath();ctx.moveTo(baseX,top-height/6);ctx.lineTo(baseX-a,top);ctx.lineTo(baseX+a,top);ctx.fill()
+  }
+ }
 }
 landscape();window.addEventListener('resize',landscape)
 const paths={
@@ -536,12 +560,10 @@ const paths={
  note:'M20 13v7H4V4h8m3 2 3 3M9 15l4-1 9-9-3-3-9 9z'
 }
 const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
-$('lens').innerHTML=icon('search');$('edit').innerHTML=icon('edit')
-$('notes').innerHTML=icon('note')+'Oma tulkinta'
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const demo=JSON.parse($('example').textContent),key='sidokset.v1'
 const initial='Miten DKT-ryhmä kytkeytyy muuhun osastoarkeen?'
-let d,by,selected,mode=0,view=0,question,notes={},custom=false,only=false,previous=[]
+let d,by,selected,mode=0,view=0,question,notes={},custom=false,previous=[]
 const pending=l=>l.review_status==='pending'||d.review_status==='pending'
 function check(data){
  const str=s=>typeof s==='string'&&s.trim()
@@ -553,7 +575,7 @@ function check(data){
  }
  for(const l of data.links){
   let pair=l.from+'>'+l.to
-  if(!ids.has(l.from)||!ids.has(l.to)||l.from===l.to||pairs.has(pair)||!str(l.reason))throw Error()
+  if(!ids.has(l.from)||!ids.has(l.to)||l.from===l.to||pairs.has(pair))throw Error()
   pairs.add(pair)
  }
  if(!Array.isArray(data.seeds)||!data.seeds.every(i=>ids.has(i))||new Set(data.seeds).size!==data.seeds.length)throw Error()
@@ -562,19 +584,6 @@ function persist(){
  if(custom)return
  try{localStorage.setItem(key,JSON.stringify({selected,question,notes,mode}))}
  catch{$('data').textContent='Muisti täynnä · Vie tiedot'}
-}
-function load(data,state={},isCustom=false){
- previous=[]
- check(data)
- d=data;custom=isCustom;by=new Map(d.fragments.map(f=>[f.id,f]))
- selected=[...new Set((Array.isArray(state.selected)?state.selected:d.seeds).filter(i=>by.has(i)))]
- question=String(state.question||d.question||(custom?'Miten ajatukset liittyvät toisiinsa?':initial))
- notes=Object.assign(Object.create(null),state.notes||{})
- mode=state.mode===1?1:0;view=0;only=false
- $('query').value=''
- $('tag').innerHTML='<option value="">Aiheet</option>'+[...new Set(d.fragments.flatMap(f=>f.tags))].sort((a,b)=>a.localeCompare(b,'fi')).map(t=>'<option>'+esc(t)+'</option>').join('')
- $('data').innerHTML=icon('book')+(custom?'Oma aineisto':'Esimerkkiaineisto')+icon('down')
- render()
 }
 function direct(direction){
  const groups=new Map()
@@ -602,138 +611,246 @@ function bridges(){
  }
  return found.sort((a,b)=>b.score-a.score).slice(0,3)
 }
-const sourceBtn=id=>'<button class="icon" aria-label="Lähdekappale '+id+'" data-source="'+id+'">'+icon('book')+'</button>'
-const badge=id=>'<button data-source="'+id+'" class="badge" data-n="'+(selected.indexOf(id)+1)+'">'+(selected.indexOf(id)+1)+' · '+esc(by.get(id).branch)+'</button>'
-const sourceText=id=>'<button class="text" data-source="'+id+'">'+esc(by.get(id).text)+'</button>'
-const hint=l=>pending(l)?'Tekoälyn ehdotus · tarkistamatta':l.created_by==='ai'?'Tekoälyn yhteys':'Tallennettu yhteys'
-function list(){
- const q=$('query').value.toLowerCase().trim().split(/\s+/),tag=$('tag').value
- let rows=d.fragments.filter(f=>only?selected.includes(f.id):(!tag||f.tags.includes(tag))&&q.every(s=>[f.text,...f.tags].join(' ').toLowerCase().includes(s)))
- $('total').textContent=rows.length
- document.querySelector('.selection').innerHTML=(only?'Näytä kaikki':selected.length+' valittuna')+icon('down')
- $('list').innerHTML=rows.map(f=>{
-  const n=selected.indexOf(f.id)+1
-  return '<div class="row '+(n?'on':'')+'"><button class="choose" aria-pressed="'+!!n+'" data-id="'+f.id+'"><span class="dot">'+(n||'')+'</span><span>'+esc(f.text)+'<small>'+esc(f.tags.join('  ·  '))+'</small></span></button>'+sourceBtn(f.id)+'</div>'
- }).join('')||'<p class="empty">Ei osumia. Kokeile toista hakua tai aihetta.</p>'
+paths.cloud='M6 19a5 5 0 0 1-1-9 7 7 0 0 1 14 1 4 4 0 0 1 0 8H6'
+$('lens').innerHTML=icon('search')
+const mobile=matchMedia('(max-width:860px)')
+let tag='',origin='demo',token='',syncState=null,revision='',dirty=false,busy=false,error='',clock='',epoch=0,timer
+const topic=f=>'<div class="tags">'+f.tags.map(t=>'<button data-tag="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div>'
+const thought=(id,cls='thought',prefix='')=>'<button class="'+cls+'" data-source="'+id+'">'+prefix+esc(by.get(id).text)+'</button>'
+function load(data,state={},type='demo'){
+ check(data)
+ d=data;origin=type;custom=type!=='demo';by=new Map(d.fragments.map(f=>[f.id,f]))
+ selected=[...new Set((Array.isArray(state.selected)?state.selected:d.seeds).filter(i=>by.has(i)))]
+ mode=state.mode===1?1:0;view=0;previous=[];tag='';$('query').value=''
+ notes=state.notes||{};question=state.question||d.question||initial
+ render();$('list').scrollTop=0
 }
-function bridgeCard({id,paths}){
- const next=d.links.filter(l=>l.to===id&&!selected.includes(l.from)&&!paths.some(p=>p.via===l.from)).slice(0,2)
- return '<article class="card"><div class="badges">'+paths.map(p=>badge(p.seed)).join('')+'</div><div class="lead">'+esc(by.get(id).text)+'</div><div class="between"><small>'+ (paths.some(p=>pending(p.link)||pending(p.start))?'Tekoälyn ehdottama reitti · tarkistamatta':'Tallennettu reitti')+'</small>'+sourceBtn(id)+'</div>'+
- paths.map(p=>'<div class="route"><strong>'+id+' → '+p.via+' → '+p.seed+'</strong><p>'+sourceText(p.via)+'</p><details><summary>Reitin perustelut</summary><p>'+esc(p.start.reason)+'</p>'+sourceText(p.seed)+'<p>'+esc(p.link.reason)+'</p></details></div>').join('')+
- next.map(l=>'<div class="route"><small>Jatka tästä · '+hint(l)+'</small>'+sourceText(l.from)+'</div>').join('')+'</article>'
+function list(){
+ const words=$('query').value.trim().toLowerCase().split(/\s+/)
+ const rows=d.fragments.filter(f=>(!tag||f.tags.includes(tag))&&words.every(w=>[f.text,...f.tags].join(' ').toLowerCase().includes(w)))
+ $('filter').hidden=!tag;$('filter').textContent='← '+tag
+ $('list').innerHTML=rows.map(f=>{
+  const on=selected.includes(f.id)
+  return '<div class="row '+(on?'on':'')+'"><button class="choose" aria-pressed="'+on+'" data-id="'+f.id+'">'+esc(f.text)+'</button>'+topic(f)+'</div>'
+ }).join('')||'<p class="empty">Ei osumia. Kokeile toista hakua.</p>'
+}
+function bridge({id,paths}){
+ const next=d.links.find(l=>l.to===id&&!selected.includes(l.from)&&!paths.some(p=>p.via===l.from))
+ return '<article><small>'+(paths.some(p=>pending(p.link)||pending(p.start))?'Tekoälyn ehdottama silta':'Tallennettu reitti')+'</small>'+thought(id)+
+ paths.map(p=>'<div class="trail">'+esc(p.branch)+'</div>'+thought(p.via,'path','↳ ')+thought(p.seed,'path','↳ ')).join('')+
+ (next?'<div class="trail">Jatka tästä</div>'+thought(next.from,'path'):'')+'</article>'
+}
+function status(){
+ $('status').textContent=(origin==='demo'?'Esimerkki':origin==='file'?'Tiedosto':'Holvi')+(pending(d)?' · AI-luonnos':'')+(error?' · Tarkista yhteys':dirty?' · Odottaa synkkaa':'')
+ $('data').classList.toggle('warn',!!error)
+ $('data').innerHTML=icon('cloud')+(mobile.matches?'':'Holvi')
+ if($('problem'))$('problem').textContent=error
+ if($('syncTime'))$('syncTime').textContent=busy?'Päivitetään…':'Päivitetty '+clock
 }
 function render(){
- document.body.dataset.view=view
- $('title').textContent=question
- list()
- const found=bridges(),groups=direct(mode)
- const rows=view===2?found:groups
- $('heading').innerHTML=(view===2?'Löytyneet sillat':'Yhteydet')+' <span class="count">'+rows.length+'</span>'
- $('tabs').innerHTML=['Mikä selittää?','Mitä selittää?','Sillat · '+found.length].map((s,i)=>'<button data-mode="'+i+'" class="'+((view===2?2:mode)===i?'active':'')+'">'+icon(['incoming','outgoing','bridge'][i])+s+'</button>').join('')
- $('nav').innerHTML=['Ajatukset · '+selected.length,'Yhteydet','Sillat · '+found.length].map((s,i)=>'<button data-view="'+i+'" class="'+(view===i?'active':'')+'">'+icon(['list','outgoing','bridge'][i])+s+'</button>').join('')
- let label=view===2?'Samaan ajatukseen kahdesta eri haarasta':mode?'Mitä valinnat auttavat ymmärtämään?':'Mikä auttaa ymmärtämään valintoja?'
- $('results').innerHTML=(previous.length?'<button class="action" id="undo">← Edelliset valinnat</button>':'')+'<p class="muted" style="margin:0 2px 12px">'+label+'</p>'+(rows.length?(view===2?found.map(bridgeCard):groups.map(([id,paths])=>'<article class="card"><div class="badges">'+paths.map(p=>badge(p.seed)).join('')+'</div><div class="lead">'+esc(by.get(id).text)+'</div><div class="between"><details><summary>'+(paths.some(p=>pending(p.link))?'Tekoälyn ehdotus · tarkistamatta':'Miksi liittyy?')+'</summary>'+paths.map(p=>sourceText(p.seed)+'<p>'+esc(p.link.reason)+'</p>').join('')+'</details>'+sourceBtn(id)+'</div></article>')).join(''):'<p class="empty">'+(!selected.length?'Valitse ensin ajatuksia listasta.':view===2?'Ei siltoja näillä valinnoilla. Valitse ajatuksia eri haaroista.':'Ei muita suoria osumia. Vaihda suuntaa tai valintoja.')+'</p>')
+ status();list()
+ const small=mobile.matches,show=view!==0&&selected.length>0
+ $('left').hidden=small&&show;$('right').hidden=!show
+ $('main').classList.toggle('split',show&&!small)
+ $('selection').innerHTML=(selected.length?selected.length+' valittuna':'Valitse ajatuksia')+icon('down')
+ const found=bridges()
+ $('nav').innerHTML=['Ajatukset','Yhteydet','Sillat'+(found.length?' · '+found.length:'')].map((s,i)=>'<button data-view="'+i+'" aria-pressed="'+(view===i)+'" class="'+(view===i?'active':'')+'">'+icon(['list','outgoing','bridge'][i])+s+'</button>').join('')
+ const toggle='<div class="switch">'+['Mikä selittää?','Mitä selittää?'].map((s,i)=>'<button data-mode="'+i+'" aria-pressed="'+(mode===i)+'" class="'+(mode===i?'active':'')+'">'+s+'</button>').join('')+'</div>'
+ $('searchBox').hidden=small&&show;$('mobileTools').hidden=!small||!show
+ $('mobileTools').innerHTML=small&&show?(view===1?toggle:'<button class="action" id="showPicked">Lähtöajatukset · '+selected.length+'</button>'):''
+ const head=view===2?'<h2>Löytyneet sillat</h2>':small?'':toggle
+ const rows=view===2?found.map(bridge):direct(mode).map(([id,paths])=>'<article><div class="group">'+paths.map(p=>'<button data-source="'+p.seed+'">'+(selected.indexOf(p.seed)+1)+' · '+esc(by.get(p.seed).branch)+'</button>').join('')+'</div>'+thought(id)+topic(by.get(id))+(paths.some(p=>pending(p.link))&&!pending(d)?'<small>Tekoälyn ehdotus</small>':'')+'</article>')
+ $('results').innerHTML=(head?'<div class="top">'+head+'</div>':'')+(previous.length?'<button id="undo" class="action">← Edelliset valinnat</button>':'')+
+ (rows.join('')||'<p class="empty">'+(view===2?'Ei siltoja näillä valinnoilla. Kokeile kahta eri aihehaaraa.':'Ei yhteyksiä tähän suuntaan. Kokeile toista suuntaa.')+'</p>')
 }
-
 function modal(title,html){
- $('modalTitle').textContent=title
- $('content').innerHTML=html
+ $('modalTitle').textContent=title;$('content').innerHTML=html
  if(!$('sheet').open)$('sheet').showModal()
  $('sheet').scrollTop=0
 }
-$('sheet').addEventListener('close',()=>{$('content').replaceChildren()})
-function closeSheet(){$('sheet').close()}
-$('back').onclick=closeSheet
+const closeSheet=()=>$('sheet').close()
+$('handle').onclick=closeSheet
+$('sheet').addEventListener('close',()=>{if(!$('sheet').open){$('content').replaceChildren();if(!token&&busy){++epoch;busy=false}}})
 $('sheet').onclick=e=>{
- if(e.target!==$('sheet'))return
- let rect=$('sheet').getBoundingClientRect()
- if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)closeSheet()
+ const b=$('sheet').getBoundingClientRect()
+ if(e.target===$('sheet')&&(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom))closeSheet()
 }
+let start=null
+$('sheet').addEventListener('touchstart',e=>{start=$('sheet').scrollTop<=0?e.touches[0].clientY:null},{passive:true})
+$('sheet').addEventListener('touchend',e=>{if(start!==null&&e.changedTouches[0].clientY-start>75)closeSheet();start=null},{passive:true})
 function source(id){
  const f=by.get(id),i=f.paragraph.indexOf(f.quote)
- modal('Lähdekappale','<p class="muted">'+(custom?'Tuotu aineisto':'Keksitty esimerkki')+' · '+esc(f.source)+'</p><p style="white-space:pre-wrap">'+esc(f.paragraph.slice(0,i))+'<mark>'+esc(f.quote)+'</mark>'+esc(f.paragraph.slice(i+f.quote.length))+'</p><h3>Muotoiltu ajatus '+id+'</h3><p>'+esc(f.text)+'</p><p class="muted">'+esc(f.tags.join(' · '))+(pending(f)?' · Tekoälyn luonnos, tarkistamatta':'')+'</p><button class="full" id="focusNode">Tutki tästä ajatuksesta</button>')
+ modal('Lähdekappale','<p class="muted">'+(custom?'':'Keksitty esimerkki · ')+esc(f.source)+'</p><p style="white-space:pre-wrap">'+esc(f.paragraph.slice(0,i))+'<mark>'+esc(f.quote)+'</mark>'+esc(f.paragraph.slice(i+f.quote.length))+'</p><h3>'+(pending(f)?'Tekoälyn muotoilu · tarkistamatta':'Muotoiltu ajatus')+'</h3><p>'+esc(f.text)+'</p>'+topic(f)+'<button class="full primary" id="focusNode">Tutki tästä</button>')
  $('focusNode').onclick=()=>{
   previous.push({selected:[...selected],view,mode})
-  selected=[id];mode=d.links.some(l=>l.to===id)?0:1;view=1;only=false
-  closeSheet();update()
+  selected=[id];mode=d.links.some(l=>l.to===id)?0:1;view=1
+  closeSheet();update(true)
  }
 }
-function update(){
+function update(changed=false){
+ if(!selected.length)view=0
+ if(changed&&syncState){dirty=true;clearTimeout(timer);timer=setTimeout(sync,900)}
  render();persist();$('results').scrollTop=0
 }
+function picks(){
+ modal('Valitut ajatukset',selected.map((id,i)=>thought(id,'path',(i+1)+'. ')).join('')+(selected.length?'<button class="full" id="clear">Tyhjennä valinnat</button>':'<p>Valitse ajatus napauttamalla lausetta.</p>')+'<button class="full" id="reset">Palauta lähtövalinnat</button>')
+ if($('clear'))$('clear').onclick=()=>{selected=[];closeSheet();update(true)}
+ $('reset').onclick=()=>{selected=[...d.seeds];mode=0;closeSheet();update(true)}
+}
+$('selection').onclick=picks
 document.addEventListener('click',e=>{
  const b=e.target.closest('button')
  if(!b)return
  const a=b.dataset
- if(b.id==="undo"){const prev=previous.pop();selected=prev.selected;view=prev.view;mode=prev.mode;update();return}
+ if(b.id==='showPicked')return picks()
+ if(b.id==='undo'){const prev=previous.pop();selected=prev.selected;view=prev.view;mode=prev.mode;update(true);return}
  if(a.source)return source(a.source)
+ if(a.tag!==undefined||b.id==='filter'){
+  closeSheet();tag=tag===a.tag?'':(a.tag||'');$('query').value='';view=0;render();$('list').scrollTop=0
+ }
  if(a.id){
   selected=selected.includes(a.id)?selected.filter(i=>i!==a.id):[...selected,a.id]
-  if(!selected.length)only=false
-  update()
+  if(!mobile.matches&&view===0&&selected.length)view=1
+  update(true)
   document.querySelector('[data-id="'+a.id+'"]')?.focus({preventScroll:true})
  }
- if(a.mode!==undefined||a.view!==undefined){
-  if(a.mode!==undefined){view=a.mode==='2'?2:1;if(view===1)mode=Number(a.mode)}
-  else view=Number(a.view)
-  update()
+ if(a.mode!==undefined){mode=Number(a.mode);update()}
+ if(a.view!==undefined){
+  if(!selected.length&&a.view!=='0')return picks()
+  view=Number(a.view);update()
  }
 })
-document.querySelector('.selection').onclick=()=>{
- modal('Valitut ajatukset',selected.map(i=>'<p>'+badge(i)+' '+esc(by.get(i).text)+'</p>').join('')+
- '<button class="full" id="only">'+(only?'Näytä kaikki':'Näytä vain valitut')+'</button><button class="full" id="clear">Tyhjennä valinnat</button><button class="full" id="reset">Palauta lähtövalinnat</button>')
- $('only').onclick=()=>{only=!only;closeSheet();list()}
- $('clear').onclick=()=>{selected=[];only=false;closeSheet();update()}
- $('reset').onclick=()=>{selected=[...d.seeds];only=false;mode=0;closeSheet();update()}
+$('list').oncontextmenu=e=>{const b=e.target.closest('[data-id]');if(b){e.preventDefault();source(b.dataset.id)}}
+$('query').oninput=()=>{list();$('list').scrollTop=0}
+mobile.addEventListener('change',render)
+
+// GitHub reads one fixed package. Only explicit selection sync may write a separate file.
+const base='https://api.github.com/repos/Kasibanaani/vault123/contents/kokeilut/sidokset/'
+const pack='tarkistus/dkt-cbt.json',picksFile='valinnat.json'
+async function github(auth,path,body){
+ const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),16000)
+ try{
+  const res=await fetch(base+path+(body?'':'?ref=main'),{
+   method:body?'PUT':'GET',headers:{Authorization:'Bearer '+auth,Accept:'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},
+   body:body?JSON.stringify(body):undefined,signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'
+  })
+  if(!body&&path===picksFile&&res.status===404)return {sha:null,data:null}
+  if(!res.ok)throw res.status
+  const obj=await res.json()
+  if(body)return obj.content.sha
+  if(!obj.sha||obj.encoding!=='base64')throw 400
+  const data=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(obj.content),c=>c.charCodeAt(0))))
+  if(path===pack)check(data)
+  else if(data.app!=='sidokset'||data.version!==1||!Array.isArray(data.selected)||!data.selected.every(i=>typeof i==='string'))throw 400
+  return {data,sha:obj.sha}
+ } finally{clearTimeout(timeout)}
 }
-for(const id of ['query','tag'])$(id).oninput=()=>{only=false;list();$('list').scrollTop=0}
-$('notes').onclick=()=>{
- modal('Oma tulkinta','<p>'+esc(question)+'</p><p class="muted">'+(custom?'Säilyy tässä välilehdessä. Vie aineisto ennen sulkemista.':'Säilyy tämän selaimen muistissa.')+'</p><textarea id="thought" rows="6" placeholder="Mitä päättelit, mihin se perustuu ja mikä jäi avoimeksi?"></textarea><div id="refs"></div>')
- const t=$('thought')
- t.value=notes[question]?.text||''
- const refs=()=>{$('refs').innerHTML=(notes[question]?.refs||selected).filter(i=>by.has(i)).map(i=>'<p><small>'+i+' · '+esc(by.get(i).text)+'</small></p>').join('')}
- refs()
- t.oninput=()=>{notes[question]={text:t.value,refs:[...new Set([...(notes[question]?.refs||[]),...selected])]};refs();persist()}
+function message(e){
+ if(e===401)return 'Token ei kelpaa tai se on vanhentunut.'
+ if(e===403||e===404)return 'Tarkista Holvin käyttöoikeus ja tiedoston saatavuus. Valintojen synkka tarvitsee kirjoitusoikeuden.'
+ if(e===409||e===422)return 'Valinnat muuttuivat muualla. Hae Holvin valinnat tai pidä omasi.'
+ if(e===400||e instanceof SyntaxError||e?.message==='')return 'Tiedoston muoto ei kelpaa. Aiempi näkymä säilyi.'
+ return 'Holviin ei saatu yhteyttä. Yritä uudelleen.'
 }
-$('question').onclick=()=>{
- modal('Soveltamiskysymys','<textarea id="newQ" rows="3" aria-label="Kysymys"></textarea><button class="full" id="apply">Käytä kysymystä</button><div id="choices"></div>')
- $('newQ').value=question
- const choices=[...new Set([d.question||(custom?'Miten ajatukset liittyvät toisiinsa?':initial),...Object.keys(notes)])]
- $('choices').innerHTML=choices.map((q,i)=>'<button class="full" data-q="'+i+'">'+esc(q)+'</button>').join('')
- const apply=q=>{if(q.trim()){question=q.trim();closeSheet();update()}}
- $('apply').onclick=()=>apply($('newQ').value)
- $('choices').onclick=e=>{if(e.target.dataset.q)apply(choices[e.target.dataset.q])}
+function stop(){
+ ++epoch;token='';syncState=null;dirty=false;busy=false;error='';revision='';clearTimeout(timer)
+}
+async function connect(){
+ const auth=$('token').value.trim(),share=$('share').checked
+ if(!auth){$('problem').textContent='Syötä GitHub-token.';return}
+ if(busy)return
+ const now=++epoch
+ busy=true;$('connect').disabled=true;$('connect').textContent='Yhdistetään…'
+ try{
+  const fresh=await github(auth,pack)
+  const state=share?await github(auth,picksFile):null
+  if(now!==epoch)return
+  token=auth;syncState=state;revision=fresh.sha;error=''
+  load(fresh.data,state?.data||{},'vault')
+  clock=new Date().toLocaleTimeString('fi-FI');closeSheet()
+ }catch(e){if(now===epoch)error=message(e)}
+ finally{if(now===epoch){busy=false;status();if($('connect')){$('connect').disabled=false;$('connect').textContent='Yhdistä Holviin'}}}
+}
+let conflict=false
+async function sync(resolve=''){
+ if(!token||busy||conflict&&!resolve)return
+ const now=epoch
+ busy=true;status()
+ try{
+  const fresh=await github(token,pack)
+  if(now!==epoch)return
+  let remote=syncState?await github(token,picksFile):null
+  if(now!==epoch)return
+  if(remote&&dirty&&resolve!=='remote'){
+   if(syncState.sha!==remote.sha&&resolve!=='local')throw 409
+   const snapshot=JSON.stringify(selected)
+   const sha=await github(token,picksFile,{branch:'main',message:'sidokset: päivitä valinnat',content:btoa(JSON.stringify({app:'sidokset',version:1,selected})),...(remote.sha?{sha:remote.sha}:{})})
+   if(now!==epoch)return
+   dirty=JSON.stringify(selected)!==snapshot
+   remote={sha,data:null}
+  }else if(remote&&(remote.sha!==syncState.sha||resolve==='remote')){
+   selected=remote.data?.selected||fresh.data.seeds;dirty=false
+  }
+  const changed=revision!==fresh.sha||remote?.sha!==syncState?.sha||resolve
+  syncState=remote;conflict=false;error=''
+  if(revision!==fresh.sha){revision=fresh.sha;d=fresh.data;by=new Map(d.fragments.map(f=>[f.id,f]));previous=[]}
+  selected=[...new Set(selected.filter(id=>by.has(id)))]
+  if(!selected.length)view=0
+  clock=new Date().toLocaleTimeString('fi-FI');if(changed)render()
+  if(resolve)closeSheet()
+ }catch(e){if(now===epoch){error=message(e);conflict=e===409||e===422}}
+ finally{
+  if(now===epoch){
+   busy=false;status()
+   if($('resolve'))$('resolve').hidden=!conflict
+   if(dirty&&!error){clearTimeout(timer);timer=setTimeout(sync,900)}
+  }
+ }
+}
+setInterval(()=>{if(!document.hidden&&!conflict)sync()},30000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden||dirty)sync()})
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+function restore(){
+ stop();conflict=false
+ try{load(demo,JSON.parse(localStorage.getItem(key))||{})}catch{load(demo)}
 }
 function transfer(){
  const json=JSON.stringify({...d,session:{selected,notes,question,mode}},null,2)
- modal('Aineisto','<p>'+(custom?'Tuotu tiedosto pysyy tässä välilehdessä. Vie muutokset ennen aineiston vaihtamista tai sulkemista.':'Keksitty DKT- ja CBT-esimerkki. Valitse ajatuksia ja seuraa niiden yhteyksiä. Kirjakuvake avaa lähteen.')+'</p><p class="muted">'+d.fragments.length+' ajatusta · '+d.links.length+' yhteyttä. Tiedostot käsitellään vain selaimessa.</p><button class="full" id="import">Avaa JSON-tiedosto</button><button class="full" id="export">Vie aineisto ja tulkinnat</button><details><summary>Siirrä tekstinä</summary><textarea aria-label="JSON" rows="4" id="raw"></textarea><button class="full" id="paste">Avaa teksti</button></details>'+(custom?'<button class="full" id="restore">Palaa esimerkkiaineistoon</button>':'')+'<p role="alert" id="err"></p>')
- $('raw').value=json
- $('import').onclick=()=>$('file').click()
- $('paste').onclick=()=>read($('raw').value)
+ const controls=token?'<p id="syncTime"></p><p>'+(syncState?'Valinnat synkataan laitteiden välillä.':'Aineisto päivittyy automaattisesti. Valinnat ovat vain tällä sivulla.')+'</p><div id="resolve" '+(conflict?'':'hidden')+'><button class="full" id="remote">Hae Holvin valinnat</button><button class="full" id="local">Pidä omani</button></div><button class="full primary" id="refresh">Päivitä nyt</button><button class="full" id="disconnect">Katkaise yhteys</button>':
+ '<p>Hae DKT- ja CBT-ajatukset yksityisestä Holvista. Token pysyy vain avoimen sivun muistissa.</p><input id="token" aria-label="GitHub-token" type="password" placeholder="GitHub-token" autocomplete="off" autocapitalize="off" spellcheck="false"><label style="display:flex;align-items:center;gap:12px;margin:12px 0"><input type="checkbox" id="share">Synkkaa myös valintani laitteiden välillä</label><p class="muted">Lukuoikeus riittää aineistoon. Valinnat kirjoitetaan omaan tiedostoon vain, jos valitset synkan.</p><button id="connect" class="full primary">Yhdistä Holviin</button>'
+ modal('Holvi',controls+'<p id="problem" role="alert"></p><details><summary>Tiedostot</summary>'+(token?'':'<button class="full" id="import">Avaa JSON-tiedosto</button>')+'<button class="full" id="export">Vie aineisto tiedostoon</button><details><summary>Siirrä tekstinä</summary><textarea aria-label="JSON" rows="4" id="raw"></textarea>'+(token?'':'<button class="full" id="paste">Avaa teksti</button>')+'</details>'+(origin==='file'?'<button class="full" id="restore">Palaa esimerkkiin</button>':'')+'</details>')
+ status();$('raw').value=json
+ if(token){
+  $('refresh').onclick=()=>sync()
+  $('remote').onclick=()=>sync('remote')
+  $('local').onclick=()=>sync('local')
+  $('disconnect').onclick=()=>{if(!dirty||confirm('Synkkaamattomat valinnat jäävät pois. Katkaistaanko yhteys?')){restore();closeSheet()}}
+ }else{
+  $('connect').onclick=connect
+  $('token').onkeydown=e=>{if(e.key==='Enter')connect()}
+  $('import').onclick=()=>$('file').click()
+  $('paste').onclick=()=>read($('raw').value)
+  if($('restore'))$('restore').onclick=()=>{restore();closeSheet()}
+ }
  $('export').onclick=()=>{
   const a=document.createElement('a')
   a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download='sidokset.json';a.click()
   setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }
- if(custom)$('restore').onclick=()=>{if(!confirm('Suljetaanko tuotu aineisto? Viemättömät tulkinnat katoavat.'))return;restore();previous=[];closeSheet()}
 }
 $('data').onclick=transfer
 function read(raw){
+ if(token||busy)return
  try{
   if(raw.length>4000000)throw Error()
   const data=JSON.parse(raw),state=data.session||{}
-  if(custom&&!confirm('Vaihda aineistoa? Viemättömät tulkinnat katoavat.'))return
   delete data.session
-  if(state.notes&&Object.values(state.notes).some(n=>typeof n.text!=='string'||!Array.isArray(n.refs)||n.refs.some(i=>typeof i!=='string')))throw Error()
-  load(data,state,true);previous=[];closeSheet()
- }catch{$('err').textContent='Aineisto ei kelpaa. Tarkista tiedoston koko, tunnisteet, lainaukset ja yhteydet.'}
+  load(data,state,'file');closeSheet()
+ }catch{$('problem').textContent='Tarkista tiedoston koko, tunnisteet, lainaukset ja yhteydet.'}
 }
 $('file').onchange=async e=>{
  const file=e.target.files[0];e.target.value=''
- if(file)try{read(file.size>4000000?'':await file.text())}catch{$('err').textContent='Tiedoston lukeminen epäonnistui.'}
-}
-function restore(){
- try{load(demo,JSON.parse(localStorage.getItem(key))||{})}catch{load(demo)}
+ if(file)read(file.size>4000000?'':await file.text())
 }
 restore()
 </script></body></html>
