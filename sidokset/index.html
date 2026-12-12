@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="fi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cfe4df">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Sidokset</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#153935;--soft:#45645f;--glass:#f4faf6b8;--card:#ffffffad;--line:#264e461f;--green:#146459;--pick:#d2ede4;--accent:#116157;--shadow:0 12px 40px #173a3814;--edge:#ffffffad}
+body{margin:0;color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#aacdc6}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+button,input,textarea,select{font:inherit;color:inherit}
+button,select{cursor:pointer;border:none;background:none;touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0;min-height:42px}
+button:active{transform:scale(.986)}
+button:focus-visible,summary:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+svg{width:20px;height:20px;flex:none}
+.glass,dialog{background:var(--glass);border:1px solid var(--edge);box-shadow:var(--shadow);backdrop-filter:blur(24px) saturate(115%);-webkit-backdrop-filter:blur(24px) saturate(115%)}
+main{width:min(1170px,93%);margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;padding:clamp(16px,3vh,36px) 0}
+header,.bar,.between,.row,.tools,.tabs,nav,.brand,.pill,.badges{display:flex;align-items:center;gap:10px}
+header,.between{justify-content:space-between}
+.brand{font-size:23px;font-weight:650;letter-spacing:-.9px;gap:8px}
+.brand svg{height:36px;width:36px}
+.pill{border-radius:40px;padding:0 17px;font-size:14px;font-weight:550}
+h1,h2,h3,p{margin:0}
+h1,h2,.lead{font-family:Georgia,"Times New Roman",serif;font-weight:400;line-height:1.13;letter-spacing:-.035em}
+h1{font-size:clamp(32px,3.8vw,54px);max-width:820px;text-wrap:balance}
+.hero{margin:clamp(19px,3.5vh,46px) 0;align-self:start;text-align:left;justify-content:flex-start;max-width:80%;gap:16px}
+.hero svg{opacity:.68}
+.grid{display:grid;grid-template-columns:42fr 58fr;gap:20px;min-height:0;flex:1}
+section{min-width:0;display:flex;flex-direction:column;min-height:0;border-radius:28px;padding:23px 23px 0}
+h2{font-size:31px}
+.count,small,.muted,.badge{color:var(--soft);font-size:13px;font-weight:500;letter-spacing:0;font-family:inherit}
+.count{display:inline-block;vertical-align:middle;border-radius:30px;background:var(--card);padding:4px 10px;line-height:1.2;font-family:Arial,sans-serif}
+.action{color:var(--accent);font-weight:600;font-size:14px}
+.tools{margin:14px 0 6px}
+.search,select,textarea,.field{display:flex;align-items:center;gap:8px;border-radius:15px;background:var(--card);border:1px solid var(--edge);padding:0 12px;min-height:46px;min-width:0}
+.search{flex:1}
+.search input{width:100%;min-width:0;border:none;outline:none;background:none;font-size:16px}
+.search:focus-within{box-shadow:0 0 0 2px var(--accent)}
+::placeholder{color:var(--soft)}
+select{width:35%;font-size:14px}
+.scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#567a7244 transparent;margin:0 -10px;padding:6px 10px 24px;min-height:0}
+.row{border-bottom:1px solid var(--line);gap:0;padding:4px 6px}
+.row.on{background:var(--pick);border-radius:16px;border:1px solid var(--edge);margin:4px 0;padding:3px 5px}
+.choose{text-align:left;flex:1;align-items:flex-start;justify-content:flex-start;padding:11px 6px;gap:12px}
+.choose small{display:block;margin-top:5px}
+.dot{width:22px;height:22px;border-radius:50%;border:1.5px solid #6f9289;flex:none;display:grid;place-items:center;font-size:12px;font-weight:bold}
+.on .dot,.number{background:var(--green);color:white;border-color:transparent}
+.icon{width:42px;flex:none;color:var(--soft);border-radius:50%}
+.tabs,nav{background:var(--line);border-radius:16px;gap:2px;padding:4px;margin:14px 0 10px}
+.tabs button,nav button{flex:1;border-radius:12px;font-size:14px;font-weight:550;color:var(--soft)}
+.active{background:var(--card);color:var(--ink)!important;box-shadow:0 2px 6px #20373213}
+.card{background:var(--card);border-radius:19px;border:1px solid var(--edge);padding:16px 18px 10px;margin-bottom:12px}
+.lead{font-size:24px;letter-spacing:-.02em;line-height:1.22}
+.badges{flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.badge{min-height:28px;background:var(--pick);color:var(--accent);border-radius:18px;padding:3px 10px;font-weight:600;font-size:12px;gap:5px}
+.badge[data-n="2"]{background:#fbe2c9;color:#86441b}
+.badge[data-n="3"]{background:#e5e3fc;color:#504884}
+summary{cursor:pointer;padding:12px 0;font-weight:550}
+details{color:var(--soft);font-size:14px}
+details p{padding:5px 0 10px}
+.text{text-align:left;justify-content:flex-start;text-decoration:underline;text-underline-offset:3px;color:var(--accent)}
+.route{padding:12px 0;border-top:1px solid var(--line);margin-top:12px}
+.route p{margin:4px 0}
+.empty{padding:26px 8px;color:var(--soft)}
+nav{display:none}
+dialog{max-height:85vh;border-radius:24px;width:min(520px,94%);max-height:85dvh;color:inherit;padding:24px;overscroll-behavior:contain;background:var(--glass);overflow-wrap:anywhere}
+dialog::backdrop{background:#102f3059;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:hidden;overscroll-behavior:contain}
+dialog h2,dialog p,dialog h3{margin-bottom:14px}
+dialog h3{margin-top:18px;font-size:16px}
+mark{background:#ffe5a0;color:#3e371c}
+.full,.field,textarea{width:100%;margin:7px 0;padding:11px;border-radius:14px;font-size:16px}
+.full{background:var(--card)}
+.primary{background:var(--green);color:white}
+#back{position:sticky;bottom:0}
+#list,#results,.choose{overflow-wrap:anywhere}
+[hidden]{display:none!important}
+@media(hover:hover){.row:hover,.icon:hover,.full:not(.primary):hover,.tabs button:hover{background:var(--card);border-radius:14px}}
+@media(max-width:950px){section{padding:16px 15px 0}.grid{gap:12px}.tabs button{font-size:13px;gap:4px}.tabs svg{width:16px}}
+@media(max-width:760px){
+main{width:100%;padding:max(12px,env(safe-area-inset-top)) 12px max(8px,env(safe-area-inset-bottom))}
+.brand{font-size:19px}.brand svg{width:30px}.pill{font-size:12px;padding:0 11px;gap:6px}
+header{margin:0 5px}
+.hero{max-width:100%;margin:14px 6px 18px;gap:6px}
+h1{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:clamp(25px,7vw,35px);text-wrap:pretty}
+.grid{display:flex}
+section{flex:1;border-radius:22px;padding:10px 13px 0}
+h2{font-size:25px}
+nav{display:flex;margin:8px 0 0;flex:none}
+nav button{flex-direction:column;font-size:12px;gap:2px;min-height:50px}
+body[data-view="0"] #right,body:not([data-view="0"]) #left,.tabs button:last-child,body[data-view="2"] .tabs{display:none}
+.tabs,.tools{order:3;flex:none;margin:5px 0 10px}
+.scroll{flex:1;padding-bottom:10px}
+.lead{font-size:21px}.card{padding:13px 13px 6px}
+dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:24px 24px 0 0;padding:20px 16px max(14px,env(safe-area-inset-bottom))}
+.action{font-size:13px}
+}
+@media(max-height:650px){.hero{margin:6px}.hero h1{font-size:21px}main{padding-top:4px}.tools,.tabs{margin:3px 0 6px}section{padding-top:4px}}
+@media(max-height:480px){header{display:none}.hero{margin:0;min-height:32px}.hero h1{font-size:17px}}
+@media(prefers-color-scheme:dark){
+:root{--ink:#effaf7;--soft:#bad3ce;--glass:#102f30d9;--card:#254745eb;--line:#c3eae225;--pick:#235a54;--accent:#acf3dd;--edge:#ffffff24;color-scheme:dark}
+#scene{filter:brightness(.34) saturate(.75)}.dot{border-color:#b3cbc7}
+}
+</style>
+<body data-view="0">
+<canvas id="scene" aria-hidden="true"></canvas>
+<main>
+<header><div class="brand"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.8"><g transform="rotate(-40 20 20)"><rect x="3" y="12" width="23" height="16" rx="8"/><rect x="14" y="12" width="23" height="16" rx="8"/></g></svg>Sidokset</div><button id="data" class="glass pill"></button></header>
+<button class="hero" id="question"><h1 style="overflow-wrap:anywhere" id="title"></h1><span id="edit"></span></button>
+<div class="grid">
+<section class="glass" id="left">
+<div class="between"><h2>Ajatukset <span id="total" class="count"></span></h2><button class="action selection"></button></div>
+<div class="tools"><label class="search"><span id="lens"></span><input id="query" placeholder="Hae ajatusta" aria-label="Hae ajatusta" type="search"></label><select aria-label="Aihesana" id="tag"></select></div>
+<div class="scroll" id="list"></div></section>
+<section class="glass" id="right">
+<div class="between"><h2 id="heading"></h2><button class="action" id="notes"></button></div>
+<div class="tabs" id="tabs"></div><div class="scroll" id="results"></div>
+</section>
+</div>
+<nav class="glass" id="nav" aria-label="Näkymät"></nav>
+</main>
+<dialog id="sheet" aria-labelledby="modalTitle" closedby="any"><h2 id="modalTitle"></h2><div id="content"></div><button id="back" class="full primary">Takaisin</button></dialog>
+<input hidden id="file" type="file" accept=".json,application/json">
+<script id="example" type="application/json">
+{
+  "fragments": [
+    {
+      "id": "F01",
+      "text": "Samaa taitoa voi harjoitella muuallakin kuin ryhmässä.",
+      "quote": "Ryhmässä harjoiteltua taitoa voidaan käyttää myös päivän muissa tilanteissa.",
+      "paragraph": "Ryhmässä harjoiteltua taitoa voidaan käyttää myös päivän muissa tilanteissa. Harjoittelulle voidaan etsiä lyhyitä, arkeen sopivia hetkiä.",
+      "source": "DKT-ryhmän suunnitteluvihko",
+      "tags": [
+        "DKT",
+        "mindfulness"
+      ],
+      "branch": "DKT"
+    },
+    {
+      "id": "F02",
+      "text": "Ryhmässä opeteltavan taidon olisi hyvä siirtyä osastoarkeen.",
+      "quote": "Ryhmän tavoitteena on, että opittu taito löytää paikkansa osaston arjessa.",
+      "paragraph": "Ryhmän tavoitteena on, että opittu taito löytää paikkansa osaston arjessa. Ryhmän lopussa voidaan nimetä yksi tilanne, johon taito sopisi.",
+      "source": "DKT-ryhmän suunnitteluvihko",
+      "tags": [
+        "DKT",
+        "osastohoito"
+      ],
+      "branch": "DKT"
+    },
+    {
+      "id": "F03",
+      "text": "Harjoittelun mahdollistaminen kuuluu myös muille työvuorossa oleville kuin ryhmänohjaajalle.",
+      "quote": "Myös muut vuorossa olevat työntekijät voivat järjestää harjoittelulle aikaa ja tilaa.",
+      "paragraph": "Ryhmänohjaaja vastaa ryhmäkerran suunnittelusta. Myös muut vuorossa olevat työntekijät voivat järjestää harjoittelulle aikaa ja tilaa.",
+      "source": "Perehdytysvihko",
+      "tags": [
+        "työnjako",
+        "osastohoito"
+      ],
+      "branch": "Työnjako"
+    },
+    {
+      "id": "F04",
+      "text": "Harjoituksen pitää onnistua, vaikka ryhmäkerta jää väliin.",
+      "quote": "Harjoitukselle varataan toinen tilaisuus, jos päivän ryhmää ei pidetä.",
+      "paragraph": "Harjoitukselle varataan toinen tilaisuus, jos päivän ryhmää ei pidetä. Tämän vuoksi suunnitelmassa on myös lyhyt vaihtoehto.",
+      "source": "Osaston päivärytmi",
+      "tags": [
+        "harjoittelu",
+        "jatkuvuus"
+      ],
+      "branch": "Arki"
+    },
+    {
+      "id": "F05",
+      "text": "Sijaisen pitää voida ohjata harjoitus.",
+      "quote": "Perehdytyksen tavoitteena on, että myös sijainen osaa ohjata sovitun harjoituksen.",
+      "paragraph": "Perehdytyksen tavoitteena on, että myös sijainen osaa ohjata sovitun harjoituksen. Harjoituskortit käydään yhdessä läpi ennen ensimmäistä ohjauskertaa.",
+      "source": "Perehdytysvihko",
+      "tags": [
+        "sijaiset",
+        "työnjako"
+      ],
+      "branch": "Työnjako"
+    },
+    {
+      "id": "F06",
+      "text": "Harjoitus ei saa olla yhden ihmisen muistin varassa.",
+      "quote": "Harjoituksen vaiheiden pitää löytyä silloinkin, kun ne ulkoa muistava työntekijä on poissa.",
+      "paragraph": "Perehdytyksessä kokeillaan, löytyvätkö ohjeet ilman suullista opastusta. Harjoituksen vaiheiden pitää löytyä silloinkin, kun ne ulkoa muistava työntekijä on poissa.",
+      "source": "Perehdytysvihko",
+      "tags": [
+        "jatkuvuus",
+        "perehdytys"
+      ],
+      "branch": "Työnjako"
+    },
+    {
+      "id": "F07",
+      "text": "Harjoituspaikassa voi olla lyhyt kirjallinen ohje.",
+      "quote": "Yksi vaihtoehto on jättää harjoituspaikalle lyhyt ohjekortti.",
+      "paragraph": "Yksi vaihtoehto on jättää harjoituspaikalle lyhyt ohjekortti. Kortin toiselle puolelle mahtuu esimerkki.",
+      "source": "Harjoituskorttien luonnokset",
+      "tags": [
+        "ohjeet",
+        "perehdytys"
+      ],
+      "branch": "Työnjako"
+    },
+    {
+      "id": "F08",
+      "text": "Osaston päivän aikataulu voi muuttua lyhyellä varoitusajalla.",
+      "quote": "Päivän ohjelma voi vaihtua vielä hetkeä ennen ryhmää.",
+      "paragraph": "Aamulla sovittu aikataulu on alustava. Päivän ohjelma voi vaihtua vielä hetkeä ennen ryhmää.",
+      "source": "Osaston päivärytmi",
+      "tags": [
+        "osastohoito",
+        "aikataulut"
+      ],
+      "branch": "Arki"
+    },
+    {
+      "id": "F09",
+      "text": "Lyhyt harjoitus voidaan liittää ennestään tuttuun arjen tilanteeseen.",
+      "quote": "Pienen tietoisuustaitoharjoituksen voi yhdistää tuttuun arkiseen hetkeen.",
+      "paragraph": "Pienen tietoisuustaitoharjoituksen voi yhdistää tuttuun arkiseen hetkeen. Esimerkiksi käsiä pestessä voi huomata veden lämpötilan.",
+      "source": "DKT-ryhmän suunnitteluvihko",
+      "tags": [
+        "mindfulness",
+        "arki"
+      ],
+      "branch": "DKT"
+    },
+    {
+      "id": "F10",
+      "text": "Harjoittelun toteutustavan täytyy joustaa päivän tilanteen mukaan.",
+      "quote": "Päivän kulun mukaan voidaan vaihtaa harjoituksen aikaa, paikkaa tai kestoa.",
+      "paragraph": "Päivän kulun mukaan voidaan vaihtaa harjoituksen aikaa, paikkaa tai kestoa. Vaihtoehdoista sovitaan jo aamulla.",
+      "source": "Osaston päivärytmi",
+      "tags": [
+        "osastohoito",
+        "arki"
+      ],
+      "branch": "Arki"
+    },
+    {
+      "id": "F11",
+      "text": "Harjoituksen käynnistämisen pitäisi olla mahdollista eri työvuoroissa.",
+      "quote": "Tavoitteena on, että harjoituksen voi aloittaa sekä aamu- että iltavuorossa.",
+      "paragraph": "Tavoitteena on, että harjoituksen voi aloittaa sekä aamu- että iltavuorossa. Molemmissa vuoroissa kokeillaan samaa korttia.",
+      "source": "Perehdytysvihko",
+      "tags": [
+        "työnjako",
+        "jatkuvuus"
+      ],
+      "branch": "Työnjako"
+    },
+    {
+      "id": "F12",
+      "text": "Tuttu tilanne voi muistuttaa harjoituksesta kellonajan sijaan.",
+      "quote": "Työpajassa kokeillaan, voisiko harjoituksen aloitusmerkkinä olla toistuva tilanne tietyn kellonajan sijaan.",
+      "paragraph": "Työpajassa kokeillaan, voisiko harjoituksen aloitusmerkkinä olla toistuva tilanne tietyn kellonajan sijaan. Tilanne valitaan niin, että se toistuu myös aikataulun muuttuessa.",
+      "source": "CBT-työpajan muistio",
+      "tags": [
+        "CBT",
+        "arki",
+        "muistutus"
+      ],
+      "branch": "CBT"
+    },
+    {
+      "id": "F13",
+      "text": "Korttiin voi kirjoittaa, milloin harjoitus alkaa ja mitä silloin tehdään.",
+      "quote": "Kortin ensimmäinen rivi nimeää tilanteen ja toinen rivi ensimmäisen teon.",
+      "paragraph": "Kortin aiheena on havaintojen kirjaaminen. Kortin ensimmäinen rivi nimeää tilanteen ja toinen rivi ensimmäisen teon. Esimerkissä kahvikupin palauttaminen muistuttaa kirjaamaan yhden havainnon.",
+      "source": "Harjoituskorttien luonnokset",
+      "tags": [
+        "CBT",
+        "muistutus",
+        "ohjeet"
+      ],
+      "branch": "CBT"
+    },
+    {
+      "id": "F14",
+      "text": "Miten CBT-työpajassa sovittu kokeilu toteutuu arjessa?",
+      "quote": "Mistä huomaamme arjessa, onnistuiko työpajassa sovittu kokeilu?",
+      "paragraph": "Mistä huomaamme arjessa, onnistuiko työpajassa sovittu kokeilu? Työpajan päätteeksi valitaan yksi kokeiltava asia.",
+      "source": "CBT-työpajan muistio",
+      "tags": [
+        "CBT",
+        "arki"
+      ],
+      "branch": "CBT"
+    },
+    {
+      "id": "F15",
+      "text": "Ennen kokeilua voi kirjata, mitä odottaa tapahtuvan.",
+      "quote": "Kirjataan etukäteen yksi ennuste kokeilun tuloksesta.",
+      "paragraph": "Kokeillaan, löytyykö ohjekortti ilman opastusta. Kirjataan etukäteen yksi ennuste kokeilun tuloksesta.",
+      "source": "CBT-työpajan muistio",
+      "tags": [
+        "CBT",
+        "ennuste",
+        "havainto"
+      ],
+      "branch": "CBT"
+    },
+    {
+      "id": "F16",
+      "text": "Kokeilun jälkeen voi verrata havaintoa ennusteeseen.",
+      "quote": "Kokeilun päätteeksi verrataan tapahtunutta siihen, mitä etukäteen odotettiin.",
+      "paragraph": "Kokeilun päätteeksi verrataan tapahtunutta siihen, mitä etukäteen odotettiin. Kortin löytymisestä voi kirjata myös sen, mistä etsintä alkoi.",
+      "source": "CBT-työpajan muistio",
+      "tags": [
+        "CBT",
+        "havainto"
+      ],
+      "branch": "CBT"
+    },
+    {
+      "id": "F17",
+      "text": "Ohjeen löydettävyyttä voi kokeilla uuden työntekijän kanssa.",
+      "quote": "Uutta työntekijää pyydetään etsimään harjoituskortti ilman vihjeitä.",
+      "paragraph": "Ensin sovitaan, mitä halutaan kokeilla. Uutta työntekijää pyydetään etsimään harjoituskortti ilman vihjeitä. Lopuksi kysytään, mistä hän odotti löytävänsä kortin.",
+      "source": "Perehdytysvihko",
+      "tags": [
+        "CBT",
+        "perehdytys",
+        "sijaiset"
+      ],
+      "branch": "CBT"
+    },
+    {
+      "id": "F18",
+      "text": "Havainnon ja oman tulkinnan voi kirjata eri riveille.",
+      "quote": "Harjoituspaperissa erotetaan havaittu asia sille annetusta selityksestä.",
+      "paragraph": "Harjoituspaperissa erotetaan havaittu asia sille annetusta selityksestä. Esimerkiksi kellon näyttämä aika ja arvio myöhästymisen syystä kirjataan erikseen.",
+      "source": "DKT-ryhmän suunnitteluvihko",
+      "tags": [
+        "DKT",
+        "havainto"
+      ],
+      "branch": "DKT"
+    },
+    {
+      "id": "F19",
+      "text": "Kokeilusta voi kirjata yhden näkyvän teon.",
+      "quote": "Korttiin merkitään yksi teko, jonka ulkopuolinenkin voisi havaita.",
+      "paragraph": "Korttiin merkitään yksi teko, jonka ulkopuolinenkin voisi havaita. Esimerkkinä on ohjekortin ottaminen hyllystä.",
+      "source": "Harjoituskorttien luonnokset",
+      "tags": [
+        "havainto",
+        "arki"
+      ],
+      "branch": "Arki"
+    },
+    {
+      "id": "F20",
+      "text": "Lyhyellekin harjoitukselle tarvitaan sopiva hetki.",
+      "quote": "Myös minuutin mittaiselle harjoitukselle etsitään rauhallinen väli.",
+      "paragraph": "Myös minuutin mittaiselle harjoitukselle etsitään rauhallinen väli. Vuoron alussa voidaan sopia vaihtoehtoinen ajankohta.",
+      "source": "Osaston päivärytmi",
+      "tags": [
+        "arki",
+        "aikataulut",
+        "harjoittelu"
+      ],
+      "branch": "Arki"
+    }
+  ],
+  "links": [
+    {
+      "from": "F01",
+      "to": "F02",
+      "reason": "Ryhmän ulkopuolinen harjoittelu on yksi tapa tuoda opittu taito arkeen."
+    },
+    {
+      "from": "F04",
+      "to": "F02",
+      "reason": "Väliin jäävä ryhmäkerta paljastaa, onnistuuko harjoittelu myös ilman ryhmää."
+    },
+    {
+      "from": "F09",
+      "to": "F01",
+      "reason": "Käsienpesu tarjoaa esimerkin harjoittelusta ryhmän ulkopuolella."
+    },
+    {
+      "from": "F08",
+      "to": "F10",
+      "reason": "Ohjelman äkillinen muutos voi estää harjoituksen sovittuna aikana."
+    },
+    {
+      "from": "F04",
+      "to": "F10",
+      "reason": "Ryhmäkerran peruuntuminen on yksi joustavuutta vaativa tilanne."
+    },
+    {
+      "from": "F05",
+      "to": "F03",
+      "reason": "Sijaisen tehtävä konkretisoi, miten ohjausvastuuta voi jakaa."
+    },
+    {
+      "from": "F11",
+      "to": "F03",
+      "reason": "Harjoituksen aloittaminen eri vuoroissa edellyttää jaettua osaamista."
+    },
+    {
+      "from": "F11",
+      "to": "F10",
+      "reason": "Harjoitus voi siirtyä toiseen vuoroon, jos sen voi aloittaa sielläkin."
+    },
+    {
+      "from": "F06",
+      "to": "F04",
+      "reason": "Kun vaiheet löytyvät ilman ryhmänohjaajaa, harjoittelua voi jatkaa ryhmän peruuntuessa."
+    },
+    {
+      "from": "F06",
+      "to": "F05",
+      "reason": "Sijainen tarvitsee pääsyn ohjeeseen myös silloin, kun tuttu ohjaaja on poissa."
+    },
+    {
+      "from": "F07",
+      "to": "F06",
+      "reason": "Kortti säilyttää harjoituksen vaiheet työntekijöiden vaihtuessa."
+    },
+    {
+      "from": "F12",
+      "to": "F01",
+      "reason": "Arjessa toistuva tilanne voi palauttaa ryhmässä opitun taidon mieleen."
+    },
+    {
+      "from": "F12",
+      "to": "F11",
+      "reason": "Sama tilanne voi toistua eri vuoroissa, vaikka kellonaika vaihtelee."
+    },
+    {
+      "from": "F13",
+      "to": "F12",
+      "reason": "Kortti kertoo, mikä tilanne toimii muistutuksena ja mistä harjoituksen voi aloittaa."
+    },
+    {
+      "from": "F12",
+      "to": "F14",
+      "reason": "Sovitun aloitushetken avulla voi selvittää, tarjoutuiko kokeiluun tilaisuus."
+    },
+    {
+      "from": "F16",
+      "to": "F14",
+      "reason": "Vertailu kertoo, mikä kokeilussa vastasi odotuksia ja mikä yllätti."
+    },
+    {
+      "from": "F15",
+      "to": "F16",
+      "reason": "Etukäteen kirjattu ennuste antaa vertailukohdan havainnolle."
+    },
+    {
+      "from": "F17",
+      "to": "F16",
+      "reason": "Kortin etsiminen näyttää, vastaako oletus ohjeen löydettävyydestä käytäntöä."
+    },
+    {
+      "from": "F17",
+      "to": "F07",
+      "reason": "Etsimiskokeilu voi osoittaa, mistä harjoituspaikan ohjekorttia etsitään."
+    },
+    {
+      "from": "F18",
+      "to": "F16",
+      "reason": "Havainnon erottaminen tulkinnasta selventää, mitä ennusteeseen verrataan."
+    },
+    {
+      "from": "F19",
+      "to": "F18",
+      "reason": "Kortin ottaminen hyllystä on näkyvä teko, jonka syytä ei tarvitse arvailla."
+    },
+    {
+      "from": "F20",
+      "to": "F09",
+      "reason": "Lyhyttä harjoitusta suunnitellessa voi etsiä arjesta tilanteen, jossa ehtii pysähtyä."
+    }
+  ],
+  "seeds": [
+    "F02",
+    "F10",
+    "F03"
+  ]
+}</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+function landscape(){
+ const c=$('scene'),ctx=c.getContext('2d'),w=innerWidth,h=innerHeight,r=Math.min(devicePixelRatio,2)
+ c.width=w*r;c.height=h*r;ctx.scale(r,r)
+ let random=7
+ const rand=()=> (random=random*16807%2147483647)/2147483647
+ let sky=ctx.createLinearGradient(0,0,0,h)
+ ;['#b2d8d8','#f4e9cf','#ffceaa','#95bdb8','#347573'].forEach((v,i)=>sky.addColorStop(i/4,v))
+ ctx.fillStyle=sky;ctx.fillRect(0,0,w,h)
+ const x=w*.84,y=h*.177,s=Math.min(w*.067,h*.052)
+ let glow=ctx.createRadialGradient(x,y,s,x,y,s*6)
+ glow.addColorStop(0,'#ffdea4');glow.addColorStop(1,'#ffdead00')
+ ctx.fillStyle=glow;ctx.fillRect(0,0,w,h)
+ ctx.fillStyle='#fffae4';ctx.beginPath();ctx.arc(x,y,s,0,7);ctx.fill()
+ for(let n=0;n<6;n++){
+  let bx=x-s*(1.9+rand()*2.2),by=y+(rand()-.6)*s*1.6,b=s*(.08+rand()*.1)
+  ctx.strokeStyle='#365c59';ctx.beginPath();ctx.moveTo(bx-b,by-b*.4);ctx.quadraticCurveTo(bx,by-b*.32,bx,by+b*.21);ctx.quadraticCurveTo(bx+b*.4,by-b*.34,bx+b,by-b*.33);ctx.stroke()
+ }
+ ;['#a6bcb5','#83aaa5','#5f928f','#397877','#215b5c'].forEach((color,i)=>{
+  ctx.fillStyle=color;let noise=0
+  for(let j=0;j<w;j++){
+   let t=j/w
+   noise=noise*.955+(rand()-.5)*2
+   let top=h*(.34+.084*i+.055*Math.sin(7*t+2*i)-.12*Math.pow(Math.abs(2*t-1),3)+.014*Math.cos(t*23+i))+noise
+   ctx.fillRect(j,top,1,h-top)
+   if(i>=2&&rand()<.13){
+    let a=(rand()**3+.08)*i*7
+    ctx.beginPath();ctx.moveTo(j,top-a);ctx.lineTo(j-a*.16,top+5);ctx.lineTo(j+a*.16,top+5);ctx.fill()
+   }
+  }
+ })
+}
+landscape();window.addEventListener('resize',landscape)
+const paths={
+ book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
+ down:'m6 9 6 6 6-6',edit:'M15 5l4 4M4 20l5-1L21 7l-4-4L5 15z',
+ search:'M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0M16 16l6 6',
+ incoming:'M21 5h-3q-6 0-6 7t-6 7H3m4-4-4 4 4 4M21 19h-3q-6 0-6-7',
+ outgoing:'M3 12h4q5 0 5-4t5-4h4m-3-3 3 3-3 3M7 12q5 0 5 4t5 4h4m-3-3 3 3-3 3',
+ bridge:'M2 16h20M6 20V5m12 15V5M2 12l4-5q6 12 12 0l4 5',
+ list:'M4 6h1m4 0h12M4 12h1m4 0h12M4 18h1m4 0h12',
+ note:'M20 13v7H4V4h8m3 2 3 3M9 15l4-1 9-9-3-3-9 9z'
+}
+const icon=k=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'
+$('lens').innerHTML=icon('search');$('edit').innerHTML=icon('edit')
+$('notes').innerHTML=icon('note')+'Oma tulkinta'
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const demo=JSON.parse($('example').textContent),key='sidokset.v1'
+const initial='Miten DKT-ryhmä kytkeytyy muuhun osastoarkeen?'
+let d,by,selected,mode=0,view=0,question,notes={},custom=false,only=false,previous=[]
+const pending=l=>l.review_status==='pending'||d.review_status==='pending'
+function check(data){
+ const str=s=>typeof s==='string'&&s.trim()
+ const ids=new Set(),pairs=new Set()
+ if(!Array.isArray(data.fragments)||!data.fragments.length||data.fragments.length>500||!Array.isArray(data.links)||data.links.length>3000)throw Error()
+ for(const f of data.fragments){
+  if(!str(f.id)||!/^[-_a-zA-Z0-9]{1,64}$/.test(f.id)||ids.has(f.id)||![f.text,f.source,f.quote,f.paragraph,f.branch].every(str)||!f.paragraph.includes(f.quote)||!Array.isArray(f.tags)||!f.tags.every(str))throw Error()
+  ids.add(f.id)
+ }
+ for(const l of data.links){
+  let pair=l.from+'>'+l.to
+  if(!ids.has(l.from)||!ids.has(l.to)||l.from===l.to||pairs.has(pair)||!str(l.reason))throw Error()
+  pairs.add(pair)
+ }
+ if(!Array.isArray(data.seeds)||!data.seeds.every(i=>ids.has(i))||new Set(data.seeds).size!==data.seeds.length)throw Error()
+}
+function persist(){
+ if(custom)return
+ try{localStorage.setItem(key,JSON.stringify({selected,question,notes,mode}))}
+ catch{$('data').textContent='Muisti täynnä · Vie tiedot'}
+}
+function load(data,state={},isCustom=false){
+ previous=[]
+ check(data)
+ d=data;custom=isCustom;by=new Map(d.fragments.map(f=>[f.id,f]))
+ selected=[...new Set((Array.isArray(state.selected)?state.selected:d.seeds).filter(i=>by.has(i)))]
+ question=String(state.question||d.question||(custom?'Miten ajatukset liittyvät toisiinsa?':initial))
+ notes=Object.assign(Object.create(null),state.notes||{})
+ mode=state.mode===1?1:0;view=0;only=false
+ $('query').value=''
+ $('tag').innerHTML='<option value="">Aiheet</option>'+[...new Set(d.fragments.flatMap(f=>f.tags))].sort((a,b)=>a.localeCompare(b,'fi')).map(t=>'<option>'+esc(t)+'</option>').join('')
+ $('data').innerHTML=icon('book')+(custom?'Oma aineisto':'Esimerkkiaineisto')+icon('down')
+ render()
+}
+function direct(direction){
+ const groups=new Map()
+ for(const link of d.links){
+  const [seed,item]=direction?[link.from,link.to]:[link.to,link.from]
+  if(!selected.includes(seed)||selected.includes(item))continue
+  if(!groups.has(item))groups.set(item,[])
+  groups.get(item).push({seed,link})
+ }
+ return [...groups].sort((a,b)=>b[1].length-a[1].length)
+}
+function bridges(){
+ const first=new Map(direct(0)),groups=new Map()
+ for(const l of d.links){
+  if(!first.has(l.to)||selected.includes(l.from)||first.has(l.from))continue
+  if(!groups.has(l.from))groups.set(l.from,[])
+  for(const path of first.get(l.to))groups.get(l.from).push({...path,via:l.to,start:l,branch:by.get(path.seed).branch})
+ }
+ const found=[]
+ for(const [id,paths] of groups){
+  for(const p of paths){
+   const q=paths.find(q=>q.branch!==p.branch&&q.via!==p.via)
+   if(q){found.push({id,paths:[p,q],score:new Set(paths.map(p=>p.branch)).size});break}
+  }
+ }
+ return found.sort((a,b)=>b.score-a.score).slice(0,3)
+}
+const sourceBtn=id=>'<button class="icon" aria-label="Lähdekappale '+id+'" data-source="'+id+'">'+icon('book')+'</button>'
+const badge=id=>'<button data-source="'+id+'" class="badge" data-n="'+(selected.indexOf(id)+1)+'">'+(selected.indexOf(id)+1)+' · '+esc(by.get(id).branch)+'</button>'
+const sourceText=id=>'<button class="text" data-source="'+id+'">'+esc(by.get(id).text)+'</button>'
+const hint=l=>pending(l)?'Tekoälyn ehdotus · tarkistamatta':l.created_by==='ai'?'Tekoälyn yhteys':'Tallennettu yhteys'
+function list(){
+ const q=$('query').value.toLowerCase().trim().split(/\s+/),tag=$('tag').value
+ let rows=d.fragments.filter(f=>only?selected.includes(f.id):(!tag||f.tags.includes(tag))&&q.every(s=>[f.text,...f.tags].join(' ').toLowerCase().includes(s)))
+ $('total').textContent=rows.length
+ document.querySelector('.selection').innerHTML=(only?'Näytä kaikki':selected.length+' valittuna')+icon('down')
+ $('list').innerHTML=rows.map(f=>{
+  const n=selected.indexOf(f.id)+1
+  return '<div class="row '+(n?'on':'')+'"><button class="choose" aria-pressed="'+!!n+'" data-id="'+f.id+'"><span class="dot">'+(n||'')+'</span><span>'+esc(f.text)+'<small>'+esc(f.tags.join('  ·  '))+'</small></span></button>'+sourceBtn(f.id)+'</div>'
+ }).join('')||'<p class="empty">Ei osumia. Kokeile toista hakua tai aihetta.</p>'
+}
+function bridgeCard({id,paths}){
+ const next=d.links.filter(l=>l.to===id&&!selected.includes(l.from)&&!paths.some(p=>p.via===l.from)).slice(0,2)
+ return '<article class="card"><div class="badges">'+paths.map(p=>badge(p.seed)).join('')+'</div><div class="lead">'+esc(by.get(id).text)+'</div><div class="between"><small>'+ (paths.some(p=>pending(p.link)||pending(p.start))?'Tekoälyn ehdottama reitti · tarkistamatta':'Tallennettu reitti')+'</small>'+sourceBtn(id)+'</div>'+
+ paths.map(p=>'<div class="route"><strong>'+id+' → '+p.via+' → '+p.seed+'</strong><p>'+sourceText(p.via)+'</p><details><summary>Reitin perustelut</summary><p>'+esc(p.start.reason)+'</p>'+sourceText(p.seed)+'<p>'+esc(p.link.reason)+'</p></details></div>').join('')+
+ next.map(l=>'<div class="route"><small>Jatka tästä · '+hint(l)+'</small>'+sourceText(l.from)+'</div>').join('')+'</article>'
+}
+function render(){
+ document.body.dataset.view=view
+ $('title').textContent=question
+ list()
+ const found=bridges(),groups=direct(mode)
+ const rows=view===2?found:groups
+ $('heading').innerHTML=(view===2?'Löytyneet sillat':'Yhteydet')+' <span class="count">'+rows.length+'</span>'
+ $('tabs').innerHTML=['Mikä selittää?','Mitä selittää?','Sillat · '+found.length].map((s,i)=>'<button data-mode="'+i+'" class="'+((view===2?2:mode)===i?'active':'')+'">'+icon(['incoming','outgoing','bridge'][i])+s+'</button>').join('')
+ $('nav').innerHTML=['Ajatukset · '+selected.length,'Yhteydet','Sillat · '+found.length].map((s,i)=>'<button data-view="'+i+'" class="'+(view===i?'active':'')+'">'+icon(['list','outgoing','bridge'][i])+s+'</button>').join('')
+ let label=view===2?'Samaan ajatukseen kahdesta eri haarasta':mode?'Mitä valinnat auttavat ymmärtämään?':'Mikä auttaa ymmärtämään valintoja?'
+ $('results').innerHTML=(previous.length?'<button class="action" id="undo">← Edelliset valinnat</button>':'')+'<p class="muted" style="margin:0 2px 12px">'+label+'</p>'+(rows.length?(view===2?found.map(bridgeCard):groups.map(([id,paths])=>'<article class="card"><div class="badges">'+paths.map(p=>badge(p.seed)).join('')+'</div><div class="lead">'+esc(by.get(id).text)+'</div><div class="between"><details><summary>'+(paths.some(p=>pending(p.link))?'Tekoälyn ehdotus · tarkistamatta':'Miksi liittyy?')+'</summary>'+paths.map(p=>sourceText(p.seed)+'<p>'+esc(p.link.reason)+'</p>').join('')+'</details>'+sourceBtn(id)+'</div></article>')).join(''):'<p class="empty">'+(!selected.length?'Valitse ensin ajatuksia listasta.':view===2?'Ei siltoja näillä valinnoilla. Valitse ajatuksia eri haaroista.':'Ei muita suoria osumia. Vaihda suuntaa tai valintoja.')+'</p>')
+}
+
+function modal(title,html){
+ $('modalTitle').textContent=title
+ $('content').innerHTML=html
+ if(!$('sheet').open)$('sheet').showModal()
+ $('sheet').scrollTop=0
+}
+$('sheet').addEventListener('close',()=>{$('content').replaceChildren()})
+function closeSheet(){$('sheet').close()}
+$('back').onclick=closeSheet
+$('sheet').onclick=e=>{
+ if(e.target!==$('sheet'))return
+ let rect=$('sheet').getBoundingClientRect()
+ if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)closeSheet()
+}
+function source(id){
+ const f=by.get(id),i=f.paragraph.indexOf(f.quote)
+ modal('Lähdekappale','<p class="muted">'+(custom?'Tuotu aineisto':'Keksitty esimerkki')+' · '+esc(f.source)+'</p><p style="white-space:pre-wrap">'+esc(f.paragraph.slice(0,i))+'<mark>'+esc(f.quote)+'</mark>'+esc(f.paragraph.slice(i+f.quote.length))+'</p><h3>Muotoiltu ajatus '+id+'</h3><p>'+esc(f.text)+'</p><p class="muted">'+esc(f.tags.join(' · '))+(pending(f)?' · Tekoälyn luonnos, tarkistamatta':'')+'</p><button class="full" id="focusNode">Tutki tästä ajatuksesta</button>')
+ $('focusNode').onclick=()=>{
+  previous.push({selected:[...selected],view,mode})
+  selected=[id];mode=d.links.some(l=>l.to===id)?0:1;view=1;only=false
+  closeSheet();update()
+ }
+}
+function update(){
+ render();persist();$('results').scrollTop=0
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ const a=b.dataset
+ if(b.id==="undo"){const prev=previous.pop();selected=prev.selected;view=prev.view;mode=prev.mode;update();return}
+ if(a.source)return source(a.source)
+ if(a.id){
+  selected=selected.includes(a.id)?selected.filter(i=>i!==a.id):[...selected,a.id]
+  if(!selected.length)only=false
+  update()
+  document.querySelector('[data-id="'+a.id+'"]')?.focus({preventScroll:true})
+ }
+ if(a.mode!==undefined||a.view!==undefined){
+  if(a.mode!==undefined){view=a.mode==='2'?2:1;if(view===1)mode=Number(a.mode)}
+  else view=Number(a.view)
+  update()
+ }
+})
+document.querySelector('.selection').onclick=()=>{
+ modal('Valitut ajatukset',selected.map(i=>'<p>'+badge(i)+' '+esc(by.get(i).text)+'</p>').join('')+
+ '<button class="full" id="only">'+(only?'Näytä kaikki':'Näytä vain valitut')+'</button><button class="full" id="clear">Tyhjennä valinnat</button><button class="full" id="reset">Palauta lähtövalinnat</button>')
+ $('only').onclick=()=>{only=!only;closeSheet();list()}
+ $('clear').onclick=()=>{selected=[];only=false;closeSheet();update()}
+ $('reset').onclick=()=>{selected=[...d.seeds];only=false;mode=0;closeSheet();update()}
+}
+for(const id of ['query','tag'])$(id).oninput=()=>{only=false;list();$('list').scrollTop=0}
+$('notes').onclick=()=>{
+ modal('Oma tulkinta','<p>'+esc(question)+'</p><p class="muted">'+(custom?'Säilyy tässä välilehdessä. Vie aineisto ennen sulkemista.':'Säilyy tämän selaimen muistissa.')+'</p><textarea id="thought" rows="6" placeholder="Mitä päättelit, mihin se perustuu ja mikä jäi avoimeksi?"></textarea><div id="refs"></div>')
+ const t=$('thought')
+ t.value=notes[question]?.text||''
+ const refs=()=>{$('refs').innerHTML=(notes[question]?.refs||selected).filter(i=>by.has(i)).map(i=>'<p><small>'+i+' · '+esc(by.get(i).text)+'</small></p>').join('')}
+ refs()
+ t.oninput=()=>{notes[question]={text:t.value,refs:[...new Set([...(notes[question]?.refs||[]),...selected])]};refs();persist()}
+}
+$('question').onclick=()=>{
+ modal('Soveltamiskysymys','<textarea id="newQ" rows="3" aria-label="Kysymys"></textarea><button class="full" id="apply">Käytä kysymystä</button><div id="choices"></div>')
+ $('newQ').value=question
+ const choices=[...new Set([d.question||(custom?'Miten ajatukset liittyvät toisiinsa?':initial),...Object.keys(notes)])]
+ $('choices').innerHTML=choices.map((q,i)=>'<button class="full" data-q="'+i+'">'+esc(q)+'</button>').join('')
+ const apply=q=>{if(q.trim()){question=q.trim();closeSheet();update()}}
+ $('apply').onclick=()=>apply($('newQ').value)
+ $('choices').onclick=e=>{if(e.target.dataset.q)apply(choices[e.target.dataset.q])}
+}
+function transfer(){
+ const json=JSON.stringify({...d,session:{selected,notes,question,mode}},null,2)
+ modal('Aineisto','<p>'+(custom?'Tuotu tiedosto pysyy tässä välilehdessä. Vie muutokset ennen aineiston vaihtamista tai sulkemista.':'Keksitty DKT- ja CBT-esimerkki. Valitse ajatuksia ja seuraa niiden yhteyksiä. Kirjakuvake avaa lähteen.')+'</p><p class="muted">'+d.fragments.length+' ajatusta · '+d.links.length+' yhteyttä. Tiedostot käsitellään vain selaimessa.</p><button class="full" id="import">Avaa JSON-tiedosto</button><button class="full" id="export">Vie aineisto ja tulkinnat</button><details><summary>Siirrä tekstinä</summary><textarea aria-label="JSON" rows="4" id="raw"></textarea><button class="full" id="paste">Avaa teksti</button></details>'+(custom?'<button class="full" id="restore">Palaa esimerkkiaineistoon</button>':'')+'<p role="alert" id="err"></p>')
+ $('raw').value=json
+ $('import').onclick=()=>$('file').click()
+ $('paste').onclick=()=>read($('raw').value)
+ $('export').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));a.download='sidokset.json';a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
+ if(custom)$('restore').onclick=()=>{if(!confirm('Suljetaanko tuotu aineisto? Viemättömät tulkinnat katoavat.'))return;restore();previous=[];closeSheet()}
+}
+$('data').onclick=transfer
+function read(raw){
+ try{
+  if(raw.length>4000000)throw Error()
+  const data=JSON.parse(raw),state=data.session||{}
+  if(custom&&!confirm('Vaihda aineistoa? Viemättömät tulkinnat katoavat.'))return
+  delete data.session
+  if(state.notes&&Object.values(state.notes).some(n=>typeof n.text!=='string'||!Array.isArray(n.refs)||n.refs.some(i=>typeof i!=='string')))throw Error()
+  load(data,state,true);previous=[];closeSheet()
+ }catch{$('err').textContent='Aineisto ei kelpaa. Tarkista tiedoston koko, tunnisteet, lainaukset ja yhteydet.'}
+}
+$('file').onchange=async e=>{
+ const file=e.target.files[0];e.target.value=''
+ if(file)try{read(file.size>4000000?'':await file.text())}catch{$('err').textContent='Tiedoston lukeminen epäonnistui.'}
+}
+function restore(){
+ try{load(demo,JSON.parse(localStorage.getItem(key))||{})}catch{load(demo)}
+}
+restore()
+</script></body></html>

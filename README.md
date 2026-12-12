@@ -6,6 +6,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 
 | Kansio | Appi | Osoite |
 | --- | --- | --- |
+| `sidokset/` | Sidokset | https://kasibanaani.github.io/P-iv-kartta/sidokset/ |
 | `/` (juuri) | Päiväkartta | https://kasibanaani.github.io/P-iv-kartta/ |
 | `paatoskartta/` | Päätöskartta | https://kasibanaani.github.io/P-iv-kartta/paatoskartta/ |
 | `projektikartta/` | Projektikartta | https://kasibanaani.github.io/P-iv-kartta/projektikartta/ |
