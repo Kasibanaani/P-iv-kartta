@@ -1,6 +1,13 @@
 # Projektipöytä
 
-**Versio 1.24** · **11.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+**Versio 1.25** · **13.12.2026** · [Prosessien käyttö ja tallennus](PROSESSIT.md)
+
+## Suunnitelma 1.25 · Sidosten ilme ja eleet
+
+1. Piirrä Sidosten järvimaisema neljässä värissä. Jätä maisema näkyviin huurteisten pintojen alta ja säilytä valinta laitteella.
+2. Anna kalenterille lisää tilaa. Puhelimessa vaihda päivää sivupyyhkäisyllä, säilytä pitkä painallus slotin luontiin. Tietokoneella korosta päivän saraketta ja tapahtumakortteja.
+3. Avaa prosessikortti otsikosta, säilytä veto siirtoon. Lisää kahden sormen zoomaus ja pidä kohde sormien välissä. Käytä korteissa yhteistä sulkukahvaa ja ulkopuolelle napautusta.
+4. Testaa kapeat ja leveät näytöt. Jätä Inboxin työnkulut ja tietomalli ennalleen.
 
 ## Kalenteritapahtuma on tehtäväkerta (1.24)
 
@@ -82,6 +89,9 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Testit
 
+- 1.25 · 235 perustarkistusta. Chromium 156 läpäisi kalenteritapahtumat ja prosessit sekä uuden huurre.cjs-testin (320, 390, 1280 ja 1440 px). Testissä tarkistetaan taustan ja tuntikoon muistaminen, otsikosta avaus ja sulkeminen sekä puhelimessa päivän pyyhkäisy ja nipistys.
+
+
 - 1.24 · 235 Node.js-tarkistusta. Uusi `kalenteritapahtumat.cjs` Chromium 151:llä ja WebKit 26.5:llä (320, 390, 820, 1280 ja 1440 px; normaalin Pages-osoitteen eristetty synteettinen työtila). Päivä- ja viikkokalenteri, lukitun taustan läpipainallus ja vieritys, ⋯-valikko hiirellä/näppäimistöllä/kosketuksella, tapahtuman luonti, veto ja venytys (Chromiumin kosketussimulaatio, WebKitissä kosketusnapautukset ja aikakentät), slotin vanha linkki, Salin ja Penkin erilliset toistokerrat, irrotus ja kuittaukset, uudelleenlataus. Molemmissa selaimissa Holvin testirajapinnan tuonti ja synkka. Aiemmat `prosessit.cjs` ja `jatko.cjs` Chromiumilla ja WebKitillä sekä `auditointi.cjs` (14 kulkua) Chromiumilla vihreinä. Modern Web Guidance luettu valikoista ja raahauksesta.
 
 - 1.23 · 220 Node.js-tarkistusta, aiemman auditoinnin 14 regressiopolkua Chromiumilla sekä `prosessit.cjs` ja `jatko.cjs` Chromiumilla ja WebKitillä. Hyväksyntäkokeet käyttävät Pagesin normaalia osoitetta eristetyllä testiaineistolla. Puhelinkoot 320 ja 390 px, kosketusnäkymä 820 px sekä tietokonekoot 1280 ja 1440 px. Chromiumilla testattu myös pitkä painallus, veto, sivuttaisperuutus ja vieritys. Holvin muistiinpanot tarkistettu Chromiumilla testirajapintaa vasten. Modern Web Guidance luettu kosketuskohteista, näkymäkoista ja lomakkeista.
@@ -124,6 +134,9 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Ei tarkistettu
 
+- 1.25 · Oikea iPhone, Safari, WebKit ja oikea Holvi. Modern Web Guidance -paketin ajo estyi automaattisessa tarkistuksessa.
+
+
 - 1.24 · Fyysiset iPhone/iPad ja oikea iOS Safari, kaksi fyysistä laitetta ja käyttäjän todellinen Holvi. Selainkokeet eivät käytä Emilin oikeita tapahtumia.
 
 - 1.23 · Fyysinen iPhone ja iPad, iOS Safarin näppäimistö sekä synkka käyttäjän Holviin ja kahden fyysisen laitteen välillä.
@@ -134,6 +147,9 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 
 ## Seuraava askel
 
+- 1.25 · Kokeile iPhonella pitkän painalluksen ja päivän pyyhkäisyn eroa sekä kahden sormen zoomausta isolla kartalla. Rajaa → Tuntirivit säätää kalenterin tiheyttä. Asetukset → Taustakuva vaihtaa maiseman värityksen. Molemmat muistetaan selaimessa.
+
+
 - 1.24: Ota varmuuskopio, sulje vanhat välilehdet ja kokeile tavallisessa appissa iPhonella/iPadilla tapahtumaa lukitun slotin päällä sekä saman toistuvan tehtävän eri kertojen liittämistä ja kuittaamista. Uuden kertatehtävän toisto käyttää jatkossakin nykyistä tehtäväpohja-/toistomallia; ei automaattista lapsisuhteen kopiointia sarjalle.
 
 - Kokeile oikealla iPadilla ja iPhonella: kaksi välilehteä samassa kartassa, kartan muokkaus toisella laitteella kun kartta on auki toisessa, puhelimen Lisää kortti ja Holvi-varmuuskopion palautus.
@@ -141,6 +157,9 @@ Työlista: [AUDITOINTI-2026-12-09.md](AUDITOINTI-2026-12-09.md).
 - Luovutusdemon ensikokeilu iPadilla. Ota varsinaisesta työtilasta JSON-varmuuskopio ennen Holvi-kokeilua omalla tilillä.
 
 ## Avoimet kysymykset
+
+- 1.25 · Tuntuuko tiivis tuntirivi lyhyillä tapahtumilla riittävän väljältä?
+
 
 - Mahdollinen agenttien ajastus ja mallien valinta.
 - Ketjun avoimien ja aiemmin tehtyjen tehtävien näyttötapa.
