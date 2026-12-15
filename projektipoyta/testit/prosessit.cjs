@@ -421,11 +421,15 @@ async function holviFlow(browser){
   const id=await newBoard(page,"Holvin testikartta");
   await page.waitForFunction(()=>!currentProcess().loading);
   const nodeId=await addCard(page,"Vastaanotto","Tarkista luovutus.");
+  await cardAction(page,nodeId,"color-menu");
+  await menu(page).getByLabel("Oma pohjaväri").fill("#1a3b50");
+  await menuAction(page,"set-color","custom").click();
   const canvasPath="data/projektipoyta/prosessit/"+id+".canvas";
   const proposalPath=canvasPath.replace(".canvas",".ehdotukset.json");
   await control(page,"close").click();
   await page.waitForFunction(()=>!holvi.busy&&!holviHasLocalChanges());
   await page.waitForFunction(path=>JSON.parse(localStorage.getItem(canvasCacheKey(path)))?.dirty===false,canvasPath);
+  assert.equal(double.read(canvasPath).nodes[0].color,"#1a3b50");
   assert.match(double.read(canvasPath).nodes[0].text,/Tarkista luovutus/);
   assert(double.read(deskPath).processes.some(row=>row.id===id&&row.canvasPath===canvasPath));
   await page.locator('[data-action="open-independent"][data-id="'+id+'"]').click();
@@ -473,10 +477,12 @@ async function holviFlow(browser){
   await menu(page).getByText(/Luonnos on laitteella/).waitFor();
   await menuAction(page,"save-vault").click();
   await page.waitForFunction(()=>!currentProcess().dirty&&!currentProcess().saving);
+  assert.equal(double.read(canvasPath).nodes[0].color,"#1a3b50");
   assert.match(double.read(canvasPath).nodes[0].text,/Verkkovirheessä/);
 
   const other=double.read(canvasPath);
   other.nodes[0].x+=400;
+  other.nodes[0].color="6";
   double.externalWrite(canvasPath,other);
   await card(page,nodeId).locator(".process-direct").fill("Ristiriidassa säilyvä luonnos.");
   await board(page).locator("#process-title").click();
@@ -492,6 +498,7 @@ async function holviFlow(browser){
   assert.match((await download).suggestedFilename(),/-luonnos\.canvas$/);
   await page.waitForFunction(()=>!currentProcess().loading&&!currentProcess().conflict);
   assert.deepEqual(await page.evaluate(()=>currentProcess().data),other);
+  assert.equal(await card(page,nodeId).evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(213, 186, 255)");
   const frameId=await addWidget(page,"frame");
   await closeCard(page);
   await cardAction(page,nodeId,"frame-menu");
@@ -863,6 +870,41 @@ async function assertToolbar(page){
     });
   }),"Yksi rivi, ei ylivuotoa ja vähintään 44 px kosketuskohteet.");
 }
+async function colorFlow(browser){
+  for(const width of [320,390,1280,1440]){
+    const touch=width<500;
+    const nodes=["a","b"].map((id,i)=>({id,type:"text",text:"# "+id+"\nVaihe",x:i*250,y:0,width:230,height:150}));
+    nodes[1].color="#083050";
+    const data={...oldWorkspace(),processes:[{id:"varit",name:"Värit",canvasPath:"data/projektipoyta/prosessit/varit.canvas",canvas:{nodes,edges:[]}}]};
+    const {page,context,errors}=await pageWith(browser,{viewport:{width,height:800},hasTouch:touch,isMobile:touch,
+      colorScheme:[320,1280].includes(width)?"dark":"light"},{
+      fn:data=>{const key="projektipoyta.kokeilu.data.v1";if(!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(data));},data
+    });
+    await page.goto(appUrl+"?kokeilu=1&kanvas=varit");
+    if(touch) await boardAction(page,"fit",true);
+    const bg=id=>card(page,id).evaluate(el=>getComputedStyle(el).backgroundColor);
+    const ink=id=>card(page,id).locator(".process-direct").evaluate(el=>getComputedStyle(el).color);
+    const original=await bg("a");
+    assert.equal(await bg("b"),"rgb(8, 48, 80)");
+    assert.equal(await ink("b"),"rgb(255, 255, 255)");
+    await cardAction(page,"a","color-menu");
+    assert(await menu(page).evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    if(touch) await menuAction(page,"set-color","4").tap();
+    else await menuAction(page,"set-color","4").click();
+    assert.equal(await bg("a"),"rgb(168, 229, 188)");
+    assert.equal(await ink("a"),"rgb(0, 0, 0)");
+    assert.equal(await bg("b"),"rgb(8, 48, 80)");
+    await page.reload();
+    assert.equal(await bg("a"),"rgb(168, 229, 188)");
+    if(touch) await boardAction(page,"fit",true);
+    await cardAction(page,"a","color-menu");
+    await menuAction(page,"set-color","default").click();
+    assert.equal(await bg("a"),original);
+    assert.deepEqual(await page.evaluate(()=>currentProcess().data.nodes),nodes);
+    assert.deepEqual(errors,[]);
+    await context.close();
+  }
+}
 async function cardAppearanceFlow(browser){
   const text=(id,x,width,body)=>({id,type:"text",text:body,x,y:0,width,height:150});
   const data={...oldWorkspace(),processes:[{id:"palkkitesti",name:"Korttien ulkoasu",canvasPath:"data/projektipoyta/prosessit/palkkitesti.canvas",
@@ -1041,6 +1083,8 @@ async function main(){
     const executablePath=engine==="chromium"?process.env.CHROMIUM_PATH:undefined;
     const browser=await runner.launch({executablePath});
     try{
+      await colorFlow(browser);
+      console.log("PASS "+engine+": korttien pohjavärit, kontrasti ja palautus 320, 390, 1280 ja 1440 px");
       await cardAppearanceFlow(browser);
       console.log("PASS "+engine+": suora tyyppivalikko, kapea otsikko, näppäimistö, kosketus ja kahvat");
       await directNestingFlow(browser,engine);

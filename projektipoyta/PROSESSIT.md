@@ -66,6 +66,12 @@ Paikallisessa selaimessa voit käynnistää repossa `python3 -m http.server 3000
 - **Kysely** käyttää samaa olemassa olevaa lomaketta, tuloslaskentaa ja `responses[]`-arkistoa kuin tavallinen **Kyselyt ja mittarit** -näkymä. Valitse tavallisessa lomakkeessa **Projekti** ja **Prosessi** samalla rajauksella kuin kortissa. Uusi kyselykortti käyttää oletuksena tämän kanvaksen historiaa. Aiempi kortti käyttää projektin yleistä historiaa, kunnes muutat rajauksen. Vanhojen vastausten kirjauskonteksti säilyy. Tehtävään linkitetyllä kartalla voi käyttää myös tehtäväkerran olemassa olevaa alikyselyä.
 - `=[[kyselykortti-id]].pisteet` lukee uusimman vastauksen. `=KESKIARVO([[kyselykortti-id]]."historia:pisteet")` laskee koko valitun vastaushistorian. Kuvaajan suora kyselyviite sisältää päivämäärät. Suurennuksessa näet lähteen ja voit rajata aikaväliä. **Avaa tavallinen kysely** on käytettävissä kyselykortin suurennuksessa. Siitä lähetetty vastaus päivittyy auki olevaan karttaan heti. Toisella laitteella päivitys tarvitsee Holvi-synkan.
 
+## Ruudun pohjaväri
+
+Avaa kortin **⋯ → Pohjaväri** Muokkaa-tilassa. Napauta valmista väriä tai valitse väriruudusta oma sävy ja paina **Käytä omaa väriä**. **Oletus** palauttaa teeman värin. Väri näkyy sisältöpuolella ja korttilistassa. Tarkoitus-puolella säilyy oma taustansa. Kehys ja sen sisäiset kortit voi värittää erikseen.
+
+Holvi-tilassa appi synkkaa värin kartan omaan `.canvas`-tiedostoon. JSON Canvasin valinnainen `nodes[].color` on merkkijono. Valmisvärit ovat `"1"` punainen, `"2"` oranssi, `"3"` keltainen, `"4"` vihreä, `"5"` syaani ja `"6"` violetti. Oma väri on esimerkiksi `"#B9D9FF"`. Puuttuva tai tuntematon arvo näkyy oletusvärillä. Vie kartta JSON Canvas -muodossa, jos haluat säilyttää värit varmuuskopiossa. Prosessitekstissä ei ole värejä.
+
 ## Tallennus ja rakenteinen aineisto
 
 Työtilan v1-varmuuskopiossa `processes[]` sisältää kartan `id`, `name`, valinnaiset `projectId` ja `taskId` sekä `canvasPath`. Paikallisessa versiossa `canvas` sisältää kartan. Holvissa rekisteri on `data/projektipoyta.json`, tiedosto `data/projektipoyta/prosessit/<id>.canvas` ja nimeä käyttävä hakemistomerkintä `data/projektipoyta/_hakemisto.md`. Projektin alkuperäinen `canvas` tai `canvasPath` sekä Holvin oletuspolku `data/projektipoyta/kanvaasit/<projektitunnus>.canvas` toimivat edelleen. Alkuperäisen kartan vaihtoehtoinen nimi on `projects[].canvasName`.

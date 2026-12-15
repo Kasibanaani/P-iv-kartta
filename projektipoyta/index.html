@@ -916,6 +916,14 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 #process-menu .btn{min-height:44px;white-space:normal;text-align:left;justify-content:flex-start}
 .process-menu-head .btn{min-width:44px;justify-content:center!important}
 .process-menu-items{display:grid;gap:2px}
+.process-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.process-colors .btn{padding-inline:7px;gap:6px}
+.process-colors .btn::before,.process-color-dot{content:"";display:inline-block;width:17px;height:17px;flex:none;
+  border-radius:50%;border:1px solid currentColor;background:var(--swatch)}
+.process-menu-items [data-process="set-color"][aria-pressed=true]::after{content:"✓";margin-left:auto}
+.process-custom-color{display:flex;align-items:center;gap:8px;margin-top:5px}
+.process-custom-color input{width:55px;min-height:44px;padding:3px;cursor:pointer}
+.process-custom-color .btn{flex:1}
 .process-menu-items [aria-pressed=true]{background:var(--accent-soft);color:var(--text);font-weight:700}
 #process-menu .process-menu-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;margin:3px 0 7px;
   padding:3px;border:1px solid var(--border);border-radius:9px;background:var(--field)}
@@ -1143,6 +1151,15 @@ code.observation{display:block;padding:8px 10px;margin-top:6px;background:var(--
 .process-scroller{background:radial-gradient(var(--grid) .85px,transparent 1px) 0 0/19px 19px var(--fog)}
 .process-card{background:var(--card);border-color:var(--glint);box-shadow:0 5px 16px #102e4638}
 .process-card-bar{background:var(--surface)}
+/* Keep each block independent of its enclosing frame's color. */
+.process-space{--board-text:var(--text);--board-muted:var(--muted);--board-panel:var(--panel);
+  --board-field:var(--field);--board-surface:var(--surface);--board-accent:var(--accent);--board-accent-ink:var(--accent-ink)}
+.process-card{--text:var(--board-text);--muted:var(--board-muted);--panel:var(--board-panel);
+  --field:var(--board-field);--surface:var(--board-surface);--accent:var(--board-accent);--accent-ink:var(--board-accent-ink);color:var(--text)}
+.process-card.has-color:not([data-purpose]){background:var(--fill);--text:var(--ink);--muted:var(--ink);
+  --panel:var(--fill);--field:var(--fill);--surface:var(--fill);--accent:var(--ink);--accent-ink:var(--fill)}
+.process-card.has-color:not([data-purpose])>.process-card-bar{border-color:color-mix(in srgb,currentColor 22%,transparent)}
+.process-card.has-color:not([data-purpose])>.process-size::before{border-color:currentColor}
 .process-grip:not([data-process-gesture]){cursor:pointer;touch-action:manipulation;border:0;background:transparent}
 .process-edges>path{stroke:var(--edge)}
 .process-card .process-direct,.process-overlay .process-inspector,.modal-header,.process-menu-head{background:transparent}
@@ -9195,8 +9212,28 @@ function processEdgeLayer(view,nodes,guide="") {
     '<path d="M 0 0 L 10 5 L 0 10 z"/></marker></defs>'+paths+(guide?'<path class="process-guide" d="'+guide+'" marker-end="url(#process-arrow)"/>':"")+
     '</svg>'+controls;
 }
-function processCardStyle(view,node) {
-  return "left:"+(node.x-view.bounds.x)+"px;top:"+(node.y-view.bounds.y)+"px;width:"+node.width+"px;height:"+node.height+"px";
+// JSON Canvas color is a preset string or an opaque six-digit RGB value.
+const PROCESS_COLORS={
+  "1":["Punainen","#ffb5b5"],"2":["Oranssi","#ffcf9f"],"3":["Keltainen","#ffe993"],
+  "4":["Vihreä","#a8e5bc"],"5":["Syaani","#9be3f1"],"6":["Violetti","#d5baff"]
+};
+function processCardColor(color){
+  if(typeof color!=="string") return "";
+  if(Object.hasOwn(PROCESS_COLORS,color)) return PROCESS_COLORS[color][1];
+  return /^#[0-9a-f]{6}$/i.test(color)?color:"";
+}
+function processInk(fill){
+  const [r,g,b]=fill.slice(1).match(/../g).map(pair=>{
+    const v=parseInt(pair,16)/255;
+    return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+  });
+  return .2126*r+.7152*g+.0722*b>.179?"#000":"#fff";
+}
+function processCardStyle(view,node,block=false) {
+  const fill=processCardColor(node.color);
+  const colors=fill?"--fill:"+fill+";--ink:"+processInk(fill)+";":"";
+  if(block) return colors;
+  return colors+"left:"+(node.x-view.bounds.x)+"px;top:"+(node.y-view.bounds.y)+"px;width:"+node.width+"px;height:"+node.height+"px";
 }
 const processCardPreview=node=>node.type==="text"?node.text.split("\n").slice(1).join("\n").trim():
   typeof node.projektipoyta?.preview==="string"?node.projektipoyta.preview:node.file||node.url||"";
@@ -9684,8 +9721,8 @@ function processCard(view,node,block=false) {
   const purpose=view.purposeSides?.has(node.id), title='<span class="process-card-title" title="'+attr(name)+'">'+h(name)+'</span>';
   const menu=processMenuTrigger("card-menu","Kortin toiminnot · "+name,"more",{id:node.id,cls:block?"process-block-actions":"ghost"});
   const body='<div class="process-card-body">'+processNodeContent(view,node,false,block)+'</div>';
-  const article='<article class="process-card'+(block?" process-block":"")+'" tabindex="-1" aria-label="'+attr(name)+'"'+
-    (block?"":' style="'+processCardStyle(view,node)+'"')+' data-process-card="'+attr(node.id)+'"'+(purpose?' data-purpose=""':'')+'>';
+  const article='<article class="process-card'+(block?" process-block":"")+(processCardColor(node.color)?" has-color":"")+
+    '" tabindex="-1" aria-label="'+attr(name)+'" style="'+processCardStyle(view,node,block)+'"'+' data-process-card="'+attr(node.id)+'"'+(purpose?' data-purpose=""':'')+'>';
   const openTitle=' data-process="info" data-key="'+attr(node.id)+'"';
   const readTitle='<button type="button" class="process-grip"'+openTitle+'>'+title+'</button>';
   if(block){
@@ -9802,6 +9839,7 @@ function processCardList(view){
     const display=unnamed&&first.trim()?first.trim():title;
     const snippet=unnamed&&first.trim()?rest.join("\n").trim():preview;
     return '<div class="process-ref-row"><button type="button" class="row-button" data-process="info" data-key="'+attr(node.id)+'">'+
+      (processCardColor(node.color)?'<i class="process-color-dot" style="--swatch:'+processCardColor(node.color)+'"></i>':"")+
       '<span><strong class="process-list-title">'+h(display)+'</strong>'+
       (node.type==="file"?'<small>'+h(node.file)+'</small>':(view.independent||unnamed)&&snippet?
         '<small class="process-preview-text">'+h(snippet)+'</small>':"")+'</span>'+icon("right",16)+'</button>'+
@@ -9831,6 +9869,17 @@ function processMenuContent(view,kind,node){
     processControl("download-text","Prosessiteksti (.txt)")+
     (view.independent&&view.proposals.length?processControl("download-proposals","Ehdotukset (.json)"):"")+'</div></details>'];
   const id=node.id, editable=processNodeEditable(view,node), current=processEffectiveMode(view,node);
+  if(kind==="color-menu"){
+    const fill=processCardColor(node.color);
+    return ["Pohjaväri · "+canvasNodeName(node),
+      processControl("card-menu","Takaisin kortin toimintoihin",{id})+
+      processControl("set-color","Oletus",{id:"default",pressed:!fill})+
+      '<div class="process-colors">'+Object.entries(PROCESS_COLORS).map(([key,[label,hex]])=>
+        '<button type="button" class="btn outline" data-process="set-color" data-key="'+key+'" style="--swatch:'+hex+
+        '" aria-pressed="'+(node.color===key)+'">'+label+'</button>').join("")+'</div>'+
+      '<div class="process-custom-color"><input type="color" aria-label="Oma pohjaväri" value="'+(fill||"#bddaff")+'">'+
+      processControl("set-color","Käytä omaa väriä",{id:"custom",pressed:Boolean(fill&&!Object.hasOwn(PROCESS_COLORS,node.color))})+'</div>'];
+  }
   if(kind==="type-menu") return ["Tyyppi · "+canvasNodeName(node),
     (processMenuAnchor?.dataset.process==="card-menu"?processControl("card-menu","Takaisin kortin toimintoihin",{id}):"")+
     Object.entries(PROCESS_TYPES).map(([key,label])=>processControl("set-card-type",label,{id:key,pressed:node.type==="text"&&processKind(node)===key})).join("")+
@@ -9844,6 +9893,7 @@ function processMenuContent(view,kind,node){
   return [canvasNodeName(node),(processCanSetMode(view,node)?'<div class="process-menu-modes" role="group" aria-label="Kortin tila">'+
     Object.entries(PROCESS_MODES).map(([mode,label])=>processControl("card-mode",label,{id:mode,pressed:processMode(node)===mode})).join("")+'</div>':
     '<p class="hint">Kortin tila · '+PROCESS_MODES[current]+'</p>')+
+    (editable?processControl("color-menu","Pohjaväri",{id}):"")+
     (nested||view.list?processControl("type-menu","Tyyppi · "+processTypeName(node),{id}):"")+
     processControl("text-refs","Viitteet",{id,aria:"Tekstiviitteet · "+canvasNodeName(node),glyph:"link"})+
     processControl("info","Avaa isona",{id,glyph:"enlarge"})+
@@ -9897,7 +9947,17 @@ function processMenuClick(event){
   try{
     switch(action){
       case "dismiss-menu":closeProcessMenu();break;
-      case "card-menu":case "type-menu":case "frame-menu":case "remove-menu":openProcessMenu(view,action,button,key);break;
+      case "card-menu":case "type-menu":case "color-menu":case "frame-menu":case "remove-menu":openProcessMenu(view,action,button,key);break;
+      case "set-color":{
+        ensure(processNodeEditable(view,node));
+        const color=key==="custom"?processMenu.querySelector('input[type="color"]').value:key;
+        const replacement={...node};
+        if(color==="default") delete replacement.color;
+        else {ensure(processCardColor(color));replacement.color=color;}
+        closeProcessMenu();
+        processReplaceNode(view,node,replacement);
+        break;
+      }
       case "set-card-type":{
         ensure(node&&(Object.hasOwn(PROCESS_TYPES,key)||key==="file"&&HOLVI));
         if(node.type===key&&key==="file"){closeProcessMenu();break;}
@@ -10588,6 +10648,7 @@ processMenu.addEventListener("pointerdown",event=>{
 processMenu.addEventListener("click",processMenuClick);
 processMenu.addEventListener("cancel",event=>{event.preventDefault();closeProcessMenu();});
 processMenu.addEventListener("keydown",event=>{
+  if(event.target.matches("input")) return;
   const modes=event.target.closest(".process-menu-modes");
   if(modes&&["ArrowLeft","ArrowRight"].includes(event.key)){
     const buttons=[...modes.querySelectorAll("button")];

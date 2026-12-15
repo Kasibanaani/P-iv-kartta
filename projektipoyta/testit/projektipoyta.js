@@ -706,6 +706,15 @@ const frameRoot=processTestNode("paneeli",{kind:"frame",purpose:"Ohjaa arviointi
 const frameChild=processTestNode("pisteet",{kind:"slider",frameId:"paneeli",frameOrder:7,value:0,vieras:{ok:true}});
 const frameFormula=processTestNode("summa",{formula:"=[[pisteet]].arvo"});
 const frameData={nodes:[frameRoot,frameChild,frameFormula],edges:[{id:"nuoli",fromNode:"summa",toNode:"pisteet"}],vieras:{ok:true}};
+check(["1","2","3","4","5","6","#03aBf1"].every(value=>/^#[0-9a-f]{6}$/i.test(processCardColor(value)))&&
+  [1,null,["2"],"constructor","red","#abc","#ffffff;opacity:0"].every(value=>processCardColor(value)===""),
+  "only valid JSON Canvas color strings produce CSS values");
+const coloredFrame={...frameData,nodes:[{...frameRoot,color:"2"},{...frameChild,color:"#123456"},frameFormula]};
+const remoteColor=readProcessCanvas(JSON.parse(JSON.stringify(coloredFrame)));
+const localMove={...frameData,nodes:[{...frameRoot,x:50},frameChild,frameFormula]};
+const colorMerge=mergeProcessCanvas(frameData,localMove,remoteColor);
+check(colorMerge.data.nodes[0].x===50&&eq(colorMerge.data.nodes[1],coloredFrame.nodes[1])&&colorMerge.data.nodes[0].color==="2",
+  "moving a frame preserves concurrent Holvi colors of frame and block");
 const framed=readProcessCanvas(JSON.parse(JSON.stringify(frameData)));
 check(processRoots(framed.nodes).length===2&&processChildren(framed.nodes,"paneeli")[0].id==="pisteet"&&eq(framed.edges,frameData.edges)&&framed.vieras.ok,
   "JSON Canvas retains frame membership, stable endpoints and unknown data");
