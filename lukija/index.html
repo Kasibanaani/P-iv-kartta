@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="fi" data-theme="tumma">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#202123">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Lukija">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Lukija</title>
+<style>
+html{color-scheme:dark;background:#202123}html[data-theme=vaalea]{color-scheme:light;background:#fff}
+html,body,#reader,#screen{margin:0;height:100%;width:100%;overflow:hidden;overscroll-behavior:none}
+body{height:100dvh}
+button,input[type=range],select,label{cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+#reader {
+ --page:#202123;--ink:#f1f3f6;--sub:#b6bdc9;--hair:#383b44;
+ --wash:#282c32;--link:#a4cafd;--path:#b4bcc9;
+ --b:#23384c;--bl:#81afe6;--bt:#d1e8ff;
+ --v:#3d314f;--vl:#c39bec;--vt:#e9d8ff;
+ --m:#1c4037;--ml:#6fc8a8;--mt:#c5f3df;
+ --a:#4a3424;--al:#e6ac73;--at:#ffdbb9;
+ --r:9px;--body:17px;--measure:648px;
+ color:var(--ink);background:var(--page);width:100%;isolation:isolate;position:relative;
+ font:400 var(--body)/1.58 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
+ text-align:left;container:reader / inline-size;overflow-wrap:anywhere;
+}
+#reader *{box-sizing:border-box}
+#reader [hidden]{display:none!important}
+#reader :is(button,input,textarea){font:inherit;color:inherit;margin:0}
+#reader button{background:transparent;padding:0;border:0;text-align:inherit;line-height:1.35;touch-action:manipulation;letter-spacing:normal}
+#reader button:disabled{opacity:.27;cursor:default}
+#reader :is(h1,h2,h3,p,figure){margin:0;color:inherit}
+#reader .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;position:relative}
+
+#reader h1{font-size:clamp(25px,4.6cqi,34px);line-height:1.17;letter-spacing:-.036em;font-weight:640;text-wrap:balance;margin:0 0 13px}
+#reader p{line-height:1.56;font-size:var(--body);font-weight:400;text-wrap:pretty}
+#reader .lead{margin-bottom:23px}
+#reader strong{font-weight:600}
+#reader .quiet{color:var(--sub);font-size:13px;line-height:1.48}
+#reader .ref{color:var(--link);font-size:14px;font-weight:500;min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:6px 0;margin-top:3px}
+#reader .ref:hover{text-decoration:underline;text-underline-offset:4px}
+#reader .blue{--f:var(--b);--l:var(--bl);--t:var(--bt)}
+#reader .mint{--f:var(--m);--l:var(--ml);--t:var(--mt)}
+#reader .lilac{--f:var(--v);--l:var(--vl);--t:var(--vt)}
+#reader .peach{--f:var(--a);--l:var(--al);--t:var(--at)}
+#reader .graph{margin:22px auto 15px;max-width:556px;font-family:"Trebuchet MS",Arial,sans-serif;font-size:15px;line-height:1.35}
+#reader .node{position:relative;min-width:0;display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;border-radius:var(--r);border:1.3px solid var(--l);background:var(--f);color:var(--t);padding:10px 12px;font-weight:500;line-height:1.3;text-wrap:balance}
+#reader .single{width:fit-content;margin:0 auto;padding-inline:24px}
+#reader .pair{display:grid;gap:6%;grid-template-columns:47% 47%}
+#reader .wires{display:block;width:100%;height:39px;overflow:visible;color:var(--path);pointer-events:none}
+#reader .wires.short{height:29px}
+#reader .wires .strand{fill:none;stroke:currentColor;stroke-width:1.25;vector-effect:non-scaling-stroke}
+#reader .wires .tip{fill:currentColor}
+#reader .node.pick{gap:7px;padding:11px 9px}
+#reader .pick:before{content:'';border-radius:50%;border:1.4px solid currentColor;width:14px;height:14px;flex:none}
+#reader .pick[aria-pressed=true]:before{background:currentColor;box-shadow:inset 0 0 0 3px var(--f)}
+#reader .pick[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--l)}
+#reader .node.soft{background:color-mix(in srgb,var(--f) 34%,var(--page));border-color:color-mix(in srgb,var(--l) 60%,var(--page))}
+#reader .result{border-left:3px solid var(--l);padding:1px 0 1px 15px;margin-top:20px}
+#reader .result p{margin:0;font-size:calc(var(--body) - 1px)}
+#reader .hint{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px 0;text-align:center}
+#reader .choices{display:flex;gap:5px;background:var(--wash);padding:4px;border-radius:11px;margin:18px 0}
+#reader .choices button{min-height:44px;flex:1;text-align:center;font-size:14px;font-weight:500;border-radius:8px;padding:6px}
+#reader .choices button[aria-pressed=true]{color:var(--ink);background:var(--page);box-shadow:0 1px 3px #1623381a,0 0 0 1px var(--hair)}
+#reader .control{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;font-weight:550}
+#reader output{font-variant-numeric:tabular-nums;color:var(--vt);font-size:18px}
+#reader input[type=range]{width:100%;height:40px;accent-color:var(--vl);padding:0;display:block}
+#reader input[type=checkbox]{accent-color:var(--vt);height:17px;width:17px}
+#reader .switch{display:flex;gap:10px;align-items:center;font-size:14px;min-height:44px}
+#reader .schedule{margin:13px 0 18px;font-size:14px}
+#reader .lane{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#reader .lane>span{width:51px;flex:none}
+#reader .segments{display:flex;flex:1;gap:3px;min-width:0}
+#reader .seg{flex-basis:0;min-width:0;background:var(--f);color:var(--t);height:40px;border-radius:5px;display:grid;place-items:center;font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap;font-size:13px}
+#reader .spare{background:repeating-linear-gradient(130deg,var(--a),var(--a) 5px,color-mix(in srgb,var(--al) 45%,var(--a)) 5px,color-mix(in srgb,var(--al) 45%,var(--a)) 7px);color:var(--at)}
+#reader .lanekey{margin:6px 0 14px;padding-left:61px}
+#reader .tries{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:15px auto 7px}
+#reader .tries button{padding:0;min-height:50px;min-width:0;font-size:17px}
+#reader .numbers{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;text-align:center;margin:26px 0 16px}
+#reader .numbers .node{min-height:57px;font-size:22px;padding:4px;margin-top:6px}
+#reader .paneltitle{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#reader h2{font-size:19px;font-weight:620;letter-spacing:-.02em}
+#reader .item{display:flex;align-items:center;gap:11px;padding:8px 11px;width:100%;min-height:44px;border-radius:8px;font-size:15px;font-weight:450}
+#reader .item span{flex:1}
+#reader .item small{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+#reader .item[aria-current=page]{background:var(--b);color:var(--bt)}
+#reader .work{font-weight:600;margin-top:5px}
+#reader .chapter{font-size:13px;color:var(--sub);margin:10px 0 2px;padding:0 11px}
+#reader .rule{height:1px;margin:6px;background:var(--hair)}
+
+#reader .save{background:var(--ink);color:var(--page);border-radius:10px;min-height:44px;padding:8px 15px;font-weight:500;font-size:15px;text-align:center}
+#reader .savebar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px}
+#reader .savebar .quiet{max-width:186px}
+#reader .saved{padding:0 0 10px;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--sub)}
+@media(hover:hover){
+ #reader button.node:hover{border-color:var(--t)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #reader .node{transition:background .16s,border-color .16s}
+ #reader .seg{transition:flex-grow .25s ease}
+ @keyframes pl-slide{from{transform:translateX(-20px);opacity:.5}to{transform:none;opacity:1}}
+}
+@container reader (max-width:520px){
+ 
+ #reader .graph{font-size:14px;margin:16px auto}
+ #reader .lead{margin-bottom:16px}
+ #reader .node{padding:9px 5px}
+ #reader .single{padding-inline:13px}
+ #reader .node.pick{padding:9px 5px;gap:4px;flex-direction:column}
+ #reader .tries{gap:4px}
+ #reader .tries button{min-height:47px}
+ #reader .wires{height:32px}
+ #reader .seg{font-size:12px}
+ #reader .ref{font-size:14px}
+ #reader .lane>span{width:44px;font-size:13px}
+ #reader .lane{gap:6px}
+ #reader .lanekey{padding-left:50px}
+}
+@container reader (max-width:350px){
+ #reader .tries{grid-template-columns:repeat(3,1fr)}
+ #reader .graph{font-size:13px}
+ #reader .hint{font-size:12px}
+}
+
+
+[data-theme=vaalea] 
+#reader {
+ --page:#fff;--ink:#191d24;--sub:#5c6473;--hair:#e4e6ea;
+ --wash:#f5f6f9;--link:#315d9f;--path:#667386;
+ --b:#deecfc;--bl:#7ca5d4;--bt:#173d66;
+ --v:#ede4fb;--vl:#a384d0;--vt:#503671;
+ --m:#daf2e9;--ml:#61a992;--mt:#164f40;
+ --a:#fce8d3;--al:#d89b61;--at:#78421a;
+}
+#reader{--bottom:max(env(safe-area-inset-bottom),12px);--top:calc(env(safe-area-inset-top) + 22px);--left:max(19px,env(safe-area-inset-left));--right:max(19px,env(safe-area-inset-right))}
+@media(display-mode:standalone){#reader{--top:calc(env(safe-area-inset-top) + 32px)}}
+#reader #scroll{height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior-x:none;overscroll-behavior-y:contain;touch-action:pan-y pinch-zoom;scroll-padding-top:calc(var(--top) + 10px);padding:0 var(--right) 0 var(--left);outline:none;scroll-padding-bottom:100px}
+#reader #paper{width:100%;max-width:var(--measure);margin:auto;padding:calc(var(--top) + 9px) 0 calc(var(--bottom) + 95px)}
+#screen:before{content:"";position:absolute;inset:0 0 auto;height:var(--top);z-index:1;pointer-events:none;background:linear-gradient(var(--page) 25%,transparent)}
+#reader #trail{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:500;line-height:1.45;color:var(--sub);margin-bottom:13px}
+#trail:before{content:"";width:7px;height:7px;background:var(--vl);border-radius:50%}
+#reader h1{font-size:clamp(26px,5.6vw,35px);margin-bottom:17px}
+#reader h2{font-size:1.2em;line-height:1.3;margin:1.35em 0 .45em;letter-spacing:-.02em}
+#reader h3{font-size:1.04em;margin:1.1em 0 .3em}
+#reader article p{margin:0 0 .88em;line-height:1.6}
+#reader .block{margin:19px 0}
+#reader .call{background:var(--f);color:var(--t);border:1px solid var(--l);border-radius:12px;padding:13px 15px}
+#reader .call p,#reader .result p{margin:3px 0;font-size:.94em;line-height:1.5}
+#reader .result{border-left-color:var(--l)}
+#reader .node{font-family:"Trebuchet MS",Arial,sans-serif}
+#reader button.node:active,#reader .item:active,#reader #dock button:active{filter:brightness(1.2);background-color:var(--wash);color:var(--ink)}
+#reader .ref{margin:0;font-size:.92em;min-height:44px}
+#reader .inline{color:var(--link);display:inline;text-decoration:underline;text-underline-offset:3px}
+#reader article .shortlink{margin:0}
+#reader .graph{margin:16px auto 23px;font-size:clamp(14px,3.8vw,16px)}
+#reader .map{display:grid;position:relative;gap:38px;isolation:isolate;margin:22px auto 12px}
+#reader .row{display:flex;justify-content:center;gap:5%}
+#reader .row .node{flex:1;max-width:62%;min-height:48px;gap:5px}
+#reader .row .node span{flex:none;font:16px Arial;color:var(--t)}
+#reader .edges{position:absolute;inset:0;width:100%;height:100%;z-index:-1;overflow:visible;pointer-events:none;color:var(--path)}
+#reader .spare{background-color:var(--a)}
+#reader .segmentbar{display:flex;height:25px;overflow:hidden;border-radius:6px;gap:0;margin:13px 0}
+#reader .segmentbar span{background:var(--l)}
+#reader .between{display:flex;gap:10px;justify-content:space-between;font-size:15px;flex-wrap:wrap}
+#reader .between strong{color:var(--t)}
+#reader fieldset{margin:0 0 24px;padding:0;border:0;min-width:0}
+#reader legend{line-height:1.4;padding:0;margin-bottom:9px;font-weight:550}
+#reader .ans{display:flex;gap:12px;align-items:center;padding:11px 12px;background:var(--wash);border:1px solid var(--hair);border-radius:11px;margin:6px 0;font-size:.93em;line-height:1.4;min-height:46px}
+#reader .ans input{width:17px;height:17px;flex:none;accent-color:var(--vl)}
+#reader .ans.chosen{background:var(--v);color:var(--vt);border-color:var(--vl)}
+#reader .ans.good{background:var(--m);color:var(--mt);border-color:var(--ml)}
+#reader .ans.bad{background:var(--a);color:var(--at);border-color:var(--al)}
+#reader .ans b{margin-left:auto}
+#reader #dock{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;padding:2px 6px;border:1px solid var(--hair);border-radius:30px;background:var(--wash);box-shadow:0 3px 17px #0002,inset 0 1px #ffffff0b}
+@supports ((backdrop-filter:blur(15px)) or (-webkit-backdrop-filter:blur(15px))){
+ #reader #dock{background:color-mix(in srgb,var(--wash) 85%,transparent);-webkit-backdrop-filter:blur(15px);backdrop-filter:blur(15px)}
+}
+#reader #dock button{height:44px;min-width:44px;display:grid;place-items:center;position:relative;border-radius:23px}
+#reader #dock #number{font-size:13px;letter-spacing:.02em;min-width:50px;font-weight:500;font-variant-numeric:tabular-nums}
+#dock svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#reader #dock #sync{color:var(--ml)}
+#reader #dock #sync.wait{color:var(--al)}
+#reader #dock #sync.fail{color:var(--at)}
+#reader #sync.wait i,#reader #sync.fail i,#reader #more.flag:after{content:"";position:absolute;width:6px;height:6px;right:6px;top:7px;background:currentColor;border-radius:50%}
+#reader #more.flag:after{background:var(--vl)}
+#reader #sync.fail i{background:#ff7166}
+#reader #sync.busy svg{animation:spin 1.4s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#shade{position:absolute;z-index:8;inset:0;display:grid;grid-template: minmax(0,1fr) / minmax(0,1fr);place-items:center;background:#080b1059;padding:var(--top) var(--right) var(--bottom) var(--left);overflow:hidden;overscroll-behavior:none}
+#reader #panel{position:relative;width:min(100%,410px);max-height:min(80%,680px);background:var(--wash);border:1px solid var(--hair);border-radius:20px;padding:15px 18px 20px;box-shadow:0 14px 52px #0003;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;font-size:16px}
+#reader #shade.left{padding:0;justify-items:start}
+#reader #shade.left #panel{width:min(87%,360px);height:100%;max-height:100%;padding:var(--top) 12px calc(18px + var(--bottom)) var(--left);border-radius:0 18px 18px 0}
+#reader #shade.menu #panel{place-self:end center;margin-bottom:51px;width:min(100%,306px);padding:10px;max-height:calc(100% - 65px)}
+#reader #panel h2{font-size:19px;margin:0}
+#reader #panel p{font-size:16px;white-space:pre-line}
+#reader #panel .quiet{font-size:14px}
+#reader #panel .paneltitle{margin-bottom:11px}
+#reader .ic{font-size:26px;font-weight:300}
+#reader #panel .item{min-height:45px;padding:10px}
+#reader #panel .item+.item{margin-top:2px}
+#reader .item:hover{background:var(--hair)}
+#reader .item small{font-size:13px}
+#reader .chapter{margin-top:10px}
+#reader .item.side{font-weight:600;justify-content:space-between}
+#reader #panel :is(textarea,input[type=password],select){width:100%;background:var(--page);border:1px solid var(--hair);padding:12px;border-radius:10px;line-height:1.4;color:var(--ink);font:inherit;margin:7px 0;min-height:44px}
+#reader textarea{resize:vertical;min-height:120px}
+#reader .entry{white-space:pre-wrap;margin:12px 0;border-top:1px solid var(--hair);padding-top:10px}
+#reader .entry small{color:var(--sub);display:block}
+#reader .save{background:var(--b);border:1px solid var(--bl);color:var(--bt)}
+#reader #toast{position:absolute;z-index:12;bottom:calc(var(--bottom) + 60px);left:50%;transform:translateX(-50%);max-width:90%;width:max-content;padding:9px 16px;border:1px solid var(--hair);border-radius:14px;background:var(--wash);font-size:14px;box-shadow:0 4px 24px #0002;pointer-events:none}
+@media(min-width:740px){#reader #paper{padding-top:60px}}
+@media(max-width:350px){#reader{--left:14px;--right:14px}}
+@media(prefers-reduced-motion:no-preference){#shade.left #panel{animation:pl-slide .15s ease-out}}
+@media(prefers-reduced-motion:reduce){#reader #sync.busy svg{animation:none}}
+#reader input[type=range]{touch-action:pan-y;height:44px}
+#reader .row button.node span{font-size:14px}
+#reader #panel .side span{flex:none}
+#reader #panel textarea{min-height:110px}
+#reader .block{overflow-anchor:none}
+#reader .choices{flex-wrap:wrap}
+#reader .choices button{flex:1 1 98px}
+#reader .numbers .node{font-size:clamp(17px,5vw,22px)}
+#reader button:focus-visible,#reader input:focus-visible{outline:2px solid var(--bl);outline-offset:2px}
+#reader button.node span{margin-left:4px}
+#reader .dockstub{height:0}
+@media(min-width:700px){#reader .graph{margin:29px auto}}
+
+</style>
+</head>
+<body>
+<div id="reader">
+<div id="screen">
+<main id="scroll" tabindex="-1"><article id="paper"></article></main>
+<nav id="dock" aria-label="Lukijan toiminnot">
+<button data-open="library" aria-label="Kirjasto ja sisällys"><svg viewBox="0 0 24 24"><path d="M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15"/></svg></button>
+<button data-step="-1" aria-label="Edellinen sivu"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+<button id="number" data-open="contents" aria-label="Sivut"></button>
+<button data-step="1" aria-label="Seuraava sivu"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+<button id="sync" data-do="sync" aria-label="Synkronoi Holvi"><svg viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M4.6 9a8 8 0 0 1 15-1L20 10M4 14l.4 2a8 8 0 0 0 15-1"/></svg><i></i></button>
+<button id="more" data-open="menu" aria-label="Sivun valikko"><svg viewBox="0 0 24 24"><path stroke-width="3.3" d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button>
+</nav>
+</div>
+<div id="shade" hidden><section id="panel" role="dialog" aria-modal="true" aria-labelledby="dialogtitle"></section></div>
+<div id="toast" role="status" hidden></div>
+</div>
+<script id="samples" type="application/json">
+[
+  {
+    "id": "yhteinen-ajattelu",
+    "nimi": "Ryhmän yhteinen ajattelu",
+    "sivut": [
+      {
+        "id": "kartta",
+        "luku": "Lähtökohta",
+        "otsikko": "Kuka pääsee kokeilemaan?",
+        "sisalto": [
+          "Kuusi ihmistä haluaa kokeilla uutta taitoa. Aikaa on vähän, ja ryhmällä on monta hyvää ideaa. Mistä sinä aloittaisit?",
+          {
+            "tyyppi": "kaavio",
+            "nimi": "Valitse reitti napauttamalla ruutua",
+            "mermaid": "flowchart TD\nA[\"Mikä on tavoitteena?\"]\nB[\"Kuule ryhmää\"]\nC[\"Tutki ajankäyttöä\"]\nD[\"Yhdistä ideat\"]\nE[\"Kokeile jakoa\"]\nF[\"Testaa ajatuksesi\"]\nA --> B\nA --> C\nB --> D\nC --> E\nD --> F\nE --> F",
+            "solmut": {
+              "A": {
+                "savy": "sininen",
+                "tieto": "Tavoite täyttyy, kun jokainen halukas saa itse kokeilla. Pelkkä harjoitukseen varattu aika ei vielä kerro, onnistuiko se."
+              },
+              "B": {
+                "savy": "lila",
+                "sivu": "hiljaisuus"
+              },
+              "C": {
+                "savy": "lila",
+                "sivu": "minuutti"
+              },
+              "D": {
+                "savy": "persikka",
+                "sivu": "ideat"
+              },
+              "E": {
+                "savy": "persikka",
+                "sivu": "jako"
+              },
+              "F": {
+                "savy": "minttu",
+                "sivu": "koe"
+              }
+            }
+          },
+          "Voit myös lukea sivut järjestyksessä pyyhkäisemällä vasemmalle. Karttaan pääset takaisin alapalkin vasemmasta reunasta."
+        ]
+      },
+      {
+        "id": "hiljaisuus",
+        "luku": "Ajattelu",
+        "otsikko": "Mitä hiljaisuus kertoo?",
+        "sisalto": [
+          "Ehdotat tiimille uutta tapaa jakaa harjoitusvuorot. Kysyt, sopiiko se kaikille. Huoneessa on hiljaista.",
+          {
+            "tyyppi": "polku",
+            "alku": "Kukaan ei vastaa",
+            "haarat": [
+              {
+                "valinta": "Kaikki ovat samaa mieltä",
+                "teko": "Siirryn eteenpäin",
+                "seuraus": "Päätös syntyy nopeasti. Et vielä tiedä, saiko joku idean, jota hän ei ehtinyt sanoa ääneen."
+              },
+              {
+                "valinta": "Joku tarvitsee vielä aikaa",
+                "teko": "Annan hetken miettiä",
+                "seuraus": "Joku kirjoittaa paperille ”Voisimmeko jakautua kahteen ryhmään?” Nyt teillä on uusi vaihtoehto."
+              }
+            ]
+          },
+          {
+            "tyyppi": "tieto",
+            "nimi": "Mitä tilanteesta oikeastaan tiedetään?",
+            "teksti": "Hiljaisuus on havainto. Yksimielisyys on tulkinta. Myös ajantarve on tulkinta. Se, miten ohjaaja toimii seuraavaksi, vaikuttaa siihen, mitä hän saa tietää."
+          },
+          {
+            "tyyppi": "linkki",
+            "nimi": "Miten saisit ideat näkyviin?",
+            "sivu": "ideat"
+          }
+        ]
+      },
+      {
+        "id": "ideat",
+        "luku": "Ajattelu",
+        "otsikko": "Kaksi kierrosta omin päin",
+        "sisalto": [
+          "## Ennen muiden vastauksia",
+          "Jokainen kirjoittaa ensin yhden ehdotuksen. Kuvitellaan, että yksi haluaa lisää aikaa ja toinen jakaisi osallistujat kahdelle harjoittelupisteelle.",
+          "## Kun ideat ovat näkyvillä",
+          "Nyt kaikilla on toisten ehdotukset luettavanaan. Mitä pyydät tekemään ennen keskustelua?",
+          {
+            "tyyppi": "valinta",
+            "vaihtoehdot": [
+              {
+                "nimi": "Valitse parempi",
+                "teksti": "Pääsette vertailuun heti. Saatat samalla menettää mahdollisuuden löytää ehdotus, jossa molempien ajatusten edut säilyvät."
+              },
+              {
+                "nimi": "Yhdistä ideat",
+                "teksti": "Yksi osallistuja ehdottaa kahta pistettä ja minuutin lyhyempää alustusta. Nyt tätäkin ehdotusta voi kokeilla."
+              }
+            ]
+          },
+          {
+            "tyyppi": "nosto",
+            "savy": "minttu",
+            "nimi": "Kokeile ohjaajana",
+            "teksti": "”Lue nyt muiden ehdotukset rauhassa. Kirjoita niiden pohjalta yksi uusi ratkaisu. Saat muuttaa alkuperäistä ehdotustasi.”"
+          },
+          "### Kun on aika vertailla",
+          "Palauta alkuperäinen tavoite mieleen. Minkä ehdotuksen avulla jokainen halukas pääsisi kokeilemaan?",
+          {
+            "tyyppi": "linkki",
+            "nimi": "Riittäisikö yksi lisäminuutti?",
+            "sivu": "minuutti"
+          }
+        ]
+      },
+      {
+        "id": "minuutti",
+        "luku": "Aika",
+        "otsikko": "Mitä yksi lisäminuutti muuttaa?",
+        "sisalto": [
+          "Kuusi halukasta, kaksi pistettä. Kummassakin on oma ohjaaja. Yksi harjoitus kestää kolme minuuttia. Kokeile ensin, mitä tapahtuu kahdeksan ja yhdeksän minuutin rajalla.",
+          {
+            "tyyppi": "vuorot",
+            "aika": 8,
+            "kesto": 3,
+            "pisteet": 2,
+            "halukkaat": 6
+          },
+          {
+            "tyyppi": "tieto",
+            "nimi": "Miksi vapaita minuutteja ei voi yhdistää?",
+            "teksti": "Kahdeksassa minuutissa kummallekin pisteelle jää kaksi minuuttia yli. Kolmen minuutin harjoitus on tehtävä yhtäjaksoisesti yhdellä pisteellä."
+          },
+          "## Kun vaihto vie aikaa",
+          "Kokeile seuraavaksi minuutin vaihtoa. Viimeisen vuoron jälkeen ei tarvitse järjestää uutta vaihtoa.",
+          {
+            "tyyppi": "linkki",
+            "nimi": "Tutki aloituksen ja näytön suhdetta",
+            "sivu": "jako"
+          }
+        ]
+      },
+      {
+        "id": "jako",
+        "luku": "Aika",
+        "otsikko": "Kymmenen minuuttia kahteen osaan",
+        "sisalto": [
+          "Ennen harjoittelua on yhteensä **kymmenen minuuttia**. Kokeile, miten aloituksen pidentäminen vaikuttaa mallin näyttämiseen.",
+          {
+            "tyyppi": "jako",
+            "summa": 10,
+            "arvo": 4,
+            "osat": [
+              "Aloitus",
+              "Näyttäminen"
+            ],
+            "yksikko": "min"
+          },
+          {
+            "tyyppi": "nosto",
+            "savy": "lila",
+            "nimi": "Huomaa oletus",
+            "teksti": "Pelkkä näiden kahden osuuden keskinäinen vaihtelu ei vapauta minuuttiakaan harjoitteluun. Sitä varten myös kokonaisaikaa pitäisi muuttaa."
+          },
+          {
+            "tyyppi": "linkki",
+            "nimi": "Palaa harjoitteluvuoroihin",
+            "sivu": "minuutti"
+          }
+        ]
+      },
+      {
+        "id": "koe",
+        "luku": "Kertaus",
+        "otsikko": "Mitä voit päätellä?",
+        "sisalto": [
+          "Valitse vastaukset. Näet perustelut, kun tarkistat koko harjoituksen.",
+          {
+            "tyyppi": "koe",
+            "kysymykset": [
+              {
+                "kysymys": "Kaksi pistettä, kahdeksan minuuttia ja kolmen minuutin vuorot. Vaihto ei vie aikaa. Moniko ehtii kokeilla?",
+                "vaihtoehdot": [
+                  "Neljä",
+                  "Viisi",
+                  "Kuusi"
+                ],
+                "oikeat": [
+                  1
+                ],
+                "palaute": "Pisteelle mahtuu kaksi kokonaista vuoroa. Kummankin pisteen kahta viimeistä minuuttia ei voi yhdistää."
+              },
+              {
+                "kysymys": "Mitä tietoja tarvitset tarkistaaksesi, pääsikö jokainen halukas kokeilemaan?",
+                "vaihtoehdot": [
+                  "Halukkaiden määrä",
+                  "Kaikkien vuorojen määrä",
+                  "Kokeilleiden eri halukkaiden määrä"
+                ],
+                "oikeat": [
+                  1,
+                  3
+                ],
+                "palaute": "Vertaa halukkaiden määrää niiden eri halukkaiden määrään, jotka kokeilivat. Sama ihminen voi käyttää monta vuoroa."
+              },
+              {
+                "kysymys": "Mihin toisella itsenäisellä kierroksella pyrittiin?",
+                "vaihtoehdot": [
+                  "Äänestämään heti",
+                  "Muodostamaan uusia yhdistelmiä",
+                  "Vahvistamaan ensimmäinen ehdotus"
+                ],
+                "oikeat": [
+                  2
+                ],
+                "palaute": "Toisella kierroksella muiden ajatukset ovat käytettävissä. Vaihtoehtoja voi yhä lisätä."
+              }
+            ]
+          },
+          {
+            "tyyppi": "linkki",
+            "nimi": "Jatka artikkeliin · Mitä luvut kertovat?",
+            "sivu": "havainnot/vuorot"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "havainnot",
+    "nimi": "Mitä luvut kertovat?",
+    "sivut": [
+      {
+        "id": "vuorot",
+        "luku": "Osallistuminen",
+        "otsikko": "Kuusi vuoroa, kuusi osallistujaa?",
+        "sisalto": [
+          "Kuusi halusi kokeilla ja ohjaaja kirjasi kuusi vuoroa. Jokainen kirjain tarkoittaa yhtä osallistujaa. Vaihda vuoron käyttäjää napauttamalla kirjainta.",
+          {
+            "tyyppi": "jakauma",
+            "arvot": "ABABAB"
+          },
+          {
+            "tyyppi": "linkki",
+            "nimi": "Miten vuorot suunniteltiin?",
+            "sivu": "yhteinen-ajattelu/minuutti"
+          }
+        ]
+      },
+      {
+        "id": "keskiarvo",
+        "luku": "Havainnot",
+        "otsikko": "Onko tyhjä sama kuin nolla?",
+        "sisalto": [
+          "Viideltä ryhmäkerralta piti kirjata kokeilleiden määrä. Kolmannen kerran ruutu jäi tyhjäksi. Miten käsittelisit sen keskiarvossa?",
+          {
+            "tyyppi": "keskiarvo",
+            "arvot": [
+              4,
+              5,
+              null,
+              6,
+              5
+            ]
+          },
+          {
+            "tyyppi": "tieto",
+            "nimi": "Entä jos kolmannella kerralla kokeili kuusi?",
+            "teksti": "Silloin kaikkien viiden kerran keskiarvo on 5,2. Puuttuva tieto kannattaa selvittää, jos se voi vaikuttaa päätökseen."
+          },
+          {
+            "tyyppi": "linkki",
+            "nimi": "Takaisin kirjan kartalle",
+            "sivu": "yhteinen-ajattelu/kartta"
+          }
+        ]
+      }
+    ]
+  }
+]
+</script>
+<script>
+(()=>{
+'use strict';
+// Tiedostomuoto ja sisällön tarkistukset. Lukija ei suorita kirjojen koodia.
+const shades={sininen:'blue',lila:'lilac',minttu:'mint',persikka:'peach'};
+const tone=x=>Object.hasOwn(shades,x)?shades[x]:'blue';
+const idOK=x=>typeof x==='string'&&/^[a-z0-9][a-z0-9-]{0,62}$/.test(x);
+const pageOK=x=>typeof x==='string'&&x.split('/').length===2&&x.split('/').every(idOK);
+const textOK=x=>typeof x==='string'&&!!x.trim();
+const int=(x,a,b)=>Number.isInteger(x)&&x>=a&&x<=b;
+function check(ok,what){if(!ok)throw Error(what)}
+function graph(src){
+ const lines=String(src).trim().split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ check(/^flowchart (TD|TB)$/.test(lines.shift()),'Kaavion täytyy alkaa rivillä flowchart TD');
+ const nodes=new Map(),edges=[];
+ for(const line of lines){
+  let a=line.match(/^([A-Za-z][A-Za-z0-9_]*)\["([^"]+)"\]$/);
+  if(a){check(!nodes.has(a[1]),'Kaaviossa on sama tunnus kahdesti');nodes.set(a[1],a[2]);continue}
+  a=line.match(/^([A-Za-z][A-Za-z0-9_]*)\s*-->\s*([A-Za-z][A-Za-z0-9_]*)$/);
+  check(a,'Tuntematon kaaviorivi: '+line.slice(0,40));edges.push(a.slice(1));
+ }
+ check(nodes.size>0&&nodes.size<=40&&edges.every(e=>e.every(x=>nodes.has(x))),'Tarkista solmut');
+ const todo=new Set(nodes.keys()),rows=[];
+ while(todo.size){
+  const row=[...todo].filter(n=>!edges.some(([a,b])=>b===n&&todo.has(a)));
+  check(row.length&&row.length<=2,'Kaaviossa on silmukka tai yli kaksi rinnakkaista solmua');
+  rows.push(row);row.forEach(n=>todo.delete(n));
+ }
+ const level=n=>rows.findIndex(r=>r.includes(n));
+ check(edges.every(([a,b])=>level(b)===level(a)+1),'Yhdistä vain viereiset tasot');
+ return {nodes,rows,edges};
+}
+function validBlock(x){
+ if(textOK(x))return true;
+ if(!x||typeof x!=='object')return false;
+ if(x.savy&&!Object.hasOwn(shades,x.savy))return false;
+ switch(x.tyyppi){
+ case 'linkki':return textOK(x.nimi)&&textOK(x.sivu);
+ case 'nosto':case 'tieto':return textOK(x.nimi)&&textOK(x.teksti);
+ case 'valinta':return Array.isArray(x.vaihtoehdot)&&int(x.vaihtoehdot.length,2,4)&&x.vaihtoehdot.every(a=>textOK(a.nimi)&&textOK(a.teksti));
+ case 'polku':return textOK(x.alku)&&Array.isArray(x.haarat)&&x.haarat.length===2&&x.haarat.every(a=>textOK(a.valinta)&&textOK(a.teko)&&textOK(a.seuraus));
+ case 'jako':return int(x.summa,1,10000)&&int(x.arvo,0,x.summa)&&Array.isArray(x.osat)&&x.osat.length===2&&x.osat.every(textOK)&&textOK(x.yksikko);
+ case 'vuorot':return int(x.aika,1,60)&&int(x.pisteet,1,4)&&int(x.kesto,1,20)&&int(x.halukkaat,1,24)&&Math.ceil(x.halukkaat/x.pisteet)<=6;
+ case 'jakauma':return typeof x.arvot==='string'&&/^[A-F]{6}$/.test(x.arvot);
+ case 'keskiarvo':return Array.isArray(x.arvot)&&x.arvot.length===5&&x.arvot.filter(v=>v===null).length===1&&x.arvot.every(v=>v===null||int(v,0,999));
+ case 'koe':return Array.isArray(x.kysymykset)&&x.kysymykset.length&&x.kysymykset.every(q=>textOK(q.kysymys)&&Array.isArray(q.vaihtoehdot)&&q.vaihtoehdot.length>1&&q.vaihtoehdot.every(textOK)&&Array.isArray(q.oikeat)&&q.oikeat.length>0&&q.oikeat.every(i=>int(i,1,q.vaihtoehdot.length))&&new Set(q.oikeat).size===q.oikeat.length&&textOK(q.palaute));
+ case 'kaavio':{
+  const g=graph(x.mermaid);
+  return Object.entries(x.solmut||{}).every(([k,n])=>g.nodes.has(k)&&n&&(!n.savy||Object.hasOwn(shades,n.savy))&&!(n.sivu&&n.tieto)&&(!n.sivu||textOK(n.sivu))&&(!n.tieto||textOK(n.tieto)));
+ }
+ default:return false;
+ }
+}
+const target=(s,b)=>s.includes('/')?s:b+'/'+s;
+function validate(books){
+ const pages=new Set(),booksSeen=new Set(),refs=[];
+ for(const b of books){
+  check(idOK(b.id)&&!booksSeen.has(b.id)&&textOK(b.nimi)&&Array.isArray(b.sivut)&&b.sivut.length,'Tarkista teos '+String(b.id));
+  booksSeen.add(b.id);
+  for(const p of b.sivut){
+   const key=b.id+'/'+p.id;
+   check(idOK(p.id)&&!pages.has(key)&&textOK(p.otsikko)&&Array.isArray(p.sisalto)&&p.sisalto.length,'Tarkista sivu '+key);
+   pages.add(key);
+   p.sisalto.forEach((v,i)=>{
+    try{
+     check(validBlock(v),'Tuntematon tai puutteellinen elementti');
+     const ref=t=>refs.push([key,target(t,b.id)]);
+     for(const t of [v,v.teksti,...(v.vaihtoehdot||[]).map(o=>o.teksti),...(v.haarat||[]).map(o=>o.seuraus)])if(typeof t==='string'){for(const m of t.matchAll(/\[\[([^\]|]+)\|[^\]]+\]\]/g))ref(m[1])}
+     if(v.tyyppi==='linkki')ref(v.sivu);
+     else if(v.tyyppi==='kaavio')Object.values(v.solmut||{}).forEach(n=>{if(n.sivu)ref(n.sivu)});
+    }catch(e){throw Error(key+' · osa '+(i+1)+' · '+e.message)}
+   });
+  }
+ }
+ for(const [a,b] of refs)check(pages.has(b),'Puuttuva sivu '+a+' → '+b);
+ return books;
+}
+function capacity(x,time,gap){
+ const need=Math.ceil(x.halukkaat/x.pisteet),per=Math.floor((time+gap)/(x.kesto+gap));
+ return {seats:Math.min(x.halukkaat,per*x.pisteet),required:need*x.kesto+(need-1)*gap,per};
+}
+function score(q,a){return q.oikeat.length===a.length&&q.oikeat.every(i=>a.includes(i))}
+function swipe(dx,dy,elapsed){return elapsed<800&&Math.abs(dx)>=64&&Math.abs(dy)<Math.abs(dx)*.42?(dx<0?1:-1):0}
+const day=t=>new Date(t).toLocaleDateString('fi-FI');
+const stamp=t=>new Date(t).toLocaleString('fi-FI',{dateStyle:'short',timeStyle:'short'});
+const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');
+const fmt=x=>Number(x.toFixed(2)).toLocaleString('fi-FI');
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+function fresh(){return {v:1,device:uid(),theme:'tumma',size:17,pos:{},entries:{},queue:[],local:{},last:0,dirty:false,swipe:true}}
+const db='lukija.v1',cred='lukija:gh',repo='Kasibanaani/vault123';
+function validateRecord(x){
+ return x&&pageOK(x.sivu)&&Number.isSafeInteger(x.aika)&&x.aika>0&&textOK(x.teksti)&&['kommentit','muistiinpanot'].includes(x.laji)&&/^[a-f0-9]{24}$/.test(x.id);
+}
+function mergePos(a,b){
+ const pos={...a};
+ for(const [k,v] of Object.entries(b)){
+  check(pageOK(k)&&v&&Number.isFinite(v.y)&&v.y>=0&&Number.isSafeInteger(v.at),'Virheellinen lukukohta');
+  if(!pos[k]||v.at>pos[k].at)pos[k]=v;
+ }
+ return pos;
+}
+function latest(pos,allowed){return Object.keys(pos).filter(k=>allowed.includes(k)).sort((a,b)=>pos[b].at-pos[a].at)[0]}
+function validBackup(o){
+ check(o&&o.v===1&&o.entries&&o.pos&&o.local&&Array.isArray(o.queue)&&o.queue.every(k=>Object.hasOwn(o.entries,k)),'Tarkista varmuuskopio');
+ mergePos({},o.pos);
+ for(const [k,x] of Object.entries(o.entries))check(validateRecord(x)&&x.id===k,'Virheellinen kirjaus');
+ check(/^[a-f0-9]{24}$/.test(o.device),'Tarkista laite');if(o.books){check(o.books.length,'Tyhjä kirjasto');validate(o.books)}
+ return o;
+}
+
+// Holvi. Luetaan yhdestä commitista, julkaistaan vain uudet kirjaukset ja oma lukukohta.
+function token(){try{return localStorage.getItem(cred)||''}catch{return ''}}
+async function gh(path,verb='GET',body){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),28000);
+ try{
+  const res=await fetch('https://api.github.com/repos/'+repo+'/git/'+path,{method:verb,cache:'no-store',redirect:'error',signal:ctrl.signal,credentials:'omit',
+   headers:{Authorization:'Bearer '+token(),Accept:'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+  if(!res.ok)throw Error(({401:'Tarkista Holvin avain.',403:'Tarkista avaimen oikeudet ja GitHubin käyttöraja.',404:'Tarkista pääsy Holviin.',409:'Holvi muuttui. Synkronoi uudelleen.',422:'Holvi muuttui tai kirjoitus estyi. Synkronoi uudelleen.'})[res.status]||'GitHub '+res.status);
+  return await res.json();
+ }finally{clearTimeout(timer)}
+}
+async function fromBlob(sha,call){
+ const r=await call('blobs/'+sha);
+ check(r.encoding==='base64','Tuntematon tiedostomuoto');
+ return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content.replace(/\s/g,'')),c=>c.charCodeAt(0))));
+}
+function recordPath(x){return 'lukija/'+x.laji+'/'+x.sivu+'/'+x.id+'.json'}
+async function exchange(snapshot,call=gh){
+ const head=(await call('ref/heads/main')).object.sha;
+ const tree=(await call('commits/'+head)).tree.sha;
+ const files=await call('trees/'+tree+'?recursive=1');
+ check(!files.truncated,'Holvin luettelo jäi vajaaksi. Yritä myöhemmin uudelleen.');
+ const input=files.tree.filter(f=>f.type==='blob'&&/^lukija\/(kirjat|kommentit|muistiinpanot|lukukohdat)\/.+\.json$/.test(f.path));
+ let pos=snapshot.pos,entries={...snapshot.entries},remote=new Map(),books=[],cache={},i=0;
+ const known=new Map((snapshot.books||[]).map(b=>[b.id,b]));
+ async function read(){
+  while(i<input.length){
+   const f=input[i++],p=f.path,id=p.split('/').pop().slice(0,-5);
+   remote.set(p,f.sha);cache[p]=f.sha;
+   let d;
+   const hit=snapshot.cache?.[p]===f.sha;
+   if(hit&&p.startsWith('lukija/kirjat/'))d=known.get(id);
+   if(hit&&p.startsWith('lukija/lukukohdat/'))continue;
+   if(hit&&entries[id]&&recordPath(entries[id])===p)continue;
+   if(!d){try{d=await fromBlob(f.sha,call)}catch(e){throw Error(p+' · '+e.message)}}
+   if(p.startsWith('lukija/kirjat/')){
+    check(d.id===id&&p==='lukija/kirjat/'+id+'.json','Tarkista tiedoston nimi '+p);books.push(d);
+   }else if(p.startsWith('lukija/lukukohdat/')){
+    check(d.v===1&&d.sivut,'Virheellinen lukukohta');pos=mergePos(pos,d.sivut);
+   }else{
+    check(validateRecord(d)&&recordPath(d)===p,'Tarkista kirjaus '+p);
+    if(snapshot.queue.includes(id)&&entries[id])check(entries[id].teksti===d.teksti&&entries[id].sivu===d.sivu,'Tunnusristiriita '+p);
+    entries[d.id]=d;
+   }
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(4,input.length)},read));
+ check(books.length,'Holvista ei löytynyt kirjoja. Paikallinen kirjasto säilytettiin.');
+ books.sort((a,b)=>(a.jarjestys??100)-(b.jarjestys??100)||a.nimi.localeCompare(b.nimi,'fi'));
+ validate(books);
+ const writes=[];
+ function add(path,value){writes.push({path,mode:'100644',type:'blob',content:JSON.stringify(value,null,2)+'\n'})}
+ for(const id of snapshot.queue){
+  const x=snapshot.entries[id];
+  check(validateRecord(x),'Tarkista lähettämätön kirjaus');
+  if(!remote.has(recordPath(x)))add(recordPath(x),x);
+ }
+ const pp='lukija/lukukohdat/'+snapshot.device+'.json';
+ if(snapshot.dirty||!remote.has(pp))add(pp,{v:1,sivut:pos});
+ if(writes.length){
+  const next=await call('trees','POST',{base_tree:tree,tree:writes});
+  const commit=await call('commits','POST',{tree:next.sha,parents:[head],message:'lukija: lukukohta ja kirjaukset ('+snapshot.queue.length+')'});
+  const done=await call('refs/heads/main','PATCH',{sha:commit.sha,force:false});
+  check(done.object?.sha===commit.sha,'Kirjoitusta ei voitu vahvistaa. Synkronoi uudelleen.');
+ }
+ return {books,entries,pos,cache};
+}
+
+// Teksti, kaavion solmut ja vuorovaikutteiset osat
+const $=sel=>document.querySelector(sel),$$=sel=>Array.from(document.querySelectorAll(sel));
+const action=(t,a,c='')=>'<button type="button" class="'+c+'" '+a+'>'+t+'</button>';
+const jumpBtn=(to,t,c='ref')=>action(esc(t)+(c==='inline'?'':'&nbsp;↗'),'data-to="'+esc(target(to,book.id))+'"',c);
+function rich(s){
+ return String(s).split(/(\*\*[^*\n]+\*\*|\[\[[^\]|]+\|[^\]]+\]\])/g).map((w,i)=>{
+  if(i%2===0)return esc(w);
+  if(w.startsWith('**'))return '<strong>'+esc(w.slice(2,-2))+'</strong>';
+  const [to,...rest]=w.slice(2,-2).split('|');return jumpBtn(to,rest.join('|'),'inline');
+ }).join('');
+}
+function prose(s){
+ const m=s.match(/^(##|###) /);
+ if(m){const h='h'+m[1].length;return '<'+h+'>'+rich(s.slice(m[0].length))+'</'+h+'>'}
+ if(s.startsWith('- '))return '<ul>'+s.split('\n').map(l=>'<li>'+rich(l.replace(/^- /,''))+'</li>').join('')+'</ul>';
+ return '<p>'+rich(s).replaceAll('\n','<br>')+'</p>';
+}
+function popupBtn(name,txt,c){const id=infos.push({name,txt})-1;return action(esc(name)+'&nbsp;ⓘ','data-tip="'+id+'"',c)}
+function diagram(x,i){
+ const g=graph(x.mermaid);graphs[i]=g;
+ return '<figure class="graph"><div class="map" data-map="'+i+'"><svg class="edges" aria-hidden="true"></svg>'+g.rows.map(r=>'<div class="row">'+r.map(k=>{
+  const n=Object.hasOwn(x.solmut||{},k)?x.solmut[k]:{},name=g.nodes.get(k);
+  const c='node '+tone(n.savy),a='data-node="'+k+'"';
+  if(n.sivu)return action(esc(name)+' <span>↗</span>',a+' data-to="'+esc(target(n.sivu,book.id))+'"',c);
+  if(n.tieto)return action(esc(name)+' <span>ⓘ</span>',a+' data-tip="'+(infos.push({name,txt:n.tieto})-1)+'"',c);
+  return '<div class="'+c+'" '+a+'>'+esc(name)+'</div>';
+ }).join('')+'</div>').join('')+'</div>'+(x.nimi?'<figcaption class="hint quiet">'+esc(x.nimi)+'</figcaption>':'')+'</figure>';
+}
+function wires(){
+ for(const wrap of $$('.map')){
+  const bounds=wrap.getBoundingClientRect();
+  const loc=(k,end)=>{const a=wrap.querySelector('[data-node="'+k+'"]').getBoundingClientRect();return [a.left+a.width/2-bounds.left,(end?a.top:a.bottom)-bounds.top]};
+  wrap.querySelector('svg').innerHTML=graphs[wrap.dataset.map].edges.map(([a,b])=>{
+   const [x,y]=loc(a,false),[u,v]=loc(b,true),m=(y+v)/2;
+   return '<path d="M'+x+' '+y+' C'+x+' '+m+' '+u+' '+m+' '+u+' '+(v-6)+'" fill="none" stroke="currentColor" stroke-width="1.25"/><path d="M'+u+' '+(v-1)+'l-4 -7h8z" fill="currentColor"/>';
+  }).join('');
+ }
+}
+function branches(v,split){
+ return '<svg class="wires '+(split?'':'short')+'" aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none">'+[23.5,76.5].map((x,i)=>'<g opacity="'+(v===i?1:.4)+'"><path class="strand" d="'+(split?'M50 0 C50 20 '+x+' 12 '+x+' 34':'M'+x+' 0V34')+'"/><path class="tip" d="M'+x+' 40l-1 -7h2z"/></g>').join('')+'</svg>';
+}
+function quiz(x,i,u){
+ let hits=0;
+ const qs=x.kysymykset.map((q,j)=>{
+  const a=u[j]||[],multi=q.oikeat.length>1,pass=score(q,a);if(pass)hits++;
+  return '<fieldset><legend>'+(j+1)+'. '+esc(q.kysymys)+'</legend><div class="quiet">'+(multi?'Valitse kaikki sopivat.':'Valitse yksi.')+'</div>'+q.vaihtoehdot.map((t,k)=>{
+   const on=a.includes(k+1),correct=q.oikeat.includes(k+1);
+   return '<label class="ans '+(u.done?correct?'good':on?'bad':'':on?'chosen':'')+'"><input type="'+(multi?'checkbox':'radio')+'" name="q'+i+'-'+j+'" data-q="'+j+'" value="'+(k+1)+'" '+(on?'checked ':'')+(u.done?'disabled':'')+'>'+esc(t)+(u.done&&correct?'<b aria-label="Oikea vastaus">✓</b>':u.done&&on?'<b aria-label="Virheellinen vastaus">×</b>':'')+'</label>';
+  }).join('')+(u.done?'<div class="result '+(pass?'mint':'peach')+'"><p><strong>'+(pass?'Oikein.':'Tarkista vastaus.')+'</strong> '+esc(q.palaute)+'</p></div>':'')+'</fieldset>';
+ }).join('');
+ return '<div role="status">'+(u.done?'<h2>'+hits+' / '+x.kysymykset.length+' oikein</h2>':'')+'</div>'+qs+action(u.done?'Yritä uudelleen':'Tarkista vastaukset','data-quiz="1"','save');
+}
+function dynamic(x,i,u){
+ const pick=(names,v)=>'<div class="choices">'+names.map((a,j)=>action(esc(a),'data-pick="'+j+'" aria-pressed="'+(v===j)+'"')).join('')+'</div>';
+ const val=u.v??0;
+ const result=(s,c='mint')=>'<div class="result '+c+'" aria-live="polite"><p>'+s+'</p></div>';
+ if(x.tyyppi==='valinta')return pick(x.vaihtoehdot.map(o=>o.nimi),val)+result(rich(x.vaihtoehdot[val].teksti),'lilac');
+ if(x.tyyppi==='polku')return '<figure class="graph"><div class="node single blue">'+esc(x.alku)+'</div>'+branches(val,true)+'<div class="pair">'+x.haarat.map((a,j)=>action(esc(a.valinta),'data-pick="'+j+'" aria-pressed="'+(j===val)+'"','node pick lilac '+(j===val?'':'soft'))).join('')+'</div>'+branches(val,false)+'<div class="pair">'+x.haarat.map((a,j)=>'<div class="node '+(j?'mint':'peach')+(j===val?'':' soft')+'">'+esc(a.teko)+'</div>').join('')+'</div></figure><div class="quiet hint">Vaihda tulkintaa napauttamalla.</div>'+result(rich(x.haarat[val].seuraus),val?'mint':'peach');
+ if(x.tyyppi==='koe')return quiz(x,i,u);
+ if(x.tyyppi==='vuorot'||x.tyyppi==='jako'){
+  const vu=x.tyyppi==='vuorot',v=u.v??(vu?x.aika:x.arvo),max=vu?Math.max(x.aika,capacity(x,0,1).required+1):x.summa;
+  return '<label for="slider'+i+'" class="control">'+esc(vu?'Harjoitteluaika':x.osat[0])+'<output></output></label><input id="slider'+i+'" type="range" min="0" max="'+max+'" step="1" value="'+v+'">'+(vu?'<label class="switch"><input type="checkbox" data-gap="1" '+(u.gap?'checked':'')+'>Minuutti vaihtoon vuorojen välissä</label>':'')+'<div class="visual" aria-live="polite"></div>';
+ }
+ if(x.tyyppi==='jakauma'){
+  const a=u.a||x.arvot.split(''),count=new Set(a).size;
+  return pick(['Sama pari','Kaikki kerran'],['ABABAB','ABCDEF'].indexOf(a.join('')))+'<div class="tries">'+a.map((l,j)=>action(esc(l),'data-turn="'+j+'" aria-label="Vuoro '+(j+1)+', osallistuja '+esc(l)+', vaihda"','node '+['blue','lilac','mint','peach','blue','mint']['ABCDEF'.indexOf(l)])).join('')+'</div><div class="hint quiet">Vuorot 1–6 aikajärjestyksessä</div>'+result('<strong>'+count+' / 6 halukkaasta kokeili.</strong> Vuoroja on yhä kuusi. Eri osallistujien määrä riippuu siitä, miten vuorot jaetaan.');
+ }
+ if(x.tyyppi==='keskiarvo'){
+  const sum=x.arvot.reduce((a,b)=>a+(b||0),0),len=val?5:4;
+  return '<div class="numbers">'+x.arvot.map((n,j)=>'<div><div class="quiet">'+(j+1)+'.</div><div class="node '+(n===null?'peach':'blue')+'">'+(n??(val?0:'–'))+'</div></div>').join('')+'</div>'+pick(['Jätä pois','Merkitse nollaksi'],val)+result('<strong>'+sum+' ÷ '+len+' = '+fmt(sum/len)+'.</strong> '+(val?'Nolla tarkoittaisi, ettei kukaan kokeillut tuolla kerralla. Tyhjä ruutu ei yksin kerro sitä.':'Keskiarvo koskee vain niitä neljää kertaa, joilta on havainto.'),val?'peach':'mint');
+ }
+ return '';
+}
+function adjust(el,x,u){
+ const v=+el.querySelector('input').value,vu=x.tyyppi==='vuorot',unit=vu?'min':x.yksikko;
+ el.querySelector('output').textContent=v+' '+unit;
+ el.querySelector('input').setAttribute('aria-valuetext',v+' '+unit);
+ const view=el.querySelector('.visual');
+ if(!vu){
+  view.innerHTML='<div class="segmentbar"><span class="lilac" style="flex:'+v+'"></span><span class="mint" style="flex:'+(x.summa-v)+'"></span></div><div class="between">'+x.osat.map((s,j)=>'<strong class="'+(j?'mint':'lilac')+'">'+esc(s)+' '+(j?x.summa-v:v)+' '+esc(unit)+'</strong>').join('')+'</div>';
+  return;
+ }
+ const g=+!!u.gap,{seats,required,per}=capacity(x,v,g),seg=(w,c,l)=>'<div class="seg '+c+'" style="flex-grow:'+w+'">'+(v&&w/v>=.14?l:'')+'</div>';
+ let html='';
+ for(let j=0;j<x.pisteet;j++){
+  const n=Math.min(per,Math.max(0,Math.ceil((x.halukkaat-j)/x.pisteet))),left=v-n*x.kesto-Math.max(n-1,0)*g;
+  let row='';
+  for(let k=0;k<n;k++){if(k&&g)row+=seg(1,'lilac',1);row+=seg(x.kesto,j%2?'mint':'blue',x.kesto)}
+  if(left)row+=seg(left,'spare',left);
+  html+='<div class="lane"><span>Piste '+'ABCD'[j]+'</span><div class="segments" aria-label="'+n+' vuoroa, yli '+left+' minuuttia">'+row+'</div></div>';
+ }
+ view.innerHTML='<div class="schedule">'+html+'<div class="quiet">Ajat minuutteina. Viivoitettu aika jää yli.'+(g?' Violetti on vaihtoaikaa.':'')+'</div></div><div class="result '+(seats===x.halukkaat?'mint':'peach')+'"><p><strong>'+seats+' / '+x.halukkaat+' ehtii kokeilla.</strong> Kaikille riittää '+required+' minuuttia.</p></div>';
+}
+function block(x,i){
+ if(typeof x==='string')return prose(x);
+ if(x.tyyppi==='nosto')return '<aside class="block call '+tone(x.savy)+'"><strong>'+esc(x.nimi)+'</strong><p>'+rich(x.teksti)+'</p></aside>';
+ if(x.tyyppi==='tieto')return '<div>'+popupBtn(x.nimi,x.teksti,'ref')+'</div>';
+ if(x.tyyppi==='linkki')return '<div>'+jumpBtn(x.sivu,x.nimi)+'</div>';
+ if(x.tyyppi==='kaavio')return diagram(x,i);
+ return '<div class="block" data-index="'+i+'">'+dynamic(x,i,local(i))+'</div>';
+}
+
+// Kirjasto, lukupaikka ja valikot
+const root=$('#reader'),scrollEl=$('#scroll'),paper=$('#paper'),shade=$('#shade'),panel=$('#panel');
+const demo=validate(JSON.parse($('#samples').textContent));
+let state=fresh(),loadError=false;
+try{const saved=localStorage.getItem(db);if(saved)state=validBackup(JSON.parse(saved))}catch{loadError=true}
+let book,page,current,books,allPages,infos=[],graphs={},stack=[],expanded=new Set(),drafts={};
+let busy=false,err='',noticeTimer,saveTimer,opener,opened='',ignoreY=null,changeCount=0;
+function notify(s){
+ const t=$('#toast');t.hidden=false;t.textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{t.hidden=true},3800);
+}
+function save(){
+ if(loadError){notify('Laitteen aineistoa ei voitu avata. Tallennus keskeytetty.');return false}
+ try{localStorage.setItem(db,JSON.stringify(state));return true}
+ catch{notify('Tallennus ei onnistunut. Vie varmuuskopio.');return false}
+}
+function display(){
+ document.documentElement.dataset.theme=state.theme;
+ root.style.setProperty('--body',state.size+'px');
+ $('meta[name=theme-color]').content=state.theme==='vaalea'?'#ffffff':'#202123';
+ requestAnimationFrame(wires);
+}
+function indexBooks(){
+ books=state.books||demo;
+ allPages=books.flatMap(b=>b.sivut.map(p=>b.id+'/'+p.id));
+}
+function local(i){
+ const k=current+'/'+i,s=JSON.stringify(page.sisalto[i]);
+ let hash=0;for(let j=0;j<s.length;j++)hash=(Math.imul(hash,31)+s.charCodeAt(j))|0;
+ if(state.local[k]?.hash!==hash)state.local[k]={hash};
+ return state.local[k];
+}
+function status(){
+ const btn=$('#sync'),pending=state.queue.length||state.dirty,old=!state.last||day(state.last)!==day(Date.now());
+ const info=busy?'Synkronoidaan':err?'Synkka epäonnistui':pending?'Muutoksia odottamassa':old?'Ei synkronoitu tänään':'Synkronoitu tänään';
+ btn.className=busy?'busy':err?'fail':old||pending?'wait':'';
+ btn.disabled=busy;btn.title=info;btn.setAttribute('aria-label','Synkronoi Holvi. '+info);
+ $('#more').classList.toggle('flag',Object.values(state.entries).some(x=>x.sivu===current));
+}
+function mark(){
+ state.pos[current]={at:Date.now(),y:Math.max(0,Math.round(scrollEl.scrollTop))};
+ state.dirty=true;changeCount++;status();
+}
+function render(k,y){
+ current=allPages.includes(k)?k:allPages[0];
+ book=books.find(b=>current.startsWith(b.id+'/'));page=book.sivut.find(p=>current===book.id+'/'+p.id);
+ document.title=page.otsikko+' · Lukija';infos=[];graphs={};
+ const idx=book.sivut.indexOf(page);
+ paper.innerHTML='<div id="trail">'+esc(book.nimi)+(page.luku?' <span>›</span> '+esc(page.luku):'')+'</div><h1>'+esc(page.otsikko)+'</h1>'+
+  page.sisalto.map(block).join('')+
+  (stack.length?action('← Palaa lähtökohtaan','data-do="back"','ref'):'');
+ $$('[data-index]').forEach(el=>{if(el.querySelector('input[type=range]'))adjust(el,page.sisalto[el.dataset.index],local(el.dataset.index))});
+ $('#number').textContent=(idx+1)+' / '+book.sivut.length;
+ $('#number').setAttribute('aria-label','Sivu '+(idx+1)+' / '+book.sivut.length+'. Avaa sisällys');
+ $('[data-step="-1"]').disabled=idx===0;$('[data-step="1"]').disabled=idx===book.sivut.length-1;
+ scrollEl.scrollTop=y??state.pos[current]?.y??0;ignoreY=scrollEl.scrollTop;
+ status();wires();
+}
+function visit(k,link=false,y){
+ if(!allPages.includes(k)){notify('Kohdesivua ei löydy');return}
+ if(link&&current!==k){stack.push({current,y:scrollEl.scrollTop});if(stack.length>25)stack.shift()}
+ close(false);render(k,y??0);mark();save();scrollEl.focus({preventScroll:true});
+}
+function back(){const t=stack.pop();if(t)visit(t.current,false,t.y)}
+function step(d){const dest=book.sivut[book.sivut.indexOf(page)+d];if(dest)visit(book.id+'/'+dest.id)}
+function hideDraft(){
+ if(['kommentit','muistiinpanot'].includes(opened)&&$('#entry'))drafts[current+opened]=$('#entry').value;
+}
+function close(focus=true){
+ if(!opened)return;
+ hideDraft();opened='';shade.hidden=true;panel.innerHTML='';$('#screen').inert=false;
+ if(focus&&opener?.isConnected)opener.focus({preventScroll:true});
+}
+const item=(name,attr,extra='')=>action('<span>'+esc(name)+'</span>'+extra,attr,'item');
+const sub=txt=>'<div class="quiet">'+esc(txt)+'</div>';
+const rule='<div class="rule"></div>';
+const head=t=>'<div class="paneltitle"><h2 id="dialogtitle">'+esc(t)+'</h2>'+action('×','data-do="close" aria-label="Sulje"','ic')+'</div>';
+function contentList(only){
+ let html=head(only?book.nimi:'Kirjasto');
+ for(const b of only?[book]:books){
+  const on=expanded.has(b.id);
+  if(!only){
+   html+=action(esc(b.nimi)+' <span>'+(on?'−':'+')+'</span>','data-book="'+b.id+'" aria-expanded="'+on+'"','item side');
+   if(!on)continue;
+  }
+  let chapter='';
+  b.sivut.forEach((p,i)=>{
+   const k=b.id+'/'+p.id;
+   if(p.luku&&chapter!==p.luku)html+='<div class="chapter">'+esc(p.luku)+'</div>';
+   chapter=p.luku;
+   html+=action('<small>'+(i+1)+'</small><span>'+esc(p.otsikko)+'</span>'+(state.pos[k]?'<small aria-label="Avattu">•</small>':''),'data-page="'+k+'"'+(current===k?' aria-current="page"':''),'item');
+  });
+  html+=rule;
+ }
+ return html+sub('Piste merkitsee avattua sivua.');
+}
+function menu(){
+ const notes=(k,t)=>item(t,'data-open="'+k+'"','<small>'+Object.values(state.entries).filter(e=>e.sivu===current&&e.laji===k).length+'</small>');
+ return head('Sivu')+(stack.length?item('← Takaisin','data-do="back"'):'')+
+  notes('kommentit','Kommentti')+notes('muistiinpanot','Muistiinpano')+rule+
+  item('Lukuasetukset','data-open="settings"')+item('Holvi ja avain','data-open="holvi"')+
+  item('Varmuuskopio','data-open="backup"');
+}
+function entryForm(kind){
+ const comment=kind==='kommentit';
+ const records=Object.values(state.entries).filter(x=>x.sivu===current&&x.laji===kind).sort((a,b)=>b.aika-a.aika);
+ return head(comment?'Kommentti':'Muistiinpano')+sub(page.otsikko)+
+ '<p>'+(comment?'Mitä haluaisit tekoälyn muuttavan tällä sivulla?':'Mitä haluat muistaa itse?')+'</p>'+
+ '<textarea id="entry" rows="4" maxlength="8000" aria-label="Kirjaus">'+esc(drafts[current+kind]||'')+'</textarea>'+
+ sub(comment?'Tallentuu Holviin seuraavassa synkassa kehittämistoiveena. Ei käynnistä tekoälyä.':'Synkataan Holviin omana tekstinä. Tekoäly lukee sen pyynnöstäsi.')+
+ '<div class="savebar">'+action('Tallenna','data-do="add"','save')+'</div>'+
+ records.map(x=>'<div class="entry"><small>'+esc(stamp(x.aika))+(state.queue.includes(x.id)?' · odottaa synkkaa':' · Holvissa')+'</small>'+esc(x.teksti)+'</div>').join('');
+}
+function settings(){
+ const choices=(k,options)=>'<select aria-label="'+(k==='size'?'Tekstin koko':'Ulkoasu')+'" data-set="'+k+'">'+options.map(([v,t])=>'<option value="'+v+'" '+(state[k]===v?'selected':'')+'>'+t+'</option>').join('')+'</select>';
+ return head('Lukuasetukset')+'<label>Ulkoasu'+choices('theme',[['tumma','Tummanharmaa'],['vaalea','Vaalea']])+'</label><label>Tekstin koko'+choices('size',[15,16,17,18,19,20,22].map(v=>[v,v+' px']))+'</label>'+
+ '<label class="switch"><input type="checkbox" data-set="swipe" '+(state.swipe?'checked':'')+'>Sivunvaihto pyyhkäisemällä</label>'+sub('Voit palata koetuloksiin ja kokeiluihin tällä laitteella. Niitä ei lähetetä Holviin.')+
+ item('Tyhjennä tämän sivun kokeilut','data-open="reset"');
+}
+function holvi(){
+ return head('Holvi')+sub(token()?'Avain tallennettu tähän selaimeen.':'Lisää henkilökohtainen GitHub-avain kerran tällä laitteella.')+
+ '<input type="password" id="token" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="GitHub-avain" placeholder="'+(token()?'Vaihda avain':'GitHub-avain')+'">'+
+ '<div class="savebar">'+action('Tallenna avain','data-do="token"','save')+(token()?action('Poista avain','data-do="forget"','ref'):'')+'</div>'+rule+
+ sub('Kohde on '+repo+' / main. Rajaa avain tähän repoon ja anna Contents-luku- ja kirjoitusoikeus. Käytä omaa laitetta. Avain on saman sivuston selainmuistissa.')+
+ '<h3>Synkronointi</h3>'+sub(state.last?'Viimeksi '+stamp(state.last):'Ei vielä synkronoitu.')+
+ sub('Lähettämättä '+state.queue.length+' kirjausta'+(state.dirty?' ja lukukohta.':'.'))+
+ '<p>Napauta alapalkin kiertäviä nuolia. Keltainen muistuttaa synkasta, kun päivä vaihtuu tai tiedot muuttuvat.</p>'+
+ (err?'<div role="alert">'+esc(err)+'</div>':'');
+}
+function show(k,info){
+ if(!opened)opener=document.activeElement;
+ hideDraft();opened=k;$('#screen').inert=true;shade.hidden=false;
+ shade.className=['contents','library'].includes(k)?'left':k==='menu'?'menu':'';
+ if(k==='library')expanded.add(book.id);
+ const views={library:()=>contentList(false),contents:()=>contentList(true),menu,settings,holvi,
+  kommentit:()=>entryForm(k),muistiinpanot:()=>entryForm(k),
+  info:()=>head(info.name)+'<p>'+esc(info.txt)+'</p>',
+  reset:()=>head('Tyhjennä kokeilut?')+'<p>Vain tämän sivun vastaukset ja kokeiluarvot poistuvat tältä laitteelta.</p>'+action('Tyhjennä','data-do="reset"','save'),
+  backup:()=>head('Varmuuskopio')+sub('Sisältää myös omat tekstit ja paikalliset vastaukset. Avain ei sisälly. Säilytä tiedosto yksityisesti.')+
+   item('Vie tiedostona','data-do="export"')+item('Näytä tekstinä','data-do="text"')+rule+
+   sub('Palautus yhdistää kirjaukset ja lukukohdat. Varmuuskopion harjoitusarvot korvaavat vastaavat paikalliset arvot. Vie ensin kopio.')+
+   '<input id="file" type="file" accept=".json,application/json" hidden>'+item('Valitse tiedosto','data-do="file"')+
+   '<textarea id="json" rows="3" placeholder="Tai liitä varmuuskopio" aria-label="Varmuuskopion teksti"></textarea>'+action('Palauta','data-do="restore"','save')
+ };
+ panel.innerHTML=views[k]();panel.scrollTop=0;
+ const cur=panel.querySelector('[aria-current]');
+ if(cur&&cur.offsetTop>panel.clientHeight-70)panel.scrollTop=Math.max(0,cur.offsetTop-130);
+ (cur||panel.querySelector('button')).focus({preventScroll:true});
+}
+function entry(){
+ const txt=$('#entry').value.trim();if(!txt)return notify('Kirjoita ensin teksti.');
+ const id=uid();
+ state.entries[id]={id,laji:opened,sivu:current,aika:Date.now(),teksti:txt};
+ state.queue.push(id);status();
+ if(save()){const k=current+opened;close();delete drafts[k];notify('Tallennettu laitteelle. Synkkaa nuolista.')}else{delete state.entries[id];state.queue.pop();status()}
+}
+async function sync(){
+ if(busy)return;
+ if(!token())return show('holvi');
+ if(!save())return;
+ const initial=JSON.parse(JSON.stringify(state)),cnt=changeCount;
+ busy=true;err='';status();notify('Synkronoidaan…');
+ try{
+  const result=await exchange(initial);
+  const updated=changeCount!==cnt;
+  if(opened)close(false);
+  state.entries={...state.entries,...result.entries};state.books=result.books;state.pos=mergePos(state.pos,result.pos);
+  state.queue=state.queue.filter(id=>!initial.queue.includes(id));state.dirty=updated;state.cache=result.cache;state.last=Date.now();
+  const prior=current;indexBooks();
+  const dest=updated?current:latest(state.pos,allPages)||current;
+  stack=stack.filter(t=>allPages.includes(t.current));
+  render(dest);
+  if(save())notify('Synkronoitu · '+books.length+' teosta'+(prior!==current?' · jatka lukukohdasta':''));
+ }catch(e){err=e.name==='AbortError'?'Yhteys aikakatkaistiin. Yritä uudelleen.':e.message;notify('Synkka keskeytyi. '+err)}
+ finally{busy=false;status()}
+}
+
+// Vuorovaikutus ja vakaa pystyselaus
+function backup(what){
+ const data=JSON.stringify({...state,cache:{}},null,2);
+ if(what==='file')return $('#file').click();
+ if(what==='text'){$('#json').value=data;$('#json').select();return}
+ if(what==='export'){
+  const url=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');
+  a.href=url;a.download='lukija.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);return;
+ }
+ try{
+  const o=validBackup(JSON.parse($('#json').value));
+  state.local={...state.local,...o.local};
+  for(const [id,x] of Object.entries(o.entries))if(!state.entries[id]){state.entries[id]=x;state.queue.push(id)}
+  if(!state.books&&o.books)state.books=o.books;
+  state.pos=mergePos(state.pos,o.pos);state.dirty=true;state.cache={};
+  if(save()){indexBooks();close();render(latest(state.pos,allPages));notify('Varmuuskopio palautettu.')}
+ }catch{notify('Tarkista varmuuskopio.')}
+}
+function command(a){
+ switch(a){
+ case 'close':return close();
+ case 'back':return back();
+ case 'sync':return sync();
+ case 'add':return entry();
+ case 'token':case 'forget':{
+  const t=$('#token').value.trim();
+  try{
+   if(a==='token'){if(!t||/\s/.test(t))return notify('Tarkista avain.');localStorage.setItem(cred,t)}
+   else localStorage.removeItem(cred);
+   close();err='';state.last=0;save();status();
+   notify(a==='token'?'Avain tallennettu. Synkkaa nuolista.':'Avain poistettu tästä lukijasta.');
+  }catch{notify('Avaimen tallennus estyi.')}
+  return;
+ }
+ case 'reset':
+  Object.keys(state.local).filter(k=>k.startsWith(current+'/')).forEach(k=>delete state.local[k]);
+  close();render(current,scrollEl.scrollTop);save();return;
+ default:return backup(a);
+ }
+}
+function redraw(el,i,x,u){
+ const y=scrollEl.scrollTop;
+ el.innerHTML=dynamic(x,i,u);wires();scrollEl.scrollTop=y;save();
+}
+root.addEventListener('click',e=>{
+ if(e.target===shade){close();return}
+ const btn=e.target.closest('button');
+ if(!btn||btn.disabled)return;
+ const d=btn.dataset;
+ if(d.do)return command(d.do);
+ if(d.open){
+  if(busy&&['holvi','backup','kommentit','muistiinpanot'].includes(d.open))return notify('Odota synkronoinnin valmistumista.');
+  return show(d.open);
+ }
+ if(d.step)return step(+d.step);
+ if(d.page){stack=[];return visit(d.page,false,state.pos[d.page]?.y||0)}
+ if(d.to)return visit(d.to,true);
+ if(d.tip)return show('info',infos[+d.tip]);
+ if(d.book){
+  if(expanded.has(d.book))expanded.delete(d.book);else expanded.add(d.book);
+  const y=panel.scrollTop;panel.innerHTML=contentList(false);panel.scrollTop=y;panel.querySelector('[data-book="'+d.book+'"]').focus({preventScroll:true});return;
+ }
+ const el=btn.closest('[data-index]');if(!el)return;
+ const i=el.dataset.index,x=page.sisalto[i],u=local(i);
+ if(d.quiz){
+  if(u.done){Object.keys(u).filter(k=>k!=='hash').forEach(k=>delete u[k])}
+  else{
+   const missing=x.kysymykset.findIndex((q,j)=>!u[j]?.length);
+   if(missing>=0){notify('Vastaa kysymykseen '+(missing+1)+'.');el.querySelector('[data-q="'+missing+'"]').focus();return}
+   u.done=true;
+  }
+  redraw(el,i,x,u);el.scrollIntoView({block:'start'});return;
+ }
+ if(d.pick!==undefined){
+  if(x.tyyppi==='jakauma')u.a=(+d.pick?'ABCDEF':'ABABAB').split('');else u.v=+d.pick;
+ }else if(d.turn!==undefined){
+  u.a=u.a||x.arvot.split('');u.a[d.turn]='ABCDEF'[('ABCDEF'.indexOf(u.a[d.turn])+1)%6];
+ }
+ redraw(el,i,x,u);el.querySelector(d.turn!==undefined?'[data-turn="'+d.turn+'"]':'[data-pick="'+d.pick+'"]')?.focus({preventScroll:true});
+});
+root.addEventListener('input',e=>{
+ const el=e.target.closest('[data-index]');
+ if(!el||e.target.type!=='range')return;
+ const i=el.dataset.index,u=local(i);u.v=+e.target.value;adjust(el,page.sisalto[i],u);
+ clearTimeout(saveTimer);saveTimer=setTimeout(save,180);
+});
+root.addEventListener('change',async e=>{
+ const t=e.target,d=t.dataset;
+ if(t.id==='file'&&t.files[0]){try{$('#json').value=await t.files[0].text()}catch{notify('Luku epäonnistui.')}return}
+ if(d.set){state[d.set]=d.set==='size'?+t.value:d.set==='swipe'?t.checked:t.value;display();save();return}
+ const el=t.closest('[data-index]');if(!el)return;
+ const i=el.dataset.index,x=page.sisalto[i],u=local(i);
+ if(d.q!==undefined){
+  const labels=[...t.closest('fieldset').querySelectorAll('input')];
+  u[d.q]=labels.filter(c=>c.checked).map(c=>+c.value);
+  labels.forEach(c=>c.parentElement.classList.toggle('chosen',c.checked));
+ }
+ if(d.gap){u.gap=t.checked;adjust(el,x,u)}
+ save();
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&opened){e.preventDefault();close();return}
+ if(opened&&e.key==='Tab'){
+  const els=[...panel.querySelectorAll('button:not(:disabled),input:not([hidden]),textarea,select')];
+  if(document.activeElement===(e.shiftKey?els[0]:els.at(-1))){e.preventDefault();(e.shiftKey?els.at(-1):els[0]).focus()}return;
+ }
+ if(opened||e.metaKey||e.ctrlKey||e.altKey||e.target.closest('input,textarea,select'))return;
+ if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1);
+});
+scrollEl.addEventListener('scroll',()=>{
+ if(ignoreY!==null&&Math.abs(ignoreY-scrollEl.scrollTop)<1)return;
+ ignoreY=null;mark();clearTimeout(saveTimer);saveTimer=setTimeout(save,250);
+},{passive:true});
+let touch=null;
+scrollEl.addEventListener('touchstart',e=>{
+ touch=null;
+ if(e.touches.length!==1||!state.swipe||e.target.closest('button,input,textarea,select,label,a,.graph,.block')||window.visualViewport?.scale>1)return;
+ const a=e.touches[0];if(a.clientX<28||a.clientX>innerWidth-28)return;
+ touch={x:a.clientX,y:a.clientY,at:Date.now(),scroll:scrollEl.scrollTop};
+},{passive:true});
+scrollEl.addEventListener('touchmove',e=>{
+ if(!touch)return;
+ const a=e.touches[0],x=Math.abs(a.clientX-touch.x),y=Math.abs(a.clientY-touch.y);
+ if(e.touches.length!==1||(y>9&&y>x*.5)||Math.abs(scrollEl.scrollTop-touch.scroll)>3)touch=null;
+},{passive:true});
+scrollEl.addEventListener('touchcancel',()=>touch=null,{passive:true});
+scrollEl.addEventListener('touchend',e=>{
+ const t=touch;touch=null;
+ if(!t||e.touches.length||opened||!window.getSelection()?.isCollapsed||Math.abs(scrollEl.scrollTop-t.scroll)>3)return;
+ const a=e.changedTouches[0],dir=swipe(a.clientX-t.x,a.clientY-t.y,Date.now()-t.at);
+ if(dir)step(dir);
+},{passive:true});
+window.addEventListener('resize',wires);
+if(window.ResizeObserver)new ResizeObserver(wires).observe(paper);
+function keyboard(){
+ const v=window.visualViewport;
+ if(!v||v.scale!==1)return;
+ shade.style.height=v.height+'px';shade.style.top=v.offsetTop+'px';shade.style.bottom='auto';
+}
+window.visualViewport?.addEventListener('resize',keyboard);
+window.visualViewport?.addEventListener('scroll',keyboard);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else status()});
+window.addEventListener('pagehide',save);
+setInterval(status,45000);
+indexBooks();display();keyboard();render(latest(state.pos,allPages));
+if(!state.pos[current]){state.pos[current]={at:1,y:0};save()}
+if(loadError)notify('Aiemman tallennuksen luku epäonnistui. Sitä ei korvattu.');
+
+})();
+</script>
+</body></html>
