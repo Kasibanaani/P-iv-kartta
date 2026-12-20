@@ -1,26 +1,6 @@
-# Luotsi 1.0 · 20.12.2026
+# Luotsi → Keissi · 20.12.2026
 
-[Avaa Luotsi](https://kasibanaani.github.io/P-iv-kartta/luotsi/)
-
-Ensimmäinen itsenäinen versio. Pohjana Hahmo 1.0.1. Hahmon koodi, osoite ja tallennukset säilyvät erillään. Luotsin harjoituskartasta syntyy oma kopio ensimmäisen muutoksen yhteydessä.
-
-## Käyttö
-
-- Kotikuvake avaa etusivun. Valitse **+ Projekti**, kun haluat vaiheet, aikataulut, työntekijät, keskustelut ja laskennan. **Kartat → + Kartta** aloittaa pelkällä Hahmon kartalla. Valitse kartan valikosta **Kartan toiminnot** vaihtaaksesi ominaisuuksia. Valinnat voi piilottaa säilyttäen tiedot. Tekstiruudut voi halutessaan muuttaa työvaiheiksi samalla kertaa.
-- Napauta näkyvää tekstiä kirjoittaaksesi. Enter tai napautus sivuun hyväksyy. Shift + Enter lisää rivin. Ruudun vasemman yläkulman kolme pistettä avaavat tiedot. Niistä poistuminen ulkopuolelle napauttamalla, rastilla tai Escillä tallentaa kelvolliset muutokset. Peru hylkää. Perusmuokkauksia voi kumota kartan alareunasta. Tyhjän uuden ruudun voi ohittaa napauttamalla taustaa.
-- Valitse ruutu reunasta. Vedä reunaplussasta kohteeseen tai käytä yhdistämispainiketta. Uusi nuoli osoittaa aina kohteeseen. Napauta yhteyttä valitaksesi **Viiva** tai **Nuoli**. Suunnaton viiva ei muodosta edeltäjäehtoa. Mermaid-tekstin vastaavat muodot ovat `A --- B` ja `A --> B`. Alikartat, esitys, tekstimuokkaus sekä SVG-, PNG- ja .canvas-viennit säilyvät.
-- Kirjoita ruutuun välilyönnin jälkeen @tunnus. Valitse ehdotus tai luo uusi kirjoittamalla. Nimi irtoaa tekstistä osallistujaksi. Työntekijät-sivulla voi muokata nimeä ja tunnusta sekä avata kunkin henkilön tehtävät, sovitut ajat ja kalenterin. Vahvistetut ajat voi viedä .ics-tiedostona. Etusivu kokoaa projektien avoimet ja kuitatut työt. Ajoitetut näkyvät aikajärjestyksessä, ajattomat omana listanaan.
-- Aikajana avautuu kartan yläpalkista. Päivät saa ylös tai vasemmalle. Kokoa, alkupäivää ja jakson pituutta voi vaihtaa. Vedä kahvasta päivälle tai napauta kahvaa ja päivää. Muut-kohdassa näkyvät ajattomat ja aikavälin ulkopuoliset vaiheet. Sinne siirtäminen tyhjentää määräpäivän. Määräpäivää voi muuttaa myös ruudun tiedoissa. Aikajana on erillinen näkymä samoihin ruutuihin. Se ei muuta kartan sommittelua.
-- Kalenterissa voi varata kerralla yhdelle tai usealle työntekijälle yleisen tai projektikohtaisen slotin, erikseen yhteistä tai itsenäistä työtä tai esteitä. Viikoittaisesta sarjasta voi ohittaa yksittäisen kerran. Ajanvarausta varten ota käyttöön aikataulut ja osallistujat. Avaa vaiheen tiedot ja valitse **Etsi sopiva aika**. Yhteinen aika vaatii jokaiselle sovitun riittävän pitkän slotin. Haku huomioi muun työn, esteet, projektin ja vaiheen aikarajat ja haluttaessa edeltävien työvaiheiden kuittaukset. Projektin omat slotit ovat ensin. Käyttäjä vahvistaa ajan. Aiemman varauksen ristiriidat näkyvät kalenterissa. Aika on laitteen paikallista aikaa. Ei ulkoisten kalenterien taustalukua eikä automaattisia kutsuja.
-- Laskenta käyttää projektipoyta/kaava-ydin.js-tiedoston sisällytettyä versiota. Luku, säädin, mittari ja kaava toimivat kartan sisällä. Anna säätimelle viitenimi `kesto` ja kaavaruudulle `=kesto * 2`. Säädintä voi vetää suoraan kartalla. Käytössä ovat myös esimerkiksi `=JOS(vaiheet>0;valmiit/vaiheet*100;0)`, tunnit, varattu, henkilotunnit, avoinna ja myohassa. Mittareiden tunnit koskevat avoimia vaiheita. Ei taulukkoalueita, historiatietoja tai viittauksia muihin karttoihin.
-- **Keskustelu → Oma loki** tallentuu kartan mukana. **Ryhmä** kytkee vaiheeseen olemassa olevan yksityisen tiimirepon GitHub Issuen. Osoite jaetaan osallistujille erikseen. Viestit näkyvät repon lukuoikeuksien mukaan, eivät @-valinnan perusteella. Keskusteluun voi osallistua myös suoraan GitHubissa. Luotsissa käytetään erillistä Issues-avainta, joka säilyy vain avoimen sivun muistissa. Tunnukset tulevat GitHubista, tuoreimmat kommentit päivittyvät keskustelun ollessa auki noin 30 sekunnin välein. Vain erikseen lähetetty viesti menee keskusteluun. Älä jaa Holvia tai sen avainta.
-
-## Tiedot ja testaus
-
-- Yksi index.html, ei ulkoisia kirjastoja. Paikallinen avain `luotsi.v1`, omat valinnat ja erillinen GitHub-avain. Holvin kohde `data/luotsi.json`, versio 1, maps, people ja slots. Muutokset tarkistetaan tiedostoversion avulla. Ristiriidassa paikallinen aineisto voidaan säilyttää erillisinä kopioina. Tarkista tällöin päällekkäiset varaukset. Koko työtilan JSON-varmuuskopio sisältää myös muistiinpanot ja henkilöluettelon. Ota varmuuskopio ennen tiedostomuodon muutoksia. Älä tallenna potilas- tai asiakastietoja.
-- **Kartat → Tuo Hahmosta** lukee saman selaimen tai Holvin kartat valittaessa ja tekee niistä kopiot uusilla karttatunnuksilla. Muutokset eivät siirry takaisin Hahmoon.
-- `sh luotsi/testit/aja.sh` käyttää Pythonin Playwrightia. Karttakokeet Chromiumissa ja WebKitissä 320, 390, 820, 1280 ja 1440 px. Projektikokeet 320, 390 ja 1280 px. GitHub-vastaukset simuloidaan. Ei testattu fyysisellä iPhonella, oikean käyttäjän avaimella tai kahden GitHub-käyttäjän välillä.
-- Seuraavaksi kannattaa kokeilla oikealla laitteella erityisesti näppäimistön avautumista, tietojen sulkemista ja vetämistä pienellä näytöllä. Avoin kysymys on, riittääkö erillinen keskustelu vai tarvitaanko yhteiskäyttöinen projektitila.
+[Avaa Keissi](https://kasibanaani.github.io/P-iv-kartta/keissi/). Vanha osoite ohjaa uuteen. Aiemmat tiedot toimivat samalla selaimella. Koodi, käyttöohje, testit ja avoimet kysymykset on siirretty [Keissin tilakuvaukseen](../keissi/TILA.md). Muutokset tehdään jatkossa keissi-kansiossa.
 
 ## Emilin kommentit
 

@@ -41,7 +41,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 | `paperipaja/` | Paperipaja (tulostettavien materiaalien sommittelu, paperikoot, tyylipresetit ja PDF-vienti; tila `paperipaja/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/paperipaja/ |
 | `pikseli/` | Pikseli (pikselikuvien piirto puhelimella: tatti ja zoomaussäädin, paletit pohjaväristä, PNG-jako terävin pikselein; tila `pikseli/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/pikseli/ |
 | `hahmo/` | Hahmo · muokattavat ajatuskartat, alikartat, Holvi ja kuvavienti ([tila](hahmo/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/hahmo/ |
-| `luotsi/` | Luotsi · kartat ja valinnaiset projektit, työntekijät, aikajana, varaukset ja mittarit ([tila](luotsi/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/luotsi/ |
+| `keissi/` | Keissi (ent. Luotsi) · kartat, projektit, mallipohjat, tehtävälistat, työajat ja esitykset ([tila](keissi/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/keissi/ |
 | `lukija/` | Lukija · mobiilioppikirjat, artikkelit, kaaviot ja harjoitukset ([tila](lukija/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/lukija/ |
 | `pruju/` | Pruju: omat ohjekirjat puhelimella (sivut, sisällys aihesanoin, lasihuurteiset laatikot ja napit, sanalinkit, upotukset; sivut Holvissa omina tiedostoina; tila `pruju/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/pruju/ |
 
