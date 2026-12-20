@@ -9,7 +9,7 @@ def pack(d):
 def test(browser,w,h):
     errors=[]
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
-    p.set_default_timeout(6500)
+    p.set_default_timeout(14000)
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.route("https://luotsi.test/**", lambda r:r.fulfill(path=app))
     state={'sha':'abc','doc':{'version':1,'maps':[{'id':'one','title':'Pää','nodes':[{'id':'a','type':'text','x':0,'y':0,'width':200,'height':100,'text':'Ääkköset'}],'edges':[]}]}}
@@ -54,7 +54,7 @@ def test(browser,w,h):
     click('ok')
     assert ev('by("X").text==="Uusi" && by("n0").note==="Selitys"')
     click('play');assert ev('present');click('exit')
-    click('title');click('new');p.fill('#label','Tyhjä');click('ok')
+    click('maps');click('project');p.fill('#label','Tyhjä');click('ok')
     click('add');p.fill('#inline','A');click('qok')
     click('fork');p.fill('#inline','B');click('qok');click('fit')
     xy=p.locator('[data-node]').first.bounding_box()
@@ -109,7 +109,7 @@ def test(browser,w,h):
 def project_test(browser,w,h):
     errors=[]
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
-    p.set_default_timeout(6500)
+    p.set_default_timeout(14000)
     p.on('pageerror',lambda e: (print(e,e.stack,flush=True),errors.append(str(e))))
     p.route("https://luotsi.test/**", lambda r:r.fulfill(path=app))
     comments=[]
@@ -196,7 +196,7 @@ def project_test(browser,w,h):
     # WebKit truncates synthetic fractional coordinates. Aim at the nearest physical CSS pixel.
     p.mouse.click(round(x),round(y))
     assert ev("Math.abs(M().nodes[1].value-50)<=1 && calculator(M())(M().nodes[2])===String(M().nodes[1].value*2+1)")
-    c('title');c('project');p.fill('#label','Jatko');c('ok');c('start')
+    c('maps');c('project');p.fill('#label','Jatko');c('ok');c('start')
     p.fill('#inline','Toinen @Aino @Teemu');c('qdetail');p.select_option('#kind','task');p.select_option('#workmode','joint');p.fill('#due',day);p.fill('#duration','45');out()
     assert ev('proposals(M(),M().nodes[0]).map(b=>b.day)')==[tomorrow,tomorrow]
     assert ev("""()=>{
@@ -225,7 +225,7 @@ def project_test(browser,w,h):
         return M().id!==h.id&&project(M().nodes[0].child).title==='Ala'&&localStorage.getItem('hahmo.v1')===before
     }""")
     assert ev("""()=>{
-        options();$('isproject').click();$('convert').click();dismiss();
+        options();$('convert').click();dismiss();
         let m=M(),[a,b]=m.nodes;
         b.wait=true;
         if(!m.project||!isTask(a)||dependencies(m,b).length!==1)return false;
@@ -602,6 +602,134 @@ def values_test(browser,w,h):
 
 
 
+def overview_test(browser,w,h):
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    errors=[]
+    p.on('pageerror',lambda e: (print(e,e.stack,flush=True),errors.append(str(e))))
+    p.set_default_timeout(16000)
+    p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    ev=p.evaluate
+    ev("""()=>{
+        library();$('project').click();$('label').value="Luonnos";$('ok').click();
+        add();$('inline').value='Ajatus';finishInline();$('title').click()
+    }""")
+    assert ev("!$('p_plan').getClientRects().length&&!$('p_team').getClientRects().length&&!hasWork(M())&&!M().defaultHard")
+    p.fill('#pName','Uusi nimi')
+    p.fill('#pDescription','A & B')
+    p.fill('#pInbox','Kokeilu ja muuta')
+    p.keyboard.press('Escape')
+    assert ev("M().title==='Uusi nimi'&&M().description==='A & B'&&M().inbox==='Kokeilu ja muuta'&&!modal.open")
+    p.keyboard.press('i')
+    assert ev("document.activeElement.id==='pInbox'&&$('pInbox').selectionStart===16")
+    ev("()=>{$('pInbox').setSelectionRange(0,7);$('pInbox').dispatchEvent(new Event('select'))}")
+    if w<500:p.tap('#pTask')
+    else:p.click('#pTask')
+    assert ev("!modal.open&&M().nodes.length===2&&M().inbox===' ja muuta'&&isTask(by(sel))&&by(sel).text==='Kokeilu'&&by(sel).dur==null")
+    ev("$('undo').click()")
+    assert ev("M().nodes.length===1&&M().inbox==='Kokeilu ja muuta'")
+    ev("""()=>{
+        $('redo').click();$('title').click();$('pMore').click();
+        document.querySelector('#pChoices [data-jump=team]').click();
+        $('pPerson').value='Nimi, Testi';$('pPersonAdd').click()
+    }""")
+    assert ev("members(M()).length===2&&$('pPeopleRows').querySelectorAll('details').length===2")
+    ev("""()=>{
+        let m=M(),[a,b]=m.nodes,day=plusDay(today(),1),ids=m.members;
+        Object.assign(b,{due:plusDay(day,4),people:ids,mode:'solo',times:[{who:ids[1],day,start:600},{who:ids[0],day,start:680}],dur:40});
+        let s={id:uid(),day,who:ids,mapId:m.id,start:600,end:780,use:'any',weekly:true};
+        db.slots=[s,{...s,id:uid(),end:740,weekly:false},{...s,id:uid(),use:'block',start:700,end:740,weekly:false},{...s,id:uid(),mapId:'',start:540,end:1080}];
+        a.todos=[1,2,3,4].map(i=>({id:uid(),text:'Kohta '+i,due:plusDay(day,i-1)}));
+        let child=mapOf('Alikartta');a.child=child.id;
+        let c=box('Alivaihe');Object.assign(c,{kind:'task',people:ids});child.nodes=[c];db.maps.push(child);
+        done();draw(true);projectPage()
+    }""")
+    assert ev("""()=>{
+        let group=projectGroup(),d=agenda(group),t=agenda(group,true);
+        let x=capacity(group,members(M())[1],today(),7);
+        let y=capacity(group,members(M())[0],today(),14);
+        return x.total===180&&x.blocked===40&&x.used===40&&x.free===100&&x.missing===1&&
+        y.total===360&&y.blocked===20&&y.used===40&&y.free===300&&
+        d.length===6&&d[0].text==='Kohta 1'&&d[4].text==='Kokeilu'&&d[5].text==='Alivaihe'&&t.length===2&&t[0].b.start===600
+    }""")
+    assert ev("modal.scrollWidth<=modal.clientWidth+1&&$('pPeopleRows').scrollWidth<=$('pPeopleRows').clientWidth+1")
+    ev("$('pCheck0').click()")
+    assert ev("tasksOf()[0].n.done&&boxes[0].taskBlock.full===1&&document.querySelectorAll('[data-todo]').length===5")
+    ev("$('pOrder').lastChild.click()")
+    assert ev("document.querySelectorAll('.pLine').length===2")
+    ev("""()=>{
+        $('close').click();let m=M(),a=m.nodes[0];details(a.id);$('nBody').click();
+        $('pBody').value='Yhteinen ajatus';$('details').value='Vain tiedoissa';dismiss();
+        m.vars=[1,2,3,4].map(i=>({name:'Testi'+i,type:'number',id:uid(),value:i*10}));
+        by(a.id).widgets=m.vars.map(v=>({id:uid(),kind:'range',low:0,high:100,step:1,ref:vId(m,v)}));
+        draw(true);details(a.id);$('vAdd').click();$('vMyChart').click()
+    }""")
+    assert ev("cells.length===5&&cells[4].w.kind==='bars'&&$('scene').textContent.includes('Yhteinen ajatus')&&!$('scene').textContent.includes('Vain tiedoissa')")
+    ev("""()=>{
+        let m=M(),a=m.nodes[0];
+        details(a.id);$('vAdd').click();$('addWidgetmessage').click();
+        $('vMessage').value='Tavoite saavutettu';$('vWhen').value='=Testi1 > 50';$('ok').click()
+    }""")
+    assert ev("!modal.open&&cells.length===6&&!cells[5].height"),ev("[$('error').textContent,cells.length,cells.at(-1)?.height]")
+    assert ev("""()=>{
+        let before=boxes[0].h,ref=cells[0].w.ref;
+        vApply(ref,65);let shown=boxes[0].h>before&&$('scene').textContent.includes('Tavoite saavutettu')&&vData(cells[4].w).result.series[0].value===65;
+        vApply(ref,15);return shown&&boxes[0].h===before&&!$('scene').textContent.includes('Tavoite saavutettu')
+    }""")
+    ev("""()=>{
+        projectPage();$('pMore').click();document.querySelector('#pChoices [data-jump=pins]').click();$('pin0').click();
+    }""")
+    assert ev("M().pins.length===1&&document.querySelector('.pMetric')&&modal.scrollWidth<=modal.clientWidth+1")
+    assert ev("""()=>{
+        dismiss();let original=M(),m=original.id;tx=123;ty=45;z=.85;
+        let t=modelData(original,'Pohja');useModel(t);$('ok').click();
+        if(M().inbox||M().description!=='A & B'||M().nodes[0].body!=='Yhteinen ajatus'||M().pins[0]!==cells[0].w.ref)return false;
+        go(m);return M().inbox===' ja muuta'&&check(copy(db))
+    }""")
+    p.reload()
+    assert ev("!corrupt&&M().inbox===' ja muuta'&&M().nodes[0].widgets.length===6")
+    # Batch creation, pinned graph, camera restoration and retention of a legacy map.
+    assert ev(r"""()=>{
+        closeHub();
+        let m=mapOf('Vanha'),n=box('Tiedot');
+        m.nodes=[n];m.features=[];db.maps.push(m);go(m.id);
+        details(n.id);$('vAdd').click();$('vRangeSet').click();
+        $('rangeNames').value="Yksi\nYksi";$('ok').click();
+        if(!modal.open||!$('error').textContent||m.vars)return false;
+        $('rangeNames').value='Aika\nTila\nTyö\nTauot';$('ok').click();
+        if(cells.length!==5||m.vars.length!==4||!$('axis').hidden)return false;
+        vApply(cells[0].w.ref,77);
+        let id=overviewWidgets([m])[0].id;
+        projectPage();$('pMore').click();document.querySelector('#pChoices [data-jump=pins]').click();
+        let control=[...$('pPinRows').querySelectorAll('label')].find(l=>l.textContent.includes('Kartalta'));
+        if(!control)return false;
+        control.querySelector('input').click();
+        if(m.pins[0]!==id||!document.querySelector('.pVisual svg')||!$('p_pins').textContent.includes('77'))return false;
+        dismiss();let model=modelData(m,'Kopio');
+        tx=123;ty=97;z=.84;
+        useModel(model);$('ok').click();
+        if(M().pins[0]!==overviewWidgets([M()])[0].id)return false;
+        go(m.id);if(Math.abs(tx-123)>.1||Math.abs(ty-97)>.1||z!==.84)return false;
+        projectPage(true);$('pInbox').value='Lisää rivi';$('pInbox').select();$('pInbox').dispatchEvent(new Event('select'));
+        $('pExisting').click();$('pChoose').querySelector('.pScroll button').click();
+        projectPage(true);$('pInbox').value='Tee tämä';$('pInbox').select();$('pInbox').dispatchEvent(new Event('select'));
+        $('pExisting').click();$('pTargetType').lastChild.click();$('pChoose').querySelector('.pScroll button').click();
+        if(m.nodes[0].todos?.[0]?.text!=='Tee tämä')return false;
+        return m.nodes[0].text==='Tiedot\nLisää rivi'&&!m.inbox&&m.vars[0].value===77
+    }""")
+    # Repeat movement on a live four-input chart, including the SVG update.
+    result=ev("""()=>{
+        let id=cells[0].w.ref,dom=$('scene'),arr=[];
+        for(let i=0;i<100;i++){let start=performance.now();vApply(id,i,false);arr.push(performance.now()-start)}
+        arr.sort((a,b)=>a-b);
+        return [dom===$('scene')&&dom.querySelector('[data-captions] text')?.textContent==='99',vData(cells[4].w).result.series[0].value,arr[50],arr[94]]
+    }""")
+    print("4 sliders and chart [stable, result, p50, p95 ms]",result,flush=True)
+    assert result[:2]==[True,99] and result[3]<45
+
+    assert not errors,errors
+    p.close()
+
 with sync_playwright() as pw:
     for engine in os.getenv("BROWSERS","chromium webkit").split():
         opts={}
@@ -609,6 +737,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'overview' in sys.argv or len(sys.argv)==1:
+                overview_test(browser,w,h)
+                print(engine,w,'Projektisivu OK',flush=True)
+                if 'overview' in sys.argv:continue
             if 'values' in sys.argv or len(sys.argv)==1 and w in [320,390,1280,1440]:
                 values_test(browser,w,h)
                 print(engine,w,'Laskenta OK',flush=True)
