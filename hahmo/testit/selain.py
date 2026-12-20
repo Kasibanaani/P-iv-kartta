@@ -79,7 +79,15 @@ def test(browser,w,h):
             if i=='png':assert f.read_bytes().startswith(b'\x89PNG')
     click('close');click('more');click('backup')
     p.fill('#code','{}');click('paste');assert p.inner_text('#error')
-    click('close');click('sync');p.fill('#token','dummy-dev-key');click('saveKey')
+    click('close');click('sync')
+    # fill() would force focus and mask a cancelled pointerdown.
+    assert ev('document.activeElement.id')=='token'
+    p.locator('#close').focus()
+    click('token')
+    assert ev('document.activeElement.id')=='token'
+    p.keyboard.type('dummy-dev-key')
+    assert p.input_value('#token')=='dummy-dev-key'
+    click('saveKey')
     click('take');assert ev('M().title==="Pää" && db.maps.length===4')
     click('sync');p.locator('#sync:enabled').wait_for()
     assert len(state['doc']['maps'])==4

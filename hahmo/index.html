@@ -140,7 +140,8 @@ modal.addEventListener('touchend',e=>{
  }
 },{passive:false});
 let outside=false;
-modal.onpointerdown=e=>outside=e.target===modal&&out(e);
+// Returning false from onpointerdown cancels native input focus.
+modal.addEventListener('pointerdown',e=>{outside=e.target===modal&&out(e)});
 function out(e){let b=modal.getBoundingClientRect();return e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom}
 modal.onclick=e=>{if(outside&&e.target===modal&&out(e))done()};
 const dark=[['#23384c','#81afe6','#d1e8ff'],['#3d314f','#c39bec','#e9d8ff'],['#1c4037','#6fc8a8','#c5f3df'],['#4a3424','#e6ac73','#ffdbb9'],['#30343b','#9ca7b7','#edf1f8']];
@@ -397,7 +398,7 @@ function library(){
  db.maps.forEach((m,i)=>$('map'+i).onclick=()=>go(m.id))
 }
 function menu(){
- panel('Hahmo',item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Hahmo 1.0 · '+(key?(dirty?'Muutoksia laitteella':'Holvi yhdistetty'):'Tallennus tällä laitteella')+'</small>',
+ panel('Hahmo',item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Hahmo 1.0.1 · '+(key?(dirty?'Muutoksia laitteella':'Holvi yhdistetty'):'Tallennus tällä laitteella')+'</small>',
  {rename:()=>namePanel('Nimeä kartta',M().title,title=>change(m=>m.title=title)),source:sourcePanel,export:exportsPanel,backup,vault:settings,guide:help,theme:themes})
 }
 const scheme=matchMedia('(prefers-color-scheme: light)');
@@ -544,11 +545,11 @@ function syncState(){
 function schedule(){clearTimeout(waitSync);if(auto&&key&&!remote&&!problem)waitSync=setTimeout(()=>sync(false),3500)}
 function settings(){
  if(remote)return review();
- panel('Holvi ja avain','<p>Yksityinen vault123 · data/hahmo.json</p><p>Anna vain tähän repoon rajattu GitHub-avain, jolla on Contents-luku- ja kirjoitusoikeus. Avain jää tämän selaimen tallennustilaan. Käytä vain omaa laitetta.</p><label for="token">GitHub-avain</label><input id="token" autocomplete="off" type="password" placeholder="'+(key?'Avain tallennettu':'Liitä avain')+'"><label><input type="checkbox" id="auto" '+(auto?'checked':'')+'>Automaattinen synkronointi</label><p>Näkyvissä oleva appi tarkistaa muutokset noin 45 sekunnin välein ja lähettää muokkaukset kirjoitustauon jälkeen. Holvista tulevat muutokset voi tarkistaa ensin.</p><p>Älä tallenna potilas- tai asiakastietoja.</p><div class="toolbar">'+(key?'<button id="forget">Unohda avain</button>':'')+'<button id="saveKey" class="save">Synkronoi</button></div>',
+ panel('Holvi ja avain','<p>Yksityinen vault123 · data/hahmo.json</p><p>Anna vain tähän repoon rajattu GitHub-avain, jolla on Contents-luku- ja kirjoitusoikeus. Avain jää tämän selaimen tallennustilaan. Käytä vain omaa laitetta.</p><label for="token">GitHub-avain</label><input id="token" autocomplete="off" autocapitalize="none" spellcheck="false" type="password" placeholder="'+(key?'Avain tallennettu':'Liitä avain')+'"><label><input type="checkbox" id="auto" '+(auto?'checked':'')+'>Automaattinen synkronointi</label><p>Näkyvissä oleva appi tarkistaa muutokset noin 45 sekunnin välein ja lähettää muokkaukset kirjoitustauon jälkeen. Holvista tulevat muutokset voi tarkistaa ensin.</p><p>Älä tallenna potilas- tai asiakastietoja.</p><div class="toolbar">'+(key?'<button id="forget">Unohda avain</button>':'')+'<button id="saveKey" class="save">Synkronoi</button></div>',
  {forget:()=>{key='';localStorage.removeItem('hahmo:gh');problem='';done();syncState()},saveKey:()=>{
  let k=$('token').value.trim()||key;if(!k)return error('Anna ensin avain.');
  try{auto=$('auto').checked;localStorage.setItem('hahmo:auto',auto?'on':'off');localStorage.setItem('hahmo:gh',k);key=k;problem='';done();sync(true)}catch{error('Avain ei tallentunut tähän selaimeen.')}
- }});error(problem)
+ }},key?'':'token');error(problem)
 }
 function utf64(s){let bytes=new TextEncoder().encode(s),str='';for(let i=0;i<bytes.length;i+=16000)str+=String.fromCharCode(...bytes.slice(i,i+16000));return btoa(str)}
 async function request(payload){
