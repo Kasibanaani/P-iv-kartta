@@ -71,6 +71,14 @@ button,input[type=range],select,label{cursor:pointer;-webkit-tap-highlight-color
 #reader input[type=range]{width:100%;height:40px;accent-color:var(--vl);padding:0;display:block}
 #reader input[type=checkbox]{accent-color:var(--vt);height:17px;width:17px}
 #reader .switch{display:flex;gap:10px;align-items:center;font-size:14px;min-height:44px}
+#reader .bars figcaption{font-size:.94em;font-weight:600;margin-bottom:12px}
+#reader .bars .control{gap:12px;margin-top:16px}
+#reader .bars output{white-space:nowrap}
+#reader .barname{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.88em;margin:12px 0 5px}
+#reader .barname strong{color:var(--t);white-space:nowrap;font-variant-numeric:tabular-nums}
+#reader .rail{height:16px;background:var(--wash);border-radius:5px}
+#reader .rail span{height:100%;display:block;border-radius:5px;background:var(--f);box-shadow:inset 0 0 0 1px var(--l)}
+#reader .bars .quiet{margin:11px 0;font-size:.84em;line-height:1.45}
 #reader .schedule{margin:13px 0 18px;font-size:14px}
 #reader .lane{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 #reader .lane>span{width:51px;flex:none}
@@ -87,7 +95,7 @@ button,input[type=range],select,label{cursor:pointer;-webkit-tap-highlight-color
 #reader .item{display:flex;align-items:center;gap:11px;padding:8px 11px;width:100%;min-height:44px;border-radius:8px;font-size:15px;font-weight:450}
 #reader .item span{flex:1}
 #reader .item small{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
-#reader .item[aria-current=page]{background:var(--b);color:var(--bt)}
+#reader .item[aria-current]{background:var(--b);color:var(--bt)}
 #reader .work{font-weight:600;margin-top:5px}
 #reader .chapter{font-size:13px;color:var(--sub);margin:10px 0 2px;padding:0 11px}
 #reader .rule{height:1px;margin:6px;background:var(--hair)}
@@ -142,6 +150,8 @@ button,input[type=range],select,label{cursor:pointer;-webkit-tap-highlight-color
 #reader #paper{width:100%;max-width:var(--measure);margin:auto;padding:calc(var(--top) + 9px) 0 calc(var(--bottom) + 95px)}
 #screen:before{content:"";position:absolute;inset:0 0 auto;height:var(--top);z-index:1;pointer-events:none;background:linear-gradient(var(--page) 25%,transparent)}
 #reader #trail{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:500;line-height:1.45;color:var(--sub);margin-bottom:13px}
+#reader #trail button{color:inherit;font:inherit;text-align:left;min-height:28px;max-width:100%}
+#reader #trail button:hover{text-decoration:underline;text-underline-offset:3px}
 #trail:before{content:"";width:7px;height:7px;background:var(--vl);border-radius:50%}
 #reader h1{font-size:clamp(26px,5.6vw,35px);margin-bottom:17px}
 #reader h2{font-size:1.2em;line-height:1.3;margin:1.35em 0 .45em;letter-spacing:-.02em}
@@ -181,6 +191,11 @@ button,input[type=range],select,label{cursor:pointer;-webkit-tap-highlight-color
 }
 #reader #dock button{height:44px;min-width:44px;display:grid;place-items:center;position:relative;border-radius:23px}
 #reader #dock #number{font-size:13px;letter-spacing:.02em;min-width:50px;font-weight:500;font-variant-numeric:tabular-nums}
+@media(max-width:350px){
+ #reader #dock{padding:2px;max-width:calc(100% - 6px)}
+ #reader #dock button{min-width:0;width:13.6vw}
+ #reader #dock #number{min-width:44px;font-size:12px;white-space:nowrap}
+}
 #dock svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 #reader #dock #sync{color:var(--ml)}
 #reader #dock #sync.wait{color:var(--al)}
@@ -237,6 +252,7 @@ button,input[type=range],select,label{cursor:pointer;-webkit-tap-highlight-color
 <main id="scroll" tabindex="-1"><article id="paper"></article></main>
 <nav id="dock" aria-label="Lukijan toiminnot">
 <button data-open="library" aria-label="Kirjasto ja sisällys"><svg viewBox="0 0 24 24"><path d="M3 5q5-2 9 1 4-3 9-1v15q-5-2-9 1-4-3-9-1zM12 6v15"/></svg></button>
+<button id="history" data-do="back" aria-label="Takaisin edelliseen lukukohtaan" title="Takaisin edelliseen lukukohtaan"><svg viewBox="0 0 24 24"><path d="m9 4-6 6 6 6M3 10h11q7 0 7 7v2"/></svg></button>
 <button data-step="-1" aria-label="Edellinen sivu"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
 <button id="number" data-open="contents" aria-label="Sivut"></button>
 <button data-step="1" aria-label="Seuraava sivu"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
@@ -562,13 +578,25 @@ function graph(src){
  check(edges.every(([a,b])=>level(b)===level(a)+1),'Yhdistä vain viereiset tasot');
  return {nodes,rows,edges};
 }
+function validBars(b){
+ const s=b?.saadin;
+ return b&&Number.isFinite(b.maksimi)&&b.maksimi>0&&textOK(b.yksikko)
+  &&(s===undefined||(s&&textOK(s.nimi)&&int(s.alku,0,100)&&int(s.askel,1,100)&&100%s.askel===0&&s.alku%s.askel===0))
+  &&Array.isArray(b.sarjat)&&int(b.sarjat.length,1,8)&&b.sarjat.every(r=>r&&textOK(r.nimi)
+   &&(!r.savy||Object.hasOwn(shades,r.savy))&&Array.isArray(r.arvot)&&r.arvot.length===(s?2:1)
+   &&r.arvot.every(v=>Number.isFinite(v)&&v>=0&&v<=b.maksimi));
+}
+function barValues(b,v=0){
+ return b.sarjat.map(({arvot:[a,z=a]})=>a+(z-a)*(v/100));
+}
 function validBlock(x){
  if(textOK(x))return true;
  if(!x||typeof x!=='object')return false;
  if(x.savy&&!Object.hasOwn(shades,x.savy))return false;
  switch(x.tyyppi){
  case 'linkki':return textOK(x.nimi)&&textOK(x.sivu);
- case 'nosto':case 'tieto':return textOK(x.nimi)&&textOK(x.teksti);
+ case 'nosto':return textOK(x.nimi)&&textOK(x.teksti)&&(x.pylvaat===undefined||validBars(x.pylvaat));
+ case 'tieto':return textOK(x.nimi)&&textOK(x.teksti);
  case 'valinta':return Array.isArray(x.vaihtoehdot)&&int(x.vaihtoehdot.length,2,4)&&x.vaihtoehdot.every(a=>textOK(a.nimi)&&textOK(a.teksti));
  case 'polku':return textOK(x.alku)&&Array.isArray(x.haarat)&&x.haarat.length===2&&x.haarat.every(a=>textOK(a.valinta)&&textOK(a.teko)&&textOK(a.seuraus));
  case 'jako':return int(x.summa,1,10000)&&int(x.arvo,0,x.summa)&&Array.isArray(x.osat)&&x.osat.length===2&&x.osat.every(textOK)&&textOK(x.yksikko);
@@ -614,6 +642,9 @@ function capacity(x,time,gap){
 function score(q,a){return q.oikeat.length===a.length&&q.oikeat.every(i=>a.includes(i))}
 function swipe(dx,dy,elapsed){return elapsed<800&&Math.abs(dx)>=64&&Math.abs(dy)<Math.abs(dx)*.42?(dx<0?1:-1):0}
 const day=t=>new Date(t).toLocaleDateString('fi-FI');
+function syncDue(last,now=Date.now()){
+ return !last||last>now||now-last>=3600000||day(last)!==day(now);
+}
 const stamp=t=>new Date(t).toLocaleString('fi-FI',{dateStyle:'short',timeStyle:'short'});
 const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');
 const fmt=x=>Number(x.toFixed(2)).toLocaleString('fi-FI');
@@ -781,11 +812,26 @@ function dynamic(x,i,u){
  }
  return '';
 }
+function bars(x,i){
+ const b=x.pylvaat,s=b.saadin,v=s?(local(i).v??s.alku):0;
+ const slider=s?'<label class="control" for="slider'+i+'">'+esc(s.nimi)+'<output></output></label>'+
+  '<input type="range" id="slider'+i+'" min="0" max="100" step="'+s.askel+'" value="'+esc(v)+'">':'';
+ return '<figure class="block bars" data-index="'+i+'"><figcaption>'+esc(x.nimi)+'</figcaption>'+
+  '<div class="visual" aria-live="polite" aria-atomic="true">'+barRows(b,0)+'</div>'+slider+
+  '<div class="quiet">'+rich(x.teksti)+'</div></figure>';
+}
+function barRows(b,v){
+ const values=barValues(b,v);
+ return b.sarjat.map((r,j)=>'<div class="'+tone(r.savy)+'"><div class="barname"><span>'+esc(r.nimi)+
+  '</span><strong>'+fmt(values[j])+' '+esc(b.yksikko)+'</strong></div>'+
+  '<div class="rail" aria-hidden="true"><span style="width:'+(values[j]/b.maksimi*100)+'%"></span></div></div>').join('');
+}
 function adjust(el,x,u){
- const v=+el.querySelector('input').value,vu=x.tyyppi==='vuorot',unit=vu?'min':x.yksikko;
+ const v=+el.querySelector('input').value,vu=x.tyyppi==='vuorot',unit=x.pylvaat?'%':vu?'min':x.yksikko;
  el.querySelector('output').textContent=v+' '+unit;
  el.querySelector('input').setAttribute('aria-valuetext',v+' '+unit);
  const view=el.querySelector('.visual');
+ if(x.pylvaat){view.innerHTML=barRows(x.pylvaat,v);return}
  if(!vu){
   view.innerHTML='<div class="segmentbar"><span class="lilac" style="flex:'+v+'"></span><span class="mint" style="flex:'+(x.summa-v)+'"></span></div><div class="between">'+x.osat.map((s,j)=>'<strong class="'+(j?'mint':'lilac')+'">'+esc(s)+' '+(j?x.summa-v:v)+' '+esc(unit)+'</strong>').join('')+'</div>';
   return;
@@ -803,6 +849,7 @@ function adjust(el,x,u){
 }
 function block(x,i){
  if(typeof x==='string')return prose(x);
+ if(x.tyyppi==='nosto'&&x.pylvaat)return bars(x,i);
  if(x.tyyppi==='nosto')return '<aside class="block call '+tone(x.savy)+'"><strong>'+esc(x.nimi)+'</strong><p>'+rich(x.teksti)+'</p></aside>';
  if(x.tyyppi==='tieto')return '<div>'+popupBtn(x.nimi,x.teksti,'ref')+'</div>';
  if(x.tyyppi==='linkki')return '<div>'+jumpBtn(x.sivu,x.nimi)+'</div>';
@@ -815,7 +862,7 @@ const root=$('#reader'),scrollEl=$('#scroll'),paper=$('#paper'),shade=$('#shade'
 const demo=validate(JSON.parse($('#samples').textContent));
 let state=fresh(),loadError=false;
 try{const saved=localStorage.getItem(db);if(saved)state=validBackup(JSON.parse(saved))}catch{loadError=true}
-let book,page,current,books,allPages,infos=[],graphs={},stack=[],expanded=new Set(),drafts={};
+let book,page,current,books,allPages,infos=[],graphs={},stack=[],drafts={};
 let busy=false,err='',noticeTimer,saveTimer,opener,opened='',ignoreY=null,changeCount=0;
 function notify(s){
  const t=$('#toast');t.hidden=false;t.textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{t.hidden=true},3800);
@@ -841,25 +888,34 @@ function local(i){
  if(state.local[k]?.hash!==hash)state.local[k]={hash};
  return state.local[k];
 }
+let retryAfter=0,refreshOnClose=false;
+function autoSync(){
+ if(document.hidden||busy)return;
+ status();
+ if(opened||loadError||state.auto===false||!token()||navigator.onLine===false)return;
+ if(Date.now()>=retryAfter&&syncDue(state.last))sync(true);
+}
 function status(){
- const btn=$('#sync'),pending=state.queue.length||state.dirty,old=!state.last||day(state.last)!==day(Date.now());
- const info=busy?'Synkronoidaan':err?'Synkka epäonnistui':pending?'Muutoksia odottamassa':old?'Ei synkronoitu tänään':'Synkronoitu tänään';
- btn.className=busy?'busy':err?'fail':old||pending?'wait':'';
+ const btn=$('#sync'),old=syncDue(state.last);
+ const info=busy?'Synkronoidaan':err?'Synkka epäonnistui':old?'Synkronointi ajankohtainen':'Viimeksi '+stamp(state.last);
+ btn.className=busy?'busy':err?'fail':old?'wait':'';
  btn.disabled=busy;btn.title=info;btn.setAttribute('aria-label','Synkronoi Holvi. '+info);
  $('#more').classList.toggle('flag',Object.values(state.entries).some(x=>x.sivu===current));
 }
 function mark(){
  state.pos[current]={at:Date.now(),y:Math.max(0,Math.round(scrollEl.scrollTop))};
- state.dirty=true;changeCount++;status();
+ state.dirty=true;changeCount++;
 }
 function render(k,y){
  current=allPages.includes(k)?k:allPages[0];
  book=books.find(b=>current.startsWith(b.id+'/'));page=book.sivut.find(p=>current===book.id+'/'+p.id);
  document.title=page.otsikko+' · Lukija';infos=[];graphs={};
  const idx=book.sivut.indexOf(page);
- paper.innerHTML='<div id="trail">'+esc(book.nimi)+(page.luku?' <span>›</span> '+esc(page.luku):'')+'</div><h1>'+esc(page.otsikko)+'</h1>'+
-  page.sisalto.map(block).join('')+
-  (stack.length?action('← Palaa lähtökohtaan','data-do="back"','ref'):'');
+ paper.innerHTML='<nav id="trail" aria-label="Sijainti">'+
+  action(esc(book.nimi),'data-open="library" aria-label="Kirjasto · '+esc(book.nimi)+'"')+
+  (page.luku?' <span aria-hidden="true">›</span> '+action(esc(page.luku),'data-open="contents" aria-label="Sisällys · '+esc(page.luku)+'"'):'')+
+  '</nav><h1>'+esc(page.otsikko)+'</h1>'+page.sisalto.map(block).join('');
+ $('#history').disabled=!stack.length;
  $$('[data-index]').forEach(el=>{if(el.querySelector('input[type=range]'))adjust(el,page.sisalto[el.dataset.index],local(el.dataset.index))});
  $('#number').textContent=(idx+1)+' / '+book.sivut.length;
  $('#number').setAttribute('aria-label','Sivu '+(idx+1)+' / '+book.sivut.length+'. Avaa sisällys');
@@ -867,7 +923,7 @@ function render(k,y){
  scrollEl.scrollTop=y??state.pos[current]?.y??0;ignoreY=scrollEl.scrollTop;
  status();wires();
 }
-function visit(k,link=false,y){
+function visit(k,link=true,y){
  if(!allPages.includes(k)){notify('Kohdesivua ei löydy');return}
  if(link&&current!==k){stack.push({current,y:scrollEl.scrollTop});if(stack.length>25)stack.shift()}
  close(false);render(k,y??0);mark();save();scrollEl.focus({preventScroll:true});
@@ -879,35 +935,32 @@ function hideDraft(){
 }
 function close(focus=true){
  if(!opened)return;
+ if(opener?.hasAttribute('aria-expanded'))opener.setAttribute('aria-expanded','false');
  hideDraft();opened='';shade.hidden=true;panel.innerHTML='';$('#screen').inert=false;
+ if(refreshOnClose){refreshOnClose=false;render(current,scrollEl.scrollTop)}
  if(focus&&opener?.isConnected)opener.focus({preventScroll:true});
 }
 const item=(name,attr,extra='')=>action('<span>'+esc(name)+'</span>'+extra,attr,'item');
 const sub=txt=>'<div class="quiet">'+esc(txt)+'</div>';
 const rule='<div class="rule"></div>';
 const head=t=>'<div class="paneltitle"><h2 id="dialogtitle">'+esc(t)+'</h2>'+action('×','data-do="close" aria-label="Sulje"','ic')+'</div>';
-function contentList(only){
- let html=head(only?book.nimi:'Kirjasto');
- for(const b of only?[book]:books){
-  const on=expanded.has(b.id);
-  if(!only){
-   html+=action(esc(b.nimi)+' <span>'+(on?'−':'+')+'</span>','data-book="'+b.id+'" aria-expanded="'+on+'"','item side');
-   if(!on)continue;
-  }
-  let chapter='';
-  b.sivut.forEach((p,i)=>{
+function contentList(b){
+ if(!b)return head('Kirjasto')+books.map(t=>
+  action(esc(t.nimi)+'<span aria-hidden="true">›</span>','data-book="'+t.id+'"'+(t.id===book.id?' aria-current="true"':''),'item side')
+ ).join('');
+ let html=head(b.nimi)+item('← Kirjasto','data-open="library"')+rule;
+ let chapter='';
+ b.sivut.forEach((p,i)=>{
    const k=b.id+'/'+p.id;
    if(p.luku&&chapter!==p.luku)html+='<div class="chapter">'+esc(p.luku)+'</div>';
    chapter=p.luku;
    html+=action('<small>'+(i+1)+'</small><span>'+esc(p.otsikko)+'</span>'+(state.pos[k]?'<small aria-label="Avattu">•</small>':''),'data-page="'+k+'"'+(current===k?' aria-current="page"':''),'item');
   });
-  html+=rule;
- }
- return html+sub('Piste merkitsee avattua sivua.');
+ return html+rule+sub('Piste merkitsee avattua sivua.');
 }
 function menu(){
  const notes=(k,t)=>item(t,'data-open="'+k+'"','<small>'+Object.values(state.entries).filter(e=>e.sivu===current&&e.laji===k).length+'</small>');
- return head('Sivu')+(stack.length?item('← Takaisin','data-do="back"'):'')+
+ return head('Sivu')+
   notes('kommentit','Kommentti')+notes('muistiinpanot','Muistiinpano')+rule+
   item('Lukuasetukset','data-open="settings"')+item('Holvi ja avain','data-open="holvi"')+
   item('Varmuuskopio','data-open="backup"');
@@ -935,15 +988,16 @@ function holvi(){
  sub('Kohde on '+repo+' / main. Rajaa avain tähän repoon ja anna Contents-luku- ja kirjoitusoikeus. Käytä omaa laitetta. Avain on saman sivuston selainmuistissa.')+
  '<h3>Synkronointi</h3>'+sub(state.last?'Viimeksi '+stamp(state.last):'Ei vielä synkronoitu.')+
  sub('Lähettämättä '+state.queue.length+' kirjausta'+(state.dirty?' ja lukukohta.':'.'))+
- '<p>Napauta alapalkin kiertäviä nuolia. Keltainen muistuttaa synkasta, kun päivä vaihtuu tai tiedot muuttuvat.</p>'+
+ '<label class="switch"><input type="checkbox" data-set="auto" '+(state.auto!==false?'checked':'')+'>Automaattinen synkronointi</label>'+
+ sub('Synkkaa avaimella päivän ensimmäisellä avauksella ja tunnin välein Lukijan ollessa näkyvissä. Keltainen kertoo, että päivä vaihtui tai edellisestä synkasta on tunti. Nuolista voit synkata heti.')+
  (err?'<div role="alert">'+esc(err)+'</div>':'');
 }
 function show(k,info){
  if(!opened)opener=document.activeElement;
+ if(k==='library'||k==='contents')opener?.setAttribute('aria-expanded','true');
  hideDraft();opened=k;$('#screen').inert=true;shade.hidden=false;
  shade.className=['contents','library'].includes(k)?'left':k==='menu'?'menu':'';
- if(k==='library')expanded.add(book.id);
- const views={library:()=>contentList(false),contents:()=>contentList(true),menu,settings,holvi,
+ const views={library:()=>contentList(),contents:()=>contentList(books.find(b=>b.id===info)||book),menu,settings,holvi,
   kommentit:()=>entryForm(k),muistiinpanot:()=>entryForm(k),
   info:()=>head(info.name)+'<p>'+esc(info.txt)+'</p>',
   reset:()=>head('Tyhjennä kokeilut?')+'<p>Vain tämän sivun vastaukset ja kokeiluarvot poistuvat tältä laitteelta.</p>'+action('Tyhjennä','data-do="reset"','save'),
@@ -963,26 +1017,34 @@ function entry(){
  const id=uid();
  state.entries[id]={id,laji:opened,sivu:current,aika:Date.now(),teksti:txt};
  state.queue.push(id);status();
- if(save()){const k=current+opened;close();delete drafts[k];notify('Tallennettu laitteelle. Synkkaa nuolista.')}else{delete state.entries[id];state.queue.pop();status()}
+ if(save()){const k=current+opened;close();delete drafts[k];notify('Tallennettu laitteelle. Siirtyy seuraavassa synkassa.')}else{delete state.entries[id];state.queue.pop();status()}
 }
-async function sync(){
+async function sync(automatic=false){
  if(busy)return;
  if(!token())return show('holvi');
  if(!save())return;
  const initial=JSON.parse(JSON.stringify(state)),cnt=changeCount;
- busy=true;err='';status();notify('Synkronoidaan…');
+ busy=true;err='';status();if(!automatic)notify('Synkronoidaan…');
  try{
   const result=await exchange(initial);
   const updated=changeCount!==cnt;
-  if(opened)close(false);
+  retryAfter=0;
   state.entries={...state.entries,...result.entries};state.books=result.books;state.pos=mergePos(state.pos,result.pos);
   state.queue=state.queue.filter(id=>!initial.queue.includes(id));state.dirty=updated;state.cache=result.cache;state.last=Date.now();
   const prior=current;indexBooks();
-  const dest=updated?current:latest(state.pos,allPages)||current;
+  const dest=(automatic||updated||opened)&&allPages.includes(current)?current:latest(state.pos,allPages)||current;
   stack=stack.filter(t=>allPages.includes(t.current));
-  render(dest);
-  if(save())notify('Synkronoitu · '+books.length+' teosta'+(prior!==current?' · jatka lukukohdasta':''));
- }catch(e){err=e.name==='AbortError'?'Yhteys aikakatkaistiin. Yritä uudelleen.':e.message;notify('Synkka keskeytyi. '+err)}
+  const changed=JSON.stringify(book)!==JSON.stringify(books.find(b=>b.id===book.id));
+  if(dest!==current&&allPages.includes(current))stack.push({current,y:scrollEl.scrollTop});
+  if(opened)refreshOnClose=changed;
+  else if(!automatic||changed)render(dest,automatic&&dest===prior?scrollEl.scrollTop:undefined);
+  $('#history').disabled=!stack.length;
+  if(save()&&!automatic)notify('Synkronoitu · '+books.length+' teosta'+(prior!==current?' · jatka lukukohdasta':''));
+ }catch(e){
+  retryAfter=Date.now()+300000;
+  err=e.name==='AbortError'?'Yhteys aikakatkaistiin. Yritä uudelleen.':e.message;
+  if(!automatic)notify('Synkka keskeytyi. '+err);
+ }
  finally{busy=false;status()}
 }
 
@@ -1015,7 +1077,7 @@ function command(a){
   try{
    if(a==='token'){if(!t||/\s/.test(t))return notify('Tarkista avain.');localStorage.setItem(cred,t)}
    else localStorage.removeItem(cred);
-   close();err='';state.last=0;save();status();
+   close();err='';retryAfter=0;state.last=0;save();status();
    notify(a==='token'?'Avain tallennettu. Synkkaa nuolista.':'Avain poistettu tästä lukijasta.');
   }catch{notify('Avaimen tallennus estyi.')}
   return;
@@ -1037,17 +1099,15 @@ root.addEventListener('click',e=>{
  const d=btn.dataset;
  if(d.do)return command(d.do);
  if(d.open){
+  if(!opened)btn.focus({preventScroll:true});
   if(busy&&['holvi','backup','kommentit','muistiinpanot'].includes(d.open))return notify('Odota synkronoinnin valmistumista.');
   return show(d.open);
  }
  if(d.step)return step(+d.step);
- if(d.page){stack=[];return visit(d.page,false,state.pos[d.page]?.y||0)}
+ if(d.page)return visit(d.page,true,state.pos[d.page]?.y||0);
  if(d.to)return visit(d.to,true);
  if(d.tip)return show('info',infos[+d.tip]);
- if(d.book){
-  if(expanded.has(d.book))expanded.delete(d.book);else expanded.add(d.book);
-  const y=panel.scrollTop;panel.innerHTML=contentList(false);panel.scrollTop=y;panel.querySelector('[data-book="'+d.book+'"]').focus({preventScroll:true});return;
- }
+ if(d.book)return show('contents',d.book);
  const el=btn.closest('[data-index]');if(!el)return;
  const i=el.dataset.index,x=page.sisalto[i],u=local(i);
  if(d.quiz){
@@ -1075,7 +1135,7 @@ root.addEventListener('input',e=>{
 root.addEventListener('change',async e=>{
  const t=e.target,d=t.dataset;
  if(t.id==='file'&&t.files[0]){try{$('#json').value=await t.files[0].text()}catch{notify('Luku epäonnistui.')}return}
- if(d.set){state[d.set]=d.set==='size'?+t.value:d.set==='swipe'?t.checked:t.value;display();save();return}
+ if(d.set){state[d.set]=d.set==='size'?+t.value:t.type==='checkbox'?t.checked:t.value;display();save();return}
  const el=t.closest('[data-index]');if(!el)return;
  const i=el.dataset.index,x=page.sisalto[i],u=local(i);
  if(d.q!==undefined){
@@ -1102,7 +1162,7 @@ scrollEl.addEventListener('scroll',()=>{
 let touch=null;
 scrollEl.addEventListener('touchstart',e=>{
  touch=null;
- if(e.touches.length!==1||!state.swipe||e.target.closest('button,input,textarea,select,label,a,.graph,.block')||window.visualViewport?.scale>1)return;
+ if(e.touches.length!==1||!state.swipe||e.target.closest('button,input,textarea,select,label,a')||window.visualViewport?.scale>1)return;
  const a=e.touches[0];if(a.clientX<28||a.clientX>innerWidth-28)return;
  touch={x:a.clientX,y:a.clientY,at:Date.now(),scroll:scrollEl.scrollTop};
 },{passive:true});
@@ -1127,12 +1187,15 @@ function keyboard(){
 }
 window.visualViewport?.addEventListener('resize',keyboard);
 window.visualViewport?.addEventListener('scroll',keyboard);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else status()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else autoSync()});
 window.addEventListener('pagehide',save);
-setInterval(status,45000);
+window.addEventListener('pageshow',autoSync);
+window.addEventListener('online',autoSync);
+setInterval(autoSync,45000);
 indexBooks();display();keyboard();render(latest(state.pos,allPages));
 if(!state.pos[current]){state.pos[current]={at:1,y:0};save()}
 if(loadError)notify('Aiemman tallennuksen luku epäonnistui. Sitä ei korvattu.');
+else autoSync();
 
 })();
 </script>

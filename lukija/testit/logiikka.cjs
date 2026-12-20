@@ -5,10 +5,26 @@ const code=html.split('<script>')[1].split('</script>')[0];
 new vm.Script(code);
 const books=JSON.parse(html.split('type="application/json">')[1].split('</script>')[0]);
 const lib=code.split('// Kirjasto, lukupaikka')[0].split("'use strict';")[1];
-const {validate,graph,capacity,score,swipe,mergePos,latest,exchange,recordPath,validBackup,fresh,esc,make}=new Function(lib+
- 'let infos=[],graphs={},book,local=()=>({});function make(b){book=b;return b.sivut.flatMap(p=>p.sisalto.map(block))}return {validate,graph,capacity,score,swipe,mergePos,latest,exchange,recordPath,validBackup,fresh,esc,make}')();
+const {validate,graph,capacity,score,swipe,mergePos,latest,exchange,recordPath,validBackup,fresh,esc,make,syncDue,barValues}=new Function(lib+
+ 'let infos=[],graphs={},book,local=()=>({});function make(b){book=b;return b.sivut.flatMap(p=>p.sisalto.map(block))}return {validate,graph,capacity,score,swipe,mergePos,latest,exchange,recordPath,validBackup,fresh,esc,make,syncDue,barValues}')();
 validate(books);
 for(const b of books)assert(make(b).every(x=>typeof x==='string'&&x.length));
+const noon=new Date(2026,11,20,12).getTime();
+assert(syncDue(0,noon));
+assert(!syncDue(noon,noon+3599999));
+assert(syncDue(noon,noon+3600000));
+assert(syncDue(new Date(2026,11,20,23,59).getTime(),new Date(2026,11,21,0,1).getTime()));
+const bar={tyyppi:'nosto',nimi:'Vertailu',teksti:'Vertaa',pylvaat:{maksimi:100,yksikko:'%',saadin:{nimi:'Osuus',alku:20,askel:5},sarjat:[{nimi:'A',arvot:[70,70]},{nimi:'B',arvot:[40,90]}]}};
+const sample={id:'koe',nimi:'Koe',sivut:[{id:'a',otsikko:'A',sisalto:[bar]}]};
+validate([sample]);assert(make(sample)[0].includes('type="range"'));
+for(const [v,y] of [[0,40],[20,50],[60,70],[80,80],[100,90]])assert.deepEqual(barValues(bar.pylvaat,v),[70,y]);
+bar.pylvaat.saadin.askel=3;
+assert.throws(()=>validate([sample]));
+delete bar.pylvaat.saadin;
+assert.throws(()=>validate([sample]));
+bar.pylvaat.sarjat=[{nimi:'<A>',arvot:[0]},{nimi:'B',arvot:[100]}];
+validate([sample]);assert(make(sample)[0].includes('&lt;A&gt;'));
+for(const bad of [-1,101,NaN,'4']){bar.pylvaat.sarjat[0].arvot=[bad];assert.throws(()=>validate([sample]))}
 const broken=structuredClone(books);
 broken[0].sivut[0].sisalto.push('[[puuttuu|virhe]]');
 assert.throws(()=>validate(broken),/Puuttuva sivu/);
@@ -61,6 +77,6 @@ async function git(p,method='GET',b){
  assert.equal(restored.books.length,2);
  const prev=writes;await exchange({...start,...result,queue:[],dirty:false},git);assert.equal(prev,writes);
  await assert.rejects(exchange(start,async p=>p.startsWith('trees/')?{truncated:true}:git(p)),/vajaaksi/);
- console.log('OK · sivut, kaaviot, linkit, vuorot, pyyhkäisyt, koe, kahden laitteen synkka, ristiriita ja uusintayritys');
+ console.log('OK · synkkaväli, pylväät, sivut, kaaviot, linkit, vuorot, pyyhkäisyt, koe, kahden laitteen synkka, ristiriita ja uusintayritys');
 })().catch(e=>{console.error(e);process.exitCode=1});
 
