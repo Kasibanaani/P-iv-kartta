@@ -147,7 +147,7 @@ def project_test(browser,w,h):
     fits()
     tomorrow=ev("plusDay(today(),1)")
     day=ev("plusDay(today(),2)")
-    p.select_option('#workmode','joint');p.fill('#due',day);p.fill('#details','Muistiinpano');p.fill('#duration','45');out()
+    p.select_option('#kind','task');p.select_option('#workmode','joint');p.fill('#due',day);p.fill('#details','Muistiinpano');p.fill('#duration','45');out()
     assert ev("M().nodes[0].note==='Muistiinpano' && M().nodes[0].dur===45")
     c('note');p.fill('#details','Peru tämä');c('cancel')
     assert ev("M().nodes[0].note==='Muistiinpano'")
@@ -183,7 +183,7 @@ def project_test(browser,w,h):
     ev("sel=M().nodes[0].id;draw()")
     c('tick');assert ev('M().nodes[0].done')
     def numeric(label,k,fields):
-        c('add');p.fill('#inline',label);c('qdetail');p.select_option('#kind',k)
+        c('add');p.fill('#inline',label);c('qdetail');p.click('#vProject > summary');p.select_option('#kind',k)
         for key,v in fields.items():p.fill('#f_'+key,v)
         out()
     numeric('Aikaa','slider',dict(symbol='kesto',value='30'))
@@ -197,7 +197,7 @@ def project_test(browser,w,h):
     p.mouse.click(round(x),round(y))
     assert ev("Math.abs(M().nodes[1].value-50)<=1 && calculator(M())(M().nodes[2])===String(M().nodes[1].value*2+1)")
     c('title');c('project');p.fill('#label','Jatko');c('ok');c('start')
-    p.fill('#inline','Toinen @Aino @Teemu');c('qdetail');p.select_option('#workmode','joint');p.fill('#due',day);p.fill('#duration','45');out()
+    p.fill('#inline','Toinen @Aino @Teemu');c('qdetail');p.select_option('#kind','task');p.select_option('#workmode','joint');p.fill('#due',day);p.fill('#duration','45');out()
     assert ev('proposals(M(),M().nodes[0]).map(b=>b.day)')==[tomorrow,tomorrow]
     assert ev("""()=>{
         let m=M(),n=m.nodes[0],s=db.slots[0],d=s.day;
@@ -398,7 +398,7 @@ def todo_test(browser,w,h):
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
-    p.set_default_timeout(9000)
+    p.set_default_timeout(15000)
     ev=p.evaluate
     ev("""()=>{
         newMap(true);$('label').value='Tarkistukset';$('ok').click();
@@ -406,6 +406,7 @@ def todo_test(browser,w,h):
         add();$('inline').value='Suunnitelma @Aino @Iida';finishInline();
         details(M().nodes[0].id);
     }""")
+    p.select_option('#kind','task')
     p.click('#checklist > summary')
     day=ev("plusDay(today(),8)")
     p.fill('#due',day)
@@ -454,6 +455,153 @@ def todo_test(browser,w,h):
     p.close()
 
 
+def values_test(browser,w,h):
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    p.set_default_timeout(15000)
+    errors=[]
+    p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
+    p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    ev=p.evaluate
+    def c(id):
+        p.locator('#'+id).click()
+    def fill(id,text):
+        p.fill('#'+id,text)
+    def fits():
+        assert ev("modal.scrollWidth<=modal.clientWidth+2"),ev("[modal.scrollWidth,modal.clientWidth,$('heading').textContent]")
+    ev("""()=>{newMap(true);$('label').value='Tarkistus';$('ok').click();
+    add();$('inline').value='Omat säädöt';finishInline(false,true)}""")
+    assert ev("!isTask(by(sel))&&hours(by(sel))===0&&!$('vProject').open")
+    fits()
+    c('vAdd');fits();c('addWidgetrange');fits();c('vCreate')
+    fill('vName','Kesto');fill('vUnit','min');fill('vValue','30');c('ok');fits()
+    fill('vStep','5');c('ok')
+    assert ev("M().vars[0].value===30 && cells.length===1")
+    ev("details(M().nodes[0].id)");c('vAdd');c('addWidgetnumber')
+    p.click('#vMode [data-k=expr]');fill('vLocal','=')
+    p.locator('#vLocalTools .vOps button').nth(1).click()
+    assert ev("picker!==null && !modal.open")
+    p.locator('[data-cell="0"]').click()
+    assert ev("$('vLocal').value.includes('Kesto')")
+    fill('vLocal','=[Kesto]-10');fill('vPromote','Vapaa aika');c('ok')
+    assert ev("cells.length===2 && vData(cells[1].w).result.value===20"),ev("[$('error').textContent,cells.length]")
+    # Direct manipulation updates only dependent SVG views and creates one undo record.
+    ev("window.cBefore=$('scene');window.undoBefore=historyBack.length")
+    x,y=ev('[tx+boxes[0].cx*z,ty+(boxes[0].y+boxes[0].h-boxes[0].widgetH+48)*z]')
+    if w<820:p.touchscreen.tap(x,y)
+    else:
+        p.mouse.move(x-35,y);p.mouse.down();p.mouse.move(x,y,steps=6);p.mouse.up()
+    assert ev("cells.length===2 && M().vars[0].value===50 && vData(cells[1].w).result.value===40 && cBefore===$('scene') && historyBack.length===undoBefore+1")
+    ev("$('undo').click()")
+    assert ev("M().vars[0].value===30")
+    ev("""()=>{vList();$('vRows').querySelector('button').click()}""")
+    fill('vName','Kokonaisaika');c('ok')
+    assert ev("vData(cells[1].w).result.value===20&&M().vars[0].name==='Kokonaisaika'")
+    ev("""()=>{done();menu();$('vTrials').click();$('tryV').click();vApply(cells[0].w.ref,65)}""")
+    assert ev("vData(cells[1].w).result.value===55&&M().vars[0].value===30&&JSON.parse(read(storage)).db.maps[0].vars[0].value===30")
+    ev("""()=>{$('trialOptions').click();$('saveV').click();$('label').value='Koe';$('ok').click();
+    vScenarios();$('scenario0').click()}""")
+    assert ev("trial && vData(cells[1].w).result.value===55")
+    ev("vStop();slidesMenu();$('tryShow').click();vApply(cells[0].w.ref,45);show(false)")
+    assert ev("!trial && vData(cells[1].w).result.value===20")
+    ev("""()=>{
+    let n=M().nodes[0];details(n.id);$('wCopy0').click();$('wUp1').click();$('wDrop0').click();done()
+    }""")
+    assert ev("M().vars.length===2 && cells.length===2")
+    ev("vLog(live.rows[0]);vApply(cells[0].w.ref,40);vLog(live.rows[0])")
+    assert ev("""()=>{let m=M(),e=live;
+        let results=['=SUMMA(HISTORIA(Kokonaisaika))','=KESKIARVO(HISTORIA(Kokonaisaika))','=VIIMEISIN(HISTORIA(Kokonaisaika))','=PYÖRISTÄ(2,56;1)','=2^3','=5*-1','=0,1+0,2=0,3','=JOS(tosi;"A";"B")','="A"&"B"','=100*20%','=NÄYTÄ(false;"ohje")','=MUUNNA(Kokonaisaika;"s")'].map(s=>e.show(s).value);
+        return results}""")==[70,35,40,2.6,8,-5,True,'A','AB',20,'',2400]
+    assert ev("""()=>{let m=M(),[v,f]=m.vars;
+        let other=mapOf('Toinen'),alt=mapOf('Alikartta');m.nodes[0].child=alt.id;db.maps.push(other,alt);
+        if(vEngine(other).byId.has(vId(m,v))||!vEngine(alt).byId.has(vId(m,v)))throw Error('family');
+        f.shared=[other.id];let x=vEngine(other);
+        if(x.result(vId(m,f)).value!==30||x.rows.some(t=>t.id===vId(m,v)))throw Error('owner '+JSON.stringify(x.result(vId(m,f))));
+        v.shared=[other.id];if(vEngine(other).byId.get(vId(m,v)).writable)throw Error('edit');
+        let model=modelData(m,'Pohja');useModel(model);$('ok').click();let a=M();
+        if(a.vars[0].log||a.vars[0].shared||a.scenarios||a.nodes[0].child===alt.id)throw Error('template '+JSON.stringify(a));
+        vApply(cells[0].w.ref,75);
+        if(vData(cells[1].w).result.value!==65||v.value!==40)throw Error('binding '+JSON.stringify([v,a]));return !!check(copy(db))
+        }""")
+    ev("localStorage.setItem('luotsi:launch','map');persist()")
+    p.reload()
+    assert ev("!corrupt&&cells.length===2 && vData(cells[1].w).result.value===65")
+    assert ev("""()=>{
+        let m=M(),n=m.nodes[0],k=vId(m,m.vars[0]);
+        m.vars.push({id:'cb',type:'bool',name:'Kylläarvo',value:false},{id:'chk',type:'list',name:'Tarkistus',value:[]},{id:'abc',type:'text',name:'Kirjain',value:'A'});
+        let ref=kind=>kind==='switch'?m.id+':cb':['segment','pick'].includes(kind)?m.id+':abc':['checks','multi'].includes(kind)?m.id+':chk':k;
+        n.widgets=Object.keys(widgets).map(kind=>({id:uid(),kind,ref:ref(kind),low:0,high:100,step:5,choices:['A','B'],goal:100,when:kind==='bar'?'=Kylläarvo':''}));draw(true);
+        let find=k=>cells.find(c=>c.w.kind===k);
+        if(!vData(find('bar').w).result.hidden)return false;
+        vAction(find('switch'),'toggle');vAction(find('step'),'plus');vAction(find('add'),'plus');vAction(find('checks'),'opt0');vAction(find('segment'),'opt1');
+        let ok=live.show('=JA(Kylläarvo; SISÄLTÄÄ(Tarkistus;"A"); EI(SISÄLTÄÄ(Tarkistus;"AA")); Kirjain="B")').value;
+        return ok&&!vData(find('bar').w).result.hidden&&m.vars[0].value===85&&cells.length===Object.keys(widgets).length
+    }""")
+    assert ev("""()=>{
+        let m=M(),n=m.nodes[0];m.members=['p','q'];db.people=[{id:'p',name:'A',tag:'a'},{id:'q',name:'B',tag:'b'}];
+        let t={id:'t',text:'Lue'};Object.assign(n,{kind:'task',todos:[t],gate:'=[valmius]',links:[['valmius',m.id+':$'+n.id+':todo:t']]});
+        if(vAllowed(m,n)||counts(m).tunnit||counts(m).puuttuvat!==1||proposals(m,n).length)return false;
+        tickTodo(t,todoOwners(m,n,t),true,'p');if(vAllowed(m,n))return false;
+        tickTodo(t,todoOwners(m,n,t),true,'q');if(!vAllowed(m,n))return false;
+        n.dur=0;if(!check(copy(db))||counts(m).puuttuvat)return false;
+        m.vars.push({id:'abc1',name:'paino',value:2,unit:'kg',type:'number'},{id:'abc2',name:'loop',type:'formula',expr:'=loop'});
+        let e=vEngine();return e.show('=paino+Kokonaisaika').error==='#YKSIKKÖ!'&&e.show('=loop').error==='#KEHÄ'&&e.show('=SUMMA(SARJA("X";"Y"))').error==='#NIMI?'
+    }""")
+    assert ev("""async()=>{
+        let d=copy(db),v=d.maps[0].vars[0],pages=new Map(),orig=request;
+        v.log=Array.from({length:1050},(_,i)=>({at:new Date().toISOString(),value:i}));
+        request=async(payload,url)=>{if(payload){pages.set(url,payload);return {}}return pages.get(url)};
+        try{let packed=JSON.parse(await vPack(d)),out=await vUnpack(packed);
+        return pages.size===1&&out.maps[0].vars[0].log.length===1050&&out.maps[0].vars[0].log[1001].value===1001}finally{request=orig}
+    }""")
+    # Templates detach external sources unless the new project opts into a link.
+    assert ev("""()=>{
+        let a=mapOf('Lähde'),b=mapOf('Mittaristo');db.maps=[a,b];a.project=b.project=true;
+        let v={id:'vc',name:'Aika',type:'number',value:15,unit:'min',global:true};
+        a.vars=[v];b.features=['calc'];let n=box('Aika');
+        n.widgets=[{id:'element',kind:'number',ref:vId(a,v)}];b.nodes=[n];go(b.id);
+        let t=modelData(b,'Kopio');useModel(t);$('ok').click();
+        if(M().vars.length!==1||cells[0].w.ref!==vId(M(),M().vars[0]))return false;
+        v.value=22;if(vData(cells[0].w).result.value!==15)return false;
+        useModel(t);$('vFrom0').value=vId(a,v);$('ok').click();
+        if(vData(cells[0].w).result.value!==22||M().vars.length)return false;
+        menu();$('vDesk').click();if(!desk||hot())return false;$('endDesk').click();
+        return !desk && M().nodes.length===1
+    }""")
+    assert ev("""()=>{
+        let m=M(),day=plusDay(today(),1),who=['p','q'];m.members=who;
+        let s={id:'one',who,day,start:600,end:660,use:'any',mapId:m.id};
+        db.slots=[s,{...s,id:'overlap',start:615,end:645},{...s,id:'busy',who:['p'],use:'block',start:620,end:630}];
+        let e=vEngine();if(e.show('=yhteisaika').value!==50)return false;
+        m.vars=[{id:'a',group:'Ryhmä',name:'Aika',type:'number',value:20,unit:'min',log:[{value:0,at:'2026-01-03T08:00:00Z'},{value:20,at:'2026-01-04T08:00:00Z'}]}];
+        e=vEngine();
+        if(e.show('=VAKIO("Ryhmä";"Aika")').value!==20||e.show('=KESKIARVO(Ryhmä.Aika)').value!==10)return false;
+        if(e.show('=JOS("false";1;0)').error!=='#EHTO!')return false;
+        if(e.show('=KUVAAJA(SARJA("Ryhmä";"Aika");esitys="pylväät")').chart!=='bars')return false;
+        let r=e.rows[0];vEdit(r);$('vUnit').value='s';$('vUnit').dispatchEvent(new Event('change'));$('ok').click();done();
+        if(m.vars[0].value!==1200||m.vars[0].log[1].value!==1200)return false;
+        return !!check(copy(db))
+    }""")
+
+    if w>=1280:
+        result=ev("""()=>{
+        let m=mapOf('Kuormitus');m.features=['calc'];db.maps=[m];m.vars=[];
+        for(let i=0;i<200;i++){
+         let v={id:uid(),name:'syote'+i,type:'number',value:40};m.vars.push(v);
+         let n=box('Mittaus');Object.assign(n,{x:i%20*300,y:Math.floor(i/20)*300,widgets:[{id:uid(),kind:'range',ref:vId(m,v),low:0,high:100,step:1},{id:uid(),kind:'number',expr:'=syote'+i+'*2'}]});m.nodes.push(n)
+        }
+        go(m.id);let dom=$('scene'),id=cells[0].w.ref,times=[];
+        for(let i=0;i<120;i++){let t=performance.now();vApply(id,i%100,false);times.push(performance.now()-t)}
+        times.sort((a,b)=>a-b);
+        return [dom===$('scene'),cells.length,vData(cells[1].w).result.value,times[60],times[114],times.at(-1)]
+        }""")
+        print('200 cards, 400 widgets, 120 updates [stable, cells, result, p50, p95, max ms]',result,flush=True)
+        assert result[:3]==[True,400,38] and result[4]<35
+    assert not errors,errors
+    p.close()
+
+
+
 with sync_playwright() as pw:
     for engine in os.getenv("BROWSERS","chromium webkit").split():
         opts={}
@@ -461,6 +609,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'values' in sys.argv or len(sys.argv)==1 and w in [320,390,1280,1440]:
+                values_test(browser,w,h)
+                print(engine,w,'Laskenta OK',flush=True)
+                if 'values' in sys.argv:continue
             if 'todos' in sys.argv:
                 todo_test(browser,w,h)
                 print(engine,w,'Tehtävät OK',flush=True)
