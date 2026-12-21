@@ -59,8 +59,8 @@ def test(browser,w,h):
     click('fork');p.fill('#inline','B');click('qok');click('fit')
     xy=p.locator('[data-node]').first.bounding_box()
     x=xy['x']+xy['width']/2;y=xy['y']+xy['height']/2
-    old=ev('M().nodes[0].x');p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+30,y+22,steps=4);p.mouse.up()
-    assert ev('M().nodes[0].x')>old
+    old=ev('M().placements[0].x');p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+30,y+22,steps=4);p.mouse.up()
+    assert ev('M().placements[0].x')>old
     click('arrange');click('vert');click('fit')
     p.locator('[data-node]').last.click(position=dict(x=ev('8*z'),y=ev('45*z')))
     x,y,x2,y2=ev("[tx+z*(boxes[1].x+boxes[1].w),ty+z*boxes[1].cy,tx+z*boxes[0].cx,ty+z*boxes[0].cy]")
@@ -217,7 +217,7 @@ def project_test(browser,w,h):
         let h=mapOf("Lähtö"),child=mapOf("Ala");
         let a=box('Yksi'),b=box('Kaksi');
         a.child=child.id;
-        h.nodes=[a,b];h.edges=[arrow(a.id,b.id)];
+        delete h.placements;delete child.placements;h.nodes=[a,b];h.edges=[arrow(a.id,b.id)];
         let before=JSON.stringify({db:{version:1,maps:[h,child]}});
         localStorage.setItem('hahmo.v1',before);
         importHahmo();$('fromBrowser').click();await Promise.resolve();
@@ -253,8 +253,7 @@ def keissi_test(browser,w,h):
         let m=mapOf('Kokeilu');
         m.features=Object.keys(optionsList);m.project=true;
         let a=box('Alku'),b=box('Työ'),c=box('Loppu');
-        m.nodes=[a,b,c];
-        m.nodes.forEach((v,i)=>Object.assign(v,{kind:'task',dur:45,mode:'free',x:i*400,y:0}));
+        [a,b,c].forEach((v,i)=>insertBox(m,Object.assign(v,{kind:'task',dur:45,mode:'free',x:i*400,y:0})));
         m.edges=[arrow(a.id,b.id),arrow(b.id,c.id)];
         db.maps=[m];go(m.id);draw(true);
     }""")
@@ -280,7 +279,7 @@ def keissi_test(browser,w,h):
     p.keyboard.up('Shift')
     assert ev('selection.size')==2
     drag(*ev('[tx+z*75,ty+z*48,tx+z*75,ty+z*48+30]'))
-    assert ev('M().nodes[0].y===M().nodes[1].y&&M().nodes[1].y>0&&M().nodes[2].y===0')
+    assert ev('M().placements[0].y===M().placements[1].y&&M().placements[1].y>0&&M().placements[2].y===0')
     ev("""()=>{
     $('batchFrame').click();$('fname').value='Ensimmäinen';$('ok').click();
     let f=M().frames[0];frameEdit(f);$('fold').click();$('ok').click()
@@ -344,7 +343,7 @@ def keissi_test(browser,w,h):
         let m=mapOf('Reititys ja asetukset');
         m.project=true;m.features=Object.keys(optionsList);
         let a=box('A'),b=box('B'),c=box('C');
-        m.nodes=[a,b,c];b.x=398;c.x=796;
+        b.x=398;c.x=796;[a,b,c].forEach(n=>insertBox(m,n));
         m.edges=[arrow(a.id,c.id)];db.maps.push(m);go(m.id)
     }""")
     assert ev("""()=>{
@@ -358,11 +357,11 @@ def keissi_test(browser,w,h):
         let r=document.querySelector('[data-size=xy]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,r.x+r.width/2+z*48,r.y+r.height/2+z*45]
     }"""))
     p.keyboard.up('Shift')
-    assert ev('M().nodes[0].width>275&&M().nodes[0].height>120')
+    assert ev('M().placements[0].width>275&&M().placements[0].height>120')
     assert ev("""()=>{
-        let n=M().nodes[1], x=n.x,y=n.y;act('shape',[n.id]);act('lock',[n.id]);
+        let n=M().nodes[1],p=placeBy(n.id),x=p.x,y=p.y;act('shape',[n.id]);act('lock',[n.id]);
         for(let kind of ['vert','horiz','round']){
-          arrange(kind);if(n.x!==x||n.y!==y||!n.locked||n.shape!==1)return false
+          arrange(kind);if(p.x!==x||p.y!==y||!p.locked||n.shape!==1)return false
         }
         let m=M(),a=m.nodes[0],c=m.nodes[2];act('lock',[n.id]);act('del',[a.id]);trashMenu();$('restore0').click();
         return M().edges.length===1&&M().nodes.length===3&&!!by(a.id)&&!modal.open
@@ -379,7 +378,7 @@ def keissi_test(browser,w,h):
         return M().id!==m.id&&slot.mapId===M().id&&slot.day===M().start&&slot.until===M().end&&slot.skip[0]===plusDay(day,10)&&M().nodes[0].all
     }""")
     assert ev("""()=>{
-        let prev=copy(db),d=copy(prev);db={version:1,maps:[],slots:[],templates:[],people:[]};
+        let prev=copy(db),d=copy(prev);db={version:2,maps:[],slots:[],templates:[],people:[]};
         mergeWorkspace(check(d));
         let m=db.maps.at(-1),t=db.templates.at(-1);
         return check(db).templates.length===2&&t.maps[0].nodes[0].people[0]===db.people[0].id&&m.members[0]===db.people[0].id&&db.slots.at(-1).mapId===m.id&&db.people[0].id!==prev.people[0].id
@@ -562,7 +561,7 @@ def values_test(browser,w,h):
         let a=mapOf('Lähde'),b=mapOf('Mittaristo');db.maps=[a,b];a.project=b.project=true;
         let v={id:'vc',name:'Aika',type:'number',value:15,unit:'min',global:true};
         a.vars=[v];b.features=['calc'];let n=box('Aika');
-        n.widgets=[{id:'element',kind:'number',ref:vId(a,v)}];b.nodes=[n];go(b.id);
+        n.widgets=[{id:'element',kind:'number',ref:vId(a,v)}];insertBox(b,n);go(b.id);
         let t=modelData(b,'Kopio');useModel(t);$('ok').click();
         if(M().vars.length!==1||cells[0].w.ref!==vId(M(),M().vars[0]))return false;
         v.value=22;if(vData(cells[0].w).result.value!==15)return false;
@@ -591,7 +590,7 @@ def values_test(browser,w,h):
         let m=mapOf('Kuormitus');m.features=['calc'];db.maps=[m];m.vars=[];
         for(let i=0;i<200;i++){
          let v={id:uid(),name:'syote'+i,type:'number',value:40};m.vars.push(v);
-         let n=box('Mittaus');Object.assign(n,{x:i%20*300,y:Math.floor(i/20)*300,widgets:[{id:uid(),kind:'range',ref:vId(m,v),low:0,high:100,step:1},{id:uid(),kind:'number',expr:'=syote'+i+'*2'}]});m.nodes.push(n)
+         let n=box('Mittaus');Object.assign(n,{x:i%20*300,y:Math.floor(i/20)*300,widgets:[{id:uid(),kind:'range',ref:vId(m,v),low:0,high:100,step:1},{id:uid(),kind:'number',expr:'=syote'+i+'*2'}]});insertBox(m,n)
         }
         go(m.id);let dom=$('scene'),id=cells[0].w.ref,times=[];
         for(let i=0;i<120;i++){let t=performance.now();vApply(id,i%100,false);times.push(performance.now()-t)}
@@ -600,6 +599,27 @@ def values_test(browser,w,h):
         }""")
         print('200 cards, 400 widgets, 120 updates [stable, cells, result, p50, p95, max ms]',result,flush=True)
         assert result[:3]==[True,400,38] and result[4]<35
+        # A map with no frames used to rebuild every card on every pointermove.
+        result=ev("""()=>{
+            let m=M();
+            m.edges=m.nodes.slice(20).map((n,i)=>arrow(m.nodes[i].id,n.id,i?'':'Nimi'));draw(true);
+            let scene=$('scene'),el=board.querySelectorAll('[data-node]')[1],before=JSON.stringify(m.nodes),
+                pos=m.placements[0],x=pos.x,d=drag={id:pos.id,moved:true},times=[];
+            for(let i=0;i<44;i++){
+                let start=performance.now();moveTool(d,i+5,10);
+                if(i>=4)times.push(performance.now()-start)
+            }
+            times.sort((a,b)=>a-b);
+            let edge=$('linkLayer').firstElementChild,link=links[0];
+            let stable=scene===$('scene')&&el.isConnected&&pos.x!==x&&boxes[0].x===pos.x
+              &&edge.children[0].getAttribute('d')===rounded(link.p)
+              &&edge.children[1].getAttribute('d')===rounded(link.p)
+              &&edge.children[2].getAttribute('transform')==='translate('+link.lx+' '+link.ly+')'
+              &&before===JSON.stringify(M().nodes)&&links.length===180;
+            resetDrag();return [stable,placeBy(pos.id).x===x,times[20],times[37]]
+        }""")
+        print('200 cards, 180 arrows, drag [stable, cancelled, p50, p95 ms]',result,flush=True)
+        assert result[:2]==[True,True]
     assert not errors,errors
     p.close()
 
@@ -644,7 +664,7 @@ def overview_test(browser,w,h):
         db.slots=[s,{...s,id:uid(),end:740,weekly:false},{...s,id:uid(),use:'block',start:700,end:740,weekly:false},{...s,id:uid(),mapId:'',start:540,end:1080}];
         a.todos=[1,2,3,4].map(i=>({id:uid(),text:'Kohta '+i,due:plusDay(day,i-1)}));
         let child=mapOf('Alikartta');a.child=child.id;
-        let c=box('Alivaihe');Object.assign(c,{kind:'task',people:ids});child.nodes=[c];db.maps.push(child);
+        let c=box('Alivaihe');Object.assign(c,{kind:'task',people:ids});insertBox(child,c);db.maps.push(child);
         done();draw(true);projectPage()
     }""")
     assert ev("""()=>{
@@ -695,7 +715,7 @@ def overview_test(browser,w,h):
     assert ev(r"""()=>{
         closeHub();
         let m=mapOf('Vanha'),n=box('Tiedot');
-        m.nodes=[n];m.features=[];db.maps.push(m);go(m.id);
+        insertBox(m,n);m.features=[];db.maps.push(m);go(m.id);
         details(n.id);$('vAdd').click();$('vRangeSet').click();
         $('rangeNames').value="Yksi\nYksi";$('qBatchAdd').click();
         if(!modal.open||!$('error').textContent||m.vars)return false;
@@ -814,7 +834,7 @@ def card_test(browser,w,h):
     }""")
     # Old list selections move to real task rows and continue to drive old formulas.
     assert ev("""()=>{
-       let m=mapOf('Vanha'),n=box('Vaihe');m.nodes=[n];m.vars=[{id:'var1',type:'list',name:'Testi',value:['b']}];
+       let m=mapOf('Vanha'),n=box('Vaihe');delete m.placements;m.nodes=[n];m.vars=[{id:'var1',type:'list',name:'Testi',value:['b']}];
        n.widgets=[{id:'old',label:'Kohdat',kind:'checks',ref:m.id+':var1',choices:['a','b']}];
        let d=check({version:1,maps:[m]});check(d);
        if(n.todos.length!==2||n.widgets||!todoDone(m,n,n.todos[1])||n.todoTitle!=='Kohdat')return false;
@@ -1012,6 +1032,124 @@ def phase_test(browser,w,h):
 
 
 
+def foundation_test(browser,w,h):
+    """6.1 data, including non-visible places, round-trips through 7.0."""
+    errors=[]
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    ev=p.evaluate
+    old={"version":1,"people":[dict(id='person',name='Testi',tag='testi')],"slots":[],
+         "templates":[],"maps":[],"extension":{"keep":True}}
+    def card(id,x,**extra):
+        return dict(id=id,type="text",text=id,x=x,y=100,width=246,height=90,**extra)
+    a=card("a",30,kind="task",dur=60,people=["person"],mode="joint",
+           booking=dict(day="2030-01-03",start=600),note="Muistiinpano",custom="säilyy",
+           todos=[dict(id="row",text="Koe",done=True,once=True)],child="sub")
+    b=card("b",400,locked=True,widgets=[
+        dict(id="slider",kind="range",ref="main:v",low=0,high=100,step=1,
+             local=dict(id="v",name="Tuki",type="number",value=35)),
+        dict(id="out",kind="number",ref="main:double")])
+    m=dict(id="main",title="Vanha",project=True,features=["calc","time","tasks","people"],
+           nodes=[a,b],edges=[dict(id="edge",fromNode="frame",toNode="b",rel="before")],
+           frames=[dict(id="frame",title="Kehys",ids=["a"],x=0,y=0,w=315,h=242)],
+           slides=[dict(title="Dia",x=122,y=43,w=400,h=300)],
+           trash=[dict(id="bin",date="2026-03-01T10:00:00Z",nodes=[card("c",-400)],
+                       edges=[dict(id="line",fromNode="c",toNode="a")])],
+           scenarios=[dict(id="test",title="Koe",entries=[["main:v",50]])],
+           vars=[dict(id="double",name="Tupla",type="formula",expr="=Tuki*2",links=[["tuki","main:v"]]),
+                 dict(id="series",name="Historia",type="number",value=1,log=[dict(at="2026-03-01T10:00:00Z",value=0)])])
+    sub=dict(id="sub",title="Ala",nodes=[card("a",80)],edges=[])
+    old["maps"]=[m,sub]
+    old["templates"]=[dict(id="tpl",title="Pohja",maps=[sub],slots=[],anchor="2030-01-01")]
+    raw=json.dumps(dict(db=old,cur="main",base="oldsha",dirty=False))
+    ev("""raw=>{localStorage.setItem('luotsi.v1',raw);localStorage.setItem('luotsi:launch','map')}""",raw)
+    p.reload()
+    assert ev("!corrupt&&cur==='main'&&base==='oldsha'&&!dirty&&db.version===2")
+    assert ev("read('luotsi.v1')")==raw
+    assert ev("JSON.parse(read('luotsi.v2')).db")==ev("db")
+    assert ev("JSON.parse(JSON.stringify(vaultData(db)))")==old
+    assert ev("async()=>JSON.parse(await vPack(db))")==old
+    ev("backup()")
+    with tempfile.TemporaryDirectory() as td, p.expect_download() as downloaded:
+        p.click('#oldBackup')
+        f=Path(td)/'old.json'
+        downloaded.value.save_as(f)
+        assert json.loads(f.read_text())==old
+    ev("done()")
+    assert ev("""()=>{
+        let m=M(),n=contentAt('a'),pos=placeBy('a');
+        return n===by('a')&&pos!==n&&pos.nodeId===n.id&&!('x' in n)&&!('text' in pos)
+          &&!('locked' in by('b'))&&lockOf('b')&&pos.x===30&&by('a').custom==='säilyy'
+          &&counts(m).varattu===1&&tasksOf().length===1&&records().length===3
+          &&live.result('main:double').value===70&&relations(m,'a')[0].id==='b'
+          &&db.templates[0].maps[0].placements[0].x===80&&M().trash[0].placements[0].x===-400
+    }""")
+    # Identity must come from the reference, not matching array offsets.
+    assert ev("""()=>{
+        let m=copy(M());m.nodes.reverse();
+        return placedNodes(m)[0].text==='a'&&contentAt('b',m).id==='b'&&placeBy('a',m).x===30
+    }""")
+    ev("change(m=>placeBy('a',m).x+=7);change(m=>by('a',m).text='Muutos')")
+    assert ev("by('a').text==='Muutos'&&placeBy('a').x===37&&placeBy('a').width===246")
+    ev("$('undo').click()")
+    assert ev("by('a').text==='a'&&placeBy('a').x===37")
+    ev("$('undo').click()")
+    assert ev("placeBy('a').x===30&&by('a').booking.start===600")
+    ev("$('redo').click();trashMenu();$('restore0').click()")
+    assert ev("placeBy('c').x===-400&&by('line').fromNode==='c'&&!M().trash.length")
+    ev("softDelete(['c']);persist()")
+    p.reload()
+    assert ev("!corrupt&&placeBy('a').x===37&&M().trash[0].placements[0].x===-400")
+    assert ev("read('luotsi.v1')")==raw
+    assert ev("""()=>{
+        let m=M(),out=canvasData(),nd=out.nodes.find(n=>n.id==='b');
+        if(!nd.locked||nd.x!==400||out.placements||out.trash[0].placements)return false;
+        let v=parseText(mermaid(m),m);
+        return placeBy('a',v).x===37&&placeBy('b',v).locked&&by('a',v).note==='Muistiinpano'
+    }""")
+    ev("backup();$('paste').click()")
+    assert ev("""()=>{
+        let m=M();
+        return db.maps.length===4&&m.id!=='main'&&by('a').child!=='sub'&&placeBy('a').x===37
+          &&live.result(m.id+':double').value===70&&m.scenarios[0].entries[0][0]===m.id+':v'
+          &&m.vars[1].log[0].value===0&&check(copy(db)).version===2
+    }""")
+    # A rejected import must not partially replace local data or silently invent positions.
+    assert ev("""()=>{
+        let initial=JSON.stringify(db),saved=read(storage);
+        for(let damage of [m=>m.placements.pop(),m=>m.placements[0].nodeId='bad',
+          m=>m.placements.push(m.placements[0]),m=>m.placements[0].width=0,
+          m=>m.nodes[0].x=0,m=>m.trash[0].placements=[]]){
+            let d=copy(db);damage(d.maps[0]);
+            try{check(d);return false}catch{}
+        }
+        let d=copy(db);d.maps[0].placements.pop();backup();loadFile(JSON.stringify(d));
+        let ok=!!$('error').textContent&&JSON.stringify(db)===initial&&read(storage)===saved;
+        done();return ok
+    }""")
+    ev("localStorage.setItem(storage,'broken')")
+    p.reload()
+    assert ev("corrupt&&!persist()&&read(storage)==='broken'&&db.maps.length===0")
+    assert ev("read('luotsi.v1')")==raw
+    ev("localStorage.removeItem(storage)")
+    p.add_init_script("""{
+        const write=Storage.prototype.setItem;
+        Storage.prototype.setItem=function(k,v){
+            if(k==='luotsi.v2')throw new DOMException('Full','QuotaExceededError');
+            return write.call(this,k,v)
+        }
+    }""")
+    p.reload()
+    assert ev("!corrupt&&db.version===2&&by('a').text==='a'&&!persist()&&read(storage)===null")
+    assert ev("read('luotsi.v1')")==raw
+    ev("backup()")
+    assert json.loads(p.input_value('#code'))['maps'][0]['placements'][0]['x']==30
+    assert not errors,errors
+    p.close()
+
+
 def frames_test(browser,w,h):
     errors=[]
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
@@ -1022,7 +1160,7 @@ def frames_test(browser,w,h):
     ev=p.evaluate
     ev("""()=>{
         let m=mapOf('Kehykset','demoFrames');m.features=Object.keys(optionsList);m.project=true;
-        m.nodes=['a','b','c','d'].map((id,i)=>Object.assign(box(id,0,id),{kind:'task',x:[30,340,740,240][i],y:i===3?380:80}));
+        ['a','b','c','d'].forEach((id,i)=>insertBox(m,Object.assign(box(id,0,id),{kind:'task',x:[30,340,740,240][i],y:i===3?380:80})));
         m.frames=[{id:'fg',title:'Ryhmä',x:0,y:0,w:620,h:240,ids:['a','b']}];
         db.maps=[m];go(m.id);draw(true);persist()
     }""")
@@ -1054,28 +1192,28 @@ def frames_test(browser,w,h):
     assert ev("frameOf(M(),'d')?.id==='fg'&&visualFrames[0].ids.length===3")
     ev("draw(true)")
     drag("f.x+60,f.y+24","f.x+120,f.y+80")
-    assert ev("M().frames[0].x>48&&by('a').x===M().frames[0].x+30&&by('b').y===M().frames[0].y+80")
-    assert ev("by('d').x>=M().frames[0].x+29&&by('c').x===740")
+    assert ev("M().frames[0].x>48&&placeBy('a').x===M().frames[0].x+30&&placeBy('b').y===M().frames[0].y+80")
+    assert ev("placeBy('d').x>=M().frames[0].x+29&&placeBy('c').x===740")
     ev("draw(true)")
-    drag("by('d').x+110,by('d').y+45","c.cx,by('d').y+45")
+    drag("placeBy('d').x+110,placeBy('d').y+45","c.cx,placeBy('d').y+45")
     assert ev("!frameOf(M(),'d')&&frameOf(M(),'b')")
     ev("draw(true)")
     # A narrower frame must wrap, not clip text or spring back to its old width.
     p.keyboard.down('Shift')
     drag("f.x+f.w,f.y+f.h/2","f.x+323,f.y+f.h/2")
     p.keyboard.up('Shift')
-    assert ev("visualFrames[0].w<355&&by('b').y>=by('a').y+90&&by('a').width===246")
+    assert ev("visualFrames[0].w<355&&placeBy('b').y>=placeBy('a').y+90&&placeBy('a').width===246")
     ev("draw(true)")
-    old=ev("by('b').y")
+    old=ev("placeBy('b').y")
     drag("f.x+f.w-10,f.y+f.h-10","f.x+f.w+48,f.y+f.h+58")
-    assert ev("by('b').y")>old
+    assert ev("placeBy('b').y")>old
     ev("$('undo').click()")
     drag("f.x+f.w-26,f.y+26","c.cx,c.cy")
     assert ev("links[0]?.fromNode==='fg'&&links[0].toNode==='c'")
     ev("$('undo').click();$('undo').click()")
-    assert ev("by('a').y===by('b').y&&!links.length")
+    assert ev("placeBy('a').y===placeBy('b').y&&!links.length")
     ev("$('redo').click();$('redo').click()")
-    assert ev("by('a').y!==by('b').y&&links.length===1")
+    assert ev("placeBy('a').y!==placeBy('b').y&&links.length===1")
     ev("""()=>{
         change(m=>{m.frames.push({...rectFor(boxes.filter(n=>n.id==='d')),title:'Toinen',id:'gg',ids:['d']});
         m.frames[0].collapsed=true;m.edges.push(arrow('a','b'))},true)
@@ -1086,18 +1224,18 @@ def frames_test(browser,w,h):
     click("g.x+40,g.y+25")
     assert ev("!join&&links.length===2&&links.some(l=>l.toNode==='gg'&&l.fromNode==='fg')")
     ev("arrange('horiz')")
-    assert ev("by('a').x<by('b').x&&M().frames[0].collapsed&&visualFrames[1].x>visualFrames[0].x")
+    assert ev("placeBy('a').x<placeBy('b').x&&M().frames[0].collapsed&&visualFrames[1].x>visualFrames[0].x")
     click("f.x+42,f.y+24")
     assert ev("links.length===3&&boxes.length===4")
     for kind in ['vert','horiz','round']:
         ev("k=>arrange(k)",kind)
         assert ev("""k=>{
-            let [f,g]=visualFrames,c=by('c'),axis=k==='vert'?'y':'x';
+            let [f,g]=visualFrames,c=placeBy('c'),axis=k==='vert'?'y':'x';
             let items=[f,g,...boxes.filter(b=>!frameOf(M(),b.id))];
             if(items.some((v,i)=>items.slice(i+1).some(a=>v.x<a.x+a.w&&v.x+v.w>a.x&&v.y<a.y+a.h&&v.y+v.h>a.y)))return false;
             if(!boxes.every(b=>{let t=visualFrames.find(v=>v.ids.includes(b.id));return !t||b.x>=t.x+28&&b.x+b.w<=t.x+t.w-28&&b.y>=t.y+67&&b.y+b.h<=t.y+t.h-29}))return false;
             return links.length===3&&links.every(l=>l.p.flat().every(Number.isFinite))&&
-              (k==='round'||by('a')[axis]<by('b')[axis]&&f[axis]<g[axis]&&f[axis]<c[axis])
+              (k==='round'||placeBy('a')[axis]<placeBy('b')[axis]&&f[axis]<g[axis]&&f[axis]<c[axis])
         }""",kind)
     assert ev("""()=>{
         let t=copy(M());t.edges.forEach(e=>e.rel='before');
@@ -1105,9 +1243,9 @@ def frames_test(browser,w,h):
         return relations(t,'a').length===3&&!!scheduleIssue(t)&&dependencies(t,c).length===2
     }""")
     ev("change(m=>m.frames[0].locked=true)")
-    before=ev("['a','b','fg'].map(id=>{let b=by(id)||frameBy(M(),id);return [b.x,b.y]})")
+    before=ev("['a','b','fg'].map(id=>{let b=placeBy(id)||frameBy(M(),id);return [b.x,b.y]})")
     ev("arrange('vert')")
-    assert before==ev("['a','b','fg'].map(id=>{let b=by(id)||frameBy(M(),id);return [b.x,b.y]})")
+    assert before==ev("['a','b','fg'].map(id=>{let b=placeBy(id)||frameBy(M(),id);return [b.x,b.y]})")
     ev("frameEdit(frameBy(M(),'fg'));$('unframe').click()")
     assert ev("M().frames.length===1&&M().nodes.length===4&&links.length===1")
     p.reload()
@@ -1125,7 +1263,7 @@ def frames_test(browser,w,h):
     }''')
     assert ev('''()=>{
         let m=M(),bad=copy(m);bad.frames[0].id='a';
-        try{check({version:1,maps:[bad]});return false}catch{}
+        try{check({version:2,maps:[bad]});return false}catch{}
         let t=modelData(m,'Kehysmalli');check({...copy(db),templates:[t]});
         return t.maps[0].edges.some(e=>e.fromNode==='fg'&&e.toNode==='gg')
     }''')
@@ -1134,14 +1272,14 @@ def frames_test(browser,w,h):
     assert ev("""()=>{
         let m=M(),f=frameBy(m,'fg');
         f.locked=false;m.edges=[arrow('fg','gg')];
-        by('a').x=by('b').x;by('a').y=by('b').y;draw();
+        placeBy('a').x=placeBy('b').x;placeBy('a').y=placeBy('b').y;draw();
         arrange('vert');let [a,b]=['a','b'].map(id=>boxes.find(v=>v.id===id));
         if(links.length!==1||a.x+a.w>b.x||f.y+f.h>=frameBy(m,'gg').y)return false;
-        let x=by('a').x,dx=by('b').x-x,d=drag={frame:f.id,moved:true};
+        let x=placeBy('a').x,dx=placeBy('b').x-x,d=drag={frame:f.id,moved:true};
         moveTool(d,18,8);let el=board.querySelector('[data-node="c"]');
         moveTool(d,42,12);
-        let ok=el===board.querySelector('[data-node="c"]')&&x!==by('a').x&&by('b').x-by('a').x===dx;
-        resetDrag();return ok&&by('a').x===x
+        let ok=el===board.querySelector('[data-node="c"]')&&x!==placeBy('a').x&&placeBy('b').x-placeBy('a').x===dx;
+        resetDrag();return ok&&placeBy('a').x===x
     }""")
     assert not errors,errors
     p.close()
@@ -1154,6 +1292,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'foundation' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
+                foundation_test(browser,w,h)
+                print(engine,w,'Perusta OK',flush=True)
+                if 'foundation' in sys.argv:continue
             if 'frames' in sys.argv or len(sys.argv)==1:
                 frames_test(browser,w,h)
                 print(engine,w,'Kehykset OK',flush=True)

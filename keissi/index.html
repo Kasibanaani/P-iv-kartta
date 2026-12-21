@@ -2622,8 +2622,59 @@ const light=[['#e1efff','#578bcb','#143a66'],['#f1e7ff','#9460c4','#49246d'],['#
 const tones=['Sininen','Lila','Minttu','Persikka','Harmaa'];
 const pal=()=>root.classList.contains('light')?light:dark;
 const uid=()=> 'h'+crypto.getRandomValues(new Uint32Array(2)).join('_'),copy=x=>JSON.parse(JSON.stringify(x));
-function mapOf(title,id=uid()){return {id,title,nodes:[],edges:[]}}
+function mapOf(title,id=uid()){return {id,title,nodes:[],placements:[],edges:[]}}
+// A box is a flat input (also the v1 and JSON Canvas interchange format).
+// Live maps store content once in nodes. Edges and frame members address places.
+// In 7.0 the single placement keeps the old ID, so no reference has to change.
 function box(text,tone=0,id=uid()){return {id,type:'text',x:0,y:0,width:246,height:90,text,tone}}
+const placementKeys=['x','y','width','height','locked'];
+function separatePlace(n){
+ let p={id:n.id,nodeId:n.id};
+ for(let k of placementKeys)if(Object.hasOwn(n,k)){p[k]=n[k];delete n[k]}
+ return p
+}
+function insertBox(m,n){
+ m.placements.push(separatePlace(n));m.nodes.push(n);return n
+}
+function placeBy(id,m=M()){return m.placements.find(p=>p.id===id)}
+function contentAt(id,m=M()){
+ let p=placeBy(id,m);
+ return p&&m.nodes.find(n=>n.id===p.nodeId)
+}
+function placedNodes(group){
+ let content=new Map(group.nodes.map(n=>[n.id,n]));
+ return group.placements.map(({id,nodeId,...geometry})=>({...content.get(nodeId),...geometry,id}))
+}
+function checkPlaces(group,legacy,bad){
+ if(!Array.isArray(group.nodes))bad();
+ if(legacy){
+ if(group.placements!=null)bad();
+ group.placements=group.nodes.map(separatePlace)
+ }
+ let pending=new Set(group.nodes.map(n=>n.id));
+ if(!Array.isArray(group.placements)||pending.size!==group.nodes.length||group.placements.length!==pending.size)bad();
+ for(let n of group.nodes)if(placementKeys.some(k=>Object.hasOwn(n,k)))bad();
+ for(let p of group.placements){
+ if(!p||p.id!==p.nodeId||!pending.delete(p.nodeId)||
+ ![p.x,p.y,p.width,p.height].every(Number.isFinite)||p.width<1||p.height<1||
+ Object.keys(p).some(k=>k!=='id'&&k!=='nodeId'&&!placementKeys.includes(k)))bad()
+ }
+}
+function flatMapData(m){
+ // Never flatten a newer layout that cannot be represented losslessly in v1.
+ function flat(group){
+ checkPlaces(group,false,()=>{throw Error('Tarkista ruutujen sijainnit ennen vientiä.')});
+ let {placements,...fields}=group;
+ return {...fields,nodes:placedNodes(group)}
+ }
+ let out=flat(m);
+ if(m.trash)out.trash=m.trash.map(flat);
+ return out
+}
+function vaultData(d){
+ return {...d,version:1,maps:d.maps.map(flatMapData),
+ templates:d.templates.map(t=>({...t,maps:t.maps.map(flatMapData)}))}
+}
 function arrow(fromNode,toNode,label=''){return {id:uid(),fromNode,toNode,label}}
 function sample(){
  let m=mapOf('Ideasta kokeiluun','demo');
@@ -2634,10 +2685,11 @@ function sample(){
  m.nodes[3].note='Valitse pienin kokeilu, josta voit oppia jotain olennaista.';
  m.nodes[4].note='Mikä muuttui käsityksessäsi? Voit yhdistää tämän ruudun takaisin ensimmäiseen.';
  m.edges=[[0,1],[0,2],[1,3],[2,3],[3,4]].map(([a,b])=>arrow('n'+a,'n'+b));
+ m.placements=m.nodes.map(separatePlace);
  m.auto=true;return m
 }
 
-const storage='luotsi.v1',read=k=>{try{return localStorage.getItem(k)}catch{return null}};
+const storage='luotsi.v2',oldStorage='luotsi.v1',read=k=>{try{return localStorage.getItem(k)}catch{return null}};
 // Keissi · values are independent of their views. IDs are local to the owning map.
 // Parse with the embedded KAAVA grammar. The adapter adds stable links, typed values,
 // exact list membership, units and explicit observations without changing other apps.
@@ -2955,20 +3007,22 @@ function calculator(m){
 }
 
 let key=read('luotsi:gh')||'', auto=read('luotsi:auto')!=='off', base='',dirty=false,problem='',busy=false,remote=null,corrupt=false;
-let db={version:1,maps:[],people:[],slots:[],templates:[]},cur='demo',demo=sample(),stack=[],sel='',join='',present=false,historyBack=[],forward=[],marks=new Set();
+let db={version:2,maps:[],people:[],slots:[],templates:[]},cur='demo',demo=sample(),stack=[],sel='',join='',present=false,historyBack=[],forward=[],marks=new Set();
 let tx=0,ty=0,z=1,boxes=[],links=[],drag=null;
 const M=()=>db.maps.find(m=>m.id===cur)||demo, by=(id,m=M())=>m.nodes.find(n=>n.id===id)||m.edges.find(e=>e.id===id);
 const W=()=>board.clientWidth,H=()=>board.clientHeight,limit=(x,a,b)=>Math.max(a,Math.min(x,b));
 function check(d,inner=false){
  const bad=()=>{throw Error('Tuntematon tai puutteellinen karttatiedosto. Tarkista tunnukset, ruudut ja nuolet.')};
- if(d?.version!==1||!Array.isArray(d.maps))bad();
+ if(![1,2].includes(d?.version)||!Array.isArray(d.maps))bad();
  let ids=new Set(),ok=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
  for(let m of d.maps){
  if(!ok(m.id)||m.id==='demo'||ids.has(m.id)||typeof m.title!=='string'||!Array.isArray(m.nodes)||!Array.isArray(m.edges))bad();ids.add(m.id);
  let all=new Set(),nodes=new Set();
  for(let a of [...m.nodes,...m.edges]){
  if(!ok(a.id)||all.has(a.id)||['label','note','child','source'].some(k=>a[k]!=null&&typeof a[k]!=='string'))bad();all.add(a.id)}
- for(let n of m.nodes){if(n.type!=='text'||typeof n.text!=='string'||![n.x,n.y,n.width,n.height].every(Number.isFinite)||n.width<1||n.height<1)bad();nodes.add(n.id)}
+ checkPlaces(m,d.version===1,bad);
+ for(let n of m.nodes)if(n.type!=='text'||typeof n.text!=='string')bad();
+ for(let p of m.placements)nodes.add(p.id);
  for(let e of m.edges){if(e.line==null&&e.toEnd==='none'&&(!e.fromEnd||e.fromEnd==='none'))e.line=true;if(e.line!=null&&typeof e.line!=='boolean')bad()}
  if(m.frames!=null&&!Array.isArray(m.frames))bad();
  for(let f of m.frames||[]){
@@ -2978,9 +3032,25 @@ function check(d,inner=false){
  for(let e of m.edges)if(!nodes.has(e.fromNode)||!nodes.has(e.toNode)||e.fromNode===e.toNode)bad()
  }
  for(let m of d.maps)for(let a of [...m.nodes,...m.edges])if(a.child&&!ids.has(a.child))bad();
- validateExtras(d,bad,ok);checkKeissi(d,bad,ok,inner);upgradeLists(d);return d
+ validateExtras(d,bad,ok);checkKeissi(d,bad,ok,inner);upgradeLists(d);d.version=2;return d
 }
-try{let v=JSON.parse(read(storage));if(v){db=check(v.db);cur=db.maps.some(m=>m.id===v.cur)?v.cur:db.maps[0]?.id||'demo';base=v.base;dirty=v.dirty}}catch{corrupt=true;tell('Tallennus ei auennut. Vanha sisältö on suojattu. Vie kopio valikosta.',0)}
+let recoveryKey=storage;
+try{
+ let raw=localStorage.getItem(storage);
+ if(raw===null){recoveryKey=oldStorage;raw=localStorage.getItem(oldStorage)}
+ if(raw!==null){
+ let v=JSON.parse(raw);
+ db=check(v.db);cur=db.maps.some(m=>m.id===v.cur)?v.cur:db.maps[0]?.id||'demo';base=v.base;dirty=v.dirty;
+ if(recoveryKey===oldStorage){
+ // The previous key stays untouched. Conversion alone must never trigger a sync.
+ let saved=JSON.stringify({...v,db,cur});
+ try{
+ localStorage.setItem(storage,saved);
+ if(localStorage.getItem(storage)!==saved)throw Error()
+ }catch{tell('Uusi paikallinen kopio ei mahtunut. Vanha säilyy. Vie varmuuskopio ennen sulkemista.',0)}
+ }
+ }
+}catch{corrupt=true;tell('Tallennus ei auennut. Vanha sisältö on suojattu. Vie kopio valikosta.',0)}
 function persist(){
  try{if(corrupt)throw Error();syncLegacyLists();for(let m of db.maps)for(let n of m.nodes)if(n.listRule)applyCompletion(m,n);localStorage.setItem(storage,JSON.stringify({db,cur,base,dirty}));return true}
  catch{tell('Paikallinen tallennus estyi. Vie varmuuskopio.',0);return false}
@@ -3017,27 +3087,27 @@ function lines(s,w,size=16,bold=550){
 }
 function layout(m){
  if(m.frames?.length){m.auto=false;return}
- let left=new Set(m.nodes.map(n=>n.id)),byId=new Map(m.nodes.map(n=>[n.id,n])),levels=[],incoming=new Map();
+ let byId=new Map(m.nodes.map(n=>[n.id,n])),places=new Map(m.placements.map(p=>[p.id,p])),left=new Set(places.keys()),levels=[],incoming=new Map();
  for(let e of m.edges){if(e.line)continue;if(!incoming.has(e.toNode))incoming.set(e.toNode,[]);incoming.get(e.toNode).push(e.fromNode)}
  while(left.size){
  let ids=[...left].filter(id=>!(incoming.get(id)||[]).some(a=>left.has(a)));
  if(!ids.length)ids=[[...left][0]];if(!m.edges.some(e=>!e.line))ids=ids.slice(0,2);
- levels.push(ids.map(id=>byId.get(id)));ids.forEach(id=>left.delete(id))
+ levels.push(ids.map(id=>places.get(id)));ids.forEach(id=>left.delete(id))
  }
  let y=0;
  for(let row of levels){
- let w=row.some(n=>n.widgets?.length)?298:row.length>1?210:256,gap=36,h=0;
- row.forEach((n,i)=>{n.width=w;n.height=Math.max(80,lines(n.text,w-38,17).length*23+40);n.x=Math.round((i-(row.length-1)/2)*(w+gap)-w/2);n.y=y;h=Math.max(h,n.height)});
+ let w=row.some(p=>byId.get(p.nodeId).widgets?.length)?298:row.length>1?210:256,gap=36,h=0;
+ row.forEach((n,i)=>{n.width=w;n.height=Math.max(80,lines(byId.get(n.nodeId).text,w-38,17).length*23+40);n.x=Math.round((i-(row.length-1)/2)*(w+gap)-w/2);n.y=y;h=Math.max(h,n.height)});
  y+=h+76}
  m.auto=true
 }
 function measure(){
  needsMeasure=false;
- let m=copy(M()),small=W()<600;
- if(m.auto)layout(m);
+ let m=M(),small=W()<600;
+ if(m.auto){m={...m,placements:copy(m.placements)};layout(m)}
  live=vEngine(M());let metrics=n=>vFormat(live.result(m.id+':~'+n.id));
  let at=new Map(),yy=0,oldY,prevH;
- boxes=m.nodes.map(n=>{
+ boxes=placedNodes(m).map(n=>{
  let w=m.auto&&small?(n.width===210?166:n.widgets?.length?270:230):limit(n.width,110,700),size=small&&m.auto?16:17;
  let t=!n.text&&(n.body||n.widgets?.length||n.todos?.length)?[]:lines(n.text||'…',w-32,size),h=Math.max(m.auto?small?68:80:n.height,t.length*23+34);
  let x=n.x,y=n.y,extra=caption(n,m,metrics,w),bar=has(m,'calc')&&(n.kind==='slider'||n.kind==='metric'&&n.metric==='edistyminen')?27:0;let prose=n.body&&!n.hideBody?lines(n.body,w-32,14,430):[],bodyH=prose.length?prose.length*20+24:0;
@@ -3060,7 +3130,7 @@ function measure(){
  allBoxes=boxes;
  routeMap(m,at)
 }
-function routeMap(m,at){
+function routeMap(m,at,previous){
  boxes=allBoxes;
  visualFrames=framesOf(m).map(frameShape);
  for(let f of visualFrames){
@@ -3069,15 +3139,21 @@ function routeMap(m,at){
  boxes=boxes.filter(b=>!f.ids.includes(b.id));for(let id of f.ids)at.set(id,f)
  }
  }
+ // Count the downward connections at each port once, including folded frames.
+ let outgoing=new Map(),incoming=new Map();
+ for(let e of m.edges){
+ let a=at.get(e.fromNode),b=at.get(e.toNode);
+ if(b.y<a.y+a.h+14)continue;
+ if(a.id===e.fromNode)outgoing.set(a.id,(outgoing.get(a.id)||0)+1);
+ if(b.id===e.toNode)incoming.set(b.id,(incoming.get(b.id)||0)+1)
+ }
  let outer=Math.max(0,...boxes.concat(visualFrames).map(b=>b.x+b.w)),loop=0;
  links=m.edges.filter(e=>at.get(e.fromNode)?.id!==at.get(e.toNode)?.id).map(e=>{
  let a=at.get(e.fromNode),b=at.get(e.toNode),p=[],lx,ly;
  let dx=b.cx-a.cx,dy=b.cy-a.cy,ret=false;
  if(b.y>=a.y+a.h+14&&(Math.abs(dx)<Math.abs(dy)*2.8||m.auto)){
  let ay=a.y+a.h,by=b.y-(e.line?0:6);
- let siblings=m.edges.filter(v=>v.fromNode===a.id&&at.get(v.toNode).y>=a.y+a.h+14);
- let dest=m.edges.filter(v=>v.toNode===b.id&&at.get(v.fromNode).y+at.get(v.fromNode).h<=b.y-14);
- let ax=a.cx+(siblings.length>1?Math.sign(dx)*a.w*.23:0),bx=b.cx-(dest.length>1?Math.sign(dx)*b.w*.23:0);
+ let ax=a.cx+(outgoing.get(a.id)>1?Math.sign(dx)*a.w*.23:0),bx=b.cx-(incoming.get(b.id)>1?Math.sign(dx)*b.w*.23:0);
  let mid=(ay+by)/2;lx=(ax+bx)/2;ly=mid;
  p=[[ax,ay],[ax,mid],[bx,mid],[bx,by]]
  }else if(dy<0&&(m.auto||Math.abs(dx)<-dy)){
@@ -3088,6 +3164,8 @@ function routeMap(m,at){
  if(d*(bx-ax)<16&&Math.abs(dy)>4){let sy=Math.sign(dy);p=[[a.cx,a.cy+sy*a.h/2],[a.cx,ly],[b.cx,ly],[b.cx,b.cy-sy*(b.h/2+(e.line?0:6))]]}
  else p=[[ax,a.cy],[lx,a.cy],[lx,b.cy],[bx,b.cy]]
  }
+ let prior=previous?.get(e.id);
+ if(prior)return {...prior,p,lx,ly,ret:ret&&!e.line};
  let label=lines(e.label||'',147,14,500),width=Math.max(...label.map(l=>ctx.measureText(l).width))+18,height=label.length*18+6;
  return {...e,p,lx,ly,ret:ret&&!e.line,label,width,height}
  });if(!drag?.moved)avoidBoxes(links,at)
@@ -3110,7 +3188,7 @@ function fit(){
  z=boxes.length+visualFrames.length?limit(Math.min((W()-(W()<500?24:88))/b.w,Math.max(90,H()-top-bottom)/b.h),.025,present?1.65:1.15):1;
  tx=W()/2-z*(b.x+b.w/2);ty=(H()+top-bottom)/2-z*(b.y+b.h/2)
 }
-function zoom(v,x=W()/2,y=H()/2){let nz=limit(v,.025,4);tx=x-(x-tx)*nz/z;ty=y-(y-ty)*nz/z;z=nz;if(hot())paint();else move()}
+function zoom(v,x=W()/2,y=H()/2){let nz=limit(v,.025,4);tx=x-(x-tx)*nz/z;ty=y-(y-ty)*nz/z;z=nz;if(hot())$('toolLayer').innerHTML=quickMarkup();move()}
 function move(){if($('scene'))$('scene').setAttribute('transform','translate('+tx+' '+ty+') scale('+z+')');$('scale').textContent=Math.round(z*100)+'%'}
 function color(k){return getComputedStyle(root).getPropertyValue('--'+k).trim()}
 
@@ -3201,7 +3279,7 @@ function draw(refit=false){
  syncState();measure();if(refit)fit();paint();if(!$('hub').hidden)hubRender()
 }
 
-function freeze(m){if(!m.auto)return;for(let b of boxes){let n=by(b.id,m);if(n)Object.assign(n,{x:b.x,y:b.y,width:b.w,height:b.h-b.added})}m.auto=false}
+function freeze(m){if(!m.auto)return;for(let b of boxes){let n=placeBy(b.id,m);if(n)Object.assign(n,{x:b.x,y:b.y,width:b.w,height:b.h-b.added})}m.auto=false}
 function showNode(id){let b=boxes.find(n=>n.id===id);if(!b)return;
  if((b.x+b.w)*z+tx>W()-12||b.x*z+tx<12||b.y*z+ty<70||(b.y+b.h)*z+ty>H()-152){
  z=Math.min(z,(W()-28)/b.w);tx=W()/2-b.cx*z;ty=H()/2-32-b.cy*z;move()
@@ -3261,7 +3339,7 @@ function finishInline(cancel=false,open=false){
  if(!cont&&(!m.auto||m.nodes.length||point)){freeze(m);n.x=Math.round(x-123);n.y=Math.round(y-45);
  if(!point)while(boxes.concat(visualFrames).some(b=>n.x<b.x+b.w+10&&n.x+246>b.x-10&&n.y<b.y+b.h+10&&n.y+94>b.y-10))n.x+=272}
  
- m.nodes.push(n);if(parent)m.edges.push({...arrow(parent,n.id),rel:m.defaultHard?'before':'normal'})
+ insertBox(m,n);if(parent)m.edges.push({...arrow(parent,n.id),rel:m.defaultHard?'before':'normal'})
  }
  n.text=s?mentions(s,n,m):'';if(s)delete n.hideTitle;
  if(!id&&point)pickFrame({id:n.id,cx:x,cy:y});
@@ -3381,7 +3459,7 @@ function agenda(maps,byTime=false){
  const rows=[];
  for(let m of maps){
  if(!byTime&&m.end)rows.push({m,text:m.title,due:m.end,category:'Projekti'});
- if(!byTime)for(let f of framesOf(m))if(f.due)rows.push({m,f,text:f.title,due:f.due,category:'Kehys',people:f.people,done:frameIds(m,f).length>0&&frameIds(m,f).every(id=>by(id,m)?.done)});
+ if(!byTime)for(let f of framesOf(m))if(f.due)rows.push({m,f,text:f.title,due:f.due,category:'Kehys',people:f.people,done:frameIds(m,f).length>0&&frameIds(m,f).every(id=>contentAt(id,m)?.done)});
  for(let n of m.nodes){
  if(byTime){
  for(let b of bookings(n))rows.push({m,n,b,text:n.text,due:b.day,people:b.who?[b.who]:workers(n),done:n.done||n.finished?.includes(b.who),category:b.who?'Oma aika':'Yhteinen aika'});
@@ -3523,7 +3601,7 @@ function projectPage(inbox=false,state={}){
  if(kind==='task')Object.assign(node,{kind:'task',signMode:'one'});
  freeze(m);node.x=Math.round(world(W()/2,0).x-123);node.y=Math.round(world(0,H()/2).y-45);
  while(boxes.some(b=>node.x<b.x+b.w+10&&node.x+246>b.x-10&&node.y<b.y+b.h+10&&node.y+94>b.y-10))node.x+=272;
- m.nodes.push(node)
+ insertBox(m,node)
  }
  });
  jump(to,node);tell('Siirretty kartalle · Kumoa palauttaa tekstin Inboxiin.')
@@ -3646,7 +3724,7 @@ function projectPage(inbox=false,state={}){
 
 
 function menu(){
- panel('Keissi',item('pOpen','maps','Projektisivu')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+item('deck','play','Diat ja esitys')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 6.1 · '+(key?(dirty?'Muutoksia laitteella':'Holvi yhdistetty'):'Tallennus tällä laitteella')+'</small>',
+ panel('Keissi',item('pOpen','maps','Projektisivu')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+item('deck','play','Diat ja esitys')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 7.0 · '+(key?(dirty?'Muutoksia laitteella':'Holvi yhdistetty'):'Tallennus tällä laitteella')+'</small>',
  {pOpen:()=>projectPage(),vList:()=>vList(),vDesk:()=>{desk=true;resetTools();sel=join='';done();draw()},vTrials:vScenarios,crew:()=>roster(),frames:frameMenu,deck:slidesMenu,models:()=>templatesMenu(),bin:trashMenu,sticky:()=>{done();sticky=!sticky;draw()},options:()=>options(),overview:()=>hubOpen('home'),rename:()=>namePanel('Nimeä kartta',M().title,title=>change(m=>m.title=title)),source:sourcePanel,export:exportsPanel,backup,vault:settings,guide:help,theme:themes})
 }
 const scheme=matchMedia('(prefers-color-scheme: light)');
@@ -3749,7 +3827,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='e'&&sel)edit(sel);
  if(['Delete','Backspace'].includes(e.key)){if(selection.size)softDelete([...selection]);else if(sel)remove()}
  if(e.key==='Enter'&&!e.target.closest('button')||e.key==='Tab'&&sel&&by(sel)?.type&&!e.shiftKey&&!e.target.closest('button')){e.preventDefault();add(sel)}
- if(e.key.startsWith('Arrow')&&by(sel)?.type&&!lockOf(sel)){e.preventDefault();let k=e.shiftKey?30:6;change(m=>{freeze(m);let n=by(sel);n.x+=k*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));n.y+=k*((e.key==='ArrowDown')-(e.key==='ArrowUp'))});showNode(sel)}
+ if(e.key.startsWith('Arrow')&&by(sel)?.type&&!lockOf(sel)){e.preventDefault();let k=e.shiftKey?30:6;change(m=>{freeze(m);let n=placeBy(sel);n.x+=k*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));n.y+=k*((e.key==='ArrowDown')-(e.key==='ArrowUp'))});showNode(sel)}
 });
 window.addEventListener('resize',()=>{if(!modal.open&&!drag&&!inlineState){draw(true);if(present&&slideNo>=0)camera(slideNo,false)}});
 
@@ -3786,33 +3864,34 @@ function parseText(s,m){
  }
  if(group)throw Error('Päätä kehys rivillä end.');
  if(!nodes.length&&!groups.length)throw Error('Lisää vähintään yksi ruutu.');
- let next={...m,nodes,edges};
+ let next={...m,nodes,edges,placements:[]};
  if(groups.length){
  let oldOrder=new Map(m.nodes.map((n,i)=>[n.id,i]));
  nodes.sort((a,b)=>(oldOrder.get(a.id)??Infinity)-(oldOrder.get(b.id)??Infinity));
  next.frames=groups
  }
  if(framesOf(m).some(f=>!frameBy(next,f.id)))throw Error('Pura kehys ensin kartalla, jotta sen tiedot säilyvät roskakorissa.');
- check({version:1,maps:[...db.maps.filter(x=>x.id!==m.id),{...next,id:m.id==='demo'?'preview':m.id}]});
+ next.placements=nodes.map(n=>{let p=placeBy(n.id,m);return p?{...p}:separatePlace(n)});
+ check({version:2,maps:[...db.maps.filter(x=>x.id!==m.id),{...next,id:m.id==='demo'?'preview':m.id}]});
  return next
 }
 function sourcePanel(){
  let old=M();
  panel('Muokkaa tekstinä','<p>Koko nykyinen kartta. Säilytä tunnukset, jotta muistiinpanot ja alikartat pysyvät mukana.</p><textarea id="code" spellcheck="false" aria-label="Kaavion teksti">'+esc(mermaid(old))+'</textarea><p>Tuettu Mermaid-osa on flowchart TD tai TB, ruutu A["Ajatus"] ja nuoli A --&gt; B tai A --&gt;|selite| B. Viiva A --- B. Voit kirjoittaa myös rivejä muodossa Syy → Seuraus.</p><div class="toolbar"><button id="copy">Kopioi</button><button class="save" id="ok">Päivitä kartta</button></div>',{copy:copyCode,ok:()=>{
  try{let next=parseText($('code').value,old);
- if(!guard(old,m=>{m.nodes=next.nodes;m.edges=next.edges;m.frames=next.frames}))return;
+ if(!guard(old,m=>{m.nodes=next.nodes;m.placements=next.placements;m.edges=next.edges;m.frames=next.frames}))return;
  let lost=[...old.nodes,...old.edges].filter(n=>!by(n.id,next)).length;
  if(lost&& !confirm('Kartasta poistuu '+lost+' ruutua tai nuolta muistiinpanoineen. Jatketaanko?'))return;
  done();sel=join='';change(m=>{let added=next.nodes.filter(n=>!by(n.id,m));
  if(lost){
  freeze(m);
- (m.trash??=[]).unshift({id:uid(),date:new Date().toISOString(),nodes:m.nodes.filter(n=>!by(n.id,next)),edges:m.edges.filter(e=>!by(e.id,next))});
- for(let n of next.nodes){let a=by(n.id,m);if(a)Object.assign(n,{x:a.x,y:a.y,width:a.width,height:a.height})}
+ (m.trash??=[]).unshift({id:uid(),date:new Date().toISOString(),nodes:m.nodes.filter(n=>!by(n.id,next)),placements:m.placements.filter(p=>!placeBy(p.id,next)),edges:m.edges.filter(e=>!by(e.id,next))});
+ for(let p of next.placements){let a=placeBy(p.id,m);if(a)Object.assign(p,a)}
  }
  if(!m.auto&&added.length&&next.nodes.length!==added.length){
- let x=Math.max(0,...m.nodes.map(n=>n.x+n.width))+110;added.forEach((v,i)=>{v.x=x;v.y=i*160})
+ let x=Math.max(0,...m.placements.map(p=>p.x+p.width))+110;added.forEach((v,i)=>Object.assign(placeBy(v.id,next),{x,y:i*160}))
  }
- m.nodes=next.nodes;m.edges=next.edges;m.frames=next.frames;
+ m.nodes=next.nodes;m.placements=next.placements;m.edges=next.edges;m.frames=next.frames;
  if(m.auto||added.length===next.nodes.length)layout(m)},true)
  }catch(e){error(e.message)}
  }},'',true)
@@ -3829,6 +3908,7 @@ function canvasData(){
  let {x,y,w,h}=frameShape({...f,collapsed:false});
  return {type:'group',id:f.id,label:f.title,x,y,width:w,height:h,color:pal()[tone(f)][1]}
  });
+ m=flatMapData(m);
  m.nodes=groups.concat(m.nodes.map(n=>({...n,color:pal()[tone(n)][1]})));
  return m
 }
@@ -3847,8 +3927,16 @@ function duplicates(maps,suffix=''){
  return copy(maps).map(m=>{m.id=ids.get(m.id);m.title+=suffix;vRemap(m,ids);for(let a of [...m.nodes,...m.edges,...(m.trash||[]).flatMap(t=>t.nodes.concat(t.edges))])if(a.child)a.child=ids.get(a.child)||'';return m})
 }
 function backup(){
- let value=corrupt?read(storage):JSON.stringify(db,null,2);
- panel('Varmuuskopio ja tuonti','<p>Kaikki omat kartat ja alikartat ilman avainta. Tuonti lisää kopiot. Keissin tai Hahmon .canvas käy yhden kartan tuontiin. Kaikki työntekijät ja slotit sisältyvät koko työtilan varmuuskopioon.</p>'+item('savefile','out','Vie varmuuskopio')+item('openfile','file','Tuo tiedostosta')+item('fromHahmo','maps','Tuo Hahmosta kopio')+'<label for="code">Varmuuskopio tekstinä</label><textarea id="code" spellcheck="false">'+esc(value)+'</textarea><div class="toolbar"><button id="copy">Kopioi</button><button id="paste" class="save">Tuo tekstistä</button></div>',{fromHahmo:importHahmo,copy:copyCode,savefile:()=>download('keissi.json',new Blob([value],{type:'application/json'})),openfile:()=>$('file').click(),paste:()=>loadFile($('code').value)},'',true)
+ let value=corrupt?read(recoveryKey):JSON.stringify(db,null,2);
+ let previous=read(oldStorage)?item('oldBackup','out','Vie ennen 7.0-päivitystä tallennettu työtila'):'';
+ function oldBackup(){
+ try{
+ let old=JSON.parse(read(oldStorage))?.db;
+ if(old?.version!==1||!Array.isArray(old.maps))throw Error();
+ download('keissi-ennen-7.0.json',new Blob([JSON.stringify(old,null,2)],{type:'application/json'}))
+ }catch{error('Vanha tallenne ei auennut.')}
+ }
+ panel('Varmuuskopio ja tuonti','<p>Kaikki omat kartat ja alikartat ilman avainta. Tuonti lisää kopiot. Keissin tai Hahmon .canvas käy yhden kartan tuontiin. Kaikki työntekijät ja slotit sisältyvät koko työtilan varmuuskopioon.</p>'+item('savefile','out','Vie varmuuskopio')+previous+item('openfile','file','Tuo tiedostosta')+item('fromHahmo','maps','Tuo Hahmosta kopio')+'<label for="code">Varmuuskopio tekstinä</label><textarea id="code" spellcheck="false">'+esc(value)+'</textarea><div class="toolbar"><button id="copy">Kopioi</button><button id="paste" class="save">Tuo tekstistä</button></div>',{oldBackup,fromHahmo:importHahmo,copy:copyCode,savefile:()=>download('keissi.json',new Blob([value],{type:'application/json'})),openfile:()=>$('file').click(),paste:()=>loadFile($('code').value)},'',true)
 }
 $('file').onchange=async e=>{let f=e.target.files[0];if(f)loadFile(await f.text());e.target.value=''};
 function loadFile(text){
@@ -4607,7 +4695,7 @@ async function sync(manual){
  if(!base&&data&&!data.maps.length&&!data.people.length&&!data.slots.length&&!data.templates.length){base=v.sha;persist()}
  if(v.sha!==base){
  if(!data)throw Error('Versio vaihtui. Tarkista Holvi uudelleen.');
- if(JSON.stringify(data)===JSON.stringify(db)){base=v.sha;dirty=false;persist()}
+ if(JSON.stringify(vaultData(data))===JSON.stringify(vaultData(db))){base=v.sha;dirty=false;persist()}
  else{remote={data,sha:v.sha};if(manual&&!modal.open&&!drag&&!inlineState)review();else tell('Holvissa on muutoksia. Avaa nuolikehä.',6000);return}
  }
  if(dirty&&!drag&&!modal.open&&!inlineState){
@@ -4631,7 +4719,7 @@ function review(){
  if((m.description||'')!==(old.description||'')||JSON.stringify(m.pins||[])!==JSON.stringify(old.pins||[]))changes.push(m.title+' · Projektisivu muuttui');
  if(m.title!==old.title)changes.push(old.title+' → '+m.title);
  for(let a of [...m.nodes,...m.edges]){
- let o=by(a.id,old);if(JSON.stringify(o)!==JSON.stringify(a)){highlight.add(a.id);changes.push(m.title+' · '+(o?'Muuttunut':'Uusi')+' · '+(a.text||a.label||'nuoli')+(a.note?' – '+a.note:''))}
+ let o=by(a.id,old);if(JSON.stringify(o)!==JSON.stringify(a)||JSON.stringify(placeBy(a.id,m))!==JSON.stringify(placeBy(a.id,old))){highlight.add(a.id);changes.push(m.title+' · '+(o?'Muuttunut':'Uusi')+' · '+(a.text||a.label||'nuoli')+(a.note?' – '+a.note:''))}
  }
  for(let a of [...old.nodes,...old.edges])if(!by(a.id,m))changes.push('Poistettu · '+(a.text||a.label||'nuoli'))
  }
@@ -4901,14 +4989,17 @@ function checkKeissi(d,bad,ok,inner){
  if(!Array.isArray(d.templates)||inner&&d.templates.length)bad();
  for(let t of d.templates){
  if(!ok(t.id)||typeof t.title!=='string'||!Array.isArray(t.maps)||!t.maps.length||!Array.isArray(t.slots)||t.slots.some(s=>!t.maps.some(a=>a.id===s.mapId))||!t.anchor||!day(t.anchor))bad();
- check({version:1,maps:t.maps,people:d.people,slots:t.slots},true)
+ check({version:d.version,maps:t.maps,people:d.people,slots:t.slots},true)
  }
  for(let m of d.maps){
  vCheck(m,bad,ok);if(m.members&&!ids(m.members))bad();
  for(let k of ['frames','trash','slides'])if(m[k]&&!Array.isArray(m[k]))bad();
  for(let a of m.slides||[])if(![a.x,a.y,a.w,a.h].every(Number.isFinite)||a.w<=0||a.h<=0||typeof a.title!=='string')bad();
  for(let f of m.frames||[])if(!ok(f.id)||!ids(f.ids)||typeof f.title!=='string'||!day(f.due)||![f.x,f.y,f.w,f.h].every(Number.isFinite)||f.w<=0||f.h<=0)bad();
- for(let t of m.trash||[])if(!Array.isArray(t.nodes)||!Array.isArray(t.edges)||[...t.nodes,...t.edges].some(a=>!ok(a.id)))bad();
+ for(let t of m.trash||[]){
+ if(!Array.isArray(t.nodes)||!Array.isArray(t.edges)||[...t.nodes,...t.edges].some(a=>!ok(a.id)))bad();
+ checkPlaces(t,d.version===1,bad)
+ }
  for(let n of m.nodes){
  if(n.todos&&(!Array.isArray(n.todos)||new Set(n.todos.map(t=>t.id)).size!==n.todos.length||n.todos.some(t=>!ok(t.id)||typeof t.text!=='string'||!day(t.due)||!ids(t.people||[])||!ids(t.finished||[]))))bad();
  if(n.parts!=null&&(!Array.isArray(n.parts)||n.parts.some(p=>typeof p!=='string'))||n.signMode!=null&&!['each','one'].includes(n.signMode)||n.listRule!=null&&!['also','auto'].includes(n.listRule))bad();
@@ -4934,7 +5025,7 @@ const unique=a=>[...new Set(a)],members=m=>m.members||unique(m.nodes.flatMap(wor
  modeOf=n=>n.mode||(n.kind==='meeting'||n.booking?'joint':'free'),
  framesOf=m=>m.frames||[],frameOf=(m,id)=>framesOf(m).find(f=>f.ids.includes(id)),
  hard=e=>!e.line&&e.rel==='before',
- frameIds=(m,f)=>f.ids.filter(id=>m.nodes.some(n=>n.id===id));
+ frameIds=(m,f)=>f.ids.filter(id=>placeBy(id,m));
 function setWorkers(n,ids,all=false){
  let before=workers(n),people=unique(ids);n.people=people;n.all=all;
  if(n.times)n.times=n.times.filter(b=>people.includes(b.who));
@@ -5251,7 +5342,7 @@ function suggest(id,from=today(),limit=8,owner=''){
 let shifting=false,sticky=false,selection=new Set(),allBoxes=[],visualFrames=[],lasso=null;
 function hot(){return !(trial||picker||desk)&&(shifting||sticky)&&!present&&!modal.open&&!inlineState&&$('hub').hidden}
 function resetTools(){shifting=sticky=false;selection.clear();lasso=null;$('multi').hidden=true}
-function lockOf(id){return by(id)?.locked||frameOf(M(),id)?.locked}
+function lockOf(id){return placeBy(id)?.locked||frameOf(M(),id)?.locked}
 function shiftMode(on){
  if(on===shifting)return;
  shifting=on;if(!present&&!inlineState&&!modal.open&&$('hub').hidden)draw()
@@ -5301,7 +5392,7 @@ function linkStrip(l,commands,taken){
 function quickMarkup(){
  if(!hot())return '';
  // Keep the active grip under the pointer. Other controls return on release.
- if(drag?.moved&&drag.frames?.length&&(!drag.grip||drag.grip.f))return drag.grip?handles(visualFrames.find(f=>f.id===drag.grip.id),true):'';
+ if(drag?.moved&&drag.frames&&(!drag.grip||drag.grip.f))return drag.grip?handles(visualFrames.find(f=>f.id===drag.grip.id),true):'';
  let html='',taken=boxes.concat(visualFrames.filter(f=>f.collapsed)).map(b=>({x:b.x-8,y:b.y-15,w:b.w+16,h:b.h+25}));
  for(let l of links){
  let commands=[trashAction,['reverse','reverse','Käännä suunta'],['line',l.line?'direct':'plain',l.line?'Muuta nuoleksi':'Muuta viivaksi'],['dash','dash','Katkoviiva tai yhtenäinen']];
@@ -5314,7 +5405,7 @@ function quickMarkup(){
  html+=actionStrip(b.id,b.cx,b.y+7,[trashAction,['copy','duplicate','Monista'],['paint','paint','Vaihda sävy'],['shape','shape','Vaihda muoto'],cmd],b.w-4);
  if(!lock)html+=handles(b)
  }
- for(let f of visualFrames)if(!f.locked&&!f.collapsed&&!f.ids.some(id=>by(id)?.locked))html+=handles(f,true);
+ for(let f of visualFrames)if(!f.locked&&!f.collapsed&&!f.ids.some(id=>placeBy(id)?.locked))html+=handles(f,true);
  return html
 }
 function multiBar(){
@@ -5340,23 +5431,23 @@ function act(cmd,ids){
  if(!guard(M(),mm=>Object.assign(by(id,mm),patch)))return;
  change(m=>{freeze(m);Object.assign(by(id,m),patch)});return
  }
- let locked=ids.every(i=>by(i)?.locked),c=(tone(a)+1)%tones.length;
+ let locked=ids.every(i=>placeBy(i)?.locked),c=(tone(a)+1)%tones.length;
  change(m=>{
  freeze(m);
  for(let id of ids){
- let n=by(id,m);if(!n)continue;
- if(cmd==='lock')n.locked=!locked;
+ let p=placeBy(id,m),n=contentAt(id,m);if(!n)continue;
+ if(cmd==='lock')p.locked=!locked;
  if(cmd==='paint')n.tone=c;
  if(cmd==='shape')n.shape=((n.shape||0)+1)%3;
  if(cmd==='copy'){
- let v={...copy(n),id:uid(),x:n.x+n.width+46,locked:false};
+ let v={...copy(n),id:uid(),x:p.x+p.width+46,y:p.y,width:p.width,height:p.height,locked:false};
  let moves=new Map();
  for(let w of v.widgets||[])if(w.local){let was=w.ref;w.local.id=uid();w.ref=vId(m,w.local);moves.set(was,w.ref)}
  vRelink({nodes:[v]},key=>moves.get(key)||key.replace(m.id+':$'+n.id+':',m.id+':$'+v.id+':'));
  for(let t of v.todos||[])delete t.listRef;
  delete v.symbol;delete v.times;delete v.booking;delete v.messages;delete v.issue;doneAll(v,false);clearChecks(v);
- while(m.nodes.some(o=>Math.abs(o.x-v.x)<20&&Math.abs(o.y-v.y)<20))v.y+=60;
- m.nodes.push(v);sel=v.id
+ while(m.placements.some(o=>Math.abs(o.x-v.x)<20&&Math.abs(o.y-v.y)<20))v.y+=60;
+ insertBox(m,v);sel=v.id
  }
  }
  });if(cmd==='copy')showNode(sel)
@@ -5367,8 +5458,8 @@ function softDelete(ids){
  change(mm=>{
  freeze(mm);
  let take=e=>ids.includes(e.id)||ids.includes(e.fromNode)||ids.includes(e.toNode);
- (mm.trash??=[]).unshift({id:uid(),date:new Date().toISOString(),nodes:mm.nodes.filter(n=>ids.includes(n.id)),edges:mm.edges.filter(take)});
- mm.nodes=mm.nodes.filter(n=>!ids.includes(n.id));mm.edges=mm.edges.filter(e=>!take(e));sel=join='';selection.clear()
+ (mm.trash??=[]).unshift({id:uid(),date:new Date().toISOString(),nodes:mm.nodes.filter(n=>ids.includes(n.id)),placements:mm.placements.filter(p=>ids.includes(p.id)),edges:mm.edges.filter(take)});
+ mm.nodes=mm.nodes.filter(n=>!ids.includes(n.id));mm.placements=mm.placements.filter(p=>!ids.includes(p.id));mm.edges=mm.edges.filter(e=>!take(e));sel=join='';selection.clear()
  });
  tell('Roskakorissa · kumoa tai palauta valikosta')
 }
@@ -5388,8 +5479,8 @@ function trashMenu(){
  let ids=new Set([...mm.nodes,...framesOf(mm)].map(n=>n.id));
  for(let n of t.nodes)ids.add(n.id);
  if(t.edges.some(e=>!ids.has(e.fromNode)||!ids.has(e.toNode)))return error('Palauta ensin yhteyden molemmat päät.');
- mm.nodes.push(...t.nodes);mm.edges.push(...t.edges);
- try{check({version:1,maps:db.maps.map(m=>m===M()?mm:m)})}catch{return error('Palautus estyi. Tarkista tunnukset ja alikartat.')}
+ mm.nodes.push(...t.nodes);mm.placements.push(...t.placements);mm.edges.push(...t.edges);
+ try{check({version:2,maps:db.maps.map(m=>m===M()?mm:m)})}catch{return error('Palautus estyi. Tarkista tunnukset ja alikartat.')}
  let bad=scheduleIssue(mm);if(bad)return error(bad);
  done();change(m=>Object.assign(m,mm));if(t.nodes.length)showNode(t.nodes[0].id)
  })
@@ -5407,7 +5498,7 @@ function frameEdit(f){
  (has(m,'people')?'<details><summary>Kehyksen osallistujat</summary>'+peopleChecks(f?.people||[],'fp')+'</details>':'')+
  '<label for="fnote">Muistiinpanot</label><textarea id="fnote">'+esc(f?.note)+'</textarea>'+(f?item('unframe','drop','Pura kehys, säilytä ruudut'):'')+foot(),{cancel:done,ok:apply,unframe:()=>{done();change(mm=>{
  let related=e=>e.fromNode===f.id||e.toNode===f.id;
- (mm.trash??=[]).unshift({id:uid(),date:new Date().toISOString(),frame:copy(f),nodes:[],edges:mm.edges.filter(related)});
+ (mm.trash??=[]).unshift({id:uid(),date:new Date().toISOString(),frame:copy(f),nodes:[],placements:[],edges:mm.edges.filter(related)});
  mm.frames=mm.frames.filter(v=>v.id!==f.id);mm.edges=mm.edges.filter(e=>!related(e));sel=join=''
  })}});
  function apply(){
@@ -5447,7 +5538,7 @@ function frameMarkup(save){
  ${save||present||desk||trial||picker?'':`<g class="handle" data-frame-port="${f.id}" tabindex="0" data-handle="1" transform="translate(${f.w-26} 26)" role="button" aria-label="Yhdistä kehys">
  <title>Vedä yhteys tai napauta ja valitse kohde</title><circle r="22" fill="transparent"/><circle r="12" fill="${line}"/>
  <path d="M-5 0H5M0-5V5" stroke="${bg}" stroke-width="2" stroke-linecap="round"/></g>`}
- ${save||present||desk||trial||picker||join||hot()||f.locked||f.collapsed||f.ids.some(id=>by(id)?.locked)?'':`<g data-size="xy" data-id="${f.id}" data-frame-size="1" transform="translate(${f.w} ${f.h})" style="cursor:nwse-resize">
+ ${save||present||desk||trial||picker||join||hot()||f.locked||f.collapsed||f.ids.some(id=>placeBy(id)?.locked)?'':`<g data-size="xy" data-id="${f.id}" data-frame-size="1" transform="translate(${f.w} ${f.h})" style="cursor:nwse-resize">
  <title>Muuta kehyksen kokoa</title><rect x="-27" y="-27" width="38" height="38" fill="transparent"/>
  <path d="M-21 -7L-7 -21 M-13 -6L-6 -13" fill="none" stroke="${fg}" opacity=".57" stroke-width="2" stroke-linecap="round"/></g>`}</g>`
  }).join('')
@@ -5457,14 +5548,14 @@ function dropFrame(b,frames){
 }
 function pickFrame(b,frames=visualFrames){
  if(!b)return;
- let m=M(),target=dropFrame(b,frames),n=by(b.id,m);
+ let m=M(),target=dropFrame(b,frames),n=placeBy(b.id,m);
  for(let v of framesOf(m)){
  if(v.id!==target?.id){v.ids=v.ids.filter(id=>id!==b.id);continue}
  if(!v.ids.includes(b.id))v.ids.push(b.id);
  // Keep the title and connection handle clear, even at the edge of a drop.
  let w=b.w||n.width,h=b.h||n.height,left=target.x+29,top=target.y+68;
  let x=limit(n.x,left,Math.max(left,target.x+target.w-w-29)),y=limit(n.y,top,Math.max(top,target.y+target.h-h-30));
- let peers=allBoxes.filter(a=>a.id!==b.id&&v.ids.includes(a.id)).map(a=>({...a,x:by(a.id).x,y:by(a.id).y}));
+ let peers=allBoxes.filter(a=>a.id!==b.id&&v.ids.includes(a.id)).map(a=>({...a,x:placeBy(a.id).x,y:placeBy(a.id).y}));
  let overlap=(x,y)=>peers.find(a=>x<a.x+a.w+12&&x+w+12>a.x&&y<a.y+a.h+12&&y+h+12>a.y);
  if(overlap(x,y)){
  let spots=peers.flatMap(a=>[[a.x+a.w+24,y],[x,a.y+a.h+24],[a.x-w-24,y],[x,a.y-h-24],[left,a.y+a.h+24],[a.x+a.w+24,top]]);
@@ -5498,7 +5589,7 @@ function resizeGroup(f,b,members,width,height){
  y+=r.h+24+gap
  }
  }
- for(let v of projected){let n=by(v.id);n.x=v.x;n.y=v.y}
+ for(let v of projected){let n=placeBy(v.id);n.x=v.x;n.y=v.y}
  Object.assign(f,{x:b.x,y:b.y,w,h})
 }
 
@@ -5535,13 +5626,15 @@ function beginTool(d,e){
 // render on release (and always when resizing a card that can rewrap text).
 function dragGeometry(d){
  let m=M(),at=new Map(allBoxes.map(b=>[b.id,b])),changed=[];
- for(let n of m.nodes){
+ for(let n of m.placements){
  let b=at.get(n.id);if(!b||b.x===n.x&&b.y===n.y)continue;
  b.x=n.x;b.y=n.y;b.cx=b.x+b.w/2;b.cy=b.y+b.h/2;changed.push(b)
  }
- routeMap(m,at);
+ let previous=new Map(links.map(l=>[l.id,l]));
+ routeMap(m,at,previous);
  if(!d.elements||d.scene!==$('scene')){
- paint();d.scene=$('scene');d.elements=new Map([...board.querySelectorAll('[data-node]')].map(el=>[el.dataset.node,el]));return
+ d.scene=$('scene');d.elements=new Map([...board.querySelectorAll('[data-node]')].map(el=>[el.dataset.node,el]));
+ if(hot())$('toolLayer').replaceChildren()
  }
  for(let b of changed)d.elements.get(b.id)?.setAttribute('transform','translate('+b.x+' '+b.y+')');
  if(d.frame){
@@ -5552,7 +5645,21 @@ function dragGeometry(d){
  if(d.grip||d.prevOver!==over)$('frameLayer').innerHTML=frameMarkup(false);
  d.prevOver=over
  }
- if(links.length)$('linkLayer').innerHTML=linkMarkup(false);
+ // Geometry cannot change edge membership. Rebuild only if styling changed
+ // (e.g. an arrow switches to the return route), otherwise keep its DOM.
+ if(links.length){
+ let layer=$('linkLayer');
+ if(!d.routesReady||links.some(l=>previous.get(l.id)?.ret!==l.ret)){
+ layer.innerHTML=linkMarkup(false);d.routesReady=true
+ }else for(let [i,l] of links.entries()){
+ let old=previous.get(l.id);
+ if(old.p.length===l.p.length&&l.p.every(([x,y],j)=>old.p[j][0]===x&&old.p[j][1]===y))continue;
+ let el=layer.children[i],path=rounded(l.p);
+ el.children[0].setAttribute('d',path);
+ el.children[1].setAttribute('d',path);
+ el.children[2]?.setAttribute('transform','translate('+l.lx+' '+l.ly+')')
+ }
+ }
  if(hot()&&d.grip)$('toolLayer').innerHTML=quickMarkup()
 }
 function moveTool(d,dx,dy){
@@ -5564,11 +5671,16 @@ function moveTool(d,dx,dy){
  if(present)return false;
  if(d.grip||d.frame||d.batch||d.id&&!join&&!d.handle){
  let f=frameBy(M(),d.grip?.f?d.grip.id:d.frame);
- if(f?.locked||f?.ids.some(id=>by(id)?.locked)||d.id&&lockOf(d.id)||d.grip&&!d.grip.f&&lockOf(d.grip.id))return true;
- if(!d.snap){d.snap=snapshot();own();freeze(M());d.base=copy(M());d.frames=copy(visualFrames);sel=d.batch?'':d.id||''}
+ if(f?.locked||f?.ids.some(id=>placeBy(id)?.locked)||d.id&&lockOf(d.id)||d.grip&&!d.grip.f&&lockOf(d.grip.id))return true;
+ if(!d.snap){
+ let reuse=cur!=='demo'&&!M().auto;
+ d.snap=snapshot();own();freeze(M());
+ d.base=reuse?d.snap.db.maps.find(m=>m.id===cur):copy(M());
+ d.frames=copy(visualFrames);sel=d.batch?'':d.id||''
+ }
  let x=Math.round(dx/z),y=Math.round(dy/z);
  if(d.grip){
- let {id,dir,b,f}=d.grip,t=f?M().frames.find(v=>v.id===id):by(id);
+ let {id,dir,b,f}=d.grip,t=f?M().frames.find(v=>v.id===id):placeBy(id);
  if(f){
  d.members??=allBoxes.filter(v=>t.ids.includes(v.id)).map(({id,x,y,w,h})=>({id,x,y,w,h})).sort((a,b)=>a.y-b.y||a.x-b.x);
  resizeGroup(t,b,d.members,Math.max(150,b.w+(dir.includes('x')?x:0)),Math.max(115,b.h+(dir.includes('y')?y:0)))
@@ -5580,18 +5692,18 @@ function moveTool(d,dx,dy){
  let ids=d.batch?[...selection]:f?f.ids:[d.id];
  if(f){let o=d.base.frames.find(a=>a.id===f.id);f.x=o.x+x;f.y=o.y+y}
  for(let id of ids){
- let t=by(id),b=by(id,d.base);if(!t||!f&&lockOf(id))continue;
+ let t=placeBy(id),b=placeBy(id,d.base);if(!t||!f&&lockOf(id))continue;
  t.x=b.x+x;t.y=b.y+y
  }
  if(!f){
  d.over=new Set();
  for(let b of boxes)if(ids.includes(b.id)&&!lockOf(b.id)){
- let n=by(b.id),target=dropFrame({cx:n.x+b.w/2,cy:n.y+b.h/2},d.frames);
+ let n=placeBy(b.id),target=dropFrame({cx:n.x+b.w/2,cy:n.y+b.h/2},d.frames);
  if(target)d.over.add(target.id)
  }
  }
  }
- if(d.frames.length&&(!d.grip||d.grip.f))dragGeometry(d);
+ if(!d.grip||d.grip.f)dragGeometry(d);
  else{measure();paint()}
  return true
  }
@@ -5635,7 +5747,7 @@ function arrange(kind){
  freeze(m);m.layoutKind=kind;
  let units=[],key=new Map(),arrows=m.edges.filter(e=>!e.line&&e.rel!=='return');
  for(let f of framesOf(m)){
- let ids=new Set(f.ids),members=allBoxes.filter(b=>ids.has(b.id)).map(b=>({...b,nodes:[by(b.id,m)]}));
+ let ids=new Set(f.ids),members=allBoxes.filter(b=>ids.has(b.id)).map(b=>({...b,nodes:[placeBy(b.id,m)]}));
  let nodes=members.map(u=>u.nodes[0]),fixed=f.locked||nodes.some(n=>n.locked);
  // Reserve the expanded footprint even when the frame is currently folded.
  if(!fixed&&members.length){
@@ -5647,7 +5759,7 @@ function arrange(kind){
  units.push({id:f.id,x:v.x,y:v.y,w:v.w,h:v.h,f,nodes,fixed});
  key.set(f.id,f.id);for(let n of nodes)key.set(n.id,f.id)
  }
- for(let b of allBoxes)if(!key.has(b.id)){units.push({...b,nodes:[by(b.id,m)],fixed:b.locked});key.set(b.id,b.id)}
+ for(let b of allBoxes)if(!key.has(b.id)){units.push({...b,nodes:[placeBy(b.id,m)],fixed:b.locked});key.set(b.id,b.id)}
  let edges=arrows.map(e=>[key.get(e.fromNode),key.get(e.toNode)]).filter(([a,b])=>a!==b);
  placeUnits(units,edges,kind)
  },true);tell('Kartta järjestetty')
@@ -6858,7 +6970,7 @@ async function vPage(id,payload){
  return request(payload,url)
 }
 async function vPack(d){
- let out=copy(d);
+ let out=vaultData(copy(d));
  for(let m of out.maps)for(let v of m.vars||[]){
  if(!v.log||v.log.length<1000)continue;
  v.pages=[];
