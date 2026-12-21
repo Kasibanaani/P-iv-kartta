@@ -1066,9 +1066,9 @@ def foundation_test(browser,w,h):
     raw=json.dumps(dict(db=old,cur="main",base="oldsha",dirty=False))
     ev("""raw=>{localStorage.setItem('luotsi.v1',raw);localStorage.setItem('luotsi:launch','map')}""",raw)
     p.reload()
-    assert ev("!corrupt&&cur==='main'&&base==='oldsha'&&!dirty&&db.version===2")
+    assert ev("!corrupt&&cur==='main'&&base==='oldsha'&&!dirty&&db.version===3")
     assert ev("read('luotsi.v1')")==raw
-    assert ev("JSON.parse(read('luotsi.v2')).db")==ev("db")
+    assert ev("JSON.parse(read('luotsi.v3')).db")==ev("db")
     assert ev("JSON.parse(JSON.stringify(vaultData(db)))")==old
     assert ev("async()=>JSON.parse(await vPack(db))")==old
     ev("backup()")
@@ -1114,7 +1114,7 @@ def foundation_test(browser,w,h):
         let m=M();
         return db.maps.length===4&&m.id!=='main'&&by('a').child!=='sub'&&placeBy('a').x===37
           &&live.result(m.id+':double').value===70&&m.scenarios[0].entries[0][0]===m.id+':v'
-          &&m.vars[1].log[0].value===0&&check(copy(db)).version===2
+          &&m.vars[1].log[0].value===0&&check(copy(db)).version===3
     }""")
     # A rejected import must not partially replace local data or silently invent positions.
     assert ev("""()=>{
@@ -1137,15 +1137,172 @@ def foundation_test(browser,w,h):
     p.add_init_script("""{
         const write=Storage.prototype.setItem;
         Storage.prototype.setItem=function(k,v){
-            if(k==='luotsi.v2')throw new DOMException('Full','QuotaExceededError');
+            if(k==='luotsi.v3')throw new DOMException('Full','QuotaExceededError');
             return write.call(this,k,v)
         }
     }""")
     p.reload()
-    assert ev("!corrupt&&db.version===2&&by('a').text==='a'&&!persist()&&read(storage)===null")
+    assert ev("!corrupt&&db.version===3&&by('a').text==='a'&&!persist()&&read(storage)===null")
     assert ev("read('luotsi.v1')")==raw
     ev("backup()")
     assert json.loads(p.input_value('#code'))['maps'][0]['placements'][0]['x']==30
+    assert not errors,errors
+    p.close()
+
+
+def placements_test(browser,w,h):
+    errors=[]
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
+    p.on('dialog',lambda d:d.accept())
+    p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    p.set_default_timeout(5000)
+    ev=p.evaluate
+    old=ev("""()=>{
+        let m=mapOf('Koe','map');m.project=true;m.features=Object.keys(optionsList);
+        let a=insertBox(m,box('Lähtö',0,'a')),b=insertBox(m,box('Jatko',1,'b'));
+        Object.assign(a,{kind:'task',dur:45,booking:{day:'2030-01-03',start:600},body:'Tarkenne',
+          todos:[{id:'row',text:'Merkitse',once:true}],widgets:[]});
+        for(let i=0;i<4;i++)a.widgets.push({id:'s'+i,kind:'range',ref:'map:v'+i,low:0,high:100,step:1,
+          local:{id:'v'+i,name:'Luku '+i,type:'number',value:25}});
+        a.widgets.push({id:'chart',kind:'bars',ref:'map:v0',refs:['map:v1','map:v2','map:v3']});
+        a.parts=a.widgets.map(w=>'w:'+w.id);
+        b.kind='task';placeBy('b',m).x=450;m.edges=[{...arrow('a','b'),rel:'before'}];
+        let raw=JSON.stringify({db:{version:2,maps:[m],people:[],slots:[],templates:[]},cur:'map',dirty:false});
+        localStorage.setItem('luotsi.v2',raw);localStorage.setItem('luotsi:launch','map');return raw
+    }""")
+    p.reload()
+    assert ev("!corrupt&&cur==='map'&&db.version===3&&read('luotsi.v2')") == old
+    ev("sel='a';draw(true)")
+    p.click('#locations')
+    p.click('#makePeer')
+    assert ev("$('stopPlace').scrollWidth<=$('stopPlace').clientWidth")
+    (p.touchscreen.tap if w<=820 else p.mouse.click)(w*.75,h*.62)
+    assert ev("!placing&&M().nodes.length===2&&boxes.length===3&&by(sel)===by('a')&&links.length===1")
+    ev("window.peer=sel;startInline(peer)")
+    p.fill('#inline','Luonnos')
+    assert ev("board.querySelector('[data-node=a] [data-title]').textContent==='Luonnos'&&by(peer).text==='Lähtö'")
+    p.keyboard.press('Escape')
+    assert ev("by('a').text==='Lähtö'&&board.querySelector('[data-node=a] [data-title]').textContent==='Lähtö'")
+    ev("startInline(peer)")
+    p.fill('#inline','Yhteinen')
+    p.keyboard.press('Enter')
+    assert ev("sel===peer&&by('a').text==='Yhteinen'&&counts(M()).varattu===.75")
+    assert ev("""()=>{
+        let camera=[tx,ty,z];locationMenu(peer);$('peer0').click();
+        if(sel!=='a')return false;
+        $('placeBack').click();
+        return sel===peer&&[tx,ty,z].every((v,i)=>v===camera[i])
+    }""")
+    ev("locationMenu(peer);$('onlyHere').click();$('partHere1').click();$('ok').click()")
+    assert ev("cells.length===9&&placeBy(peer).only.length===6&&!placeBy('a').only&&by('a').widgets.length===5")
+    ev("locationMenu('a');$('pinHere').click()")
+    ev("hubOpen('home')")
+    assert ev("$('screenPins').inert")
+    ev("closeHub()")
+    assert ev("!$('screenPins').inert")
+    assert ev("pinnedCards.length===1&&cells.length===14&&links.length===1&&M().placements.length===3")
+    rect=lambda:ev("()=>{let r=document.querySelector('[data-pin]').getBoundingClientRect();return [r.x,r.y,r.width,r.height]}")
+    before=rect()
+    ev("zoom(z*.6);tx+=90;ty-=40;move();arrange('round')")
+    assert before==rect()
+    assert ev("!imageSVG().includes('data-pin')&&!JSON.stringify(db).includes('screenPins')")
+    assert ev("""()=>{
+        let t=copy(M()),a=by('a',t),b=by('b',t);a.wait=b.wait=true;
+        t.frames=[{id:'frame',ids:[peer],due:'2030-02-01'},{id:'other',ids:['a'],due:'2030-02-03'}];
+        if(limits(t,a)!=='2030-02-01')return false;
+        t.edges.push({...arrow('frame','b'),rel:'before'});
+        if(dependencies(t,b).length!==1||relations(t,'a').length!==1)return false;
+        t.edges.shift();if(dependencies(t,b).length!==1)return false;
+        t.edges.push(arrow('b','a'));if(!scheduleIssue(t).includes('→'))return false;
+        t.edges.at(-1).rel='return';if(scheduleIssue(t))return false;
+        t.edges=[{...arrow('a','frame'),rel:'before'}];return !!scheduleIssue(t)
+    }""")
+    assert ev("""()=>{
+        let v=parseText(mermaid(M()).replace('Yhteinen','Päivitetty'),M());
+        return v.nodes.length===2&&by(peer,v).text==='Päivitetty'&&by(peer,v)===by('a',v)&&placeBy(peer,v).only.length===6
+    }""")
+    assert ev("""()=>{
+        let v=copy(M());v.frames=[{id:'fg',title:'Koe',ids:['a',peer],x:0,y:0,w:400,h:300,collapsed:true}];
+        change(m=>m.frames=v.frames);
+        let ok=boxes.length===1&&pinnedCards.length===1&&cells.length===5&&links.length===1;
+        $('undo').click();return ok
+    }""")
+    # Real pointer drag in screen coordinates, even after camera changes.
+    ev("window.beforeHistory=historyBack.length;window.oldGraph=board.querySelector('[data-cell]')")
+    x,y,distance=ev("""()=>{
+        let r=document.querySelector('.pinBody [data-vdo=slide]').getBoundingClientRect();
+        return [r.x+r.width*.25,r.y+r.height/2,r.width*.52]
+    }""")
+    p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+distance,y,steps=4);p.mouse.up()
+    assert ev("""()=>{
+        let sliders=[...document.querySelectorAll('[data-vdo=slide]')].filter(e=>cells[e.closest('[data-cell]').dataset.cell].w.id==='s0');
+        return sliders.length===3&&sliders.every(e=>+e.getAttribute('aria-valuenow')>65)
+          &&historyBack.length===beforeHistory+1&&oldGraph.isConnected&&!by('a').widgets[0].local.log
+    }""")
+    ev("$('undo').click()")
+    assert ev("live.result('map:v0').value===25")
+    ev("$('redo').click();window.valueAfter=live.result('map:v0').value")
+    assert ev("valueAfter>65")
+    p.click('#pinParts_a')
+    ev("$('partHere0').click();$('ok').click()")
+    assert ev("pinnedCards[0].widgets[0].offMap&&!boxes.find(b=>b.id==='a').widgets[0].offMap")
+    ev("$('pinParts_a').click();$('follow').click()")
+    x,y=ev("""()=>{let r=document.querySelector('.pinGrip').getBoundingClientRect();return [r.x+20,r.y+12]}""")
+    before=rect()
+    p.mouse.move(x,y);p.mouse.down()
+    p.mouse.move(x,y+(-24 if w<600 else 24),steps=3);p.mouse.up()
+    assert abs(rect()[1]-before[1])>20
+    p.set_viewport_size(dict(width=h,height=w))
+    p.wait_for_function('''()=>{let r=document.querySelector('[data-pin]').getBoundingClientRect();
+      return r.x>=0&&r.right<=innerWidth&&r.y>=0&&r.bottom<=innerHeight}''')
+    p.set_viewport_size(dict(width=w,height=h))
+    ev("draw(true)")
+    ev("window.first=screenPins()[0];show(true)")
+    assert ev("!pinnedCards.length")
+    ev("show(false);togglePin('b',placeBy('b'))")
+    assert ev("screenPins().length===2&&($('screenPins').querySelector('.pinTabs')||pinnedCards.length===2)?true:false")
+    ev("togglePin('b');window.prior=JSON.stringify(M());")
+    p.locator('.pinGrip').focus()
+    p.keyboard.press('ArrowUp' if w<600 else 'ArrowLeft')
+    assert ev("JSON.stringify(first)!==JSON.stringify(screenPins()[0])&&JSON.stringify(M())===prior")
+    p.reload()
+    assert ev("!corrupt&&screenPins().length===1&&M().placements.length===3&&pinnedCards.length===1")
+    ev("window.peer=placesOf(M(),'a')[1].id;details(peer)")
+    p.fill('#text','Muutos')
+    ev("$('cancel').click()")
+    assert ev("by('a').text==='Yhteinen'&&document.querySelector('.pinGrip span').textContent==='Yhteinen'")
+    ev("details(peer);$('text').value='Uusi';$('ok').click()")
+    assert ev("!modal.open&&by('a').text==='Uusi'&&by(peer)===by('a')")
+    ev("endTool({id:peer,todo:0})")
+    assert ev("by('a').todos[0].done&&pinnedCards[0].taskBlock.full===1")
+    ev("softDelete(['a']);change(()=>by(peer).text='Muuttunut');trashMenu();$('restore0').click()")
+    assert ev("!modal.open&&links.length===1&&by('a').text==='Muuttunut'&&contentAt(peer)===contentAt('a')")
+    ev("softDelete(['a']);softDelete([peer])")
+    assert ev("!screenPins().length&&!by('a')&&check(copy(db))&&M().trash.length===2")
+    ev("trashMenu();$('restore1').click();trashMenu();$('restore0').click()")
+    assert ev("!modal.open&&links.length===1&&by('a')===by(peer)&&check(copy(db))&&M().nodes.length===2")
+    assert ev("""async()=>{
+        let data=JSON.parse(await vPack(db)),copyMap=check(data).maps[0];
+        if(data.version!==3||placesOf(copyMap,'a').length!==2||placesOf(modelData(M(),'Koe').maps[0],'a').length!==2)return false;
+        let out=canvasData();backup();loadFile(JSON.stringify(out));
+        return !modal.open&&cur!=='map'&&M().nodes.length===2&&placesOf(M(),'a').length===2&&check(copy(db)).maps.length===2
+    }""")
+    assert ev("""()=>{
+        go('map');change(m=>by('b').widgets=[{id:'reading',kind:'number',ref:'map:v0'}]);
+        softDelete(['a',peer]);
+        if(!M().vars.some(v=>v.id==='v0')||!check(copy(db)))return false;
+        trashMenu();$('restore0').click();
+        return !modal.open&&by(peer).widgets[0].local.id==='v0'&&!M().vars.some(v=>v.id==='v0')&&check(copy(db)).version===3
+    }""")
+    ev("go('map');locationMenu('a');$('detachHere').click()")
+    assert ev("""()=>{
+        let n=by(sel);
+        return sel!=='a'&&n!==by(peer)&&n.widgets[0].ref!==by(peer).widgets[0].ref
+          &&n.widgets[4].ref===n.widgets[0].ref&&!n.todos[0].done&&!n.booking&&by(peer).booking
+          &&M().edges[0].fromNode===sel&&check(copy(db)).maps.length===2
+    }""")
     assert not errors,errors
     p.close()
 
@@ -1223,19 +1380,23 @@ def frames_test(browser,w,h):
     assert ev("join==='fg'")
     click("g.x+40,g.y+25")
     assert ev("!join&&links.length===2&&links.some(l=>l.toNode==='gg'&&l.fromNode==='fg')")
+    offsets="['a','b'].map(id=>[placeBy(id).x-M().frames[0].x,placeBy(id).y-M().frames[0].y])"
+    inside=ev(offsets)
     ev("arrange('horiz')")
-    assert ev("placeBy('a').x<placeBy('b').x&&M().frames[0].collapsed&&visualFrames[1].x>visualFrames[0].x")
+    assert inside==ev(offsets)
+    assert ev("M().frames[0].collapsed&&visualFrames[1].x>visualFrames[0].x")
     click("f.x+42,f.y+24")
     assert ev("links.length===3&&boxes.length===4")
     for kind in ['vert','horiz','round']:
         ev("k=>arrange(k)",kind)
+        assert inside==ev(offsets)
         assert ev("""k=>{
             let [f,g]=visualFrames,c=placeBy('c'),axis=k==='vert'?'y':'x';
             let items=[f,g,...boxes.filter(b=>!frameOf(M(),b.id))];
             if(items.some((v,i)=>items.slice(i+1).some(a=>v.x<a.x+a.w&&v.x+v.w>a.x&&v.y<a.y+a.h&&v.y+v.h>a.y)))return false;
             if(!boxes.every(b=>{let t=visualFrames.find(v=>v.ids.includes(b.id));return !t||b.x>=t.x+28&&b.x+b.w<=t.x+t.w-28&&b.y>=t.y+67&&b.y+b.h<=t.y+t.h-29}))return false;
             return links.length===3&&links.every(l=>l.p.flat().every(Number.isFinite))&&
-              (k==='round'||placeBy('a')[axis]<placeBy('b')[axis]&&f[axis]<g[axis]&&f[axis]<c[axis])
+              (k==='round'||f[axis]<g[axis]&&f[axis]<c[axis])
         }""",kind)
     assert ev("""()=>{
         let t=copy(M());t.edges.forEach(e=>e.rel='before');
@@ -1267,14 +1428,56 @@ def frames_test(browser,w,h):
         let t=modelData(m,'Kehysmalli');check({...copy(db),templates:[t]});
         return t.maps[0].edges.some(e=>e.fromNode==='fg'&&e.toNode==='gg')
     }''')
+    # The header action is immediate, scoped and undoable, including on touch.
+    ev("M().frames.sort((a,b)=>a.id.localeCompare(b.id));M().frames[0].locked=false;M().layoutKind='horiz';draw(true)")
+    before_local=ev("JSON.stringify(M())")
+    outside=ev("[placeBy('c'),placeBy('d'),M().frames[1],tx,ty,z]")
+    click("f.x+f.w-70,f.y+26")
+    assert ev("!modal.open&&placeBy('a').x<placeBy('b').x")
+    assert ev("[placeBy('c'),placeBy('d'),M().frames[1],tx,ty,z]")==outside
+    ev("$('undo').click()")
+    assert before_local==ev("JSON.stringify(M())")
+    click("f.x+f.w-114,f.y+26")
+    assert ev("!!inlineState")
+    p.fill('#inline','Lisäys')
+    p.keyboard.press('Enter')
+    assert ev("M().frames[0].ids.includes(sel)&&M().edges.length===3")
+    ev("$('undo').click();sel='c';draw(true)")
+    p.click('#addFrame')
+    assert ev("$('mem2').checked")
+    ev("$('fname').value='Oma';$('ok').click()")
+    assert ev("M().frames.length===3&&frameOf(M(),'c').title==='Oma'")
+    ev("$('undo').click()")
+    p.keyboard.press('Shift+f')
+    assert ev("modal.open&&!!$('fname')")
+    ev("$('cancel').click();draw(true)")
+    p.keyboard.down('Shift')
+    assert ev("hot()&&board.querySelectorAll('[data-act][data-id=fg]').length===7")
+    def frame_command(cmd):
+        box=p.locator(f'[data-id=fg][data-act={cmd}]').bounding_box()
+        p.mouse.click(box['x']+box['width']/2,box['y']+box['height']/2)
+    frame_command('paint')
+    frame_command('shape')
+    frame_command('lock')
+    assert ev("M().frames[0].shape===1&&M().frames[0].locked&&M().frames[0].tone===1")
+    frame_command('lock')
+    frame_command('copy')
+    p.keyboard.up('Shift')
+    assert ev("M().frames.length===3&&M().nodes.length===6&&M().frames[2].ids.every(id=>!['a','b'].includes(id))&&M().edges.length===4")
+    ev("$('undo').click()")
+    assert ev("M().frames.length===2&&M().nodes.length===4")
     # Independent cards need no artificial edges. Moving their frame preserves
     # their spacing and reuses the DOM of cards outside the group.
     assert ev("""()=>{
         let m=M(),f=frameBy(m,'fg');
         f.locked=false;m.edges=[arrow('fg','gg')];
         placeBy('a').x=placeBy('b').x;placeBy('a').y=placeBy('b').y;draw();
-        arrange('vert');let [a,b]=['a','b'].map(id=>boxes.find(v=>v.id===id));
-        if(links.length!==1||a.x+a.w>b.x||f.y+f.h>=frameBy(m,'gg').y)return false;
+        arrange('vert');
+        if(placeBy('a').x!==placeBy('b').x||placeBy('a').y!==placeBy('b').y)return false;
+        let outside=JSON.stringify([placeBy('c'),placeBy('d'),frameBy(m,'gg')]);
+        frameAction('arrange',f);
+        let [a,b]=['a','b'].map(id=>boxes.find(v=>v.id===id));
+        if(links.length!==1||a.x+a.w>b.x||outside!==JSON.stringify([placeBy('c'),placeBy('d'),frameBy(m,'gg')]))return false;
         let x=placeBy('a').x,dx=placeBy('b').x-x,d=drag={frame:f.id,moved:true};
         moveTool(d,18,8);let el=board.querySelector('[data-node="c"]');
         moveTool(d,42,12);
@@ -1292,6 +1495,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'placements' in sys.argv or len(sys.argv)==1:
+                placements_test(browser,w,h)
+                print(engine,w,'Toisinnot OK',flush=True)
+                if 'placements' in sys.argv:continue
             if 'foundation' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
                 foundation_test(browser,w,h)
                 print(engine,w,'Perusta OK',flush=True)
