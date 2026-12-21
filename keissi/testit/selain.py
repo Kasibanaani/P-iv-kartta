@@ -53,7 +53,9 @@ def test(browser,w,h):
     p.fill('#code',p.input_value('#code')+'\nX["Uusi"]\nn4 -->|koe| X')
     click('ok')
     assert ev('by("X").text==="Uusi" && by("n0").note==="Selitys"')
-    click('play');assert ev('present');click('exit')
+    click('play');assert ev("modal.open&&!!$('approve')");click('cancel')
+    click('more');click('deck');p.locator('#content summary').click()
+    click('freeShow');assert ev('present');click('exit')
     click('maps');click('project');p.fill('#label','Tyhjä');click('ok')
     click('add');p.fill('#inline','A');click('qok')
     click('fork');p.fill('#inline','B');click('qok');click('fit')
@@ -1150,6 +1152,178 @@ def foundation_test(browser,w,h):
     p.close()
 
 
+def presentations_test(browser,w,h):
+    errors=[]
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820,reduced_motion='reduce')
+    p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
+    p.on('dialog',lambda d:d.accept())
+    p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    p.set_default_timeout(5000)
+    ev=p.evaluate
+    click=lambda k:p.locator('#'+k).click()
+    ev("""()=>{
+        let m=mapOf('YKS-tiedosto','map');m.project=true;m.features=Object.keys(optionsList);
+        for(let [i,title] of ['Alku','Suunnitelma','Koe','Arvio','YKS-sivu'].entries()){
+            let id='abcde'[i],n=insertBox(m,box(title,0,id));
+            Object.assign(placeBy(id,m),{x:i===4?3000:i%2*440,y:i>1?310:0});
+            if(i&&i<4)m.edges.push(arrow('abc'[i-1],id,'YKS-nuoli'))
+        }
+        let a=m.nodes[0];a.note='YKS-muistio';a.people=['priv'];a.messages=[{body:'YKS-keskustelu',date:'2030-01-03'}];
+        m.nodes[4].widgets=[];
+        let widgets=m.nodes[4].widgets;
+        for(let i=0;i<4;i++)widgets.push({id:'s'+i,label:'Tuki '+(i+1),kind:'range',ref:'map:v'+i,low:0,high:100,step:10,
+              local:{id:'v'+i,name:'YKS-nimi'+i,type:'number',value:30+i*10}});
+        widgets.push({id:'chart',kind:'bars',ref:'map:v0',refs:['map:v1','map:v2','map:v3']},
+                     {id:'conditional',kind:'message',when:'[YKS-nimi0] > 60',message:'YKS-ehto'},
+                     {id:'state',kind:'state',expr:'[YKS-nimi0] > 60',yes:'YKS-teksti',no:'Rajalla'});
+        m.frames=[{id:'fr',ids:['a','b','c','d'],title:'Kokeilun vaiheet',x:-50,y:-90,w:790,h:560,collapsed:true,note:'YKS-kehys'}];
+        m.slides=[{title:'Vanha',x:323,y:210,w:760,h:520}];
+        db={version:3,maps:[m],people:[{id:'priv',name:'YKS-henkilö',tag:'YKS'}],slots:[],templates:[]};cur=m.id;draw(true)
+    }""")
+    click('play')
+    p.wait_for_selector('#approve')
+    assert ev("!runningDeck&&!M().decks&&$('dTitle').value==='Vanha'")
+    click('cancel');click('allDecks');click('newDeck');p.fill('#label','YKS-esitys');click('ok')
+    assert ev("activeDeck().title==='YKS-esitys'&&deckList().length===2")
+    click('close')
+    ev("frameEdit(M().frames[0])");click('frameShow');click('dest1')
+    ev("$('dNotes').value='YKS-diamuistio';$('dNotes').dispatchEvent(new Event('input'))")
+    assert ev("!$('approve').disabled&&$('dCanvas').querySelectorAll('[data-box]').length===4")
+    p.fill('#dText','Mikä muuttui?')
+    p.locator('[data-tab=style]').click();click('dNudge3');p.locator('[data-theme=pine]').first.click()
+    p.locator('[data-tab=steps]').click()
+    for target in 'bcd':
+        ev("t=>{$('dTarget').value=t;$('dTarget').dispatchEvent(new Event('change'))}",target)
+        click('dAddStep')
+    assert ev("$('dFilm').children.length===4&&modal.scrollWidth<=modal.clientWidth+1")
+    click('approve')
+    p.wait_for_selector('#page0')
+    assert ev("""M().frames[0].collapsed&&activeDeck().pages[0].items[0].dx===12&&placeBy('a').x===0&&
+        activeDeck().pages[0].notes==='YKS-diamuistio'""")
+    click('addPage');click('fromParts')
+    click('bundle0')
+    assert ev("!$('pickItem5').checked&&!$('pickItem6').checked")
+    ev("$('pickItem6').checked=true")
+    click('ok')
+    assert ev("!$('approve').disabled&&$('dCanvas').querySelectorAll('[data-box]').length===6")
+    click('approve');p.wait_for_selector('#page1');click('dupPage1')
+    click('earlier2');click('close')
+    assert ev("""()=>{
+        let m=check(copy(db)).maps[0],q=duplicates([m])[0],t=modelData(m,'Pohja').maps[0];
+        return m.decks[0].pages.length===3&&q.decks[0].pages.every(a=>a.mapId===q.id)&&
+          t.decks[0].pages.every(a=>!a.notes&&!a.approved)
+    }""")
+    assert ev("""async()=>{
+        let p=activeDeck().pages[1],a=by('e'),graph=a.widgets[4];
+        a.widgets[0].local.value=20;
+        let numeric=await inspectSlide(p,vEngine());
+        a.widgets[0].local.value=30;
+        graph.ref='map:v1';
+        let rebound=await inspectSlide(p,vEngine());
+        graph.ref='map:v0';
+        return !numeric.issue&&!!rebound.issue
+    }""")
+    ev("M().frames[0].ids.push('e');window.savedMap=JSON.stringify(M())")
+    click('play')
+    stage=p.frame_locator('#audience iframe')
+    def safe():
+        html=stage.locator('body').inner_html()
+        assert 'YKS-' not in html and ev("document.body.classList.contains('onStage')&&$('audience').open")
+        return stage.locator('body').text_content()
+    def press(k):
+        loc=stage.locator('#'+k)
+        if w<=820:loc.tap()
+        else:loc.click()
+    stage.locator('#next').wait_for()
+    assert 'Alku' in safe() and 'Suunnitelma' not in safe()
+    p.keyboard.press('ArrowRight')
+    assert 'Suunnitelma' in safe() and 'Koe' not in safe()
+    p.keyboard.press('Space')
+    assert 'Koe' in safe() and 'Arvio' not in safe()
+    press('next');assert 'Arvio' in safe()
+    press('prev');assert 'Arvio' not in safe()
+    press('pause');assert 'Alku' not in safe()
+    press('resume');assert 'Koe' in safe()
+    stage.locator('#jump').select_option('1')
+    knob=stage.locator('[data-knob="0"]')
+    if w<=820:
+        touch=stage.locator('#touchControls input').first
+        assert touch.is_visible()
+        touch.focus();p.keyboard.press('ArrowRight')
+        assert knob.get_attribute('aria-valuenow')=='40'
+        press('reset')
+    knob.focus()
+    for _ in range(5):p.keyboard.press('ArrowRight')
+    assert knob.get_attribute('aria-valuenow')=='80' and safe().count('80')>=2 and 'Rajalla' in safe()
+    assert ev("by('e').widgets[0].local.value===30")
+    press('next');assert knob.get_attribute('aria-valuenow')=='80'
+    assert stage.locator('#surface svg').evaluate("e=>getComputedStyle(e).animationName==='none'")
+    press('reset');assert knob.get_attribute('aria-valuenow')=='30'
+    p.keyboard.press('Escape')
+    assert 'päättyi' in safe() and 'Tuki' not in safe()
+    p.keyboard.press('Escape')
+    assert 'päättyi' in safe()
+    press('leave')
+    assert ev("!runningDeck&&JSON.stringify(M())===savedMap&&by('e').widgets[0].local.value===30")
+    click('page0')
+    with p.expect_download() as dl:click('dSVG')
+    data=dl.value.path().read_text()
+    assert 'YKS-' not in data and 'Alku' in data and 'Arvio' in data and 'data-box' not in data
+    with p.expect_download() as dl:click('dPNG')
+    assert dl.value.path().read_bytes()[16:24]==bytes.fromhex('0000078000000438')
+    click('cancel');click('close')
+    ev("by('a').text='YKS-muutos'")
+    click('play');p.wait_for_selector('#approve')
+    assert ev("!runningDeck&&$('error').textContent.includes('muuttunut')")
+    p.wait_for_function("$('dChanges').textContent.includes('YKS-muutos')")
+    click('cancel');click('close')
+    assert ev("""()=>{
+        let d=activeDeck(),m=M();by('a').text='Alku';
+        let popped=m.edges.pop(),missing=pageMissing(d.pages[0]);m.edges.push(popped);
+        let widget=by('e').widgets.shift(),gone=pageMissing(d.pages[1]);by('e').widgets.unshift(widget);
+        return !!missing&&!!gone&&!pageMissing(d.pages[0])&&!pageMissing(d.pages[1])
+    }""")
+    ev("change(m=>m.placements.push({...placeBy('e',m),id:'peer',x:2000}));softDelete(['e'])")
+    assert ev("!placeBy('e')&&!pageMissing(activeDeck().pages[1])")
+    ev("softDelete(['b'])")
+    assert ev("!!pageMissing(activeDeck().pages[0])")
+    ev("trashMenu()");click('restore0')
+    assert ev("!pageMissing(activeDeck().pages[0])&&!!check(copy(vaultData(db)))")
+    p.keyboard.press('d');click('ok')
+    assert ev("activeDeck().pages.length===4&&M().slides.length===1")
+    click('undo')
+    assert ev("activeDeck().pages.length===3")
+    ev("persist();localStorage.setItem('luotsi:launch','map')")
+    p.reload()
+    assert ev("!corrupt&&activeDeck().pages.length===3")
+    click('play')
+    stage.locator('#next').wait_for()
+    press('finish');press('leave')
+    click('addPage');click('fromText')
+    p.fill('#dTitle','Viimeinen');p.fill('#dText','<otsikko> & lisää')
+    click('approve');p.wait_for_selector('#page3')
+    click('beginPage3');stage.locator('#next').wait_for()
+    assert '<otsikko> & lisää' in safe()
+    press('next');assert 'päättyi' in safe()
+    press('leave')
+    click('close')
+    ev("go('demo');draw(true)")
+    click('play');click('approve')
+    stage.locator('#next').wait_for()
+    press('finish');press('leave')
+    assert ev("cur==='demo'&&!modal.open&&!runningDeck")
+    p.keyboard.press('d');click('ok')
+    assert ev("cur!=='demo'&&activeDeck().id==='quick'")
+    click('play');click('approve');p.wait_for_selector('#playDeck')
+    click('playDeck');stage.locator('#next').wait_for()
+    press('finish');press('leave')
+    ev("privateSlides()");click('saveView');click('ok')
+    assert ev("slides().length===2&&activeDeck().pages.length===1")
+    assert not errors,errors
+    p.close()
+
+
 def placements_test(browser,w,h):
     errors=[]
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
@@ -1495,6 +1669,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'presentations' in sys.argv or len(sys.argv)==1:
+                presentations_test(browser,w,h)
+                print(engine,w,'Esitykset OK',flush=True)
+                if 'presentations' in sys.argv:continue
             if 'placements' in sys.argv or len(sys.argv)==1:
                 placements_test(browser,w,h)
                 print(engine,w,'Toisinnot OK',flush=True)
