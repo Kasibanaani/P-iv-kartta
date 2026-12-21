@@ -38,7 +38,7 @@ def test(browser,w,h):
     p.locator('[data-node="n0"]').click(position=dict(x=ev('8*z'),y=ev('45*z')))
     click('edit')
     p.fill('#text','Uusi <teksti> & "sana"')
-    p.fill('#details','Selitys');click('sw2');click('ok')
+    p.fill('#details','Selitys');click('kTone');click('sw2');click('close')
     assert ev('by("n0").tone===2 && by("n0").note==="Selitys"')
     click('undo');assert ev("cur==='demo'");click('redo')
     p.reload();assert ev('by("n0").text.includes("<teksti>")')
@@ -147,7 +147,7 @@ def project_test(browser,w,h):
     fits()
     tomorrow=ev("plusDay(today(),1)")
     day=ev("plusDay(today(),2)")
-    p.select_option('#kind','task');p.select_option('#workmode','joint');p.fill('#due',day);p.click('.qNotes summary');p.fill('#details','Muistiinpano');p.fill('#duration','45');out()
+    p.check('#nTask');p.click('#kTime > summary');p.select_option('#workmode','joint');p.fill('#due',day);c('kMore');p.click('.qNotes summary');p.fill('#details','Muistiinpano');p.fill('#duration','45');out()
     assert ev("M().nodes[0].note==='Muistiinpano' && M().nodes[0].dur===45")
     c('note');p.fill('#details','Peru tämä');c('cancel')
     assert ev("M().nodes[0].note==='Muistiinpano'")
@@ -163,7 +163,7 @@ def project_test(browser,w,h):
     c('tabteam');c('who0')
     with p.expect_download() as download:c('ics')
     assert 'Työpaja' in download.value.path().read_text()
-    c('rowsr0');c('axis');fits()
+    c('phaseJump0');c('axis');fits()
     p.locator('[data-grab]').first.click()
     p.locator('button[data-day="'+tomorrow+'"]').click()
     assert ev('M().nodes[0].due')==day and ev('!conflict(M(),M().nodes[0])')
@@ -183,7 +183,7 @@ def project_test(browser,w,h):
     ev("sel=M().nodes[0].id;draw()")
     c('tick');assert ev('M().nodes[0].done')
     def numeric(label,k,fields):
-        c('add');p.fill('#inline',label);c('qdetail');p.click('#vProject > summary');p.select_option('#kind',k)
+        c('add');p.fill('#inline',label);c('qdetail');ev('k=>{let id=sel;dismiss();by(id).kind=k;details(id)}',k)
         for key,v in fields.items():p.fill('#f_'+key,v)
         out()
     numeric('Aikaa','slider',dict(symbol='kesto',value='30'))
@@ -197,7 +197,7 @@ def project_test(browser,w,h):
     p.mouse.click(round(x),round(y))
     assert ev("Math.abs(M().nodes[1].value-50)<=1 && calculator(M())(M().nodes[2])===String(M().nodes[1].value*2+1)")
     c('maps');c('project');p.fill('#label','Jatko');c('ok');c('start')
-    p.fill('#inline','Toinen @Aino @Teemu');c('qdetail');p.select_option('#kind','task');p.select_option('#workmode','joint');p.fill('#due',day);p.fill('#duration','45');out()
+    p.fill('#inline','Toinen @Aino @Teemu');c('qdetail');p.check('#nTask');p.click('#kTime > summary');p.select_option('#workmode','joint');p.fill('#due',day);p.fill('#duration','45');out()
     assert ev('proposals(M(),M().nodes[0]).map(b=>b.day)')==[tomorrow,tomorrow]
     assert ev("""()=>{
         let m=M(),n=m.nodes[0],s=db.slots[0],d=s.day;
@@ -406,8 +406,8 @@ def todo_test(browser,w,h):
         add();$('inline').value='Suunnitelma @Aino @Iida';finishInline();
         details(M().nodes[0].id);
     }""")
-    p.select_option('#kind','task')
-    p.click('#checklist > summary')
+    p.check('#nTask');p.click('#kTime > summary')
+    p.click('#vAdd');p.click('#nList')
     day=ev("plusDay(today(),8)")
     p.fill('#due',day)
     for i,txt in enumerate(['Käy läpi','Tee kooste','Ehdota muutoksia']):
@@ -418,6 +418,9 @@ def todo_test(browser,w,h):
             p.click('#ownerText'+str(i))
             p.check('#tperson'+str(i)+'_1')
             if i==2:p.check('#tperson2_2')
+    # Opt in to per-person completion for row zero, preserving the old workflow.
+    p.click('#ownerText0')
+    p.check('#eachRow0')
     assert ev("modal.scrollWidth<=modal.clientWidth+2")
     p.mouse.click(3,3)
     assert ev("!modal.open&&M().nodes[0].todos.length===3")
@@ -471,11 +474,11 @@ def values_test(browser,w,h):
         assert ev("modal.scrollWidth<=modal.clientWidth+2"),ev("[modal.scrollWidth,modal.clientWidth,$('heading').textContent]")
     ev("""()=>{newMap(true);$('label').value='Tarkistus';$('ok').click();
     add();$('inline').value='Omat säädöt';finishInline(false,true)}""")
-    assert ev("!isTask(by(sel))&&hours(by(sel))===0&&!$('vProject').open")
+    assert ev("!isTask(by(sel))&&hours(by(sel))===0&&$('vProject').hidden")
     fits()
     c('vAdd');fits();c('addWidgetrange');fits();p.click('.qShare summary');p.check('#q0_Share')
     fill('q0_Label','Kesto');fill('q0_Unit','min');fill('q0_Value','30');fits()
-    fill('q0_Step','5');c('ok')
+    fill('q0_Step','5');c('close')
     assert ev("M().vars[0].value===30 && cells.length===1")
     ev("details(M().nodes[0].id)");c('vAdd');c('addWidgetnumber')
     p.click('#q1_Mode [data-k=expr]');fill('q1_Local','=')
@@ -483,7 +486,7 @@ def values_test(browser,w,h):
     assert ev("picker!==null && !modal.open")
     p.locator('[data-cell="0"]').click()
     assert ev("$('q1_Local').value.includes('Kesto')")
-    fill('q1_Local','=[Kesto]-10');fill('q1_Promote','Vapaa aika');c('ok')
+    fill('q1_Local','=[Kesto]-10');fill('q1_Promote','Vapaa aika');c('close')
     assert ev("cells.length===2 && vData(cells[1].w).result.value===20"),ev("[$('error').textContent,cells.length]")
     # Direct manipulation updates only dependent SVG views and creates one undo record.
     ev("window.cBefore=$('scene');window.undoBefore=historyBack.length")
@@ -744,13 +747,13 @@ def card_test(browser,w,h):
         assert ev("modal.scrollWidth<=modal.clientWidth+1"),ev("[modal.scrollWidth,modal.clientWidth]")
     ev("newMap();$('label').value='Oma kartta';$('ok').click();add()")
     click('qdetail')
-    click('cancel')
+    click('kMore');click('cancel')
     assert ev('!M().nodes.length')
-    ev("add()");click('qdetail');click('qRange')
+    ev("add()");click('qdetail');click('vAdd');click('addWidgetrange')
     fits()
     fill('q0_Value','42')
     assert ev("$('q0_Slider').value==='42'")
-    p.click('#checklist > summary')
+    p.click('#vAdd');p.click('#nList')
     fill('todoText0','Ensimmäinen, oma')
     p.press('#todoText0','Enter')
     fill('todoText1','Toinen')
@@ -758,7 +761,7 @@ def card_test(browser,w,h):
     click('tc0')
     fill('todoTitle','Kokeilu')
     p.uncheck('#listTitleOn')
-    p.uncheck('#titleOn')
+    assert p.locator('#titleOn').count()==0
     fits()
     assert ev("!!$('q0_Part').open&&$('checklist').open&&$('todoText3').value==='Neljäs'")
     p.mouse.click(2,2)
@@ -782,16 +785,16 @@ def card_test(browser,w,h):
     assert ev("picker!==null")
     p.locator('[data-cell="0"]').click()
     assert ev("modal.open&&$('text').value==='Tulos'")
-    click('ok')
+    click('close')
     assert ev("!modal.open&&cells[2].w.ref===cells[0].w.ref"),ev("$('error').textContent")
     ev("vApply(cells[0].w.ref,63);details(M().nodes[1].id);$('vAdd').click();$('addWidgetnumber').click()")
     p.click('#q1_Mode [data-k=expr]');fill('q1_Local','=[Kokeilut] * 2')
-    click('ok')
+    click('close')
     assert ev("vData(cells[3].w).result.value===126&&!M().vars")
     ev("details(M().nodes[0].id);$('q0_Part').open=true")
     fill('q0_Label','Uusi nimi')
     fill('q0_Value','70')
-    click('ok')
+    click('close')
     assert ev("vData(cells[3].w).result.value===140&&vData(cells[2].w).result.value===70")
     ev("localStorage.setItem('luotsi:launch','map');persist()")
     p.reload()
@@ -841,7 +844,7 @@ def card_test(browser,w,h):
     # New assignees are kept in the draft until closing, including when a second
     # row is inserted between two existing rows.
     ev("details(M().nodes[0].id)")
-    p.click('#checklist > summary')
+    p.click('#vAdd');p.click('#nList')
     fill('todoText0','Ensimmäinen')
     click('ownerText0')
     fill('tNew0','Testi')
@@ -853,8 +856,157 @@ def card_test(browser,w,h):
     p.press('#todoText0','Enter')
     fill('todoText1','Väli')
     fits()
-    click('ok')
+    click('close')
     assert ev("db.people.length===1&&tasksOf(db.people[0].id).map(a=>a.n.text).join('|')==='Ensimmäinen|Toinen'"),ev("[$('error').textContent,db.people]")
+    assert not errors,errors
+    p.close()
+
+
+
+
+def phase_test(browser,w,h):
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    errors=[]
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    p.set_default_timeout(3700)
+    ev=p.evaluate
+    ev("""()=>{
+        newMap(true);$('label').value='Tarkistus';$('ok').click();
+        add();$('inline').value='Työpaja @Aino @Emil @Sini';finishInline();
+        details(M().nodes[0].id);
+    }""")
+    def fits():
+        assert ev("modal.scrollWidth<=modal.clientWidth+2")
+    def close():
+        p.click('#close')
+        assert ev("!modal.open"),ev("$('error').textContent")
+    def open_card():
+        ev('details(M().nodes[0].id)')
+    def state():
+        return ev("""()=>{
+            let n=M().nodes[0];return [!!n.done,!!n.signed,n.finished?.length,n.listRule||'',n.todos?.map(t=>todoDone(M(),n,t))]
+        }""")
+    assert ev("!$('titleOn')&&!$('nTask').checked")
+    p.check('#nTask')
+    assert ev("$('complete').offsetWidth>0&&!$('duration').value")
+    p.click('#kSign [data-k=each]')
+    p.check('#ready0')
+    p.click('#vAdd');p.click('#nBody');p.fill('#pBody','Lisätietoja')
+    p.click('#vAdd');p.click('#addWidgetrange')
+    p.fill('#q0_Label','Osallistujia')
+    p.click('#vAdd');p.click('#nList')
+    p.fill('#todoText0','Varaa tila');p.press('#todoText0','Enter')
+    p.fill('#todoText1','Ohjelma')
+    p.click('#ownerText1');p.check('#tperson1_1');p.click('#ownerText1')
+    if w>=1000:
+        p.click('#kRule')
+        p.locator('.vPop button').nth(1).click()
+    else:p.select_option('#kRule','also')
+    assert ev("$('kRule').value==='also'&&$('kRule').options[2].disabled")
+    fits()
+    for part in ['checklist','kBody','q0_Part']:
+        if ev("$('"+part+"').open"):p.locator('#'+part+' > summary').click(position={'x':18,'y':19})
+    p.click('#q0_Part .kEye')
+    p.locator('#checklist .kGrip').press('ArrowUp')
+    assert ev("Array.from($('qCards').children,x=>x.dataset.part)[1]==='list'")
+    if w>=1000:
+        ev("$('qCards').scrollIntoView({block:'center'})")
+        a=p.locator('#checklist .kGrip').bounding_box()
+        b=p.locator('#kBody > summary').bounding_box()
+        p.mouse.move(a['x']+10,a['y']+12);p.mouse.down()
+        p.mouse.move(b['x']+80,b['y']+4,steps=10);p.mouse.up()
+    else:
+        p.click('#checklist .kGrip');p.click('#checklist .kMoves button:first-child')
+    assert ev("$('qCards').firstElementChild.id==='checklist'")
+    close()
+    assert state()==[False,False,1,'also',[False,False]],state()
+    assert ev("""()=>{let n=M().nodes[0];return n.widgets[0].offMap&&n.parts[0]==='list'&&n.parts[1]==='body'&&
+        n.todos.every(t=>t.once)&&!n.dur&&live.result(n.widgets[0].ref).value===0}""")
+    ev("hubOpen('team',db.people[1].id)")
+    p.check('#phaseCheck0')
+    assert state()[2]==2,state()
+    p.click('#phaseOpen0')
+    assert ev("$('ready1').checked&&!$('ready2').checked")
+    p.check('#ready2')
+    close()
+    assert ev("!$('hub').hidden&&workerId===db.people[1].id")
+    assert state()[:3]==[False,False,3],state()
+    p.uncheck('#phaseCheck0')
+    assert state()[2]==2,state()
+    p.check('#phaseCheck0')
+    p.check('#personTask0c')
+    assert state()==[False,False,3,'also',[True,False]],state()
+    p.check('#personTask1c')
+    assert state()[0],state()
+    # A required shared row can be reopened on the canvas without undoing any signature.
+    ev('go(cur)')
+    p.locator('[data-todo="0"]').click()
+    assert state()==[False,False,3,'also',[False,True]],state()
+    open_card()
+    p.click('#kSign [data-k=one]')
+    p.select_option('#kRule','auto')
+    p.check('#tc0')
+    assert ev("$('kShared').hidden&&$('kState').textContent==='Vaihe valmis'")
+    p.click('#kBody .kEye')
+    p.click('#q0_Part .kEye')
+    close()
+    assert state()[0] and state()[3]=='auto',state()
+    p.locator('[data-todo="1"]').click()
+    assert not state()[0],state()
+    ev("localStorage.setItem('luotsi:launch','map');persist()")
+    p.reload()
+    assert ev("M().nodes[0].hideBody&&!M().nodes[0].widgets[0].offMap&&M().nodes[0].parts[0]==='list'")
+    open_card()
+    p.select_option('#kRule','none')
+    p.check('#complete')
+    p.click('#checklist .kEye')
+    close()
+    assert state()==[True,True,0,'',[True,False]],state()
+    assert not p.locator('[data-todo]').count()
+    ev("hubOpen('team',db.people[0].id)")
+    p.uncheck('#phaseCheck0')
+    assert not state()[0]
+    ev("hubOpen('team',db.people[2].id)")
+    assert not p.is_checked('#phaseCheck0')
+    p.check('#phaseCheck0')
+    assert state()[0]
+    ev("go(cur);saveModel();$('ok').click();useModel(db.templates[0]);$('ok').click()")
+    assert ev("""()=>{let n=M().nodes[0];return !n.signed&&!n.done&&n.signMode==='one'&&n.hideBody&&n.hideList&&n.parts[0]==='list'&&!n.todos.some(t=>t.done)}""")
+    # A new person is available in both tables immediately. Cancel leaves no trace.
+    open_card()
+    p.click('#nParticipants > summary')
+    p.fill('#kName','Helmi');p.press('#kName','Enter')
+    assert ev("$('person3').checked&&!!$('tperson0_3')&&db.people.length===3")
+    p.click('#kMore');p.click('#cancel')
+    assert ev("db.people.length===3&&M().nodes[0].people.length===3")
+    open_card()
+    p.click('#nParticipants > summary')
+    p.fill('#kName','Helmi');p.click('#kNameAdd')
+    p.click('#kSign [data-k=each]')
+    p.check('#ready3')
+    fits()
+    close()
+    assert ev("db.people.length===4&&M().nodes[0].finished[0]===db.people[3].id")
+    # Editing a partially signed old card must not erase the other participant's work.
+    ev("""()=>{let n=M().nodes[0];delete n.signMode;delete n.todos[0].once;
+        n.todos[0].finished=[db.people[0].id];n.mode='joint';n.hideTitle=true;details(n.id)}""")
+    assert ev("$('ready3').checked&&$('tc0').indeterminate")
+    close()
+    assert ev("""()=>{let n=M().nodes[0];return n.finished[0]===db.people[3].id&&
+        n.todos[0].finished[0]===db.people[0].id&&!n.done&&!n.hideTitle&&n.mode==='joint'}""")
+    open_card()
+    p.click('#nParticipants > summary')
+    for j in [0,1,2]:p.uncheck('#person'+str(j))
+    assert ev("$('complete').checked&&$('kSigning').hidden")
+    close()
+    assert state()[0] and state()[2]==1
+    # Changing the list must not bypass the start condition or set a false completion.
+    assert ev("""()=>{let m=M(),n=m.nodes[0];Object.assign(n,{listRule:'auto',signMode:'one',finished:[],signed:false,gate:'=1>2'});
+        n.todos.forEach(t=>tickTodo(t,todoOwners(m,n,t),true));tickTodo(n.todos[1],todoOwners(m,n,n.todos[1]),false);
+        persist();let ok=tickRow(m,n,n.todos[1],true);return !ok&&!n.done&&!n.todos[1].done}""")
+
     assert not errors,errors
     p.close()
 
@@ -867,6 +1019,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'phase' in sys.argv or len(sys.argv)==1:
+                phase_test(browser,w,h)
+                print(engine,w,'Työvaiheet OK',flush=True)
+                if 'phase' in sys.argv:continue
             if 'card' in sys.argv or len(sys.argv)==1 and w in [320,1280]:
                 card_test(browser,w,h)
                 print(engine,w,'Ruutu OK',flush=True)
