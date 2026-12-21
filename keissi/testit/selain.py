@@ -1012,6 +1012,141 @@ def phase_test(browser,w,h):
 
 
 
+def frames_test(browser,w,h):
+    errors=[]
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    p.set_default_timeout(6000)
+    ev=p.evaluate
+    ev("""()=>{
+        let m=mapOf('Kehykset','demoFrames');m.features=Object.keys(optionsList);m.project=true;
+        m.nodes=['a','b','c','d'].map((id,i)=>Object.assign(box(id,0,id),{kind:'task',x:[30,340,740,240][i],y:i===3?380:80}));
+        m.frames=[{id:'fg',title:'Ryhmä',x:0,y:0,w:620,h:240,ids:['a','b']}];
+        db.maps=[m];go(m.id);draw(true);persist()
+    }""")
+    p.reload()
+    assert ev("!corrupt&&M().id==='demoFrames'&&boxes.length===4")
+    ev("go(cur);draw(true)")
+    def point(expr):
+        return ev("()=>{let f=visualFrames[0],g=visualFrames[1],c=boxes.find(n=>n.id==='c'),[x,y]=["+expr+"];return [tx+x*z,ty+y*z]}")
+    def drag(start,end):
+        p.mouse.move(*point(start));p.mouse.down()
+        p.mouse.move(*point(end),steps=5);p.mouse.up()
+    def click(expr):
+        (p.touchscreen.tap if w<=820 else p.mouse.click)(*point(expr))
+    port="f.x+f.w-26,f.y+26"
+    drag(port,'c.cx,c.cy')
+    assert ev("links.length===1&&links[0].fromNode==='fg'&&links[0].toNode==='c'&&!links[0].line")
+    assert ev("links[0].p[0][0]===620&& !imageSVG().includes('data-frame-port')")
+    ev("act('line',[links[0].id]);act('dash',[links[0].id])")
+    assert ev("links[0].dash&&links[0].line")
+    ev("act('reverse',[links[0].id])")
+    assert ev("links[0].fromNode==='c'&&links[0].toNode==='fg'&&!links[0].line")
+    ev("softDelete([links[0].id]);trashMenu();$('restore0').click()")
+    assert ev("links.length===1&&!modal.open")
+    ev("softDelete([links[0].id]);sel='c';draw()")
+    drag("c.x+c.w,c.cy","f.x+42,f.y+25")
+    assert ev("links.length===1&&links[0].fromNode==='c'&&links[0].toNode==='fg'")
+    ev("softDelete([links[0].id]);draw(true)")
+    drag("360,420","310,178")
+    assert ev("frameOf(M(),'d')?.id==='fg'&&visualFrames[0].ids.length===3")
+    ev("draw(true)")
+    drag("f.x+60,f.y+24","f.x+120,f.y+80")
+    assert ev("M().frames[0].x>48&&by('a').x===M().frames[0].x+30&&by('b').y===M().frames[0].y+80")
+    assert ev("by('d').x>=M().frames[0].x+29&&by('c').x===740")
+    ev("draw(true)")
+    drag("by('d').x+110,by('d').y+45","c.cx,by('d').y+45")
+    assert ev("!frameOf(M(),'d')&&frameOf(M(),'b')")
+    ev("draw(true)")
+    # A narrower frame must wrap, not clip text or spring back to its old width.
+    p.keyboard.down('Shift')
+    drag("f.x+f.w,f.y+f.h/2","f.x+323,f.y+f.h/2")
+    p.keyboard.up('Shift')
+    assert ev("visualFrames[0].w<355&&by('b').y>=by('a').y+90&&by('a').width===246")
+    ev("draw(true)")
+    old=ev("by('b').y")
+    drag("f.x+f.w-10,f.y+f.h-10","f.x+f.w+48,f.y+f.h+58")
+    assert ev("by('b').y")>old
+    ev("$('undo').click()")
+    drag("f.x+f.w-26,f.y+26","c.cx,c.cy")
+    assert ev("links[0]?.fromNode==='fg'&&links[0].toNode==='c'")
+    ev("$('undo').click();$('undo').click()")
+    assert ev("by('a').y===by('b').y&&!links.length")
+    ev("$('redo').click();$('redo').click()")
+    assert ev("by('a').y!==by('b').y&&links.length===1")
+    ev("""()=>{
+        change(m=>{m.frames.push({...rectFor(boxes.filter(n=>n.id==='d')),title:'Toinen',id:'gg',ids:['d']});
+        m.frames[0].collapsed=true;m.edges.push(arrow('a','b'))},true)
+    }""")
+    assert ev("boxes.length===2&&links.length===1")
+    click(port)
+    assert ev("join==='fg'")
+    click("g.x+40,g.y+25")
+    assert ev("!join&&links.length===2&&links.some(l=>l.toNode==='gg'&&l.fromNode==='fg')")
+    ev("arrange('horiz')")
+    assert ev("by('a').x<by('b').x&&M().frames[0].collapsed&&visualFrames[1].x>visualFrames[0].x")
+    click("f.x+42,f.y+24")
+    assert ev("links.length===3&&boxes.length===4")
+    for kind in ['vert','horiz','round']:
+        ev("k=>arrange(k)",kind)
+        assert ev("""k=>{
+            let [f,g]=visualFrames,c=by('c'),axis=k==='vert'?'y':'x';
+            let items=[f,g,...boxes.filter(b=>!frameOf(M(),b.id))];
+            if(items.some((v,i)=>items.slice(i+1).some(a=>v.x<a.x+a.w&&v.x+v.w>a.x&&v.y<a.y+a.h&&v.y+v.h>a.y)))return false;
+            if(!boxes.every(b=>{let t=visualFrames.find(v=>v.ids.includes(b.id));return !t||b.x>=t.x+28&&b.x+b.w<=t.x+t.w-28&&b.y>=t.y+67&&b.y+b.h<=t.y+t.h-29}))return false;
+            return links.length===3&&links.every(l=>l.p.flat().every(Number.isFinite))&&
+              (k==='round'||by('a')[axis]<by('b')[axis]&&f[axis]<g[axis]&&f[axis]<c[axis])
+        }""",kind)
+    assert ev("""()=>{
+        let t=copy(M());t.edges.forEach(e=>e.rel='before');
+        let a=by('a',t),c=by('c',t);a.due='2030-02-01';c.due='2030-01-15';c.wait=true;
+        return relations(t,'a').length===3&&!!scheduleIssue(t)&&dependencies(t,c).length===2
+    }""")
+    ev("change(m=>m.frames[0].locked=true)")
+    before=ev("['a','b','fg'].map(id=>{let b=by(id)||frameBy(M(),id);return [b.x,b.y]})")
+    ev("arrange('vert')")
+    assert before==ev("['a','b','fg'].map(id=>{let b=by(id)||frameBy(M(),id);return [b.x,b.y]})")
+    ev("frameEdit(frameBy(M(),'fg'));$('unframe').click()")
+    assert ev("M().frames.length===1&&M().nodes.length===4&&links.length===1")
+    p.reload()
+    ev("trashMenu();$('restore0').click()")
+    assert ev("!modal.open&&visualFrames.length===2&&links.length===3&&!corrupt")
+    p.reload()
+    assert ev("!corrupt&&links.length===3&&check(copy(db))&&duplicates([M()])[0].edges.length===3")
+    assert ev('''()=>{
+        go(cur);let m=M(),text=mermaid(m),v=parseText(text,m);
+        if(!text.includes('subgraph fg')||v.edges.length!==3||!frameBy(v,'fg').ids.includes('a'))return false;
+        let data=canvasData(),ids=new Set(data.nodes.map(a=>a.id));
+        if(data.nodes.length!==6||!data.edges.every(e=>ids.has(e.fromNode)&&ids.has(e.toNode)))return false;
+        loadFile(JSON.stringify(data));
+        return M().id!==m.id&&M().nodes.length===4&&visualFrames.length===2&&links.length===3&&check(copy(db)).maps.length===2
+    }''')
+    assert ev('''()=>{
+        let m=M(),bad=copy(m);bad.frames[0].id='a';
+        try{check({version:1,maps:[bad]});return false}catch{}
+        let t=modelData(m,'Kehysmalli');check({...copy(db),templates:[t]});
+        return t.maps[0].edges.some(e=>e.fromNode==='fg'&&e.toNode==='gg')
+    }''')
+    # Independent cards need no artificial edges. Moving their frame preserves
+    # their spacing and reuses the DOM of cards outside the group.
+    assert ev("""()=>{
+        let m=M(),f=frameBy(m,'fg');
+        f.locked=false;m.edges=[arrow('fg','gg')];
+        by('a').x=by('b').x;by('a').y=by('b').y;draw();
+        arrange('vert');let [a,b]=['a','b'].map(id=>boxes.find(v=>v.id===id));
+        if(links.length!==1||a.x+a.w>b.x||f.y+f.h>=frameBy(m,'gg').y)return false;
+        let x=by('a').x,dx=by('b').x-x,d=drag={frame:f.id,moved:true};
+        moveTool(d,18,8);let el=board.querySelector('[data-node="c"]');
+        moveTool(d,42,12);
+        let ok=el===board.querySelector('[data-node="c"]')&&x!==by('a').x&&by('b').x-by('a').x===dx;
+        resetDrag();return ok&&by('a').x===x
+    }""")
+    assert not errors,errors
+    p.close()
+
+
 with sync_playwright() as pw:
     for engine in os.getenv("BROWSERS","chromium webkit").split():
         opts={}
@@ -1019,6 +1154,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'frames' in sys.argv or len(sys.argv)==1:
+                frames_test(browser,w,h)
+                print(engine,w,'Kehykset OK',flush=True)
+                if 'frames' in sys.argv:continue
             if 'phase' in sys.argv or len(sys.argv)==1:
                 phase_test(browser,w,h)
                 print(engine,w,'Työvaiheet OK',flush=True)
