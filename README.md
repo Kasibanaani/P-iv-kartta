@@ -24,6 +24,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 | `rumpusyntikka/` | Rumpusyntikka (tietokoneelle, DFAMin mallinen 2 oskillaattorin rumpusyntikka, 8 askeleen sekvensseri ja patch bay; tila `rumpusyntikka/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/rumpusyntikka/ |
 | `savellys/` | Sävellyspaja (tietokoneelle; MIDI-raidat, piano roll, yksinkertaiset syntikat, MIDI-vienti ja -tuonti, projektit GitHubiin tekoälyn luettaviksi; tila `savellys/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/savellys/ |
 | `animaatio/` | Animappi (2D-nukketeatteri, iPad ja kynä, toimii myös tietokoneella) | https://kasibanaani.github.io/P-iv-kartta/animaatio/ |
+| `otos/` | Otos · vektoripiirrokset, liike, puhe ja ohjeet aikajanalla ([tila](otos/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/otos/ |
 | `headmaze/` | Headmaze (uloshengitysharjoitus, Minä-polku, Sokkelo-piilosta; kieli poskessa; tila `headmaze/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/headmaze/ |
 | `pakettipeli/` | Pakettipeli (yhden auton keikkapeli valmiilla tieverkolla, Mini Motorwaysin tyyliin; tila `pakettipeli/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/pakettipeli/ |
 | `flowchart/` | Flowchart (yksinkertainen kosketus-flowchart: tekstipalikat, edelle/jälkeen napautuksella, viivat; tila `flowchart/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/flowchart/ |
