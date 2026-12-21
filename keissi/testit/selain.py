@@ -147,7 +147,7 @@ def project_test(browser,w,h):
     fits()
     tomorrow=ev("plusDay(today(),1)")
     day=ev("plusDay(today(),2)")
-    p.select_option('#kind','task');p.select_option('#workmode','joint');p.fill('#due',day);p.fill('#details','Muistiinpano');p.fill('#duration','45');out()
+    p.select_option('#kind','task');p.select_option('#workmode','joint');p.fill('#due',day);p.click('.qNotes summary');p.fill('#details','Muistiinpano');p.fill('#duration','45');out()
     assert ev("M().nodes[0].note==='Muistiinpano' && M().nodes[0].dur===45")
     c('note');p.fill('#details','Peru tämä');c('cancel')
     assert ev("M().nodes[0].note==='Muistiinpano'")
@@ -473,17 +473,17 @@ def values_test(browser,w,h):
     add();$('inline').value='Omat säädöt';finishInline(false,true)}""")
     assert ev("!isTask(by(sel))&&hours(by(sel))===0&&!$('vProject').open")
     fits()
-    c('vAdd');fits();c('addWidgetrange');fits();c('vCreate')
-    fill('vName','Kesto');fill('vUnit','min');fill('vValue','30');c('ok');fits()
-    fill('vStep','5');c('ok')
+    c('vAdd');fits();c('addWidgetrange');fits();p.click('.qShare summary');p.check('#q0_Share')
+    fill('q0_Label','Kesto');fill('q0_Unit','min');fill('q0_Value','30');fits()
+    fill('q0_Step','5');c('ok')
     assert ev("M().vars[0].value===30 && cells.length===1")
     ev("details(M().nodes[0].id)");c('vAdd');c('addWidgetnumber')
-    p.click('#vMode [data-k=expr]');fill('vLocal','=')
-    p.locator('#vLocalTools .vOps button').nth(1).click()
+    p.click('#q1_Mode [data-k=expr]');fill('q1_Local','=')
+    p.locator('#q1_LocalTools .vOps button').nth(1).click()
     assert ev("picker!==null && !modal.open")
     p.locator('[data-cell="0"]').click()
-    assert ev("$('vLocal').value.includes('Kesto')")
-    fill('vLocal','=[Kesto]-10');fill('vPromote','Vapaa aika');c('ok')
+    assert ev("$('q1_Local').value.includes('Kesto')")
+    fill('q1_Local','=[Kesto]-10');fill('q1_Promote','Vapaa aika');c('ok')
     assert ev("cells.length===2 && vData(cells[1].w).result.value===20"),ev("[$('error').textContent,cells.length]")
     # Direct manipulation updates only dependent SVG views and creates one undo record.
     ev("window.cBefore=$('scene');window.undoBefore=historyBack.length")
@@ -505,7 +505,7 @@ def values_test(browser,w,h):
     ev("vStop();slidesMenu();$('tryShow').click();vApply(cells[0].w.ref,45);show(false)")
     assert ev("!trial && vData(cells[1].w).result.value===20")
     ev("""()=>{
-    let n=M().nodes[0];details(n.id);$('wCopy0').click();$('wUp1').click();$('wDrop0').click();done()
+    let n=M().nodes[0];details(n.id);$('q0_Copy').click();$('q2_Up').click();$('q0_Drop').click();dismiss()
     }""")
     assert ev("M().vars.length===2 && cells.length===2")
     ev("vLog(live.rows[0]);vApply(cells[0].w.ref,40);vLog(live.rows[0])")
@@ -662,13 +662,13 @@ def overview_test(browser,w,h):
         $('pBody').value='Yhteinen ajatus';$('details').value='Vain tiedoissa';dismiss();
         m.vars=[1,2,3,4].map(i=>({name:'Testi'+i,type:'number',id:uid(),value:i*10}));
         by(a.id).widgets=m.vars.map(v=>({id:uid(),kind:'range',low:0,high:100,step:1,ref:vId(m,v)}));
-        draw(true);details(a.id);$('vAdd').click();$('vMyChart').click()
+        draw(true);details(a.id);$('vAdd').click();$('vMyChart').click();$('ok').click()
     }""")
     assert ev("cells.length===5&&cells[4].w.kind==='bars'&&$('scene').textContent.includes('Yhteinen ajatus')&&!$('scene').textContent.includes('Vain tiedoissa')")
     ev("""()=>{
         let m=M(),a=m.nodes[0];
         details(a.id);$('vAdd').click();$('addWidgetmessage').click();
-        $('vMessage').value='Tavoite saavutettu';$('vWhen').value='=Testi1 > 50';$('ok').click()
+        $('q5_Message').value='Tavoite saavutettu';$('q5_When').value='=Testi1 > 50';$('ok').click()
     }""")
     assert ev("!modal.open&&cells.length===6&&!cells[5].height"),ev("[$('error').textContent,cells.length,cells.at(-1)?.height]")
     assert ev("""()=>{
@@ -694,10 +694,10 @@ def overview_test(browser,w,h):
         let m=mapOf('Vanha'),n=box('Tiedot');
         m.nodes=[n];m.features=[];db.maps.push(m);go(m.id);
         details(n.id);$('vAdd').click();$('vRangeSet').click();
-        $('rangeNames').value="Yksi\nYksi";$('ok').click();
+        $('rangeNames').value="Yksi\nYksi";$('qBatchAdd').click();
         if(!modal.open||!$('error').textContent||m.vars)return false;
-        $('rangeNames').value='Aika\nTila\nTyö\nTauot';$('ok').click();
-        if(cells.length!==5||m.vars.length!==4||!$('axis').hidden)return false;
+        $('rangeNames').value='Aika\nTila\nTyö\nTauot';$('qBatchAdd').click();$('ok').click();
+        if(cells.length!==5||m.vars?.length||m.nodes[0].widgets.filter(w=>w.local).length!==4||!$('axis').hidden)return false;
         vApply(cells[0].w.ref,77);
         let id=overviewWidgets([m])[0].id;
         projectPage();$('pMore').click();document.querySelector('#pChoices [data-jump=pins]').click();
@@ -715,7 +715,7 @@ def overview_test(browser,w,h):
         projectPage(true);$('pInbox').value='Tee tämä';$('pInbox').select();$('pInbox').dispatchEvent(new Event('select'));
         $('pExisting').click();$('pTargetType').lastChild.click();$('pChoose').querySelector('.pScroll button').click();
         if(m.nodes[0].todos?.[0]?.text!=='Tee tämä')return false;
-        return m.nodes[0].text==='Tiedot\nLisää rivi'&&!m.inbox&&m.vars[0].value===77
+        return m.nodes[0].text==='Tiedot\nLisää rivi'&&!m.inbox&&m.nodes[0].widgets[0].local.value===77
     }""")
     # Repeat movement on a live four-input chart, including the SVG update.
     result=ev("""()=>{
@@ -730,6 +730,136 @@ def overview_test(browser,w,h):
     assert not errors,errors
     p.close()
 
+def card_test(browser,w,h):
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    errors=[]
+    p.on('pageerror',lambda e: (print(e,e.stack,flush=True),errors.append(str(e))))
+    p.set_default_timeout(12000)
+    p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    ev=p.evaluate
+    def click(k):p.click('#'+k)
+    def fill(k,v):p.fill('#'+k,v)
+    def fits():
+        assert ev("modal.scrollWidth<=modal.clientWidth+1"),ev("[modal.scrollWidth,modal.clientWidth]")
+    ev("newMap();$('label').value='Oma kartta';$('ok').click();add()")
+    click('qdetail')
+    click('cancel')
+    assert ev('!M().nodes.length')
+    ev("add()");click('qdetail');click('qRange')
+    fits()
+    fill('q0_Value','42')
+    assert ev("$('q0_Slider').value==='42'")
+    p.click('#checklist > summary')
+    fill('todoText0','Ensimmäinen, oma')
+    p.press('#todoText0','Enter')
+    fill('todoText1','Toinen')
+    click('qPaste');fill('qLines','Kolmas, Neljäs');click('qSplit')
+    click('tc0')
+    fill('todoTitle','Kokeilu')
+    p.uncheck('#listTitleOn')
+    p.uncheck('#titleOn')
+    fits()
+    assert ev("!!$('q0_Part').open&&$('checklist').open&&$('todoText3').value==='Neljäs'")
+    p.mouse.click(2,2)
+    assert ev("""()=>{
+    let n=M().nodes[0];return !modal.open&&!n.text&&!M().vars&&n.todos.length===4&&
+    n.todos[0].text.includes(',')&&n.todos[0].done&&boxes[0].t.length===0&&
+    cells[0].w.local.value===42&&live.result(cells[0].w.ref).value===42&&
+    !$('scene').textContent.includes('Kokeilu')&&!$('scene').querySelector('[data-write]')
+    }"""),ev("[$('error').textContent,JSON.stringify(M())]")
+    ev("details(M().nodes[0].id);$('q0_Part').open=true")
+    fill('q0_Label','Kokeilut')
+    click('vAdd');click('addWidgetnumber')
+    p.click('#q1_Mode [data-k=ref]')
+    p.locator('#q1_Found button').filter(has_text='Kokeilut').first.click()
+    assert ev("$('q0_Part').open&&$('q1_Part').open")
+    p.mouse.click(2,2)
+    assert ev("!modal.open&&cells[0].w.ref===cells[1].w.ref&&vData(cells[1].w).result.value===42")
+    ev("add();$('inline').value='Tulos';finishInline(false,true)")
+    click('vAdd');click('addWidgetbar')
+    p.click('#q0_Mode [data-k=ref]');click('q0_Pick')
+    assert ev("picker!==null")
+    p.locator('[data-cell="0"]').click()
+    assert ev("modal.open&&$('text').value==='Tulos'")
+    click('ok')
+    assert ev("!modal.open&&cells[2].w.ref===cells[0].w.ref"),ev("$('error').textContent")
+    ev("vApply(cells[0].w.ref,63);details(M().nodes[1].id);$('vAdd').click();$('addWidgetnumber').click()")
+    p.click('#q1_Mode [data-k=expr]');fill('q1_Local','=[Kokeilut] * 2')
+    click('ok')
+    assert ev("vData(cells[3].w).result.value===126&&!M().vars")
+    ev("details(M().nodes[0].id);$('q0_Part').open=true")
+    fill('q0_Label','Uusi nimi')
+    fill('q0_Value','70')
+    click('ok')
+    assert ev("vData(cells[3].w).result.value===140&&vData(cells[2].w).result.value===70")
+    ev("localStorage.setItem('luotsi:launch','map');persist()")
+    p.reload()
+    assert ev("!corrupt&&cells.length===4&&vData(cells[3].w).result.value===140")
+    assert ev("""()=>{
+       let m=M(),n=m.nodes[0],local=n.widgets[0].local;
+       details(n.id);$('q0_Value').value=60;$('cancel').click();
+       if(local.value!==70)return false;
+       details(n.id);$('q0_High').value=0;dismiss();
+       if(!modal.open||!$('error').textContent)return false;
+       $('cancel').click();act('copy',[n.id]);
+       let c=m.nodes.at(-1),[a,b]=c.widgets;
+       if(a.ref===n.widgets[0].ref||a.ref!==b.ref||!check(copy(db)))return false;
+       let clone=duplicates([m])[0];if(!vEngine(clone).byId.has(clone.nodes[0].widgets[0].ref))return false;
+       details(n.id);$('q0_Drop').click();dismiss();
+       return !modal.open&&m.vars.length===1&&live.result(m.nodes[1].widgets[0].ref).value===70
+    }""")
+    # Old list selections move to real task rows and continue to drive old formulas.
+    assert ev("""()=>{
+       let m=mapOf('Vanha'),n=box('Vaihe');m.nodes=[n];m.vars=[{id:'var1',type:'list',name:'Testi',value:['b']}];
+       n.widgets=[{id:'old',label:'Kohdat',kind:'checks',ref:m.id+':var1',choices:['a','b']}];
+       let d=check({version:1,maps:[m]});check(d);
+       if(n.todos.length!==2||n.widgets||!todoDone(m,n,n.todos[1])||n.todoTitle!=='Kohdat')return false;
+       db.maps.push(m);go(m.id);
+       change(()=>tickTodo(n.todos[0],[],true));
+       if(!live.show('=SISÄLTÄÄ(Testi;"a")').value)return false;
+       vApply(m.id+':var1',['a']);if(n.todos[1].done)return false;
+       let t=modelData(m,'Mallilista');return !t.maps[0].vars[0].value.length
+    }""")
+    # Try all component families without creating project variables.
+    result=ev(r"""()=>{
+        newMap();$('label').value='Komponentit';$('ok').click();add();finishInline(false,true);
+        let kinds=[...Object.keys(inputKinds),...Object.keys(outputKinds)],issues=[];
+        for(let [i,k] of kinds.entries()){
+          $('vAdd').click();$('addWidget'+k).click();let key='q'+i+'_';
+          if($(key+'Choices'))$(key+'Choices').value='Eka, Toka';
+          if($(key+'Message'))$(key+'Message').value='Moi';
+          if($(key+'Data'))$(key+'Data').value='A; 12\nB; 14';
+          if(modal.scrollWidth>modal.clientWidth+2)issues.push(k)
+        }
+        dismiss();if(modal.open)issues.push($('error').textContent);
+        for(let c of cells)if(vData(c.w).result.error)issues.push(c.w.kind);
+        if(cells.length!==kinds.length||M().vars?.length||!check(copy(db)))issues.push('missing components');
+        return issues
+    }""")
+    assert not result,result
+    # New assignees are kept in the draft until closing, including when a second
+    # row is inserted between two existing rows.
+    ev("details(M().nodes[0].id)")
+    p.click('#checklist > summary')
+    fill('todoText0','Ensimmäinen')
+    click('ownerText0')
+    fill('tNew0','Testi')
+    p.press('#tNew0','Enter')
+    assert ev("!db.people.length")
+    p.press('#todoText0','Enter')
+    fill('todoText1','Toinen')
+    click('ownerText1');p.check('#tperson1_0')
+    p.press('#todoText0','Enter')
+    fill('todoText1','Väli')
+    fits()
+    click('ok')
+    assert ev("db.people.length===1&&tasksOf(db.people[0].id).map(a=>a.n.text).join('|')==='Ensimmäinen|Toinen'"),ev("[$('error').textContent,db.people]")
+    assert not errors,errors
+    p.close()
+
+
+
 with sync_playwright() as pw:
     for engine in os.getenv("BROWSERS","chromium webkit").split():
         opts={}
@@ -737,6 +867,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'card' in sys.argv or len(sys.argv)==1 and w in [320,1280]:
+                card_test(browser,w,h)
+                print(engine,w,'Ruutu OK',flush=True)
+                if 'card' in sys.argv:continue
             if 'overview' in sys.argv or len(sys.argv)==1:
                 overview_test(browser,w,h)
                 print(engine,w,'Projektisivu OK',flush=True)
