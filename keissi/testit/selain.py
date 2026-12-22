@@ -1481,6 +1481,116 @@ def placements_test(browser,w,h):
     p.close()
 
 
+def timeline_frames_test(browser,w,h):
+    errors=[]
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
+    p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    p.set_default_timeout(4500)
+    ev=p.evaluate
+    def click(selector):
+        loc=p.locator(selector)
+        if w<=820:loc.tap()
+        else:loc.click()
+    def fits():
+        assert ev("phaseBar.scrollWidth<=phaseBar.clientWidth+1&&$('phaseClose').getBoundingClientRect().right<=innerWidth")
+    ev("""()=>{
+        let m=mapOf('Aikakoe','case');m.project=true;m.frames=[];
+        ['Rajaus','Ideointi','Kokeilu','Arviointi','Käyttöön'].forEach((title,i)=>{
+            let x=i%3*350,y=Math.floor(i/3)*280,id='n'+i;
+            insertBox(m,Object.assign(box(title,i,id),{kind:'task',x:x+30,y:y+72}));
+            m.frames.push({id:'f'+i,tone:i,title,x,y,w:310,h:210,ids:[id]});
+            if(i)m.edges.push(arrow('f'+(i-1),'f'+i))
+        });
+        db.maps=[m];go(m.id);draw(true);localStorage.setItem('luotsi:launch','map')
+    }""")
+    click('#axis')
+    assert ev('!phaseBar.hidden&&phaseUI.picking&&!M().phasePlan')
+    for i in [2,0]:
+        x,y=ev("i=>{let f=visualFrames[i];return [tx+(f.x+75)*z,ty+(f.y+26)*z]}",i)
+        p.mouse.click(x,y)
+    assert ev("phaseUI.p.ids.join(',')==='f2,f0'&&!M().phasePlan"),ev("phaseUI.p")
+    click('#phaseFrames');click('[data-up="1"]');click('#phaseChain')
+    assert ev("phaseUI.p.ids.join(',')==='f0,f1,f2,f3,f4'&&phaseUI.knobs.length===4")
+    click('#phaseSpan');p.fill('#phaseCount','10');click('#ok')
+    assert ev('phaseUI.span.days===70&&!M().start&&!M().end')
+    p.fill('#phaseEnd','2032-03-10')
+    assert ev("M().end==='2032-03-10'&&!M().phasePlan&&phaseUI.span.start==='2032-01-01'")
+    click('#phaseApply')
+    assert ev("M().phasePlan.cuts.join(',')==='0.2,0.4,0.6,0.8'")
+    ev("""()=>{
+        let m=M();
+        db.people=[{id:'p',name:'Tekijä',tag:'tekija'},{id:'r',name:'Pari',tag:'pari'}];
+        m.members=['p','r'];
+        Object.assign(by('n1'),{dur:90,people:['p'],mode:'free',due:'2032-01-28'});
+        Object.assign(by('n2'),{dur:30,people:['p'],mode:'joint',booking:{day:'2032-01-29',start:570,manual:true}});
+        Object.assign(by('n3'),{dur:30,people:['p','r'],mode:'joint'});
+        db.slots=[15,16,45,46].map((d,i)=>({id:'s'+i,day:'2032-0'+(d>31?'2-':'1-')+(d>31?d-31:d),mapId:m.id,who:[i===3?'r':'p'],start:540,end:600,use:'any'}));
+        db.slots.push({...db.slots[0],id:'overlap'});
+        persist();draw();window.orig=JSON.stringify(db);window.sceneEl=$('scene')
+    }""")
+    assert ev("phaseUI.issues.some(v=>v.includes('yhteistä'))&&!phaseUI.issues.some(v=>v.includes('puuttuu'))")
+    # Negative test: an earlier project deadline must not invalidate promises.
+    p.fill('#phaseEnd','2032-01-28')
+    assert ev("M().end==='2032-03-10'&&$('phaseEnd').value===M().end")
+    handle=p.locator('.phaseKnob').first
+    rect=handle.bounding_box()
+    x=rect['x']+rect['width']/2;y=rect['y']+rect['height']/2
+    dx=ev("$('phaseTrack').getBoundingClientRect().width/70*3")
+    p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+dx,y,steps=6);p.mouse.up()
+    assert ev("phaseUI.ticks.join(',')==='0,17,28,42,56,70'&&sceneEl===$('scene')"),ev('phaseUI.ticks')
+    assert ev("phaseUI.issues.some(v=>v.includes('puuttuu'))&&JSON.stringify(db)===orig")
+    fits()
+    click('#phaseRevert')
+    assert ev("JSON.stringify(db)===orig")
+    p.locator('.phaseKnob').nth(1).press('ArrowRight')
+    assert ev("phaseUI.issues.some(v=>v.includes('varaus säilyy'))&&JSON.stringify(db)===orig")
+    click('#phaseApply');click('#phaseClose')
+    assert ev("phaseBar.hidden&&by('n2').booking.day==='2032-01-29'&&by('n1').due==='2032-01-28'&&M().phasePlan.cuts[1]===29/70")
+    click('#undo');assert ev("M().phasePlan.cuts[1]===0.4")
+    click('#redo');p.reload()
+    assert ev("!corrupt&&phaseBar.hidden&&M().phasePlan.cuts[1]===29/70")
+    click('#axis');fits()
+    click('.phaseKnob >> nth=0');click('#phasePlus');click('#phaseClose');click('#axis')
+    assert ev('phaseUI.ticks[1]===15&&M().phasePlan.cuts[0]===0.2')
+    click('#phaseRevert')
+    ev("removeFrame(frameBy(M(),'f1'))")
+    assert ev("M().phasePlan.ids.length===4&&phaseUI.knobs.length===3")
+    ev("trashMenu();$('restore0').click()")
+    assert ev("M().phasePlan.ids.length===5&&check(copy(db))")
+    ev("useModel(modelData(M(),'Uusi'))")
+    p.select_option('#dateMode','clear');p.fill('#modelDuration','140');click('#ok')
+    assert ev("!M().end&&M().phasePlan.days===140&&M().phasePlan.cuts[1]===29/70&&!by('n2').booking&&check(copy(db))")
+    click('#axis');assert ev('phaseUI.ticks[2]===58')
+    click('#phaseIssues');click('#close')
+    # No calendar needed. Draft handles stay strictly ordered on small spans.
+    assert ev("""()=>{
+        let m=M(),p=phaseUI.p,old=JSON.stringify(m);
+        delete p.days;phaseRender();phaseMove(0,.27);
+        if(phaseUI.ticks[1]!==2700||!$('phaseTrack').textContent.includes('27 %'))return false;
+        phaseMove(0,1);
+        if(p.cuts[0]>=p.cuts[1]||JSON.stringify(m)!==old)return false;
+        p.days=3;phaseRender();if(!$('phaseApply').disabled)return false;
+        $('phaseRevert').click();
+        let exported=check(copy(vaultData(db)));
+        if(exported.maps.find(a=>a.id===cur).phasePlan.cuts[1]!==29/70)return false;
+        let bad=copy(db);bad.maps.at(-1).phasePlan.cuts[0]=1;
+        try{check(bad);return false}catch{}
+        // Nonlinear and feedback routes must not imply a serial order.
+        let branch=copy(m);branch.edges.push(arrow('f0','f3'));
+        if(phaseChain(branch))return false;
+        branch.edges.at(-1).rel='return';
+        return phaseChain(branch).length===5
+    }""")
+    ev("phaseHide();let child=mapOf('Ali','nested');M().nodes[0].child=child.id;db.maps.push(child);go(child.id,true);phaseOpen()")
+    p.fill('#phaseEnd','2033-01-14')
+    assert ev("projectGroup()[0].end==='2033-01-14'&&!M().end")
+    assert not errors,errors
+    p.close()
+
+
+
 def frames_test(browser,w,h):
     errors=[]
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
@@ -1669,6 +1779,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'timeline' in sys.argv or len(sys.argv)==1:
+                timeline_frames_test(browser,w,h)
+                print(engine,w,'Vaihejako OK',flush=True)
+                if 'timeline' in sys.argv:continue
             if 'presentations' in sys.argv or len(sys.argv)==1:
                 presentations_test(browser,w,h)
                 print(engine,w,'Esitykset OK',flush=True)

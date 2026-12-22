@@ -726,12 +726,84 @@ body.onStage>*:not(#audience){visibility:hidden!important}
 #audience iframe{display:block;width:100%;height:100%;border:0}
 @media print{body.onStage>*:not(#audience){display:none!important}}
 
+/* Frame timeline. Only the handles capture a drag. */
+#phaseBar{position:absolute;z-index:2;top:calc(var(--top) + 49px);left:var(--left);right:var(--right);background:var(--wash);border:1px solid var(--hair);border-radius:16px;box-shadow:0 6px 20px #0002;padding:4px 10px 6px;font-size:14px;max-height:calc(100dvh - var(--top) - var(--bottom) - 142px);overflow:auto;overscroll-behavior:contain}
+.present #phaseBar,.vLocked #phaseBar,body:has(#hub:not([hidden])) #phaseBar{display:none}
+#phaseBar:not([hidden])~#hint{display:none}
+#phaseBar button{padding:0 9px;min-height:40px;gap:5px;border-radius:10px}
+#phaseTop,#phaseFoot,#phaseActions,#phaseNudge,.phaseChoice{display:flex;align-items:center;gap:5px}
+#phaseTop{padding-bottom:3px}
+#phaseTop strong{font-size:15px;margin-left:6px}
+#phaseTop label{margin:0 0 0 auto;display:flex;align-items:center;gap:7px;color:var(--sub);font-size:13px}
+#phaseEnd{width:149px;height:38px;flex:none}
+#phaseBar #phaseSpan{color:var(--link);font-weight:550;min-width:0}
+#phaseScroll{overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0 3px;scrollbar-width:thin}
+#phaseTrack{position:relative;height:55px;margin:0 6px;isolation:isolate}
+#phaseTrack button{position:absolute;top:0;height:100%;margin:0;min-width:0}
+#phaseTrack .phaseBand{display:block;overflow:hidden;padding:0 12px;border:1px solid var(--edge);border-radius:0;background:var(--bg);color:var(--fg);text-align:center;line-height:1.35}
+#phaseTrack .phaseBand:first-child{border-radius:12px 0 0 12px}
+#phaseTrack .phaseBand.lastBand{border-top-right-radius:12px;border-bottom-right-radius:12px}
+.phaseBand span,.phaseBand b{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;pointer-events:none}
+.phaseBand span{font-size:13px;font-variant-numeric:tabular-nums}
+#phaseTrack .phaseBand:hover,#phaseTrack .phaseBand:focus-visible,#phaseTrack .phaseBand.current{box-shadow:inset 0 0 0 2px var(--fg);outline:0}
+#phaseTrack .phaseKnob{transform:translateX(-50%);z-index:2;cursor:ew-resize;touch-action:none;width:38px;padding:0;outline-offset:-3px;background:none}
+#phaseTrack .phaseKnob:before{content:'';position:absolute;inset:0 auto;width:2px;background:var(--wash)}
+.phaseKnob:after{content:'';position:relative;width:15px;height:15px;background:var(--ink);border:3px solid var(--wash);border-radius:50%;box-shadow:0 1px 5px #0005}
+.phaseKnob[aria-pressed=true]:after,.phaseKnob:hover:after,.phaseKnob:focus-visible:after{background:var(--link);box-shadow:0 0 0 3px var(--wash);transform:scale(1.13)}
+#phaseTrack .phaseKnob[aria-pressed=true]{z-index:3}
+.phaseOld,.phaseMark{position:absolute;bottom:0;pointer-events:none}
+.phaseOld{border-left:2px dashed var(--sub);top:1px}
+.phaseMark{width:10px;height:10px;transform:translate(-50%,35%) rotate(45deg);background:var(--ink);border:1px solid var(--wash);z-index:1}
+.phaseMark.due{height:15px;width:4px;transform:translateX(-50%);background:var(--warn)}
+#phaseFoot{min-height:40px}
+#phaseInfo{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--sub);font-variant-numeric:tabular-nums}
+#phaseInfo.warn,#phaseBar #phaseIssues{color:var(--warn)}
+#phaseBar #phaseIssues.quiet{color:var(--link)}
+#phaseBar #phaseActions{margin-left:auto}
+#phaseBar #phaseNudge button{font-size:20px}
+.phaseChoice{border-bottom:1px solid var(--hair);padding:3px 0}
+.phaseChoice>span,.phaseChoice>button:first-child{flex:1;text-align:left;overflow-wrap:anywhere;justify-content:flex-start;min-width:0}
+.phaseChoice button{padding:0 6px}
+body.pickingPhases #board [data-frame]{cursor:copy!important}
+body.pickingPhases #board [data-frame]>rect:first-child{stroke-dasharray:6 4}
+#phaseBar .phaseEmpty{display:flex;align-items:center;gap:10px;padding:3px 5px;flex-wrap:wrap}
+@media(max-width:850px){
+ #phaseTop strong,.phaseWide{display:none}
+ #phaseBar{padding:3px 5px 5px;font-size:13px}
+ #phaseBar button{padding:0 6px;min-width:36px}
+ #phaseFoot{flex-wrap:wrap;gap:2px}
+ #phaseInfo{flex:1 0 100%;width:0}
+ #phaseTop,#phaseTop label,#phaseActions,#phaseNudge{gap:1px}
+ #phaseBar #phaseSpan{white-space:nowrap;overflow:hidden;display:block;text-overflow:ellipsis}
+}
+@media(max-width:560px){
+ #phaseTop label{display:block;line-height:1.2;font-size:11px}
+ #phaseBar #phaseEnd{display:block;width:137px;height:32px;padding:2px 3px!important}
+ #phaseTrack{height:49px}
+ #phaseBar .phaseEmpty{gap:1px}
+ #phaseBar #phaseFrames{font-size:0;gap:0}
+ #phaseBar #phaseFoot{line-height:1.3}
+ #phaseBar #phaseIssues{max-width:85px}
+}
+@media(max-width:370px){#phaseBar{left:5px;right:5px}#phaseTop #phaseDates{display:none}}
+
+
+#phaseBar:not([hidden])~#msg{top:auto;bottom:calc(var(--bottom) + 71px)}
+#phaseBar #phaseTrack .phaseBand{padding:0 10px;container-type:inline-size}
+.phaseBand em{font-style:normal}
+@container (max-width:130px){.phaseBand em{display:none}}
+#phaseBar .phaseKnob:focus:not(:focus-visible){outline:none}
+body.pickingPhases #board .phaseChosen>rect:first-child{stroke-dasharray:none;stroke-width:4;stroke:var(--link)}
+#phaseBar.draft #phaseTop strong:after{content:" · luonnos";color:var(--link);font-weight:400}
+#phaseBar #phaseTrack .phaseBand{min-width:0}
 </style>
+
 <body>
 <svg id="board" aria-label="Kaaviopohja"></svg>
 <aside id="screenPins" aria-label="Näytölle jäädytetyt ruudut"></aside>
 <div id="blank" hidden><h2>Ensimmäinen ajatus</h2><p>Mistä haluat lähteä liikkeelle?</p><button class="save" id="start">Lisää ruutu</button></div>
 <header><div class="row" id="left"></div><div class="row" id="right"></div></header>
+<section hidden id="phaseBar" aria-label="Vaihejako"></section>
 <div id="hint"></div><div id="msg" class="pill" hidden role="status"></div>
 <div class="pill" id="context" hidden></div>
 <footer><div class="pill" id="dock"></div><div class="pill" id="controls"></div><button hidden id="exit" class="pill">Lopeta esitys</button></footer>
@@ -3121,6 +3193,7 @@ function calculator(m){
 }
 
 let key=read('luotsi:gh')||'', auto=read('luotsi:auto')!=='off', base='',dirty=false,problem='',busy=false,remote=null,corrupt=false;
+let phaseUI=null;
 let db={version:3,maps:[],people:[],slots:[],templates:[]},cur='demo',demo=sample(),stack=[],sel='',join='',present=false,historyBack=[],forward=[],marks=new Set();
 let tx=0,ty=0,z=1,boxes=[],links=[],drag=null;
 const M=()=>db.maps.find(m=>m.id===cur)||demo, by=(id,m=M())=>m.nodes.find(n=>n.id===id)||m.edges.find(e=>e.id===id)||contentAt(id,m);
@@ -3167,6 +3240,7 @@ try{
  }
 }catch{corrupt=true;tell('Tallennus ei auennut. Vanha sisältö on suojattu. Vie kopio valikosta.',0)}
 function persist(){
+ if(phaseUI)phaseUI.refresh=true;
  try{if(corrupt)throw Error();syncLegacyLists();for(let m of db.maps)for(let n of m.nodes)if(n.listRule)applyCompletion(m,n);localStorage.setItem(storage,JSON.stringify({db,cur,base,dirty}));return true}
  catch{tell('Paikallinen tallennus estyi. Vie varmuuskopio.',0);return false}
 }
@@ -3174,7 +3248,7 @@ function snapshot(){return copy({db,cur,stack,demo})}
 function keep(s){historyBack.push(s);if(historyBack.length>50)historyBack.shift();forward=[]}
 function own(){if(cur==='demo'){let m=copy(demo);layout(m);m.id=uid();vRemap(m,new Map([['demo',m.id]]));db.maps.push(m);cur=m.id;stack=[]}}
 function change(fn,fit=false,adopt=true){
- keep(snapshot());if(adopt)own();fn(M());dirty=true;marks.clear();persist();draw(fit);schedule()
+ keep(snapshot());if(adopt)own();fn(M());dirty=true;marks.clear();let saved=persist();draw(fit);schedule();return saved
 }
 function restore(a,b){if(!a.length)return;resetTools();b.push(snapshot());let v=a.pop();db=v.db;cur=v.cur;stack=v.stack;demo=v.demo;sel=join='';dirty=true;persist();draw(true);schedule()}
 function go(id,child=false){
@@ -3313,7 +3387,7 @@ function bounds(){
  return {x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}
 }
 function fit(){
- let b=bounds(),top=present?18:$('left').getBoundingClientRect().bottom+(cur==='demo'&&H()>790?56:20),bottom=H()-$('dock').getBoundingClientRect().top+28;
+ let b=bounds(),top=present?18:phaseTopEdge()+(cur==='demo'&&H()>790?56:20),bottom=H()-$('dock').getBoundingClientRect().top+28;
  if(present)bottom=82;
  z=boxes.length+visualFrames.length?limit(Math.min((W()-(W()<500?24:88))/b.w,Math.max(90,H()-top-bottom)/b.h),.025,present?1.65:1.15):1;
  tx=W()/2-z*(b.x+b.w/2);ty=(H()+top-bottom)/2-z*(b.y+b.h/2)
@@ -3415,7 +3489,7 @@ function scene(save=false){
 function paint(){cells=[];subscribers.clear();board.innerHTML='<g id="scene" font-family="'+esc(font)+'">'+scene()+'</g>';move();multiBar();paintPins()}
 function draw(refit=false){
  document.body.classList.toggle('vLocked',!!(desk||trial||picker)&&!present);vOverlay();
- $('inbox').hidden=cur==='demo';$('axis').hidden=!hasWork(M());$('title').title=cur==='demo'?'Projektit':'Projektisivu';
+ $('inbox').hidden=cur==='demo';$('axis').hidden=!hasWork(M())&&!framesOf(M()).length&&!M().phasePlan&&!(phaseUI?.open&&phaseUI.map===cur);$('title').title=cur==='demo'?'Projektit':'Projektisivu';
  document.body.classList.toggle('present',present);$('exit').hidden=!present;
  $('name').textContent=M().title;$('back').hidden=!stack.length;$('maps').hidden=!!stack.length;
  $('blank').hidden=!!M().nodes.length||!!framesOf(M()).length||present;
@@ -3431,13 +3505,13 @@ function draw(refit=false){
  if(backToPlace?.cur===cur)c.innerHTML=btn('placeBack','undo','Palaa edelliseen sijaintiin')+c.innerHTML;
  bind({placeBack:()=>{({tx,ty,z,id:sel}=backToPlace);backToPlace=null;draw()},locations:()=>locationMenu(sel),edit:()=>by(sel)?.type&&cur!=='demo'?startInline(sel):edit(sel),note:()=>details(sel),tick:()=>toggleTask(M(),by(sel)),sub:()=>sub(sel),fork:()=>add(sel),connect:()=>{join=sel;draw()},stop:()=>{join='';draw()},del:remove})
  }
- syncState();measure();if(refit)fit();paint();if(!$('hub').hidden)hubRender()
+ syncState();measure();phaseRender(true);if(refit)fit();paint();phaseHighlight();if(!$('hub').hidden)hubRender()
 }
 
 function freeze(m){if(!m.auto)return;for(let b of boxes){let n=placeBy(b.id,m);if(n)Object.assign(n,{x:b.x,y:b.y,width:b.w,height:b.h-b.added})}m.auto=false}
 function showNode(id){let b=boxes.find(n=>n.id===id);if(!b)return;
- if((b.x+b.w)*z+tx>W()-12||b.x*z+tx<12||b.y*z+ty<70||(b.y+b.h)*z+ty>H()-152){
- z=Math.min(z,(W()-28)/b.w);tx=W()/2-b.cx*z;ty=H()/2-32-b.cy*z;move()
+ if((b.x+b.w)*z+tx>W()-12||b.x*z+tx<12||b.y*z+ty<phaseTopEdge()+12||(b.y+b.h)*z+ty>H()-152){
+ z=Math.min(z,(W()-28)/b.w);tx=W()/2-b.cx*z;ty=(H()+phaseTopEdge())/2-62-b.cy*z;move()
  }}
 let dismissSave=null;
 function dismiss(){if(dismissSave)dismissSave();else done()}
@@ -3678,7 +3752,7 @@ function projectPage(inbox=false,state={}){
  const e=inbox?{rows:[]}:vEngine(),values=e.rows.filter(r=>r.v&&!r.local&&!r.external||r.legacy),pins=inbox?[]:rootMap.pins||[];
  let deadlines=inbox?[]:agenda(maps),active=deadlines.filter(a=>!a.done),finished=deadlines.filter(a=>a.done),times=inbox?[]:agenda(maps,true);
  let sections=new Set(state.sections||[]);
- if(people.length)sections.add('team');if(deadlines.length||times.length)sections.add('plan');if(values.length)sections.add('values');
+ if(people.length)sections.add('team');if(deadlines.length||times.length||m.phasePlan)sections.add('plan');if(values.length)sections.add('values');
  const names={pins:'Mittarit',plan:'Aikataulu',team:'Osallistujat',values:'Arvot ja kaavat'};
  let visuals=inbox?[]:overviewWidgets(maps),canPin=[...e.rows,...visuals],pinIndex=new Map(canPin.map(r=>[r.id,r]));
  let pinned=pins.map(id=>pinIndex.get(id)).filter(Boolean);
@@ -3697,7 +3771,7 @@ function projectPage(inbox=false,state={}){
  <div class="pActions" id="pChoices" hidden>${Object.entries(names).map(([k,v])=>'<button data-jump="'+k+'">'+v+'</button>').join('')}</div>
  <section id="p_pins" ${pins.length||sections.has('pins')?'':'hidden'}><div class="row spread"><h3>Mittarit</h3>${btn('pPinEdit','gear','Valitse mittarit')}</div><div class="pMetrics">${metrics}</div>
  <div id="pPinList" ${pins.length&&!state.picking?'hidden':''}><input id="pPinSearch" type="search" placeholder="Hae mittaria…" aria-label="Hae mittaria"><div class="pScroll" id="pPinRows"></div></div></section>
- <section id="p_plan" ${sections.has('plan')?'':'hidden'}><div class="row spread"><h3>Aikataulu</h3>${btn('pTimeline','time','Avaa aikajana')}</div>
+ <section id="p_plan" ${sections.has('plan')?'':'hidden'}><div class="row spread"><h3>Aikataulu</h3>${btn('pPhases','frame','Vaihejako')}${btn('pTimeline','time','Avaa aikajana')}</div>
  ${vButtons('pOrder',{due:'Määräajat',work:'Työskentely'},byTime?'work':'due')}<div id="pAgenda"></div></section>
  <section id="p_team" ${sections.has('team')?'':'hidden'}><div class="row spread"><h3>Osallistujat</h3>${btn('pRoster','team','Muokkaa projektiryhmää')}</div>
  <div class="pActions"><input id="pPerson" list="pPeople" placeholder="Lisää nimi tai @tunnus…" aria-label="Uusi osallistuja" maxlength="120"><datalist id="pPeople">${db.people.map(p=>'<option value="@'+esc(p.tag)+'">'+esc(p.name)+'</option>').join('')}</datalist>${btn('pPersonAdd','add','Lisää osallistuja')}</div>
@@ -3705,7 +3779,7 @@ function projectPage(inbox=false,state={}){
  <div id="pPeopleRows"></div><small>Varattu ja vapaana koskevat projektille sovittuja aikoja. Avaa nimi nähdäksesi työmäärän ja varausten erittelyn.</small></section>
  <section id="p_values" ${sections.has('values')?'':'hidden'}><div class="row spread"><h3>Arvot ja kaavat</h3>${btn('pNewValue','add','Luo arvo')}</div>
  <div class="pActions" id="pTabs">${['Arvot','Kohteet','Kaavat','Historia'].map((l,i)=>'<button data-tab="'+['values','groups','formulas','logs'][i]+'">'+l+'</button>').join('')}</div><div id="pValues" class="pScroll"></div></section>
- <div class="pActions pBottom">${item('pModels','duplicate','Mallipohjat')+item('pProjects','sidebar','Projektit')}</div>`}</div>`,{pAll:()=>reopen(),pModels:()=>templatesMenu(),pProjects:library,pSettings:()=>options(rootMap),pRoster:()=>roster(rootMap),pTimeline:()=>{done();openTimeline()},pNewValue:()=>vEdit(null,()=>reopen('values'))},inbox?'pInbox':'',true);
+ <div class="pActions pBottom">${item('pModels','duplicate','Mallipohjat')+item('pProjects','sidebar','Projektit')}</div>`}</div>`,{pAll:()=>reopen(),pModels:()=>templatesMenu(),pProjects:library,pSettings:()=>options(rootMap),pRoster:()=>roster(rootMap),pPhases:phaseOpen,pTimeline:()=>{done();openTimeline()},pNewValue:()=>vEdit(null,()=>reopen('values'))},inbox?'pInbox':'',true);
  modal.classList.add(inbox?'inboxPage':'projectPage');
  let boxEl=$('pInbox'),desc=$('pDescription'),title=$('pName'),saved=false,timer,selection=null,failed=false;
  boxEl.value=rootMap.inbox||'';if(desc)desc.value=rootMap.description||'';
@@ -3879,8 +3953,8 @@ function projectPage(inbox=false,state={}){
 
 
 function menu(){
- panel('Keissi',item('pOpen','maps','Projektisivu')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+item('deck','play','Esitykset')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 7.0 · '+(key?(dirty?'Muutoksia laitteella':'Holvi yhdistetty'):'Tallennus tällä laitteella')+'</small>',
- {pOpen:()=>projectPage(),vList:()=>vList(),vDesk:()=>{desk=true;resetTools();sel=join='';done();draw()},vTrials:vScenarios,crew:()=>roster(),frames:frameMenu,deck:slidesMenu,models:()=>templatesMenu(),bin:trashMenu,sticky:()=>{done();sticky=!sticky;draw()},options:()=>options(),overview:()=>hubOpen('home'),rename:()=>namePanel('Nimeä kartta',M().title,title=>change(m=>m.title=title)),source:sourcePanel,export:exportsPanel,backup,vault:settings,guide:help,theme:themes})
+ panel('Keissi',item('pOpen','maps','Projektisivu')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+(cur==='demo'?'':item('phaseMenu','time',phaseUI?.open?'Piilota vaihejako':'Vaihejako')+item('dateMenu','time','Työvaiheiden määräpäivät'))+item('deck','play','Esitykset')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 7.3 · '+(key?(dirty?'Muutoksia laitteella':'Holvi yhdistetty'):'Tallennus tällä laitteella')+'</small>',
+ {pOpen:()=>projectPage(),vList:()=>vList(),vDesk:()=>{desk=true;resetTools();sel=join='';done();draw()},vTrials:vScenarios,crew:()=>roster(),frames:frameMenu,phaseMenu:()=>{done();phaseUI?.open?phaseHide():phaseOpen()},dateMenu:()=>{done();openTimeline()},deck:slidesMenu,models:()=>templatesMenu(),bin:trashMenu,sticky:()=>{done();sticky=!sticky;draw()},options:()=>options(),overview:()=>hubOpen('home'),rename:()=>namePanel('Nimeä kartta',M().title,title=>change(m=>m.title=title)),source:sourcePanel,export:exportsPanel,backup,vault:settings,guide:help,theme:themes})
 }
 const scheme=matchMedia('(prefers-color-scheme: light)');
 let mode=read('luotsi:theme')||'dark';
@@ -3890,7 +3964,7 @@ function themes(){
  let arr=['dark','light','system'];panel('Ulkoasu',arr.map((k,i)=>item(k,k===mode?'check':'sun',['Tumma','Vaalea','Laitteen mukaan'][i])).join(''));for(let k of arr)$(k).onclick=()=>{mode=k;try{localStorage.setItem('luotsi:theme',mode)}catch{}done();theme()}
 }
 function help(){
- panel('Keissin käyttö','<h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Kehyksen neliöplussa lisää ruudun. Viereinen Järjestä asettelee vain sen kehyksen ruudut. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
+ panel('Keissin käyttö','<h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä palluraa, napauta palluraa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Kehyksen neliöplussa lisää ruudun. Viereinen Järjestä asettelee vain sen kehyksen ruudut. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
 }
 
 bind({maps:library,title:()=>projectPage(),inbox:()=>projectPage(true),back,more:menu,undo:()=>restore(historyBack,forward),redo:()=>restore(forward,historyBack),add:()=>add(),start:()=>add(),addFrame:newFrame,arrange:arrangeMenu,fit:()=>{sel=join='';draw(true)},play:quickPresentation,exit:()=>show(false),minus:()=>zoom(z/1.2),plus:()=>zoom(z*1.2),scale:()=>zoom(1),sync:()=>key&&!problem&&!remote?sync(true):settings()});
@@ -4066,7 +4140,7 @@ function sourcePanel(){
  if(!m.auto&&added.length&&next.nodes.length!==added.length){
  let x=Math.max(0,...m.placements.map(p=>p.x+p.width))+110;added.forEach((v,i)=>Object.assign(placeBy(v.id,next),{x,y:i*160}))
  }
- m.nodes=next.nodes;m.placements=next.placements;m.edges=next.edges;m.frames=next.frames;
+ m.nodes=next.nodes;m.placements=next.placements;m.edges=next.edges;m.frames=next.frames;if(m.phasePlan)m.phasePlan=phaseRead(m);
  if(m.auto||added.length===next.nodes.length)layout(m)},true)
  }catch(e){error(e.message)}
  }},'',true)
@@ -4325,7 +4399,7 @@ function autocomplete(el,list){
  el.addEventListener('keydown',e=>{if(!list.hidden&&e.key==='Tab'&&candidates.length){e.preventDefault();list.querySelector('button').click()}},{signal:inlineState&&el.id==='inline'?inlineState.control.signal:undefined})
 }
 let hubTime=false,hubPage='home',workerId='',weekStart=today(),showFinished=false,hubFilter='',weekOwner='',restoreY=0;
-bind({home:()=>hubOpen('home'),axis:()=>openTimeline()});
+bind({home:()=>hubOpen('home'),axis:()=>phaseUI?.open?phaseHide():framesOf(M()).length||M().phasePlan?phaseOpen():openTimeline()});
 function closeHub(){if(!$('hub').hidden){$('hub').hidden=true;$('hub').innerHTML='';document.querySelector('header').inert=false;board.removeAttribute('inert');$('screenPins').inert=false;document.querySelector('footer').inert=false}}
 function hubOpen(page,id=''){
  resetTools();
@@ -4338,7 +4412,7 @@ function preferred(m,n){
  let places=placesOf(m,n.id),visible=places.filter(p=>!frameOf(m,p.id)?.collapsed);
  return (visible.find(p=>p.id===sel)||visible.find(p=>p.x*z+tx>=0&&p.x*z+tx<W()&&p.y*z+ty>=0&&p.y*z+ty<H())||visible[0]||places[0])?.id
 }
-function jump(m,n){go(m.id);sel=preferred(m,n);draw();let b=boxes.find(v=>v.id===sel);if(z<.8&&b){z=Math.min(1,(W()-28)/b.w);tx=W()/2-b.cx*z;ty=H()/2-32-b.cy*z;move()}showNode(sel)}
+function jump(m,n){go(m.id);sel=preferred(m,n);draw();let b=boxes.find(v=>v.id===sel);if(z<.8&&b){z=Math.min(1,(W()-28)/b.w);tx=W()/2-b.cx*z;ty=(H()+phaseTopEdge())/2-62-b.cy*z;move()}showNode(sel)}
 function openFromHub(m,n){rememberView();resetTools();cur=m.id;stack=[];sel=preferred(m,n);persist();draw(true);details(sel)}
 function rows(list,tag='rows'){
  return list.map(({m,n},i)=>{
@@ -4719,6 +4793,453 @@ function proposals(m,n,from=today()){
  return list.sort((a,b)=>b.score-a.score||a.day.localeCompare(b.day)||a.start-b.start)
 }
 
+// Soft frame targets. Only the labelled end date edits a real project limit.
+const phaseBar=$('phaseBar');
+
+function evenCuts(n){return Array.from({length:Math.max(0,n-1)},(_,i)=>(i+1)/n)}
+function phaseDrop(p,i){
+ if(i<0)return;
+ p.ids.splice(i,1);p.cuts.splice(Math.min(i,p.cuts.length-1),1)
+}
+function phaseRead(m){
+ let p=copy(m.phasePlan||{ids:[],cuts:[]}),live=new Set(framesOf(m).map(f=>f.id));
+ for(let i=p.ids.length-1;i>=0;i--)if(!live.has(p.ids[i]))phaseDrop(p,i);
+ return p
+}
+function phaseSpan(p,m){
+ let end=m.end||'',start=p.start||(!p.days&&m.start)||'',days=p.days||0;
+ if(start&&end){
+ if(end<start)return {days:0,error:'Alku on projektin määräpäivän jälkeen. Tarkista kesto.'};
+ days=dayDiff(start,end)+1
+ }else if(days&&end)start=plusDay(end,1-days);
+ if(start&&days&&!end)end=plusDay(start,days-1);
+ return {start,end,days}
+}
+function phaseLength(d){
+ let weeks=Math.floor(d/7),days=d%7;
+ return [weeks?weeks+' vk':'',days?days+' pv':''].filter(Boolean).join(' ')
+}
+function phaseTicks(p,days){
+ let n=p.ids.length,out=[0];
+ if(!n)return out;
+ for(let [i,c] of p.cuts.entries()){
+ let k=Math.round(c*days);
+ out.push(days>=n?limit(k,out[i]+1,days-(n-i-1)):k)
+ }
+ out.push(days);return out
+}
+function phaseTopEdge(){
+ return phaseBar.hidden||present||desk||trial||picker?$('left').getBoundingClientRect().bottom:phaseBar.getBoundingClientRect().bottom
+}
+function phaseOpen(){
+ done();closeHub();resetTools();sel=join='';
+ if(!phaseUI||phaseUI.map!==cur){
+ let p=phaseRead(M());
+ phaseUI={map:cur,base:JSON.stringify(M().phasePlan),p,picking:!p.ids.length,selected:-1,zoom:1,auto:!p.ids.length}
+ }
+ phaseUI.open=true;phaseUI.picking||=!phaseUI.p.ids.length;draw();phaseReveal()
+}
+function phaseReveal(){
+ let top=phaseTopEdge()+14,b=bounds();
+ if(boxes.length+visualFrames.length&&b.y*z+ty<top){
+ if(b.h*z<$('dock').getBoundingClientRect().top-top-16)ty=top-b.y*z;
+ else fit();
+ move()
+ }
+}
+function phaseHide(){
+ phaseUI.picking=false;phaseHighlight();phaseUI.open=false;phaseRender();if(pinnedCards.length)draw();$('axis').focus({preventScroll:true})
+}
+function phasePick(id){
+ let u=phaseUI,p=u.p,i=p.ids.indexOf(id);
+ if(i>=0)phaseDrop(p,i);
+ else{
+ if(p.ids.length){
+ let cut=((p.cuts.at(-1)||0)+1)/2;
+ if(cut===1||cut===p.cuts.at(-1))return tell('Jaa aika ensin tasan tai pidennä viimeistä vaihetta.');
+ p.cuts.push(cut)
+ }
+ p.ids.push(id)
+ }
+ if(u.auto)p.cuts=evenCuts(p.ids.length);
+ u.selected=-1;phaseRender();if(u.picking)phaseReveal()
+}
+function phaseChain(m){
+ let ids=framesOf(m).map(f=>f.id),all=new Set(ids),next=new Map(),prev=new Set();
+ for(let e of m.edges)if(!e.line&&e.rel!=='return'&&all.has(e.fromNode)&&all.has(e.toNode)){
+ if(next.has(e.fromNode)||prev.has(e.toNode))return;
+ next.set(e.fromNode,e.toNode);prev.add(e.toNode)
+ }
+ let a=[],x=ids.find(id=>!prev.has(id));
+ while(x&&!a.includes(x)){a.push(x);x=next.get(x)}
+ if(a.length>1&&a.length===ids.length)return a
+}
+function phaseChoices(){
+ let u=phaseUI,p=u.p,m=M(),n=p.ids.length,chain=phaseChain(m);
+ let frames=[...p.ids.map(id=>frameBy(m,id)),...framesOf(m).filter(f=>!p.ids.includes(f.id))];
+ let row=(f,i)=>'<div class="phaseChoice">'+(i<n?'<span>'+(i+1)+'. '+esc(f.title)+'</span>'+
+ '<button data-up="'+i+'" aria-label="Siirrä aiemmaksi" '+(!i?'disabled':'')+'>↑</button><button data-down="'+i+'" aria-label="Siirrä myöhemmäksi" '+(i===n-1?'disabled':'')+'>↓</button><button data-out="'+i+'" aria-label="Poista vain aikajanalta">×</button>':
+ '<button data-in="'+i+'">＋ '+esc(f.title)+'</button>')+'</div>';
+ panel('Vaiheiden järjestys','<small>Valitse kehykset etenemisjärjestyksessä. Kartan asettelu ja nuolet säilyvät.</small>'+
+ item('phasePickMap','frame','Poimi kartalta')+
+ (chain?item('phaseChain','link','Nuolten järjestys'):'')+
+ (n>1?item('phaseEqual','layout','Jaa aika tasan'):'')+
+ '<div id="phaseList">'+frames.map(row).join('')+'</div>'+
+ (!frames.length?item('phaseNewFrame','add','Luo kehys'):'')+
+ '<div class="toolbar"><button class="save" id="phaseDone">Näytä jako</button></div>',{
+ phaseNewFrame:()=>{done();u.picking=true;newFrame()},
+ phasePickMap:()=>{done();u.picking=true;phaseRender();phaseReveal()},
+ phaseChain:()=>{p.ids=chain;p.cuts=evenCuts(chain.length);u.auto=true;complete()},
+ phaseEqual:()=>{p.cuts=evenCuts(n);u.auto=true;complete()},phaseDone:complete});
+ function complete(){done();u.picking=false;u.selected=-1;phaseRender()}
+ $('phaseList').onclick=e=>{
+ let b=e.target.closest('button');if(!b)return;
+ let v=b.dataset,i=+(v.up??v.down??v.in??v.out),y=modal.scrollTop;
+ if(v.up!=null||v.down!=null){
+ let j=i+(v.up!=null?-1:1);[p.ids[i],p.ids[j]]=[p.ids[j],p.ids[i]];u.selected=-1;phaseRender()
+ }else phasePick(frames[i].id);
+ phaseChoices();modal.scrollTop=y
+ }
+}
+function phaseDuration(){
+ let u=phaseUI,p=u.p,m=u.root,s=u.span,d=p.days||'',weeks=d&&d%7===0;
+ panel('Ajankäyttö','<p>Ilman kestoa jako näkyy osuuksina. Jos määräpäivä on tiedossa, valitse kesto tai alku.</p>'+
+ '<div class="two"><div>'+field('phaseCount','Kesto',weeks?d/7:d,'number')+'</div><div>'+select('phaseUnit','Yksikkö',{weeks:'Viikkoa',days:'Päivää'},weeks||!d?'weeks':'days')+'</div></div>'+
+ field('phaseStart','Suunniteltu alku',p.start||(!d&&m.start)||'','date')+
+ '<small>Alku on tavoite. Projektin määräpäivä asetetaan suoraan janan oikeasta reunasta. Projektin asetuksista voit rajata aikaisinta sallittua aloitusta.</small>'+
+ (s.start&&s.end?'<p>'+esc(fmt(s.start))+' – '+esc(fmt(s.end))+'</p>':'')+
+ item('phaseDatesMenu','time','Työvaiheiden määräpäivät')+foot('Näytä jako'),{
+ cancel:done,phaseDatesMenu:()=>{done();openTimeline()},ok:()=>{
+ let count=$('phaseCount'),days=Number(count.value)*($('phaseUnit').value==='weeks'?7:1),start=$('phaseStart').value;
+ if(!count.validity.valid||!Number.isInteger(days)||days>36500||days<0||count.value&&days===0)return error('Anna kesto kokonaisina päivinä tai viikkoina (1–36 500 päivää).');
+ if(start&&(!/^[1-9]\d{3}-/.test(start)||m.end&&start>m.end))return error('Tarkista alkupäivä.');
+ if(days)p.days=days;else delete p.days;
+ if(start)p.start=start;else delete p.start;
+ done();phaseRender()
+ }});
+ $('phaseCount').min=1;
+ $('phaseCount').oninput=()=>{if(m.end&&$('phaseCount').value)$('phaseStart').value=''};
+ $('phaseStart').oninput=()=>{if(m.end&&$('phaseStart').value)$('phaseCount').value=''}
+}
+function phaseDeadline(input){
+ let u=phaseUI,m=u.root,end=input.value,old=m.end||'';
+ if(end===old)return;
+ function fail(s){input.value=old;tell(s,6500)}
+ if(!input.validity.valid||end&&!/^[1-9]\d{3}-/.test(end))return fail('Tarkista projektin määräpäivä.');
+ if(end&&end<m.start)return fail('Määräpäivä on ennen projektin aikaisinta aloitusta.');
+ if(end)for(let child of u.maps){
+ let row=agenda([child]).find(r=>r.due>end&&(child!==m||r.f||r.n))||agenda([child],true).find(r=>r.due>end);
+ if(row)return fail(child.title+' · '+row.text+' jää määräpäivän jälkeen.')
+ }
+ if(!guard(m,mm=>mm.end=end)){input.value=old;return}
+ if(change(()=>m.end=end))tell(end?'Projektin määräpäivä on '+fmt(end):'Projektin määräpäivä poistettu.')
+}
+function phaseFocus(i){
+ let u=phaseUI,id=u.p.ids[i],b=visualFrames.find(f=>f.id===id);if(!b)return;
+ let top=phaseTopEdge()+12,bottom=$('dock').getBoundingClientRect().top-16;
+ z=limit(Math.min((W()-40)/b.w,Math.max(80,bottom-top)/b.h),.025,1.15);
+ tx=W()/2-z*(b.x+b.w/2);ty=(bottom+top)/2-z*(b.y+b.h/2);move();
+ u.current=id;u.selected=-1;phasePaint()
+}
+function phaseRender(fromMap=false){
+ let u=phaseUI,m=M();
+ if(u&&u.map!==cur)u=phaseUI=null;
+ let show=!!u?.open&&!present&&!desk&&!trial&&!picker;
+ phaseBar.hidden=!show;document.body.classList.toggle('pickingPhases',show&&u.picking);
+ $('axis').classList.toggle('on',show);$('axis').setAttribute('aria-expanded',String(show));
+ if(!show){
+ if(phaseBar.firstChild){
+ phaseBar.replaceChildren();$('screenPins').style.top='';
+ if(u){u.knobs=[];u.bands=[];u.source=null;u.evidence=null;u.index=null;u.maps=null;u.frames=null;u.members=null}
+ }
+ return
+ }
+ // Selecting a card or holding Shift must not rescan everyone's calendar.
+ let key=[root.className,W(),H(),Math.floor(Date.now()/60000)].join('/');
+ if(fromMap&&!u.refresh&&u.viewKey===key&&phaseBar.firstChild&&u.source===m)return;
+ u.viewKey=key;u.refresh=false;u.source=m;
+ let base=JSON.stringify(m.phasePlan);
+ if(base!==u.base){
+ u.p=phaseRead(m);u.base=base;u.selected=-1;u.auto=!u.p.ids.length
+ }
+ let p=u.p;
+ for(let i=p.ids.length-1;i>=0;i--)if(!frameBy(m,p.ids[i])){phaseDrop(p,i);u.selected=-1}
+ u.maps=projectGroup(m);u.root=u.maps[0];u.span=phaseSpan(p,u.root);
+ let {days}=u.span,n=p.ids.length,scroll=$('phaseScroll')?.scrollLeft||0;
+ u.frames=p.ids.map(id=>frameBy(m,id));u.original=phaseRead(m);
+ u.trackDays=days||10000;u.calendar=new Map();u.index=scheduleIndex(m);u.events=phaseEvents(m,u);
+ let summary=days?phaseLength(days):'Osuudet';
+ phaseBar.innerHTML='<div id="phaseTop"><strong>Vaihejako</strong>'+btn('phaseFrames','frame','Valitse kehykset ja järjestys')+
+ '<button id="phaseSpan" title="Kesto ja aloitus">'+summary+' ▾</button>'+
+ '<label>Projektin määräpäivä<input id="phaseEnd" type="date" min="1000-01-01" max="9999-12-31" value="'+esc(u.root.end)+'"></label>'+
+ btn('phaseDates','time','Työvaiheiden määräpäivät')+btn('phaseClose','close','Piilota vaihejako')+'</div>'+
+ (n?'<div id="phaseScroll"><div id="phaseTrack">'+
+ u.frames.map((f,i)=>{
+ let [bg,line,fg]=pal()[tone(f)];
+ return '<button data-band="'+i+'" class="phaseBand '+(i===n-1?'lastBand':'')+'" style="--bg:'+bg+';--edge:'+line+';--fg:'+fg+'"><b>'+esc(f.title)+'</b><span></span></button>'
+ }).join('')+
+ p.cuts.map((c,i)=>'<i class="phaseOld" hidden></i><button class="phaseKnob" data-cut="'+i+'" aria-label="'+esc(u.frames[i].title+' ja '+u.frames[i+1].title+' · siirrä nuolinäppäimillä')+'"></button>').join('')+
+ u.events.filter(a=>a.offset>=0&&a.offset<days).map(a=>'<i class="phaseMark '+(a.due?'due':'')+'" style="left:'+((a.offset+.5)*100/days)+'%"></i>').join('')+'</div></div>':
+ '<div class="phaseEmpty">'+(framesOf(m).length?'<button id="phaseChoose" class="save">Valitse kehykset</button>':'<button id="phaseNew">＋ Luo kehys</button>')+'</div>')+
+ '<div id="phaseFoot"><span id="phaseInfo" role="status"></span><div id="phaseNudge" hidden><button id="phaseMinus" aria-label="Siirrä rajaa vasemmalle">−</button><button id="phasePlus" aria-label="Siirrä rajaa oikealle">+</button></div>'+
+ '<button id="phaseIssues" hidden></button><button id="phaseZoom" title="Vaihda suurennusta" '+(n>1?'':'hidden')+'>'+u.zoom+'×</button>'+
+ '<button id="phaseStop" '+(u.picking&&n?'':'hidden')+'>Valmis</button>'+
+ '<div id="phaseActions" hidden><button id="phaseRevert">Peru</button><button class="save" id="phaseApply">Käytä jakoa</button></div></div>';
+ bind({phaseFrames:phaseChoices,phaseChoose:phaseChoices,phaseNew:()=>{u.picking=true;newFrame()},phaseSpan:phaseDuration,
+ phaseStop:()=>{u.picking=false;phaseRender()},phaseClose:phaseHide,phaseDates:openTimeline,phaseIssues:phaseDetails,
+ phaseZoom:()=>{u.zoom=u.zoom>=4?1:u.zoom*2;phaseRender();if(u.selected>=0)u.knobs[u.selected].scrollIntoView({block:'nearest',inline:'center'})},
+ phaseMinus:()=>phaseNudge(-1),phasePlus:()=>phaseNudge(1),
+ phaseApply:()=>{
+ u.picking=false;u.selected=-1;u.auto=false;
+ if(change(mm=>{if(p.ids.length||p.start||p.days)mm.phasePlan=copy(p);else delete mm.phasePlan}))tell('Vaihejako tallennettu.')
+ },phaseRevert:()=>{u.p=phaseRead(m);u.auto=!u.p.ids.length;u.selected=-1;u.picking=u.auto;phaseRender()}});
+ let input=$('phaseEnd');
+ input.onchange=()=>{if(!input.value||+input.value.slice(0,4)>=1000)phaseDeadline(input)};
+ input.onblur=()=>{if(input.isConnected&&input.value!==(u.root.end||''))input.value=u.root.end||''};
+ u.bands=[...phaseBar.querySelectorAll('.phaseBand')];u.knobs=[...phaseBar.querySelectorAll('.phaseKnob')];
+ if(n){
+ $('phaseTrack').style.minWidth='max('+n*108*u.zoom+'px, calc('+u.zoom*100+'% - 12px))';
+ $('phaseScroll').scrollLeft=scroll;phaseBindTrack(u)
+ }
+ u.evidence=phaseCapacity(m,u);phasePaint();phaseHighlight();
+ $('screenPins').style.top=(phaseBar.getBoundingClientRect().bottom+6)+'px'
+}
+phaseBar.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){if(phaseUI.selected>=0){phaseUI.selected=-1;phasePaint()}else phaseHide()}});
+
+function phaseBindTrack(u){
+ const track=$('phaseTrack'),scroller=$('phaseScroll');
+ let drag=null,raf=0;
+ function update(){
+ raf=0;if(!drag||!track.isConnected)return;
+ let r=scroller.getBoundingClientRect(),at=drag.x,old=scroller.scrollLeft;
+ if(at>r.right-12||at<r.left+12)scroller.scrollLeft+=at>r.right-12?12:-12;
+ if(old!==scroller.scrollLeft)raf=requestAnimationFrame(update);
+ phaseMove(drag.i,drag.value+(at-drag.x0+scroller.scrollLeft-drag.left)/drag.width)
+ }
+ function release(cancel){
+ cancelAnimationFrame(raf);raf=0;
+ if(cancel&&drag){u.p.cuts[drag.i]=drag.original;if(track.isConnected)phasePaint()}
+ drag=null
+ }
+ u.knobs.forEach((b,i)=>{
+ b.onpointerdown=e=>{
+ if(e.button||!e.isPrimary||drag)return;
+ b.setPointerCapture(e.pointerId);
+ let width=track.getBoundingClientRect().width;
+ drag={i,x0:e.clientX,x:e.clientX,left:scroller.scrollLeft,width,original:u.p.cuts[i],value:u.ticks[i+1]/u.trackDays};
+ u.selected=i;u.picking=false;document.body.classList.remove('pickingPhases');$('phaseStop').hidden=true;phaseHighlight();phasePaint()
+ };
+ b.onpointermove=e=>{
+ if(!drag||!b.hasPointerCapture(e.pointerId))return;
+ drag.x=e.clientX;drag.moved||=Math.abs(drag.x-drag.x0)>2;if(!raf&&drag.moved)raf=requestAnimationFrame(update)
+ };
+ b.onpointerup=e=>{
+ if(!drag)return;
+ if(drag.moved||Math.abs(e.clientX-drag.x0)>2||raf){cancelAnimationFrame(raf);drag.x=e.clientX;update()}
+ release(false)
+ };
+ b.onlostpointercapture=b.onpointercancel=()=>release(true);
+ b.onkeydown=e=>{
+ let dir={ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1}[e.key];
+ if(dir){e.preventDefault();u.selected=i;phaseNudge(dir)}
+ if(e.key==='Escape')release(true)
+ };
+ b.onclick=e=>{if(!e.detail){u.selected=u.selected===i?-1:i;phasePaint()}}
+ });
+ u.bands.forEach((b,i)=>b.onclick=e=>{
+ let k=u.selected;
+ if(e.detail&&k>=0&&(i===k||i===k+1)){
+ let r=track.getBoundingClientRect();phaseMove(k,(e.clientX-r.left)/r.width);u.selected=-1;phasePaint()
+ }else phaseFocus(i)
+ })
+}
+function phaseNudge(dir){
+ let u=phaseUI,i=u.selected;if(i>=0)phaseMove(i,(u.ticks[i+1]+dir*(u.span.days?1:100))/u.trackDays)
+}
+function phaseMove(i,value){
+ let u=phaseUI,t=u.ticks,d=u.trackDays;
+ if(u.span.days&&d<u.p.ids.length)return;
+ let k=limit(Math.round(value*d),t[i]+1,t[i+2]-1);
+ if(k===t[i+1])return;
+ // Tiny spans can round closely spaced cuts into neighbouring days.
+ let low=u.p.cuts[i-1]??0,high=u.p.cuts[i+1]??1;
+ if(k/d<=low||k/d>=high)u.p.cuts=t.slice(1,-1).map(x=>x/d);
+ u.p.cuts[i]=k/d;u.auto=false;phasePaint()
+}
+function phasePaint(){
+ let u=phaseUI,p=u.p,n=p.ids.length,s=u.span,d=u.trackDays,t=u.ticks=phaseTicks(p,d),k=u.selected;
+ let same=JSON.stringify(u.original.ids)===JSON.stringify(p.ids),before=same?phaseTicks(u.original,d):null;
+ let pct=a=>a<10?'< 0,1 %':String(Math.round(a/10)/10).replace('.',',')+' %';
+ let duration=a=>s.days?phaseLength(a):pct(a),start=s.start;
+ function dayAt(i){
+ if(!u.calendar.has(i))u.calendar.set(i,fmt(plusDay(start,i)));
+ return u.calendar.get(i)
+ }
+ u.ranges=[];
+ for(let i=0;i<n;i++){
+ let band=u.bands[i],b=t[i],e=t[i+1],len=e-b,delta=before?len-(before[i+1]-before[i]):0;
+ let str=len?duration(len):'Alle päivä',diff=delta?' ('+(delta>0?'+':'−')+duration(Math.abs(delta))+')':'';
+ let dates=start&&s.days&&len?dayAt(b)+' – '+dayAt(e-1):'';
+ let title=u.frames[i].title+' · '+str+diff+(dates?' · '+dates:'');
+ u.ranges.push(title);
+ band.classList.toggle('current',u.current===p.ids[i]);
+ if(band.title!==title){
+ band.style.left=b*100/d+'%';band.style.width=len*100/d+'%';band.title=title;
+ band.setAttribute('aria-label',title);band.lastElementChild.innerHTML=esc(str)+'<em>'+esc(diff)+'</em>'
+ }
+ if(i===n-1)continue;
+ let handle=u.knobs[i],ghost=handle.previousElementSibling;
+ handle.style.left=e*100/d+'%';handle.title=u.frames[i].title+' / '+u.frames[i+1].title;
+ handle.setAttribute('aria-pressed',String(i===k));ghost.hidden=!same||before[i+1]===e;
+ if(!ghost.hidden)ghost.style.left=before[i+1]*100/d+'%'
+ }
+ let issues=phaseWarnings(u),hint=$('phaseInfo'),short=s.days&&s.days<n;
+ u.issues=issues;
+ let msg=s.error||(short?'Päiviä on vaiheita vähemmän. Pidennä jaksoa.':'');
+ if(!msg&&k>=0){
+ let left=t[k+1]-t[k],right=t[k+2]-t[k+1];
+ msg=issues[0]||(u.frames[k].title+' '+duration(left)+'  /  '+u.frames[k+1].title+' '+duration(right)+(s.start&&s.days?' · Vaihto '+dayAt(t[k+1]):''))
+ }
+ if(!msg&&u.picking&&framesOf(M()).length)msg='Napauta kehyksiä järjestyksessä. Uusi napautus poistaa valinnan.';
+ if(!msg&&issues.length)msg=issues[0];
+ hint.textContent=msg||u.ranges[p.ids.indexOf(u.current)]||(n>1?'Vedä palluraa tai napauta sitä ja uutta kohtaa.':n?'Lisää vaihe kehyskuvakkeesta.':'Aloita luomalla kehys.');
+ hint.title=hint.textContent;hint.classList.toggle('warn',!!(short||s.error||issues.length&&!u.picking));
+ let link=$('phaseIssues');link.hidden=!n;link.classList.toggle('quiet',!issues.length);
+ link.textContent=issues.length?'⚠ '+issues.length:'Tiedot';link.title=issues[0]||'Jaksot ja sitoumukset';
+ $('phaseNudge').hidden=k<0;$('phaseActions').hidden=JSON.stringify(p)===JSON.stringify(u.original);
+ $('phaseApply').disabled=!!(s.error||short);$('phaseApply').title='Tallenna tavoitejaksot';
+ $('phaseBar').classList.toggle('draft',!$('phaseActions').hidden);
+ }
+function phaseHighlight(){
+ if(!phaseUI?.open||phaseBar.hidden)return;
+ let u=phaseUI;
+ for(let el of board.querySelectorAll('[data-frame]')){
+ let i=u.p.ids.indexOf(el.dataset.frame);
+ el.classList.toggle('phaseChosen',u.picking&&i>=0);
+ el.querySelector('.phaseNumber')?.remove();
+ if(u.picking&&i>=0)el.insertAdjacentHTML('beforeend','<g class="phaseNumber" pointer-events="none"><circle fill="'+color('link')+'" r="17"/><text fill="'+color('page')+'" text-anchor="middle" y="6" font-size="16">'+(i+1)+'</text></g>')
+ }
+}
+function phaseEvents(m,u){
+ let events=[],idx=u.index;
+ u.members=u.frames.map(f=>idx.ends.get(f.id).map(id=>idx.nodes.get(id)));
+ u.members.forEach((members,i)=>{
+ function add(day,name,booking){
+ if(!day)return;
+ events.push({i,due:!booking,offset:u.span.start?dayDiff(u.span.start,day):NaN,
+ text:(booking?'◆ ':'⚑ ')+name+' · '+fmt(day)+(booking?' klo '+timeStr(booking.start):'')})
+ }
+ let f=u.frames[i];add(f.due,f.title);if(f.due)events.at(-1).frame=true;
+ for(let n of members){
+ add(n.due,n.text);
+ for(let a of n.todos||[])add(a.due,a.text);
+ for(let b of bookings(n))add(b.day,n.text,b)
+ }
+ });
+ return events
+}
+// Compile availability once per view, never per pointer event. Project-only
+// intervals are an upper bound. Independent checks cannot reserve the same slot.
+function phaseCapacity(m,u){
+ let {days,start}=u.span,info=[],checks=[],count=new Map(),index=u.index;
+ for(let list of u.members)for(let n of list)count.set(n,(count.get(n)||0)+1);
+ let tasks=[],unknown=0,shared=new Set();
+ u.members.forEach((list,i)=>{
+ for(let n of list){
+ if(!isTask(n)||n.done)continue;
+ if(count.get(n)>1){shared.add(n);continue}
+ let ids=workers(n).filter(id=>!n.finished?.includes(id)&&!bookings(n).some(b=>!b.who||b.who===id));
+ if(!workers(n).length||!hours(n)){unknown++;continue}
+ if(ids.length)tasks.push({i,n,ids})
+ }
+ });
+ if(unknown)info.push('Tekijä tai kesto puuttuu '+unknown+' työvaiheesta.');
+ if(shared.size)info.push('Useassa vaiheessa näkyvät työt on jätetty tuntivertailusta pois ('+shared.size+').');
+ if(!tasks.length)return {info,checks};
+ if(!start||!days||days>730){
+ info.push(days>730?'Työaikavertailu kattaa enintään kaksi vuotta.':'Aseta kesto ja alku tai määräpäivä työaikojen vertailuun.');return {info,checks}
+ }
+ let scope=new Set(u.maps.map(x=>x.id)),work=records().filter(r=>r.n.booking),now=new Date(),date=today();
+ let people=new Map(),dates=Array.from({length:days},(_,i)=>plusDay(start,i));
+ for(let id of new Set(tasks.flatMap(t=>t.ids))){
+ let slots=db.slots.filter(a=>a.who.includes(id)),busy=work.filter(r=>workers(r.n).includes(id));
+ let own=slots.filter(a=>scope.has(a.mapId)&&a.use!=='block');
+ if(!own.length){info.push((person(id)?.name||'Tekijä')+' · projektille ei ole merkitty työaikoja.');continue}
+ let free=dates.map(day=>{
+ if(day<date||day<u.root.start||day<m.start||m.end&&day>m.end)return [];
+ let limits=slots.filter(a=>slotApplies(a,day)),given=limits.filter(a=>own.includes(a));
+ if(!given.length)return [];
+ let block=limits.filter(a=>a.use==='block'||a.mapId&&!scope.has(a.mapId));
+ for(let {n} of busy)if(n.booking.day===day)block.push({start:n.booking.start,end:n.booking.start+hours(n)});
+ let cut=day===date?now.getHours()*60+now.getMinutes():0;
+ let points=unique([cut,...given.concat(block).flatMap(a=>[a.start,a.end])]).sort((a,b)=>a-b),parts=[];
+ for(let j=1;j<points.length;j++){
+ let l=points[j-1],r=points[j],over=a=>a.start<r&&a.end>l;
+ if(l<cut||block.some(over))continue;
+ let windows=given.filter(over);
+ if(!windows.length)continue;
+ // For a joint meeting one single offered interval must cover its full length.
+ let jointEnd=Math.max(0,...windows.filter(a=>a.use!=='solo').map(a=>a.end));
+ for(let b of block)if(b.start>=r)jointEnd=Math.min(jointEnd,b.start);
+ parts.push({l,r,solo:windows.some(a=>a.use!=='meeting'),joint:jointEnd>l,jointEnd})
+ }
+ return parts
+ });
+ people.set(id,free)
+ }
+ function prefix(values){let sums=[0];for(let x of values)sums.push(sums.at(-1)+x);return sums}
+ for(let [id,free] of people){
+ for(let i=0;i<u.frames.length;i++){
+ let jobs=tasks.filter(t=>t.i===i&&t.ids.includes(id));
+ if(!jobs.length)continue;
+ let name=person(id)?.name||'Tekijä',need=jobs.reduce((a,t)=>a+hours(t.n),0);
+ let solo=jobs.every(t=>modeOf(t.n)!=='joint'),joint=jobs.every(t=>modeOf(t.n)==='joint');
+ let sums=prefix(free.map(a=>a.reduce((s,w)=>s+((solo?!w.solo:joint?!w.joint:false)?0:w.r-w.l),0)));
+ checks.push({i,name,need,sums})
+ }
+ }
+ for(let {i,n,ids} of tasks){
+ if(modeOf(n)!=='joint'||!ids.every(id=>people.has(id)))continue;
+ let {before,after}=timeBounds(m,n,index),mins=hours(n);
+ let sums=prefix(dates.map((day,j)=>{
+ let base=stamp(day),sets=ids.map(id=>people.get(id)[j].filter(w=>w.joint));
+ let starts=unique([Math.max(0,before-base),...sets.flat().map(w=>w.l)]);
+ return +starts.some(v=>base+v+mins<=after&&sets.every(a=>a.some(w=>w.l<=v&&w.jointEnd>=v+mins)))
+ }));
+ checks.push({i,name:n.text,mins,sums})
+ }
+ return {checks,info}
+}
+function phaseWarnings(u){
+ let out=[],t=u.ticks;
+ if(u.span.start&&u.span.start<u.root.start)out.push('Jakso alkaa ennen projektin sallittua alkua.');
+ u.notes=[];
+ for(let a of u.events){
+ if(!u.span.days||!u.span.start)continue;
+ if(a.frame&&t[a.i+1]-1>a.offset){out.push(a.text+' · vaihe jatkuu takarajan yli.');continue}
+ if(a.due?t[a.i]>a.offset:a.offset<t[a.i]||a.offset>=t[a.i+1])
+ out.push(a.text+(a.due?' · takaraja on ennen vaihetta.':' · varaus säilyy jakson ulkopuolella.'))
+ }
+ for(let {i,name,need,mins,sums} of u.evidence.checks){
+ let free=sums[t[i+1]]-sums[t[i]],title=u.frames[i].title;
+ if(mins){
+ if(!free)out.push(name+' · yhteistä aikaa ei löytynyt ('+timeLabel(mins)+').');
+ continue
+ }
+ u.notes.push(title+' · '+name+' · tarve '+timeLabel(need)+' / vapaa '+timeLabel(free));
+ if(free<need)out.push(name+' · '+title+' · sovittua aikaa puuttuu '+timeLabel(need-free)+'.')
+ }
+ return out
+}
+function phaseDetails(){
+ let u=phaseUI;
+ function rows(list){return list.map(s=>'<p>'+esc(s)+'</p>').join('')}
+ panel('Vaihejako',rows(u.issues)+rows(u.ranges)+
+ (u.events.length?'<hr><h3>Määräajat ja varaukset</h3>'+rows(u.events.map(a=>a.text)):'')+
+ '<hr><h3>Työajan arvio</h3>'+rows(u.notes)+rows(u.evidence.info)+
+ '<small>Vain projektille sovitut välit. Vahvistetut varaukset on vähennetty. Kesto lasketaan tekijää kohti. Yhteiset ajat tarkistetaan työ kerrallaan. Samoista ajoista kilpailevat työt ja aloitusehdot tarkistetaan varattaessa.</small>')
+}
+
 let axisDay='',axisCount=14,axisSide=W()<740,axisZoom=190,axisPick='';
 function openTimeline(){
  let m=M(),first=m.nodes.filter(n=>isTask(n)&&!n.done&&n.due).map(n=>n.due).sort()[0];
@@ -4730,7 +5251,9 @@ function timeline(){
  let m=M(),nodes=m.nodes.filter(isTask),days=Array.from({length:axisCount},(_,i)=>plusDay(axisDay,i));
  if(!has(m,'time'))return hubOpen('home');
  let chosen=nodes.find(n=>n.id===axisPick);
- function group(d){return nodes.filter(n=>d?n.due===d:!days.includes(n.due))}
+ let groups=new Map(['',...days].map(d=>[d,[]]));
+ for(let n of nodes)(groups.get(n.due)||groups.get('')).push(n);
+ function group(d){return groups.get(d)}
  function labels(d){return `<button data-day="${d}" class="axisLabel ${axisSide?'side':''} ${d===today()?'primary':''}">${d?esc(fmt(d,true)):'Muut'}${d===m.end?' · Tavoite':''}</button>`}
  function bucket(d){return `<div class="bucket" data-day="${d}">${group(d).map(n=>{
  let [bg,line,fg]=pal()[tone(n)];
@@ -4739,7 +5262,7 @@ function timeline(){
  <button class="grow" data-open="${n.id}">${n.done?'✓ ':''}${esc(n.text)}<small>${esc([!d?n.due?fmt(n.due):'Ei määräpäivää':'',n.booking?fmt(n.booking.day)+' '+timeStr(n.booking.start):'',n.booking?conflict(m,n):''].filter(Boolean).join(' · '))}</small></button></div>`
  }).join('')}</div>`}
  let all=['',...days];
- $('view').innerHTML=`<div class="row spread"><h2>${esc(m.title)}</h2>${btn('boardAgain','maps','Takaisin karttaan')}</div>
+ $('view').innerHTML=`<div class="row spread"><h2>${esc(m.title)}</h2><div>${btn('axisPhases','frame','Vaihejako')+btn('boardAgain','maps','Takaisin karttaan')}</div></div>
  <div class="row spread">${btn('prevD','back','Aiemmin')}<input type="date" id="aDay" aria-label="Alkupäivä" value="${axisDay}"><select id="aCount" aria-label="Päivien määrä">${opts({3:'3 pv',7:'7 pv',14:'14 pv',30:'30 pv',60:'60 pv',90:'90 pv'},axisCount)}</select>${btn('nextD','next','Myöhemmin')}</div>
  <div class="row"><button id="turn" class="on" title="Vaihda aikajanan reunaa">${axisSide?'Vasemmalla':'Ylhäällä'}</button><input id="aSize" type="range" min="135" max="350" value="${axisZoom}" aria-label="Aikajanan koko"></div>
  <small>${chosen?'Valitse määräpäivä · '+esc(chosen.text):nodes.length?'Vedä kahvasta tai napauta kahvaa ja päivää. Siirto Muut-kohtaan poistaa määräpäivän.':'Lisää kartalle työvaihe tai tapaaminen.'}</small>
@@ -4755,7 +5278,7 @@ function timeline(){
  }
  $('aSize').oninput=e=>{axisZoom=+e.target.value;size()};
  function shift(v){axisDay=plusDay(axisDay,v);timeline()}
- bind({prevD:()=>shift(-axisCount),nextD:()=>shift(axisCount),turn:()=>{axisSide=!axisSide;timeline()},boardAgain:()=>go(m.id)});
+ bind({axisPhases:phaseOpen,prevD:()=>shift(-axisCount),nextD:()=>shift(axisCount),turn:()=>{axisSide=!axisSide;timeline()},boardAgain:()=>go(m.id)});
  $('aDay').onchange=e=>{axisDay=e.target.value||today();timeline()};
  $('aCount').onchange=e=>{axisCount=+e.target.value;timeline()};
  function assign(id,day){
@@ -4914,6 +5437,8 @@ function review(){
  let old=db.maps.find(x=>x.id===m.id);
  if(!old){changes.push('Uusi kartta · '+m.title);continue}
  if(JSON.stringify([m.slides,m.decks])!==JSON.stringify([old.slides,old.decks]))changes.push(m.title+' · Esitykset muuttuivat');
+ if(JSON.stringify(m.phasePlan)!==JSON.stringify(old.phasePlan))changes.push(m.title+' · Vaihejako muuttui');
+ if(m.end!==old.end||m.start!==old.start)changes.push(m.title+' · Projektin aikarajat muuttuivat');
  if(JSON.stringify(m.frames)!==JSON.stringify(old.frames))changes.push(m.title+' · Kehykset muuttuivat');
  if(JSON.stringify(m.vars)!==JSON.stringify(old.vars))changes.push(m.title+' · Arvot tai historia muuttuivat');
  if((m.inbox||'')!==(old.inbox||''))changes.push(m.title+' · Inbox muuttui');
@@ -5193,7 +5718,14 @@ function checkKeissi(d,bad,ok,inner){
  check({version:d.version,maps:t.maps,people:d.people,slots:t.slots},true)
  }
  for(let m of d.maps){
- checkDecks(m,bad,ok);vCheck(m,bad,ok);if(m.members&&!ids(m.members))bad();
+ checkDecks(m,bad,ok);vCheck(m,bad,ok);
+ if(m.phasePlan!=null){
+ let p=m.phasePlan;
+ if(!ids(p.ids)||new Set(p.ids).size!==p.ids.length||!Array.isArray(p.cuts)||p.cuts.length!==Math.max(0,p.ids.length-1)||
+ p.cuts.some((v,i)=>!Number.isFinite(v)||v<=(p.cuts[i-1]??0)||v>=1)||!day(p.start)||
+ p.days!=null&&(!Number.isInteger(p.days)||p.days<=0||p.days>36500))bad()
+ }
+ if(m.members&&!ids(m.members))bad();
  for(let k of ['frames','trash','slides'])if(m[k]&&!Array.isArray(m[k]))bad();
  for(let a of m.slides||[])if(![a.x,a.y,a.w,a.h].every(Number.isFinite)||a.w<=0||a.h<=0||typeof a.title!=='string')bad();
  for(let f of m.frames||[])if(!ok(f.id)||!ids(f.ids)||typeof f.title!=='string'||!day(f.due)||![f.x,f.y,f.w,f.h].every(Number.isFinite)||f.w<=0||f.h<=0)bad();
@@ -5330,7 +5862,7 @@ function modelData(m,title){
  }
  }
  vTemplateSources(maps);
- let dates=maps.flatMap(a=>[a.start,a.end,...a.nodes.map(n=>n.due),...a.nodes.flatMap(n=>(n.todos||[]).map(t=>t.due)),...framesOf(a).map(f=>f.due)]).concat(slots.map(s=>s.day)).filter(Boolean);
+ let dates=maps.flatMap(a=>[a.start,a.end,a.phasePlan?.start,...a.nodes.map(n=>n.due),...a.nodes.flatMap(n=>(n.todos||[]).map(t=>t.due)),...framesOf(a).map(f=>f.due)]).concat(slots.map(s=>s.day)).filter(Boolean);
  return {id:uid(),title,anchor:m.start||dates.sort()[0]||today(),maps,slots}
 }
 function templatesMenu(creating=false){
@@ -5361,9 +5893,10 @@ function saveModel(old){
  }})
 }
 function useModel(t){
- let root=t.maps[0],hasDates=t.maps.some(m=>m.end||m.start||framesOf(m).some(f=>f.due)||m.nodes.some(n=>n.due||n.todos?.some(t=>t.due)))||t.slots.length;
+ let root=t.maps[0],hasDates=t.maps.some(m=>m.end||m.start||m.phasePlan?.start||framesOf(m).some(f=>f.due)||m.nodes.some(n=>n.due||n.todos?.some(t=>t.due)))||t.slots.length;
  panel('Projekti mallista',field('label','Projektin nimi',t.title)+
  (hasDates?select('dateMode','Aikataulu',{move:'Siirrä suhteessa aloitukseen',keep:'Säilytä päivämäärät',clear:'Tyhjennä päivämäärät'},'move')+field('newAnchor','Pohjan '+fmt(t.anchor)+' vastaa päivää',today(),'date'):'')+
+ (root.phasePlan?field('modelDuration','Vaihejaon kesto päivinä (valinnainen)',root.phasePlan.days||'','number')+'<small>Osuudet säilyvät. Kesto ei siirrä määräpäiviä tai työaikoja.</small>':'')+
  (t.slots.length?checkBox('addSlots','Kopioi myös projektin slotit',true):'')+
  checkBox('keepTeam','Säilytä osallistujat',true)+vTemplateChoices(t)+
  (!root.project?checkBox('makeTasks','Muuta tekstiruudut työvaiheiksi',false):'')+
@@ -5374,6 +5907,15 @@ function useModel(t){
  let shift=v=>v&&kind!=='clear'?plusDay(v,diff):'',maps=duplicates(t.maps),main=maps[0];vRebind(maps);
  for(let m of maps){
  m.start=shift(m.start);m.end=shift(m.end);
+ if(m.phasePlan){
+ let p=m.phasePlan;
+ if(p.start){p.start=shift(p.start);if(!p.start)delete p.start}
+ if(m===main&&$('modelDuration')){
+ let input=$('modelDuration'),days=Number(input.value);
+ if(!input.validity.valid||input.value&&(!Number.isInteger(days)||days<1||days>36500))return error('Tarkista vaihejaon kesto.');
+ if(days){p.days=days;if(m.end)delete p.start}else delete p.days
+ }
+ }
  for(let f of framesOf(m)){f.due=shift(f.due);if(!keep)f.people=[]}
  if(!keep)m.members=[];
  for(let n of m.nodes){
@@ -6034,6 +6576,7 @@ function trashMenu(){
  let f=t.frame;
  if(f.ids.some(id=>frameOf(mm,id)))return error('Irrota siirretyt ruudut ensin nykyisestä kehyksestä.');
  (mm.frames??=[]).push(f)
+ if(t.phaseBefore&&JSON.stringify(mm.phasePlan)===JSON.stringify(t.phaseAfter))mm.phasePlan=copy(t.phaseBefore)
  }
  let ids=new Set([...mm.placements,...t.placements,...framesOf(mm)].map(n=>n.id));
  if(t.edges.some(e=>!ids.has(e.fromNode)||!ids.has(e.toNode)))return error('Palauta ensin yhteyden molemmat päät.');
@@ -6071,6 +6614,9 @@ function removeFrame(f){
  change(mm=>{
  let related=e=>e.fromNode===f.id||e.toNode===f.id;
  (mm.trash??=[]).unshift({id:uid(),date:new Date().toISOString(),frame:copy(f),nodes:[],placements:[],edges:mm.edges.filter(related)});
+ if(mm.phasePlan?.ids.includes(f.id)){
+ mm.trash[0].phaseBefore=copy(mm.phasePlan);phaseDrop(mm.phasePlan,mm.phasePlan.ids.indexOf(f.id));mm.trash[0].phaseAfter=copy(mm.phasePlan)
+ }
  mm.frames=mm.frames.filter(v=>v.id!==f.id);mm.edges=mm.edges.filter(e=>!related(e));sel=join=''
  })
 }
@@ -6312,6 +6858,7 @@ function endTool(d){
  if(d.lasso){lasso=null;draw();return true}
  if(!d.moved&&d.frame){
  let f=framesOf(M()).find(f=>f.id===d.frame);if(!f)return true;
+ if(phaseUI?.open&&phaseUI.picking&&!present&&!join){phasePick(f.id);return true}
  if(join&&!present){if(join!==f.id)connect(join,f.id);else{join='';draw()}return true}
  if(present)panel(f.title,'<p class="read">'+esc(f.note)+'</p>');
  else if(f.collapsed&&!hot())change(()=>f.collapsed=false);
