@@ -2402,6 +2402,32 @@ def update_test(browser,w,h):
     ev("localStorage.setItem('luotsi:auto','off');localStorage.setItem('luotsi:gh','dummy-test')")
     p.reload()
     assert ev("key==='dummy-test'&&!!common")
+    # A rejected key, a disconnected network and a missing key are separate cases.
+    assert ev("""async()=>{
+        let orig=window.fetch,headers=[],wasDirty=dirty;dirty=false;
+        try{
+            window.fetch=async (url,options)=>{
+              headers.push(options.headers);
+              return headers.length===1?new Response(JSON.stringify({sha:base}),{headers:{ETag:'"v0"'}}):
+                headers.length===2?new Response(null,{status:304}):new Response(null,{status:401})
+            };
+            hubOpen('home');$('hsync').click();
+            for(let i=0;busy&&i<100;i++)await new Promise(r=>setTimeout(r,10));
+            if(modal.open||headers.length!==1||!headers[0].Authorization)return false;
+            await syncNow();
+            if(modal.open||headers[1]['If-None-Match']!=='"v0"')return false;
+            await syncNow();
+            if(transient||!problem.includes('hylkäsi')||key!==read('luotsi:gh'))return false;
+            $('hsync').click();
+            if(!modal.open||$("token")||!$("replaceKey"))return false;
+            $("replaceKey").click();if($("token").value)return false;
+            done();closeHub();
+            localStorage.setItem('luotsi:gh','dummy-rotated');
+            document.dispatchEvent(new Event('visibilitychange'));
+            if(key!=='dummy-rotated'||problem||cachedVault||etag)return false;
+            return !JSON.stringify(vaultData(db)).includes(key)
+        }finally{window.fetch=orig;dirty=wasDirty}
+    }""")
     ev("""async()=>{
         window.calls=0;auto=true;
         request=async body=>{
@@ -2547,6 +2573,28 @@ def update_test(browser,w,h):
         let m=M();m.edges[0].label="Nimi esiin";delete m.edges[0].route;
         placeBy('r0').x=340;draw();
         let l=links[0];return !boxes.some(b=>l.lx+l.width/2>b.x&&l.lx-l.width/2<b.x+b.w&&l.ly+l.height/2>b.y&&l.ly-l.height/2<b.y+b.h)
+    }""")
+    assert ev("""async()=>{
+        let m=M(),e=m.edges[0];
+        e.route={from:'right',to:'top',via:{x:385,y:175}};
+        m.frames=[{id:'fg',title:'Kehys',x:-12,y:-65,w:830,h:600,ids:['r0','r3']}];
+        let f=m.frames[0];draw(true);
+        let before=copy(e.route),dx=frameShape(f).w+56;
+        f.collapsed=true;draw();
+        if(links.some(l=>l.id===e.id))return false;
+        f.collapsed=false;draw();copyFrame(m,f);draw();
+        let dup=m.edges.at(-1),d=await unpackRemote({content:utf64(await vPack(db))});
+        backup();let doc=openWorkspace(JSON.parse($('code').value));done();
+        return sameData(e.route,before)&&sameData(d.maps[0].edges[0].route,before)&&
+          sameData(doc.maps[0].edges[0].route,before)&&dup.route.via.x===before.via.x+dx&&dup.route.to==='top'
+    }""")
+    # Simulate both writers passing the pre-write check before the storage event.
+    assert ev("""()=>{
+        change(m=>m.title='Oma rinnakkainen muutos');
+        let other=JSON.parse(localRaw);other.revision=uid();other.db.maps[0].title='Toinen muutos';
+        localStorage.setItem(storage,JSON.stringify(other));receiveTab();
+        return !!draftId&&JSON.parse(read(draftId)).db.maps[0].title==='Oma rinnakkainen muutos'&&
+          JSON.parse(read(storage)).db.maps[0].title==='Toinen muutos'
     }""")
     assert not errors,errors
     ctx.close()

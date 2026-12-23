@@ -3148,18 +3148,25 @@ function products(w){
 }
 // Mark existing expressions only on the boundary with an older saved format.
 // New expressions, even in a legacy map, use the new percentage convention.
+function workspaceMaps(d){return [...d.maps,...(d.templates||[]).flatMap(t=>t.maps)]}
+function percentSource(w){return w.unit==='%'||w.local?.unit==='%'}
+function percentageExpression(s){return /edistyminen|%/i.test(s)}
 function openWorkspace(d){
  let legacy=d.version<7;check(d);
- if(legacy)for(let m of [...d.maps,...d.templates.flatMap(t=>t.maps)])for(let w of formulaOwners(m)){
-  let list=products(w);if(list.length&&(list.some(s=>/edistyminen|%/i.test(s))||d.maps.some(map=>formulaOwners(map).some(w=>w.unit==='%'||w.local?.unit==='%'))))w.oldProducts=list
+ if(legacy){
+  let owners=workspaceMaps(d).flatMap(formulaOwners),percent=owners.some(percentSource);
+  for(let w of owners){
+   let list=products(w);
+   if(list.length&&(percent||list.some(percentageExpression)))w.oldProducts=list
+  }
  }
  return d
 }
 function wireData(d){
- if(d.mapBin?.length||[...d.maps,...(d.templates||[]).flatMap(t=>t.maps)].some(m=>
-  [m,...m.trash||[]].some(g=>g.edges.some(e=>e.route)||g.placements?.some(p=>p.flow))||
-  formulaOwners(m).some(w=>w.oldProducts||w.modernProducts||products(w).some(s=>/edistyminen|%/i.test(s)))||
-  (formulaOwners(m).some(w=>w.unit==='%'||w.local?.unit==='%')&&formulaOwners(m).some(w=>products(w).length))))return {...d,version:7};
+ // A formula can refer to a percentage in a different map.
+ let maps=workspaceMaps(d),owners=maps.flatMap(formulaOwners),percent=owners.some(percentSource);
+ if(d.mapBin?.length||maps.some(m=>[m,...m.trash||[]].some(g=>g.edges.some(e=>e.route)||g.placements?.some(p=>p.flow)))||
+    owners.some(w=>w.oldProducts||w.modernProducts||products(w).some(s=>percent||percentageExpression(s))))return {...d,version:7};
  if(d.views?.length)return {...d,version:6};
  const requiresV5=w=>w.fx||w.columns||w.categories||w.face||w.scale||/\bRIVIT\s*\(/i.test(w.expr)||w.links?.some(([,id])=>id.includes(':fx:'))||w.ref?.includes(':fx:')||w.refs?.some(id=>id.includes(':fx:'));
  const formula=m=>m.vars?.some(requiresV5)||[m,...m.trash||[]].some(g=>g.nodes.some(n=>requiresV5(n)||n.widgets?.some(requiresV5)));
@@ -3690,7 +3697,7 @@ try{
  db=openWorkspace(v.db);cur=db.maps.some(m=>m.id===v.cur)?v.cur:db.maps[0]?.id||'demo';base=v.base;dirty=v.dirty;
  if(recoveryKey!==storage){
  // The previous key stays untouched. Conversion alone must never trigger a sync.
- let saved=JSON.stringify({...v,db,cur});
+ let saved=JSON.stringify({...v,db:wireData(db),cur});
  try{
  localStorage.setItem(storage,saved);
  if(localStorage.getItem(storage)!==saved)throw Error()
@@ -3700,9 +3707,10 @@ try{
 }catch{corrupt=true;tell('Tallennus ei auennut. Vanha sisältö on suojattu. Vie kopio valikosta.',0)}
 // The stored revision is compared again on every write, including after a suspended tab wakes.
 const sameData=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
+let localRevision='',lastParent=null;
 let localRaw=read(storage),localIssue='',draftId='',common=null,pendingUpload=null;
 try{
- let v=JSON.parse(localRaw);
+ let v=JSON.parse(localRaw);localRevision=v?.revision||'';
  if(base)common=dirty?v?.common||null:copy(db);
  pendingUpload=v?.pendingUpload||null;
  let last=read('keissi:current');if(db.maps.some(m=>m.id===last))cur=last
@@ -3712,9 +3720,16 @@ function editingWorkspace(){
  return modal.open||inlineState||drag||fx||pinDrag||present||trial||picker||runningDeck||phaseUI?.open||
  nv?.picking||nv?.draft||document.activeElement?.matches('input,textarea,[contenteditable=true]')
 }
+// Two windows can both pass the pre-write check before either sees a storage
+// event. A sibling revision must not silently displace our own pending edits.
+function parallelWrite(v){
+ return dirty&&lastParent!==null&&v?.parentRevision===lastParent&&v.revision!==localRevision&&
+  !sameData(wireData(db),v.db)
+}
 function adoptStorage(raw){
  if(!raw||corrupt)return false;
- const v=JSON.parse(raw),next=openWorkspace(v.db);
+ const v=JSON.parse(raw);if(parallelWrite(v))return saveDraft();
+ const next=openWorkspace(v.db);localRevision=v.revision||'';lastParent=null;
  db=next;base=v.base||'';dirty=!!v.dirty;common=dirty?v.common||null:base?copy(db):null;
  pendingUpload=v.pendingUpload||null;localRaw=raw;remote=null;historyBack=[];forward=[];stack=[];
  if(!db.maps.some(m=>m.id===cur))cur=db.maps[0]?.id||'demo';
@@ -3735,19 +3750,18 @@ function saveDraft(){
 }
 window.addEventListener('storage',e=>{
  if(e.key===storage)receiveTab();
- if(e.key==='luotsi:gh'||e.key==='luotsi:auto'){
-  key=read('luotsi:gh')||'';auto=read('luotsi:auto')!=='off';checked=0;remote=null;problem='';syncState()
- }
+ if(!e.key||e.key==='luotsi:gh'||e.key==='luotsi:auto')refreshAuth()
 });
 function persist(){
  if(phaseUI)phaseUI.refresh=true;
  try{
   if(corrupt)throw Error();
   if(draftId)return saveDraft();
-  let raw=localStorage.getItem(storage);
+  let raw=localStorage.getItem(storage),parentRevision=localRevision;
   if(raw!==localRaw){
    let prev=JSON.parse(localRaw),next=JSON.parse(raw);
-   if(!next)return saveDraft();
+   if(!next||parallelWrite(next))return saveDraft();
+   parentRevision=next.revision||'';
    let original=prev?openWorkspace(prev.db):{version:3,maps:[],people:[],slots:[],templates:[]};
    let other=openWorkspace(next.db);
    if(sameData(db,original))return adoptStorage(raw);
@@ -3759,12 +3773,12 @@ function persist(){
   }
   syncLegacyLists();
   for(let m of db.maps)for(let n of m.nodes)if(n.listRule)applyCompletion(m,n);
-  let v={db:wireData(db),cur:nv?.picking?.cur||cur,base,dirty,revision:uid()};
+  let v={db:wireData(db),cur:nv?.picking?.cur||cur,base,dirty,parentRevision,revision:uid()};
   if(dirty&&common)v.common=common;
   if(pendingUpload)v.pendingUpload=pendingUpload;
   let saved=JSON.stringify(v);
   if(localStorage.getItem(storage)!==raw)return saveDraft();
-  localStorage.setItem(storage,saved);localRaw=saved;
+  localStorage.setItem(storage,saved);localRaw=saved;lastParent=parentRevision;localRevision=v.revision;
   if(localStorage.getItem(storage)!==saved)return saveDraft();
   localIssue='';rememberMap();return true
  }catch{localIssue='Paikallinen tallennus estyi. Vie varmuuskopio.';tell(localIssue,0);return false}
@@ -3778,7 +3792,7 @@ function change(fn,fit=false,adopt=true){
  if(before===cur&&framesOf(M()).length&&!M().auto){
   reflowFrom=new Map(allBoxes.map(b=>[b.id,b]));
   try{draw(fit)}finally{reflowFrom=null}
-  let saved=persist();schedule();return saved
+  let drawn=db,saved=persist();if(drawn!==db)draw(fit);schedule();return saved
  }
  let saved=persist();draw(fit);schedule();return saved
 }
@@ -4717,7 +4731,7 @@ function projectPage(inbox=false,state={}){
 
 
 function menu(){
- panel('Keissi','<h3>Tämä projekti</h3>'+item('pOpen','maps','Projektisivu')+item('nvMenu','views','Näkymät')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+(cur==='demo'?'':item('phaseMenu','time',phaseUI?.open?'Piilota vaihejako':'Vaihejako')+item('dateMenu','time','Työvaiheiden määräpäivät'))+item('deck','play','Esitykset')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+'<hr><h3>Työkalut</h3>'+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr><h3>Asetukset</h3>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 8.2 · '+(key?(dirty?'Muutoksia laitteella':'Holvi yhdistetty'):'Tallennus tällä laitteella')+'</small>',
+ panel('Keissi','<h3>Tämä projekti</h3>'+item('pOpen','maps','Projektisivu')+item('nvMenu','views','Näkymät')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+(cur==='demo'?'':item('phaseMenu','time',phaseUI?.open?'Piilota vaihejako':'Vaihejako')+item('dateMenu','time','Työvaiheiden määräpäivät'))+item('deck','play','Esitykset')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+'<hr><h3>Työkalut</h3>'+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr><h3>Asetukset</h3>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 8.2 · '+esc(syncLabel())+'</small>',
  {nvMenu:nvHome,pOpen:()=>projectPage(),vList:()=>vList(),vDesk:()=>{desk=true;resetTools();sel=join='';done();draw()},vTrials:vScenarios,crew:()=>roster(),frames:frameMenu,phaseMenu:()=>{done();phaseUI?.open?phaseHide():phaseOpen()},dateMenu:()=>{done();openTimeline()},deck:slidesMenu,models:()=>templatesMenu(),bin:trashMenu,sticky:()=>{done();sticky=!sticky;draw()},options:()=>options(),overview:()=>hubOpen('home'),rename:()=>namePanel('Nimeä kartta',M().title,title=>change(m=>m.title=title)),source:sourcePanel,export:exportsPanel,backup,vault:settings,guide:help,theme:themes})
 }
 const scheme=matchMedia('(prefers-color-scheme: light)');
@@ -4728,10 +4742,10 @@ function themes(){
  let arr=['dark','light','system'];panel('Ulkoasu',arr.map((k,i)=>item(k,k===mode?'check':'sun',['Tumma','Vaalea','Laitteen mukaan'][i])).join(''));for(let k of arr)$(k).onclick=()=>{mode=k;try{localStorage.setItem('luotsi:theme',mode)}catch{}done();theme()}
 }
 function help(){
- panel('Keissin käyttö','<h3>Näkymät</h3><p>Valitse kartan alapalkista oikean reunan neljä ruutua. Paina Uusi näkymä ja anna nimi. Poimi kartalta kokonainen ruutu sen otsikosta tai reunasta, yksittäinen osio suoraan sen kohdalta. Vaihda karttaa ylävalikosta. Napauta uudelleen poistaaksesi valinnan. Silmä näyttää esikatselun. Paina Valmis ja Tallenna. Myös Shift-valinnan voi lisätä näkymään.</p><p>Kynä avaa näkymän muokkauksen. Valitse koko tai puolikas leveys ja muuta järjestystä kahvasta tai nuolilla. Nimi vaihtuu vain näkymässä. Voit kiinnittää viisi suosikkia alapalkkiin ja valita yhden aloitusnäkymäksi tälle laitteelle.</p><p>Säädä, kuittaa ja muokkaa tekstiä suoraan ruuduissa. Muutokset näkyvät heti alkuperäisellä kartalla. Otsikko sulkee ja avaa ruudun. Kolmen pisteen kautta pääset lähteeseen. Kaavat ja asetukset muokataan kartalla. Vihreä nuolikehä kertoo onnistuneesta Holvi-synkronoinnista. Oranssi merkitsee odottavia muutoksia ja punainen häiriötä.</p><h3>Kaavatila · ƒx</h3><p>Valitse alapalkin ƒx ja napauta kohdetta, esimerkiksi tulosta, yksittäistä pylvästä tai asteikon rajaa. Ruudun ⊕ luo uuden osion. Poimi arvoja kartalta, kirjoita tai käytä laskumerkkejä. Aloita tyhjästä valitsemalla vanha kaava ja korvaamalla se. Napauta värillistä nimeä paikantaaksesi lähteen, ◎ palaa kohteeseen. Siirrä ikkunaa vasemman reunan kahvasta. OK hyväksyy. Peru tai Esc hylkää.</p><p>Laskin antaa laskea vapaasti. Valitse Sijoita ja napauta kohdetta tai valitse Lisää → Uuteen ruutuun. Yhdistä tekstiä &amp;-merkillä, esimerkiksi ="Tunteja " &amp; [Tunnit]. RIVIT([A]; [B]) kokoaa sarjan. Valitse esitystavaksi Pylväät.</p><p>Pidä Alt pohjassa ja vedä lähteestä kohteeseen tai klikkaa ensin lähdettä ja sitten kohdetta. Pidä V pohjassa ja rullaa numeron päällä vaihtaaksesi esitystapaa. Osion kolme pistettä avaavat sen asetukset. Katkoviiva merkitsee tyhjää arvoa. Anna asteikon puuttuva yläraja osion asetuksissa tai kaavatilassa.</p><h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä palluraa, napauta palluraa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Pidä Shift pohjassa tai valitse Pikamuokkaus. Lisää osio ruudun vasemman alakulman plussasta. Puhelimella voit myös valita ruudun reunasta. Leipätekstejä voi olla monta. Napauta tekstiä muokataksesi sitä.</p><p><strong>Sisältö ruudusta</strong> tuo saman kartan toisesta ruudusta koko näkyvän sisällön tai valitun osion ilman viivaa. Napauta lähdettä tai hae se nimellä. Muokkaukset päivittyvät molempiin suuntiin. Merkin ⇄ kautta löydät lähteen, voit muuttaa valintaa, irrottaa tekstikopion tai poistaa viittauksen. Lähteen omat viittaukset ja muistiinpanot jäävät pois.</p><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Ilman valintaa kehys syntyy vapaaseen kohtaan. Kehyksen neliöplussa lisää ruudun. Viereisestä Järjestä-painikkeesta valitset suunnan vain tämän kehyksen ruuduille. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
+ panel('Keissin käyttö','<h3>Viivat ja kimput</h3><p>Napauta viivaa. Sen päät korostuvat. Jos kohdalla on monta yhteyttä, valitse luettelosta oikea. Vedä palluraa tai napauta sitä ja osoita kartalta uusi paikka. Avaa kynästä tai uudella napautuksella lähtö- ja tuloreunan valinta. Poista piste säilyttää valitut reunat. Palauta automaattiseksi vapauttaa molemmat päät ja pisteen. Vahvista painamalla Valmis.</p><h3>Holvi</h3><p>Nuolikehä tarkistaa Holvin. Katkoksen jälkeen automaattinen synkronointi yrittää uudelleen. Tarkista avain valikosta kohdasta Holvi ja avain. Vanhoja laitekopioita voi verrata ja siirtää roskakoriin kohdasta Varmuuskopio ja tuonti.</p><h3>Näkymät</h3><p>Valitse kartan alapalkista oikean reunan neljä ruutua. Paina Uusi näkymä ja anna nimi. Poimi kartalta kokonainen ruutu sen otsikosta tai reunasta, yksittäinen osio suoraan sen kohdalta. Vaihda karttaa ylävalikosta. Napauta uudelleen poistaaksesi valinnan. Silmä näyttää esikatselun. Paina Valmis ja Tallenna. Myös Shift-valinnan voi lisätä näkymään.</p><p>Kynä avaa näkymän muokkauksen. Valitse koko tai puolikas leveys ja muuta järjestystä kahvasta tai nuolilla. Nimi vaihtuu vain näkymässä. Voit kiinnittää viisi suosikkia alapalkkiin ja valita yhden aloitusnäkymäksi tälle laitteelle.</p><p>Säädä, kuittaa ja muokkaa tekstiä suoraan ruuduissa. Muutokset näkyvät heti alkuperäisellä kartalla. Otsikko sulkee ja avaa ruudun. Kolmen pisteen kautta pääset lähteeseen. Kaavat ja asetukset muokataan kartalla. Vihreä nuolikehä kertoo onnistuneesta Holvi-synkronoinnista. Oranssi merkitsee odottavia muutoksia ja punainen häiriötä.</p><h3>Kaavatila · ƒx</h3><p>Valitse alapalkin ƒx ja napauta kohdetta, esimerkiksi tulosta, yksittäistä pylvästä tai asteikon rajaa. Ruudun ⊕ luo uuden osion. Poimi arvoja kartalta, kirjoita tai käytä laskumerkkejä. Aloita tyhjästä valitsemalla vanha kaava ja korvaamalla se. Napauta värillistä nimeä paikantaaksesi lähteen, ◎ palaa kohteeseen. Siirrä ikkunaa vasemman reunan kahvasta. OK hyväksyy. Peru tai Esc hylkää.</p><p>Laskin antaa laskea vapaasti. Valitse Sijoita ja napauta kohdetta tai valitse Lisää → Uuteen ruutuun. Yhdistä tekstiä &amp;-merkillä, esimerkiksi ="Tunteja " &amp; [Tunnit]. RIVIT([A]; [B]) kokoaa sarjan. Valitse esitystavaksi Pylväät.</p><p>Pidä Alt pohjassa ja vedä lähteestä kohteeseen tai klikkaa ensin lähdettä ja sitten kohdetta. Pidä V pohjassa ja rullaa numeron päällä vaihtaaksesi esitystapaa. Osion kolme pistettä avaavat sen asetukset. Katkoviiva merkitsee tyhjää arvoa. Anna asteikon puuttuva yläraja osion asetuksissa tai kaavatilassa.</p><h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä palluraa, napauta palluraa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Pidä Shift pohjassa tai valitse Pikamuokkaus. Lisää osio ruudun vasemman alakulman plussasta. Puhelimella voit myös valita ruudun reunasta. Leipätekstejä voi olla monta. Napauta tekstiä muokataksesi sitä.</p><p><strong>Sisältö ruudusta</strong> tuo saman kartan toisesta ruudusta koko näkyvän sisällön tai valitun osion ilman viivaa. Napauta lähdettä tai hae se nimellä. Muokkaukset päivittyvät molempiin suuntiin. Merkin ⇄ kautta löydät lähteen, voit muuttaa valintaa, irrottaa tekstikopion tai poistaa viittauksen. Lähteen omat viittaukset ja muistiinpanot jäävät pois.</p><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Ilman valintaa kehys syntyy vapaaseen kohtaan. Kehyksen neliöplussa lisää ruudun. Viereisestä Järjestä-painikkeesta valitset suunnan vain tämän kehyksen ruuduille. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
 }
 
-bind({maps:library,title:()=>projectPage(),inbox:()=>projectPage(true),back,more:menu,undo:()=>restore(historyBack,forward),redo:()=>restore(forward,historyBack),add:()=>add(),start:()=>add(),addFrame:newFrame,arrange:arrangeMenu,fit:()=>{sel=join='';draw(true)},play:quickPresentation,exit:()=>show(false),minus:()=>zoom(z/1.2),plus:()=>zoom(z*1.2),scale:()=>zoom(1),sync:()=>localIssue?backup():key&&(!problem||transient)&&!remote?sync(true):settings()});
+bind({maps:library,title:()=>projectPage(),inbox:()=>projectPage(true),back,more:menu,undo:()=>restore(historyBack,forward),redo:()=>restore(forward,historyBack),add:()=>add(),start:()=>add(),addFrame:newFrame,arrange:arrangeMenu,fit:()=>{sel=join='';draw(true)},play:quickPresentation,exit:()=>show(false),minus:()=>zoom(z/1.2),plus:()=>zoom(z*1.2),scale:()=>zoom(1),sync:syncNow});
 const pointers=new Map();
 let tap=null,pinch=null;
 function touchPair(){let [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}
@@ -5018,12 +5032,12 @@ function exportsPanel(){
 }
 function duplicates(maps,suffix=''){
  let ids=new Map(maps.map(m=>[m.id,uid()]));
- return copy(maps).map(m=>{m.id=ids.get(m.id);m.title+=suffix;vRemap(m,ids);for(let a of [...m.nodes,...m.edges,...(m.trash||[]).flatMap(t=>t.nodes.concat(t.edges))])if(a.child)a.child=ids.get(a.child)||'';return m})
+ return copy(maps).map(m=>{m.id=ids.get(m.id);if(ids.has(m.copyOf))m.copyOf=ids.get(m.copyOf);m.title+=suffix;vRemap(m,ids);for(let a of [...m.nodes,...m.edges,...(m.trash||[]).flatMap(t=>t.nodes.concat(t.edges))])if(a.child)a.child=ids.get(a.child)||'';return m})
 }
 function deviceCopies(){
  let rows=[],events={};
  for(let m of db.maps.filter(m=>m.title.endsWith(' · laite'))){
-  let orig=db.maps.find(a=>a.title===m.title.slice(0,-8)),i=rows.length;
+  let orig=db.maps.find(a=>a.id===m.copyOf)||db.maps.find(a=>a.title===m.title.slice(0,-8)),i=rows.length;
   let info=x=>esc(x.title)+' · '+x.nodes.length+' ruutua · '+x.edges.length+' yhteyttä';
   let diff=orig?unique([...m.nodes,...orig.nodes].map(x=>x.id)).map(id=>{
    let a=by(id,orig),b=by(id,m);
@@ -5331,9 +5345,9 @@ function hubRender(){
  let prev=hub.scrollTop;
  let tabs={home:'Etusivu',maps:'Projektit',team:'Työntekijät',cal:'Kalenteri'};
  if(hubPage==='axis')tabs.axis='Aikajana';
- hub.innerHTML=`<main class="hmain"><div class="hbar"><div class="brand">${icon('maps')}Keissi</div><div class="row">${btn('nvHub','views','Näkymät')+btn('hsync','sync','Holvi ja avain')+btn('hnew','add','Luo uusi')+btn('hclose','close','Takaisin karttaan')}</div></div>
+ hub.innerHTML=`<main class="hmain"><div class="hbar"><div class="brand">${icon('maps')}Keissi</div><div class="row">${btn('nvHub','views','Näkymät')+btn('hsync','sync',syncLabel())+btn('hnew','add','Luo uusi')+btn('hclose','close','Takaisin karttaan')}</div></div>
  <div class="tabs">${Object.entries(tabs).map(([k,v])=>`<button class="${hubPage===k?'on':''}" id="tab${k}">${v}</button>`).join('')}</div><div id="view"></div></main>`;
- bind({nvHub:nvHome,hclose:()=>{closeHub();draw()},hsync:settings,hnew:()=>panel('Lisää',item('np','maps','Uusi projekti')+item('tpl','duplicate','Mallipohjat')+item('nw','team','Työntekijä')+item('ns','cal','Aikaslotti'),{tpl:()=>templatesMenu(true),np:()=>newMap(true),nw:()=>employee(),ns:()=>slotEdit()})});
+ syncState();bind({nvHub:nvHome,hclose:()=>{closeHub();draw()},hsync:syncNow,hnew:()=>panel('Lisää',item('np','maps','Uusi projekti')+item('tpl','duplicate','Mallipohjat')+item('nw','team','Työntekijä')+item('ns','cal','Aikaslotti'),{tpl:()=>templatesMenu(true),np:()=>newMap(true),nw:()=>employee(),ns:()=>slotEdit()})});
  for(let k in tabs)$('tab'+k).onclick=()=>hubOpen(k);
  if(hubPage==='cal')calendar();
  else if(hubPage==='team')team();
@@ -6335,7 +6349,7 @@ function reconcile(ancestor,local,other){
 function includeForks(result,local){
  let ids=new Map([...result.forks].map(id=>[id,uid()]));
  for(let m of local.maps.filter(m=>ids.has(m.id))){
-  let d=copy(m);d.id=ids.get(m.id);d.title+=' · laite';vRemap(d,ids);
+  let d=copy(m);d.id=ids.get(m.id);d.copyOf=m.id;d.title+=' · laite';vRemap(d,ids);
   for(let a of [...d.nodes,...d.edges])if(ids.has(a.child))a.child=ids.get(a.child);
   result.data.maps.push(d);
   for(let s of local.slots.filter(s=>s.mapId===m.id))result.data.slots.push({...copy(s),mapId:d.id,id:uid()})
@@ -6356,24 +6370,43 @@ function retrySync(now=false){
 function syncState(){
  nvSyncState();
  let b=$('sync');b.style.color=localIssue||problem||key&&!navigator.onLine?'var(--red)':remote||key&&dirty?'var(--warn)':key&&checked&&!busy&&!corrupt?'var(--green)':'var(--sub)';
- b.title=syncLabel();b.disabled=busy;b.setAttribute('aria-label',b.title)
+ for(let button of [b,$('hsync')])if(button){
+  button.title=syncLabel();button.disabled=busy;button.setAttribute('aria-label',button.title);
+  if(button!==b)button.style.color=b.style.color
+ }
 }
 function schedule(){clearTimeout(waitSync);if(auto&&key&&!remote&&!localIssue&&(!problem||transient))waitSync=setTimeout(()=>sync(false),3500)}
-function settings(){
+// The sync icon is the same action on the home screen, in a view and on the map.
+function syncNow(){
+ if(localIssue)return backup();
  if(remote)return review();
- let blocked=false;
- try{key=localStorage.getItem('luotsi:gh')||''}catch{blocked=true}
- let help=blocked?'Selain ei salli tallennustilan käyttöä. Tarkista selaimen asetukset.':key?'Avain on tallessa tässä selaimessa. Jätä kenttä tyhjäksi käyttääksesi sitä.':'Avainta ei löytynyt tästä selaintilasta. Safari, kotinäyttö ja yksityinen ikkuna voivat käyttää eri tallennustiloja. Avaa Keissi ensin tavallisesta paikastasi.';
- panel('Holvi ja avain','<p>'+esc(help)+'</p><p>Yksityinen vault123 · data/luotsi.json</p><p>Anna vain tähän repoon rajattu GitHub-avain, jolla on Contents-luku- ja kirjoitusoikeus. Avain jää tämän selaimen tallennustilaan. Käytä vain omaa laitetta.</p><label for="token">GitHub-avain</label><input id="token" autocomplete="off" autocapitalize="none" spellcheck="false" type="password" placeholder="'+(key?'Avain tallennettu':'Liitä avain')+'"><label><input type="checkbox" id="auto" '+(auto?'checked':'')+'>Automaattinen synkronointi</label><p>Näkyvissä oleva appi tarkistaa muutokset noin 45 sekunnin välein ja lähettää muokkaukset kirjoitustauon jälkeen. Holvista tulevat muutokset voi tarkistaa ensin.</p><p>Älä tallenna potilas- tai asiakastietoja.</p><div class="toolbar">'+(key?'<button id="forget">Unohda avain</button>':'')+'<button id="saveKey" class="save">Synkronoi</button></div>',
- {forget:()=>{if(!confirm('Unohdetaanko Holvin avain tästä selaimesta?'))return;localStorage.removeItem('luotsi:gh');key='';checked=0;remote=null;etag='';cachedVault=null;problem='';done();syncState()},saveKey:()=>{
- let k=$('token').value.trim()||key;if(!k)return error('Anna ensin avain.');
+ if(!key||problem&&!transient)return settings();
+ return sync(true)
+}
+function refreshAuth(){
+ let stored;
+ try{stored=localStorage.getItem('luotsi:gh')||'';auto=localStorage.getItem('luotsi:auto')!=='off'}
+ catch{return false}
+ if(key!==stored){
+  key=stored;checked=0;remote=null;etag='';cachedVault=null;problem='';transient=false;
+  clearTimeout(retryTimer);retryCount=0
+ }
+ syncState();return true
+}
+function settings(replaceKey=false){
+ if(remote)return review();
+ let blocked=!refreshAuth(),ask=!key||replaceKey===true;
+ let help=blocked?'Selain ei salli tallennustilan käyttöä. Tarkista selaimen asetukset.':key?'Avain on tallessa tässä selaimessa. Synkronoi käyttää sitä.':'Avainta ei löytynyt tästä selaintilasta. Safari, kotinäyttö ja yksityinen ikkuna voivat käyttää eri tallennustiloja. Avaa Keissi ensin tavallisesta paikastasi.';
+ panel('Holvi ja avain','<p>'+esc(help)+'</p><p>Yksityinen vault123 · data/luotsi.json</p><p>Anna vain tähän repoon rajattu GitHub-avain, jolla on Contents-luku- ja kirjoitusoikeus. Avain jää tämän selaimen tallennustilaan. Käytä vain omaa laitetta.</p>'+(ask?'<label for="token">GitHub-avain</label><input id="token" autocomplete="off" autocapitalize="none" spellcheck="false" type="password" placeholder="Liitä avain">':'<button id="replaceKey">Vaihda avain</button>')+'<label><input type="checkbox" id="auto" '+(auto?'checked':'')+'>Automaattinen synkronointi</label><p>Näkyvissä oleva appi tarkistaa muutokset noin 45 sekunnin välein ja lähettää muokkaukset kirjoitustauon jälkeen. Holvista tulevat muutokset voi tarkistaa ensin.</p><p>Älä tallenna potilas- tai asiakastietoja.</p><div class="toolbar">'+(key?'<button id="forget">Unohda avain</button>':'')+'<button id="saveKey" class="save">Synkronoi</button></div>',
+ {replaceKey:()=>settings(true),forget:()=>{if(!confirm('Unohdetaanko Holvin avain tästä selaimesta?'))return;try{localStorage.removeItem('luotsi:gh');refreshAuth();done()}catch{error('Selaimen tallennustila ei ole käytettävissä.')}},saveKey:()=>{
+ let k=$('token')?.value.trim()||key;if(!k)return error('Anna ensin avain.');
  try{auto=$('auto').checked;localStorage.setItem('luotsi:auto',auto?'on':'off');localStorage.setItem('luotsi:gh',k);if(localStorage.getItem('luotsi:gh')!==k)throw Error();
  if(k!==key){checked=0;etag='';cachedVault=null}key=k;problem='';transient=false;done();sync(true)}catch{error('Avain ei tallentunut tähän selaimeen.')}
- }},key?'':'token');error(problem)
+ }},ask?'token':'');error(problem)
 }
 function utf64(s){let bytes=new TextEncoder().encode(s),str='';for(let i=0;i<bytes.length;i+=16000)str+=String.fromCharCode(...bytes.slice(i,i+16000));return btoa(str)}
 async function request(payload,url=endpoint,fresh=false){
- const main=url===endpoint,conditional=main&&!payload&&!fresh&&etag&&cachedVault;
+ const auth=key,main=url===endpoint,conditional=main&&!payload&&!fresh&&etag&&cachedVault;
  const headers={Authorization:'Bearer '+key,Accept:'application/vnd.github+json'};
  if(payload)headers['Content-Type']='application/json';
  if(conditional)headers['If-None-Match']=etag;
@@ -6381,9 +6414,10 @@ async function request(payload,url=endpoint,fresh=false){
  try{
   response=await fetch(url+(payload?'':'?ref=main'),{method:payload?'PUT':'GET',headers,cache:'no-store',redirect:'error',body:payload?JSON.stringify(payload):undefined})
  }catch(e){
-  if(conditional){etag='';return request(null,url,true)}
+  if(conditional&&auth===key){etag='';return request(null,url,true)}
   throw Object.assign(Error('Yhteys katkesi. Yritetään uudelleen.'),{retry:true})
  }
+ if(auth!==key)throw Error('Holvin avain vaihtui. Tarkista yhteys uudelleen.');
  if(response.status===304&&conditional)return cachedVault;
  if(!response.ok){
   let s=response.status,rate=s===429||s===403&&response.headers.get('x-ratelimit-remaining')==='0';
@@ -6392,8 +6426,9 @@ async function request(payload,url=endpoint,fresh=false){
   s===409?'Holvin versio vaihtui. Tarkistetaan uudelleen.':s===422?'GitHub ei hyväksynyt tallennusta. Tarkista tiedoston koko.':'Holvin yhteysvirhe · '+s;
   throw Object.assign(Error(message),{status:s,retry:rate||s===408||s===409||s>=500})
  }
- let data=await response.json();
- if(main){etag=payload?'':response.headers.get('ETag')||'';cachedVault=etag?data:null}
+ let data;
+ try{data=await response.json()}catch{throw Object.assign(Error('Holvin vastaus jäi kesken.'),{retry:true})}
+ if(main&&auth===key){etag=payload?'':response.headers.get('ETag')||'';cachedVault=etag?data:null}
  return data
 }
 async function unpackRemote(v){
@@ -6508,7 +6543,7 @@ function review(){
  })
 }
 setInterval(()=>{if(Date.now()-checked>40000)sync(false)},45000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){receiveTab();if(transient||Date.now()-checked>15000)sync(false)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshAuth();receiveTab();if(transient||Date.now()-checked>15000)sync(false)}});
 
 
 
@@ -10497,9 +10532,15 @@ async function vPack(d){
  v.log.splice(0,count);v.pages.push(id)
  }
  }
- // Keep one item per line without indenting every nested property.
- return '{\n'+Object.entries(out).filter(([,v])=>v!==undefined).map(([k,v])=>JSON.stringify(k)+':'+
- (Array.isArray(v)?'[\n'+v.map(x=>JSON.stringify(x)).join(',\n')+'\n]':JSON.stringify(v))).join(',\n')+'\n}\n'
+ // Keep each node and edge on its own line for readable changes in GitHub.
+ function record(obj){
+  return '{'+Object.entries(obj).filter(([,v])=>v!==undefined).map(([k,v])=>{
+   if(!Array.isArray(v))return JSON.stringify(k)+':'+JSON.stringify(v);
+   let rows=v.map(item=>k==='maps'?record(item):JSON.stringify(item)??'null');
+   return JSON.stringify(k)+':['+(rows.length?'\n'+rows.join(',\n')+'\n':'')+']'
+  }).join(',')+'}'
+ }
+ return record(out)+'\n'
 }
 async function vUnpack(data){
  for(let m of data.maps||[])for(let v of m.vars||[])if(v.pages){
