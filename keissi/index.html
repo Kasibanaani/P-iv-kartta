@@ -268,6 +268,16 @@ dialog select.vSelect{appearance:none;-webkit-appearance:none;cursor:pointer;pad
 #vbar{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);z-index:8;display:flex;white-space:nowrap;color:var(--link)}
 .vLocked header,.vLocked footer,.vLocked #context,.vLocked #blank,.vLocked #hint{display:none}
 .vLocked [data-node]{cursor:default}
+#kSingle .kContentTitle,#kSingle .qTools,#kSingle .kGrip,#kSingle .kEye{display:none!important}
+#modal #kSingle .qPart[hidden]{display:none}
+#modal #kSingle #qCards>.qPart>summary{margin-right:42px}
+#modal #kSingle #qCards>.qPart>summary small{display:none}
+#modal #kSingle #qCards>.qPart>summary>span:first-child{max-width:100%}
+#modal .vGrid button[id^=fast]{min-height:50px;overflow-wrap:anywhere}
+#modal .vGrid:has([id^=fast]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal .vGrid button[id^=fast] span{display:none}
+#modal #nShare{flex:1 0 auto}
+#modal .sharePreview{white-space:pre-wrap;overflow-wrap:anywhere;max-height:14em;overflow:auto}
 [data-cell] [tabindex]:focus-visible{outline:2px solid var(--link);outline-offset:1px}
 #vBinding .vRow{font-size:14px}
 @media(max-width:480px){dialog{padding:12px 13px 18px}.vBlock,#checklist{padding:9px}.vTabs button{font-size:13px;padding:4px 2px}.vGrid{gap:5px}.vGrid button{font-size:13px;gap:5px;padding:6px}.vSlot button{padding:3px;min-width:38px}.vBlock .swatch{min-width:32px;width:32px;height:32px;min-height:32px}}
@@ -2855,7 +2865,13 @@ function flatMapData(m){
  if(m.trash)out.trash=m.trash.map(flat);
  return out
 }
+// Old clients must not silently edit a workspace that needs ordered text or embeds.
+function wireData(d){
+ const extended=m=>[m,...m.trash||[]].some(g=>g.nodes.some(n=>n.blocks?.length));
+ return d.maps.some(extended)||d.templates?.some(t=>t.maps.some(extended))?{...d,version:4}:d
+}
 function vaultData(d){
+ let wire=wireData(d);if(wire.version===4)return wire;
  if(d.maps.some(needsPlaces)||d.templates.some(t=>t.maps.some(needsPlaces)))return d;
  return {...d,version:1,maps:d.maps.map(flatMapData),
  templates:d.templates.map(t=>({...t,maps:t.maps.map(flatMapData)}))}
@@ -3200,7 +3216,8 @@ const M=()=>db.maps.find(m=>m.id===cur)||demo, by=(id,m=M())=>m.nodes.find(n=>n.
 const W=()=>board.clientWidth,H=()=>board.clientHeight,limit=(x,a,b)=>Math.max(a,Math.min(x,b));
 function check(d,inner=false){
  const bad=()=>{throw Error('Tuntematon tai puutteellinen karttatiedosto. Tarkista tunnukset, ruudut ja nuolet.')};
- if(![1,2,3].includes(d?.version)||!Array.isArray(d.maps))bad();
+ if(![1,2,3,4].includes(d?.version)||!Array.isArray(d.maps))bad();
+ if(d.version===4)d.version=3;
  let ids=new Set(),ok=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
  for(let m of d.maps){
  if(!ok(m.id)||m.id==='demo'||ids.has(m.id)||typeof m.title!=='string'||!Array.isArray(m.nodes)||!Array.isArray(m.edges))bad();ids.add(m.id);
@@ -3241,7 +3258,7 @@ try{
 }catch{corrupt=true;tell('Tallennus ei auennut. Vanha sisältö on suojattu. Vie kopio valikosta.',0)}
 function persist(){
  if(phaseUI)phaseUI.refresh=true;
- try{if(corrupt)throw Error();syncLegacyLists();for(let m of db.maps)for(let n of m.nodes)if(n.listRule)applyCompletion(m,n);localStorage.setItem(storage,JSON.stringify({db,cur,base,dirty}));return true}
+ try{if(corrupt)throw Error();syncLegacyLists();for(let m of db.maps)for(let n of m.nodes)if(n.listRule)applyCompletion(m,n);localStorage.setItem(storage,JSON.stringify({db:wireData(db),cur,base,dirty}));return true}
  catch{tell('Paikallinen tallennus estyi. Vie varmuuskopio.',0);return false}
 }
 function snapshot(){return copy({db,cur,stack,demo})}
@@ -3293,20 +3310,47 @@ function layout(m){
 function visibleParts(n,only){
  if(!only)return n;
  return {...n,hideBody:!only.includes('body'),hideList:!only.includes('list'),
+ blocks:n.blocks?.map(b=>({...b,offMap:!only.includes('b:'+b.id)})),
  widgets:n.widgets?.map(w=>({...w,offMap:!only.includes('w:'+w.id)}))}
 }
 function measureCard(n,m,small){
  let metrics=n=>vFormat(live.result(m.id+':~'+n.nodeId));
  n=visibleParts(n,n.only);
  let w=m.auto&&small?(n.width===210?166:n.widgets?.length?270:230):limit(n.width,110,700),size=small&&m.auto?16:17;
- let t=!n.text&&(n.body||n.widgets?.length||n.todos?.length)?[]:lines(n.text||'…',w-32,size),h=Math.max(m.auto?small?68:80:n.height,t.length*23+34);
- let x=n.x,y=n.y,extra=caption(n,m,metrics,w),bar=has(m,'calc')&&(n.kind==='slider'||n.kind==='metric'&&n.metric==='edistyminen')?27:0;let prose=n.body&&!n.hideBody?lines(n.body,w-32,14,430):[],bodyH=prose.length?prose.length*20+24:0;
+ let t=!n.text&&(n.body||n.widgets?.length||n.todos?.length||n.blocks?.length)?[]:lines(n.text||'…',w-32,size),h=Math.max(m.auto?small?68:80:n.height,t.length*23+34);
+ let x=n.x,y=n.y,extra=caption(n,m,metrics,w),bar=has(m,'calc')&&(n.kind==='slider'||n.kind==='metric'&&n.metric==='edistyminen')?27:0;
+ if(!t.length)h=32;
+ let start=h+extra.length*21+bar,body=measureSections(n,m,w,start,true);
+ let added=body.end-h;h=body.end;
+ return {...n,...body,x,y,w,h,t,size,extra,bar,added,cx:x+w/2,cy:y+h/2}
+}
+// Measure using the host's width. A shared section never includes further embeds.
+function sharedParts(m,b){
+ let src=m.nodes.find(n=>n.id===b.source);
+ if(!src)return null;
+ let keys=ownSections(src).filter(key=>!src.widgets?.some(w=>key==='w:'+w.id&&w.kind==='record'));
+ if(b.key==='all')keys=keys.filter(k=>partOn(src,k));
+ else if(b.key==='title')keys=[];
+ else if(keys.includes(b.key))keys=[b.key];
+ else return null;
+ return {...visibleParts(src,keys),blocks:src.blocks?.filter(v=>!v.source),nodeId:src.id,keys}
+}
+function measureSections(n,m,w,start,allowShared){
+ let prose=n.body&&!n.hideBody?lines(n.body,w-32,14,430):[],bodyH=prose.length?prose.length*20+24:0;
  let heights=(n.widgets||[]).map(widget=>widget.offMap?0:vMeasured(widget,w)),widgetH=heights.reduce((s,n)=>s+n,0),tasks=taskBlock(n,m,w);
- let added=extra.length*21+bar+widgetH+bodyH+tasks.h;
- if(!t.length&&added)h=32;
- h+=added;
- let offsets=sectionLayout(n,h-bodyH-tasks.h-widgetH,bodyH,tasks,heights);
- return {...n,offsets,x,y,w,h,t,size,extra,bar,widgetH,heights,added,prose,bodyH,taskBlock:tasks,cx:x+w/2,cy:y+h/2}
+ let sections=(n.blocks||[]).filter(v=>!v.offMap&&(!v.source||allowShared)).map(v=>{
+  if(!v.source){
+   let rows=lines(v.text,w-32,14,430);
+   return {...v,rows,h:rows.length*20+24}
+  }
+  let src=sharedParts(m,v);
+  if(!src)return {...v,h:22+20*lines('Lähde puuttuu',w-56,14).length};
+  let title=lines(src.text||'Nimetön ruutu',Math.max(32,w-56),14,430),top=22+20*title.length;
+  let body=measureSections(src,m,w,top,false);
+  return {...v,h:body.end,title,view:{...src,...body,w,tone:n.tone}}
+ });
+ let offsets=sectionLayout(n,start,bodyH,tasks,heights,sections);
+ return {offsets,widgetH,heights,prose,bodyH,taskBlock:tasks,sections,end:start+bodyH+tasks.h+widgetH+sections.reduce((s,v)=>s+v.h,0)}
 }
 function measure(){
  needsMeasure=false;
@@ -3327,7 +3371,7 @@ function measure(){
  at.set(n.id,b);return b });
  if(m.auto){let y=0;for(let key of new Set(boxes.map(b=>b.y))){
  let row=boxes.filter(b=>b.y===key&&!b.placed),h=Math.max(...row.map(b=>b.h));
- let equal=!row.some(b=>b.widgetH||b.taskBlock.h||b.bodyH);
+ let equal=!row.some(b=>b.widgetH||b.taskBlock.h||b.bodyH||b.sections.length);
  for(let b of row){b.y=y;if(equal)b.h=h;b.cy=y+b.h/2;b.placed=true}y+=h+(small?58:76)
  }}
  // The expanded sizes also drive layout when members are folded away.
@@ -3351,27 +3395,28 @@ function routeMap(m,at,previous){
  if(a.id===e.fromNode)outgoing.set(a.id,(outgoing.get(a.id)||0)+1);
  if(b.id===e.toNode)incoming.set(b.id,(incoming.get(b.id)||0)+1)
  }
- let outer=Math.max(0,...boxes.concat(visualFrames).map(b=>b.x+b.w)),loop=0;
+ // Geometry changes the route, never the style.
  links=m.edges.filter(e=>at.get(e.fromNode)?.id!==at.get(e.toNode)?.id).map(e=>{
  let a=at.get(e.fromNode),b=at.get(e.toNode),p=[],lx,ly;
- let dx=b.cx-a.cx,dy=b.cy-a.cy,ret=false;
+ let dx=b.cx-a.cx,dy=b.cy-a.cy;
  if(b.y>=a.y+a.h+14&&(Math.abs(dx)<Math.abs(dy)*2.8||m.auto)){
  let ay=a.y+a.h,by=b.y-(e.line?0:6);
  let ax=a.cx+(outgoing.get(a.id)>1?Math.sign(dx)*a.w*.23:0),bx=b.cx-(incoming.get(b.id)>1?Math.sign(dx)*b.w*.23:0);
  let mid=(ay+by)/2;lx=(ax+bx)/2;ly=mid;
  p=[[ax,ay],[ax,mid],[bx,mid],[bx,by]]
- }else if(dy<0&&(m.auto||Math.abs(dx)<-dy)){
- ret=true;lx=outer+44+(loop++)*50;ly=(a.cy+b.cy)/2;
- p=[[a.x+a.w,a.cy],[lx,a.cy],[lx,b.cy],[b.x+b.w+(e.line?0:6),b.cy]]
+ }else if(a.y>=b.y+b.h+14&&Math.abs(dx)<Math.abs(dy)*2.8){
+ let ay=a.y,by=b.y+b.h+(e.line?0:6),mid=(ay+by)/2;
+ lx=(a.cx+b.cx)/2;ly=mid;
+ p=[[a.cx,ay],[a.cx,mid],[b.cx,mid],[b.cx,by]]
  }else{
  let d=dx>=0?1:-1,ax=a.cx+d*a.w/2,bx=b.cx-d*(b.w/2+(e.line?0:6));lx=(ax+bx)/2;ly=(a.cy+b.cy)/2;
  if(d*(bx-ax)<16&&Math.abs(dy)>4){let sy=Math.sign(dy);p=[[a.cx,a.cy+sy*a.h/2],[a.cx,ly],[b.cx,ly],[b.cx,b.cy-sy*(b.h/2+(e.line?0:6))]]}
  else p=[[ax,a.cy],[lx,a.cy],[lx,b.cy],[bx,b.cy]]
  }
  let prior=previous?.get(e.id);
- if(prior)return {...prior,p,lx,ly,ret:ret&&!e.line};
+ if(prior)return {...prior,p,lx,ly};
  let label=lines(e.label||'',147,14,500),width=Math.max(...label.map(l=>ctx.measureText(l).width))+18,height=label.length*18+6;
- return {...e,p,lx,ly,ret:ret&&!e.line,label,width,height}
+ return {...e,p,lx,ly,label,width,height}
  });if(!drag?.moved)avoidBoxes(links,at)
 }
 function rounded(p){
@@ -3392,7 +3437,7 @@ function fit(){
  z=boxes.length+visualFrames.length?limit(Math.min((W()-(W()<500?24:88))/b.w,Math.max(90,H()-top-bottom)/b.h),.025,present?1.65:1.15):1;
  tx=W()/2-z*(b.x+b.w/2);ty=(H()+top-bottom)/2-z*(b.y+b.h/2)
 }
-function zoom(v,x=W()/2,y=H()/2){let nz=limit(v,.025,4);tx=x-(x-tx)*nz/z;ty=y-(y-ty)*nz/z;z=nz;if(hot())$('toolLayer').innerHTML=quickMarkup();move()}
+function zoom(v,x=W()/2,y=H()/2){let nz=limit(v,.025,4);tx=x-(x-tx)*nz/z;ty=y-(y-ty)*nz/z;z=nz;if(hot()||sel)$('toolLayer').innerHTML=quickMarkup();move()}
 function move(){if($('scene'))$('scene').setAttribute('transform','translate('+tx+' '+ty+') scale('+z+')');$('scale').textContent=Math.round(z*100)+'%'}
 function color(k){return getComputedStyle(root).getPropertyValue('--'+k).trim()}
 
@@ -3434,8 +3479,8 @@ function linkMarkup(save){
  const path=color('path'),bg=color('page'),lit=color('link'),mint=color('green'),ink=color('ink');
  let html='';
  for(let l of links){
- let ix=!save&&sel===l.id?2:!save&&marks.has(l.id)?3:l.ret?1:0,c=[path,color('warn'),lit,mint][ix],d=rounded(l.p);
- html+='<g '+(save?'':'data-edge="'+l.id+'" tabindex="0" role="button" aria-label="'+(l.line?"Viiva ":"Nuoli ")+esc(l.label)+'"')+'><path d="'+d+'" stroke="'+c+'" stroke-width="1.8" fill="none" '+(l.line?'':'marker-end="url(#arrow'+ix+')" ')+''+((l.dash??l.ret)?'stroke-dasharray="6 6"':'')+'/>';
+ let ix=!save&&sel===l.id?2:!save&&marks.has(l.id)?3:0,c=[path,color('warn'),lit,mint][ix],d=rounded(l.p);
+ html+='<g '+(save?'':'data-edge="'+l.id+'" tabindex="0" role="button" aria-label="'+(l.line?"Viiva ":"Nuoli ")+esc(l.label)+'"')+'><path d="'+d+'" stroke="'+c+'" stroke-width="1.8" fill="none" '+(l.line?'':'marker-end="url(#arrow'+ix+')" ')+''+(l.dash?'stroke-dasharray="6 6"':'')+'/>';
  if(!save)html+='<path d="'+d+'" stroke="transparent" stroke-width="'+limit(28/z,14,44)+'" fill="none"/>';
  if(l.label.some(Boolean))html+='<g transform="translate('+l.lx+' '+l.ly+')"><rect x="'+(-l.width/2)+'" y="'+(-l.height/2)+'" width="'+l.width+'" height="'+l.height+'" rx="6" fill="'+bg+'"/>'+l.label.map((s,i)=>'<text text-anchor="middle" fill="'+c+'" font-size="14" y="'+(5+(i-(l.label.length-1)/2)*18)+'">'+esc(s)+'</text>').join('')+'</g>';
  html+='</g>'
@@ -3456,6 +3501,33 @@ function previewTitle(id,text){
  if(b.pin)root.querySelector('.pinGrip span').textContent=text||'Ruutu'
  }
 }
+function sectionMarkup(b,line,t,save){
+ let active=!save&&!present&&!desk&&!trial&&!picker&&!hot()&&!join;
+ let hit=(key,value,label)=>active?' class="handle" role="button" tabindex="0" aria-label="'+esc(label)+'" data-'+key+'="'+value+'"':'';
+ let divider=y=>'<path d="M16 '+y+'h'+(b.w-32)+'" stroke="'+t+'" opacity=".16"/>';
+ function prose(key,rows,h){
+  let y=b.offsets.get(key);
+  return divider(y)+'<g'+hit('prose',key,'Muokkaa leipätekstiä')+' transform="translate(16 '+y+')">'+
+   (active?'<rect width="'+(b.w-32)+'" height="'+h+'" fill="transparent"/>':'')+
+   rows.map((s,i)=>'<text y="'+(24+i*20)+'" font-size="14" font-weight="430" fill="'+t+'">'+esc(s)+'</text>').join('')+'</g>'
+ }
+ let html=b.bodyH?prose('body',b.prose,b.bodyH):'';
+ for(let v of b.sections){
+  let key='b:'+v.id,y=b.offsets.get(key);
+  if(!v.source){html+=prose(key,v.rows,v.h);continue}
+  let source=v.view;
+  let title=source?v.title:lines('Lähde puuttuu',b.w-56,14);
+  let name=source?.text||title.join(' ');
+  html+=divider(y)+'<g transform="translate(0 '+y+')"'+(active?' data-source="'+v.source+'"':'')+'>'+
+   '<g'+hit('shared',key,'Jaettu sisältö · '+name)+'><rect x="3" width="'+(source?37:b.w-6)+'" height="40" fill="transparent"/>'+
+   '<text x="12" y="26" fill="'+line+'" font-size="19">⇄</text></g>'+
+   '<g'+(source?hit('prose','title','Muokkaa lähteen otsikkoa'):hit('shared',key,'Korjaa viittaus'))+'>'+
+   title.map((s,i)=>'<text x="40" y="'+(25+i*20)+'" font-size="14" font-weight="600" fill="'+t+'">'+esc(s)+'</text>').join('')+'</g>';
+  if(source)html+=sectionMarkup({...source,x:b.x,pin:b.pin},line,t,save);
+  html+='</g>'
+ }
+ return html+taskSVG(b,line,t,save)+vRender(b,save)
+}
 function cardMarkup(b,save=false,pinned=false){
  let html='',mint=color('green');
 
@@ -3465,10 +3537,9 @@ function cardMarkup(b,save=false,pinned=false){
  html+='<rect width="'+b.w+'" height="'+b.h+'" rx="'+(b.shape===1?2:b.shape===2?Math.min(b.h/2,52):13)+'" stroke="'+line+'" stroke-width="1.55" fill="'+fill+'"/>';
  html+=save?cardTitle(b,true):'<g data-title="1">'+cardTitle(b)+'</g>';
  let after=(b.h-b.added)/2+6+(b.t.length-1)*11.5;
- if(b.bodyH)html+=`<path d="M16 ${b.offsets.get('body')}h${b.w-32}" stroke="${t}" opacity=".16"/>`;
- html+=b.prose.map((s,i)=>`<text x="16" y="${b.offsets.get('body')+24+i*20}" font-size="14" font-weight="430" fill="${t}">${esc(s)}</text>`).join('');
+ html+=sectionMarkup(b,line,t,save);
  html+=b.extra.map((s,i)=>`<text ${['slider','formula'].includes(b.kind)&&i===b.extra.length-1?'data-legacy="1" ':''}text-anchor="middle" x="${b.w/2}" y="${after+23+i*21}" font-size="13" fill="${t}" opacity=".9">${esc(s)}</text>`).join('');
- html+=rangeBar(b,line,fill,save)+taskSVG(b,line,t,save)+vRender(b,save);
+ html+=rangeBar(b,line,fill,save);
 
  if(pinned)return html+'</g>';
  if(b.shared&&!save&&!present)html+='<g data-peer="1" class="handle" transform="translate('+ (b.w-14)+' '+(b.h-12)+')"><title>Näytä muut sijainnit</title><circle r="12" fill="'+fill+'"/><path transform="scale(.55) translate(-12 -12)" stroke="'+line+'" stroke-width="2.5" stroke-linecap="round" fill="none" d="'+icons.mirror+'"/></g>';
@@ -3519,7 +3590,7 @@ modal.oncancel=e=>{if(dismissSave){e.preventDefault();dismiss()}}
 function editEdge(id,notes){
  let e=by(id),line=e.line===true;
  panel('Yhteys',`<div class="seg"><button id="direct">→ Nuoli</button><button id="plain">― Viiva</button></div>
- ${select('relation','Yhteyden merkitys',{normal:'Tavallinen yhteys',before:'Sitova edeltäjä',return:'Palaute tai paluu'},e.rel||'normal')}${checkBox('dash','Katkoviiva',e.dash??links.find(l=>l.id===id)?.ret)}
+ ${select('relation','Yhteyden merkitys',{normal:'Tavallinen yhteys',before:'Sitova edeltäjä',return:'Palaute tai paluu'},e.rel||'normal')}${checkBox('dash','Katkoviiva',!!e.dash)}
  <label for="text">Yhteyden nimi</label><input id="text" maxlength="400" value="${esc(e.label)}">
  <label for="details">Perustelut ja muistiinpanot</label><textarea rows="4" id="details">${esc(e.note)}</textarea>
  <div class="toolbar"><button id="cancel">Peru</button><button id="ok" class="save">Valmis</button></div>`,{cancel:done,ok:save,direct:()=>pick(false),plain:()=>pick(true)},notes?'details':'');
@@ -3964,7 +4035,7 @@ function themes(){
  let arr=['dark','light','system'];panel('Ulkoasu',arr.map((k,i)=>item(k,k===mode?'check':'sun',['Tumma','Vaalea','Laitteen mukaan'][i])).join(''));for(let k of arr)$(k).onclick=()=>{mode=k;try{localStorage.setItem('luotsi:theme',mode)}catch{}done();theme()}
 }
 function help(){
- panel('Keissin käyttö','<h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä palluraa, napauta palluraa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Kehyksen neliöplussa lisää ruudun. Viereinen Järjestä asettelee vain sen kehyksen ruudut. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
+ panel('Keissin käyttö','<h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä palluraa, napauta palluraa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Pidä Shift pohjassa tai valitse Pikamuokkaus. Lisää osio ruudun vasemman alakulman plussasta. Puhelimella voit myös valita ruudun reunasta. Leipätekstejä voi olla monta. Napauta tekstiä muokataksesi sitä.</p><p><strong>Sisältö ruudusta</strong> tuo saman kartan toisesta ruudusta koko näkyvän sisällön tai valitun osion ilman viivaa. Napauta lähdettä tai hae se nimellä. Muokkaukset päivittyvät molempiin suuntiin. Merkin ⇄ kautta löydät lähteen, voit muuttaa valintaa, irrottaa tekstikopion tai poistaa viittauksen. Lähteen omat viittaukset ja muistiinpanot jäävät pois.</p><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Ilman valintaa kehys syntyy vapaaseen kohtaan. Kehyksen neliöplussa lisää ruudun. Viereisestä Järjestä-painikkeesta valitset suunnan vain tämän kehyksen ruuduille. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
 }
 
 bind({maps:library,title:()=>projectPage(),inbox:()=>projectPage(true),back,more:menu,undo:()=>restore(historyBack,forward),redo:()=>restore(forward,historyBack),add:()=>add(),start:()=>add(),addFrame:newFrame,arrange:arrangeMenu,fit:()=>{sel=join='';draw(true)},play:quickPresentation,exit:()=>show(false),minus:()=>zoom(z/1.2),plus:()=>zoom(z*1.2),scale:()=>zoom(1),sync:()=>key&&!problem&&!remote?sync(true):settings()});
@@ -3973,6 +4044,9 @@ let tap=null,pinch=null;
 function touchPair(){let [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}
 function world(x,y){return {x:(x-tx)/z,y:(y-ty)/z}}
 function resetDrag(){if(queued){cancelAnimationFrame(queued);queued=0}lasso=null;if(drag?.snap){let v=drag.snap;db=v.db;demo=v.demo;cur=v.cur;stack=v.stack}drag=null;draw()}
+// The SVG is operated entirely by pointer events. Suppress the synthetic
+// touch click, which otherwise lands on a just-opened menu at the same spot.
+board.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 board.onpointerdown=e=>{
  if(inlineState){finishInline();return}if(pinDrag||e.button!==0||pointers.size>=2)return;
  stopFlight();let x=e.clientX,y=e.clientY;
@@ -3982,7 +4056,7 @@ board.onpointerdown=e=>{
  let id=e.target.closest('[data-node]')?.dataset.node||e.target.closest('[data-frame-port]')?.dataset.framePort,edge=e.target.closest('[data-edge]')?.dataset.edge;
  drag={x,y,tx,ty,id,edge,range:!present&&!join&&!!e.target.closest('[data-range]'),peer:!!e.target.closest('[data-peer]'),write:!!e.target.closest('[data-write]'),inspect:!!e.target.closest('[data-inspect]'),child:!!e.target.closest('[data-child]'),handle:!!e.target.closest('[data-handle]'),b:boxes.find(b=>b.id===id)||visualFrames.find(f=>f.id===id)};
  let action=e.target.closest('[data-vdo]')?.dataset.vdo,cell=cells[e.target.closest('[data-cell]')?.dataset.cell];
- if(cell&&!join&&action){drag.vcell=cell;drag.action=action;drag.range=false;return}
+ if(cell&&!join&&!picker?.content&&action){drag.vcell=cell;drag.action=action;drag.range=false;return}
  if(!picker&&(desk||trial)&&e.target.closest('[data-range]')){drag.range=true;return}
  if(desk||trial||picker){drag.range=drag.handle=drag.write=drag.inspect=false;return}
  beginTool(drag,e)
@@ -4011,7 +4085,7 @@ board.onpointerup=e=>{
  if(d.placing){if(!d.moved)createPeer(p);return}
  if(d.action==='slide')return vSlide(d,e.clientX,true);
  if(d.vcell){if(!d.moved)vAction(d.vcell,d.action);return}
- if(picker){if(d.id&&!d.moved)vPicked(d.id);return}
+ if(picker){if(d.id&&!d.moved){if(picker.content)pickFromCard(d.id);else vPicked(d.id)}return}
  if((trial||desk)&&!d.range)return;
  if(endTool(d))return;
  if(d.range){adjustRange(d,e.clientX);if(d.snap){keep(d.snap);dirty=true;persist();schedule();draw()}return}
@@ -4043,6 +4117,9 @@ window.addEventListener('keydown',e=>{
  if(e.defaultPrevented||modal.open||drag||e.target.closest?.("dialog[open],input,textarea"))return;
  if(present&&slideNo>=0&&['ArrowRight','ArrowDown','ArrowUp','ArrowLeft',' ','Home','End'].includes(e.key)){e.preventDefault();camera(e.key==='Home'?0:e.key==='End'?slides().length-1:slideNo+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1));return}
  if(e.key==='Escape'&&picker){vEndPick(null);return}
+ if(picker?.content&&['Enter',' '].includes(e.key)){
+  let el=e.target.closest?.('[data-node]');if(el){e.preventDefault();pickFromCard(el.dataset.node);return}
+ }
  if(e.key==='Escape'&&trial&&!present){vStop();return}
  if(e.key==='Escape'&&desk&&!present){desk=false;draw();return}
  if((trial||desk||picker)&&!present)return;
@@ -4179,7 +4256,7 @@ function duplicates(maps,suffix=''){
  return copy(maps).map(m=>{m.id=ids.get(m.id);m.title+=suffix;vRemap(m,ids);for(let a of [...m.nodes,...m.edges,...(m.trash||[]).flatMap(t=>t.nodes.concat(t.edges))])if(a.child)a.child=ids.get(a.child)||'';return m})
 }
 function backup(){
- let value=corrupt?read(recoveryKey):JSON.stringify(db,null,2);
+ let value=corrupt?read(recoveryKey):JSON.stringify(wireData(db),null,2);
  let prior=read(previousStorage)??read(oldStorage),previous=prior?item('oldBackup','out','Vie päivitystä edeltänyt työtila'):'';
  function oldBackup(){
  try{
@@ -4207,7 +4284,7 @@ function loadFile(text){
  }
  if(d.nodes&&d.edges)d={version:1,maps:[{...d,id:d.id&&d.id!=='demo'?d.id:uid(),title:d.title||'Tuotu kartta',nodes:d.nodes.filter(n=>n.type!=='group'||!frameBy(d,n.id)).map(n=>({...n,child:''})),edges:d.edges.map(e=>({...e,child:''}))}]};
  let version=d.version;check(d);
- if(version===3)for(let m of d.maps)if(needsPlaces(m)){
+ if(version>=3)for(let m of d.maps)if(needsPlaces(m)){
  let issue=frameConflict(m)?'Kehyksestä on yhteys omaan ruutuun.':scheduleIssue(m);if(issue)throw Error(issue)
  }
  if(!d.maps.length&&!d.people.length&&!d.templates.length)throw Error('Tiedostossa ei ole karttoja tai työntekijöitä.');
@@ -4614,7 +4691,7 @@ function details(id,focusWidget='',newEmpty=false,fromPin=false){
  function swatch(){$('kTone').style.setProperty('--tone',pal()[t][1]);tones.forEach((v,i)=>{let b=$('sw'+i);b.innerHTML=i===t?icon('check'):'';b.onclick=()=>{t=i;swatch();$('kTone').click()}})}
  swatch();
  let draft=copy(a);
- const edit=vDeckBind(draft,focusWidget),readParts=initParts(draft);
+ const edit=vDeckBind(draft,focusWidget),readParts=initParts(draft,save);
  let gateCapture=vAssist('vGate',draft,live,{engine:edit.engine});
  const kind=()=>$('kind')?.value||defaults;
  function collect(){
@@ -4678,7 +4755,7 @@ function details(id,focusWidget='',newEmpty=false,fromPin=false){
  let prose=$('pBody').value.trim();if(prose)n.body=prose;else delete n.body;
  readParts(n);n.note=$('details').value;n.text=a.text;
  if(!n.note&&!a.note)delete n.note;
- if(newEmpty&&!s&&!n.note&&!n.body&&!n.todos?.length&&!n.widgets?.length&&k==='text'&&!n.people?.length&&!n.all){cancelCard();return false}
+ if(newEmpty&&!s&&!n.note&&!n.body&&!n.blocks?.length&&!n.todos?.length&&!n.widgets?.length&&k==='text'&&!n.people?.length&&!n.all){cancelCard();return false}
  if(!a.kind&&n.kind==='text')delete n.kind;
  if(!a.tone&&!n.tone&&a.tone==null)delete n.tone;
  done();
@@ -5719,6 +5796,15 @@ function checkKeissi(d,bad,ok,inner){
  }
  for(let m of d.maps){
  checkDecks(m,bad,ok);vCheck(m,bad,ok);
+ for(let f of m.frames||[])if(f.layoutKind!=null&&!['vert','horiz','round'].includes(f.layoutKind))bad();
+ for(let g of [m,...m.trash||[]])for(let n of g.nodes||[])if(n.blocks!=null){
+  if(!Array.isArray(n.blocks)||new Set(n.blocks.map(b=>b?.id)).size!==n.blocks.length)bad();
+  for(let b of n.blocks){
+   if(!ok(b?.id)||b.offMap!=null&&typeof b.offMap!=='boolean')bad();
+   if(b.source==null){if(typeof b.text!=='string')bad();continue}
+   if(!ok(b.source)||b.source===n.id||b.text!=null||!(['all','title','list','body'].includes(b.key)||typeof b.key==='string'&&/^[wb]:/.test(b.key)&&ok(b.key.slice(2))))bad()
+  }
+ }
  if(m.phasePlan!=null){
  let p=m.phasePlan;
  if(!ids(p.ids)||new Set(p.ids).size!==p.ids.length||!Array.isArray(p.cuts)||p.cuts.length!==Math.max(0,p.ids.length-1)||
@@ -6199,8 +6285,94 @@ function linkStrip(l,commands,taken){
  return leader+(vertical?`<g transform="translate(${cx} ${cy}) rotate(-90)">${actionStrip(l.id,0,0,commands,max,90)}</g>`:actionStrip(l.id,cx,cy,commands,max))
 }
 
+function addPartButton(b){
+ let scale=Math.min(limit(1/z,.75,1.65),b.w/116);
+ return '<g transform="translate('+(b.x+16*scale)+' '+(b.y+b.h-5*scale)+') scale('+scale+')" class="handle" data-act="addPart" data-id="'+b.id+'" role="button" tabindex="0" aria-label="Lisää osio">'+
+  '<title>Lisää osio</title><rect x="-20" y="-20" width="40" height="40" fill="transparent"/><circle r="12" fill="'+color('wash')+'" stroke="'+color('link')+'"/><path d="M-5 0H5M0-5V5" stroke="'+color('link')+'" stroke-width="2" stroke-linecap="round"/></g>'
+}
+function appendPart(m,id,key){
+ let n=by(id,m),p=placeBy(id,m);
+ n.parts=sectionKeys(n).filter(k=>k!==key).concat(key);
+ if(p?.only&&!p.only.includes(key))p.only.push(key)
+}
+function quickParts(id,more=false){
+ let n=by(id);if(!n?.type)return;
+ resetTools();join='';draw();
+ let main={body:'Leipäteksti',share:'Sisältö ruudusta',list:n.todos?.length?'Lisää listalle':'Lista',range:'Liukusäädin',input:'Syöttökenttä',number:'Tulos',bars:'Kaavio',more:'Muut osiot'};
+ let choices=more?Object.fromEntries(Object.entries({...inputKinds,...outputKinds}).filter(([k])=>!Object.hasOwn(main,k))):main;
+ panel(more?'Muut osiot':'Lisää osio',vGrid(choices,'fast'));
+ for(let k in choices)$('fast'+k).onclick=()=>{
+  if(k==='more')return quickParts(id,true);
+  if(k==='body')return editProse(id,'');
+  if(k==='share')return pickContent(n.id,v=>{
+   done();change(m=>{
+    let b={id:uid(),...v};(by(id,m).blocks??=[]).push(b);appendPart(m,id,'b:'+b.id)
+   })
+  });
+  if(k==='list')return quickList(id);
+  quickWidget(id,k)
+ }
+}
+function editProse(id,key,shared=false){
+ let n=by(id),title=key==='title',old=title?n.text:key==='body'?n.body:findBlock(n,key)?.text||'';
+ let label=title?'Otsikko':'Leipäteksti';
+ panel((shared?'⇄ ':'')+label,(shared?'<small>Muokkaat myös lähderuutua '+esc(n.text||'Nimetön ruutu')+'.</small>':'')+
+  '<textarea id="fastText" aria-label="'+label+'" maxlength="'+(title?1600:Math.max(6000,old.length))+'" rows="'+(title?2:5)+'">'+esc(old)+'</textarea>'+foot(key?'Valmis':'Lisää'),{cancel:done,ok:save},'fastText');
+ function save(){
+  let text=$('fastText').value.trim();
+  if(!text&&!title&&key)return error('Poista osio ruudun tiedoista tai peru muutos.');
+  done();if(text===old)return;
+  change(m=>{
+   let a=by(id,m);
+   if(title){a.text=text?mentions(text,a,m):'';if(text)delete a.hideTitle}
+   else if(key==='body')a.body=text;
+   else if(key)findBlock(a,key).text=text;
+   else if(!a.body&&!a.blocks?.length&&!m.nodes.some(r=>r.blocks?.some(b=>b.source===a.id&&b.key==='body'))){
+    a.body=text;delete a.hideBody;appendPart(m,id,'body')
+   }else{
+    let b={id:uid(),text};(a.blocks??=[]).push(b);appendPart(m,id,'b:'+b.id)
+   }
+  })
+ }
+ dismissSave=save
+}
+function quickList(id){
+ function add(){
+  let rows=$('fastRows').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!rows.length)return error('Kirjoita vähintään yksi rivi.');
+  done();change(m=>{
+   let n=by(id,m),fresh=!n.todos?.length;
+   (n.todos??=[]).push(...rows.map(text=>({id:uid(),text,people:[],finished:[],once:true})));
+   delete n.hideList;delete n.hideTodos;
+   if(fresh)appendPart(m,id,'list');
+   else{let p=placeBy(id,m);if(p?.only&&!p.only.includes('list'))p.only.push('list')}
+  })
+ }
+ panel('Lisää listalle','<label for="fastRows">Yksi kohta riville</label><textarea rows="4" id="fastRows"></textarea>'+foot('Lisää'),{ok:add,cancel:done},'fastRows')
+}
+// Use exactly the same controls, source picker and validation as in the full editor.
+function quickWidget(id,kind){
+ let draft=copy(by(id)),keys=sectionKeys(draft),old=new Set((draft.widgets||[]).map(w=>w.id));
+ panel(widgets[kind],'<div id="kSingle">'+vDeck()+'</div>'+foot('Lisää'),{cancel:done,ok:save});
+ modal.classList.add('nodeEditor');
+ let edit=vDeckBind(draft);
+ for(let el of $('qCards').children)el.hidden=true;
+ $('addWidget'+kind).click();
+ function save(){
+  let n=copy(draft);if(!edit.read(n))return;
+  let added=n.widgets?.filter(w=>!old.has(w.id))||[];
+  if(!added.length)return done();
+  done();change(m=>{
+   edit.apply(m,n);let a=by(id,m);a.widgets=n.widgets;a.parts=keys;
+   for(let w of added)appendPart(m,id,'w:'+w.id)
+  })
+ }
+}
 function quickMarkup(){
- if(!hot())return '';
+ if(!hot()){
+  let selected=!present&&!picker&&!desk&&!trial&&!join&&!placing&&!inlineState&&!selection.size&&boxes.find(b=>b.id===sel);
+  return selected&&matchMedia('(any-pointer: coarse)').matches?addPartButton(selected):''
+ }
  // Keep the active grip under the pointer. Other controls return on release.
  if(drag?.moved&&drag.frames&&(!drag.grip||drag.grip.f))return drag.grip?handles(visualFrames.find(f=>f.id===drag.grip.id),true):'';
  let html='',taken=boxes.concat(visualFrames.filter(f=>f.collapsed)).map(b=>({x:b.x-8,y:b.y-15,w:b.w+16,h:b.h+25}));
@@ -6213,6 +6385,7 @@ function quickMarkup(){
  if(selection.has(b.id)&&selection.size>1)continue;
  let lock=lockOf(b.id),cmd=['lock',lock?'unlock':'lock',lock?'Vapauta sijainti':'Lukitse sijainti'];
  html+=actionStrip(b.id,b.cx,b.y+7,[trashAction,['copy','duplicate','Monista'],['paint','paint','Vaihda sävy'],['shape','shape','Vaihda muoto'],['locations','mirror','Toisinnot, muut sijainnit ja jäädytys'],cmd],b.w-4);
+ html+=addPartButton(b);
  if(!lock)html+=handles(b)
  }
  for(let f of visualFrames){
@@ -6262,6 +6435,7 @@ function copyFrame(m,f){
  ids.set(id,key);next.ids.push(key);
  m.placements.push({...copy(p),id:key,nodeId:a.id,x:p.x+dx,locked:false})
  }
+ for(let n of copies.values())for(let b of n.blocks||[])if(copies.has(b.source))b.source=copies.get(b.source).id;
  vRelink({nodes:[...copies.values()]},ref=>{
  if(refs.has(ref))return refs.get(ref);
  for(let [src,dest] of copies)if(ref.startsWith(m.id+':$'+src+':'))return ref.replace(m.id+':$'+src+':',m.id+':$'+dest.id+':');
@@ -6372,6 +6546,7 @@ function paintPins(){
  let surface=el.querySelector('.pinBody svg');
  if(!handle&&!surface.contains(e.target))return;
  pinDrag={pointer:e.pointerId,x:e.clientX,y:e.clientY,id:b.id,b,action,vcell,range,handle,todo:todo?+todo.dataset.todo:null,surface};
+ readSectionHit(pinDrag,e.target);
  el.setPointerCapture(e.pointerId)
  };
  el.onpointermove=e=>{
@@ -6446,8 +6621,8 @@ function partMenu(n,p,pin=false){
  let keys=sectionKeys(n);
  let options=keys.map((key,i)=>{
  let w=n.widgets?.find(v=>'w:'+v.id===key);
- let label=w?w.label||live.byId.get(w.ref)?.name||widgets[w.kind]:key==='body'?'Teksti':'Tehtävälista';
- let on=p.only?p.only.includes(key):w?!w.offMap:key==='body'?!n.hideBody:!n.hideList;
+ let label=w?w.label||live.byId.get(w.ref)?.name||widgets[w.kind]:partName(n,key);
+ let on=p.only?p.only.includes(key):partOn(n,key);
  return checkBox('partHere'+i,label,on)
  });
  panel('Näytä tässä vain','<p>Otsikko näkyy aina. Valinta koskee vain tätä '+(pin?'kiinnitystä':'sijaintia')+'.</p>'+options.join('')+item('follow','undo','Seuraa yhteisiä asetuksia')+foot(),{
@@ -6490,12 +6665,20 @@ function detachPlace(id){
 }
 function act(cmd,ids){
  let frame=frameBy(M(),ids[0]);
+ if(frame&&cmd==='arrange'){
+  let options={vert:'Ylhäältä alas',horiz:'Vasemmalta oikealle',round:'Tiivis keskelle'};
+  let current=frame.layoutKind||M().layoutKind||'vert';
+  panel('Järjestä kehyksen sisällä',Object.entries(options).map(([k,label])=>item('inside'+k,k===current?'check':({vert:'down',horiz:'direct',round:'shape'})[k],label)).join('')+'<small>Vain tämän kehyksen ruudut järjestetään. Muut pysyvät paikoillaan.</small>');
+  for(let k in options)$('inside'+k).onclick=()=>{done();frameAction(cmd,frame,k)};
+  return
+ }
  if(frame)return frameAction(cmd,frame);
+ if(cmd==='addPart')return quickParts(ids[0]);
  if(cmd==='locations')return locationMenu(ids[0]);
  if(cmd==='del')return softDelete(ids);
  let id=ids[0],a=by(id);if(!a)return;
  if(!a.type){
- let patch=cmd==='reverse'?{fromNode:a.toNode,toNode:a.fromNode,line:false,toEnd:'arrow',fromEnd:'none'}:cmd==='line'?{line:!a.line,rel:'normal',toEnd:a.line?'arrow':'none',fromEnd:'none'}:{dash:!(a.dash??links.find(l=>l.id===id)?.ret)};
+ let patch=cmd==='reverse'?{fromNode:a.toNode,toNode:a.fromNode,line:false,toEnd:'arrow',fromEnd:'none'}:cmd==='line'?{line:!a.line,rel:'normal',toEnd:a.line?'arrow':'none',fromEnd:'none'}:{dash:!a.dash};
  if(!guard(M(),mm=>Object.assign(by(id,mm),patch)))return;
  change(m=>{freeze(m);Object.assign(by(id,m),patch)});return
  }
@@ -6530,13 +6713,15 @@ function softDelete(ids){
  }
  }
  let missing=new Set(last.map(n=>n.id));
+ let affectedBlocks=m.nodes.filter(n=>!missing.has(n.id)&&n.blocks?.some(b=>missing.has(b.source))).length;
  let affectedSlides=(m.decks||[]).flatMap(d=>d.pages).filter(p=>
  p.items.some(a=>keys.has(a.place)||missing.has(a.node))||p.edges.some(e=>keys.has(e.id))).length;
  let shared=places.some(p=>p.id!==p.nodeId||placesOf(m,p.nodeId).length>1||m.trash?.some(t=>t.placements.some(v=>v.nodeId===p.nodeId)));
- if(affectedSlides||places.length&&(shared||closed||times||conditions.length||last.some(n=>n.widgets?.length||n.symbol)||affected.some(hard))){
+ if(affectedBlocks||affectedSlides||places.length&&(shared||closed||times||conditions.length||last.some(n=>n.widgets?.length||n.symbol)||affected.some(hard))){
  let warning=last.length?'Viimeinen sijainti poistuu '+last.length+' ruudulta. Työvaiheita '+work+', varauksia '+times+'. Kaavoihin voi jäädä puuttuva viittaus.'+(closed?' Kiinnitys sulkeutuu.':''):'Sisältö säilyy muissa sijainneissa.';
  if(!places.length)warning='Poistetaan yhteys.';
  if(affected.length&&places.length)warning+=' Yhteyksiä poistuu '+affected.length+'.';
+ if(affectedBlocks)warning+=' Lähde jää puuttumaan '+affectedBlocks+' ruudun jaetusta sisällöstä.';
  if(affectedSlides)warning+=' Tarkistettavia dioja poistamisen jälkeen on '+affectedSlides+'.';
  if(conditions.length)warning+=' Ehto poistuu tai kevenee ('+conditions.length+'). '+conditions.slice(0,3).join(', ')+'.';
  if(!confirm(warning+' Siirretäänkö roskakoriin?'))return
@@ -6607,6 +6792,38 @@ function trashMenu(){
  done();change(m=>Object.assign(m,mm));if(t.placements.length)showNode(t.placements[0].id)
  })
 }
+// Sweep the gaps nearest the requested rectangle. Reserve folded groups at full size.
+function freeFrameRect(rect,except=''){
+ let {x,y,w,h}=rect,pad=24,own=new Set(frameBy(M(),except)?.ids||[]);
+ let taken=framesOf(M()).filter(f=>f.id!==except).map(f=>frameShape({...f,collapsed:false})).concat(
+   allBoxes.filter(b=>!own.has(b.id)&&!frameOf(M(),b.id)));
+ if(!except)for(let l of links){
+  for(let i=1;i<l.p.length;i++){
+   let [x1,y1]=l.p[i-1],[x2,y2]=l.p[i];
+   taken.push({x:Math.min(x1,x2),y:Math.min(y1,y2),w:Math.abs(x1-x2),h:Math.abs(y1-y2)})
+  }
+  if(l.label.some(Boolean))taken.push({x:l.lx-l.width/2,y:l.ly-l.height/2,w:l.width,h:l.height})
+ }
+ let blocks=taken.map(r=>({left:r.x-pad-w,right:r.x+r.w+pad,top:r.y-pad-h,bottom:r.y+r.h+pad})).sort((a,b)=>a.top-b.top);
+ if(!blocks.some(r=>r.left<x&&r.right>x&&r.top<y&&r.bottom>y))return rect;
+ let a=world(14,phaseTopEdge()+58),b=world(W()-14,H()-108);
+ let best=Infinity,spot;
+ for(let u of new Set([x,a.x,b.x-w,...blocks.flatMap(r=>[r.left,r.right])])){
+  if(Math.abs(x-u)>=best)continue;
+  let low=-Infinity;
+  function gap(high){
+   if(low>high)return;
+   for(let v of [limit(y,low,high),limit(a.y,low,high),limit(b.y-h,low,high)]){
+    let outside=Math.max(0,a.x-u,u+w-b.x)+Math.max(0,a.y-v,v+h-b.y);
+    let score=Math.hypot(u-x,v-y)+(except?0:outside*3);
+    if(score<best){best=score;spot={x:u,y:v,w,h}}
+   }
+  }
+  for(let r of blocks)if(u>r.left&&u<r.right){gap(r.top);low=Math.max(low,r.bottom)}
+  gap(Infinity)
+ }
+ return spot||rect
+}
 function newFrame(){
  frameEdit(null,!selection.size&&placeBy(sel)?[sel]:[...selection])
 }
@@ -6640,6 +6857,7 @@ function frameEdit(f,initial=[...selection]){
  if(chosen.some(id=>{let old=frameOf(m,id);return old?.locked&&old.id!==f?.id}))return error('Vapauta aiempi kehys ennen siirtoa.');
  let loc=world(W()/2,H()/2);
  Object.assign(a,f?{x:f.x,y:f.y,w:f.w,h:f.h}:rectFor(allBoxes.filter(b=>chosen.includes(b.id)),{x:loc.x-210,y:loc.y-125,w:420,h:250}));
+ if(!f&&!chosen.length)Object.assign(a,freeFrameRect(a));
  function patch(mm){
  mm.frames=framesOf(mm).filter(v=>v.id!==a.id);
  for(let v of mm.frames)v.ids=v.ids.filter(id=>!chosen.includes(id));
@@ -6649,7 +6867,14 @@ function frameEdit(f,initial=[...selection]){
  let after=copy(m);patch(after);
  if(!allowDrop(m,after,chosen))return;
  done();selection.clear();
- if(f&&JSON.stringify(f)===JSON.stringify(a))draw();else change(mm=>{freeze(mm);patch(mm)},!f);
+ if(f&&JSON.stringify(f)===JSON.stringify(a))draw();else change(mm=>{freeze(mm);patch(mm)},!f&&!!chosen.length);
+ if(!f&&!chosen.length){
+  let r=visualFrames.find(v=>v.id===a.id),top=phaseTopEdge()+58;
+  if(r&&(r.x*z+tx<10||(r.x+r.w)*z+tx>W()-10||r.y*z+ty<top||(r.y+r.h)*z+ty>H()-94)){
+   z=limit(Math.min(z,(W()-28)/r.w,(H()-top-100)/r.h),.025,4);
+   tx=W()/2-r.cx*z;ty=(H()+top-94)/2-r.cy*z;move()
+  }
+ }
  return true
  }
  function frameFields(){return JSON.stringify([...$('content').querySelectorAll('input,textarea,select')].map(e=>[e.value,e.checked]))}
@@ -6746,12 +6971,17 @@ function linkTarget(p,source){
  let b=boxes.findLast(b=>contains(b,p))||visualFrames.findLast(f=>contains(f,p));
  return b?.id===source?null:b
 }
+function readSectionHit(d,target){
+ d.prose=target.closest('[data-prose]')?.dataset.prose;
+ d.shared=target.closest('[data-shared]')?.dataset.shared;
+ d.source=target.closest('[data-source]')?.dataset.source;
+ let row=target.closest('[data-todo]');if(row)d.todo=+row.dataset.todo
+}
 function beginTool(d,e){
  let actNode=e.target.closest('[data-act]'),grip=e.target.closest('[data-size]'),frame=e.target.closest('[data-frame]');
  if(present){d.frame=frame?.dataset.frame;return}
  if(actNode){d.cmd=actNode.dataset;return}
- let todo=e.target.closest('[data-todo]');
- if(todo&&!selection.size&&!join)d.todo=+todo.dataset.todo;
+ if(!selection.size&&!join)readSectionHit(d,e.target);
  if(grip){
  let f=grip.dataset.frameSize==='1',id=grip.dataset.id;
  d.grip={f,id,dir:grip.dataset.size,b:(f?visualFrames:boxes).find(x=>x.id===id)};return
@@ -6778,7 +7008,7 @@ function dragGeometry(d){
  routeMap(m,at,previous);
  if(!d.elements||d.scene!==$('scene')){
  d.scene=$('scene');d.elements=new Map([...board.querySelectorAll('[data-node]')].map(el=>[el.dataset.node,el]));
- if(hot())$('toolLayer').replaceChildren()
+ if(hot()||sel)$('toolLayer').replaceChildren()
  }
  for(let b of changed)d.elements.get(b.id)?.setAttribute('transform','translate('+b.x+' '+b.y+')');
  if(d.frame){
@@ -6789,11 +7019,9 @@ function dragGeometry(d){
  if(d.grip||d.prevOver!==over)$('frameLayer').innerHTML=frameMarkup(false);
  d.prevOver=over
  }
- // Geometry cannot change edge membership. Rebuild only if styling changed
- // (e.g. an arrow switches to the return route), otherwise keep its DOM.
  if(links.length){
  let layer=$('linkLayer');
- if(!d.routesReady||links.some(l=>previous.get(l.id)?.ret!==l.ret)){
+ if(!d.routesReady){
  layer.innerHTML=linkMarkup(false);d.routesReady=true
  }else for(let [i,l] of links.entries()){
  let old=previous.get(l.id);
@@ -6866,9 +7094,11 @@ function endTool(d){
  }
  if(!d.moved&&d.multi){if(selection.has(d.id))selection.delete(d.id);else selection.add(d.id);sel='';draw();return true}
  if(!d.moved&&d.grip)return true;
+ if(!d.moved&&d.shared){sharedMenu(d.id,d.shared);return true}
+ if(!d.moved&&d.prose){editProse(d.source||d.id,d.prose,!!d.source);return true}
  if(!d.moved&&d.todo!=null){
- let n=by(d.id),t=n.todos[d.todo];
- if(!t){details(d.id);$('checklist').open=true;$('checklist').scrollIntoView({block:'center'});return true}
+ let n=by(d.source||d.id),t=n.todos[d.todo];
+ if(!t){details(n.id);$('checklist').open=true;$('checklist').scrollIntoView({block:'center'});return true}
  let ids=todoOwners(M(),n,t);
  if(!t.once&&ids.length>1)openTodo(M(),{id:n.id,todo:t});
  else tickRow(M(),n,t,!todoDone(M(),n,t));
@@ -6882,7 +7112,7 @@ function endTool(d){
 }
 
 
-function frameAction(cmd,f){
+function frameAction(cmd,f,kind){
  let v=visualFrames.find(b=>b.id===f.id);
  if(cmd==='del')return removeFrame(f);
  if(cmd==='add'){
@@ -6904,10 +7134,12 @@ function frameAction(cmd,f){
  // Only internal edges participate. Anchor the result at the same top left.
  let group=allBoxes.filter(b=>a.ids.includes(b.id)).map(b=>({...b,nodes:[placeBy(b.id,m)]}));
  let edges=m.edges.filter(e=>!e.line&&e.rel!=='return'&&a.ids.includes(e.fromNode)&&a.ids.includes(e.toNode)).map(e=>[e.fromNode,e.toNode]);
- placeUnits(group,edges,m.layoutKind||'vert');
+ if(kind)a.layoutKind=kind;
+ placeUnits(group,edges,a.layoutKind||m.layoutKind||'vert');
  let rect=rectFor(group,a);
- for(let b of group){let p=b.nodes[0];p.x+=v.x-rect.x;p.y+=v.y-rect.y}
- Object.assign(a,{x:v.x,y:v.y,w:Math.max(264,rect.w),h:rect.h,collapsed:false})
+ let spot=freeFrameRect({x:v.x,y:v.y,w:Math.max(264,rect.w),h:rect.h},a.id);
+ for(let b of group){let p=b.nodes[0];p.x+=spot.x-rect.x;p.y+=spot.y-rect.y}
+ Object.assign(a,spot,{collapsed:false})
  },cmd==='copy')
 }
 function arrangeMenu(){
@@ -7060,7 +7292,7 @@ function checkDecks(m,bad,ok){
  let ids=new Set();
  for(let a of p.items){
  if(!ok(a.node)||p.kind!=='parts'&&(a.key!=null||!ok(a.place)||a.id!==a.place||![a.x,a.y,a.w,a.h].every(num)||a.w<=0||a.h<=0)||
- p.kind==='parts'&&!(a.key==='body'||a.key==='list'||string(a.key)&&a.key.startsWith('w:')&&ok(a.key.slice(2)))||
+ p.kind==='parts'&&!(a.key==='body'||a.key==='list'||string(a.key)&&/^[wb]:/.test(a.key)&&ok(a.key.slice(2)))||
  [a.dx,a.dy,a.scale].some(v=>v!=null&&!num(v))||a.tone!=null&&(!Number.isInteger(a.tone)||a.tone<0||a.tone>4))bad();
  ids.add(a.id)
  }
@@ -7118,6 +7350,12 @@ function saveDeck(d){
  rememberDeck(d)
 }
 function partName(n,key){
+ if(key==='title')return 'Otsikko';
+ if(key==='all')return 'Koko sisältö';
+ if(key.startsWith('b:')){
+  let b=findBlock(n,key);
+  return b?.source?'⇄ '+(by(b.source)?.text||'Ruudun sisältö'):b?'Teksti · '+b.text.slice(0,45):'Puuttuva osio'
+ }
  if(key==='body')return 'Teksti';
  if(key==='list')return 'Tehtävälista';
  let w=n?.widgets?.find(w=>'w:'+w.id===key);
@@ -7138,7 +7376,7 @@ function pageMissing(p,m=M()){
  let n=m.nodes.find(n=>n.id===a.node);
  if(!n)return 'Lähderuutu puuttuu. Palauta se roskakorista tai vaihda lähdettä.';
  if(p.kind==='parts'){
- if(!sectionKeys(n).includes(a.key))return 'Osiota ei enää löydy. Valitse uusi osio.';
+ if(!ownSections(n).includes(a.key))return 'Osiota ei enää löydy. Valitse uusi osio.';
  }else if(placeBy(a.place,m)?.nodeId!==n.id||f&&!f.ids.includes(a.place))return 'Sijainti puuttuu, vaihtoi sisältöä tai poistui kehyksestä. Tarkista valinta.'
  }
  for(let e of p.edges){
@@ -7159,6 +7397,7 @@ const pageLabels={view:'Rajaus',frame:'Kehys',places:'Ruudut',parts:'Osiot',text
 // A deliberately small allowlist. No map markup, automatic value names,
 // tooltip labels, assignment details, record actions or conditional surprises.
 function partResult(n,key,engine,m){
+ if(key.startsWith('b:')){let b=findBlock(n,key);return b&&!b.source?{kind:'text',text:b.text}:null}
  if(key==='body')return {kind:'text',text:n.body};
  if(key==='list')return {kind:'text',text:n.todos.map(t=>'• '+t.text).join('\n')};
  let w=n.widgets.find(v=>'w:'+v.id===key),r=vData(w,engine,m).result;
@@ -7435,7 +7674,7 @@ function pickContents(parts,next,old,cancel,frame=null){
  let m=M(),candidates=[],bundles=[];
  let groups=parts?m.nodes:placedNodes(m).filter(n=>!frame||frame.ids.includes(n.id));
  let html=groups.map(n=>{
- let keys=parts?sectionKeys(n).filter(key=>!n.widgets?.some(w=>key==='w:'+w.id&&w.kind==='record')):['title'];
+ let keys=parts?ownSections(n).filter(key=>!n.widgets?.some(w=>key==='w:'+w.id&&w.kind==='record')):['title'];
  if(!keys.length)return '';
  let bundle=[];
  let list=keys.map(key=>{
@@ -8215,8 +8454,8 @@ function vAction(c,action){
 function vOverlay(){
  $('vbar').hidden=!(desk||trial||picker);
  if($('vbar').hidden){$('vbar').replaceChildren();return}
- $('vbar').innerHTML=picker?'<button id="endPick">Poimi arvo · Peru</button>':trial?'<button id="endTrial">Kokeilu · Lopeta</button>'+(present?'':'<button id="trialOptions">Valinnat</button>'):'<button id="vFit">Sovita</button><button id="endDesk">Avaa lukitus</button>';
- bind({vFit:()=>draw(true),endDesk:()=>{desk=false;draw()},endTrial:()=>vStop(),trialOptions:vScenarios,endPick:()=>vEndPick(null)})
+ $('vbar').innerHTML=picker?.content?'<button id="findSource">Valitse ruutu · Hae</button><button id="endPick">Peru</button>':picker?'<button id="endPick">Poimi arvo · Peru</button>':trial?'<button id="endTrial">Kokeilu · Lopeta</button>'+(present?'':'<button id="trialOptions">Valinnat</button>'):'<button id="vFit">Sovita</button><button id="endDesk">Avaa lukitus</button>';
+ bind({findSource:findSource,vFit:()=>draw(true),endDesk:()=>{desk=false;draw()},endTrial:()=>vStop(),trialOptions:vScenarios,endPick:()=>vEndPick(null)})
 }
 function vStop(){trial=null;draw()}
 function vScenarios(){
@@ -8245,8 +8484,11 @@ function vHover(c){
 }
 board.addEventListener('pointerover',e=>{if(hot())vHover(cells[e.target.closest('[data-cell]')?.dataset.cell])});
 for(let surface of [board,$('screenPins')])surface.addEventListener('keydown',e=>{
- let todo=e.target.closest('[data-todo]');
- if(todo&&['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();endTool({todo:+todo.dataset.todo,id:todo.closest('[data-node]').dataset.node});return}
+ let area=e.target.closest('[data-todo],[data-prose],[data-shared]');
+ if(area&&!picker&&['Enter',' '].includes(e.key)){
+  e.preventDefault();e.stopPropagation();let d={id:area.closest('[data-node]').dataset.node};
+  readSectionHit(d,e.target);endTool(d);return
+ }
  let target=e.target.closest('[data-vdo]');if(!target)return;
  let cmd=target.dataset.vdo,c=cells[target.closest('[data-cell]').dataset.cell];
  if(['Enter',' '].includes(e.key)||cmd==='slide'&&e.key.startsWith('Arrow')){
@@ -8373,10 +8615,79 @@ function vAssist(id,owner,e,options={}){
  for(let [k,id] of seen)links.set(k,id);owner.links=[...links];return r
  }
 }
-function vPick(callback){
+// A shared block stores only a map-local content ID and a section key.
+function pickContent(host,receive){
+ if(!M().nodes.some(n=>n.id!==host))return error('Lisää ensin kartalle toinen ruutu.');
+ vPick(choice=>{if(choice)receive(choice)},host)
+}
+function findSource(){
+ let choices=M().nodes.filter(n=>n.id!==picker.content);
+ panel('Valitse ruutu','<input id="sourceSearch" type="search" aria-label="Hae ruutua" placeholder="Hae ruutua"><div id="foundSources"></div>',{},'sourceSearch');
+ let list=()=>{
+  let found=choices.filter(n=>vKey([n.text,n.body,...(n.blocks||[]).map(b=>b.text)].join(' ')).includes(vKey($('sourceSearch').value)));
+  $('foundSources').innerHTML=found.map((n,i)=>item('src'+i,'mirror',(n.text||n.body||'Nimetön ruutu').slice(0,90))).join('')||'<p>Ei osumia</p>';
+  found.forEach((n,i)=>$('src'+i).onclick=()=>pickFromCard(n.id))
+ };
+ $('sourceSearch').oninput=list;list()
+}
+function pickFromCard(id,choose=false){
+ let n=by(id);if(!n?.type)return;
+ if(n.id===picker.content)return tell('Valitse jokin toinen ruutu.');
+ let keys=ownSections(n).filter(key=>!n.widgets?.some(w=>key==='w:'+w.id&&w.kind==='record'));
+ function take(key){done();vEndPick({source:n.id,key})}
+ if(!choose&&!keys.length)return take('all');
+ let options=['all','title',...keys];
+ panel(n.text||'Sisältö ruudusta','<small>Koko sisältö seuraa lähteen otsikkoa ja kartalle valittuja omia osioita. Jaettu sisältö päivittyy molempiin suuntiin.</small>'+
+  options.map((k,i)=>item('sharePart'+i,k==='all'?'mirror':'layers',partName(n,k)+(k==='body'?' · '+n.body.slice(0,45):'')+(keys.includes(k)&&!partOn(n,k)?' (piilotettu)':''))).join('')+
+  item('shareCancel','close','Peru'),{shareCancel:()=>vEndPick(null)});
+ options.forEach((key,i)=>$('sharePart'+i).onclick=()=>take(key));
+ dismissSave=()=>vEndPick(null)
+}
+function usedBy(id){return M().nodes.filter(n=>n.blocks?.some(b=>b.source===id))}
+function usesHTML(id){
+ let uses=usedBy(id);
+ return uses.length?'<p>Jaettu sisältö näkyy myös näissä ruuduissa</p>'+uses.map((n,i)=>item('usedIn'+i,'mirror',n.text||'Nimetön ruutu')).join(''):''
+}
+function bindUses(id,leave){
+ usedBy(id).forEach((n,i)=>$('usedIn'+i).onclick=()=>{if(leave())jump(M(),n)})
+}
+function sharedText(src,key){
+ if(key==='body')return src.body;
+ if(key.startsWith('b:'))return findBlock(src,key)?.text;
+ if(key==='list')return src.todos.map(t=>(todoDone(M(),src,t)?'☑ ':'☐ ')+t.text).join('\n');
+ let w=src.widgets.find(w=>'w:'+w.id===key),r=vData(w).result;
+ if(r.hidden)return '';
+ return (w.label&&!w.hideLabel?w.label+' · ':'')+(r.series?.map(t=>(t.name?t.name+' · ':'')+vFormat(t)).join('\n')||vFormat(r,w.digits))
+}
+function snapshotText(src,b){
+ return [b.key==='all'||b.key==='title'?src.text:'',...src.keys.map(k=>sharedText(src,k))].filter(Boolean).join('\n\n')
+}
+function sharedMenu(id,key){
+ let host=by(id),b=findBlock(host,key);if(!b)return;
+ let src=sharedParts(M(),b),n=M().nodes.find(n=>n.id===b.source);
+ let text=src?snapshotText(src,b):'';
+ panel('⇄ '+(n?.text||'Jaettu sisältö'),(src?'<p>'+esc(partName(n,b.key))+' · Muokkaukset näkyvät myös lähteessä.</p>':'<p>Lähde tai osio puuttuu. Voit palauttaa sen tai valita uuden.</p>')+
+  (n?item('shareOpen','edit','Muokkaa lähderuutua')+item('shareGo','maps','Näytä lähde kartalla')+item('shareScope','layers','Valitse näytettävä osio'):'')+
+  item('shareChange','mirror','Vaihda lähdettä')+(text?item('shareCopy','duplicate','Irrota tekstikopioksi'):'')+
+  item('shareRemove','drop','Poista vain viittaus')+usesHTML(b.source),{
+  shareOpen:()=>details(n.id),shareGo:()=>jump(M(),n),
+  shareScope:()=>{vPick(v=>{if(v)replace(v)},host.id);pickFromCard(n.id,true)},
+  shareChange:()=>pickContent(host.id,replace),
+  shareCopy:()=>replace({text}),shareRemove:()=>replace(null)
+ });
+ bindUses(b.source,()=>true);
+ function replace(next){
+  done();change(m=>{
+   let a=by(id,m),old=findBlock(a,key);
+   if(next)a.blocks[a.blocks.indexOf(old)]={id:old.id,offMap:old.offMap,...next};
+   else{a.blocks=a.blocks.filter(v=>v!==old);a.parts=sectionKeys(a)}
+  })
+ }
+}
+function vPick(callback,content=null){
  let returnHub=!$('hub').hidden;if(returnHub)closeHub();
  let nodeClass=modal.classList.contains('nodeEditor'),nodes=[...$('content').childNodes],save=dismissSave,title=$('heading').textContent,scroll=modal.scrollTop,wide=modal.classList.contains('wide');
- picker={restore:r=>{if(returnHub)hubOpen(hubPage,workerId);panel(title,'',{},'',wide);if(nodeClass)modal.classList.add('nodeEditor');
+ picker={content,restore:r=>{if(returnHub)hubOpen(hubPage,workerId);panel(title,'',{},'',wide);if(nodeClass)modal.classList.add('nodeEditor');
  $('content').replaceChildren(...nodes);modal.scrollTop=scroll;dismissSave=save;callback(r)}};
  done();draw()
 }
@@ -8487,14 +8798,20 @@ function qSwitch(id,label,on){
  return `<label class="qSwitch"><input id="${id}" role="switch" type="checkbox" ${on?'checked':''}>${esc(label)}</label>`
 }
 // Section keys are stable when the display name changes. The fallback reads 5.0 layouts.
+function findBlock(n,key){return n?.blocks?.find(b=>'b:'+b.id===key)}
+function ownSections(n){return sectionKeys(n).filter(k=>!findBlock(n,k)?.source)}
+function partOn(n,k){
+ return k==='body'?!n.hideBody:k==='list'?!n.hideList:k.startsWith('b:')?!findBlock(n,k)?.offMap:!n.widgets?.find(w=>'w:'+w.id===k)?.offMap
+}
 function sectionKeys(n){
- let rest=new Set([...(n.body?['body']:[]),...(!n.listLast&&n.todos?.length?['list']:[]),...(n.widgets||[]).map(w=>'w:'+w.id),...(n.listLast&&n.todos?.length?['list']:[])]);
+ let rest=new Set([...(n.body?['body']:[]),...(!n.listLast&&n.todos?.length?['list']:[]),...(n.widgets||[]).map(w=>'w:'+w.id),...(n.listLast&&n.todos?.length?['list']:[]),...(n.blocks||[]).map(b=>'b:'+b.id)]);
  let keys=[];for(let key of n.parts||[])if(rest.delete(key))keys.push(key);
  return keys.concat([...rest])
 }
-function sectionLayout(n,start,bodyH,tasks,heights){
+function sectionLayout(n,start,bodyH,tasks,heights,blocks=[]){
  let offsets=new Map(),sizes=new Map([['body',bodyH],['list',tasks.h],...(n.widgets||[]).map((w,i)=>['w:'+w.id,heights[i]])]);
- for(let key of sectionKeys(n)){offsets.set(key,start);start+=sizes.get(key)}
+ for(let b of blocks)sizes.set('b:'+b.id,b.h);
+ for(let key of sectionKeys(n)){offsets.set(key,start);start+=sizes.get(key)||0}
  return offsets
 }
 function shiftPart(el,direction){
@@ -8579,10 +8896,37 @@ function partControls(el,key,hidden){
  menu.onfocusout=()=>setTimeout(()=>{if(!menu.contains(document.activeElement))menu.remove()},80)
  }
 }
-function initParts(n){
+function initParts(n,save){
  let cards=$('qCards'),list=$('checklist'),body=$('kBody');
  partControls(body,'body',n.hideBody);partControls(list,'list',n.hideList);
  cards.append(body,list);
+ function addBlock(b){
+  let el=document.createElement('details'),src=b.source&&sharedParts(M(),b);
+  el.className='qPart';el.block=b;
+  el.innerHTML='<summary><span>'+(b.source?'⇄ Jaettu':'Leipäteksti')+'</span><small></small></summary>'+
+    (b.source?'<p class="sharePreview"></p><div class="pActions">'+(src?'<button class="editSource">Muokkaa lähdettä</button>':'')+'<button class="changeSource">Vaihda lähdettä</button></div>':
+    '<textarea rows="3" maxlength="'+Math.max(6000,b.text.length)+'" aria-label="Leipäteksti">'+esc(b.text)+'</textarea>')+
+    '<button class="removeBlock">'+(b.source?'Poista vain viittaus':'Poista osio')+'</button>';
+  let input=el.querySelector('textarea'),small=el.querySelector('small');
+  if(input){
+   input.oninput=()=>{small.textContent=input.value.slice(0,55)};input.oninput()
+  }else{
+   small.textContent=src?.text||'Lähde puuttuu';
+   el.querySelector('.sharePreview').textContent=src?snapshotText(src,b):'Lähde tai osio puuttuu';
+   if(src)el.querySelector('.editSource').onclick=()=>{if(save())details(src.id)};
+   el.querySelector('.changeSource').onclick=()=>pickContent(n.id,v=>{
+    let next=addBlock({id:b.id,offMap:el.querySelector('.kEye').getAttribute('aria-pressed')==='false',...v});
+    el.replaceWith(next);reveal(next)
+   })
+  }
+  el.querySelector('.removeBlock').onclick=()=>el.remove();
+  partControls(el,'b:'+b.id,b.offMap);cards.append(el);return el
+ }
+ for(let b of n.blocks||[])addBlock(b);
+ if(usedBy(n.id).length){
+  $('vDeck').insertAdjacentHTML('beforeend','<details class="nMore"><summary>⇄ Käytössä muissa ruuduissa</summary>'+usesHTML(n.id)+'</details>');
+  bindUses(n.id,save)
+ }
  const byKey=new Map([...cards.children].map(el=>[el.dataset.part,el]));
  for(let key of sectionKeys(n)){let el=byKey.get(key);if(el)cards.append(el)}
  function reveal(el){
@@ -8591,15 +8935,28 @@ function initParts(n){
  el.scrollIntoView({block:'nearest'})
  }
  $('nList').onclick=()=>{reveal(list);if(!$('todoList').children.length)$('addTodo').click();else $('todoText0').focus()};
- $('nBody').onclick=()=>{reveal(body);$('pBody').focus()};
+ $('nBody').onclick=()=>{
+  if(body.hidden&&!usedBy(n.id).some(r=>r.blocks.some(b=>b.source===n.id&&b.key==='body'))){
+   reveal(body);$('pBody').focus();return
+  }
+  let el=addBlock({id:uid(),text:''});reveal(el);el.querySelector('textarea').focus()
+ };
+ $('nShare').onclick=()=>pickContent(n.id,v=>reveal(addBlock({id:uid(),...v})));
  $('pBody').oninput=()=>{body.querySelector('small').textContent=$('pBody').value.slice(0,55)};
  $('pBody').oninput();
  return n=>{
+ let blocks=[];
+ for(let el of cards.children)if(el.block){
+  let b=copy(el.block);
+  if(!b.source){b.text=el.querySelector('textarea').value.trim();if(!b.text)continue}
+  blocks.push(b)
+ }
+ if(blocks.length)n.blocks=blocks;else delete n.blocks;
  let allowed=new Set(sectionKeys({...n,parts:[]})),order=[];
  for(let el of cards.children){
  let key=el.dataset.part;if(!allowed.has(key))continue;
  order.push(key);
- const target=key.startsWith('w:')?n.widgets.find(w=>'w:'+w.id===key):n;
+ const target=key.startsWith('w:')?n.widgets.find(w=>'w:'+w.id===key):findBlock(n,key)||n;
  const flag=key==='list'?'hideList':key==='body'?'hideBody':'offMap';
  if(el.querySelector('.kEye').getAttribute('aria-pressed')==='false')target[flag]=true;else delete target[flag]
  }
@@ -8612,7 +8969,7 @@ function initParts(n){
 
 function vDeck(){
  return `<div id="vDeck"><div class="kContentTitle"><span>Sisältö</span>${item('vAdd','add','Lisää osio')}</div>
- <div id="qChooser" hidden><div class="pActions"><button id="nBody">Leipäteksti</button><button id="nList">Lista</button></div>
+ <div id="qChooser" hidden><div class="pActions"><button id="nBody">Leipäteksti</button><button id="nShare">Sisältö ruudusta</button><button id="nList">Lista</button></div>
  <div class="pActions">${item('vRangeSet','add','Useita liukusäätimiä')}${item('vMyChart','time','Pylväät tämän ruudun säätimistä')}</div>
  <div id="qBatch" hidden>
  <label for="rangeNames">Säätimien nimet, yksi riville</label>

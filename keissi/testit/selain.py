@@ -1712,12 +1712,13 @@ def frames_test(browser,w,h):
         let t=modelData(m,'Kehysmalli');check({...copy(db),templates:[t]});
         return t.maps[0].edges.some(e=>e.fromNode==='fg'&&e.toNode==='gg')
     }''')
-    # The header action is immediate, scoped and undoable, including on touch.
+    # The header chooses a local layout, scoped and undoable, including on touch.
     ev("M().frames.sort((a,b)=>a.id.localeCompare(b.id));M().frames[0].locked=false;M().layoutKind='horiz';draw(true)")
     before_local=ev("JSON.stringify(M())")
     outside=ev("[placeBy('c'),placeBy('d'),M().frames[1],tx,ty,z]")
     click("f.x+f.w-70,f.y+26")
-    assert ev("!modal.open&&placeBy('a').x<placeBy('b').x")
+    p.click('#insidehoriz')
+    assert ev("!modal.open&&placeBy('a').x<placeBy('b').x&&M().frames[0].layoutKind==='horiz'")
     assert ev("[placeBy('c'),placeBy('d'),M().frames[1],tx,ty,z]")==outside
     ev("$('undo').click()")
     assert before_local==ev("JSON.stringify(M())")
@@ -1768,6 +1769,185 @@ def frames_test(browser,w,h):
         let ok=el===board.querySelector('[data-node="c"]')&&x!==placeBy('a').x&&placeBy('b').x-placeBy('a').x===dx;
         resetDrag();return ok&&placeBy('a').x===x
     }""")
+    # A new empty frame reserves space even next to a folded group. Existing
+    # cards stay still. The route and arrow style do not depend on distant cards.
+    assert ev("""()=>{
+        let m=mapOf('Reitit','routes');
+        for(let [id,x,y] of [['up',0,0],['down',0,260],['far',4000,0]])insertBox(m,{...box(id,0,id),x,y});
+        m.edges=[arrow('down','up')];db.maps=[m];go(m.id);draw(true);
+        let edge=board.querySelector('[data-edge] path'),stroke=edge.getAttribute('stroke');
+        if(edge.hasAttribute('stroke-dasharray')||links[0].p.some(([x])=>x>246))return false;
+        placeBy('down').y=-260;draw();
+        if(board.querySelector('[data-edge] path').getAttribute('stroke')!==stroke)return false;
+        m.edges[0].dash=true;placeBy('down').y=260;draw();
+        if(!board.querySelector('[data-edge] path').hasAttribute('stroke-dasharray'))return false;
+        let before=JSON.stringify(m.placements);
+        z=1;tx=W()/2-120;ty=H()/2-40;move();
+        let overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+        for(let i=0;i<3;i++){
+            newFrame();$('ok').click();
+            if(modal.open||!m.frames?.[i])return false;
+            let f=m.frames[i],taken=allBoxes.concat(m.frames.slice(0,i));
+            if(f.ids.length||taken.some(v=>overlap(f,v))||JSON.stringify(m.placements)!==before)return false;
+            f.collapsed=true;draw()
+        }
+        let f={id:'inside',ids:['up','down'],x:0,y:0,w:300,h:420,title:'Suunnat'};
+        m.frames.push(f);m.layoutKind='round';draw();
+        for(let kind of ['vert','horiz','round']){
+            act('arrange',[f.id]);$('inside'+kind).click();
+            if(f.layoutKind!==kind||m.layoutKind!=='round'||placeBy('far').x!==4000)return false;
+            if(kind==='horiz'&&placeBy('up').x<=placeBy('down').x)return false;
+            if(kind==='vert'&&placeBy('up').y<=placeBy('down').y)return false
+        }
+        return check(copy(db))!=null
+    }""")
+    assert not errors,errors
+    p.close()
+
+
+def sections_test(browser,w,h):
+    errors=[]
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
+    p.on('dialog',lambda d:d.accept())
+    p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    p.set_default_timeout(7000)
+    ev=p.evaluate
+    ev("""()=>{
+        let m=mapOf('Sisällöt','map');
+        ['a','b','c'].forEach((id,i)=>insertBox(m,{...box(id,0,id),x:320*i,y:40}));
+        by('b',m).note='YKS-muistiinpano';
+        db.maps=[m];go(m.id);draw(true);persist()
+    }""")
+    def tap(selector):
+        if w<=820:p.tap(selector)
+        else:p.click(selector)
+    def quick(id,kind):
+        ev("draw(true)")
+        if w<=820:
+            ev("menu()")
+            tap("#sticky")
+        else:p.keyboard.down('Shift')
+        tap(f'[data-id="{id}"][data-act="addPart"]')
+        if w>820:p.keyboard.up("Shift")
+        tap('#fast'+kind)
+        assert not ev("!!$('pBody')") # no big editor
+    quick('b','body')
+    p.fill('#fastText','Yksi')
+    tap('#ok')
+    quick('b','body')
+    p.fill('#fastText','Kaksi')
+    tap('#ok')
+    assert ev("by('b').body==='Yksi'&&by('b').blocks[0].text==='Kaksi'&&board.querySelectorAll('[data-prose]').length===2")
+    ev("details('b');$('vAdd').click();$('nBody').click()")
+    p.fill('#qCards [data-part^="b:"] textarea >> nth=1','Kolme')
+    ev("""()=>{
+        let el=$('qCards').lastElementChild;
+        el.querySelector('.kEye').click();shiftPart(el,-1);dismiss()
+    }""")
+    assert ev("by('b').blocks[0].offMap&&by('b').blocks[0].text==='Kolme'&&board.querySelectorAll('[data-prose]').length===2")
+    quick('a','share')
+    tap('[data-node=b] [data-title]')
+    tap('#sharePart0')
+    assert ev("M().edges.length===0&&by('a').blocks[0].source==='b'&&usedBy('b').length===1")
+    assert 'Kolme' not in p.inner_text('body') and 'YKS-' not in ev('scene(true)')
+    ev("draw(true)")
+    tap('[data-node=a] [data-prose=body]')
+    p.fill('#fastText','Yhteinen')
+    tap('#ok')
+    assert ev("by('b').body==='Yhteinen'&&board.textContent.split('Yhteinen').length===3")
+    ev("$('undo').click()")
+    assert ev("by('b').body==='Yksi'")
+    ev("$('redo').click();draw(true)")
+    tap('[data-node=b] [data-prose=body]')
+    p.fill('#fastText','Päivittyi')
+    tap('#ok')
+    assert 'Päivittyi' in p.locator('[data-node=a]').text_content()
+    quick('a','share')
+    tap('[data-node=c] [data-title]')
+    assert ev("by('a').blocks.length===2&&by('a').blocks[1].source==='c'&&!M().edges.length")
+    ev("draw(true)")
+    tap('[data-node=a] [data-source=c] [data-prose=title]')
+    p.fill('#fastText','Uusi nimi')
+    tap('#ok')
+    assert ev("by('c').text==='Uusi nimi'")
+    quick('b','list')
+    p.fill('#fastRows','Tehtävä')
+    tap('#ok')
+    ev('draw(true)')
+    tap('[data-node=a] [data-todo="0"]')
+    assert ev("todoDone(M(),by('b'),by('b').todos[0])&&!by('a').todos")
+    quick('b','range')
+    tap('#ok')
+    ev('draw(true)')
+    tap('[data-node=a] [data-vdo=slide]')
+    assert ev("by('b').widgets[0].local.value>0&&cells.length===2&&by('a').widgets==null")
+    assert ev("""async()=>{
+        let data=await vPack(db),d=JSON.parse(data);
+        return d.version===4&&check(await vUnpack(d))&&JSON.parse(read(storage)).db.version===4
+    }""")
+    p.reload()
+    assert ev("!corrupt&&by('a').blocks.length===2&&by('b').blocks[0].offMap")
+    ev("softDelete(['b'])")
+    assert 'Lähde puuttuu' in p.locator('[data-node=a]').text_content()
+    p.reload()
+    ev("trashMenu();$('restore0').click();draw(true)")
+    assert 'Päivittyi' in p.locator('[data-node=a]').text_content()
+    tap('[data-node=a] [data-source=b] [data-shared]')
+    tap('#shareCopy')
+    assert ev("!by('a').blocks[0].source&&by('a').blocks[0].text.includes('Päivittyi')&&by('b').body==='Päivittyi'")
+    ev("$('undo').click();draw(true)")
+    tap('[data-node=a] [data-source=b] [data-shared]')
+    tap('#shareRemove')
+    assert ev("by('a').blocks.length===1&&by('b').body==='Päivittyi'")
+    ev("$('undo').click();details('b');$('vAdd').click();$('nShare').click()")
+    tap('#findSource')
+    tap('#src0')  # embeds are excluded, so only A's title is available
+    ev('dismiss();draw(true)')
+    assert ev("!!by('b').blocks.find(b=>b.source==='a')&&!board.querySelector('[data-source] [data-source]')&&check(copy(db))!=null")
+    assert ev("""()=>{
+        let m=M(),a=by('a'),b=by('b');
+        m.placements.push({...placeBy('b'),id:'peer',x:1100});draw(true);
+        softDelete(['b']);draw(true);
+        return by('peer').id==='b'&&board.querySelector('[data-node=a]').textContent.includes('Päivittyi')&&check(copy(db))!=null
+    }""")
+    # The source choice is keyed by content and stable section ID, even after
+    # a reorder, a rename or removal of the original place. No links are created.
+    ev("""()=>{
+        let b=by('b'),a=by('a'),t=b.blocks.find(v=>v.text==='Kaksi');
+        sharedMenu('a','b:'+a.blocks[0].id);$('shareScope').click();
+        $('sharePart'+(2+ownSections(b).indexOf('b:'+t.id))).click();
+        b.text='Nimetty uudelleen';b.parts.reverse();draw(true)
+    }""")
+    assert ev("""()=>{
+        let a=board.querySelector('[data-node=a]').textContent;
+        return a.includes('Kaksi')&&!a.includes('Päivittyi')&&a.includes('Nimetty uudelleen')&&!M().edges.length
+    }""")
+    assert ev("""()=>{
+        let n=by('b'),b=n.blocks.find(t=>t.text==='Kaksi');
+        return partResult(n,'b:'+b.id,live,M()).text==='Kaksi'&&ownSections(by('a')).length===0
+    }""")
+    ev("""()=>{
+        details('a');$('text').value='Kesken';$('vAdd').click();$('nShare').click();vEndPick(null)
+    }""")
+    assert ev("modal.open&&$('text').value==='Kesken'")
+    ev("$('cancel').click()")
+    for kind in ['input','number','bars','more']:
+        quick('c',kind)
+        if kind=='more':tap('#fastswitch')
+        if kind=='bars':p.fill('#kSingle [id$="_Data"]:visible','10\n20')
+        assert ev("modal.scrollWidth<=modal.clientWidth+1")
+        tap('#ok')
+        assert ev("!modal.open"),(kind,ev("$('error').textContent"))
+    assert ev("""()=>{
+        let c=by('c'),d=copy(wireData(db));
+        if(c.widgets.map(w=>w.kind).join()!=='input,number,bars,switch'||!check(copy(d)))return false;
+        let a=d.maps[0].nodes.find(n=>n.id==='a');a.blocks[0].source='a';
+        try{check(d);return false}catch{}
+        let before=JSON.stringify(by('a').blocks);loadFile(JSON.stringify(canvasData()));
+        return cur!=='map'&&before===JSON.stringify(by('a').blocks)&&!corrupt
+    }""")
     assert not errors,errors
     p.close()
 
@@ -1779,6 +1959,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'sections' in sys.argv or len(sys.argv)==1:
+                sections_test(browser,w,h)
+                print(engine,w,'Sisällöt OK',flush=True)
+                if 'sections' in sys.argv:continue
             if 'timeline' in sys.argv or len(sys.argv)==1:
                 timeline_frames_test(browser,w,h)
                 print(engine,w,'Vaihejako OK',flush=True)
