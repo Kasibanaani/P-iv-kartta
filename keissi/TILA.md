@@ -113,5 +113,9 @@ Luotsin uusi nimi on Keissi. Vanha osoite ohjaa tänne. Saman selaimen tiedot ja
 - Yleisödokumentin ja SVG-kuvan sisältö tarkistettiin keksityillä yksityisillä testisanoilla. PNG-kuvasta varmistettiin onnistunut lataus ja koko 1920 × 1080. Kokeiluarvo pysyi seuraavalla dialla, muuttuva ehdollinen teksti pysyi hyväksytyssä muodossa ja kartan arvo säilyi ennallaan. Holvi-kokeet käyttivät jäljiteltyä palvelua.
 - Tarkistamatta ovat fyysisen iPhonen ja iPadin kosketus, näppäimistö, näytön kääntyminen ja kotinäyttötila sekä oikea Holvi. Pitkä jaettu sisältö voi kasvattaa ruutua naapurin päälle. Järjestä tarvittaessa kartta tai yksittäinen kehys uudelleen. Diat ovat 16:9-kuvasuhteessa ja yhteen osiodiaan mahtuu enintään yhdeksän osiota. Paperitaitto ja kokeilutilanteen tulostus jäävät toistaiseksi hyllylle. Niihin palataan, jos niille tulee käyttöä. Seuraavaksi kannattaa kokeilla puhelimella vieritystä säätimen päältä, tekstinsyöttöä ja Holvia kahdella laitteella. Avoinna ovat kaavakielen jatkosuunnittelu ja myöhempi taulukkoruutu.
 
+## Suunnitelmat
+
+- 23.12.2026 · Testauksen löydökset, nopeutus, hionta ja uudistusideat: [SUUNNITELMA.md](SUUNNITELMA.md). Mitään ei ole toteutettu. Ehdotettu seuraava askel on paketti 1 (synkronointi, välilehdet, verkkokatkos ja tallenteen koko), kun Emil antaa luvan.
+
 ## Emilin kommentit
 
