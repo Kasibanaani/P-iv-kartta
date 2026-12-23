@@ -2359,6 +2359,86 @@ def formula_map_test(browser,w,h):
     p.close()
 
 
+def devices_test(browser,w,h):
+    """Two separate browser profiles share only a simulated vault."""
+    vault={'sha':'start','writes':0}
+    errors=[]
+    def intercept(r):
+        if r.request.url.startswith('https://keissi.test/'):
+            return r.fulfill(path=app)
+        if not r.request.url.startswith('https://api.github.com/'):
+            return r.abort()
+        headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,PUT',
+                 'Access-Control-Allow-Headers':'authorization,content-type,if-none-match'}
+        if r.request.method=='OPTIONS':
+            return r.fulfill(status=204,headers=headers)
+        if r.request.method=='GET':
+            data={'sha':vault['sha'],'content':pack(vault['doc'])}
+        else:
+            body=r.request.post_data_json
+            if body['sha']!=vault['sha']:
+                return r.fulfill(status=409,headers=headers)
+            vault['doc']=json.loads(base64.b64decode(body['content']))
+            vault['writes']+=1
+            vault['sha']='v'+str(vault['writes'])
+            data={'content':{'sha':vault['sha']}}
+        r.fulfill(json=data,headers=headers)
+    def device():
+        p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+        p.route('**/*',intercept)
+        p.on('pageerror',lambda e: errors.append(str(e)))
+        p.goto('https://keissi.test/')
+        return p
+    a,b=device(),device()
+    vault['doc']=a.evaluate("""()=>{
+        let maps=Array.from({length:17},(_,i)=>{
+            let m=mapOf('Kartta '+i,'m'+i);
+            insertBox(m,{...box('A',0,'a'),x:0,y:0});
+            insertBox(m,{...box('B',1,'b'),x:450,y:0});
+            m.edges=[{...arrow('a','b'),id:'edge'}];return m
+        });
+        return wireData(check({version:3,maps}))
+    }""")
+    for p in (a,b):
+        p.evaluate("""d=>{
+            closeHub();db=openWorkspace(d);cur='m0';base='start';common=copy(db);dirty=false;
+            localStorage.setItem('luotsi:launch','map');localStorage.setItem('luotsi:auto','off');
+            localStorage.setItem('luotsi:gh','dummy-device');refreshAuth();persist();draw(true)
+        }""",vault['doc'])
+    def exchange(p):
+        p.evaluate("async()=>{await sync(true)}")
+        assert p.evaluate("!problem&&!localIssue"),p.evaluate('[problem,localIssue]')
+    def pull(p):
+        exchange(p)
+        p.evaluate("async()=>{await resolveRemote('both',copy(db))}")
+        assert p.evaluate('!remote&&!dirty&&!modal.open')
+    a.evaluate("change(m=>m.title='Uusi nimi')")
+    b.evaluate("change(()=>db.maps[1].title='Toinen nimi')")
+    exchange(a);exchange(b)
+    doc=vault['doc']['maps']
+    assert len(doc)==17 and [m['title'] for m in doc[:2]]==['Uusi nimi','Toinen nimi']
+    pull(a)
+    a.evaluate("change(m=>m.nodes[0].text='Ensimmäinen')")
+    b.evaluate("change(m=>{m.nodes[1].text='Toinen';m.edges[0].route={to:'top',via:{x:330,y:-55}}})")
+    b.reload()  # The common version must survive closing and reopening a device.
+    exchange(a);exchange(b)
+    doc=vault['doc']['maps']
+    assert len(doc)==17 and [n['text'] for n in doc[0]['nodes']]==['Ensimmäinen','Toinen']
+    pull(a)
+    assert a.evaluate("by('edge').route.to==='top'&&by('edge').route.via.y===-55")
+    a.evaluate("change(m=>m.nodes[0].text='X')")
+    b.evaluate("change(m=>m.nodes[0].text='Y')")
+    exchange(a);exchange(b)
+    assert b.evaluate("!!remote&&modal.open&&$('take').innerText==='Säilytä molemmat'")
+    b.evaluate("async()=>{await resolveRemote('both',copy(db))}")
+    exchange(b)
+    doc=vault['doc']['maps']
+    assert len(doc)==18 and doc[-1]['title'].endswith(' · laite')
+    assert [doc[i]['nodes'][0]['text'] for i in [0,-1]]==['X','Y']
+    assert vault['writes']==6 and 'dummy-device' not in json.dumps(doc)
+    assert not errors,errors
+    a.close();b.close()
+
 def update_test(browser,w,h):
     ctx=browser.new_context(viewport=dict(width=w,height=h),has_touch=w<=820)
     errors=[]
@@ -2608,6 +2688,7 @@ with sync_playwright() as pw:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
             if 'update' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
                 update_test(browser,w,h)
+                devices_test(browser,w,h)
                 print(engine,w,'Päivitys OK',flush=True)
                 if 'update' in sys.argv:continue
             if 'views' in sys.argv or len(sys.argv)==1:
