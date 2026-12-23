@@ -2359,6 +2359,90 @@ def formula_map_test(browser,w,h):
     p.close()
 
 
+def update_test(browser,w,h):
+    ctx=browser.new_context(viewport=dict(width=w,height=h),has_touch=w<=820)
+    errors=[]
+    ctx.route('**/*',lambda r:r.fulfill(path=app) if r.request.url.startswith('https://keissi.test/') else r.abort())
+    def start():
+        p=ctx.new_page()
+        p.on('pageerror',lambda e: errors.append(str(e)))
+        p.set_default_timeout(5000)
+        p.goto('https://keissi.test/')
+        return p
+    p=start()
+    ev=p.evaluate
+    ev("""()=>{
+        db=check({version:3,maps:['a','b','c'].map(id=>({...sample(),title:id,id}))});
+        cur='a';base='v0';dirty=false;common=copy(db);persist();draw(true)
+    }""")
+    b=start()
+    ev("change(m=>m.title='A1')")
+    b.evaluate("go('b')")
+    assert ev("JSON.parse(read(storage)).db.maps[0].title==='A1'")
+    b.wait_for_function("db.maps[0].title==='A1'")
+    b.evaluate("panel('Muokkaus','<p>Koe</p>')")
+    ev("change(m=>m.nodes[0].text='Ensimmäinen')")
+    b.evaluate("done();change(m=>m.nodes[0].text='Toinen')")
+    p.wait_for_function("db.maps[1].nodes[0].text==='Toinen'")
+    assert ev("db.maps[0].nodes[0].text==='Ensimmäinen'&&dirty")
+    b.evaluate("panel('Muokkaus','<p>Koe</p>')")
+    ev("change(()=>db.maps[1].title='B1')")
+    b.evaluate("done();change(m=>m.title='B2')")
+    assert b.evaluate("!!draftId&&JSON.parse(read(draftId)).db.maps[1].title==='B2'&&JSON.parse(read(storage)).db.maps[1].title==='B1'")
+    b.close()
+    assert ev("""()=>{
+        let orig=copy(db),l=copy(db),r=copy(db);
+        l.maps[0].nodes[0].text='l';r.maps[0].nodes[1].text='r';
+        let res=reconcile(orig,l,r);
+        if(res.conflicts.length||res.data.maps.length!==3||res.data.maps[0].nodes[1].text!=='r')return false;
+        r.maps[0].nodes[0].text='r2';res=reconcile(orig,l,r);
+        let full=includeForks(res,l);
+        return full.maps.length===4&&full.maps.at(-1).title==='A1 · laite'&&full.maps[0].nodes[0].text==='r2'
+    }""")
+    ev("localStorage.setItem('luotsi:auto','off');localStorage.setItem('luotsi:gh','dummy-test')")
+    p.reload()
+    assert ev("key==='dummy-test'&&!!common")
+    ev("""async()=>{
+        window.calls=0;auto=true;
+        request=async body=>{
+          calls++;
+          if(calls===1)throw new TypeError('Network failed');
+          return body?{content:{sha:'v1'}}:{sha:base}
+        };
+        await sync(true)
+    }""")
+    assert ev("transient&&!modal.open&&read('luotsi:gh')===key")
+    ev("dispatchEvent(new Event('online'))")
+    for _ in range(50):
+        if ev("base==='v1'&&!busy&&!dirty"):break
+        p.wait_for_timeout(50)
+    assert ev("base==='v1'&&!busy&&!dirty"),ev('[base,busy,dirty,problem,localIssue,window.calls]')
+    assert ev("""async()=>{
+        auto=false;change(m=>m.title='Uusi');let received;
+        request=async body=>{
+          if(!body)return {sha:base};
+          received=body.content;throw new TypeError('Network failed')
+        };
+        await sync(true);change(m=>m.title='Uusin');
+        request=async body=>body?{content:{sha:'v3'}}:{sha:'v2',content:received};
+        await sync(true);return !remote&&!dirty&&base==='v3'&&M().title==='Uusin'
+    }""")
+    assert ev("""async()=>{
+        let r=copy(db);r.maps[0].title='Etä';let snap=copy(db);change(m=>m.title='Oma');
+        remote={data:r,sha:'a'};review();$('later').click();
+        r.maps[0].title='Tuore';request=async()=>({sha:'b',content:utf64(await vPack(r))});
+        review();await resolveRemote('both',copy(db));if(remote?.sha!=='b'||db.maps.length!==3)return false;
+        await resolveRemote('both',copy(db));return db.maps.length===4&&db.maps[0].title==='Tuore'
+    }""")
+    p.on('dialog',lambda d:d.accept())
+    ev("deviceCopies();$('archiveMap0').click()")
+    assert ev("db.mapBin.length===1&&db.maps.length===3&&wireData(db).version===7")
+    ev("$('recoverMap0').click()")
+    assert ev("!db.mapBin.length&&db.maps.length===4")
+    # MORE
+    assert not errors,errors
+    ctx.close()
+
 with sync_playwright() as pw:
     for engine in os.getenv("BROWSERS","chromium webkit").split():
         opts={}
@@ -2366,6 +2450,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'update' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
+                update_test(browser,w,h)
+                print(engine,w,'Päivitys OK',flush=True)
+                if 'update' in sys.argv:continue
             if 'views' in sys.argv or len(sys.argv)==1:
                 views_test(browser,w,h)
                 print(engine,w,'Näkymät OK',flush=True)
