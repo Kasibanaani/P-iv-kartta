@@ -1952,6 +1952,196 @@ def sections_test(browser,w,h):
     p.close()
 
 
+def views_test(browser,w,h):
+    errors=[]
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    p.on('pageerror',lambda e: (print(e,e.stack,flush=True),errors.append(str(e))))
+    p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    p.set_default_timeout(4500)
+    ev=p.evaluate
+    ev("""()=>{
+        localStorage.setItem('luotsi:launch','map');
+        let m=mapOf('Laskenta','map'),q=mapOf('Muistiinpanot','work');
+        insertBox(m,{...box('Työ',0,'a'),x:0,y:0,body:'Ensimmäinen vaihe',kind:'slider',value:59,low:0,high:100,step:1,
+           widgets:[{id:'one',kind:'range',ref:'map:x',local:{id:'x',type:'number',value:12,name:'Pisteet'},low:0,high:100,step:1,label:'Pisteet'}],
+           todos:[{id:'todo',text:'Alku',people:[],finished:[],once:true}]});
+        insertBox(m,{...box('Seuranta',1,'b'),x:330,y:0,widgets:[{id:'two',kind:'number',expr:'=[Pisteet]*2',label:'Yhteensä'},
+          {id:'r',kind:'ring',ref:'map:x',goal:100,low:0,label:'Tavoite'}]});
+        insertBox(q,{...box('Runko',0,'c'),x:0,y:0,body:'Teksti',widgets:[{id:'s',kind:'switch',ref:'work:y',local:{id:'y',type:'bool',value:true,name:'Valittu'},label:'Valittu'}]});
+        db.maps=[m,q];go('map');draw(true);persist()
+    }""")
+    def tap(s):
+        (p.tap if w<=820 else p.click)(s)
+    def act(a,parent='#nv'):
+        tap(parent+' [data-nva="'+a+'"]')
+    def pick(label,whole=False):
+        loc=p.locator('[data-nvspot][aria-label="'+label+'"] rect')
+        (loc.tap if w<=820 else loc.click)(**({'position':{'x':12,'y':9}} if whole else {}))
+    tap('#nvOpen')
+    assert ev("!$('nv').hidden && $('nvSync').dataset.state==='off'")
+    act('new')
+    p.fill('#nvName','Päivän tilanne')
+    for el in ['nvPin','nvStart','nvSource']:tap('#'+el)
+    act('pick')
+    tap('#nvFind')
+    p.fill('#nvQuery','Valittu')
+    tap('#nvFindList [data-result="0"]')
+    assert ev("nv.draft.items[0].part==='w:s'&&cur==='map'")
+    tap('#nvFindList [data-result="0"]')
+    tap('#nvFind')
+    pick('Työ · Koko ruutu',True)
+    pick('Seuranta · Koko ruutu',True)
+    p.select_option('#nvMap','work')
+    pick('Runko · Teksti')
+    pick('Runko · Valittu')
+    assert ev("nv.draft.items.length===4 && project('work').nodes[0].widgets[0].local.value===true")
+    tap('#nvSee')
+    assert ev("nv.mode==='preview' && !db.views && $('nv').querySelector('.nvBody').inert")
+    act('resume')
+    p.fill('[data-nvr="2"] [data-nvlabel]','Muistio')
+    act('half','[data-nvr="2"]')
+    act('half','[data-nvr="3"]')
+    act('heading')
+    p.fill('[data-nvr="4"] [data-nvlabel]','Yhteenveto')
+    act('up','[data-nvr="4"]')
+    act('line')
+    act('save')
+    assert ev("""()=>nv.mode==='use'&&cur==='map'&&db.maps.length===2&&db.maps[0].nodes.length===2&&
+        nvFind(nv.id).items[3].kind==='heading'&&document.querySelector('.nvNumber').textContent==='24'&&
+        $('nvScroll').scrollWidth===$('nvScroll').clientWidth&&document.querySelectorAll('.nvCard').length===4&&
+        $('nvPage').innerText.includes('Muistio')&&!modal.open""")
+    p.reload()
+    assert ev("nv.mode==='use'&&JSON.parse(localStorage['luotsi.v3']).db.version===6")
+    if w<=390 and browser.browser_type.name=='chromium':
+        touch=p.context.new_cdp_session(p)
+        def swipe(dx,dy):
+            loc=p.locator('.nvRange').nth(1)
+            loc.evaluate("a=>a.scrollIntoView({block:'center'})")
+            rect=loc.bounding_box()
+            for i in range(10):
+                touch.send('Input.dispatchTouchEvent',{'type':'touchStart' if not i else 'touchMove',
+                  'touchPoints':[{'x':rect['x']+rect['width']*.24+dx*i/9,'y':rect['y']+22+dy*i/9}]})
+            touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+        swipe(0,-110)
+        assert ev("by('a').widgets[0].local.value===12")
+        p.wait_for_timeout(250)
+        swipe(85,0)
+        assert ev("by('a').widgets[0].local.value>30")
+        touch.detach()
+        # Chromium suppresses a tap immediately after a swipe.
+        p.wait_for_timeout(250)
+        ev("$('nvScroll').scrollTop=0")
+    else:
+        loc=p.locator('.nvRange').nth(1)
+        (loc.tap if w<=820 else loc.click)()
+        assert ev("by('a').widgets[0].local.value>30")
+    assert ev("""()=>{
+        let h=$('nvPage').querySelector('input[aria-label=Pisteet]');
+        h.value=23;h.dispatchEvent(new Event('input',{bubbles:true}));
+        if(document.querySelector('.nvNumber').textContent!=='46'||by('a').widgets[0].local.value!==23)return false;
+        h.dispatchEvent(new Event('change',{bubbles:true}));return live.result('map:x').value===23
+    }""")
+    act('tick')
+    assert ev("by('a').todos[0].done")
+    p.fill('.nvAdd input','Toinen')
+    tap('.nvAdd button')
+    assert ev("by('a').todos.length===2")
+    act('removeTask','[data-nvt="1"]')
+    assert ev("by('a').todos.length===2")
+    act('yes')
+    assert ev("by('a').todos.length===1")
+    act('switch')
+    assert ev("!project('work').nodes[0].widgets[0].local.value&&!modal.open")
+    act('prose','.nvCard.half')
+    p.fill('.nvWriting textarea','Korjattu')
+    tap('.nvWriting .nvPrimary')
+    assert ev("project('work').nodes[0].body==='Korjattu'&&by('a').body==='Ensimmäinen vaihe'")
+    act('menu','.nvCard.half')
+    act('source')
+    assert ev("!nv&&cur==='work'&&sel==='c'&&!modal.open")
+    ev("change(()=>by('c').body='Kartalta')")
+    tap('#nvReturn')
+    assert ev("$('nvPage').innerText.includes('Kartalta')")
+    act('fold','.nvCard.half')
+    assert ev("document.querySelector('.nvCard.half .nvBody').hidden")
+    act('fold','.nvCard.half')
+    act('home','#nvDock')
+    act('fav')
+    assert ev("""async()=>{
+        let d=JSON.parse(await vPack(db));if(d.version!==6||!d.views||d.views[0].items[2].map!=='work')return false;
+        let a=check(d);mergeWorkspace(a);
+        let b=db.views[1];
+        return b.id!==db.views[0].id&&b.items[2].map===db.maps[3].id&&nvSource(b.items[2]).n===db.maps[3].nodes[0]
+    }""")
+    assert ev("""()=>{
+        let q=project('work'),old=q.nodes.pop();nvShow();if(!document.querySelector('.nvMissing'))return false;
+        q.nodes.push(old);nvShow();return !document.querySelector('.nvMissing')
+    }""")
+    # New sections follow whole cards. A single section does not expand into a whole card.
+    assert ev("""()=>{
+        let q=project('work').nodes[0],m=project('map'),n=by('a',m);
+        q.blocks=[{id:'secret',text:'Muu osio'}];n.blocks=[{id:'para',text:'Kappale'}];
+        m.vars=[{id:'units',type:'number',name:'Testiarvo',value:3}];
+        n.widgets.push({id:'step',kind:'step',step:2,ref:'map:units',label:'Lisää'},
+         {id:'log',kind:'record',ref:'map:units',label:'Havainto'},
+         {id:'input',kind:'input',ref:'map:units',label:'Lähtöluku'},
+         {id:'multi',kind:'multi',choices:['Sininen','Keltainen'],ref:'map:colors',local:{id:'colors',name:'Värit',value:[],type:'list'}},
+         {id:'pick',kind:'pick',choices:['A','B'],ref:'map:letter',local:{id:'letter',name:'Kirjain',value:'A',type:'text'}},
+         {id:'bars',kind:'bars',data:[{name:'Tänään',value:21},{name:'Eilen',value:22}]});
+        nvShow();
+        return $('nvPage').innerText.includes('Kappale')&&!$('nvPage').innerText.includes('Muu osio')&&
+          $('nvPage').querySelectorAll('svg.nvChart').length===2
+    }""")
+    act('inc')
+    act('log')
+    assert ev("project('map').vars[0].log[0].value===5")
+    p.fill('#nvPage [aria-label=Lähtöluku]','5,5')
+    p.locator('#nvPage [aria-label=Lähtöluku]').press('Enter')
+    assert ev("project('map').vars[0].value===5.5")
+    tap('#nvPage [data-nva=option][data-i="1"]')
+    p.select_option('#nvPage select','1')
+    assert ev("""()=>{
+        let a=project('map').nodes[0].widgets;
+        return a.find(w=>w.id==='multi').local.value[0]==='Keltainen'&&a.find(w=>w.id==='pick').local.value==='B'
+          &&check(copy(db))&&!modal.open
+    }""")
+    # Same manual exchange, with a stubbed Holvi. No credential or network access.
+    ev("""()=>{
+        key='test';base='old';auto=false;dirty=true;request=async body=>{
+          if(!body)return {sha:base};
+          return {content:{sha:'new'}}
+        };syncState()
+    }""")
+    assert ev("$('nvSync').dataset.state==='wait'")
+    tap('#nvSync')
+    p.wait_for_function("$('nvSync').dataset.state==='ok'&&base==='new'")
+    act('tick')
+    assert ev("$('nvSync').dataset.state==='wait'")
+    ev("problem='Ei yhteyttä';syncState()")
+    assert ev("$('nvSync').dataset.state==='fail'")
+    act('map')
+    ev("go('map');selection.add('a');multiBar()")
+    tap('#nvBatch')
+    act('new')
+    assert ev("nv.draft.items.length===1&&nv.draft.items[0].node==='a'")
+    act('cancel')
+    act('cancelBatch')
+    act('order')
+    assert ev("nv.arrange")
+    previous=ev("db.views[0].id")
+    act('down','[data-nvr="0"]')
+    assert ev("db.views[1].id")==previous
+    act('order')
+    act('edit','[data-nvr="0"]')
+    act('askDelete')
+    act('delete')
+    assert ev("db.views.length===1&&db.maps.length===4")
+    assert not errors,errors
+    p.close()
+
+
+
 def formula_map_test(browser,w,h):
     errors=[]
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
@@ -2176,6 +2366,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'views' in sys.argv or len(sys.argv)==1:
+                views_test(browser,w,h)
+                print(engine,w,'Näkymät OK',flush=True)
+                if 'views' in sys.argv:continue
             if 'formulamap' in sys.argv or len(sys.argv)==1:
                 formula_map_test(browser,w,h)
                 print(engine,w,'Kaavatila OK',flush=True)
