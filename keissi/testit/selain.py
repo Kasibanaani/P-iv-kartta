@@ -2726,6 +2726,21 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'sheetstress' in sys.argv:
+                from taulukot import large_sheet
+                large_sheet(browser,w,h,app)
+                print(engine,w,'Suuri taulukko OK',flush=True)
+                continue
+            if 'sources' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
+                from taulukot import sources_test
+                sources_test(browser,w,h,app)
+                print(engine,w,'Tietolähteet OK',flush=True)
+                if 'sources' in sys.argv:continue
+            if 'sheets' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
+                from taulukot import sheet_test
+                sheet_test(browser,w,h,app)
+                print(engine,w,'Taulukot OK',flush=True)
+                if 'sheets' in sys.argv:continue
             if 'stress' in sys.argv:
                 from tallennus import stress_test
                 stress_test(browser,w,h,app)

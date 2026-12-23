@@ -2,11 +2,17 @@
 
 Päivitetty 23.12.2026. Emil hyväksyi päivityskierroksen. Toteutus, käyttö ja testaus on kuvattu [tilatiedostossa](TILA.md).
 
+## Keissi 8.4
+
+1. Taulukot ovat oma ruututyyppinsä. Käytössä ovat välilehdet, jäädytys, täyttökahva, erilliset kokosäädöt, kaavat ja projektitiedoista päivittyvät rivit.
+2. Työvaiheen voi kuitata käsin, kaavalla tai edellyttämällä molempia. Työvaihetaulukko näyttää ehdon, sen tuloksen ja valmistumisen rinnakkain.
+3. Tarkista seuraavaksi oikealla puhelimella täyttö, näppäimistö ja vieritys. Mobiilin yhteinen alapalkki, päävalikko ja alikaavioiden navigaattori odottavat yhteistä suunnittelua.
+
 ## Keissi 8.3
 
 1. Työtilan tallennus siirrettiin IndexedDB:hen. Kumoamishistoria jakaa muuttumattomien karttojen sisältöä. Suuren työtilan Holvi tallentaa muuttuneet osat ja vahvistaa muutoksen kerralla.
 2. Työtilan hallinta näyttää tilankäytön ja laitekopioiden erot. Arkistointi, palautus, roskakorien siivous, paikalliset palautuspisteet ja varmuuskopion kolme tuontitapaa ovat käytössä.
-3. Seuraava tarkistus on oikeiden laitteiden välinen siirtyminen ja suuren työtilan muistinkäyttö puhelimella. Navigointi ja kuittauskaavat ovat vielä keskustelussa.
+3. Seuraava tarkistus on oikeiden laitteiden välinen siirtyminen ja suuren työtilan muistinkäyttö puhelimella. Kuittauskaavat toteutettiin versiossa 8.4.
 
 ## Keissi 8.2
 
