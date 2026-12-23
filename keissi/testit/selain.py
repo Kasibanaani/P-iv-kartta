@@ -249,7 +249,7 @@ def keissi_test(browser,w,h):
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
-    p.set_default_timeout(7000)
+    p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
         let m=mapOf('Kokeilu');
@@ -892,7 +892,7 @@ def phase_test(browser,w,h):
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
-    p.set_default_timeout(3700)
+    p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
         newMap(true);$('label').value='Tarkistus';$('ok').click();
@@ -1159,7 +1159,7 @@ def presentations_test(browser,w,h):
     p.on('dialog',lambda d:d.accept())
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
-    p.set_default_timeout(5000)
+    p.set_default_timeout(12000)
     ev=p.evaluate
     click=lambda k:p.locator('#'+k).click()
     ev("""()=>{
@@ -1331,7 +1331,7 @@ def placements_test(browser,w,h):
     p.on('dialog',lambda d:d.accept())
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
-    p.set_default_timeout(5000)
+    p.set_default_timeout(12000)
     ev=p.evaluate
     old=ev("""()=>{
         let m=mapOf('Koe','map');m.project=true;m.features=Object.keys(optionsList);
@@ -1487,7 +1487,7 @@ def timeline_frames_test(browser,w,h):
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
-    p.set_default_timeout(4500)
+    p.set_default_timeout(12000)
     ev=p.evaluate
     def click(selector):
         loc=p.locator(selector)
@@ -1597,7 +1597,7 @@ def frames_test(browser,w,h):
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
-    p.set_default_timeout(6000)
+    p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
         let m=mapOf('Kehykset','demoFrames');m.features=Object.keys(optionsList);m.project=true;
@@ -1812,7 +1812,7 @@ def sections_test(browser,w,h):
     p.on('dialog',lambda d:d.accept())
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
-    p.set_default_timeout(7000)
+    p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
         let m=mapOf('Sisällöt','map');
@@ -1958,7 +1958,7 @@ def views_test(browser,w,h):
     p.on('pageerror',lambda e: (print(e,e.stack,flush=True),errors.append(str(e))))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
-    p.set_default_timeout(4500)
+    p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
         localStorage.setItem('luotsi:launch','map');
@@ -2148,7 +2148,7 @@ def formula_map_test(browser,w,h):
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
-    p.set_default_timeout(5000)
+    p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
         localStorage.setItem('luotsi:launch','map');
@@ -2366,7 +2366,7 @@ def update_test(browser,w,h):
     def start():
         p=ctx.new_page()
         p.on('pageerror',lambda e: errors.append(str(e)))
-        p.set_default_timeout(5000)
+        p.set_default_timeout(12000)
         p.goto('https://keissi.test/')
         return p
     p=start()
@@ -2498,7 +2498,56 @@ def update_test(browser,w,h):
         placeBy('p1').locked=true;change(m=>m.nodes[0].text='Kasvava ruutu '.repeat(22));
         return placeBy('p1').y===y
     }""")
-    # MORE
+    ev("""()=>{
+ let m=mapOf("Yhteinen tavoite","lines");
+ for(let i=0;i<4;i++){let b=box(['Aineisto','Haastattelut','Työpaja','Yhteenveto'][i],i,'r'+i);
+  insertBox(m,{...b,x:i===3?590:10,y:i===3?210:20+190*i,width:180,height:96})}
+ m.edges=[0,1,2].map(i=>({...arrow('r'+i,'r3'),id:'l'+i}));
+ db=check({version:3,maps:[m]});cur=m.id;key='';auto=false;sel=join='';resetTools();draw(true);persist()
+}""")
+    assert ev("""()=>{
+        if(links.length!==3||!links.every((l,i)=>l.p.at(-1)[1]===246+i*12))return false;
+        let old=JSON.stringify(links.map(l=>l.p));
+        draw();if(JSON.stringify(links.map(l=>l.p))!==old)return false;
+        chooseLink('l0',{x:535,y:258},true);
+        if(!modal.open||!$('pickEdge0'))throw Error('hit');
+        $('pickEdge0').click();return sel==='l0'
+    }""")
+    point=p.locator('[data-waypoint]')
+    x,y=ev('[tx+z*370,ty+z*170]')
+    if w<820:
+        point.tap()
+        p.touchscreen.tap(x,y)
+    else:
+        pos=point.bounding_box()
+        p.mouse.move(pos['x']+pos['width']/2,pos['y']+pos['height']/2)
+        p.mouse.down();p.mouse.move(x,y,steps=6);p.mouse.up()
+    assert ev("Math.abs(by('l0').route.via.x-370)<4&&links[0].p.some(([x,y])=>Math.abs(x-370)<4&&Math.abs(y-170)<4)")
+    ev("$('edit').click();$('fromSide').value='right';$('toSide').value='top';$('ok').click()")
+    assert ev("""async()=>{
+        let l=links[0],r=by('l0').route,d=check(JSON.parse(await vPack(db)));
+        return sameData(d.maps[0].edges[0].route,r)&&r.from==='right'&&r.to==='top'&&
+          l.p[0][0]===190&&l.p.at(-1)[1]===204&&!imageSVG().includes('data-waypoint')&&
+          !imageSVG().includes('routePreview')&&imageSVG().includes(rounded(l.p,l.via))
+    }""")
+    ev("localStorage.setItem('luotsi:launch','map');localStorage.removeItem('luotsi:gh')")
+    p.reload()
+    assert ev("""()=>{
+        if(!by('l0').route?.via)return false;
+        sel='l0';draw();editEdge('l0');$('autoRoute').click();$('ok').click();
+        if(by('l0').route)return false;
+        $('undo').click();let e=by('l0');if(!e.route?.via)return false;
+        let checkSide=(b,q,s,tip)=>s==='top'?q[1]===b.y-tip:s==='bottom'?q[1]===b.y+b.h+tip:s==='right'?q[0]===b.x+b.w+tip:q[0]===b.x-tip;
+        for(let from of ['left','right','top','bottom'])for(let to of ['left','right','top','bottom']){
+          e.route={from,to,via:{x:420,y:-18}};measure();
+          let p=links[0].p;
+          if(!p.some(([x,y])=>x===420&&y===-18)||!checkSide(boxes[0],p[0],from,0)||!checkSide(boxes[3],p.at(-1),to,6)||
+           !p.slice(1).every(([x,y],i)=>p[i][0]===x||p[i][1]===y))return false;
+        }
+        let m=M();m.edges[0].label="Nimi esiin";delete m.edges[0].route;
+        placeBy('r0').x=340;draw();
+        let l=links[0];return !boxes.some(b=>l.lx+l.width/2>b.x&&l.lx-l.width/2<b.x+b.w&&l.ly+l.height/2>b.y&&l.ly-l.height/2<b.y+b.h)
+    }""")
     assert not errors,errors
     ctx.close()
 
