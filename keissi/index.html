@@ -3126,8 +3126,24 @@ function flatMapData(m){
  return out
 }
 // Old clients must not silently edit a workspace that needs ordered text or embeds.
+function formulaOwners(m){
+ return [...m.vars||[],...[m,...m.trash||[]].flatMap(g=>g.nodes.flatMap(n=>[n,...n.widgets||[]]))]
+}
+function products(w){
+ return [w.expr,w.formula,w.when,w.gate,...Object.values(w.fx||{})].filter(x=>typeof x==='string'&&/[×*]/.test(x))
+}
+// Mark existing expressions only on the boundary with an older saved format.
+// New expressions, even in a legacy map, use the new percentage convention.
+function openWorkspace(d){
+ let legacy=d.version<7;check(d);
+ if(legacy)for(let m of [...d.maps,...d.templates.flatMap(t=>t.maps)])for(let w of formulaOwners(m)){
+  let list=products(w);if(list.length)w.oldProducts=list
+ }
+ return d
+}
 function wireData(d){
- if(d.mapBin?.length)return {...d,version:7};
+ if(d.mapBin?.length||[...d.maps,...(d.templates||[]).flatMap(t=>t.maps)].some(m=>
+  m.edges.some(e=>e.route)||formulaOwners(m).some(w=>products(w).length)))return {...d,version:7};
  if(d.views?.length)return {...d,version:6};
  const requiresV5=w=>w.fx||w.columns||w.categories||w.face||w.scale||/\bRIVIT\s*\(/i.test(w.expr)||w.links?.some(([,id])=>id.includes(':fx:'))||w.ref?.includes(':fx:')||w.refs?.some(id=>id.includes(':fx:'));
  const formula=m=>m.vars?.some(requiresV5)||[m,...m.trash||[]].some(g=>g.nodes.some(n=>requiresV5(n)||n.widgets?.some(requiresV5)));
@@ -3173,6 +3189,7 @@ function vNumber(x,precision){
  return formats.get(k).format(x)
 }
 function vFormat(r,precision){
+ if(r.empty)return 'Ei vielä tietoa';
  if(r.error)return r.error;
  if(r.hidden)return '';
  let x=r.value;
@@ -3409,7 +3426,20 @@ function vPrepare(src){
  });
  return {ast:PROS_KAAVA.KAAVA.parse(text),names}
 }
-function vEngine(m=M(),extra=[],overrides=trial?.values){
+function formulaDay(x){
+ return typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(dateOf(x).valueOf())&&dayStamp(dateOf(x))===x
+}
+function valueText(r){
+ return formulaDay(r.value)?dateOf(r.value).toLocaleDateString('fi-FI'):vFormat(r)
+}
+function productUnit(a,b){
+ if(!a||!b)return a||b||'';
+ for(let [rate,quantity] of [[a,b],[b,a]])if(rate.endsWith('/'+quantity))return rate.slice(0,-quantity.length-1);
+ if(a==='kpl'&&b!=='kpl')return b;
+ if(b==='kpl'&&a!=='kpl')return a;
+ return a+'·'+b
+}
+function vEngine(m=M(),extra=[],overrides=trial?.values,modern=false){
  const indexes=new Map(),rows=vCatalog(m),visible=new Set(rows.map(r=>r.id)),catalogs=new Map([[m.id,rows]]),byId=new Map(rows.concat(extra).map(r=>[r.id,r])),memo=new Map(),busy=new Set(),deps=new Map(),parsed=new Map(),native=PROS_KAAVA.KAAVA.create([],[],null,{today:today()});
  const val=(value,unit='')=>({value,unit}),num=r=>{if(typeof r.value!=='number'||!Number.isFinite(r.value))vFail(r.value==null?'#PUUTTUU':'#ARVO!');return r.value},bool=r=>{if(typeof r.value!=='boolean')vFail('#EHTO!');return r.value};
  function resolve(name,scope,links){
@@ -3429,6 +3459,7 @@ function vEngine(m=M(),extra=[],overrides=trial?.values){
  let choices=found.filter(r=>r.map.id===scope.id);if(!choices.length)choices=found;
  // Prefer established value names over automatically generated section names.
  let named=choices.filter(r=>!r.id.includes(':fx:'));if(named.length)choices=named;
+ let own=choices.filter(r=>r.v&&!r.native);if(own.length)choices=own;
  if(choices.length!==1)vFail(choices.length?'#MONTA!':'#NIMI?');return choices[0].id
  }
  function read(id){
@@ -3483,12 +3514,20 @@ function vEngine(m=M(),extra=[],overrides=trial?.values){
  if(a.type==='compare'||['+','-'].includes(o)){
  if(l.unit==='%'&&r.pct)r=val(r.value*100,'%');if(r.unit==='%'&&l.pct)l=val(l.value*100,'%')
  }
- if(o==='&')return val(String(l.value)+String(r.value));
+ if(o==='&')return val(valueText(l)+valueText(r));
  if(a.type==='compare'){
  let x=l.value,y=r.value;if(x==null||y==null)vFail('#PUUTTUU');
  if(typeof x!==typeof y||Array.isArray(x))vFail('#ARVO!');
  if(typeof y==='number'){x=vRound(x);y=vRound(vConvert(y,r.unit,l.unit))}
  return val(['=','=='].includes(o)?x===y:['≠','!=','<>'].includes(o)?x!==y:o==='>'?x>y:o==='<'?x<y:['>=','≥'].includes(o)?x>=y:x<=y)
+ }
+ if(o==='-'&&formulaDay(l.value)&&formulaDay(r.value))return val(dayDiff(r.value,l.value),'vrk');
+ if(o==='+'||o==='-'){
+  let shift=(date,n,sign)=>{let days=vConvert(num(n),n.unit,'vrk')*sign;
+   if(!Number.isInteger(days)||Math.abs(days)>365000)vFail('#ARVO!');
+   return val(plusDay(date.value,days))};
+  if(formulaDay(l.value))return shift(l,r,o==='+'?1:-1);
+  if(o==='+'&&formulaDay(r.value))return shift(r,l,1)
  }
  let x=num(l),y=num(r);
  if(['+','-'].includes(o)){y=vConvert(y,r.unit,l.unit);return val(vRound(o==='+'?x+y:x-y),u)}
@@ -3499,7 +3538,11 @@ function vEngine(m=M(),extra=[],overrides=trial?.values){
  return val(vRound(x/y),u)
  }
  if(o==='^')return val(vRound(x**y),l.unit&&y!==1?l.unit+'^'+y:l.unit);
- return val(vRound(x*y),l.unit==='%'&&r.unit?r.unit:r.unit==='%'&&l.unit?l.unit:l.unit&&r.unit?l.unit+'·'+r.unit:u)
+ if(!modern&&owner?.oldProducts?.includes(src))return val(vRound(x*y),l.unit==='%'&&r.unit?r.unit:r.unit==='%'&&l.unit?l.unit:productUnit(l.unit,r.unit));
+ let lp=l.unit==='%',rp=r.unit==='%';
+ if(lp)x/=100;if(rp)y/=100;
+ let unit=productUnit(lp?'':l.unit,rp?'':r.unit);
+ return {...val(vRound(x*y),unit),...((lp||rp)&&!unit?{pct:true}:{})}
  }
  if(a.type==='observationSet'||a.type==='call'&&['SARJA','HISTORIA'].includes(a.name)){
  let id=seriesId(a.name==='HISTORIA'?a.args[0]:a),r=byId.get(id),log=r.v?.log||[];
@@ -3541,6 +3584,7 @@ function vEngine(m=M(),extra=[],overrides=trial?.values){
  if(['SUMMA','KESKIARVO','KESKIHAJONTA','MIN','MAX','MAKS','MÄÄRÄ','LUKUMÄÄRÄ','MEDIAANI'].includes(k)){
  let values=list.flatMap(r=>[r.value].flat().filter(x=>x!=null&&x!=='').map(x=>typeof x==='number'?vConvert(x,r.unit,u):x));
  if(['MÄÄRÄ','LUKUMÄÄRÄ'].includes(k))return val(values.length);
+ if(!values.length&&k==='KESKIARVO')throw {code:'#PUUTTUU',empty:true};
  if(!values.length)vFail('#PUUTTUU');if(!values.every(Number.isFinite))vFail('#ARVO!');
  let total=values.reduce((s,n)=>s+n,0),i=Math.floor(values.length/2);
  if(k==='KESKIHAJONTA'){
@@ -3551,6 +3595,7 @@ function vEngine(m=M(),extra=[],overrides=trial?.values){
  return val(vRound(k==='SUMMA'?total:k==='KESKIARVO'?total/values.length:k==='MEDIAANI'?(values[i]+values[values.length-1-i])/2:k==='MIN'?Math.min(...values):Math.max(...values)),u)
  }
  if(k==='MUUNNA')return val(vConvert(num(list[0]),list[0].unit,list[1].value),list[1].value);
+ if(k==='YHDISTÄ')return val(list.map(valueText).join(''));
  if(!['PYÖRISTÄ','TÄNÄÄN','PÄIVIÄ','YHDISTÄ'].includes(k))vFail('#NIMI?');
  let answer=native.run('='+k+'('+list.map(r=>JSON.stringify(r.value)).join(';')+')',{});
  if(answer.error)vFail(answer.error);return val(answer.value,k==='PYÖRISTÄ'?list[0]?.unit:'')
@@ -3566,7 +3611,7 @@ function vEngine(m=M(),extra=[],overrides=trial?.values){
  }
  let result=ev(ast);if(typeof result.value==='number'&&!Number.isFinite(result.value))vFail('#ARVO!');return result
  }
- function safe(fn){try{return fn()}catch(e){return {error:e.code||'#KAAVA!'}}}
+ function safe(fn){try{return fn()}catch(e){return {error:e.code||'#KAAVA!',...(e.empty?{empty:true}:{})}}}
  function dependencies(id,set=new Set()){
  if(set.has(id))return set;set.add(id);safe(()=>read(id));for(let d of deps.get(id)||[])dependencies(d,set);return set
  }
@@ -3620,7 +3665,7 @@ try{
  if(raw===null){recoveryKey=oldStorage;raw=localStorage.getItem(oldStorage)}
  if(raw!==null){
  let v=JSON.parse(raw);
- db=check(v.db);cur=db.maps.some(m=>m.id===v.cur)?v.cur:db.maps[0]?.id||'demo';base=v.base;dirty=v.dirty;
+ db=openWorkspace(v.db);cur=db.maps.some(m=>m.id===v.cur)?v.cur:db.maps[0]?.id||'demo';base=v.base;dirty=v.dirty;
  if(recoveryKey!==storage){
  // The previous key stays untouched. Conversion alone must never trigger a sync.
  let saved=JSON.stringify({...v,db,cur});
@@ -3647,7 +3692,7 @@ function editingWorkspace(){
 }
 function adoptStorage(raw){
  if(!raw||corrupt)return false;
- const v=JSON.parse(raw),next=check(v.db);
+ const v=JSON.parse(raw),next=openWorkspace(v.db);
  db=next;base=v.base||'';dirty=!!v.dirty;common=dirty?v.common||null:base?copy(db):null;
  pendingUpload=v.pendingUpload||null;localRaw=raw;remote=null;historyBack=[];forward=[];stack=[];
  if(!db.maps.some(m=>m.id===cur))cur=db.maps[0]?.id||'demo';
@@ -3681,8 +3726,8 @@ function persist(){
   if(raw!==localRaw){
    let prev=JSON.parse(localRaw),next=JSON.parse(raw);
    if(!next)return saveDraft();
-   let original=prev?check(prev.db):{version:3,maps:[],people:[],slots:[],templates:[]};
-   let other=check(next.db);
+   let original=prev?openWorkspace(prev.db):{version:3,maps:[],people:[],slots:[],templates:[]};
+   let other=openWorkspace(next.db);
    if(sameData(db,original))return adoptStorage(raw);
    let merged=reconcile(original,db,other);
    if(merged.conflicts.length||localStorage.getItem(storage)!==raw)return saveDraft();
@@ -4640,22 +4685,41 @@ function parseText(s,m){
  function find(t){t=t.trim();if(!names.has(t)){let old=m.nodes.find(n=>n.text===t),id=old?placesOf(m,old.id)[0].id:uid();if(!ids.has(id))node(id,t);names.set(t,id)}return names.get(t)}
  function edge(a,b,t,line=false){let old=m.edges.find(e=>e.fromNode===a&&e.toNode===b&&!used.has(e.id));let e=copy(old||arrow(a,b));used.add(e.id);e.label=t;e.line=line;if(line)e.rel='normal';else if(!old&&m.defaultHard)e.rel='before';e.toEnd=line?'none':'arrow';edges.push(e)}
  for(let [i,line] of s.split('\n').entries()){
- let l=line.trim();if(!l||/^flowchart (TD|TB)$/.test(l)||l.startsWith('%%'))continue;
+ let l=line.trim();if(!l||/^(?:flowchart|graph)\s+(?:TD|TB|LR|RL|BT)\s*;?$/.test(l)||l.startsWith('%%'))continue;
  let header=l.match(/^subgraph\s+([\w-]+)\s*\["(.*)"\]$/);
  if(header&&!group&&!groups.some(f=>f.id===header[1])){
  group={...copy(frameBy(m,header[1])||{x:0,y:0,w:420,h:250}),id:header[1],title:decode(header[2])||'Vaihe',ids:[]};groups.push(group);continue
  }
  if(l==='end'&&group){group=null;continue}
- let a=l.match(/^([\w-]+)\s*\["(.*)"\]$/);
- if(a&&!ids.has(a[1])){node(a[1],decode(a[2]));continue}
- a=l.match(/^([\w-]+)\s*--([>-])\s*(?:\|([^|]*)\|\s*)?([\w-]+)$/);
- if(a){edge(a[1],a[4],decode((a[3]||'').replace(/^"(.*)"$/,'$1')),a[2]==='-');continue}
- a=l.match(/^(.+?)\s*→\s*([^→]+?)(?:\s+\(([^()]*)\))?$/);
- if(a){edge(find(a[1]),find(a[2]),a[3]||'');continue}
+ let fail=()=>{throw Error('Tarkista rivi '+(i+1)+'. Kirjoita yksi yhteys riville.')};
+ let shape=/^([\w-]+?)\s*(?:\[\s*(?:"([^"]*)"|([^\[\]"]+))\s*\]|\{\s*(?:"([^"]*)"|([^{}"]+))\s*\})$/;
+ function endpoint(t){
+  let match=t.trim().match(shape);
+  if(!match){if(!/^[\w-]+$/.test(t.trim()))fail();return t.trim()}
+  let id=match[1],label=decode(match[2]??match[3]?.trim()??match[4]??match[5]?.trim());
+  if(!ids.has(id))node(id,label);
+  else if(nodes.find(a=>a.id===(contentAt(id,m)?.id||id))?.text!==label)fail();
+  return id
+ }
+ l=l.replace(/;\s*$/,'');
+ let a=l.match(/^((?:"[^"]*"|[^"])*?)(-->|---|-\.->)\s*(?:\|([^|]*)\|\s*)?(.+)$/);
+ if(a){
+  if(/-->|---|-\.->/.test(a[4].replace(/"[^"]*"/g,'')))fail();
+  edge(endpoint(a[1]),endpoint(a[4]),decode((a[3]||'').replace(/^"(.*)"$/,'$1')),a[2]==='---');
+  if(a[2]==='-.->')edges.at(-1).dash=true;
+  continue
+ }
+ if(shape.test(l)){endpoint(l);continue}
+ a=l.match(/^([^→\[\]{}"]+?)\s*(?:→|->)\s*([^→\[\]{}"]+?)(?:\s+\(([^()]*)\))?$/);
+ if(a&&!a[2].includes('->')){edge(find(a[1]),find(a[2]),a[3]||'');continue}
  throw Error('Tarkista rivi '+(i+1)+'. Käytä alla kuvattua merkintää.')
  }
  if(group)throw Error('Päätä kehys rivillä end.');
  if(!nodes.length&&!groups.length)throw Error('Lisää vähintään yksi ruutu.');
+ for(let e of edges)for(let id of [e.fromNode,e.toNode])if(!ids.has(id)&&!groups.some(g=>g.id===id)){
+  if(m.placements.some(p=>p.id===id)||frameBy(m,id))throw Error('Määrittele myös yhteyden pää '+id+'.');
+  node(id,id)
+ }
  let next={...m,nodes,edges,placements:[]};
  if(groups.length){
  let oldOrder=new Map(m.nodes.map((n,i)=>[n.id,i]));
@@ -4672,7 +4736,7 @@ function parseText(s,m){
 }
 function sourcePanel(){
  let old=M();
- panel('Muokkaa tekstinä','<p>Koko nykyinen kartta. Säilytä tunnukset, jotta muistiinpanot ja alikartat pysyvät mukana.</p><textarea id="code" spellcheck="false" aria-label="Kaavion teksti">'+esc(mermaid(old))+'</textarea><p>Tuettu Mermaid-osa on flowchart TD tai TB, ruutu A["Ajatus"] ja nuoli A --&gt; B tai A --&gt;|selite| B. Viiva A --- B. Voit kirjoittaa myös rivejä muodossa Syy → Seuraus.</p><div class="toolbar"><button id="copy">Kopioi</button><button class="save" id="ok">Päivitä kartta</button></div>',{copy:copyCode,ok:()=>{
+ panel('Muokkaa tekstinä','<p>Koko nykyinen kartta. Säilytä tunnukset, jotta muistiinpanot ja alikartat pysyvät mukana.</p><textarea id="code" spellcheck="false" aria-label="Kaavion teksti">'+esc(mermaid(old))+'</textarea><p>Tuettuja ovat esimerkiksi flowchart LR, graph TD, ruutu A["Ajatus"] ja nuoli A --&gt; B tai A --&gt;|selite| B. Viiva A --- B. Voit kirjoittaa myös rivejä muodossa Syy → Seuraus tai A[Alku] -.-> B{Päätös}.</p><div class="toolbar"><button id="copy">Kopioi</button><button class="save" id="ok">Päivitä kartta</button></div>',{copy:copyCode,ok:()=>{
  try{let next=parseText($('code').value,old);
  if(!guard(old,m=>{m.nodes=next.nodes;m.placements=next.placements;m.edges=next.edges;m.frames=next.frames})||!allowDrop(old,next,next.placements.map(p=>p.id)))return;
  let lost=[...old.nodes,...old.edges].filter(n=>!by(n.id,next)).length;
@@ -4792,7 +4856,7 @@ function loadFile(text){
  d={version:3,maps:[m]}
  }
  if(d.nodes&&d.edges)d={version:1,maps:[{...d,id:d.id&&d.id!=='demo'?d.id:uid(),title:d.title||'Tuotu kartta',nodes:d.nodes.filter(n=>n.type!=='group'||!frameBy(d,n.id)).map(n=>({...n,child:''})),edges:d.edges.map(e=>({...e,child:''}))}]};
- let version=d.version;check(d);
+ let version=d.version;openWorkspace(d);
  if(version>=3)for(let m of d.maps)if(needsPlaces(m)){
  let issue=frameConflict(m)?'Kehyksestä on yhteys omaan ruutuun.':scheduleIssue(m);if(issue)throw Error(issue)
  }
@@ -6101,7 +6165,7 @@ async function request(payload,url=endpoint,fresh=false){
  return data
 }
 async function unpackRemote(v){
- return check(await vUnpack(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.content),c=>c.charCodeAt(0))))))
+ return openWorkspace(await vUnpack(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.content),c=>c.charCodeAt(0))))))
 }
 function acceptWorkspace(data,source,sha,first=false){
  let before=snapshot();db=copy(data);base=sha;common=copy(source);pendingUpload=null;
@@ -6701,7 +6765,7 @@ function useModel(t){
  }
  }
  main.title=title;if(!root.project)main.features=unique([...(main.features||[]),...Object.keys(optionsList)]);main.project=true;main.defaultHard??=false;
- let slots=!keep||kind==='clear'||!$('addSlots')?.checked?[]:t.slots.map(s=>({...s,id:uid(),day:shift(s.day),until:shift(s.until),skip:(s.skip||[]).map(shift),mapId:maps[t.maps.findIndex(m=>m.id===s.mapId)].id}));
+ let slots=!keep||kind==='clear'||!$('addSlots')?.checked?[]:t.slots.map(s=>({...s,id:uid(),day:s.weekly?plusDay(s.day,Math.ceil(diff/7)*7):shift(s.day),until:shift(s.until),skip:(s.skip||[]).map(d=>s.weekly?plusDay(d,Math.ceil(diff/7)*7):shift(d)),mapId:maps[t.maps.findIndex(m=>m.id===s.mapId)].id}));
  rememberView();done();closeHub();resetTools();change(()=>{db.maps.push(...maps);db.slots.push(...slots);cur=main.id;stack=[];sel=join='';showFinished=false;hubFilter=''},true,false)
  }},'label');
  function controls(){let clear=$('dateMode')?.value==='clear';if($('newAnchor'))$('newAnchor').disabled=$('dateMode').value!=='move';if($('addSlots'))$('addSlots').disabled=clear||!$('keepTeam').checked}
@@ -6787,7 +6851,11 @@ function bookings(n){return n.booking?[n.booking]:n.times||[]}
 function stamp(day,t=0){return Date.parse(day)/60000+t}
 function timeBounds(m,n,index=scheduleIndex(m)){
  let before=m.start?stamp(m.start):-Infinity,end=limits(m,n,index),after=end?stamp(end,1440):Infinity;
- for(let a of relations(m,n.id,false,index))for(let b of bookings(a))before=Math.max(before,stamp(b.day,b.start+hours(a)));
+ for(let a of relations(m,n.id,false,index)){
+  if(!a.done&&a.due)before=Math.max(before,stamp(a.due));
+  for(let b of bookings(a))before=Math.max(before,stamp(b.day,b.start+hours(a)));
+  for(let t of a.todos||[])if(t.due)before=Math.max(before,stamp(t.due)+1)
+ }
  for(let a of relations(m,n.id,true,index)){
  let d=limits(m,a,index);if(d)after=Math.min(after,stamp(d,1440));
  for(let b of bookings(a))after=Math.min(after,stamp(b.day,b.start))
@@ -6804,8 +6872,8 @@ function scheduleIssue(m){
  if((d&&d<m.start)||(n.due&&d<n.due))return n.text+' · tarkista projektin ja kehyksen määräajat.';
  for(let a of next){
  let later=limits(m,a,index);
- if(n.due&&bookings(a).some(b=>b.day<n.due))return 'Vaihe ”'+n.text+'” erääntyisi vasta seuraavan vaiheen ”'+a.text+'” varauksen jälkeen.';
- if(n.due&&later&&n.due>later)return n.text+' ei voi erääntyä vaiheen ”'+a.text+'” jälkeen ('+fmt(later)+').'
+ if(!n.done&&n.due&&bookings(a).some(b=>b.day<n.due))return 'Vaihe ”'+n.text+'” erääntyisi vasta seuraavan vaiheen ”'+a.text+'” varauksen jälkeen.';
+ if(!n.done&&n.due&&later&&n.due>later)return n.text+' ei voi erääntyä vaiheen ”'+a.text+'” jälkeen ('+fmt(later)+').'
  }
  let {before,after}=timeBounds(m,n,index);
  for(let t of n.todos||[])if(t.due&&(t.due<m.start||stamp(t.due)>=after))return 'Tehtävä ”'+t.text+'” ei mahdu vaiheen aikarajoihin.';
@@ -8101,6 +8169,11 @@ function partResult(n,key,engine,m){
  if(manyKinds.includes(w.kind)){
  let values=r.series?.map(v=>v.value)||(Array.isArray(r.value)?r.value:(r.log||source?.v?.log||[]).map(t=>t.value));
  if(!values.length||!values.every(Number.isFinite))return null;
+ if(w.kind==='table'){
+  let ids=[w.ref,...w.refs||[]];
+  data.names=values.map((_,i)=>w.categories?.[i]||w.columns?.[i]||r.series?.[i]?.name||w.data?.[i]?.name||engine.byId.get(ids[i])?.name||String(i+1)).slice(-160);
+  data.units=values.map((_,i)=>r.series?.[i]?.unit??data.unit).slice(-160)
+ }
  return {...data,values:values.slice(-160)}
  }
  if(typeof r.value==='number'&&Number.isFinite(r.value)){
@@ -8184,7 +8257,9 @@ function slideLayout(s){
  })
  }else{
  let l=Math.min(...list.map(a=>a.x)),t=Math.min(...list.map(a=>a.y)),r=Math.max(...list.map(a=>a.x+a.w)),b=Math.max(...list.map(a=>a.y+a.h));
- let src=s.camera||{x:(r+l)/2,y:(t+b)/2,w:r-l,h:b-t},z=Math.min((w-50)/src.w,(h-50)/src.h,1.9);
+ let compact=s.kind==='frame';
+ if(compact){t=Math.min(...list.map(a=>a.y+a.h/2-Math.min(72,a.h/2)));b=Math.max(...list.map(a=>a.y+a.h/2+Math.min(72,a.h/2)))}
+ let src=!compact&&s.camera||{x:(r+l)/2,y:(t+b)/2,w:r-l,h:b-t},z=Math.min((w-34)/src.w,(h-34)/src.h,compact?5:1.9);
  boxes=list.map(a=>{
  let cw=Math.min(w,a.w*z),ch=Math.min(h,Math.min(a.h,144)*z);
  return {x:52+w/2+(a.x+a.w/2-src.x)*z-cw/2,y:top+h/2+(a.y+a.h/2-src.y)*z-ch/2,w:cw,h:ch}
@@ -8210,7 +8285,7 @@ function slideCard(a,p,idx,interactive){
  let v=d.values,hh=Math.max(10,space-40);
  if(d.kind==='table'){
  let n=Math.min(v.length,Math.max(1,Math.floor(space/24))),row=space/n;
- for(let i=0;i<n;i++)html+=slideText((i+1)+'   '+vNumber(v[i],d.digits)+' '+d.unit,pad,y+i*row,tw,row,22,ink,550,'start');
+ for(let i=0;i<n;i++)html+=slideText((d.names?.[i]||i+1)+'   '+vNumber(v[i],d.digits)+' '+(d.units?.[i]??d.unit),pad,y+i*row,tw,row,22,ink,550,'start');
  }else{
  html+='<g transform="translate('+pad+' '+y+')">'+vPlot(v,d.kind==='stack'?'bars':d.kind,tw,hh,ink,p.chart)+'</g>';
  if(v.length<=16)v.forEach((value,i)=>html+=slideText(vNumber(value,d.digits),(i+.5)*tw/v.length+pad,y+hh,tw/v.length-2,38,21,ink,630))
@@ -8306,7 +8381,7 @@ function deckHome(deck){
  let cards=pages.map((p,i)=>{
  let s=projectSlide(p,engine);
  return '<article class="dPage"><button id="page'+i+'" class="dThumb">'+(s.issue?'<span>Tarkista lähde</span>':slideSVG(s,p.steps.length))+'</button>'+
- '<button id="pageTitle'+i+'" class="dName">'+(i+1)+'. '+esc(p.title||pageLabels[p.kind])+'</button>'+
+ '<button id="pageTitle'+i+'" class="dName">'+(/^\s*\d+\s*[.·–-]/.test(p.title)?'':(i+1)+'. ')+esc(p.title||pageLabels[p.kind])+'</button>'+
  '<small id="status'+i+'">'+(p.steps.length?p.steps.length+' vaihetta · ':'')+'Tarkista</small><div class="dTools">'+
  btn('earlier'+i,'back','Siirrä aikaisemmaksi')+btn('later'+i,'next','Siirrä myöhemmäksi')+
  btn('dupPage'+i,'duplicate','Monista dia')+btn('beginPage'+i,'play','Esitä tästä')+btn('removePage'+i,'drop','Poista dia')+'</div></article>'
@@ -8442,6 +8517,12 @@ function editSlide(deck,source,once=false,warning=''){
  };
  tools();paintPage();
  if(warning)error(warning);
+ let calcText=p.items.some(a=>{
+  if(!a.key?.startsWith('w:'))return false;
+  let n=M().nodes.find(n=>n.id===a.node),w=n?.widgets?.find(w=>'w:'+w.id===a.key);
+  return w&&partResult(n,a.key,engine,M())?.kind==='text'&&(w.expr||w.when||w.ref||w.message?.includes('{'))
+ });
+ if(calcText)$('dChanges').insertAdjacentHTML('beforebegin','<p>Säätö voi muuttaa laskettua tekstiä. Esityksessä muuttunut teksti korvataan viivalla, kunnes hyväksytty sisältö palautuu.</p>');
  if(p.textMarks){
  let scene=projectSlide(p,engine),where=$('dChanges'),names=options();
  if(!scene.issue)textMarks(scene).then(marks=>{
@@ -8685,13 +8766,15 @@ async function startDeck(deck,index=0,back=()=>deckHome(deck),preview=false){
  return n?.widgets?.find(w=>'w:'+w.id===a.key)
  }
  function updateNumbers(){
- // Re-evaluate only approved numbers and numeric charts. A text result is
- // fixed for the session, even if a formula changes its type or its text.
+ // Never project a changed text or label. Only compare with the approved
+ // version in the parent and send a placeholder until the original returns.
  for(let [i,a] of current().items.entries()){
- let data=a.data;if(data.value==null&&!data.values)continue;
+ let data=a.data;
  let t=d.pages[session.index].items[i],n=map.nodes.find(n=>n.id===t.node);
+ if(!t.key)continue;
  let v=partResult(n,t.key,engine,map);
- a.unavailable=!v||v.kind!==data.kind||v.unit!==data.unit||v.value==null&&!v.values;
+ if(data.kind==='text'){a.unavailable=!sameData(data,v);continue}
+ a.unavailable=!sameData(data.names,v?.names)||!sameData(data.units,v?.units)||!v||v.kind!==data.kind||v.unit!==data.unit||v.value==null&&!v.values;
  if(a.unavailable)continue;
  if(data.values)data.values=v.values;else data.value=v.value;
  if(data.step)data.enabled=!!v.step
@@ -8974,7 +9057,8 @@ function vMarkup(c,save=false){
  html+=text(label,0,22,13,'start',ink,550,['range','bar','stack','spark'].includes(kind)?Math.max(14,width*.63-29):width-25);
  let value=(y,size=16)=>text(s,mid,y,size,'middle',ink,620);
  let missing=fxIncomplete(w,w),empty=x==null&&!r.error&&!r.hidden&&Object.hasOwn(outputKinds,kind);
- if(r.error)html+=text(r.error,mid,Math.min(50,h-5),14,'middle',color('red'));
+ if(r.empty)html+=text('Ei vielä tietoa',mid,Math.min(50,h-5),14,'middle',color('sub'));
+ else if(r.error)html+=text(r.error,mid,Math.min(50,h-5),14,'middle',color('red'));
  else if(missing||empty){
   const stroke=' fill="none" stroke="'+line+'" stroke-width="1.6" stroke-dasharray="4 4" opacity=".8"';
   if(kind==='ring')html+='<circle cx="'+mid+'" cy="81" r="44"'+stroke+'/>';
@@ -9224,11 +9308,25 @@ function vMatch(rows,q=''){
  let key=vKey(q);
  return rows.filter(r=>!key||vKey([r.name,r.map.title,r.alias].join(' ')).includes(key)).sort((a,b)=>Number(vKey(b.name).startsWith(key))-Number(vKey(a.name).startsWith(key)))
 }
+function oldCalculations(m){
+ return formulaOwners(m).flatMap(w=>products(w).filter(x=>w.oldProducts?.includes(x)).map(src=>({src,w})))
+}
+function percentageReview(){
+ let m=M(),old=vEngine(m),next=vEngine(m,[],undefined,true),list=oldCalculations(m);
+ let html=list.map(({w,src})=>{
+  let before=valueText(old.show(src,w,m)),after=valueText(next.show(src,w,m));
+  return '<p><b>'+esc(w.name||w.label||'Kaava')+'</b><br>'+esc(src)+'<br>'+esc(before)+' → <strong>'+esc(after)+'</strong></p>'
+ }).join('');
+ panel('Prosenttien laskutapa','<p>Arvo 20 yksiköllä % kertaa 500 € on nyt 100 €. Alla tämän kartan vanhat kertolaskut nykyarvoilla ja uudella tavalla. Tarkista erityisesti jo sadalla jaetut arvot. Muutos koskee myös ehtoja ja piilotettuja osioita.</p>'+html+
+ '<div class="toolbar"><button id="keepPct">Säilytä vanha</button><button class="save" id="switchPct">Hyväksy kartalle</button></div>',{
+ keepPct:done,switchPct:()=>{done();change(()=>{for(let {w} of list)delete w.oldProducts});tell('Laskutapa päivitetty. Kumoa palauttaa vanhan.')}
+ })
+}
 function vList(page='values',query=''){
  if(cur==='demo'){change(()=>{});tell('Käytössä on nyt oma kopio.')}
  let e=vEngine(),tabs={values:'Arvot',groups:'Kohteet',formulas:'Kaavat',logs:'Historia'};
- panel('Arvot',vButtons('vTabs',tabs,page)+'<div class="row">'+field('vSearch','',query,'search','placeholder="Hae nimellä…" aria-label="Hae arvoja"')+btn('vNew','add',page==='formulas'?'Uusi kaava':'Uusi arvo')+'</div><div id="vRows"></div>'+item('vShare','link','Tuo toisesta projektista')+item('vGuide','help','Kaavojen pikaohje'),{
- vNew:()=>vEdit(null,back,{name:$('vSearch').value,group:'',type:page==='formulas'?'formula':'number'},page==='groups'),
+ panel('Arvot',vButtons('vTabs',tabs,page)+(oldCalculations(M()).length?item('pctReview','code','Tarkista vanhat prosenttilaskut'):'')+'<div class="row">'+field('vSearch','',query,'search','placeholder="Hae nimellä…" aria-label="Hae arvoja"')+btn('vNew','add',page==='formulas'?'Uusi kaava':'Uusi arvo')+'</div><div id="vRows"></div>'+item('vShare','link','Tuo toisesta projektista')+item('vGuide','help','Kaavojen pikaohje'),{
+ pctReview:percentageReview,vNew:()=>vEdit(null,back,{name:$('vSearch').value,group:'',type:page==='formulas'?'formula':'number'},page==='groups'),
  vGuide:()=>vGuide(back),vShare:()=>vImport(back)
  },'',true);
  function back(){vList(page,query)}
@@ -11030,6 +11128,7 @@ function nvWidget(f){
  if(r.hidden)return '';
  let title=!single&&label?'<strong>'+esc(label)+'</strong>':'';
  let value=`<output>${esc(s)}</output>`;
+ if(r.empty)return title+'<small>Ei vielä tietoa</small>';
  if(r.error)return title+'<small>'+esc(vError(r.error))+'</small>';
  let aria=`aria-label="${name}"`,attrs=aria+(writable?'':' disabled');
  if(k==='range')return `<div class="nvLine">${title}<span class="nvSpacer"></span>${value}</div>

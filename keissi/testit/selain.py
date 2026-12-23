@@ -377,7 +377,7 @@ def keissi_test(browser,w,h):
         if(!proposals(m,mine,day).some(v=>v.start===540)||proposals(m,{...a,mode:'joint'},day).length)return false;
         saveModel();$('ok').click();useModel(db.templates.at(-1));$('newAnchor').value=plusDay(day,3);$('ok').click();
         let slot=db.slots.at(-1);
-        return M().id!==m.id&&slot.mapId===M().id&&slot.day===M().start&&slot.until===M().end&&slot.skip[0]===plusDay(day,10)&&M().nodes[0].all
+        return M().id!==m.id&&slot.mapId===M().id&&slot.day===plusDay(day,7)&&slot.until===M().end&&slot.skip[0]===plusDay(day,14)&&M().nodes[0].all
     }""")
     assert ev("""()=>{
         let prev=copy(db),d=copy(prev);db={version:2,maps:[],slots:[],templates:[],people:[]};
@@ -1255,7 +1255,7 @@ def presentations_test(browser,w,h):
         press('reset')
     knob.focus()
     for _ in range(5):p.keyboard.press('ArrowRight')
-    assert knob.get_attribute('aria-valuenow')=='80' and safe().count('80')>=2 and 'Rajalla' in safe()
+    assert knob.get_attribute('aria-valuenow')=='80' and safe().count('80')>=2 and 'Rajalla' not in safe() and 'YKS-teksti' not in safe()
     assert ev("by('e').widgets[0].local.value===30")
     press('next');assert knob.get_attribute('aria-valuenow')=='80'
     assert stage.locator('#surface svg').evaluate("e=>getComputedStyle(e).animationName==='none'")
@@ -2439,6 +2439,44 @@ def update_test(browser,w,h):
     assert ev("db.mapBin.length===1&&db.maps.length===3&&wireData(db).version===7")
     ev("$('recoverMap0').click()")
     assert ev("!db.mapBin.length&&db.maps.length===4")
+    assert ev("""()=>{
+        let m=mapOf('Koe','test');
+        for(let txt of ['A["a"] --> B["b"]','flowchart LR\\nA[Alku] -.-> B{"Päätös"}','graph TD\\nAlku -> Loppu']){
+           let parsed=parseText(txt,m);if(parsed.nodes.length!==2||parsed.edges.length!==1)return false;
+           if(txt.includes('-.->')&&!parsed.edges[0].dash)return false;
+        }
+        try{parseText('A["a"] ??? B["b"]',m);return false}catch{}
+        return true
+    }""")
+    assert ev("""()=>{
+        let m=mapOf('Koe','test');m.vars=[
+         ['Korko',20,'%'],['Raha',500,'€'],['Tunnit',8,'h'],['Päivä','2032-01-03',''],['Tuote',2,'kpl'],['Hinta',4,'€/kpl']
+        ].map(([name,value,unit],i)=>({id:'s'+i,name,value,unit,type:i===3?'text':'number'}));
+        let e=vEngine(m);
+        if(e.show('=[Korko]*[Raha]').value!==100||e.show('=20%*[Raha]').value!==100||
+          e.show('=[Tunnit]').value!==8||e.show('=[Päivä]+7').value!=='2032-01-10'||
+          e.show('=([Päivä]+7)-[Päivä]').value!==7||e.show('=[Tuote]*[Hinta]').unit!=='€'||
+          e.show('=[Tuote]*[Raha]').unit!=='€'||!e.show('=KESKIARVO(HISTORIA([Raha]))').empty||
+          e.show('="Päivä " & [Päivä]').value!=='Päivä 3.1.2032'||e.show('="Hinta " & ([Raha]/3)').value!=='Hinta 166,67 €')return false;
+        m.vars.push({id:'prev',name:'Vanha',type:'formula',expr:'=[Korko]*[Raha]'});
+        db=openWorkspace({maps:[m],version:3});cur=m.id;draw();
+        if(live.result('test:prev').value!==10000)return false;
+        percentageReview();if(!$('content').innerText.includes('100 €'))return false;
+        $('switchPct').click();return live.result('test:prev').value===100&&wireData(db).version===7
+    }""")
+    assert ev("""()=>{
+        let m=mapOf('Aika','m1');m.project=true;m.features=Object.keys(optionsList);
+        let who=['p'],day=plusDay(today(),3);
+        let one=insertBox(m,{...box('Tehty',0,'x'),people:who,kind:'task',done:true,due:plusDay(day,4),signMode:'one',dur:45});
+        let two=insertBox(m,{...box('Seuraava',0,'y'),people:who,kind:'task',mode:'joint',wait:true,dur:60,y:200});
+        m.start=day;m.end=plusDay(day,20);m.members=who;m.edges=[{...arrow('x','y'),rel:'before'}];
+        db={version:3,maps:[m],people:[{id:'p',name:'P',tag:'P'}],slots:[{id:'sl',day,mapId:m.id,weekly:true,who,start:600,end:660,use:'any'}],templates:[]};cur=m.id;draw(true);
+        let list=proposals(m,two,day);if(list[0]?.day!==day)return false;
+        for(let b of list){two.booking=b;if(scheduleIssue(m))return false}
+        let n={widgets:[{id:'t',kind:'table',data:[{name:'Tulot',value:1},{name:'Menot',value:3}]}]};
+        let data=partResult(n,'w:t',live,m);
+        return sameData(data.names,['Tulot','Menot'])&&slideCard({data,w:500,h:300},{ink:'black',chart:['red']},0,false).includes('Menot')
+    }""")
     # MORE
     assert not errors,errors
     ctx.close()
