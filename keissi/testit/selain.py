@@ -96,11 +96,11 @@ def test(browser,w,h):
     p.keyboard.type('dummy-dev-key')
     assert p.input_value('#token')=='dummy-dev-key'
     click('saveKey')
-    click('take');assert ev('M().title==="Pää" && db.maps.length===4')
+    click('take');p.locator('#take').wait_for(state='hidden');assert ev('M().title==="Pää" && db.maps.length===4')
     click('sync');p.locator('#sync:enabled').wait_for()
     assert len(state['doc']['maps'])==4
     state['sha']='xyz';state['doc']['maps'][0]['nodes'][0]['text']='Muutos'
-    click('sync');click('take');assert ev('by("a").text==="Muutos"')
+    click('sync');click('take');p.locator('#take').wait_for(state='hidden');assert ev('by("a").text==="Muutos"')
     click('more');click('backup')
     assert 'dummy-dev-key' not in p.input_value('#code')
     click('paste');assert ev('db.maps.length===8')

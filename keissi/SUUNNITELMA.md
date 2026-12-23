@@ -1,10 +1,21 @@
 # Keissi · suunnitelma
 
-Päivitetty 23.12.2026. Emil pyysi kirjaamaan tämän. **Mitään tästä ei ole toteutettu, eikä kirjaus ole lupa toteuttaa.** Rakennetaan vasta, kun Emil pyytää. Korjausehdotukset, järjestys ja ideat ovat tekoälyn ehdotuksia.
+Päivitetty 23.12.2026. Emil hyväksyi päivityskierroksen. Toteutus, käyttö ja testaus on kuvattu [tilatiedostossa](TILA.md).
+
+## Keissi 8.2
+
+1. Korjattiin tallennus, ristiriidat ja yhteyskatkot (1–3), kevennettiin Holvi-tiedostoa (H2) ja lisättiin laitekopioiden vertailu ja roskakori (U2). Korjattiin myös turhat avainkyselyt.
+2. Korjattiin aikaehdotukset, esitykset, laskennan virheet, tekstimuokkaus ja viikkoajat (4–8). Vanhojen prosenttilaskujen muutos hyväksytään kartta kerrallaan esikatselusta.
+3. Toteutettiin kasvavien ruutujen väistö järjestetyissä kehyksissä (9), reittien ja ruutujen uudelleenkäyttö (H1), ehdollinen haku varamenettelyllä (H3), P1–P7 ja kehysnuolet (U1).
+4. Lisättiin viivojen kimput, koko yhteyden valinta, lähtö- ja tuloreuna sekä siirrettävä ohjauspiste.
+
+Jatkoon jäivät puhelimen muistimittaus ennen kumoamisen mahdollista uudistamista (H4), uudet laskentafunktiot ja historian aikarajaus (6) sekä U3–U6.
+
+## Alkuperäiset havainnot versiosta 8.1
 
 Pohjana on Keissin 8.1 testaus laajalla harjoitusprojektilla. Projekti on Emilin kokeiltavana Holvissa.
 
-## Ehdotettu järjestys
+## Alkuperäinen ehdotettu järjestys
 
 1. **Paketti 1 · tiedot pysyvät tallessa:** kohdat 1–3 ja tiedoston tiivistys (H2).
 2. **Paketti 2 · appi puhuu totta:** kohdat 4–6.
@@ -92,7 +103,7 @@ Mitattu nelinkertaisesti hidastetulla työpöydän Chromiumilla. Luvut ovat suun
 
 ## Uudistusideat
 
-Tekoälyn ehdotuksia. Emil ei ole vielä valinnut näistä.
+U1 ja U2 toteutettiin. Loput ovat ehdotuksia.
 
 - **U1 · Kehyshyppy.** Siirry vaiheesta seuraavaan pyyhkäisyllä tai nuolella. Eniten hyötyä puhelimella. Pyyhkäisy ei saa sekoittua kartan siirtoon, joten nuolet ensin.
 - **U2 · Kopioiden siivous.** Näytä ”· laite”-kartat alkuperäisen rinnalla eroineen. Valitse säilytettävä. Loput roskakoriin, ei automaattista poistoa: joskus vain kopio on jäljellä.
@@ -101,15 +112,7 @@ Tekoälyn ehdotuksia. Emil ei ole vielä valinnut näistä.
 - **U5 · Skenaariot rinnakkain.** Valitut tulokset vierekkäin nykyarvon kanssa.
 - **U6 · Miksi tämä luku?** Napauta tulosta ja näet kaavan osat arvoineen sekä pääset lähteeseen.
 
-## Emilin päätettävää
-
-- Aloitetaanko paketista 1?
-- Kohta 1: riittääkö, että appi kysyy vain saman ruudun ristiriidasta?
-- Kohta 5: varoitus tarkistuksessa, himmennys esityksessä vai molemmat?
-- Kohta 6: saako prosenttiarvon laskutapa muuttua myös vanhoissa kaavoissa?
-- Mitkä ideoista U1–U6 kiinnostavat?
-
-## Mitä testattiin
+## Mitä testattiin versiossa 8.1
 
 - Toimivat: laskenta muilta osin, skenaariot, päätöksen lukitus, kirjaukset, näkymien luonti ja säätimet, mallipohjan kopiointi, varmuuskopio, JSON Canvas, SVG ja PNG, sivun uudelleenlataus. Viisi 130 toiminnon satunnaisajoa ei tuottanut virheellistä tallennetta, ja kumoa sekä tee uudelleen palauttivat tarkistetuissa kohdissa saman tilan.
 - Ympäristö: työpöydän Chromium, pääosin 390 ja 1280 px, jäljitelty Holvi.
