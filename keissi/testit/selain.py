@@ -2477,6 +2477,27 @@ def update_test(browser,w,h):
         let data=partResult(n,'w:t',live,m);
         return sameData(data.names,['Tulot','Menot'])&&slideCard({data,w:500,h:300},{ink:'black',chart:['red']},0,false).includes('Menot')
     }""")
+    assert ev("""()=>{
+        let m=mapOf('Pitkä','pitka');
+        for(let i=0;i<31;i++)insertBox(m,{...box('Ruutu '+i,0,'p'+i),x:0,y:145*i,flow:true});
+        for(let i=0;i<30;i++)m.edges.push(arrow('p'+i,'p'+(i+1)));
+        m.frames=[0,1].map(i=>({id:'f'+i,title:'Ryhmä '+i,x:-25,y:145*16*i-70,w:320,h:300,ids:m.nodes.slice(16*i,16*i+15).map(n=>n.id),collapsed:false}));
+        db=check({version:3,maps:[m]});cur=m.id;draw(true);recallView();
+        if(innerWidth<640&&z<.7)return false;
+        focusRegion(visualFrames[0]);$('nextFrame').click();if(navId!=='f1')return false;
+        $('prevFrame').click();draw();
+        let old=avoidBoxes,count=0,el=document.querySelector('[data-node="p6"]');
+        avoidBoxes=(...args)=>{count++;old(...args)};
+        for(let i=0;i<12;i++)change(m=>m.nodes[0].text='Testi '+i);
+        avoidBoxes=old;
+        if(count||el!==document.querySelector('[data-node="p6"]'))throw Error('cache '+count);
+        let y=placeBy('p1').y;
+        change(m=>m.nodes[0].text='Kasvava ruutu '.repeat(22));
+        if(placeBy('p1').y<=y||boxes[0].y+boxes[0].h>boxes[1].y)return false;
+        $('undo').click();if(placeBy('p1').y!==y)return false;
+        placeBy('p1').locked=true;change(m=>m.nodes[0].text='Kasvava ruutu '.repeat(22));
+        return placeBy('p1').y===y
+    }""")
     # MORE
     assert not errors,errors
     ctx.close()
