@@ -1952,6 +1952,223 @@ def sections_test(browser,w,h):
     p.close()
 
 
+def formula_map_test(browser,w,h):
+    errors=[]
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
+    p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    p.set_default_timeout(5000)
+    ev=p.evaluate
+    ev("""()=>{
+        localStorage.setItem('luotsi:launch','map');
+        let m=mapOf('Laskenta','map');
+        insertBox(m,{...box('Työ',0,'a'),x:0,y:0,body:'Ensimmäinen vaihe',kind:'slider',value:59,low:0,high:100,step:1,
+           widgets:[{id:'one',kind:'range',ref:'map:x',local:{id:'x',type:'number',value:12,name:'Tunnit'},low:0,high:100,step:1,label:'Tunnit'}],
+           todos:[{id:'todo',text:'Alku',people:[],finished:[],once:true}]});
+        insertBox(m,{...box('Seuranta',1,'b'),x:330,y:0,widgets:[{id:'two',kind:'number',ref:'map:num',local:{id:'num',name:'Yhteensä',type:'number',value:36},label:'Yhteensä'}]});
+        db.maps=[m];go('map');draw(true);persist()
+    }""")
+    def tap(s):
+        (p.tap if w<=820 else p.click)(s)
+    def spot(name):
+        return '[data-spot][aria-label="'+name+'"]'
+    def start():
+        tap('#fxOpen')
+        tap('#fxFit')
+        assert ev("$('fxPanel').scrollWidth<=$('fxPanel').clientWidth+1")
+    def ok():
+        assert not ev("$('fxOK').disabled"),ev("[$('fxPreview').textContent,$('fxInput').value]")
+        tap('#fxOK')
+        assert ev("!fx&&!modal.open")
+    def add():
+        start()
+        tap(spot('Uusi osio · Seuranta'))
+    # Opening an existing source and accepting its current value keeps its ID.
+    start()
+    tap(spot('Yhteensä'))
+    ok()
+    assert ev("by('b').widgets[0].ref==='map:num'&&!historyBack.length")
+    start()
+    p.mouse.click(10,h-40)
+    assert ev("!!fx&&!fx.target")
+    tap(spot('Yhteensä'))
+    tap(spot('Työ'))
+    tap('[data-op="+"]')
+    tap(spot('Tunnit'))
+    assert ev("fx.used.length===2&&$('fxPreview').textContent==='= 71'&&by('a').value===59&&live.result('map:x').value===12")
+    before=ev("[tx,ty,$('fxPanel').offsetLeft,$('fxPanel').offsetTop]")
+    p.mouse.move(7,h-80)
+    p.mouse.down()
+    p.mouse.move(51,h-85,steps=4)
+    p.mouse.up()
+    after=ev("[tx,ty,$('fxPanel').offsetLeft,$('fxPanel').offsetTop]")
+    assert before[0]!=after[0] and before[2:]==after[2:]
+    tap('#fxRefs button:first-child')
+    tap('#fxLocate')
+    assert ev("$('fxPreview').textContent==='= 71'")
+    tap('#fxCancel')
+    assert ev("vData(by('b').widgets[0]).result.value===36")
+    start()
+    tap(spot('Yhteensä'))
+    tap(spot('Työ'))
+    ok()
+    assert ev("vData(by('b').widgets[0]).result.value===59")
+    tap('#undo')
+    assert ev("vData(by('b').widgets[0]).result.value===36")
+    tap('#redo')
+    add()
+    tap(spot('Leipäteksti'))
+    ok()
+    assert ev("""()=>{
+        let t=by('b').widgets.at(-1);
+        if(t.kind!=='message'||vData(t).result.value!=='Ensimmäinen vaihe')return false;
+        change(()=>by('a').body='Toinen vaihe');return vData(t).result.value==='Toinen vaihe'
+    }""")
+    add()
+    tap(spot('Yhteensä'))
+    tap('[data-op="+"]')
+    tap(spot('Tunnit'))
+    p.select_option('#fxFace','ring')
+    ok()
+    assert ev("board.textContent.includes('Asteikko')&&by('b').widgets.at(-1).kind==='ring'")
+    start()
+    tap(spot('Maksimi'))
+    tap(spot('Tunnit'))
+    tap('[data-op="×"]')
+    if w>820:p.keyboard.insert_text('10')
+    else:ev("fxInsert('10')")
+    ok()
+    assert ev("""()=>{
+        let t=by('b').widgets.at(-1);
+        let r=vData(t).result;
+        if(r.settings?.goal!==120||r.value!==71)return false;
+        vApply('map:x',15);r=vData(t).result;
+        return r.settings?.goal===150&&r.value===74
+    }""")
+    # Keep formula settings intact through both editors and JSON round trips.
+    ev("fxEdit(cells.find(c=>c.w.kind==='ring'))")
+    assert ev("!$('pBody')&&modal.scrollWidth<=modal.clientWidth+1")
+    tap('#ok')
+    assert ev("!modal.open&&by('b').widgets[2].fx.goal")
+    ev("details('b')")
+    tap('#close')
+    assert ev("!modal.open&&vData(by('b').widgets[2]).result.settings.goal===150")
+    start()
+    tap(spot('Yhteensä'))
+    tap(spot('Edistymisrengas'))
+    assert ev("$('fxOK').disabled&&$('fxPreview').textContent.includes('itseensä')")
+    tap('#fxCancel')
+    ev("quickParts('b')")
+    tap('#fastbars')
+    tap('#fxLess')
+    tap('#ok')
+    assert ev("by('b').widgets.at(-1).columns.length===3&&board.querySelectorAll('[data-column][stroke-dasharray]').length===3")
+    start()
+    tap(spot('Pylväs 2 · 2'))
+    tap(spot('Tunnit'))
+    ok()
+    start()
+    tap(spot('Pylväs 1 · 1'))
+    p.fill('#fxInput','0')
+    ok()
+    assert ev("""async()=>{
+        let v=by('b').widgets.at(-1),d=JSON.parse(await vPack(db));
+        if(d.version!==5||!check(copy(d)))return false;
+        let values=vData(v).result.value;
+        return JSON.stringify(values)==='[0,15,null]'&&board.querySelectorAll('[data-column][stroke-dasharray]').length===1
+    }""")
+    p.reload()
+    assert ev("!corrupt&&vData(by('b').widgets[3]).result.value[1]===15")
+    add()
+    tap(spot('Listan edistyminen (%)'))
+    ok()
+    assert ev("by('b').widgets.at(-1).face==='percent'&&!todoDone(M(),by('a'),by('a').todos[0])")
+    add()
+    p.fill('#fxInput','"Aika " & ')
+    tap(spot('Tunnit'))
+    ok()
+    assert ev("""()=>{
+        vApply('map:x',16);
+        return vData(by('b').widgets.at(-1)).result.value==='Aika 16'&&vData(by('b').widgets[3]).result.value[1]===16
+    }""")
+    ev("quickParts('b')")
+    tap('#fastnumber')
+    tap('#ok')
+    assert ev("vData(by('b').widgets.at(-1)).result.value===null")
+    if w>=1000:
+        ev("draw(true)")
+        p.keyboard.down('Alt')
+        a=p.locator(spot('Tunnit')).bounding_box()
+        b=p.locator(spot('Yhteensä')).bounding_box()
+        p.mouse.move(a['x']+a['width']/2,a['y']+a['height']*.75)
+        p.mouse.down()
+        p.mouse.move(b['x']+b['width']/2,b['y']+b['height']/2,steps=6)
+        assert ev("!!$('fxWire')")
+        p.mouse.up()
+        p.keyboard.up('Alt')
+        assert ev("!fx&&vData(by('b').widgets[0]).result.value===16")
+        p.keyboard.down('Alt')
+        tap(spot('Työ'))
+        p.keyboard.up('Alt')
+        tap(spot('Yhteensä'))
+        assert ev("!fx&&vData(by('b').widgets[0]).result.value===59")
+        p.hover('[data-node=b] [data-cell="1"]')
+        p.keyboard.down('v')
+        p.mouse.wheel(0,100)
+        p.wait_for_function("by('b').widgets[0].face==='percent'")
+        p.keyboard.up('v')
+        assert ev("by('b').widgets[0].expr&&vData(by('b').widgets[0]).result.value===59")
+    # Slider bounds and labels can be edited without opening the whole card.
+    ev("draw(true)")
+    if w>820:p.hover('[data-node=a] [data-cell="0"]')
+    tap('[data-node=a] [data-vdo=section]')
+    p.fill('#q0_Label','Tunnit nyt')
+    tap('[data-setup=high]')
+    tap('#fxFit')
+    tap(spot('Työ'))
+    ok()
+    assert ev("by('a').widgets[0].label==='Tunnit nyt'&&vData(by('a').widgets[0]).result.settings.high===59")
+    assert ev("vData(by('b').widgets[3]).result.value[1]===16") # renamed input
+    ev("draw(true)")
+    tap('[data-node=a] [data-todo="-1"]')
+    assert ev("!$('pBody')&&modal.scrollWidth<=modal.clientWidth+1"),ev("[modal.scrollWidth,modal.clientWidth]")
+    p.fill('#todoTitle','Tilanne')
+    tap('#ok')
+    assert ev("!modal.open&&by('a').todoTitle==='Tilanne'")
+    start()
+    tap('#fxCalc')
+    tap(spot('Tunnit nyt'))
+    tap('[data-op="+"]')
+    tap(spot('Työ'))
+    tap('#fxCalc')
+    tap(spot('Uusi osio · Seuranta'))
+    ok()
+    assert ev("vData(by('b').widgets.at(-1)).result.value===75")
+    start()
+    tap('#fxCalc')
+    p.fill('#fxInput','RIVIT(0; 1; 2)')
+    tap('#fxMore')
+    tap('#fxNewCard')
+    p.select_option('#fxFace','bars')
+    ok()
+    assert ev("M().nodes.length===3&&M().nodes[2].widgets[0].kind==='bars'&&vData(M().nodes[2].widgets[0]).result.series.length===3")
+    tap('#undo')
+    assert ev("""()=>{
+        let d=duplicates([M()])[0];
+        let r=vData(d.nodes[1].widgets.at(-1),vEngine(d),d).result;
+        return d.id!=='map'&&r.value===75&&check(copy(wireData(db)))&&M().nodes.length===2
+    }""")
+    assert ev("""()=>{
+        let expr=live.show('59%');
+        return fxPercent({face:'percent'},expr)===59&&fxPercent({face:'percent'},{value:59})===59&&
+          fxPercent({face:'fraction'},{value:.59})===59&&vData({kind:'range',low:0,high:100,step:1,ref:'map:x',
+          fx:{low:'=10',high:'=5'}}).result.error==='#RAJAT'
+    }""")
+    assert not errors,errors
+    p.close()
+
+
 with sync_playwright() as pw:
     for engine in os.getenv("BROWSERS","chromium webkit").split():
         opts={}
@@ -1959,6 +2176,10 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'formulamap' in sys.argv or len(sys.argv)==1:
+                formula_map_test(browser,w,h)
+                print(engine,w,'Kaavatila OK',flush=True)
+                if 'formulamap' in sys.argv:continue
             if 'sections' in sys.argv or len(sys.argv)==1:
                 sections_test(browser,w,h)
                 print(engine,w,'Sisällöt OK',flush=True)

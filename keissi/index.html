@@ -808,8 +808,111 @@ body.pickingPhases #board .phaseChosen>rect:first-child{stroke-dasharray:none;st
 #phaseBar #phaseTrack .phaseBand{min-width:0}
 </style>
 
+<style>/* Formula mode sits above the moving map. */
+#fxOpen,#fxGrip i{font:italic 600 21px Georgia,serif;color:var(--link)}
+#fxPanel{position:fixed;z-index:4;top:var(--top);left:max(6px,50% - 355px);width:min(710px,100% - 12px);max-height:calc(100% - 12px);overflow:auto;background:var(--wash);border:1px solid var(--plus);border-radius:20px;box-shadow:0 12px 40px #0003,0 1px 5px #0002;padding:9px 13px 12px;font-size:14px;overscroll-behavior:contain}
+.fxMode #board{box-shadow:inset 0 0 0 3px var(--plus)}
+.fxMode :is(header,#hint,#context,#phaseBar,#screenPins,#blank,#multi,#dock,.fxEdit){display:none}
+.fxMode #board [data-node],.fxMode #board [data-edge],.fxMode #board [data-frame]{pointer-events:none}
+#fxPanel button,.fxActions button{min-width:34px;min-height:35px;padding:4px 9px;border-radius:10px;font-size:14px}
+.fxRow,.fxActions,.fxCount,#fxEntry,#fxRefs{display:flex;align-items:center;gap:5px}
+#fxTarget{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px}
+#fxGrip{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--sub)}
+#fxGrip:active{cursor:grabbing}
+#fxGuide{padding:3px 6px 6px;color:var(--sub)}
+#fxEntry{background:var(--page);border:1px solid var(--hair);border-radius:12px;padding:0 5px 0 13px}
+#fxEntry:focus-within{border-color:var(--plus)}
+#fxEntry b,#fxLocate,#fxPreview{color:var(--link)}
+#fxEntry textarea{font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;border:0;background:transparent;outline:0;resize:none;min-height:42px;padding:9px 5px;max-height:105px}
+#fxOps,#fxRefs,.fxActions{overflow:auto;scrollbar-width:thin;padding-block:6px;gap:4px}
+#fxRefs:empty{display:none}
+#fxOps button,.fxActions button,#fxRefs button,#fxTools button{background:var(--page);flex-shrink:0;white-space:nowrap}
+#fxOps button:hover,#fxRefs button:hover,#fxTools button:hover,.fxActions button:hover{background:var(--accent)}
+#fxOps button{font-size:16px;flex:1;padding:3px}
+#fxOps [data-fn],#fxOps #fxMore{font-size:13px;font-weight:600;color:var(--link);padding-inline:7px}
+#fxRefs button{font-size:13px;min-height:30px;max-width:230px;border:1px solid var(--ref);display:block;text-overflow:ellipsis;overflow:hidden}
+#fxRefs button:before{content:"";display:inline-block;width:9px;height:9px;background:var(--ref);border-radius:50%;margin-right:6px}
+#fxPreview{overflow-wrap:anywhere;flex:1;max-height:64px;overflow:auto;padding-inline:5px;font-weight:600}
+#fxPreview.danger{color:var(--red)}
+#fxFace{width:auto;max-width:45%;height:34px;padding:2px 6px;font-size:14px}
+#fxTools{max-height:160px;overflow:auto}
+#fxTools button{margin:2px}
+#fxTools select{padding:6px}
+.fxSpot{cursor:crosshair;outline:none}
+.fxSpot>rect,.fxSpot>circle{stroke:var(--ref,var(--plus));stroke-width:1.6;vector-effect:non-scaling-stroke;fill:var(--ref,var(--plus));fill-opacity:.055;stroke-dasharray:5 3}
+.fxSpot.marked>rect,.fxSpot:hover>rect,.fxSpot:focus-visible>rect,.fxSpot.flash>rect,.fxSpot>circle{stroke-dasharray:none;stroke-width:2.5;fill-opacity:.15}
+.fxSpot.flash>rect,.fxSpot:hover>rect{fill-opacity:.27}
+.fxSpot.add>circle,.fxSpot.param>rect{fill:var(--wash);fill-opacity:1}
+.fxSpot.param:hover>rect,.fxSpot.add:hover>circle{fill:var(--accent);fill-opacity:1}
+.fxSpot text{fill:var(--ink);font-weight:550;pointer-events:none}
+.fxSpot.add text{fill:var(--link)}
+.fxSpot.destination{--ref:var(--green);pointer-events:none}
+.fxSpot.destination>rect{stroke-width:3}
+#fxWheel{position:fixed;z-index:4;pointer-events:none;bottom:calc(var(--bottom) + 60px);left:50%;transform:translateX(-50%);padding:10px 15px;max-width:95%;font-size:14px;gap:12px;white-space:nowrap}
+#fxWheel b{color:var(--link)}
+.fxEdit{opacity:0;pointer-events:none}
+[data-cell]:hover .fxEdit,.fxEdit:focus-visible,.fxEdit:focus{opacity:1;pointer-events:all}
+#modal.nearPart{width:min(424px,100% - 16px);max-height:calc(100dvh - 20px);padding:10px 15px;border:1px solid var(--hair);border-radius:19px;background:var(--wash)}
+#modal.nearPart::backdrop{background:#080b1024}
+#modal.nearPart h2{display:block;font-size:18px;overflow-wrap:anywhere}
+#modal.nearPart>.row:first-child{position:static;justify-content:space-between}
+#modal.nearPart #kSingle .qPart>summary{display:none}
+#modal.nearPart .qPart{margin:4px 0}
+#modal.nearPart .qFields.kParameters{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:row}
+#modal.nearPart .toolbar{position:sticky;bottom:-10px;background:var(--wash);padding:8px 0;z-index:2}
+#modal.nearPart .fxActions{flex-wrap:wrap;color:var(--link)}
+.fxCount input{text-align:center}
+@media(min-width:600px){#modal.nearPart{position:fixed;inset:var(--near-y,10px) auto auto var(--near-x,10px);margin:0;max-height:min(calc(100dvh - 20px),calc(100dvh - var(--near-y,10px) - 9px))}}
+@media(max-width:740px){
+ #dock button{width:min(11.25vw,44px)}
+ #fxPanel{padding:5px 7px 7px;border-radius:15px;top:max(env(safe-area-inset-top),6px)}
+ #fxPanel button{padding-inline:6px;min-width:30px}
+ #fxPanel .fxRow{gap:2px}
+ #fxPanel #fxGrip{font-size:0;gap:0}
+ #fxTarget,#fxGuide,#fxPreview{font-size:13px}
+ #fxOps{flex-wrap:wrap}
+ #fxOps button{min-height:32px}
+ #fxEntry textarea{max-height:64px}
+}
+#modal.nearPart #heading{position:static;clip-path:none;width:auto;height:auto;color:var(--ink);font-weight:600;letter-spacing:-.3px;font-size:18px}
+#modal.nearPart #kSingle .vOps,#modal.nearPart #kSingle [id$="_Promote"],#modal.nearPart #kSingle label[for$="_Promote"]{display:none}
+#modal.nearPart #kSingle .vFormula{min-height:44px}
+#modal.nearPart #kSingle .nMore input{min-width:0}
+#fxRefs{padding:3px 0 6px}
+#fxPanel:not(:has(#fxBody[hidden])) #fxGuide{min-height:39px;display:flex;align-items:center}
+#fxPanel:not(:has(#fxBody[hidden])):has(#fxRefs:not(:empty)) #fxGuide{display:none}
+#fxPanel button#fxOK{min-width:44px}
+#fxPanel button#fxGrip{min-width:38px}
+#fxResult{min-height:34px}
+@media (hover:none){[data-cell] .fxEdit{opacity:1;pointer-events:all}}
+#modal.nearPart #checklist .miniRow,#modal.nearPart #checklist .miniHead{grid-template-columns:21px minmax(0,1fr) minmax(45px,.45fr) 65px 28px}
+#modal.nearPart #checklist{margin:0;padding:0}
+#modal.nearPart #checklist>summary{display:none}
+#modal.nearPart #checklist .kDay input{width:100%;min-width:0}
+@media(max-width:370px){#fxFit{font-size:0!important}#fxFit:before{content:'⛶';font-size:18px}}
+</style>
 <body>
 <svg id="board" aria-label="Kaaviopohja"></svg>
+<section id="fxPanel" hidden aria-label="Kaavan muokkaus">
+ <div class="fxRow">
+  <button id="fxGrip" aria-label="Siirrä kaavaikkunaa vetämällä tai nuolinäppäimillä" title="Siirrä kaavaikkunaa">⠿ <i>ƒx</i></button>
+  <strong id="fxTarget">Kaavatila</strong>
+  <button id="fxLocate" title="Näytä kohde" aria-label="Näytä kohde">◎</button>
+  <button id="fxCalc">Laskin</button>
+  <button id="fxFit">Sovita</button>
+  <button id="fxCancel">Peru</button>
+  <button id="fxOK" class="save">OK</button>
+ </div>
+ <div id="fxGuide"></div>
+ <div id="fxBody">
+  <div id="fxEntry"><b>=</b><textarea id="fxInput" rows="1" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="4000" placeholder="Poimi kartalta tai kirjoita…" aria-label="Kaava"></textarea><button id="fxErase" aria-label="Poista edellinen">⌫</button></div>
+  <div id="fxRefs"></div>
+  <div class="fxRow" id="fxOps"></div>
+  <div id="fxTools" hidden></div>
+  <div class="fxRow" id="fxResult"><output id="fxPreview" aria-live="polite"></output><select id="fxFace" aria-label="Esitystapa"></select></div>
+ </div>
+</section>
+<div id="fxWheel" hidden class="pill" role="status"></div>
 <aside id="screenPins" aria-label="Näytölle jäädytetyt ruudut"></aside>
 <div id="blank" hidden><h2>Ensimmäinen ajatus</h2><p>Mistä haluat lähteä liikkeelle?</p><button class="save" id="start">Lisää ruutu</button></div>
 <header><div class="row" id="left"></div><div class="row" id="right"></div></header>
@@ -2767,13 +2870,13 @@ function bind(obj){for(const [id,f] of Object.entries(obj))if($(id))$(id).onclic
 const div='<i class="div"></i>';
 $('left').innerHTML=btn('home','home','Etusivu')+btn('maps','sidebar','Projektit')+btn('back','back','Takaisin')+'<button id="title"><span id="name"></span>'+icon('down')+'</button>';
 $('right').innerHTML=btn('inbox','inbox','Inbox · I')+btn('axis','time','Aikajana')+btn('sync','sync','Synkronoi Holvi')+btn('more','menu','Valikko');
-$('dock').innerHTML=btn('undo','undo','Kumoa')+btn('redo','redo','Tee uudelleen')+div+btn('add','add','Lisää ruutu')+btn('addFrame','frame','Lisää kehys · Shift + F')+btn('arrange','layout','Järjestä')+btn('fit','fit','Sovita')+div+btn('play','play','Esitä');
+$('dock').innerHTML=btn('undo','undo','Kumoa')+btn('redo','redo','Tee uudelleen')+div+btn('add','add','Lisää ruutu')+btn('addFrame','frame','Lisää kehys · Shift + F')+btn('arrange','layout','Järjestä')+'<button id="fxOpen" title="Kaavatila · Alt vetää viittauksen" aria-label="Kaavatila">ƒx</button>'+btn('fit','fit','Sovita')+div+btn('play','play','Esitä');
 $('controls').innerHTML=btn('minus','minus','Loitonna')+'<button id="scale" title="Todellinen koko"></button>'+btn('plus','add','Lähennä');
 $('close').innerHTML=icon('close');
 let timer;
 function tell(s,ms=3200){clearTimeout(timer);$('msg').hidden=!s;$('msg').textContent=s;if(ms)timer=setTimeout(()=>{$('msg').hidden=true},ms)}
 function panel(title,html,events={},focus='',wide=false){
- closeSelect?.();modal.classList.remove('presentations','dWide','drawer','projectPage','inboxPage','nodeEditor');
+ closeSelect?.();modal.classList.remove('nearPart');modal.style.removeProperty('--near-x');modal.style.removeProperty('--near-y');modal.classList.remove('presentations','dWide','drawer','projectPage','inboxPage','nodeEditor');
  if(shifting){shifting=false;draw()}
  dismissSave=null;
  $('heading').textContent=title;$('content').innerHTML=html;$('error').textContent='';modal.classList.toggle('wide',wide);
@@ -2867,11 +2970,14 @@ function flatMapData(m){
 }
 // Old clients must not silently edit a workspace that needs ordered text or embeds.
 function wireData(d){
+ const requiresV5=w=>w.fx||w.columns||w.categories||w.face||w.scale||/\bRIVIT\s*\(/i.test(w.expr)||w.links?.some(([,id])=>id.includes(':fx:'))||w.ref?.includes(':fx:')||w.refs?.some(id=>id.includes(':fx:'));
+ const formula=m=>m.vars?.some(requiresV5)||[m,...m.trash||[]].some(g=>g.nodes.some(n=>requiresV5(n)||n.widgets?.some(requiresV5)));
+ if(d.maps.some(formula)||d.templates?.some(t=>t.maps.some(formula)))return {...d,version:5};
  const extended=m=>[m,...m.trash||[]].some(g=>g.nodes.some(n=>n.blocks?.length));
  return d.maps.some(extended)||d.templates?.some(t=>t.maps.some(extended))?{...d,version:4}:d
 }
 function vaultData(d){
- let wire=wireData(d);if(wire.version===4)return wire;
+ let wire=wireData(d);if(wire.version>=4)return wire;
  if(d.maps.some(needsPlaces)||d.templates.some(t=>t.maps.some(needsPlaces)))return d;
  return {...d,version:1,maps:d.maps.map(flatMapData),
  templates:d.templates.map(t=>({...t,maps:t.maps.map(flatMapData)}))}
@@ -2901,7 +3007,7 @@ const widgets={...inputKinds,...outputKinds,checks:'Monivalinta'},charts=['bars'
 const vKey=s=>String(s??'').trim().normalize('NFC').toLocaleLowerCase('fi'),vName=v=>[v.group,v.name].filter(Boolean).join(' · ');
 const vId=(m,v)=>m.id+':'+v.id,vToken=s=>'['+s+']',vRound=n=>+n.toPrecision(14);
 function vFail(code){throw {code}}
-function vError(e){return ({'#KAAVA!':'Tarkista sulkeet ja erota argumentit puolipisteellä.','#NIMI?':'Nimeä ei löytynyt. Valitse se luettelosta.','#MONTA!':'Samannimisiä arvoja on useita. Valitse oikea luettelosta.','#KEHÄ':'Kaava viittaa takaisin itseensä.','#YKSIKKÖ!':'Yksiköitä ei voi yhdistää. Tarkista arvojen yksiköt.','#JAKO/0!':'Jakaja on nolla.','#PUUTTUU':'Arvo tai havainto puuttuu.','#VIITTAUS':'Lähde puuttuu tai sitä ei ole jaettu tähän projektiin.','#EHTO!':'Ehdon täytyy antaa kyllä tai ei. Käytä esimerkiksi määrä > 0.','#ARVO!':'Arvon tyyppi ei sovi tähän laskuun.'})[e]||e}
+function vError(e){return ({'#RAJAT':'Tarkista asteikon rajat ja askel.','#TARKKUUS':'Anna desimaaleja 0–8.','#KAAVA!':'Tarkista sulkeet ja erota argumentit puolipisteellä.','#NIMI?':'Nimeä ei löytynyt. Valitse se luettelosta.','#MONTA!':'Samannimisiä arvoja on useita. Valitse oikea luettelosta.','#KEHÄ':'Kaava viittaa takaisin itseensä.','#YKSIKKÖ!':'Yksiköitä ei voi yhdistää. Tarkista arvojen yksiköt.','#JAKO/0!':'Jakaja on nolla.','#PUUTTUU':'Arvo tai havainto puuttuu.','#VIITTAUS':'Lähde puuttuu tai sitä ei ole jaettu tähän projektiin.','#EHTO!':'Ehdon täytyy antaa kyllä tai ei. Käytä esimerkiksi määrä > 0.','#ARVO!':'Arvon tyyppi ei sovi tähän laskuun.'})[e]||e}
 const formats=new Map();
 function vNumber(x,precision){
  let k=precision??-1;if(!formats.has(k))formats.set(k,new Intl.NumberFormat('fi-FI',{maximumFractionDigits:precision??2,minimumFractionDigits:precision??0}));
@@ -2913,12 +3019,88 @@ function vFormat(r,precision){
  let x=r.value;
  return (x==null?'–':Array.isArray(x)?x.join(', '):typeof x==='boolean'?x?'Kyllä':'Ei':typeof x==='number'?vNumber(x,precision):String(x))+(r.unit&&x!=null?' '+r.unit:'')
 }
+// Map references use the content ID, never the placement, label or display style.
+function fxId(map,node,widget,key='value'){return map+':$'+node+':fx:w:'+widget+':'+key}
+function fxField(k){return /^(low|high|goal|step|threshold|digits|p\d{1,3})$/.test(k)}
+function fxContent(w,eng,scope,deps){
+ const resolve=id=>{deps.add(id);if(!eng.visible.has(id))vFail('#VIITTAUS');return eng.read(id)};
+ let r=w.expr?eng.expr(w.expr,w,scope,deps):w.ref?resolve(w.ref):{value:null};
+ if(w.kind==='message'&&w.message&&!r.hidden)r={value:w.message.replace(/\{([^{}]+)\}/g,(_,name)=>vFormat(eng.expr('['+name+']',w,scope,deps),w.digits))};
+ if(w.columns){
+  let series=w.columns.map((name,i)=>{
+   let src=w.fx?.['p'+i];
+   if(!src)return {name,value:null};
+   let x=eng.expr(src,w,scope,deps);
+   if(!Number.isFinite(x.value))vFail('#ARVO!');
+   return {...x,name}
+  });
+  let unit=series.find(x=>x.unit)?.unit;
+  series=series.map(x=>({...x,value:x.value==null?null:vConvert(x.value,x.unit,unit),unit}));
+  return {value:series.map(t=>t.value),unit,series}
+ }
+ if(w.data?.length)r={...w.data[0],series:w.data};
+ if(w.refs?.length){
+  let series=[r,...w.refs.map(resolve)];
+  if(w.kind!=='table'){
+   let unit=series.find(t=>t.unit)?.unit;
+   series=series.map(t=>{if(typeof t.value!=='number')vFail('#ARVO!');return {...t,value:vConvert(t.value,t.unit,unit),unit}})
+  }
+  r={...r,series}
+ }
+ if(manyKinds.includes(w.kind)&&Array.isArray(r.value)&&!r.series&&!r.log)r={...r,series:r.value.map((value,i)=>({name:String(i+1),value,unit:r.unit}))};
+ return r
+}
+function fxSettings(w,eng,scope,deps,unit){
+ if(!w.fx&&!w.scale&&!(charts.includes(w.kind)&&(w.low!=null||w.goal!=null)))return w;
+ let out={...w};
+ for(let [k,s] of Object.entries(w.fx||{})){
+  if(k.startsWith('p')||!['digits','threshold'].includes(k)&&!fxFields(w).includes(k))continue;
+  let x=eng.expr(s,w,scope,deps);
+  if(!Number.isFinite(x.value))vFail('#ARVO!');
+  out[k]=k==='digits'?x.value:vConvert(x.value,x.unit,unit)
+ }
+ if(out.digits!=null&&(!Number.isInteger(out.digits)||out.digits<0||out.digits>8))vFail('#TARKKUUS');
+ let high=['range','step','add'].includes(out.kind)?out.high:out.goal;
+ if(['range','bar','ring','step','add'].includes(out.kind)&&high!=null&&high<=(out.low??(['step','add'].includes(out.kind)?-Infinity:0))||
+    manyKinds.includes(out.kind)&&out.goal!=null&&out.low!=null&&out.goal<=out.low||
+    ['range','step'].includes(out.kind)&&!(out.step>0))vFail('#RAJAT');
+ return out
+}
+function fxIncomplete(w,resolved){return w.scale&&['bar','ring'].includes(w.kind)&&resolved.goal==null}
+function fxPercent(w,r){
+ return r.value*(r.unit!=='%'&&(r.pct||w.face==='fraction')?100:1)
+}
+function fxDisplay(w,r){
+ if(r.error||r.value==null)return vFormat(r,w.digits);
+ if(['percent','fraction'].includes(w.face)&&typeof r.value==='number')return vFormat({value:fxPercent(w,r),unit:'%'},w.digits);
+ if(w.face==='date'&&typeof r.value==='string'&&/^\d{4}-\d\d-\d\d$/.test(r.value))return fmt(r.value);
+ if(w.face==='list'&&Array.isArray(r.value))return r.value.map(x=>'• '+vFormat({value:x,unit:r.unit},w.digits)).join('\n');
+ return vFormat(r,w.digits)
+}
+function fxBars(values,labels,w,width,ink,palette,text){
+ let nums=values.filter(Number.isFinite),lo=w.low??Math.min(0,...nums),hi=w.goal??Math.max(0,...nums);
+ if(hi<=lo){if(w.goal!=null)lo=hi-1;else hi=lo+1}
+ let gutter=width>140?36:0,dx=(width-gutter)/values.length,y=x=>34+limit((hi-x)/(hi-lo),0,1)*90,base=y(0);
+ let html='<path stroke="'+ink+'" opacity=".28" fill="none" d="M'+gutter+' 34v90 M'+gutter+' '+base+'H'+width+'"/>';
+ if(gutter)html+=text(vNumber(hi),gutter-5,40,11,'end',ink,500,31)+text(vNumber(lo),gutter-5,124,11,'end',ink,500,31);
+ for(let [i,x] of values.entries()){
+  let cx=gutter+(i+.5)*dx,col=palette[i%5],top=x==null?35:Math.min(y(x),base),h=x==null?88:Math.max(2,Math.abs(y(x)-base));
+  html+='<rect data-column="'+i+'" x="'+(cx-.33*dx)+'" y="'+top+'" width="'+.66*dx+'" height="'+h+'" rx="'+Math.min(4,dx/6)+'" '+
+   (x==null?'stroke="'+col+'" fill="none" stroke-dasharray="4 4"':'fill="'+col+'"')+'><title>'+esc(labels[i]||i+1)+' · '+(x==null?'Ei arvoa':vNumber(x,w.digits))+'</title></rect>';
+  if(dx>=18)html+=text(x==null?'—':vNumber(x,w.digits),cx,142,12,'middle',ink,650,dx-2)+text(labels[i]||i+1,cx,157,11,'middle',ink,450,dx-2)
+ }
+ return html
+}
 function vCheck(m,bad,ok){
  if([m.inbox,m.description,...m.nodes.map(n=>n.body)].some(s=>s!=null&&typeof s!=='string')||m.pins!=null&&(!Array.isArray(m.pins)||m.pins.some(s=>typeof s!=='string')))bad();
  for(let list of [m.vars,m.scenarios,...m.nodes.map(n=>n.widgets)])if(list!=null&&(!Array.isArray(list)||list.some(v=>!v||!ok(v.id))||new Set(list.map(v=>v.id)).size!==list.length))bad();
  const scalar=x=>x==null||['number','string','boolean'].includes(typeof x)||Array.isArray(x)&&x.every(s=>typeof s==='string');
  let valueIds=new Set();
  for(let n of m.nodes)for(let w of n.widgets||[]){
+ if(w.fx!=null&&(!w.fx||typeof w.fx!=='object'||Array.isArray(w.fx)||Object.entries(w.fx).some(([k,s])=>!fxField(k)||typeof s!=='string')))bad();
+ if(w.categories!=null&&(!Array.isArray(w.categories)||w.categories.some(x=>typeof x!=='string')))bad();
+ if(w.columns!=null&&(!Array.isArray(w.columns)||!w.columns.length||w.columns.length>160||w.columns.some(x=>typeof x!=='string')))bad();
+ if(w.face!=null&&!['percent','fraction','vertical','list','date'].includes(w.face)||w.scale!=null&&typeof w.scale!=='boolean')bad();
  if(w.local!=null&&(!ok(w.local.id)||w.local.type==='formula'||w.ref!==vId(m,w.local)))bad();
  if(w.local?.type==='list'&&!Array.isArray(w.local.value))bad();
  if(w.data!=null&&(!Array.isArray(w.data)||w.data.some(r=>!r||typeof r.name!=='string'||!Number.isFinite(r.value))))bad();
@@ -3002,6 +3184,21 @@ function vNative(m){
  }
  for(let n of m.nodes){
  let k=n.id,label=n.text.replace(/\s+/g,' ').slice(0,62)||'Ruutu',add=(id,s,x,u='')=>put(k+':'+id,label+' · '+s,x,u,'',k);
+ add('fx:title','otsikko',n.text);
+ if(n.body)add('fx:body','leipäteksti',n.body);
+ for(let b of n.blocks||[])if(!b.source)add('fx:b:'+b.id,'teksti · '+b.text.slice(0,30),b.text);
+ if(n.todos?.length){
+  let full=n.todos.filter(t=>todoDone(m,n,t)).length;
+  add('fx:progress','listan edistyminen',100*full/n.todos.length,'%');
+  add('fx:done','listalla tehty',full);add('fx:total','listalla yhteensä',n.todos.length)
+ }
+ for(let [i,w] of (n.widgets||[]).entries()){
+  if(Object.hasOwn(inputKinds,w.kind)&&!w.fx)continue;
+  let name=label+' · '+(w.label||widgets[w.kind]+' '+(i+1));
+  let register=(key,suffix)=>rows.push({id:fxId(m.id,k,w.id,key),map:m,name:name+suffix,node:k,native:true,type:'formula',widget:w,field:key});
+  if(!Object.hasOwn(inputKinds,w.kind))register('value','');
+  w.columns?.forEach((title,i)=>register('p'+i,' · '+(title||'Pylväs '+(i+1))))
+ }
  if(isTask(n)){
  add('done','valmis',!!n.done);add('due','määräpäivä',n.due||'');add('dur','kesto',n.dur??null,'min');add('who','tekijöitä',workers(n).length);
  add('count','kuitannut',listOnly(n)?0:individual(n)?workers(n).filter(p=>signedBy(n,p)).length:Number(phaseSigned(n)));add('book','varauksia',bookings(n).length);
@@ -3071,6 +3268,8 @@ function vEngine(m=M(),extra=[],overrides=trial?.values){
  }
  let found=indexes.get(scope.id).get(k)||[];
  let choices=found.filter(r=>r.map.id===scope.id);if(!choices.length)choices=found;
+ // Prefer established value names over automatically generated section names.
+ let named=choices.filter(r=>!r.id.includes(':fx:'));if(named.length)choices=named;
  if(choices.length!==1)vFail(choices.length?'#MONTA!':'#NIMI?');return choices[0].id
  }
  function read(id){
@@ -3080,6 +3279,17 @@ function vEngine(m=M(),extra=[],overrides=trial?.values){
  try{
  let x=r.v||r.legacy||r,res;
  if(overrides?.has(id))res=val(overrides.get(id),r.unit);
+ else if(r.widget){
+  let refs=new Set();deps.set(id,refs);
+  let w=r.widget;
+  if(r.field==='value'){
+   res=fxContent(w,api,r.map,refs);
+   if(res.series&&!Array.isArray(res.value))res={...res,value:res.series.map(t=>t.value),unit:res.series[0]?.unit}
+  }
+  else if(w.fx?.[r.field])res=expr(w.fx[r.field],w,r.map,refs);
+  else vFail('#PUUTTUU');
+  if(res.value==null)vFail('#PUUTTUU')
+ }
  else if(r.legacy?.kind==='metric'){let k=x.metric||'edistyminen';res=val(counts(r.map)[k],x.unit||(k==='edistyminen'?'%':''))}
  else if(r.type==='formula'){
  let refs=new Set();deps.set(id,refs);
@@ -3138,6 +3348,10 @@ function vEngine(m=M(),extra=[],overrides=trial?.values){
  }
  if(a.type!=='call')vFail('#VIITTAUS');
  let k=a.name,args=a.args,q=args[0],at=i=>ev(args[i]);
+ if(k==='RIVIT'){
+  let series=args.map(ev),unit=series.find(t=>t.unit)?.unit;
+  return val(series.map(t=>vConvert(num(t),t.unit,unit)),unit)
+ }
  if(k==='PROSENTTILUKU')return {...val(num(at(0))/100),pct:true};
  if(k==='NIMETTY'||k==='VAKIO')return read(seriesId(a));
  if(k==='JOS'||k==='NÄYTÄ'){
@@ -3201,7 +3415,7 @@ function vEngine(m=M(),extra=[],overrides=trial?.values){
  let changed=new Set([id]);for(let key of changed)for(let [k,d] of deps)if(d.has(key))changed.add(k);
  for(let key of changed)memo.delete(key);return changed
  }
- return {rows,visible,byId,read,expr,safe,dependencies,invalidate,result:id=>safe(()=>read(id)),show:(s,...a)=>safe(()=>expr(s,...a))}
+ const api={rows,visible,byId,read,expr,safe,dependencies,invalidate,result:id=>safe(()=>read(id)),show:(s,...a)=>safe(()=>expr(s,...a))};return api
 }
 function calculator(m){
  let e=vEngine(m);
@@ -3216,8 +3430,8 @@ const M=()=>db.maps.find(m=>m.id===cur)||demo, by=(id,m=M())=>m.nodes.find(n=>n.
 const W=()=>board.clientWidth,H=()=>board.clientHeight,limit=(x,a,b)=>Math.max(a,Math.min(x,b));
 function check(d,inner=false){
  const bad=()=>{throw Error('Tuntematon tai puutteellinen karttatiedosto. Tarkista tunnukset, ruudut ja nuolet.')};
- if(![1,2,3,4].includes(d?.version)||!Array.isArray(d.maps))bad();
- if(d.version===4)d.version=3;
+ if(![1,2,3,4,5].includes(d?.version)||!Array.isArray(d.maps))bad();
+ if(d.version>=4)d.version=3;
  let ids=new Set(),ok=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
  for(let m of d.maps){
  if(!ok(m.id)||m.id==='demo'||ids.has(m.id)||typeof m.title!=='string'||!Array.isArray(m.nodes)||!Array.isArray(m.edges))bad();ids.add(m.id);
@@ -3434,6 +3648,7 @@ function bounds(){
 function fit(){
  let b=bounds(),top=present?18:phaseTopEdge()+(cur==='demo'&&H()>790?56:20),bottom=H()-$('dock').getBoundingClientRect().top+28;
  if(present)bottom=82;
+ if(fx&&!fx.quick){top=$('fxPanel').offsetHeight+32;bottom=70}
  z=boxes.length+visualFrames.length?limit(Math.min((W()-(W()<500?24:88))/b.w,Math.max(90,H()-top-bottom)/b.h),.025,present?1.65:1.15):1;
  tx=W()/2-z*(b.x+b.w/2);ty=(H()+top-bottom)/2-z*(b.y+b.h/2)
 }
@@ -3446,7 +3661,7 @@ function rangeBar(b,line,fill,save){
  let slider=b.kind==='slider',pct=slider?limit((b.value-b.low)/(b.high-b.low),0,1):counts(M()).edistyminen/100;
  if(!Number.isFinite(pct))return '';
  let width=b.w-48,pos=pct*width;
- return `<g data-oldrange="1" transform="translate(24 ${b.h-b.bodyH-b.widgetH-b.taskBlock.h-22})" ${slider&&!save&&(!present||trial)?'data-range="1" style="cursor:ew-resize"':''}>
+ return `<g data-oldrange="1" transform="translate(24 ${b.h-b.added+b.extra.length*21+b.bar-22})" ${slider&&!save&&(!present||trial)?'data-range="1" style="cursor:ew-resize"':''}>
  <rect x="-10" y="-17" width="${width+20}" height="34" fill="transparent"/>
  <rect width="${width}" y="-2" height="4" rx="2" fill="${line}" opacity=".28"/>
  <rect width="${pos}" y="-2" height="4" rx="2" fill="${line}"/>
@@ -3557,7 +3772,7 @@ function scene(save=false){
  if(!save&&lasso)html+=`<rect x="${lasso.x}" y="${lasso.y}" width="${lasso.w}" height="${lasso.h}" fill="${lit}" fill-opacity=".12" stroke="${lit}" stroke-dasharray="6 4"/>`;
  return html+(save?'':'<g id="toolLayer">'+quickMarkup()+'</g>')
 }
-function paint(){cells=[];subscribers.clear();board.innerHTML='<g id="scene" font-family="'+esc(font)+'">'+scene()+'</g>';move();multiBar();paintPins()}
+function paint(){cells=[];subscribers.clear();board.innerHTML='<g id="scene" font-family="'+esc(font)+'">'+scene()+'</g>';move();multiBar();paintPins();if(fx)fxLayer()}
 function draw(refit=false){
  document.body.classList.toggle('vLocked',!!(desk||trial||picker)&&!present);vOverlay();
  $('inbox').hidden=cur==='demo';$('axis').hidden=!hasWork(M())&&!framesOf(M()).length&&!M().phasePlan&&!(phaseUI?.open&&phaseUI.map===cur);$('title').title=cur==='demo'?'Projektit':'Projektisivu';
@@ -4035,7 +4250,7 @@ function themes(){
  let arr=['dark','light','system'];panel('Ulkoasu',arr.map((k,i)=>item(k,k===mode?'check':'sun',['Tumma','Vaalea','Laitteen mukaan'][i])).join(''));for(let k of arr)$(k).onclick=()=>{mode=k;try{localStorage.setItem('luotsi:theme',mode)}catch{}done();theme()}
 }
 function help(){
- panel('Keissin käyttö','<h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä palluraa, napauta palluraa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Pidä Shift pohjassa tai valitse Pikamuokkaus. Lisää osio ruudun vasemman alakulman plussasta. Puhelimella voit myös valita ruudun reunasta. Leipätekstejä voi olla monta. Napauta tekstiä muokataksesi sitä.</p><p><strong>Sisältö ruudusta</strong> tuo saman kartan toisesta ruudusta koko näkyvän sisällön tai valitun osion ilman viivaa. Napauta lähdettä tai hae se nimellä. Muokkaukset päivittyvät molempiin suuntiin. Merkin ⇄ kautta löydät lähteen, voit muuttaa valintaa, irrottaa tekstikopion tai poistaa viittauksen. Lähteen omat viittaukset ja muistiinpanot jäävät pois.</p><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Ilman valintaa kehys syntyy vapaaseen kohtaan. Kehyksen neliöplussa lisää ruudun. Viereisestä Järjestä-painikkeesta valitset suunnan vain tämän kehyksen ruuduille. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
+ panel('Keissin käyttö','<h3>Kaavatila · ƒx</h3><p>Valitse alapalkin ƒx ja napauta kohdetta, esimerkiksi tulosta, yksittäistä pylvästä tai asteikon rajaa. Ruudun ⊕ luo uuden osion. Poimi arvoja kartalta, kirjoita tai käytä laskumerkkejä. Aloita tyhjästä valitsemalla vanha kaava ja korvaamalla se. Napauta värillistä nimeä paikantaaksesi lähteen, ◎ palaa kohteeseen. Siirrä ikkunaa vasemman reunan kahvasta. OK hyväksyy. Peru tai Esc hylkää.</p><p>Laskin antaa laskea vapaasti. Valitse Sijoita ja napauta kohdetta tai valitse Lisää → Uuteen ruutuun. Yhdistä tekstiä &amp;-merkillä, esimerkiksi ="Tunteja " &amp; [Tunnit]. RIVIT([A]; [B]) kokoaa sarjan. Valitse esitystavaksi Pylväät.</p><p>Pidä Alt pohjassa ja vedä lähteestä kohteeseen tai klikkaa ensin lähdettä ja sitten kohdetta. Pidä V pohjassa ja rullaa numeron päällä vaihtaaksesi esitystapaa. Osion kolme pistettä avaavat sen asetukset. Katkoviiva merkitsee tyhjää arvoa. Anna asteikon puuttuva yläraja osion asetuksissa tai kaavatilassa.</p><h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä palluraa, napauta palluraa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Pidä Shift pohjassa tai valitse Pikamuokkaus. Lisää osio ruudun vasemman alakulman plussasta. Puhelimella voit myös valita ruudun reunasta. Leipätekstejä voi olla monta. Napauta tekstiä muokataksesi sitä.</p><p><strong>Sisältö ruudusta</strong> tuo saman kartan toisesta ruudusta koko näkyvän sisällön tai valitun osion ilman viivaa. Napauta lähdettä tai hae se nimellä. Muokkaukset päivittyvät molempiin suuntiin. Merkin ⇄ kautta löydät lähteen, voit muuttaa valintaa, irrottaa tekstikopion tai poistaa viittauksen. Lähteen omat viittaukset ja muistiinpanot jäävät pois.</p><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Ilman valintaa kehys syntyy vapaaseen kohtaan. Kehyksen neliöplussa lisää ruudun. Viereisestä Järjestä-painikkeesta valitset suunnan vain tämän kehyksen ruuduille. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
 }
 
 bind({maps:library,title:()=>projectPage(),inbox:()=>projectPage(true),back,more:menu,undo:()=>restore(historyBack,forward),redo:()=>restore(forward,historyBack),add:()=>add(),start:()=>add(),addFrame:newFrame,arrange:arrangeMenu,fit:()=>{sel=join='';draw(true)},play:quickPresentation,exit:()=>show(false),minus:()=>zoom(z/1.2),plus:()=>zoom(z*1.2),scale:()=>zoom(1),sync:()=>key&&!problem&&!remote?sync(true):settings()});
@@ -4052,6 +4267,12 @@ board.onpointerdown=e=>{
  stopFlight();let x=e.clientX,y=e.clientY;
  board.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x,y});
  if(pointers.size===2){resetDrag();pinch=touchPair();tap=null;return}
+ if(fx){
+  let el=e.target.closest('[data-spot]');
+  drag={x,y,tx,ty,formula:true,spot:el&&fx.spots[el.dataset.spot]};
+  if(e.pointerType==='mouse')e.preventDefault();
+  return
+ }
  if(placing){drag={x,y,tx,ty,placing:true};return}
  let id=e.target.closest('[data-node]')?.dataset.node||e.target.closest('[data-frame-port]')?.dataset.framePort,edge=e.target.closest('[data-edge]')?.dataset.edge;
  drag={x,y,tx,ty,id,edge,range:!present&&!join&&!!e.target.closest('[data-range]'),peer:!!e.target.closest('[data-peer]'),write:!!e.target.closest('[data-write]'),inspect:!!e.target.closest('[data-inspect]'),child:!!e.target.closest('[data-child]'),handle:!!e.target.closest('[data-handle]'),b:boxes.find(b=>b.id===id)||visualFrames.find(f=>f.id===id)};
@@ -4069,6 +4290,10 @@ board.onpointermove=e=>{
  if(d.action==='slide')return vSlide(d,x);
  if(d.range&&!d.cmd)return adjustRange(d,x);
  if(!d.moved&&Math.hypot(dx,dy)<6)return;d.moved=true;
+ if(d.formula){
+  if(fx?.quick&&d.spot?.source&&!fx.from)return fxWire(d,x,y);
+  tx=d.tx+dx;ty=d.ty+dy;move();return
+ }
  if(!desk&&!trial&&!picker&&!d.vcell&&moveTool(d,dx,dy))return;
  if(d.handle){
  let p=world(x,y),b=d.b,t=linkTarget(p,d.id),sx=b.x+b.w-(b.ids?26:0),sy=b.ids?b.y+26:b.cy;
@@ -4082,6 +4307,16 @@ board.onpointermove=e=>{
 board.onpointerup=e=>{
  pointers.delete(e.pointerId);if(pinch){pinch=null;drag=null;return}if(!drag)return;
  let d=drag;drag=null;let p=world(e.clientX,e.clientY);
+ if(d.formula){
+  if(!fx)return;
+  if(!d.moved&&d.spot)fxHit(d.spot);
+  else if(d.wire){
+   $('fxWire')?.remove();
+   let el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-spot]'),dest=el&&fx.spots[el.dataset.spot];
+   if(dest?.target)fxConnect(d.spot,dest);else fxEnd()
+  }
+  return
+ }
  if(d.placing){if(!d.moved)createPeer(p);return}
  if(d.action==='slide')return vSlide(d,e.clientX,true);
  if(d.vcell){if(!d.moved)vAction(d.vcell,d.action);return}
@@ -4111,8 +4346,9 @@ board.onpointerup=e=>{
  tap={x:e.clientX,y:e.clientY,time:now};sel=join='';draw()
 };
 board.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=null;resetDrag()};
-board.addEventListener('wheel',e=>{e.preventDefault();if(inlineState)return;stopFlight();zoom(z*Math.exp(-e.deltaY*.002),e.clientX,e.clientY)},{passive:false});
+board.addEventListener('wheel',e=>{e.preventDefault();if(inlineState||fxScroll(e))return;stopFlight();zoom(z*Math.exp(-e.deltaY*.002),e.clientX,e.clientY)},{passive:false});
 window.addEventListener('keydown',e=>{
+ if(fx)return;
  if(runningDeck||inlineState||pinDrag||e.target.closest?.('#screenPins')&&e.key!=='Escape')return;if(!modal.open&&!$('hub').hidden){if(e.key==='Escape')closeHub();return}
  if(e.defaultPrevented||modal.open||drag||e.target.closest?.("dialog[open],input,textarea"))return;
  if(present&&slideNo>=0&&['ArrowRight','ArrowDown','ArrowUp','ArrowLeft',' ','Home','End'].includes(e.key)){e.preventDefault();camera(e.key==='Home'?0:e.key==='End'?slides().length-1:slideNo+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1));return}
@@ -4141,7 +4377,7 @@ window.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&!e.target.closest('button')||e.key==='Tab'&&sel&&by(sel)?.type&&!e.shiftKey&&!e.target.closest('button')){e.preventDefault();add(sel)}
  if(e.key.startsWith('Arrow')&&by(sel)?.type&&!lockOf(sel)){e.preventDefault();let k=e.shiftKey?30:6;change(m=>{freeze(m);let n=placeBy(sel);if(!n)return;n.x+=k*((e.key==='ArrowRight')-(e.key==='ArrowLeft'));n.y+=k*((e.key==='ArrowDown')-(e.key==='ArrowUp'))});showNode(sel)}
 });
-window.addEventListener('resize',()=>{if(!modal.open&&!drag&&!pinDrag&&!inlineState){draw(true);if(present&&slideNo>=0)camera(slideNo,false)}});
+window.addEventListener('resize',()=>{if(!modal.open&&!drag&&!pinDrag&&!inlineState){if(fx){fxPosition();return}draw(true);if(present&&slideNo>=0)camera(slideNo,false)}});
 
 
 function mermaid(m){
@@ -4656,15 +4892,7 @@ function details(id,focusWidget='',newEmpty=false,fromPin=false){
  ${vDeck(a)}
  <details id="kBody" class="qPart" ${a.body?'':'hidden'}><summary><span>Leipäteksti</span><small></small></summary>
  <textarea id="pBody" rows="3" maxlength="6000" placeholder="Kirjoita leipäteksti…" aria-label="Leipäteksti">${esc(a.body)}</textarea></details>
- <details id="checklist" class="qPart" ${a.todos?.length?'open':'hidden'}><summary><span>Lista</span><small id="todoCount"></small></summary>
- <div class="qTitle"><input id="todoTitle" placeholder="Listan nimi (valinnainen)" aria-label="Listan nimi" maxlength="100" value="${esc(a.todoTitle)}">${qSwitch('listTitleOn','Otsikko',!a.hideListTitle)}</div>
- <div class="miniHead"><span>Tehtävä</span><span>Tekijä</span><span>Viimeistään</span></div>
- <div id="todoList"></div>
- <div class="pActions">${item('addTodo','add','Uusi rivi')}<button id="qPaste">Lisää monta…</button></div>
- <div id="qBulk" hidden><label for="qLines">Erota rivinvaihdolla tai pilkulla</label><textarea id="qLines" rows="3"></textarea>${item('qSplit','add','Lisää rivit')}</div>
- <div class="kRow" id="kListRule"><label for="kRule">Listan rooli</label>${select('kRule','',{none:'Erillinen lista',also:'Vaaditaan lisäksi',auto:'Lista riittää'},a.listRule||'none').replace('<label for="kRule"></label>','')}</div>
- <details class="nMore"><summary>Listan ulkoasu</summary>
- ${checkBox('showTodos','Näytä tehtävärivit',!a.hideTodos)+checkBox('allTodos','Näytä myös kolmen ensimmäisen jälkeen',a.todoLimit!==3)+checkBox('todoBar','Näytä edistymispalkki',!a.noProgress)}</details></details>
+ ${listFields(a)}
  <div class="kExtraMenu" id="kExtras" ${a.note||a.messages?.length||a.child?'':'hidden'}><details class="nMore qNotes" ${a.note?'open':''}><summary>Muistiinpanot</summary><textarea rows="2" aria-label="Muistiinpanot" id="details" placeholder="Näkyvät vain ruudun tiedoissa">${esc(a.note)}</textarea></details>
  ${newEmpty?'':item('morePlaces','mirror','Toisinnot ja jäädytys'+(location?placeSuffix(m,location.id):''))}
  <div class="kLinks">${talk?item('room','chat','Keskustelu'+(a.messages?.length?' · '+a.messages.length:'')):''}
@@ -5485,7 +5713,7 @@ async function request(payload,url=endpoint){
  return r.json()
 }
 async function sync(manual){
- if(!key||busy||remote||corrupt||inlineState||trial||picker||pinDrag||runningDeck)return;
+ if(!key||busy||remote||corrupt||inlineState||trial||picker||pinDrag||runningDeck||fx)return;
  if(!manual&&(!auto||problem||modal.open||drag||present||document.hidden))return;
  busy=true;syncState();let k=key;
  try{
@@ -5626,6 +5854,7 @@ function editorPeople(m){
  if(p)return p;
  let base=freeTag(name),tag=base,j=1;while(all().some(a=>vKey(a.tag)===vKey(tag)))tag=base+(++j);
  p={id:uid(),name,tag};added.push(p);
+ if(!$('nParticipants'))return p;
  let i=all().length-1;
  $('nParticipants').querySelector('.chips').insertAdjacentHTML('beforeend',checkBox('person'+i,'@'+tag,false));
  $('person'+i).disabled=$('everyone').checked;
@@ -5645,10 +5874,21 @@ function editorPeople(m){
  $('todoList').dispatchEvent(new Event('newperson'));
  field.focus()
  }
+ if(!$('nParticipants'))return {added,all,find,ensure};
  $('kNameAdd').onclick=add;
  $('kName').onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing){ev.preventDefault();add()}};
  return {added,all,find,picked,ensure}
 }
+function listFields(a){return ` <details id="checklist" class="qPart" ${a.todos?.length?'open':'hidden'}><summary><span>Lista</span><small id="todoCount"></small></summary>
+ <div class="qTitle"><input id="todoTitle" placeholder="Listan nimi (valinnainen)" aria-label="Listan nimi" maxlength="100" value="${esc(a.todoTitle)}">${qSwitch('listTitleOn','Otsikko',!a.hideListTitle)}</div>
+ <div class="miniHead"><span>Tehtävä</span><span>Tekijä</span><span>Viimeistään</span></div>
+ <div id="todoList"></div>
+ <div class="pActions">${item('addTodo','add','Uusi rivi')}<button id="qPaste">Lisää monta…</button></div>
+ <div id="qBulk" hidden><label for="qLines">Erota rivinvaihdolla tai pilkulla</label><textarea id="qLines" rows="3"></textarea>${item('qSplit','add','Lisää rivit')}</div>
+ <div class="kRow" id="kListRule"><label for="kRule">Listan rooli</label>${select('kRule','',{none:'Erillinen lista',also:'Vaaditaan lisäksi',auto:'Lista riittää'},a.listRule||'none').replace('<label for="kRule"></label>','')}</div>
+ <details class="nMore"><summary>Listan ulkoasu</summary>
+ ${checkBox('showTodos','Näytä tehtävärivit',!a.hideTodos)+checkBox('allTodos','Näytä myös kolmen ensimmäisen jälkeen',a.todoLimit!==3)+checkBox('todoBar','Näytä edistymispalkki',!a.noProgress)}</details></details>
+`}
 function todoEditor(m,draft,pool){
  let list=$('todoList');if(!list)return;
  let todos=draft.todos??=[],showPeople=has(m,'people');
@@ -5732,7 +5972,7 @@ function todoEditor(m,draft,pool){
  if(todos.length&&!todos.at(-1).text&&!todos.at(-1).due&&!todos.at(-1).people?.length)todos.pop();
  add(todos.length,parts);$('qLines').value='';$('qBulk').hidden=true;error('')
  };
- if(showPeople)$('nParticipants').addEventListener('change',()=>{todos.forEach((_,i)=>mark(i));summary()});
+ if(showPeople)$('nParticipants')?.addEventListener('change',()=>{todos.forEach((_,i)=>mark(i));summary()});
  list.addEventListener('newperson',render);
  render();
  function apply(n){
@@ -6236,15 +6476,15 @@ function suggest(id,from=today(),limit=8,owner=''){
 
 
 let shifting=false,sticky=false,selection=new Set(),allBoxes=[],visualFrames=[],lasso=null;
-function hot(){return !(trial||picker||desk)&&(shifting||sticky)&&!present&&!modal.open&&!inlineState&&$('hub').hidden}
+function hot(){return !(trial||picker||desk||fx)&&(shifting||sticky)&&!present&&!modal.open&&!inlineState&&$('hub').hidden}
 function resetTools(){placing='';backToPlace=null;shifting=sticky=false;selection.clear();lasso=null;$('multi').hidden=true}
 function lockOf(id){return placeBy(id)?.locked||frameOf(M(),id)?.locked}
 function shiftMode(on){
- if(on===shifting)return;
+ if(fx||on===shifting)return;
  shifting=on;if(!present&&!inlineState&&!modal.open&&$('hub').hidden)draw()
 }
 window.addEventListener('keydown',e=>{
- if(e.key==='Shift'&&!e.repeat&&!pinDrag&&!e.target.closest?.('input,textarea,select,dialog[open],[contenteditable],#screenPins')&&!inlineState&&!modal.open&&!present&&$('hub').hidden)shiftMode(true)
+ if(!fx&&e.key==='Shift'&&!e.repeat&&!pinDrag&&!e.target.closest?.('input,textarea,select,dialog[open],[contenteditable],#screenPins')&&!inlineState&&!modal.open&&!present&&$('hub').hidden)shiftMode(true)
 });
 window.addEventListener('keyup',e=>{if(e.key==='Shift')shiftMode(false)});
 window.addEventListener('blur',()=>{if(pinDrag){drag=pinDrag;pinDrag=null}shiftMode(false);if(drag){pointers.clear();lasso=null;resetDrag()}});
@@ -6301,6 +6541,7 @@ function quickParts(id,more=false){
  let main={body:'Leipäteksti',share:'Sisältö ruudusta',list:n.todos?.length?'Lisää listalle':'Lista',range:'Liukusäädin',input:'Syöttökenttä',number:'Tulos',bars:'Kaavio',more:'Muut osiot'};
  let choices=more?Object.fromEntries(Object.entries({...inputKinds,...outputKinds}).filter(([k])=>!Object.hasOwn(main,k))):main;
  panel(more?'Muut osiot':'Lisää osio',vGrid(choices,'fast'));
+ fxNear(id);
  for(let k in choices)$('fast'+k).onclick=()=>{
   if(k==='more')return quickParts(id,true);
   if(k==='body')return editProse(id,'');
@@ -6310,6 +6551,7 @@ function quickParts(id,more=false){
    })
   });
   if(k==='list')return quickList(id);
+  if(k==='bars')return fxNewBars(id);
   quickWidget(id,k)
  }
 }
@@ -6318,6 +6560,7 @@ function editProse(id,key,shared=false){
  let label=title?'Otsikko':'Leipäteksti';
  panel((shared?'⇄ ':'')+label,(shared?'<small>Muokkaat myös lähderuutua '+esc(n.text||'Nimetön ruutu')+'.</small>':'')+
   '<textarea id="fastText" aria-label="'+label+'" maxlength="'+(title?1600:Math.max(6000,old.length))+'" rows="'+(title?2:5)+'">'+esc(old)+'</textarea>'+foot(key?'Valmis':'Lisää'),{cancel:done,ok:save},'fastText');
+ fxNear(id);
  function save(){
   let text=$('fastText').value.trim();
   if(!text&&!title&&key)return error('Poista osio ruudun tiedoista tai peru muutos.');
@@ -6348,7 +6591,7 @@ function quickList(id){
    else{let p=placeBy(id,m);if(p?.only&&!p.only.includes('list'))p.only.push('list')}
   })
  }
- panel('Lisää listalle','<label for="fastRows">Yksi kohta riville</label><textarea rows="4" id="fastRows"></textarea>'+foot('Lisää'),{ok:add,cancel:done},'fastRows')
+ panel('Lisää listalle','<label for="fastRows">Yksi kohta riville</label><textarea rows="4" id="fastRows"></textarea>'+foot('Lisää'),{ok:add,cancel:done},'fastRows');fxNear(id)
 }
 // Use exactly the same controls, source picker and validation as in the full editor.
 function quickWidget(id,kind){
@@ -6357,7 +6600,7 @@ function quickWidget(id,kind){
  modal.classList.add('nodeEditor');
  let edit=vDeckBind(draft);
  for(let el of $('qCards').children)el.hidden=true;
- $('addWidget'+kind).click();
+ $('addWidget'+kind).click();fxNear(id);
  function save(){
   let n=copy(draft);if(!edit.read(n))return;
   let added=n.widgets?.filter(w=>!old.has(w.id))||[];
@@ -6478,7 +6721,7 @@ function pinAddress(x,y,mx,my){
 function paintPins(){
  let layer=$('screenPins');
  pinnedCards=[];
- let pins=present||picker||trial||cur==='demo'?[]:screenPins().filter(p=>by(p.id)?.type);
+ let pins=present||picker||trial||fx||cur==='demo'?[]:screenPins().filter(p=>by(p.id)?.type);
  if(!pins.length){layer.replaceChildren();return}
  let width=layer.clientWidth,height=layer.clientHeight-($('context').hidden?0:56);
  let m={...M(),auto:false},small=width<600,slots=[],stacked=small&&pins.length>1;
@@ -7098,7 +7341,7 @@ function endTool(d){
  if(!d.moved&&d.prose){editProse(d.source||d.id,d.prose,!!d.source);return true}
  if(!d.moved&&d.todo!=null){
  let n=by(d.source||d.id),t=n.todos[d.todo];
- if(!t){details(n.id);$('checklist').open=true;$('checklist').scrollIntoView({block:'center'});return true}
+ if(!t){fxListEdit(n,d.id);return true}
  let ids=todoOwners(M(),n,t);
  if(!t.once&&ids.length>1)openTodo(M(),{id:n.id,todo:t});
  else tickRow(M(),n,t,!todoDone(M(),n,t));
@@ -7401,7 +7644,8 @@ function partResult(n,key,engine,m){
  if(key==='body')return {kind:'text',text:n.body};
  if(key==='list')return {kind:'text',text:n.todos.map(t=>'• '+t.text).join('\n')};
  let w=n.widgets.find(v=>'w:'+v.id===key),r=vData(w,engine,m).result;
- if(r.hidden||r.error||w.kind==='record')return null;
+ if(r.hidden||r.error||w.kind==='record'||r.value==null||fxIncomplete(w,r.settings||w))return null;
+ w=r.settings||w;
  let source=engine.byId.get(w.ref),label=w.hideLabel?'':w.label||'',unit=String(r.unit||'');
  let data={kind:w.kind,label,unit,digits:Number.isInteger(w.digits)?limit(w.digits,0,10):undefined};
  if(manyKinds.includes(w.kind)){
@@ -7411,6 +7655,7 @@ function partResult(n,key,engine,m){
  }
  if(typeof r.value==='number'&&Number.isFinite(r.value)){
  data.value=r.value;
+ if(['percent','fraction'].includes(w.face)){data.value=fxPercent(w,r);data.unit='%'}
  if(['range','bar','ring'].includes(w.kind)){
  data.low=w.low??0;data.high=w.goal??w.high??100;
  if(!Number.isFinite(data.high)||!Number.isFinite(data.low)||data.high<=data.low)return null
@@ -7418,7 +7663,7 @@ function partResult(n,key,engine,m){
  if(w.kind==='range'&&source?.writable&&r.enabled&&Number.isFinite(w.step)&&w.step>0)data.step=w.step;
  return data
  }
- let text=w.kind==='state'?(r.value?w.yes||'Kyllä':w.no||'Ei'):vFormat(r,w.digits);
+ let text=w.kind==='state'?(r.value?w.yes||'Kyllä':w.no||'Ei'):fxDisplay(w,r);
  return {kind:'text',label,text:String(text)}
 }
 function projectSlide(page,engine=vEngine(),m=M()){
@@ -8202,54 +8447,47 @@ function show(v,i=0){
 
 let trial=null,desk=false,picker=null,live=null,cells=[],queued=0,subscribers=new Map();
 function vMeasured(w,width,engine=live,scope=M()){
- if(w.when||w.expr||w.kind==='message'||w.kind==='state'){
+ if(w.when||w.expr||w.fx||w.kind==='message'||w.kind==='state'){
  let r=vData(w,engine,scope).result;
  if(r.hidden&&!hot())return 0;
  if(!r.error&&!r.hidden&&['message','state'].includes(w.kind)){
  let size=w.size==='large'?21:w.size==='small'?14:16;
- let s=w.kind==='state'?(r.value?w.yes||'Kyllä':w.no||'Ei'):vFormat(r,w.digits);
+ let s=w.kind==='state'?(r.value?w.yes||'Kyllä':w.no||'Ei'):fxDisplay(r.settings||w,r);
  return (!w.hideLabel&&(w.label??(!w.local&&w.ref))?39:19)+lines(s,width-38,size,550).length*(size+5)
  }
  }
  return vHeight(w)
 }
 function vHeight(w){
+ if(w.face==='vertical')return 151;
+ if(w.columns)return 173;
  if(['multi','checks'].includes(w.kind))return 38+Math.max(1,w.choices?.length||0)*35;
  if(w.kind==='table')return 40+Math.max(1,w.data?.length||1+(w.refs?.length||0))*30;
  return ({number:w.size==='small'?65:w.size==='large'?109:84,line:164,bars:164,ring:144,message:w.size==='large'?167:117,bar:79,range:82,stack:87,spark:83,segment:87})[w.kind]||76
 }
 function vData(w,eng=live,scope=M()){
  let deps=new Set(),result=eng.safe(()=>{
- let resolve=id=>{deps.add(id);if(!eng.visible.has(id))vFail('#VIITTAUS');return eng.read(id)};
  let enabled=true,emphasis=false;
  if(w.when){
  let yes=eng.expr(w.when,w,scope,deps).value;if(typeof yes!=='boolean')vFail('#EHTO!');
  if(w.effect==='active')enabled=yes;else if(w.effect==='bright')emphasis=yes;else if(!yes)return {hidden:true}
  }
- let r=w.expr?eng.expr(w.expr,w,scope,deps):w.ref?resolve(w.ref):{value:''};
- if(w.kind==='message'&&w.message&&!r.hidden)r={value:w.message.replace(/\{([^{}]+)\}/g,(_,name)=>vFormat(eng.expr('['+name+']',w,scope,deps),w.digits))};
- if(w.data?.length)r={...w.data[0],series:w.data};
- if(w.refs?.length){
- let series=[r,...w.refs.map(resolve)];
- if(w.kind!=='table'){
- let unit=series.find(t=>t.unit)?.unit;
- series=series.map(t=>{if(typeof t.value!=='number')vFail('#ARVO!');return {...t,value:vConvert(t.value,t.unit,unit),unit}})
- }
- r={...r,series}
- }
- 
+ let r=fxContent(w,eng,scope,deps);
+ let settings=fxSettings(w,eng,scope,deps,r.unit);
+ if(settings!==w)r={...r,settings};
  return {...r,enabled,emphasis}
  });
  let full=new Set();for(let key of deps)eng.dependencies(key,full);
  return {result,deps:full}
 }
-function vPlot(values,kind,width,height,ink,palette,labels=[]){
+function vPlot(values,kind,width,height,ink,palette,labels=[],scale={}){
  let nums=values.filter(Number.isFinite);
  if(!nums.length)return '';
  let bars=kind==='bars',lo=Math.min(...nums,0),hi=Math.max(...nums,0),n=values.length;
  if(!bars){lo=Math.min(...nums);hi=Math.max(...nums)}
- if(lo===hi){lo-=1;hi+=1}
- let y=x=>4+(hi-x)/(hi-lo)*(height-12),base=y(0),part=width/n,line='',html='',last=false;
+ lo=scale.low??lo;hi=scale.goal??hi;
+ if(lo>=hi){if(scale.goal!=null)lo=hi-1;else if(scale.low!=null)hi=lo+1;else{lo--;hi++}}
+ let y=x=>4+limit((hi-x)/(hi-lo),0,1)*(height-12),base=y(0),part=width/n,line='',html='',last=false;
  for(let [i,num] of values.entries()){
  if(!Number.isFinite(num)){last=false;continue}
  let x=bars?(i+.5)*part:5+(width-10)*(n===1?.5:i/(n-1)),py=y(num),title='<title>'+esc((labels[i]||'')+' '+displayNum(num))+'</title>';
@@ -8265,9 +8503,9 @@ function vSubscribe(c,deps){
 }
 function vMarkup(c,save=false){
  c.fastBars=null;let {b,w,engine=live,scope=M()}=c,{result:r,deps}=vData(w,engine,scope);if(!save)vSubscribe(c,deps);c.valid=!r.hidden&&!r.error;
- let a=engine.byId.get(w.ref),editable=!!a?.writable&&r.enabled&&!r.error,kind=w.kind;
+ w=r.settings||w;let a=engine.byId.get(w.ref),editable=!!a?.writable&&r.enabled&&!r.error,kind=w.kind;
  let [fill,line,ink]=pal()[tone(b)],p=pal(),idx=w.tone??tone(b),palette=[0,2,1,3,4].map(i=>p[(idx+i)%5][1]);
- let width=b.w-32,mid=width/2,h=c.height||vHeight(w),x=r.value,s=vFormat(r,w.digits),label=w.hideLabel?'':w.label??(w.local?'':a?.name??''),active=!save&&(!present||trial)&&!picker&&!hot();
+ let width=b.w-32,mid=width/2,h=c.height||vHeight(w),x=r.value,s=fxDisplay(w,r),label=w.hideLabel?'':w.label??(w.local?'':a?.name??''),active=!save&&(!present||trial)&&!picker&&!hot();
  let accent=w.threshold!=null&&x>=w.threshold?p[w.above??2]?.[1]||line:palette[0];palette[0]=accent;
  let text=(v,x,y,size=14,anchor='middle',col=ink,weight=500,max=width)=>{
  let value=String(v??'');ctx.font=weight+' '+size+'px '+font;
@@ -8283,15 +8521,29 @@ function vMarkup(c,save=false){
  let html=rect(0,0,width,1,ink,.14,0);
  if(r.hidden&&(save||!hot()))return '';
  if(r.emphasis)html+=rect(-8,3,width+16,h-6,accent,.24,12);
- html+=text(label,0,22,13,'start',ink,550,['range','bar','stack','spark'].includes(kind)?width*.63:width);
+ html+=text(label,0,22,13,'start',ink,550,['range','bar','stack','spark'].includes(kind)?Math.max(14,width*.63-29):width-25);
  let value=(y,size=16)=>text(s,mid,y,size,'middle',ink,620);
- if(r.error)html+=text(r.error,mid,50,14,'middle',color('red'));
+ let missing=fxIncomplete(w,w),empty=x==null&&!r.error&&!r.hidden&&Object.hasOwn(outputKinds,kind);
+ if(r.error)html+=text(r.error,mid,Math.min(50,h-5),14,'middle',color('red'));
+ else if(missing||empty){
+  const stroke=' fill="none" stroke="'+line+'" stroke-width="1.6" stroke-dasharray="4 4" opacity=".8"';
+  if(kind==='ring')html+='<circle cx="'+mid+'" cy="81" r="44"'+stroke+'/>';
+  else if(w.face==='vertical')html+='<rect x="'+(mid-17)+'" y="34" width="34" height="100" rx="8"'+stroke+'/>';
+  else if(kind==='bar')html+='<rect x="1" y="35" width="'+(width-2)+'" height="28" rx="8"'+stroke+'/>';
+  else html+='<rect x="1" y="29" width="'+(width-2)+'" height="'+Math.max(14,h-36)+'" rx="9"'+stroke+'/>';
+  html+=text(missing&&!empty?'Asteikko…':'—',mid,kind==='ring'?87:h*.68,missing&&!empty?13:24,'middle',ink,550);
+  if(missing&&kind==='ring'&&!empty)html+=text(s,mid,69,14,'middle',ink,600,74)
+ }
  else if(r.hidden)html+=text('Piilotettu ehdolla',mid,49);
+ else if(w.face==='vertical'){
+ let ratio=limit((x-(w.low??0))/(w.goal-(w.low??0)),0,1);
+ html+=rect(mid-17,33,34,85)+rect(mid-17,118-85*ratio,34,85*ratio,accent,1)+value(141,16)
+ }
  else if(kind==='range'||kind==='bar'){
  let low=w.low??0,high=w.goal??w.high??100,pct=limit((+x-low)/(high-low),0,1)||0,slider=kind==='range',len=width-(slider?20:0),pos=pct*len,off=slider?10:0;
- html+=text(s,width,22,14,'end',ink,600,width*.36)+hit('slide',label,rect(-5,25,width+10,47,ink,0)+rect(off,45,len,slider?6:11,accent,.22)+rect(off,45,pos,slider?6:11,accent,1)+(slider?'<circle cx="'+(pos+10)+'" cy="48" r="10" stroke="'+fill+'" stroke-width="2" fill="'+accent+'"/>':''),slider&&editable)
+ html+=text(s,width-28,22,14,'end',ink,600,width*.36)+hit('slide',label,rect(-5,25,width+10,47,ink,0)+rect(off,45,len,slider?6:11,accent,.22)+rect(off,45,pos,slider?6:11,accent,1)+(slider?'<circle cx="'+(pos+10)+'" cy="48" r="10" stroke="'+fill+'" stroke-width="2" fill="'+accent+'"/>':''),slider&&editable)
  }else if(kind==='ring'){
- let ratio=limit((x-(w.low||0))/((w.goal||100)-(w.low||0)),0,1)||0;
+ let ratio=limit((x-(w.low||0))/((w.goal??100)-(w.low||0)),0,1)||0;
  html+='<g transform="translate('+mid+' 81)"><circle r="43" fill="none" stroke="'+accent+'" opacity=".18" stroke-width="9"/><circle r="43" fill="none" stroke="'+accent+'" stroke-width="9" stroke-linecap="round" transform="rotate(-90)" stroke-dasharray="'+(ratio*270.177)+' 271" opacity="'+(ratio?1:0)+'"/></g>'+text(s,mid,88,22,'middle',ink,650,74)
  }else if(kind==='switch'){
  let on=!!x;
@@ -8315,19 +8567,22 @@ function vMarkup(c,save=false){
  let list=r.series||[r],ids=[w.ref,...w.refs||[]],sum=list.reduce((s,v)=>s+Math.max(+v.value||0,0),0),left=0;
  if(kind==='stack')html+=text(displayNum(sum),width,22,14,'end',ink,600,width*.34);
  for(let [i,v] of list.entries()){
- let name=w.data?.[i]?.name||engine.byId.get(ids[i])?.name||'Tulos',col=palette[i%5],y=50+i*30;
+ let name=v.name||w.data?.[i]?.name||engine.byId.get(ids[i])?.name||'Tulos',col=palette[i%5],y=50+i*30;
  if(kind==='table')html+=text(name,0,y,14,'start',ink,450,width*.59)+text(vFormat(v,w.digits),width,y,15,'end',ink,610,width*.39);
  else{let len=sum?Math.max(0,+v.value||0)*width/sum:0;html+='<g><title>'+esc(name+' '+vFormat(v))+'</title>'+rect(left,39,len-1,24,col,1,4)+'</g>';left+=len}
  }
  }else if(charts.includes(kind)){
- let mini=kind==='spark',hist=r.log||a?.v?.log||[],data=r.series?.map(t=>t.value)||(Array.isArray(x)?x:hist.map(t=>t.value)),labels=w.data?.length?w.data.map(t=>t.name):r.series?[w.ref,...w.refs||[]].map(id=>engine.byId.get(id)?.name||''):hist.map(p=>new Date(p.at).toLocaleDateString('fi-FI'));
+ let mini=kind==='spark',hist=r.log||a?.v?.log||[],data=r.series?.map(t=>t.value)||(Array.isArray(x)?x:hist.map(t=>t.value)),labels=w.columns|| (r.series?.[0]?.name?r.series.map(t=>t.name):null)|| (w.data?.length?w.data.map(t=>t.name):r.series?[w.ref,...w.refs||[]].map(id=>engine.byId.get(id)?.name||''):hist.map(p=>new Date(p.at).toLocaleDateString('fi-FI')));
+ if(w.categories?.length)labels=data.map((_,i)=>w.categories[i]||labels[i]||String(i+1));
  if(data.length>160){data=data.slice(-160);labels=labels.slice(-160)}
- if(!data.some(Number.isFinite))html+=text('Kirjaa ensimmäinen havainto',mid,54,13);
+ if(kind==='bars'&&(w.columns||w.scale||w.fx||w.low!=null||w.goal!=null)){
+ html+=fxBars(data,labels,w,width,ink,palette,text)
+ }else if(!data.some(Number.isFinite))html+=text('Kirjaa ensimmäinen havainto',mid,54,13);
  else{
- html+='<g data-plot="" transform="translate(0 34)">'+vPlot(data,kind,width,mini?43:98,ink,palette,labels)+'</g>';
+ html+='<g data-plot="" transform="translate(0 34)">'+vPlot(data,kind,width,mini?43:98,ink,palette,labels,w)+'</g>';
  if(kind==='bars'&&r.series&&width/data.length>=40){
  let part=width/data.length;
- if(!save&&data.every(v=>Number.isFinite(v)&&displayNum(v).length*10<part-2))c.fastBars={labels,values:data};
+ if(!save&&!w.fx&&data.every(v=>Number.isFinite(v)&&displayNum(v).length*10<part-2))c.fastBars={labels,values:data};
  html+='<g data-captions="">';data.forEach((v,i)=>{html+=text(displayNum(v),(i+.5)*part,144,13,'middle',ink,650,part-2)+text(labels[i],(i+.5)*part,158,11,'middle',ink,450,part-3)});html+='</g>'
  }else if(mini)html+=text(displayNum(data.at(-1)),width,22,14,'end',ink,600,width*.34);
  else html+=text(labels[0],0,149,12,'start',ink,450,width*.36)+text(labels.at(-1),width,149,12,'end',ink,450,width*.36)+text(displayNum(data.at(-1)),mid,149,13,'middle',ink,650,width*.25)
@@ -8337,7 +8592,8 @@ function vMarkup(c,save=false){
  html+=words.slice(0,max).map((l,i)=>text(l+(i===max-1&&words.length>max?'…':''),kind==='message'?2:mid,(label?45:24)+i*(size+5),size,kind==='message'?'start':'middle',kind==='state'&&x?accent:ink,550)).join('')
  }else html+=value(h*.69,w.size==='large'?49:w.size==='small'?21:32);
  if(save)return html;
- return '<g '+(hot()?'data-vdo="edit" class="handle"':picker?'data-vdo="pickSource" class="handle"':!Object.hasOwn(inputKinds,kind)||r.error?'data-vdo="inspect" class="handle"':'')+'><title>'+esc(r.error?vError(r.error):label+' '+s)+'</title>'+rect(-7,1,width+14,h-1,ink,0)+html+(hot()?rect(width-36,4,36,28,fill,1)+text('•••',width-18,23):'')+'</g>'
+ return '<g '+(hot()?'data-vdo="edit" class="handle"':picker?'data-vdo="pickSource" class="handle"':!Object.hasOwn(inputKinds,kind)||r.error?'data-vdo="inspect" class="handle"':'')+'><title>'+esc(r.error?vError(r.error):label+' '+s)+'</title>'+rect(-7,1,width+14,h-1,ink,0)+html+(hot()?rect(width-36,4,36,28,fill,1)+text('•••',width-18,23):'')+'</g>'+
+ (active&&!desk&&!trial?'<g data-vdo="section" class="fxEdit handle" role="button" tabindex="0" aria-label="Osion asetukset · '+esc(label||widgets[kind])+'"><title>Osion asetukset · V + rulla vaihtaa esitystapaa</title>'+rect(width-20,1,32,28,fill,.96)+text('•••',width-4,20,13)+'</g>':'')
 }
 function vRender(b,save){
  if(!has(M(),'calc'))return '';
@@ -8386,10 +8642,10 @@ function vRefresh(id){
  // Slider movement leaves the active control in the DOM. Keep its keyboard focus
  // and avoid SVG layout reads while a finger moves.
  let w=c.w;
- if(c.fastBars&&!w.when&&w.threshold==null&&!hot()&&updateBars(c,g))continue;
- if(c.valid&&!w.when&&w.threshold==null&&!hot()&&['number','range'].includes(w.kind)){
+ if(c.fastBars&&!w.fx&&!w.when&&w.threshold==null&&!hot()&&updateBars(c,g))continue;
+ if(c.valid&&!w.fx&&!w.face&&!w.scale&&!w.when&&w.threshold==null&&!hot()&&['number','range'].includes(w.kind)){
  let {result:r,deps}=vData(w),texts=g.querySelectorAll('text'),ui=g.querySelector('[data-vdo=slide]');
- if(!r.error&&!r.hidden&&typeof r.value==='number'&&texts.length===2&&(w.kind==='number'||ui)){
+ if(!r.error&&!r.hidden&&typeof r.value==='number'&&texts.length>=2&&(w.kind==='number'||ui)){
  let t=texts[1],s=vFormat(r,w.digits),max=(c.b.w-32)*(ui?.36:1);
  let fontSize=ui?14:w.size==='large'?49:w.size==='small'?21:32;
  if(s.length*fontSize*.75<max){
@@ -8424,6 +8680,8 @@ function vCommit(){
 function vSlide(d,x,end=false){
  if(!d.vcell)return;
  let {b,w}=d.vcell,r=live.byId.get(w.ref);if(!r?.writable)return;
+ let result=vData(w).result;if(result.error||!result.enabled)return;
+ w=result.settings||w;
  let pct=limit((localPointer(d,x)-26)/(b.w-52),0,1);
  let value=limit(vRound(w.low+w.step*Math.round(pct*(w.high-w.low)/w.step)),w.low,w.high);
  if(queued)cancelAnimationFrame(queued);
@@ -8438,10 +8696,12 @@ function vAction(c,action){
  if(!c||!action)return;
  let {w,b}=c,r=live.byId.get(w.ref),x=live.result(w.ref).value;
  if(picker)return vPicked(b.id,w);
- if(hot()||action==='edit')return details(b.id,w.id,false,b.pin);
+ if(hot()||action==='edit'||action==='section'||action==='inspect'&&!present&&!desk&&!trial&&(fxIncomplete(w,vData(w).result.settings||w)||vData(w).result.value==null))return fxEdit(c);
  if(action==='inspect'){if(!trial&&!present)vInspect(c);return}
  if(action==='record'){if(!trial&&r)vLog(r);return}
- if(!r?.writable||!vData(w).result.enabled)return;
+ let result=vData(w).result;
+ if(!r?.writable||!result.enabled||result.error)return;
+ w=result.settings||w;
  let set=x=>vApply(w.ref,x);
  if(action==='toggle')set(!x);
  if(['minus','plus'].includes(action))set(limit(vRound((x||0)+(action==='minus'?-1:1)*w.step),w.low??-1e15,w.high??1e15));
@@ -8484,6 +8744,11 @@ function vHover(c){
 }
 board.addEventListener('pointerover',e=>{if(hot())vHover(cells[e.target.closest('[data-cell]')?.dataset.cell])});
 for(let surface of [board,$('screenPins')])surface.addEventListener('keydown',e=>{
+ if(fx){
+  let el=e.target.closest('[data-spot]');
+  if(el&&['Enter',' '].includes(e.key)){e.preventDefault();fxHit(fx.spots[el.dataset.spot])}
+  return
+ }
  let area=e.target.closest('[data-todo],[data-prose],[data-shared]');
  if(area&&!picker&&['Enter',' '].includes(e.key)){
   e.preventDefault();e.stopPropagation();let d={id:area.closest('[data-node]').dataset.node};
@@ -8522,13 +8787,14 @@ function vList(page='values',query=''){
  query=$('vSearch').value;
  let rows=vMatch(e.rows,query).filter(r=>page==='values'&&(!r.local||!!query)||page==='formulas'&&r.type==='formula'||page==='groups'&&r.v?.group||page==='logs'&&r.v?.log?.length);
  if(page==='groups')rows.sort((a,b)=>a.name.localeCompare(b.name,'fi'));
+ if(!query)rows=rows.filter(r=>!r.id.includes(':fx:')||page==='formulas'&&(r.widget?.expr||r.widget?.fx?.[r.field]));
  if(page==='values'&&!query)rows.sort((a,b)=>Number(a.native)-Number(b.native));
  let html='',group='';
  for(let [i,r] of rows.entries()){
  let next=page==='groups'?r.v.group:page==='values'&&!query?(r.native?'Projektista':'Omat ja jaetut'):'';
  if(next&&next!==group){group=next;html+='<h3>'+esc(group)+'</h3>'}
  html+='<button class="vRow" data-i="'+i+'">'+vRow(r,e)+'</button>';
- if(page==='formulas')html+='<small class="vFormula">'+esc(vPretty(r.v?.expr||r.legacy?.formula,r.v||r.legacy,e))+'</small>';
+ if(page==='formulas')html+='<small class="vFormula">'+esc(vPretty(r.v?.expr||r.legacy?.formula||r.widget?.fx?.[r.field]||r.widget?.expr,r.v||r.legacy||r.widget,e))+'</small>';
  if(page==='logs')html+=vLogRows(r,4)
  }
  $('vRows').innerHTML=html||'<p>'+({values:'Luo ensimmäinen arvo pluspainikkeella.',groups:'Anna arvolle kohde, niin sen ominaisuudet näkyvät tässä yhdessä.',formulas:'Lisää kaava pluspainikkeella tai mittarin asetuksista.',logs:'Lisää ruutuun Kirjaa havainto tai kirjaa arvo sen tiedoista.'})[page]+'</p>';
@@ -8993,7 +9259,9 @@ function vDeckBind(draft,focusWidget){
  else{w.local=initial(k);w.ref=vId(m,w.local)}
  if(k==='range')Object.assign(w,{low:0,high:100,step:1});
  if(['step','add'].includes(k))w.step=1;
- if(['bar','ring'].includes(k))w.goal=100;
+ if($('kSingle')&&['number','bar','ring'].includes(k)){
+  w.local.value=null;if(k!=='number')w.scale=true
+ }else if(['bar','ring'].includes(k))w.goal=100;
  return w
  }
  function engine(){
@@ -9003,7 +9271,7 @@ function vDeckBind(draft,focusWidget){
  return vEngine(mm)
  }
  function viewState(w){
- if(!states.has(w))states.set(w,{key:'q'+counter+++'_',mode:w.local||w.data||w.message!=null?'own':w.expr?'expr':'ref',open:focusWidget===w.id,local:w.local,source:w.local?'':w.ref,refs:w.refs||[],text:w.message||'',expr:w.expr||'=',data:w.data?.map(x=>(x.name?x.name+'; ':'')+x.value).join('\n')||'',name:'',share:false});
+ if(!states.has(w))states.set(w,{key:'q'+counter+++'_',mode:w.local||w.data||w.columns||w.message!=null?'own':w.expr?'expr':'ref',open:focusWidget===w.id,local:w.local,source:w.local?'':w.ref,refs:w.refs||[],text:w.message||'',expr:w.expr||'=',data:w.columns?w.columns.map((name,i)=>name+'; '+(w.fx?.['p'+i]||'')).join('\n'):w.data?.map(x=>(x.name?x.name+'; ':'')+x.value).join('\n')||'',name:'',share:false});
  return states.get(w)
  }
  function sync(){for(let w of views)states.get(w)?.collect?.()}
@@ -9024,11 +9292,12 @@ function vDeckBind(draft,focusWidget){
  function mount(w){
  let s=viewState(w),k=w.kind,p=s.key,input=Object.hasOwn(inputKinds,k),out=!input,typed=['range','add','step','ring','bar'].includes(k),choice=['multi','segment','pick','checks'].includes(k),many=manyKinds.includes(k);
  let old=s.el,open=old?.open??s.open,el=document.createElement('details');
+ if(old)el.hidden=old.hidden;
  let optsOpen=old?.querySelector('.qOptions')?.open,condOpen=old?.querySelector('.qWhen')?.open;
  el.className='qPart vBlock';el.open=open;s.el=el;el.id=p+'Part';
  let get=id=>$(p+id),f=(id,title,x,t='text',attrs='')=>'<div>'+field(p+id,title,x??'',t,attrs)+'</div>',num=(id,label,x)=>f(id,label,x,'number','step="any"');
  let e=opening||engine(),source=e.byId.get(s.source),mode=s.mode;
- let styles=Object.fromEntries(Object.entries(input?inputKinds:outputKinds).filter(([a])=>input?((a==='record')===(k==='record')):true));
+ let styles=Object.fromEntries(Object.entries(w.columns?{bars:widgets.bars}:input?inputKinds:outputKinds).filter(([a])=>input?((a==='record')===(k==='record')):true));
  let local=mode==='own',value=s.local,canExpr=out&&!['stack','table'].includes(k);
  let modes={own:k==='message'?'Teksti':many?'Oma aineisto':'Oma arvo',ref:'Linkitä',...(canExpr?{expr:'Kaava'}:{})};
  let isDirect=local&&!many&&k!=='message';
@@ -9043,7 +9312,11 @@ function vDeckBind(draft,focusWidget){
  ):mode==='expr'?vFormula(p+'Local','Kaava',s.expr)+f('Promote','Tallenna myös projektiin nimellä',s.name,'text','placeholder="Valinnainen" maxlength="100"'):
  `<div class="qLinks"><button id="${p}Pick">${icon('link')}Poimi kartalta</button><button id="${p}FindBtn">${many?'Valitse arvot':'Valitse arvo'}</button></div><div id="${p}Refs"></div><div id="${p}Search" ${source?'hidden':''}><input type="search" placeholder="Hae nimellä…" aria-label="Hae arvo" id="${p}Find"><div class="vHints" id="${p}Found"></div></div>`+
  (linked?'<details class="nMore"><summary>Muokkaa yhteistä arvoa</summary>'+vField(active.type,active.value,p+'Shared')+'</details>':'');
- let limits=typed?'<div class="qFields">'+num('Low','Alaraja',w.low)+num('High',out?'Tavoite':'Yläraja',out?w.goal:w.high)+(!out?num('Step','Askel',w.step):'')+'</div>':'';
+ let limitField=(name,title,key)=>f(name,title,w.fx?.[key]??w[key],'text','placeholder="Auto"');
+ let limits=typed||charts.includes(k)?'<div class="qFields">'+limitField('Low','Alaraja','low')+limitField('High','Yläraja',out?'goal':'high')+(!out?limitField('Step','Askel','step'):'')+'</div>':'';
+ if(w.columns&&local)basic=basic.replace('Yksi luku riville, halutessasi nimi ja puolipiste eteen','Pylväs riville · nimi ja puolipiste, sitten luku tai kaava. Arvon voi jättää tyhjäksi.');
+
+ if(charts.includes(k)&&!w.columns)limits+=f('Categories','X-akselin nimet pilkulla erotettuina',w.categories?.join(', '),'text','placeholder="Aineiston nimet"');
  let choices=choice?`<label for="${p}Choices">Vaihtoehdot riveittäin tai pilkulla</label><textarea rows="2" id="${p}Choices">${esc(w.choices?.join('\n'))}</textarea><div class="pActions" id="${p}Defaults"></div>`:'';
  let extras= k==='state'?'<div class="qFields">'+f('Yes','Kun tosi',w.yes||'Kyllä')+f('No','Kun epätosi',w.no||'Ei')+'</div>':'';
  el.innerHTML=`<summary><span>${widgets[k]}</span><small></small></summary>
@@ -9058,7 +9331,7 @@ function vDeckBind(draft,focusWidget){
  ${select(p+'Style','Esitystapa',styles,k)}
  ${['number','message','state'].includes(k)?vButtons(p+'Sizes',{small:'Pieni',normal:'Normaali',large:'Suuri'},w.size||'normal'):''}
  <div class="row">${tones.map((t,i)=>'<button id="'+p+'Tone'+i+'" aria-label="'+t+'" class="swatch" style="--bg:'+pal()[i][0]+';--fg:'+pal()[i][1]+'"></button>').join('')}</div>
- <div class="qFields">${f('Digits','Desimaaleja',w.digits,'number','min="0" max="8" placeholder="Auto"')}${out?num('Threshold','Vaihda sävyä',w.threshold):''}</div>
+ <div class="qFields">${limitField('Digits','Desimaaleja','digits')}${out?limitField('Threshold','Vaihda sävyä','threshold'):''}</div>
  ${out?select(p+'Above','Korostussävy',tones,w.above??2):''}</details>
  </div><div class="qTools">${btn(p+'Up','back','Siirrä ylemmäs')}${btn(p+'Down','next','Siirrä alemmas')}${btn(p+'Copy','duplicate','Kopioi')}${btn(p+'Drop','drop','Poista näkymä')}</div>`;
  partControls(el,'w:'+w.id,old?old.querySelector('.kEye').getAttribute('aria-pressed')==='false':w.offMap);
@@ -9076,9 +9349,16 @@ function vDeckBind(draft,focusWidget){
  title.textContent=[name,summary!==name?summary.slice(0,90):''].filter(Boolean).join(' · ');
  if(name!==caption||w.label!=null||local)w.label=name;
  if(!get('Show').checked)w.hideLabel=true;else delete w.hideLabel;
- if(typed){
- w.low=getNumber('Low');
- if(out)w.goal=getNumber('High');else{w.step=getNumber('Step');w.high=getNumber('High')}
+ for(let [key,id] of [['low','Low'],[out?'goal':'high','High'],['step','Step'],['digits','Digits'],['threshold','Threshold']]){
+  if(!get(id))continue;
+  let text=get(id).value.trim();
+  if(text.startsWith('=')){(w.fx??={})[key]=text;continue}
+  if(w.fx)delete w.fx[key];
+  if(text)w[key]=Number(text.replace(',','.'));else delete w[key]
+ }
+ if(get('Categories')){
+  let names=get('Categories').value.trim();
+  if(names)w.categories=names.split(',').map(x=>x.trim());else delete w.categories
  }
  if(choice)w.choices=split(get('Choices').value);
  if(k==='state'){w.yes=get('Yes').value;w.no=get('No').value}
@@ -9089,8 +9369,19 @@ function vDeckBind(draft,focusWidget){
  }
  if(get('Shared')&&s.changedShared)updates.set(source.v.id,{...source.v,value:vRead(source.type,p+'Shared')});
  delete w.expr;delete w.ref;delete w.refs;delete w.message;delete w.data;delete w.local;
+ if(w.columns&&(!local||k!=='bars')){
+  delete w.columns;for(let key in w.fx)if(key.startsWith('p'))delete w.fx[key]
+ }
  if(local){
- if(many){
+ if(w.columns){
+  s.data=get('Data').value;w.columns=[];
+  for(let key in w.fx)if(key.startsWith('p'))delete w.fx[key];
+  for(let line of s.data.split('\n').filter(t=>t.trim())){
+   let i=w.columns.length,sep=line.startsWith('=')?-1:line.indexOf(';'),expr=line.slice(sep+1).trim();
+   w.columns.push(sep===-1?String(i+1):line.slice(0,sep).trim()||String(i+1));
+   if(expr)(w.fx??={})['p'+i]=expr.startsWith('=')?expr:'='+expr
+  }
+ }else if(many){
  s.data=get('Data').value;w.data=s.data.split('\n').filter(t=>t.trim()).map((line,i)=>{
  let parts=line.split(';'),x=parts.pop().trim(),name=parts.join(';').trim()||String(i+1);
  return {name,value:x?Number(x.replace(',','.')):NaN}
@@ -9101,7 +9392,7 @@ function vDeckBind(draft,focusWidget){
  else{w.ref=s.source;if(many&&s.refs.length)w.refs=[...s.refs]}
  w.when=get('When').value.trim();if(w.when||w.effect)w.effect=get('Effect').value;
  if(!w.when)delete w.when;
- for(let [key,field] of [['digits','Digits'],['threshold','Threshold'],['above','Above']]){
+ for(let [key,field] of [['above','Above']]){
  let x=getNumber(field);if(x==null||key==='above'&&w.above==null&&x===2)delete w[key];else w[key]=x
  }
  if(get('Slider')&&w.high>w.low&&w.step>0){let a=get('Slider');a.min=w.low;a.max=w.high;a.step=w.step;a.value=value.value}
@@ -9183,7 +9474,8 @@ function vDeckBind(draft,focusWidget){
  if(!toList&&fromList&&!s.local)s.local=initial(next);
  if(k==='range'&&next!=='range'){delete w.low;delete w.high}
  if(next==='range'){w.low??=0;w.high??=100;w.step??=1}
- if(['bar','ring'].includes(next))w.goal??=100;
+ delete w.face;
+ if(['bar','ring'].includes(next))w.scale=true;
  if(['add','step'].includes(next))w.step??=1;
  w.kind=next;mount(w)
  };
@@ -9200,13 +9492,24 @@ function vDeckBind(draft,focusWidget){
  let invalid=el.querySelector('input:invalid');if(invalid)return 'Tarkista luku ja sallitut rajat.';
  if(mode==='ref'&&!e.byId.has(w.ref)&&(!w.ref||w.ref!==original.widgets?.find(a=>a.id===w.id)?.ref))return 'Valitse arvo tai käytä omaa arvoa.';
  if(isDirect&&value.type==='number'&&!Number.isFinite(value.value)&&value.value!=null||linked&&Number.isNaN(updates.get(source.v.id)?.value))return 'Tarkista luku.';
- if(typed&&(input&&(!w.step||k!=='add'&&w.step<0)||k==='range'&&(!(w.high>w.low)||w.step>w.high-w.low)||w.low!=null&&w.high!=null&&w.high<=w.low||out&&!(w.goal>(w.low??0))))return 'Tarkista ala- ja yläraja sekä askel.';
- if(isDirect&&typed&&(value.value==null||input&&(value.value<(w.low??-Infinity)||value.value>(w.high??Infinity))))return 'Anna arvo säätimen rajojen sisältä.';
+ if(w.columns&&(!w.columns.length||w.columns.length>160))return 'Anna 1–160 pylvästä.';
+ if(['low','high','goal','digits','step','threshold'].some(key=>Number.isNaN(w[key])))return 'Tarkista luku tai aloita kaava yhtäsuuruusmerkillä.';
+ if(w.digits!=null&&(!Number.isInteger(w.digits)||w.digits<0||w.digits>8))return vError('#TARKKUUS');
+ let settings=w.fx?vData(w,checking||engine()).result.settings||w:w;
+ if(typed&&(input&&(!settings.step||k!=='add'&&settings.step<0)||k==='range'&&(!(settings.high>settings.low)||settings.step>settings.high-settings.low)||settings.low!=null&&settings.high!=null&&settings.high<=settings.low||out&&!(w.scale&&settings.goal==null)&&!(settings.goal>(settings.low??0))))return 'Tarkista ala- ja yläraja sekä askel.';
+ if(isDirect&&typed&&input&&(value.value==null||(value.value<(settings.low??-Infinity)||value.value>(settings.high??Infinity))))return 'Anna arvo säätimen rajojen sisältä.';
  if(choice&&(!w.choices.length||k==='segment'&&w.choices.length>5))return 'Kirjoita vaihtoehdot. Rinnakkain mahtuu enintään viisi.';
  if(isDirect&&choice)value.value=k==='multi'?(value.value||[]).filter(x=>w.choices.includes(x)):w.choices.includes(value.value)?value.value:'';
- if(local&&many&&(!w.data.length||w.data.some(a=>!Number.isFinite(a.value))))return 'Kirjoita kullekin riville luku tai nimi ja puolipisteen jälkeen luku.';
+ if(local&&many&&!w.columns&&(!w.data.length||w.data.some(a=>!Number.isFinite(a.value))))return 'Kirjoita kullekin riville luku tai nimi ja puolipisteen jälkeen luku.';
  if(local&&k==='message'&&!w.message.trim())return 'Kirjoita viesti tai poista tyhjä teksti.';
  e=checking||engine();let links=new Map(w.links||[]),r;
+ for(let [key,src] of Object.entries(w.fx||{})){
+  let result=e.show(src,w,m,new Set(),links);
+  if(result.error)return vError(result.error);
+  if(!Number.isFinite(result.value))return 'Tarvitaan luku.'
+ }
+ if(w.fx||w.scale){let result=vData(w,e).result;if(result.error)return vError(result.error)}
+
  if(mode==='expr'){
  r=capture();
  if(!r||r.error&&!['#PUUTTUU','#JAKO/0!'].includes(r.error))return vError(r?.error||'#KAAVA!');
@@ -9314,7 +9617,7 @@ function vInspect(c){
  {vSetup:()=>vWidget(b.id,w.id)});
  sources.forEach((s,i)=>$('vs'+i).onclick=()=>s.v&&!s.external&&!desk?vEdit(s,()=>done()):vSource(s,()=>done()))
 }
-function vWidget(id,wid){details(id,wid)}
+function vWidget(id,wid){let c=cells.find(c=>c.b.id===id&&c.w.id===wid);if(c)fxEdit(c);else details(id,wid)}
 function vAllowed(m,n){
  if(!n?.gate)return true;
  return vEngine(m).show(n.gate,n,m).value===true
@@ -9391,6 +9694,514 @@ async function vUnpack(data){
  return data
 }
 
+// Section editing stays next to the selected card. The same draft controls and
+// validation also serve the full editor, including the original formula text.
+function fxNear(id,anchor){
+ const rect=anchor||board.querySelector('[data-node="'+id+'"]')?.getBoundingClientRect();
+ modal.classList.add('nearPart');
+ if(!rect||innerWidth<600)return;
+ let w=modal.offsetWidth,h=modal.offsetHeight;
+ let x=rect.right+w+20<=innerWidth?rect.right+10:rect.left-w-10;
+ if(x<8)x=rect.x+(rect.width-w)/2;
+ modal.style.setProperty('--near-x',limit(x,8,innerWidth-w-8)+'px');
+ modal.style.setProperty('--near-y',limit(rect.y+rect.height/2-h*.38,8,innerHeight-h-8)+'px')
+}
+function fxNewBars(id){
+ panel('Pylväskaavio','<div id="kSingle"><label for="fxCount">Tyhjiä pylväitä</label><div class="fxCount"><button id="fxLess" aria-label="Vähemmän">−</button><input id="fxCount" type="number" min="1" max="160" value="4"><button id="fxMoreBars" aria-label="Enemmän">+</button></div>'+
+ '<label for="bars_Data">Tai oma aineisto</label><textarea rows="3" id="bars_Data" placeholder="Ma; 10&#10;Ti; 15"></textarea><small>Yksi pylväs riville. Nimen jälkeen voit antaa luvun tai kaavan. Voit myös poimia arvot myöhemmin kartalta.</small></div>'+foot('Lisää'),{ok:save,cancel:done,fxLess:()=>$('fxCount').stepDown(),fxMoreBars:()=>$('fxCount').stepUp()});
+ fxNear(id);
+ function save(){
+  let count=$('fxCount').valueAsNumber,rows=$('bars_Data').value.split('\n').filter(s=>s.trim());
+  if(rows.length)count=rows.length;
+  if(!Number.isInteger(count)||count<1||count>160)return error('Anna 1–160 pylvästä.');
+  let w={id:uid(),kind:'bars',label:'',columns:[],fx:{},scale:true},links=new Map();
+  for(let i=0;i<count;i++){
+   let line=rows[i]||'',sep=line.startsWith('=')?-1:line.indexOf(';'),src=line.slice(sep+1).trim();
+   w.columns.push(sep<0?String(i+1):line.slice(0,sep).trim()||String(i+1));
+   if(src){
+    let expr=src.startsWith('=')?src:'='+src,r=live.show(expr,w,M(),new Set(),links);
+    if(!Number.isFinite(r.value))return error('Pylväs '+(i+1)+' · '+(r.error?vError(r.error):'Anna luku.'));
+    w.fx['p'+i]=expr
+   }
+  }
+  w.links=[...links];let result=vData(w).result;if(result.error)return error(vError(result.error));
+  done();change(m=>{fxAdopt(m,w);(by(id,m).widgets??=[]).push(w);appendPart(m,id,'w:'+w.id)})
+ }
+}
+function fxAdopt(m,w){if(m.id!=='demo')vRemap({nodes:[{widgets:[w]}]},new Map([['demo',m.id]]))}
+function fxFields(w){
+ let k=w.kind,keys=[];
+ if(['range','step','add'].includes(k))keys.push('low','high','step');
+ if(['bar','ring',...charts].includes(k))keys.push('low','goal');
+ return keys
+}
+const fxLabels={low:'Minimi',high:'Maksimi',goal:'Maksimi',step:'Askel',threshold:'Väriraja',digits:'Desimaalit',value:'Arvo'};
+function fxEdit(c){
+ const b=c.b,id=b.nodeId||b.id,w=c.w,anchor=document.querySelector('[data-cell="'+c.i+'"]')?.getBoundingClientRect();
+ let draft=copy(by(id)),keys=fxFields(w),out=Object.hasOwn(outputKinds,w.kind);
+ if(out){keys.unshift('value');keys.push('threshold')}
+ keys.push('digits');
+ let cols=(w.columns||[]).map((name,i)=>'<button data-setup="p'+i+'">ƒx '+esc(name)+'</button>').join('');
+ let opts=fxViews(vData(w).result,w);
+ panel(w.label||widgets[w.kind],'<div id="kSingle">'+
+ (out&&opts.length>1?select('fxStyle','Esitystapa',Object.fromEntries(opts),fxView(w)):'')+
+ '<div class="fxActions">'+keys.map(k=>'<button data-setup="'+k+'">ƒx '+(k==='value'&&w.columns?'Sarja':fxLabels[k])+'</button>').join('')+cols+'</div>'+vDeck()+'</div>'+foot(),{ok:save,cancel:done});
+ modal.classList.add('nodeEditor');
+ let edit=vDeckBind(draft,w.id);
+ for(let el of $('qCards').children)el.hidden=el.dataset.part!=='w:'+w.id;
+ let get=()=>{
+  let n=copy(draft);if(!edit.read(n))return;
+  let a=n.widgets.find(t=>t.id===w.id);
+  if($('fxStyle')&&$('fxStyle').value!==fxView(w))fxSetView(a,$('fxStyle').value);
+  return {a,apply(m){edit.apply(m,n);let dst=by(id,m);dst.widgets=n.widgets}}
+ };
+ function save(){let d=get();if(!d)return;done();change(d.apply)}
+ for(let el of $('kSingle').querySelectorAll('[data-setup]'))el.onclick=()=>{
+  let d=get();if(!d)return;
+  done();fxStart();fxChoose({node:id,place:b.id||id,wid:w.id,key:el.dataset.setup},d)
+ };
+ modal.scrollTop=0;fxNear(id,anchor)
+}
+function fxListEdit(a,place){
+ let draft=copy(a),m=M();
+ panel('Lista',listFields(a)+foot(),{cancel:done,ok:save});
+ modal.classList.add('nodeEditor');
+ $('kListRule').hidden=!isTask(a);
+ $('kRule').querySelector('[value="auto"]').disabled=individual(a);
+ let apply=todoEditor(m,draft,{...editorPeople(m),picked:()=>workers(a)});
+ fxNear(place,board.querySelector('[data-node="'+place+'"] [data-todo="-1"]')?.getBoundingClientRect());
+ function save(){
+  let n=copy(a);apply(n);
+  if(isTask(n)){
+   if($('kRule').value==='none')delete n.listRule;else n.listRule=$('kRule').value;
+   if(n.listRule&&!n.todos?.length)return error('Lisää tehtävä tai valitse Erillinen lista.');
+   if(listOnly(n))n.signed=false;
+   applyCompletion(m,n)
+  }
+  if(!guard(m,mm=>replaceNode(mm,n)))return;
+  done();change(mm=>{
+   apply.commit(n);
+   for(let t of a.todos||[])if(t.listRef&&!n.todos?.some(x=>x.id===t.id)){
+    let v=mm.vars?.find(v=>vId(mm,v)===t.listRef);if(v?.type==='list')v.value=(v.value||[]).filter(x=>x!==t.choice)
+   }
+   replaceNode(mm,n)
+  })
+ }
+}
+// A formula session is a draft. Only OK (or the explicit Alt shortcut)
+// mutates the project. Panning and resizing never reconstruct the editor.
+let fx=null,fxV=false,fxScrollTimer,fxScrollCell;
+const fxNumeric={number:'Numero',percent:'Prosentti',ring:'Rengas',bar:'Palkki',vertical:'Pystypalkki',small:'Pieni luku',fraction:'Osuus × 100 %'};
+function fxViews(r,w){
+ if(w?.columns||w?.data||w?.refs?.length)return [];
+ let x=r.value;
+ if(Array.isArray(x))return [['list','Luettelo'],...(x.every(Number.isFinite)?[['bars','Pylväät'],['line','Viiva'],['spark','Pienkuvaaja']]:[])];
+ if(typeof x==='boolean')return [['state','Tila'],['message','Teksti']];
+ if(typeof x==='string')return [...(/^\d{4}-\d\d-\d\d$/.test(x)?[['date','Päivä']]:[]),['message','Leipäteksti']];
+ if(typeof x==='number'||['number','bar','ring'].includes(w?.kind))return Object.entries(fxNumeric).filter(([k])=>k==='fraction'?!r.unit&&!r.pct:k!=='percent'||!r.unit||r.unit==='%');
+ return []
+}
+function fxView(w){return w.face||(w.kind==='number'&&w.size==='small'?'small':w.kind)}
+function fxSetView(w,view){
+ if(!view||view===fxView(w))return;
+ delete w.face;
+ if(['percent','fraction','vertical','list','date'].includes(view))w.face=view;
+ w.kind=({small:'number',percent:'number',fraction:'number',vertical:'bar',list:'message',date:'message'})[view]||view;
+ if(w.kind==='number')w.size=view==='small'?'small':'large';
+ if(['ring','bar','bars'].includes(w.kind))w.scale=true
+}
+function fxScroll(e){
+ if(!fxV||fx||modal.open||present||trial||picker||desk||!e.deltaY)return false;
+ let c=fxScrollCell||cells[e.target.closest('[data-cell]')?.dataset.cell];
+ if(!c||!['number','bar','ring'].includes(c.w.kind))return false;
+ let opts=fxViews(vData(c.w).result,c.w);
+ if(!opts.length)return false;
+ let i=(opts.findIndex(([k])=>k===fxView(c.w))+(e.deltaY>0?1:-1)+opts.length)%opts.length;
+ let node=c.b.nodeId||c.b.id,id=c.w.id;
+ change(m=>fxSetView(by(node,m).widgets.find(w=>w.id===id),opts[i][0]));
+ fxScrollCell=cells.find(c=>(c.b.nodeId||c.b.id)===node&&c.w.id===id);
+ let el=$('fxWheel');el.innerHTML=opts.map(([,s],j)=>j===i?'<b>'+s+'</b>':s).join(' · ');
+ el.hidden=false;clearTimeout(fxScrollTimer);fxScrollTimer=setTimeout(()=>el.hidden=true,1500);
+ return true
+}
+function fxStart(quick=false){
+ if(fx||modal.open||present||picker||trial||desk||drag||inlineState||!$('hub').hidden)return;
+ stopFlight();resetTools();sel=join='';tap=null;
+ fx={quick,map:cur,links:new Map(),used:[],spots:[]};
+ document.body.classList.add('fxMode');$('fxPanel').hidden=false;
+ $('fxPanel').style.removeProperty('left');$('fxPanel').style.removeProperty('top');
+ $('fxInput').value='';$('fxBody').hidden=quick;$('fxTools').hidden=true;
+ $('fxTarget').textContent=quick?'Pikaviittaus':'Kaavatila';
+ $('fxGuide').textContent=quick?'Vedä lähteestä kohteeseen tai valitse lähde ja sitten kohde.':'Valitse arvo tai lisää osio ruudun ⊕-painikkeella.';
+ $('fxOK').disabled=true;$('fxOK').hidden=quick;$('fxLocate').hidden=true;
+ $('fxRefs').replaceChildren();$('fxCalc').hidden=quick;
+ if(!quick)fxUpdate();
+ draw();
+ if(!quick){
+  let visible=boxes.filter(b=>b.x*z+tx<W()&&(b.x+b.w)*z+tx>0&&b.y*z+ty<H()&&(b.y+b.h)*z+ty>0);
+  let edge=$('fxPanel').getBoundingClientRect().bottom+12,first=Math.min(...visible.map(b=>b.y*z+ty));
+  if(first<edge&&first>-edge){ty+=Math.min(edge-first,edge);move()}
+ }
+}
+function fxEnd(redraw=true){
+ fx=null;document.body.classList.remove('fxMode');$('fxPanel').hidden=true;
+ if(redraw)draw()
+}
+function fxPlace(x,y){
+ let panel=$('fxPanel');
+ panel.style.left=limit(x,6,Math.max(6,innerWidth-panel.offsetWidth-6))+'px';
+ panel.style.top=limit(y,6,Math.max(6,innerHeight-panel.offsetHeight-6))+'px'
+}
+function fxPosition(){let p=$('fxPanel');if(!p.hidden)fxPlace(p.offsetLeft,p.offsetTop)}
+function fxGo(spot){
+ let b=boxes.find(b=>b.id===spot?.place)||boxes.find(b=>b.nodeId===spot?.node);
+ if(!b)return tell('Lähde ei näy tällä kartalla.');
+ let p=$('fxPanel').getBoundingClientRect(),top=p.top>innerHeight-p.bottom?8:p.bottom+8,bottom=top===8?p.top-8:H()-40;
+ let y=spot?.y??b.y+b.h/2;
+ z=limit(Math.min((W()-40)/b.w,Math.max(.7,z)),.1,2);
+ tx=W()/2-b.cx*z;ty=(top+bottom)/2-y*z;move()
+}
+function fxRef(r){
+ let base=vInsertName(r,live).slice(1,-1).replace(/[\r\n]/g,' ').trim()||'Arvo',name=base,n=1;
+ for(let [key,id] of fx.links)if(id===r.id&&vKey(base)===key)return vToken(base);
+ while(fx.links.has(vKey(name))&&fx.links.get(vKey(name))!==r.id)name=base+' · '+(++n);
+ fx.links.set(vKey(name),r.id);return vToken(name)
+}
+function fxChoose(target,stage){
+ let n=by(target.node),w=stage?.a||n?.widgets?.find(a=>a.id===target.wid),k=target.key;
+ if(!w&&!target.add&&!target.newCard)return;
+ fx.target=target;fx.stage=stage;fx.w=w;fx.links=new Map(w?.links||[]);fx.view='';fx.used=[];
+ let src='',label='Uusi osio';
+ if(w){
+  label=(w.label||widgets[w.kind])+(k==='value'?'':' · '+(fxLabels[k]||'Pylväs '+(+k.slice(1)+1)));
+  if(k!=='value')src=w.fx?.[k]??w[k]??'';
+  else if(w.expr)src=w.expr;
+  else if(w.local)src=w.local.value==null?'':JSON.stringify(w.local.value);
+  else if(w.refs?.length&&[w.ref,...w.refs].every(id=>live.byId.has(id)))src='RIVIT('+[w.ref,...w.refs].map(id=>fxRef(live.byId.get(id))).join('; ')+')';
+  else if(w.data?.length)src='RIVIT('+w.data.map(t=>t.value).join('; ')+')';
+  else if(w.ref&&live.byId.has(w.ref))src=fxRef(live.byId.get(w.ref));
+  else if(w.message)src=JSON.stringify(w.message)
+ }
+ $('fxTarget').textContent=target.newCard?'Uusi ruutu':(n.text||'Nimetön ruutu')+' › '+label;
+ $('fxTarget').title=$('fxTarget').textContent;$('fxLocate').hidden=!!target.newCard;
+ $('fxGuide').textContent='Poimi arvoja kartalta tai kirjoita kaava.';
+ $('fxTools').hidden=true;let el=$('fxInput');el.value=String(src).replace(/^\s*=/,'');
+ fx.initial=el.value;
+ fx.originalLinks=new Map(fx.links);
+ if(!fx.quick){
+  if(matchMedia('(pointer:fine)').matches)el.focus({preventScroll:true});
+  el.setSelectionRange(0,el.value.length);
+  fxUpdate()
+ }
+}
+function fxInsert(s,back=0){
+ let el=$('fxInput'),a=el.selectionStart,b=el.selectionEnd;
+ if(!a&&b===el.value.length&&/^[+*/&;%=<>]$/.test(s))a=b;
+ if(el.value.length+s.length-(b-a)>4000)return;
+ el.setRangeText(s,a,b,'end');
+ el.setSelectionRange(a+s.length-back,a+s.length-back);
+ if(matchMedia('(pointer:fine)').matches)el.focus({preventScroll:true});
+ $('fxTools').hidden=true;fxUpdate()
+}
+function fxPick(source){
+ let row=live.byId.get(source);if(!row)return;
+ let input=$('fxInput'),left=input.value.slice(0,input.selectionStart);
+ let token=fxRef(row);
+ // In a text literal, split the string and concatenate a live value.
+ if((left.replace(/\\./g,'').match(/"/g)||[]).length%2)token='" & '+token+' & "';
+ fxInsert(token)
+}
+function fxColor(i){return pal()[[0,3,2,1,4][i%5]][1]}
+function fxHighlight(i,on){
+ for(let el of board.querySelectorAll('[data-spot]'))if(fx.spots[el.dataset.spot]?.source===fx.used[i])el.classList.toggle('flash',on)
+}
+function fxAnalyze(){
+ let src=$('fxInput').value.trim().replace(/^=/,'').trim(),t=fx.target,w=fx.w,seen=new Map(),refs=new Set();
+ let result=src?live.show('='+src,{links:[...fx.links]},M(),refs,seen):{};
+ let err=result.error?vError(result.error):'';
+ if(!src)err='Kirjoita tai poimi arvo';
+ if(src&&!err&&result.value==null&&!result.hidden)err='Lähteellä ei ole vielä arvoa.';
+ if(src&&!err&&w){
+  let key=t.key,own=fxId(cur,t.node,w.id,key);
+  if([...refs].some(id=>live.dependencies(id).has(own)))err=vError('#KEHÄ');
+  else if(key==='value'&&w.columns&&(!Array.isArray(result.value)||!result.value.every(Number.isFinite)))err='Valitse lukusarja tai kokoa se RIVIT-kaavalla.';
+  else if(key!=='value'){
+   if(!Number.isFinite(result.value))err='Tähän tarvitaan luku.';
+   else if(key==='digits'&&(!Number.isInteger(result.value)||result.value<0||result.value>8))err=vError('#TARKKUUS');
+   else if(key==='step'&&['range','step'].includes(w.kind)&&result.value<=0)err=vError('#RAJAT');
+   else{
+    let next={...w,fx:{...w.fx,[key]:'='+src},links:[...fx.links,...seen]},r=vData(next).result;
+    if(r.error&&['#RAJAT','#YKSIKKÖ!','#TARKKUUS'].includes(r.error))err=vError(r.error)
+   }
+  }
+ }
+ return {src:'='+src,result,seen,err}
+}
+function fxUpdate(){
+ let el=$('fxInput'),t=fx.target,w=fx.w,face=$('fxFace'),view=fx.view;
+ $('fxCalc').hidden=!!t;
+ $('fxCalc').textContent=fx.calc?'Sijoita':'Laskin';
+ let {src,result:r,seen,err}=fxAnalyze();
+ for(let [k,id] of seen)fx.links.set(k,id);
+ fx.used=unique([...seen.values(),...Array.from(src.matchAll(/"(?:\\.|[^"\\])*"|\[([^\[\]]+)\]/g),m=>m[1]&&fx.links.get(vKey(m[1]))).filter(Boolean)]);
+ $('fxRefs').innerHTML=fx.used.map((id,i)=>{
+  let name=live.byId.get(id)?.name||'Lähde puuttuu';
+  return '<button data-find="'+i+'" style="--ref:'+fxColor(i)+'" title="Näytä lähde · '+esc(name)+'">'+esc(name)+'</button>'
+ }).join('');
+ let opts=t?.key==='value'?fxViews(r):[];
+ if(w?.columns&&t.key==='value'&&Array.isArray(r.value)&&r.value.every(Number.isFinite)&&!view)view='bars';
+ if(w&&charts.includes(w.kind)&&Array.isArray(r.value)&&!view&&opts.some(([k])=>k===w.kind))view=w.kind;
+ if(w&&t.key==='value'&&!view&&opts.some(([k])=>k===fxView(w)))view=fxView(w);
+ if(!opts.some(([k])=>k===view))view=r.pct?'percent':r.chart||opts[0]?.[0];
+ if(r.unit==='%'&&!fx.view&&!w)view='percent';
+ face.hidden=!opts.length;face.innerHTML=opts.map(([k,name])=>'<option value="'+k+'">'+name+'</option>').join('');
+ if(view)face.value=view;
+ let next={...w};if(view)fxSetView(next,view);
+ let out=$('fxPreview');out.classList.toggle('danger',!!err&&src!=='=');
+ out.textContent=src==='='?(t?'Esikatselu':'Voit myös laskea ilman tallennusta.'):err||('= '+(r.hidden?'Piilossa':fxDisplay(next,r))+(fxIncomplete(next,next)&&!next.fx?.goal?' · Määritä asteikko':''));
+ $('fxOK').disabled=!!err&&!!t;$('fxOK').textContent='OK';
+ el.style.height='auto';el.style.height=el.scrollHeight+'px';
+ fxLayer();
+ fxPosition()
+}
+function fxSave(){
+ if(!fx.target){fxEnd();return}
+ let {src,result,seen,err}=fxAnalyze();
+ if(err){tell(err);return}
+ let {target:t,w,stage}=fx,view=$('fxFace').value,changeValue=t.key==='value';
+ if(fx.map!==cur)return fxEnd();
+ let newView=changeValue?(fx.quick?fxViews(result).find(([key])=>key===fxView(w||{}))?.[0]||fxViews(result)[0]?.[0]:view):null;
+
+ let next=w?copy(w):{id:uid(),kind:'number',size:'large',label:''};
+ // Changing only the presentation must preserve the value, unit, history,
+ // templates, and links to this local source exactly as they were.
+ let unchanged=w&&!fx.quick&&fx.initial===$('fxInput').value&&
+  [...seen].every(([key,id])=>!fx.originalLinks.has(key)||fx.originalLinks.get(key)===id);
+ if(unchanged){
+  if(changeValue&&fx.view)fxSetView(next,fx.view);
+  if(!stage&&fxView(w)===fxView(next))return fxEnd()
+ }else if(changeValue){
+  for(let k of ['message','local','ref','refs','data','expr','columns'])delete next[k];
+  for(let key in next.fx)if(key.startsWith('p'))delete next.fx[key];
+  next.expr=src;
+  if(newView)fxSetView(next,newView);
+  if(w?.columns||w?.data?.length)next.categories=w.columns||w.data.map(d=>d.name);
+  if(!w&&next.kind==='message')delete next.size;
+  if(!w&&next.kind==='number'&&newView==='percent')next.size='large'
+ }else (next.fx??={})[t.key]=src;
+ if(!unchanged)next.links=[...new Map([...next.links||[],...seen])];
+ let existing=w?.local,source=w?.ref;
+ fxEnd(false);
+ change(m=>{
+  if(stage)stage.apply(m);
+  let id=t.place,n=by(t.node,m);
+  if(t.newCard){
+   let p=world(W()/2,H()/2),card=box('',0);card.x=p.x-123;card.y=p.y-50;insertBox(m,card);id=card.id;n=by(id,m)
+  }
+  fxAdopt(m,next);
+  if(t.add||t.newCard){(n.widgets??=[]).push(next);appendPart(m,id,'w:'+next.id)}
+  else{
+   let i=n.widgets.findIndex(a=>a.id===next.id);
+   if(existing&&changeValue&&!unchanged){
+    let ref=n.widgets[i].ref;
+    // Preserve independent uses of the old input when replacing it by a formula.
+    if(existing.log?.length||db.maps.some(a=>a.pins?.includes(ref)||a.scenarios?.some(s=>s.entries.some(([id])=>id===ref))||
+     [...a.vars||[],...a.nodes.flatMap(b=>[b,...b.widgets||[]]),next].some(v=>v!==n.widgets[i]&&(v.ref===ref||v.refs?.includes(ref)||v.links?.some(l=>l[1]===ref)))))
+      (m.vars??=[]).push({...copy(existing),name:existing.name||live.byId.get(source)?.name||'Arvo'})
+   }
+   n.widgets[i]=next
+  }
+  if(t.newCard)sel=id
+ })
+ if(t.newCard)showNode(sel)
+}
+// A separate SVG layer gives a section (or one of its columns) a pick area
+// without changing the controls beneath. It is never exported.
+function fxLayer(){
+ if(!fx||!$('scene'))return;
+ $('fxLayer')?.remove();$('fxTrail')?.remove();fx.spots=[];
+ let output='',targeting=fx.quick?!!fx.from:!fx.target&&!fx.calc;
+ function spot(info,x,y,width,h,name,cls=''){
+  let t=fx.target,here=t&&info.node===t.node&&info.wid===t.wid&&info.key===t.key&&!t.add;
+  let show=targeting?info.target:info.source;
+  if(!(show||here||info.source&&info.source===fx.from?.source||fx.quick&&!fx.from&&info.target)||h<1)return;
+  let index=fx.spots.push({...info,x:x+width/2,y:y+h/2})-1;
+  let i=fx.used.indexOf(info.source),active=here||info.source&&info.source===fx.from?.source;
+  let color=i>=0?' style="--ref:'+fxColor(i)+'"':'';
+  let shape=cls==='add'?'<circle cx="18" cy="18" r="15"/><text x="18" y="25" text-anchor="middle" font-size="23">+</text>':
+   '<rect width="'+width+'" height="'+h+'" rx="'+Math.min(9,h*.35)+'"/>'+
+   (cls==='param'?'<text x="'+width/2+'" y="'+(h/2+4)+'" text-anchor="middle" font-size="11">'+esc(clipText(name,width-5,11))+'</text>':'');
+  output+='<g transform="translate('+x+' '+y+')" class="fxSpot '+cls+(active?' destination marked':i>=0?' marked':'')+'"'+color+
+   ' data-spot="'+index+'" role="button" aria-label="'+esc(name)+'" tabindex="'+(active?-1:0)+'"><title>'+esc(name)+'</title>'+shape+'</g>'
+ }
+ function sections(b,x,y,place){
+  const node=b.nodeId,base={node,place},wid=b.w-18,prefix=cur+':$'+node+':';
+  function source(key,at,h,name){spot({...base,source:prefix+key},x+9,y+at,wid,h,name)}
+  if(b.bodyH)source('fx:body',b.offsets.get('body')+2,b.bodyH-4,'Leipäteksti');
+  for(let block of b.sections){
+   let at=b.offsets.get('b:'+block.id);
+   if(!block.source)source('fx:b:'+block.id,at+2,block.h-4,'Leipäteksti · '+block.text.slice(0,30));
+   else if(block.view){
+    spot({place,node:block.source,source:cur+':$'+block.source+':fx:title'},x+9,y+at+2,wid,18+20*block.title.length,'Jaettu otsikko');
+    sections(block.view,x,y+at,place)
+   }
+  }
+  if(b.taskBlock.h){
+   let at=b.offsets.get('list'),h=b.noProgress?36:50;
+   source('fx:progress',at+1,h-2,'Listan edistyminen (%)');
+   at+=h;
+   b.taskBlock.rows.forEach((row,i)=>{source('todo:'+b.todos[i].id,at+1,row.h-2,b.todos[i].text+' · tehty');at+=row.h})
+  }
+  for(let [i,w] of (b.widgets||[]).entries()){
+   let h=b.heights[i];if(!h)continue;
+   let top=y+b.offsets.get('w:'+w.id),out=Object.hasOwn(outputKinds,w.kind);
+   let name=w.label||widgets[w.kind],ref=out?fxId(cur,node,w.id):w.ref;
+   let info={...base,wid:w.id,key:'value',target:out,source:ref};
+   if(w.columns){
+    if(!targeting&&!fx.quick)spot(info,x+10,top+2,wid,25,name+' · kaikki pylväät','param');
+    let gutter=b.w-32>140?36:0,dx=(b.w-32-gutter)/w.columns.length;
+    w.columns.forEach((label,j)=>spot({...info,key:'p'+j,source:fxId(cur,node,w.id,'p'+j)},x+16+gutter+dx*j,top+30,Math.max(1,dx-1),h-36,'Pylväs '+(j+1)+' · '+label))
+   }else if(w.kind!=='record')spot(info,x+9,top+2,wid,h-4,name);
+   if(targeting||fx.quick&&!fx.from||fx.target?.wid===w.id){
+    let keys=fxFields(w),dx=wid/(keys.length+(w.columns?1:0));
+    if(w.columns&&targeting)spot(info,x+9+2*dx,top+3,dx-3,23,'Sarja','param');
+    keys.forEach((key,j)=>{
+     if(!targeting&&fx.from==null&&!fx.quick&&fx.target.key!==key)return;
+     let label=fxLabels[key],v=w.fx?.[key]?live.show(w.fx[key],w).value:w[key];
+     if(Number.isFinite(v)&&dx>72)label+=' '+vNumber(v);
+     spot({...base,wid:w.id,key,target:true},x+9+j*dx,top+3,dx-3,23,label,'param')
+    })
+   }
+  }
+ }
+ for(let b of boxes){
+  let base={place:b.id,node:b.nodeId},height=b.h-b.added;
+  let legacy=['number','slider','metric','formula'].includes(b.kind);
+  if(b.text)spot({...base,source:cur+':$'+b.nodeId+':fx:title'},b.x+10,b.y+6,b.w-20,legacy?height/2+(b.t.length-1)*11.5+5:height-10,'Otsikko · '+b.text);
+  if(legacy){
+   let start=height/2+(b.t.length-1)*11.5+13+(b.extra.length-1)*21,h=height+b.extra.length*21+b.bar-start;
+   spot({...base,source:cur+':~'+b.nodeId},b.x+9,b.y+start,b.w-18,h,b.symbol||b.text||'Arvo')
+  }
+  sections(b,b.x,b.y,b.id);
+  if(targeting||fx.quick)spot({...base,target:true,add:true,key:'value'},b.x-4,b.y+b.h-23,36,36,'Uusi osio · '+(b.text||'Ruutu'),'add')
+ }
+ $('scene').insertAdjacentHTML('beforeend','<g id="fxLayer">'+output+'</g>')
+}
+function fxHit(s){
+ if(!s)return;
+ if(fx.quick){
+  if(fx.from){if(s.target)fxConnect(fx.from,s);return}
+  if(!s.source)return;
+  fx.from=s;$('fxGuide').textContent='Valitse kohde tai lisää uusi osio painamalla ⊕.';fxLayer();return
+ }
+ if(fx.target||fx.calc){if(s.source)fxPick(s.source)}
+ else if(s.target){
+  let pending=$('fxInput').value,links=fx.links;
+  fxChoose(s);
+  if(pending){fx.links=new Map([...fx.links,...links]);$('fxInput').value=pending;fxUpdate()}
+ }
+}
+function fxConnect(from,to){
+ if(!from?.source||from.source===to.source||!live.byId.has(from.source))return fxEnd();
+ fxChoose(to);
+ if(!fx.target)return fxEnd();
+ $('fxInput').value=fxRef(live.byId.get(from.source));
+ let {err}=fxAnalyze();
+ if(err){tell(err);fxEnd();return}
+ fxSave()
+}
+function fxWire(d,x,y){
+ d.wire=true;let p=world(x,y);$('fxWire')?.remove();
+ $('scene').insertAdjacentHTML('beforeend','<path id="fxWire" d="M'+d.spot.x+' '+d.spot.y+'L'+p.x+' '+p.y+'" stroke="'+color('link')+'" stroke-width="2.5" stroke-dasharray="6 3" fill="none" pointer-events="none"/>')
+}
+function fxTools(){
+ let tools=$('fxTools');tools.hidden=!tools.hidden;if(tools.hidden)return;
+ let names=['SUMMA','KESKIARVO','MIN','MAX','RIVIT','JOS','JOSPUUTTUU','JA','TAI','NÄYTÄ','HISTORIA','SISÄLTÄÄ','MUUNNA','PYÖRISTÄ','TÄNÄÄN'];
+ tools.innerHTML=(!fx.target?'<button id="fxNewCard">Uuteen ruutuun</button>':'')+
+ '<select id="fxLibrary" aria-label="Poimi nimellä"><option value="">Poimi nimellä…</option>'+live.rows.map((r,i)=>'<option value="'+i+'">'+esc(r.name)+'</option>').join('')+'</select>'+
+ names.map(name=>'<button data-fn="'+name+'">'+name+'</button>').join('')+
+ '<small>Yhdistä teksti ja arvot &amp;-merkillä. RIVIT kokoaa lukuja kaavioksi. Erota argumentit puolipisteellä.</small>';
+ $('fxLibrary').onchange=e=>{if(e.target.value)fxPick(live.rows[+e.target.value].id)};
+ if($('fxNewCard'))$('fxNewCard').onclick=()=>{
+  let src=$('fxInput').value,links=fx.links;fxChoose({newCard:true,key:'value'});fx.links=links;$('fxInput').value=src;fxUpdate()
+ }
+}
+function fxBind(){
+ $('fxOpen').onclick=()=>fxStart();
+ $('fxCalc').onclick=()=>{
+  fx.calc=!fx.calc;$('fxTarget').textContent=fx.calc?'Laskin':'Kaavatila';
+  $('fxGuide').textContent=fx.calc?'Laske vapaasti. Sijoita valitsee tulokselle paikan.':'Valitse arvo tai lisää osio painamalla ⊕.';
+  fxUpdate()
+ };
+ $('fxCancel').onclick=()=>fxEnd();$('fxOK').onclick=fxSave;
+ $('fxFit').onclick=()=>{fit();move()};
+ $('fxLocate').onclick=()=>fxGo(fx.target);
+ $('fxFace').onchange=e=>{fx.view=e.target.value;fxUpdate()};
+ let input=$('fxInput');input.oninput=fxUpdate;
+ $('fxErase').onclick=()=>{
+  if(input.selectionStart===input.selectionEnd){
+   let before=input.value.slice(0,input.selectionStart);
+   input.selectionStart=Math.max(0,input.selectionStart-(before.match(/\[[^\[\]]+\]$/)?.[0].length||1))
+  }
+  fxInsert('')
+ };
+ $('fxOps').innerHTML=['+','−','×','÷','(',')',';','&','"','%','>','<','='].map(s=>'<button data-op="'+esc(s)+'">'+esc(s)+'</button>').join('')+'<button data-fn="SUMMA">Σ</button><button id="fxMore">Lisää</button>';
+ $('fxMore').onclick=fxTools;
+ $('fxPanel').addEventListener('mousedown',e=>{if(e.target.closest('[data-op],[data-fn],#fxErase'))e.preventDefault()});
+ $('fxPanel').addEventListener('click',e=>{
+  let b=e.target.closest('button');if(!b||!fx)return;
+  let {fn,op,find}=b.dataset;
+  if(op)fxInsert(({'−':'-','×':'*','÷':'/'})[op]||op);
+  if(fn)fxInsert(fn+'()' ,fn==='TÄNÄÄN'?0:1);
+  if(find!=null){
+   let id=fx.used[+find],spot=fx.spots.find(s=>s.source===id);
+   fxGo(spot||{node:live.byId.get(id)?.node});fxHighlight(+find,true)
+  }
+ });
+ $('fxRefs').onpointerover=e=>{let i=e.target.closest('button')?.dataset.find;if(i!=null)fxHighlight(+i,true)};
+ $('fxRefs').onpointerout=e=>{let i=e.target.closest('button')?.dataset.find;if(i!=null)fxHighlight(+i,false)};
+ let grip=$('fxGrip'),pos;
+ grip.onpointerdown=e=>{
+  if(e.button||!e.isPrimary)return;
+  grip.setPointerCapture(e.pointerId);pos={x:$('fxPanel').offsetLeft-e.clientX,y:$('fxPanel').offsetTop-e.clientY}
+ };
+ grip.onpointermove=e=>{if(pos)fxPlace(e.clientX+pos.x,e.clientY+pos.y)};
+ grip.onlostpointercapture=()=>pos=null;
+ grip.onkeydown=e=>{
+  if(!e.key.startsWith('Arrow'))return;e.preventDefault();
+  fxPlace($('fxPanel').offsetLeft+20*((e.key==='ArrowRight')-(e.key==='ArrowLeft')),$('fxPanel').offsetTop+20*((e.key==='ArrowDown')-(e.key==='ArrowUp')))
+ };
+ window.addEventListener('keydown',e=>{
+  if(fx){
+   if(e.key==='Escape'){e.preventDefault();fxEnd()}
+   return
+  }
+  if(e.repeat||e.ctrlKey||e.metaKey||modal.open||inlineState||!$('hub').hidden||present||trial||picker||desk||drag||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+  if(e.key==='Alt'){e.preventDefault();fxStart(true)}
+  if(e.key.toLowerCase()==='v')fxV=true
+ });
+ window.addEventListener('keyup',e=>{
+  if(e.key==='Alt'&&fx?.quick&&!fx.from&&!drag?.formula)fxEnd();
+  if(e.key.toLowerCase()==='v'){fxV=false;fxScrollCell=null}
+ });
+ window.addEventListener('blur',()=>{fxV=false;fxScrollCell=null;if(fx?.quick)fxEnd()})
+}
+fxBind();
+// Expose existing links on demand without adding permanent edges to the map.
+board.addEventListener('pointerover',e=>{
+ if(!fx?.quick||fx.from||drag)return;
+ $('fxTrail')?.remove();
+ let el=e.target.closest('[data-spot]'),spot=el&&fx.spots[el.dataset.spot];
+ if(!spot?.source)return;
+ let ids=live.dependencies(spot.source),paths='';
+ for(let other of fx.spots){
+  if(!other.source||spot.source===other.source)continue;
+  if(ids.has(other.source)||other.wid&&live.dependencies(other.source).has(spot.source)){
+   paths+='<path d="M'+spot.x+' '+spot.y+' Q '+spot.x+' '+other.y+' '+other.x+' '+other.y+'"/>'
+  }
+ }
+ if(paths)$('scene').insertAdjacentHTML('beforeend','<g id="fxTrail" pointer-events="none" stroke="'+color('link')+'" stroke-dasharray="5 5" fill="none" stroke-width="2">'+paths+'</g>')
+});
 theme();draw(true);recallView();if(db.maps.some(hasWork)&&read('luotsi:launch')!=='map')hubOpen('home');if(key&&auto)sync(false);
 </script>
 </body></html>
