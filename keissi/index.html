@@ -806,6 +806,15 @@ body.pickingPhases #board [data-frame]>rect:first-child{stroke-dasharray:6 4}
 body.pickingPhases #board .phaseChosen>rect:first-child{stroke-dasharray:none;stroke-width:4;stroke:var(--link)}
 #phaseBar.draft #phaseTop strong:after{content:" · luonnos";color:var(--link);font-weight:400}
 #phaseBar #phaseTrack .phaseBand{min-width:0}
+.spaceCard{background:var(--wash);padding:16px;border:1px solid var(--hair);border-radius:18px;margin:6px 0 14px}
+.spaceCard strong{font-size:30px;font-weight:550;display:block;letter-spacing:-.03em}
+.spaceLine{display:flex;align-items:center;font-size:14px;gap:8px;margin:6px 0;font-variant-numeric:tabular-nums}
+.spaceLine i{height:9px;width:9px;border-radius:4px}
+.spaceLine span{flex:1}
+.spaceBar{display:flex;border-radius:12px;overflow:hidden;height:10px;margin:10px 0 14px}
+.spaceItem{padding:10px 0;overflow-wrap:anywhere;border-bottom:1px solid var(--hair)}
+.spaceCard small,.spaceItem small{display:block;color:var(--sub)}
+.spaceItem .toolbar{margin-top:5px;flex-wrap:wrap}
 </style>
 
 <style>/* Formula mode sits above the moving map. */
@@ -3684,110 +3693,216 @@ function check(d,inner=false){
  for(let e of m.edges)if(!nodes.has(e.fromNode)||!nodes.has(e.toNode)||e.fromNode===e.toNode)bad()
  }
  for(let m of d.maps)for(let a of [...m.nodes,...m.edges])if(a.child&&!ids.has(a.child))bad();
- if(d.mapBin!=null&&(!Array.isArray(d.mapBin)||d.mapBin.some(t=>!ok(t?.id)||t.map?.id!==t.id||ids.has(t.id)||!Array.isArray(t.map.nodes)||!Array.isArray(t.map.edges)||!Array.isArray(t.slots))))bad();
+ if(d.mapBin!=null&&(!Array.isArray(d.mapBin)||new Set(d.mapBin.map(t=>t?.id)).size!==d.mapBin.length||d.mapBin.some(t=>!ok(t?.id)||t.map?.id!==t.id||ids.has(t.id)||typeof t.map.title!=='string'||t.archived!=null&&typeof t.archived!=='boolean'||!Array.isArray(t.map.nodes)||!Array.isArray(t.map.edges)||!Array.isArray(t.slots))))bad();
  nvCheck(d,bad,ok);validateExtras(d,bad,ok);checkKeissi(d,bad,ok,inner);upgradeLists(d);d.version=3;return d
 }
-let recoveryKey=storage;
-try{
- let raw=localStorage.getItem(storage);
- if(raw===null){recoveryKey=previousStorage;raw=localStorage.getItem(previousStorage)}
- if(raw===null){recoveryKey=oldStorage;raw=localStorage.getItem(oldStorage)}
- if(raw!==null){
- let v=JSON.parse(raw);
- db=openWorkspace(v.db);cur=db.maps.some(m=>m.id===v.cur)?v.cur:db.maps[0]?.id||'demo';base=v.base;dirty=v.dirty;
- if(recoveryKey!==storage){
- // The previous key stays untouched. Conversion alone must never trigger a sync.
- let saved=JSON.stringify({...v,db:wireData(db),cur});
- try{
- localStorage.setItem(storage,saved);
- if(localStorage.getItem(storage)!==saved)throw Error()
- }catch{tell('Uusi paikallinen kopio ei mahtunut. Vanha säilyy. Vie varmuuskopio ennen sulkemista.',0)}
- }
- }
-}catch{corrupt=true;tell('Tallennus ei auennut. Vanha sisältö on suojattu. Vie kopio valikosta.',0)}
-// The stored revision is compared again on every write, including after a suspended tab wakes.
+// 8.3. All durable data is in IndexedDB. Old localStorage entries remain recovery sources.
+// Frames use immutable JSON rows, so undo, merge bases and saves can share unchanged maps.
 const sameData=(a,b)=>a===b||JSON.stringify(a)===JSON.stringify(b);
-let localRevision='',lastParent=null;
-let localRaw=read(storage),localIssue='',draftId='',common=null,pendingUpload=null;
-try{
- let v=JSON.parse(localRaw);localRevision=v?.revision||'';
- if(base)common=dirty?v?.common||null:copy(db);
- pendingUpload=v?.pendingUpload||null;
- let last=read('keissi:current');if(db.maps.some(m=>m.id===last))cur=last
-}catch{}
+const seriesFields=['maps','mapBin','templates','views','people','slots'];
+function freezeData(data,prior){
+ const rows=new Map,layout=[];
+ function row(k,v){let s=JSON.stringify(v);if(s!==undefined)rows.set(k,prior?.get(k)===s?prior.get(k):s)}
+ for(let [k,v] of Object.entries(data)){
+  if(v===undefined)continue;
+  if(seriesFields.includes(k)&&Array.isArray(v)){
+   let names=v.map((item,i)=>k+'/'+(item?.id||i));
+   if(new Set(names).size!==names.length)throw Error('Toistuva tunnus tiedostossa.');
+   layout.push([k,names]);v.forEach((item,i)=>row(names[i],item))
+  }else{layout.push([k]);row('field/'+k,v)}
+ }
+ row('layout',layout);return rows
+}
+function thawData(rows){
+ const readPart=k=>JSON.parse(rows.get(k));
+ return Object.fromEntries(readPart('layout').map(([k,ids])=>[k,ids?ids.map(readPart):readPart('field/'+k)]))
+}
+function eqFrame(a,b){
+ if(a===b)return true;
+ if(a?.size!==b?.size||!a||!b)return false;
+ for(let [k,v] of a)if(b.get(k)!==v)return false;
+ return true
+}
+let recoveryKey=storage,localIssue='',draftId='',common=null,pendingUpload=null;
+let indexDB=null,localState=null,localQueue=Promise.resolve(),writing=0,localReady=false,commonData=null,commonMemo=null;
+const revisionKey='keissi:idb:revision';
+const indexedError='Tallennus laitteelle estyi. Vie varmuuskopio ennen sulkemista.';
+function openLocalDB(){
+ return new Promise((resolve,reject)=>{
+  const req=indexedDB.open('keissi-workspace',1);
+  req.onupgradeneeded=()=>{for(let name of ['heads','rows'])req.result.createObjectStore(name)};
+  req.onsuccess=()=>{let conn=req.result;conn.onversionchange=()=>conn.close();resolve(conn)};
+  req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error(indexedError))
+ })
+}
+function localHead(name='active'){
+ return new Promise((resolve,reject)=>{
+  let tx=indexDB.transaction('heads'),r=tx.objectStore('heads').get(name);
+  tx.oncomplete=()=>resolve(r.result||null);tx.onabort=()=>reject(tx.error)
+ })
+}
+function readLocal(name='active'){
+ return new Promise((resolve,reject)=>{
+  let tx=indexDB.transaction(['heads','rows']),r=tx.objectStore('heads').get(name),state=null;
+  r.onsuccess=()=>{
+   if(!r.result)return;
+   state={head:r.result,body:new Map,ancestor:new Map};
+   for(let field of ['body','ancestor'])for(let k of state.head[field]){
+    let v=tx.objectStore('rows').get(name+'/'+field+'/'+k);
+    v.onsuccess=()=>{if(typeof v.result!=='string')tx.abort();else state[field].set(k,v.result)}
+   }
+  };
+  tx.oncomplete=()=>resolve(state);tx.onabort=()=>reject(tx.error||Error(indexedError))
+ })
+}
+function writeLocal(name,state,before){
+ // The revision check and all row changes run inside one serial read/write transaction.
+ return new Promise((resolve,reject)=>{
+  const tx=indexDB.transaction(['heads','rows'],'readwrite'),h=tx.objectStore('heads'),rows=tx.objectStore('rows');
+  let r=h.get(name),matched=false;
+  r.onsuccess=()=>{
+   if((r.result?.revision||'')!==(before?.head.revision||''))return;
+   matched=true;
+   for(let field of ['body','ancestor']){
+    const prefix=name+'/'+field+'/',old=before?.[field],next=state[field];
+    for(let k of old?.keys()||[])if(!next.has(k))rows.delete(prefix+k);
+    for(let [k,s] of next)if(old?.get(k)!==s)rows.put(s,prefix+k)
+   }
+   h.put(state.head,name)
+  };
+  tx.oncomplete=()=>resolve(matched);tx.onabort=()=>reject(tx.error||Error(indexedError))
+ })
+}
+// The last shared Holvi revision usually differs in just one map. Store old values
+// only where they differ. Keys in shared refer to this immutable body, never live objects.
+function localRecord(body,baseRows,info){
+ let shared=[],ancestor=new Map;
+ for(let [k,s] of baseRows)if(body.get(k)===s)shared.push(k);else ancestor.set(k,s);
+ return {body,ancestor,head:{...info,revision:uid(),shared,body:[...body.keys()],ancestor:[...ancestor.keys()]}}
+}
+function originalRows(rec){
+ let baseRows=new Map(rec.ancestor);
+ for(let k of rec.head.shared||[]){
+  if(!rec.body.has(k))throw Error(indexedError);
+  baseRows.set(k,rec.body.get(k))
+ }
+ return baseRows
+}
+function currentRecord(){
+ if(!dirty||!common){commonMemo=commonData=null}
+ else if(commonMemo!==common){commonMemo=common;commonData=freezeData(common,localState?.body)}
+ return localRecord(freezeData(wireData(db),localState?.body),dirty&&base&&commonData||new Map,
+  {cur:nv?.picking?.cur||cur,base,dirty,pendingUpload,legacy:localState?.head.legacy||''})
+}
+function readBody(rec){return openWorkspace(thawData(rec.body))}
+function loadRecord(rec){
+ let v=rec.head,next=readBody(rec);
+ let previous=originalRows(rec);
+ let original=v.dirty?(previous.size?thawData(previous):null):v.base?cloneWorkspace(next):null;
+ db=next;base=v.base||'';dirty=!!v.dirty;common=original;pendingUpload=v.pendingUpload||null;localState=rec;
+ remote=null;historyBack=[];forward=[];stack=[];
+ if(!db.maps.some(m=>m.id===cur))cur=db.maps.find(m=>m.id===v.cur)?.id||db.maps[0]?.id||'demo'
+}
 function rememberMap(){try{localStorage.setItem('keissi:current',cur)}catch{}}
 function editingWorkspace(){
  return modal.open||inlineState||drag||fx||pinDrag||present||trial||picker||runningDeck||phaseUI?.open||
  nv?.picking||nv?.draft||document.activeElement?.matches('input,textarea,[contenteditable=true]')
 }
-// Two windows can both pass the pre-write check before either sees a storage
-// event. A sibling revision must not silently displace our own pending edits.
-function parallelWrite(v){
- return dirty&&lastParent!==null&&v?.parentRevision===lastParent&&v.revision!==localRevision&&
-  !sameData(wireData(db),v.db)
-}
-function adoptStorage(raw){
- if(!raw||corrupt)return false;
- const v=JSON.parse(raw);if(parallelWrite(v))return saveDraft();
- const next=openWorkspace(v.db);localRevision=v.revision||'';lastParent=null;
- db=next;base=v.base||'';dirty=!!v.dirty;common=dirty?v.common||null:base?copy(db):null;
- pendingUpload=v.pendingUpload||null;localRaw=raw;remote=null;historyBack=[];forward=[];stack=[];
- if(!db.maps.some(m=>m.id===cur))cur=db.maps[0]?.id||'demo';
- sel=join='';resetTools();draw();if(nv)nvShow();return true
-}
-function receiveTab(){
- let raw=read(storage);
- if(raw===localRaw||busy||localIssue||editingWorkspace())return;
- try{adoptStorage(raw)}catch{tell('Toisen välilehden tallenne ei auennut. Vie varmuuskopio.',0)}
-}
-function saveDraft(){
- draftId||='keissi:draft:'+uid();
+async function startLocal(){
+ try{indexDB=await openLocalDB()}catch{localIssue=indexedError}
  try{
-  localStorage.setItem(draftId,JSON.stringify({db:wireData(db),cur,date:new Date().toISOString()}));
-  localIssue='Toinen välilehti muuttui. Luonnos on tallessa. Avaa Varmuuskopio ja tuonti.'
- }catch{localIssue='Toinen välilehti muuttui. Vie varmuuskopio ennen sulkemista.'}
- tell(localIssue,0);syncState();return false
+  let saved=indexDB&&await readLocal();
+  if(saved)loadRecord(saved);
+  else{
+   let raw=localStorage.getItem(storage);
+   if(raw===null){recoveryKey=previousStorage;raw=localStorage.getItem(previousStorage)}
+   if(raw===null){recoveryKey=oldStorage;raw=localStorage.getItem(oldStorage)}
+   if(raw!==null){
+    let v=JSON.parse(raw);
+    db=openWorkspace(v.db);cur=db.maps.find(m=>m.id===v.cur)?.id||db.maps[0]?.id||'demo';
+    base=v.base||'';dirty=!!v.dirty;pendingUpload=v.pendingUpload||null;
+    common=base?(dirty?v.common||null:copy(db)):null;
+    if(indexDB)try{
+     let next=currentRecord();next.head.legacy=await vPageName(raw);
+     if(await writeLocal('active',next,null))localState=next;else loadRecord(await readLocal())
+    }catch{localIssue=indexedError}
+   }
+  }
+  let last=read('keissi:current');if(db.maps.some(m=>m.id===last))cur=last
+ }catch{corrupt=true;localIssue='Tallennus ei auennut. Vanha sisältö on suojattu. Tarkista varmuuskopiot.'}
+ localReady=true;
+ if(localIssue)tell(localIssue,0)
 }
+async function localStable(){
+ await localQueue;
+ if(!localReady||!indexDB||writing||localIssue||corrupt)return false;
+ return ((await localHead())?.revision||'')===(localState?.head.revision||'')&&!writing
+}
+async function receiveTab(){
+ if(!localReady||!indexDB||busy||writing||localIssue||editingWorkspace())return;
+ try{
+  if(await localStable())return;
+  let v=await readLocal();
+  if(!v||busy||writing||localIssue||editingWorkspace()||v.head.revision===localState?.head.revision)return;
+  loadRecord(v);sel=join='';resetTools();draw();if(nv)nvShow();if(dirty)schedule()
+ }catch{tell('Toisen välilehden tallenne ei auennut. Vie varmuuskopio.',0)}
+}
+function warnLocal(message){localIssue=message;tell(message,0);syncState()}
+async function storeDraft(rec){
+ draftId||='draft-'+uid();
+ rec.head.label='Välilehden luonnos';rec.head.date=new Date().toISOString();
+ if(!await writeLocal(draftId,rec,await readLocal(draftId)))throw Error();
+ warnLocal('Toisessa välilehdessä on muutoksia. Luonnos on tallessa. Avaa Työtilan hallinta.')
+}
+async function commitLocal(rec){
+ if(draftId)return storeDraft(rec);
+ if(!await writeLocal('active',rec,localState)){
+  let latest=await readLocal();
+  if(!latest||writing>1)return storeDraft(rec);
+  const old=localState?readBody(localState):{version:3,maps:[],people:[],slots:[],templates:[]};
+  const source=readBody(latest),ours=readBody(rec);
+  const merged=reconcile(old,ours,source);
+  if(merged.conflicts.length)return storeDraft(rec);
+  let ancestor=latest.head.dirty?originalRows(latest):latest.head.base?freezeData(source):new Map;
+  let joint=localRecord(freezeData(wireData(merged.data)),ancestor,{...latest.head,cur:rec.head.cur,dirty:true});
+  if(!await writeLocal('active',joint,latest))return storeDraft(rec);
+  if(writing>1){localState=joint;draftId='draft-'+uid();return storeDraft(rec)}
+  loadRecord(joint);sel=join='';draw();if(nv)nvShow();schedule()
+ }else localState=rec;
+ localIssue='';rememberMap();
+ try{localStorage.setItem(revisionKey,localState.head.revision)}catch{}
+ localChannel?.postMessage(localState.head.revision)
+}
+let localChannel;
+try{localChannel=new BroadcastChannel('keissi-8.3');localChannel.onmessage=()=>receiveTab()}catch{}
 window.addEventListener('storage',e=>{
- if(e.key===storage)receiveTab();
+ if(e.key===revisionKey)receiveTab();
+ if(e.key===storage&&e.newValue)tell('Vanha Keissi tallensi tietoja. Vie myös sen varmuuskopio.',6000);
  if(!e.key||e.key==='luotsi:gh'||e.key==='luotsi:auto')refreshAuth()
 });
+window.addEventListener('beforeunload',e=>{if(writing||localIssue===indexedError){e.preventDefault();e.returnValue=''}});
 function persist(){
  if(phaseUI)phaseUI.refresh=true;
+ if(!localReady||!indexDB||corrupt)return false;
  try{
-  if(corrupt)throw Error();
-  if(draftId)return saveDraft();
-  let raw=localStorage.getItem(storage),parentRevision=localRevision;
-  if(raw!==localRaw){
-   let prev=JSON.parse(localRaw),next=JSON.parse(raw);
-   if(!next||parallelWrite(next))return saveDraft();
-   parentRevision=next.revision||'';
-   let original=prev?openWorkspace(prev.db):{version:3,maps:[],people:[],slots:[],templates:[]};
-   let other=openWorkspace(next.db);
-   if(sameData(db,original))return adoptStorage(raw);
-   let merged=reconcile(original,db,other);
-   if(merged.conflicts.length||localStorage.getItem(storage)!==raw)return saveDraft();
-   db=merged.data;base=next.base||'';common=next.dirty?next.common||null:base?other:null;
-   pendingUpload=next.pendingUpload||null;dirty=true;remote=null;historyBack=[];forward=[];
-   if(!db.maps.some(m=>m.id===cur))cur=db.maps[0]?.id||'demo'
-  }
   syncLegacyLists();
   for(let m of db.maps)for(let n of m.nodes)if(n.listRule)applyCompletion(m,n);
-  let v={db:wireData(db),cur:nv?.picking?.cur||cur,base,dirty,parentRevision,revision:uid()};
-  if(dirty&&common)v.common=common;
-  if(pendingUpload)v.pendingUpload=pendingUpload;
-  let saved=JSON.stringify(v);
-  if(localStorage.getItem(storage)!==raw)return saveDraft();
-  localStorage.setItem(storage,saved);localRaw=saved;lastParent=parentRevision;localRevision=v.revision;
-  if(localStorage.getItem(storage)!==saved)return saveDraft();
-  localIssue='';rememberMap();return true
- }catch{localIssue='Paikallinen tallennus estyi. Vie varmuuskopio.';tell(localIssue,0);return false}
+  const rec=currentRecord();writing++;
+  localQueue=localQueue.then(()=>commitLocal(rec)).catch(()=>warnLocal(indexedError)).finally(()=>{writing--;syncState()});
+  return !draftId
+ }catch{warnLocal(indexedError);return false}
 }
-function snapshot(){return copy({db,cur,stack,demo})}
-function keep(s){historyBack.push(s);if(historyBack.length>50)historyBack.shift();forward=[]}
+function cloneWorkspace(data){return thawData(freezeData(data,localState?.body))}
+function snapshot(){return {db:cloneWorkspace(db),cur,...copy({stack,demo})}}
+function historyFrame(s,prior){
+ let {db:source,...rest}=s;
+ return {rows:freezeData(source,prior?.rows),context:JSON.stringify(rest)}
+}
+function openHistory(entry){return {db:thawData(entry.rows),...JSON.parse(entry.context)}}
+function keep(s={db,cur,stack,demo}){historyBack.push(historyFrame(s,historyBack.at(-1)));if(historyBack.length>50)historyBack.shift();forward=[]}
 function own(){if(cur==='demo'){let m=copy(demo);layout(m);m.id=uid();vRemap(m,new Map([['demo',m.id]]));db.maps.push(m);cur=m.id;stack=[]}}
 function change(fn,fit=false,adopt=true){
- let before=cur;keep(snapshot());if(adopt)own();fn(M());dirty=true;marks.clear();
+ let before=cur;keep();if(adopt)own();fn(M());dirty=true;marks.clear();
  if(phaseUI)phaseUI.refresh=true;
  if(before===cur&&framesOf(M()).length&&!M().auto){
   reflowFrom=new Map(allBoxes.map(b=>[b.id,b]));
@@ -3796,7 +3911,7 @@ function change(fn,fit=false,adopt=true){
  }
  let saved=persist();draw(fit);schedule();return saved
 }
-function restore(a,b){if(!a.length)return;resetTools();b.push(snapshot());let v=a.pop();db=v.db;cur=v.cur;stack=v.stack;demo=v.demo;sel=join='';dirty=true;persist();draw(true);schedule()}
+function restore(a,b){if(!a.length)return;resetTools();b.push(historyFrame({db,cur,stack,demo},b.at(-1)));let v=openHistory(a.pop());db=v.db;cur=v.cur;stack=v.stack;demo=v.demo;sel=join='';dirty=true;persist();draw(true);schedule()}
 function go(id,child=false){
  rememberView();
  resetTools();
@@ -4566,7 +4681,7 @@ function projectPage(inbox=false,state={}){
  let name=title?.value.trim()||rootMap.title,note=desc?.value??rootMap.description??'';
  if(!boxEl.isConnected)return true;
  if(!failed&&name===rootMap.title&&note===(rootMap.description||'')&&boxEl.value===(rootMap.inbox||''))return true;
- if(!saved){keep(snapshot());saved=true}
+ if(!saved){keep();saved=true}
  rootMap.title=name;rootMap.description=note;rootMap.inbox=boxEl.value;dirty=true;
  failed=!persist();if(failed){error('Tallennus ei onnistunut. Kopioi teksti talteen ennen sulkemista.');saved=false;return false}
  $('name').textContent=M().title;$('undo').disabled=false;$('redo').disabled=true;syncState();schedule();
@@ -4731,8 +4846,8 @@ function projectPage(inbox=false,state={}){
 
 
 function menu(){
- panel('Keissi','<h3>Tämä projekti</h3>'+item('pOpen','maps','Projektisivu')+item('nvMenu','views','Näkymät')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+(cur==='demo'?'':item('phaseMenu','time',phaseUI?.open?'Piilota vaihejako':'Vaihejako')+item('dateMenu','time','Työvaiheiden määräpäivät'))+item('deck','play','Esitykset')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+'<hr><h3>Työkalut</h3>'+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr><h3>Asetukset</h3>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 8.2 · '+esc(syncLabel())+'</small>',
- {nvMenu:nvHome,pOpen:()=>projectPage(),vList:()=>vList(),vDesk:()=>{desk=true;resetTools();sel=join='';done();draw()},vTrials:vScenarios,crew:()=>roster(),frames:frameMenu,phaseMenu:()=>{done();phaseUI?.open?phaseHide():phaseOpen()},dateMenu:()=>{done();openTimeline()},deck:slidesMenu,models:()=>templatesMenu(),bin:trashMenu,sticky:()=>{done();sticky=!sticky;draw()},options:()=>options(),overview:()=>hubOpen('home'),rename:()=>namePanel('Nimeä kartta',M().title,title=>change(m=>m.title=title)),source:sourcePanel,export:exportsPanel,backup,vault:settings,guide:help,theme:themes})
+ panel('Keissi','<h3>Tämä projekti</h3>'+item('pOpen','maps','Projektisivu')+item('nvMenu','views','Näkymät')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+(cur==='demo'?'':item('phaseMenu','time',phaseUI?.open?'Piilota vaihejako':'Vaihejako')+item('dateMenu','time','Työvaiheiden määräpäivät'))+item('deck','play','Esitykset')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+'<hr><h3>Työkalut</h3>'+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('space','layers','Työtilan hallinta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr><h3>Asetukset</h3>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 8.3 · '+esc(syncLabel())+'</small>',
+ {nvMenu:nvHome,pOpen:()=>projectPage(),vList:()=>vList(),vDesk:()=>{desk=true;resetTools();sel=join='';done();draw()},vTrials:vScenarios,crew:()=>roster(),frames:frameMenu,phaseMenu:()=>{done();phaseUI?.open?phaseHide():phaseOpen()},dateMenu:()=>{done();openTimeline()},deck:slidesMenu,models:()=>templatesMenu(),bin:trashMenu,sticky:()=>{done();sticky=!sticky;draw()},options:()=>options(),overview:()=>hubOpen('home'),rename:()=>namePanel('Nimeä kartta',M().title,title=>change(m=>m.title=title)),source:sourcePanel,export:exportsPanel,space:storagePanel,backup,vault:settings,guide:help,theme:themes})
 }
 const scheme=matchMedia('(prefers-color-scheme: light)');
 let mode=read('luotsi:theme')||'dark';
@@ -4742,7 +4857,7 @@ function themes(){
  let arr=['dark','light','system'];panel('Ulkoasu',arr.map((k,i)=>item(k,k===mode?'check':'sun',['Tumma','Vaalea','Laitteen mukaan'][i])).join(''));for(let k of arr)$(k).onclick=()=>{mode=k;try{localStorage.setItem('luotsi:theme',mode)}catch{}done();theme()}
 }
 function help(){
- panel('Keissin käyttö','<h3>Viivat ja kimput</h3><p>Napauta viivaa. Sen päät korostuvat. Jos kohdalla on monta yhteyttä, valitse luettelosta oikea. Vedä palluraa tai napauta sitä ja osoita kartalta uusi paikka. Avaa kynästä tai uudella napautuksella lähtö- ja tuloreunan valinta. Poista piste säilyttää valitut reunat. Palauta automaattiseksi vapauttaa molemmat päät ja pisteen. Vahvista painamalla Valmis.</p><h3>Holvi</h3><p>Nuolikehä tarkistaa Holvin. Katkoksen jälkeen automaattinen synkronointi yrittää uudelleen. Tarkista avain valikosta kohdasta Holvi ja avain. Vanhoja laitekopioita voi verrata ja siirtää roskakoriin kohdasta Varmuuskopio ja tuonti.</p><h3>Näkymät</h3><p>Valitse kartan alapalkista oikean reunan neljä ruutua. Paina Uusi näkymä ja anna nimi. Poimi kartalta kokonainen ruutu sen otsikosta tai reunasta, yksittäinen osio suoraan sen kohdalta. Vaihda karttaa ylävalikosta. Napauta uudelleen poistaaksesi valinnan. Silmä näyttää esikatselun. Paina Valmis ja Tallenna. Myös Shift-valinnan voi lisätä näkymään.</p><p>Kynä avaa näkymän muokkauksen. Valitse koko tai puolikas leveys ja muuta järjestystä kahvasta tai nuolilla. Nimi vaihtuu vain näkymässä. Voit kiinnittää viisi suosikkia alapalkkiin ja valita yhden aloitusnäkymäksi tälle laitteelle.</p><p>Säädä, kuittaa ja muokkaa tekstiä suoraan ruuduissa. Muutokset näkyvät heti alkuperäisellä kartalla. Otsikko sulkee ja avaa ruudun. Kolmen pisteen kautta pääset lähteeseen. Kaavat ja asetukset muokataan kartalla. Vihreä nuolikehä kertoo onnistuneesta Holvi-synkronoinnista. Oranssi merkitsee odottavia muutoksia ja punainen häiriötä.</p><h3>Kaavatila · ƒx</h3><p>Valitse alapalkin ƒx ja napauta kohdetta, esimerkiksi tulosta, yksittäistä pylvästä tai asteikon rajaa. Ruudun ⊕ luo uuden osion. Poimi arvoja kartalta, kirjoita tai käytä laskumerkkejä. Aloita tyhjästä valitsemalla vanha kaava ja korvaamalla se. Napauta värillistä nimeä paikantaaksesi lähteen, ◎ palaa kohteeseen. Siirrä ikkunaa vasemman reunan kahvasta. OK hyväksyy. Peru tai Esc hylkää.</p><p>Laskin antaa laskea vapaasti. Valitse Sijoita ja napauta kohdetta tai valitse Lisää → Uuteen ruutuun. Yhdistä tekstiä &amp;-merkillä, esimerkiksi ="Tunteja " &amp; [Tunnit]. RIVIT([A]; [B]) kokoaa sarjan. Valitse esitystavaksi Pylväät.</p><p>Pidä Alt pohjassa ja vedä lähteestä kohteeseen tai klikkaa ensin lähdettä ja sitten kohdetta. Pidä V pohjassa ja rullaa numeron päällä vaihtaaksesi esitystapaa. Osion kolme pistettä avaavat sen asetukset. Katkoviiva merkitsee tyhjää arvoa. Anna asteikon puuttuva yläraja osion asetuksissa tai kaavatilassa.</p><h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä palluraa, napauta palluraa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Pidä Shift pohjassa tai valitse Pikamuokkaus. Lisää osio ruudun vasemman alakulman plussasta. Puhelimella voit myös valita ruudun reunasta. Leipätekstejä voi olla monta. Napauta tekstiä muokataksesi sitä.</p><p><strong>Sisältö ruudusta</strong> tuo saman kartan toisesta ruudusta koko näkyvän sisällön tai valitun osion ilman viivaa. Napauta lähdettä tai hae se nimellä. Muokkaukset päivittyvät molempiin suuntiin. Merkin ⇄ kautta löydät lähteen, voit muuttaa valintaa, irrottaa tekstikopion tai poistaa viittauksen. Lähteen omat viittaukset ja muistiinpanot jäävät pois.</p><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Ilman valintaa kehys syntyy vapaaseen kohtaan. Kehyksen neliöplussa lisää ruudun. Viereisestä Järjestä-painikkeesta valitset suunnan vain tämän kehyksen ruuduille. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
+ panel('Keissin käyttö','<h3>Työtilan hallinta</h3><p>Keissi tallentaa kartat laitteelle IndexedDB-tietokantaan. Vanhat selaintallenteet löytyvät palautuspisteistä. Holvissa isot työtilat jaetaan osiin. Päivitä Keissi kaikilla laitteilla.</p><p>Vertaa laitekopioita ja arkistoi vastaavat kartat. Arkisto säilyttää tiedot, ja voit palauttaa kartan erikseen. Vie JSON ennen suuria muutoksia. Yhdistä tuo erilliset muutokset. Palauta korvaa työtilan, ja Lisää kopioina monistaa kartat tarkoituksella.</p><h3>Viivat ja kimput</h3><p>Napauta viivaa. Sen päät korostuvat. Jos kohdalla on monta yhteyttä, valitse luettelosta oikea. Vedä palluraa tai napauta sitä ja osoita kartalta uusi paikka. Avaa kynästä tai uudella napautuksella lähtö- ja tuloreunan valinta. Poista piste säilyttää valitut reunat. Palauta automaattiseksi vapauttaa molemmat päät ja pisteen. Vahvista painamalla Valmis.</p><h3>Holvi</h3><p>Nuolikehä tarkistaa Holvin. Katkoksen jälkeen automaattinen synkronointi yrittää uudelleen. Tarkista avain valikosta kohdasta Holvi ja avain. Vanhoja laitekopioita voi verrata ja siirtää roskakoriin kohdasta Varmuuskopio ja tuonti.</p><h3>Näkymät</h3><p>Valitse kartan alapalkista oikean reunan neljä ruutua. Paina Uusi näkymä ja anna nimi. Poimi kartalta kokonainen ruutu sen otsikosta tai reunasta, yksittäinen osio suoraan sen kohdalta. Vaihda karttaa ylävalikosta. Napauta uudelleen poistaaksesi valinnan. Silmä näyttää esikatselun. Paina Valmis ja Tallenna. Myös Shift-valinnan voi lisätä näkymään.</p><p>Kynä avaa näkymän muokkauksen. Valitse koko tai puolikas leveys ja muuta järjestystä kahvasta tai nuolilla. Nimi vaihtuu vain näkymässä. Voit kiinnittää viisi suosikkia alapalkkiin ja valita yhden aloitusnäkymäksi tälle laitteelle.</p><p>Säädä, kuittaa ja muokkaa tekstiä suoraan ruuduissa. Muutokset näkyvät heti alkuperäisellä kartalla. Otsikko sulkee ja avaa ruudun. Kolmen pisteen kautta pääset lähteeseen. Kaavat ja asetukset muokataan kartalla. Vihreä nuolikehä kertoo onnistuneesta Holvi-synkronoinnista. Oranssi merkitsee odottavia muutoksia ja punainen häiriötä.</p><h3>Kaavatila · ƒx</h3><p>Valitse alapalkin ƒx ja napauta kohdetta, esimerkiksi tulosta, yksittäistä pylvästä tai asteikon rajaa. Ruudun ⊕ luo uuden osion. Poimi arvoja kartalta, kirjoita tai käytä laskumerkkejä. Aloita tyhjästä valitsemalla vanha kaava ja korvaamalla se. Napauta värillistä nimeä paikantaaksesi lähteen, ◎ palaa kohteeseen. Siirrä ikkunaa vasemman reunan kahvasta. OK hyväksyy. Peru tai Esc hylkää.</p><p>Laskin antaa laskea vapaasti. Valitse Sijoita ja napauta kohdetta tai valitse Lisää → Uuteen ruutuun. Yhdistä tekstiä &amp;-merkillä, esimerkiksi ="Tunteja " &amp; [Tunnit]. RIVIT([A]; [B]) kokoaa sarjan. Valitse esitystavaksi Pylväät.</p><p>Pidä Alt pohjassa ja vedä lähteestä kohteeseen tai klikkaa ensin lähdettä ja sitten kohdetta. Pidä V pohjassa ja rullaa numeron päällä vaihtaaksesi esitystapaa. Osion kolme pistettä avaavat sen asetukset. Katkoviiva merkitsee tyhjää arvoa. Anna asteikon puuttuva yläraja osion asetuksissa tai kaavatilassa.</p><h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä palluraa, napauta palluraa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Pidä Shift pohjassa tai valitse Pikamuokkaus. Lisää osio ruudun vasemman alakulman plussasta. Puhelimella voit myös valita ruudun reunasta. Leipätekstejä voi olla monta. Napauta tekstiä muokataksesi sitä.</p><p><strong>Sisältö ruudusta</strong> tuo saman kartan toisesta ruudusta koko näkyvän sisällön tai valitun osion ilman viivaa. Napauta lähdettä tai hae se nimellä. Muokkaukset päivittyvät molempiin suuntiin. Merkin ⇄ kautta löydät lähteen, voit muuttaa valintaa, irrottaa tekstikopion tai poistaa viittauksen. Lähteen omat viittaukset ja muistiinpanot jäävät pois.</p><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Ilman valintaa kehys syntyy vapaaseen kohtaan. Kehyksen neliöplussa lisää ruudun. Viereisestä Järjestä-painikkeesta valitset suunnan vain tämän kehyksen ruuduille. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
 }
 
 bind({maps:library,title:()=>projectPage(),inbox:()=>projectPage(true),back,more:menu,undo:()=>restore(historyBack,forward),redo:()=>restore(forward,historyBack),add:()=>add(),start:()=>add(),addFrame:newFrame,arrange:arrangeMenu,fit:()=>{sel=join='';draw(true)},play:quickPresentation,exit:()=>show(false),minus:()=>zoom(z/1.2),plus:()=>zoom(z*1.2),scale:()=>zoom(1),sync:syncNow});
@@ -5034,20 +5149,290 @@ function duplicates(maps,suffix=''){
  let ids=new Map(maps.map(m=>[m.id,uid()]));
  return copy(maps).map(m=>{m.id=ids.get(m.id);if(ids.has(m.copyOf))m.copyOf=ids.get(m.copyOf);m.title+=suffix;vRemap(m,ids);for(let a of [...m.nodes,...m.edges,...(m.trash||[]).flatMap(t=>t.nodes.concat(t.edges))])if(a.child)a.child=ids.get(a.child)||'';return m})
 }
+// Compare the entire map, including hidden fields, positions and trash. Free text is never rewritten.
+function sameMapKey(m,relative=false){
+ function visit(o,k=''){
+  if(!o||typeof o!=='object'){
+   if(relative&&typeof o==='string'&&['refs','ref','listRef','mapId','pins','from','shared'].includes(k)
+    &&(o===m.id||o.startsWith(m.id+':')))return {selfRef:o.slice(m.id.length)};
+   return o
+  }
+  if(Array.isArray(o)){
+   if(k==='links'||k==='entries')return o.map(pair=>Array.isArray(pair)?pair.map((v,i)=>visit(v,i===(k==='links'?1:0)?'ref':'')):visit(pair));
+   return o.map(x=>visit(x,k))
+  }
+  return Object.fromEntries(Object.keys(o).sort().map(f=>[f,visit(o[f],f)]))
+ }
+ return JSON.stringify(visit({...m,id:'',title:originalTitle(m)}))
+}
+const originalTitle=m=>m.title.replace(/( · laite)+$/,'');
+const isDeviceMap=m=>m.title.endsWith(' · laite');
+function mapUses(data){
+ let ids=new Set(data.maps.map(m=>m.id)),used=new Set();
+ function find(v,own){
+  if(typeof v==='string'){
+   let id=v.split(':',1)[0];if(id!==own&&ids.has(id))used.add(id)
+  }else if(v&&typeof v==='object')for(let item of Object.values(v))find(item,own)
+ }
+ for(let [k,v] of Object.entries(data))if(k!=='maps')find(v);
+ for(let m of data.maps){
+  find(m,m.id);
+  let pins=read('keissi:screen:'+m.id);
+  if(pins&&pins!=='[]')used.add(m.id)
+ }
+ return used
+}
+function cleanupPlan(data){
+ let used=mapUses(data),keys=new Map,groups=new Map,peers=new Map,candidates=[],copies=[];
+ for(let m of data.maps)if(isDeviceMap(m)){copies.push(m);keys.set(originalTitle(m),true)}
+ for(let m of data.maps){
+  let name=originalTitle(m);if(!keys.has(name))continue;
+  if(!peers.has(name))peers.set(name,[]);
+  peers.get(name).push(m);
+  let k=sameMapKey(m,true);
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(m)
+ }
+ for(let g of groups.values()){
+  if(g.length<2)continue;
+  let keep=g.find(x=>!isDeviceMap(x))||g.find(x=>used.has(x.id))||g[0],exact=sameMapKey(keep);
+  for(let m of g)if(m!==keep&&isDeviceMap(m)&&!used.has(m.id))candidates.push({m,keep,relative:sameMapKey(m)!==exact})
+ }
+ return {used,peers,candidates,copies}
+}
+function moveToBin(data,ids,archive){
+ const slots=data.slots||[];
+ for(let [i,m] of data.maps.entries())if(ids.has(m.id)){
+  (data.mapBin??=[]).push({id:m.id,map:m,index:i,date:new Date().toISOString(),archived:archive,slots:slots.filter(t=>t.mapId===m.id)})
+ }
+ data.maps=data.maps.filter(m=>!ids.has(m.id));data.slots=slots.filter(t=>!ids.has(t.mapId))
+}
+function dataSize(v){return utf8.encode(JSON.stringify(v)).length}
+function byteTitle(n){
+ let i=n>=1e9?3:n>=1e6?2:n>=1000?1:0;
+ return (n/1000**i).toLocaleString('fi-FI',{maximumFractionDigits:1})+' '+['t','kt','Mt','Gt'][i]
+}
+function fileBackup(data,name='keissi.json'){
+ // Stream separate top-level items into a Blob, avoiding a single giant HTML text node.
+ const parts=['{'];let first=true;
+ for(let [key,v] of Object.entries(data)){
+  if(v===undefined)continue;
+  parts.push((first?'':',')+JSON.stringify(key)+':');first=false;
+  if(Array.isArray(v)){
+   parts.push('[');v.forEach((item,i)=>{if(i)parts.push(',');parts.push(JSON.stringify(item))});parts.push(']')
+  }else parts.push(JSON.stringify(v))
+ }
+ parts.push('}');download(name,new Blob(parts,{type:'application/json'}))
+}
+async function checkpoint(label){
+ if(!indexDB||corrupt||!localReady)throw Error('Palautuspiste ei onnistu. Vie varmuuskopio.');
+ await localQueue;
+ const name='point-'+uid(),body=freezeData(wireData(db),localState?.body);
+ const point=localRecord(body,new Map,{cur,date:new Date().toISOString(),label});
+ if(!await writeLocal(name,point,null)||!eqFrame(body,(await readLocal(name)).body))throw Error('Palautuspisteen tarkistus epäonnistui.');
+ return name
+}
+let savingPoint=false;
+async function protectedChange(label,fn,after=storagePanel){
+ if(savingPoint)return;
+ if(busy||writing){error('Tallennus on kesken. Yritä hetken päästä uudelleen.');return}
+ if(!indexDB||draftId||corrupt)return error('Vie ensin varmuuskopio ja avaa Keissi uudelleen.');
+ savingPoint=true;
+ try{
+  let head=localState,root=db,dialog=$('content').firstChild;
+  await checkpoint(label);
+  if(!modal.open||dialog!==$('content').firstChild||head!==localState||db!==root||!await localStable())throw Error('Työtila muuttui. Tarkista tiedot uudelleen.');
+  done();resetTools();sel=join='';stack=[];
+  change(()=>{fn();if(!db.maps.some(m=>m.id===cur))cur=db.maps[0]?.id||'demo'},true,false);
+  await localQueue;
+  if(!localIssue){after();tell('Muutos tallennettu. Aiempi tilanne löytyy palautuspisteistä.')}
+ }catch(e){if(modal.open)error(e.message||indexedError);else tell(e.message||indexedError,6000)}
+ finally{savingPoint=false}
+}
+function storagePanel(){
+ const sizes=db.maps.map(m=>({m,n:dataSize(m),bin:m.trash?.length?dataSize(m.trash):0})).sort((a,b)=>b.n-a.n);
+ const bin=db.mapBin||[],archive=bin.filter(t=>t.archived),removed=bin.filter(t=>!t.archived);
+ const sum=(arr,fn)=>arr.reduce((s,v)=>s+fn(v),0);
+ const mapSize=sum(sizes,a=>a.n),trash=sum(sizes,a=>a.bin),arch=sum(archive,dataSize),del=sum(removed,dataSize);
+ let extra=0;
+ for(let [k,v] of Object.entries(db))if(k!=='maps'&&k!=='mapBin'&&v!==undefined)extra+=dataSize(v);
+ let whole=mapSize+extra+arch+del;
+ const names=[['Kartat',mapSize-trash],['Ruutujen roskakorit',trash],['Muut tiedot',extra],['Arkisto',arch],['Karttaroskakori',del]];
+ const colors=['var(--link)','var(--warn)','var(--sub)','var(--green)','var(--red)'];
+ let n=db.maps.filter(isDeviceMap).length;
+ panel('Työtilan hallinta','<div class="spaceCard"><small>Aktiivinen työtila · '+sizes.length+' karttaa</small><strong>'+byteTitle(mapSize+extra)+'</strong>'+
+ '<div class="spaceBar">'+names.map(([,b],i)=>'<i style="background:'+colors[i]+';width:'+100*b/Math.max(1,whole)+'%"></i>').join('')+'</div>'+
+ names.map(([label,b],i)=>'<div class="spaceLine"><i style="background:'+colors[i]+'"></i><span>'+label+'</span>'+byteTitle(b)+'</div>').join('')+
+ '<small>Arvio sisällöstä ilman palautuspisteitä. '+esc(syncLabel())+'</small><small id="freeSpace"></small></div>'+
+ item('spaceSave','out','Vie koko työtila')+item('cleanPanel','duplicate','Vertaa laitekopioita · '+n)+item('mapStorage','maps','Kartat koon mukaan')+
+ item('vaultBin','layers','Arkisto · '+archive.length)+item('vaultTrash','drop','Karttaroskakori · '+removed.length)+
+ item('cardBins','drop','Ruutujen roskakorit · '+sum(db.maps,m=>m.trash?.length||0))+
+ '<hr>'+item('restoreList','undo','Palautuspisteet ja luonnokset')+
+ item('spaceImport','file','Varmuuskopio ja tuonti')+
+ '<small>Arkistoidut kartat säilyvät laitteella ja Holvissa. Ne eivät näy aktiivisissa kartoissa. Roskat poistuvat pysyvästi työtilasta vasta, kun tyhjennät roskakorin.</small>',{
+  cleanPanel:cleanupPanel,cardBins,mapStorage:()=>mapStorage(sizes),vaultBin:()=>binPanel(true),vaultTrash:()=>binPanel(false),
+  spaceSave:()=>fileBackup(wireData(db)),restoreList:pointsPanel,spaceImport:backup
+ });
+ let el=$('freeSpace');
+ navigator.storage?.estimate?.().then(v=>{if(v.quota&&el.isConnected)el.textContent='Saman sivuston selainmuisti yhteensä '+byteTitle(v.usage||0)+' / '+byteTitle(v.quota)}).catch(()=>{})
+}
+function emptyCardTrash(m){
+ for(let f of framesOf(m))f.ids=frameIds(m,f);
+ m.trash=[]
+}
+function cardBins(){
+ let maps=db.maps.filter(m=>m.trash?.length),actions={space:storagePanel};
+ let html=item('space','back','Työtilan hallinta')+'<p>Valitse tyhjennettävät roskakorit. Avaa yksittäinen roskakori, jos haluat palauttaa ruutuja. Arkistoitujen karttojen sisältö säilyy.</p>';
+ for(let [i,m] of maps.entries()){
+  html+='<div class="spaceItem"><label class="choice"><input type="checkbox" name="emptyCards" value="'+i+'"><span>'+esc(m.title)+'<small>'+m.trash.length+' merkintää · '+byteTitle(dataSize(m.trash))+'</small></span></label>'+
+   '<button id="reviewBin'+i+'">Avaa roskakori</button></div>';
+  actions['reviewBin'+i]=()=>{go(m.id);trashMenu()}
+ }
+ if(maps.length){
+  html+='<div class="toolbar"><button id="emptyCards" disabled>Tyhjennä valitut</button></div>';
+  actions.emptyCards=()=>{
+   let selected=[...$('content').querySelectorAll('input[name="emptyCards"]:checked')].map(b=>maps[+b.value]);
+   if(!selected.length||!confirm('Tyhjennetäänkö valittujen karttojen roskakorit myös muilta laitteilta? Karttoja '+selected.length+'. Tälle laitteelle jää palautuspiste.'))return;
+   protectedChange('Ennen ruutujen roskakorien tyhjennystä',()=>selected.forEach(emptyCardTrash))
+  }
+ }else html+='<p>Kaikki roskakorit ovat tyhjiä.</p>';
+ panel('Ruutujen roskakorit',html,actions);
+ for(let el of $('content').querySelectorAll('input[name="emptyCards"]'))el.onchange=()=>{
+  $('emptyCards').disabled=!$('content').querySelector('input[name="emptyCards"]:checked')
+ }
+}
+function mapStorage(sizes){
+ let used=mapUses(db),actions={space:storagePanel},html=item('space','back','Työtilan hallinta');
+ for(let [i,{m,n,bin}] of sizes.entries()){
+  html+='<div class="spaceItem"><b>'+esc(m.title)+'</b><small>'+byteTitle(n)+' · '+m.nodes.length+' ruutua'+(bin?' · roskakorissa '+byteTitle(bin):'')+'</small>'+
+   '<div class="toolbar"><button id="sOpen'+i+'">Avaa</button>'+(used.has(m.id)?'<small>Viittaus tai kiinnitys</small>':'<button id="sKeep'+i+'">Arkistoi</button><button id="sTrash'+i+'">Roskakoriin</button>')+'</div></div>';
+  actions['sOpen'+i]=()=>{done();go(m.id)};
+  for(let archive of [true,false])actions[(archive?'sKeep':'sTrash')+i]=()=>{
+   if(used.has(m.id)||!confirm((archive?'Arkistoidaanko ':'Siirretäänkö roskakoriin ')+m.title+'?'))return;
+   protectedChange('Ennen kartan siirtoa',()=>moveToBin(db,new Set([m.id]),archive))
+  }
+ }
+ panel('Kartat koon mukaan',html,actions)
+}
+function cleanupPanel(){
+ let {candidates,peers,copies,used}=cleanupPlan(db),actions={space:storagePanel,compare:deviceCopies};
+ let html=item('space','back','Työtilan hallinta')+'<p>Laitekopioita '+copies.length+'. Niistä '+candidates.length+' voidaan arkistoida, koska sama sisältö säilyy toisessa kartassa. Viitatut ja kiinnitetyt kartat jäävät käyttöön.</p>';
+ if(candidates.length){
+  html+='<h3>Siirrettävät kartat</h3><div id="cleanList">'+candidates.map(({m,keep,relative},i)=>
+    '<label class="choice spaceItem"><input type="checkbox" checked value="'+i+'"><span>'+esc(m.title)+'<small>'+byteTitle(dataSize(m))+' · '+(relative?'Sisäiset viittaukset vastaavat':'Sama sisältö')+'<br>Säilyy · '+esc(keep.title)+'</small></span></label>').join('')+'</div>'+
+   '<div class="toolbar"><button id="doClean" class="save">Arkistoi valitut</button></div><small id="cleanNote"></small>'
+ }
+ let left=copies.filter(m=>!candidates.some(c=>c.m===m));
+ if(left.length)html+='<h3>Jäävät työtilaan</h3>'+left.map(m=>{
+  let group=peers.get(originalTitle(m)),why=used.has(m.id)?'Viittaus tai kiinnitys':group.every(isDeviceMap)?'Nimiryhmässä vain laitekopioita':'Eri sisältö tai säilytettävä versio';
+  return '<div class="spaceItem">'+esc(m.title)+'<small>'+why+'</small></div>'
+ }).join('');
+ html+=item('compare','findView','Tarkastele eroja ja roskakoria');
+ panel('Laitekopioiden vertailu',html,actions);
+ if(!candidates.length)return;
+ let ids;
+ function preview(){
+  ids=new Set([...$('cleanList').querySelectorAll('input:checked')].map(b=>candidates[+b.value].m.id));
+  $('doClean').disabled=!ids.size;
+  $('cleanNote').textContent='Arkistoon '+ids.size+' karttaa · '+byteTitle(candidates.reduce((n,c)=>n+(ids.has(c.m.id)?dataSize(c.m):0),0))+
+   '. Käyttöön jää '+(db.maps.length-ids.size)+' karttaa. Ennen muutosta tehdään tarkistettu palautuspiste.'
+ }
+ $('cleanList').onchange=preview;preview();
+ $('doClean').onclick=()=>{
+  const selected=new Set(ids);
+  if(!selected.size||!confirm('Siirretäänkö '+selected.size+' tarkistettua kopiota palautettavaan arkistoon?'))return;
+  protectedChange('Ennen kopioiden arkistointia',()=>moveToBin(db,selected,true))
+ }
+}
+function recoverEntry(t,after=storagePanel){
+ let maps=db.maps.slice();maps.splice(t.index??maps.length,0,t.map);
+ try{check(copy({...db,maps,slots:[...db.slots,...t.slots],mapBin:db.mapBin.filter(a=>a!==t)}))}
+ catch{return error('Palauta ensin kartan alikartat tai tarkista tunnukset.')}
+ done();change(()=>{db.maps=maps;db.slots.push(...t.slots);db.mapBin=db.mapBin.filter(a=>a!==t);cur=t.id},true,false);
+ if(after)after()
+}
+function binPanel(archive){
+ let entries=(db.mapBin||[]).filter(t=>!!t.archived===archive),actions={space:storagePanel};
+ let html=item('space','back','Työtilan hallinta');
+ if(!entries.length)html+='<p>Ei karttoja.</p>';
+ for(let [i,t] of entries.entries()){
+  html+='<div class="spaceItem"><b>'+esc(t.map.title)+'</b><small>'+byteTitle(dataSize(t))+' · '+t.map.nodes.length+' ruutua</small><div class="toolbar"><button id="unbin'+i+'">Palauta</button><button id="transfer'+i+'">'+(archive?'Roskakoriin':'Arkistoi')+'</button></div></div>';
+  actions['unbin'+i]=()=>recoverEntry(t);
+  actions['transfer'+i]=()=>{done();change(()=>t.archived=!archive,false,false);binPanel(archive)}
+ }
+ if(!archive&&entries.length){
+  html+=item('purgeMaps','drop','Tyhjennä karttaroskakori');
+  actions.purgeMaps=()=>{
+   if(!confirm('Poistetaanko roskakorin '+entries.length+' karttaa työtilasta myös muilta laitteilta? Tälle laitteelle jää palautuspiste.'))return;
+   protectedChange('Ennen roskakorin tyhjennystä',()=>db.mapBin=db.mapBin.filter(t=>t.archived))
+  }
+ }
+ panel(archive?'Arkisto':'Karttaroskakori',html,actions)
+}
+function restoreChoice(data,label){
+ let n=data.maps.length,bin=data.mapBin?.length||0;
+ panel('Palauta työtila','<p>'+esc(label)+'</p><p>'+n+' aktiivista karttaa, '+bin+' arkistoitua tai poistettua. Nykyisessä työtilassa on '+db.maps.length+' aktiivista karttaa.</p>'+
+ '<p>Palauta korvaa työtilan tällä versiolla. Seuraava synkronointi välittää muutoksen Holviin. Ennen korvaamista luodaan paikallinen palautuspiste.</p>'+
+ '<div class="toolbar"><button id="cancel">Peru</button><button id="replaceAll" class="save">Palauta työtila</button></div>',{
+ cancel:storagePanel,replaceAll:()=>{
+  if(remote)return error('Tarkista ensin Holvin odottavat muutokset.');
+  if(!confirm('Korvataanko nykyinen työtila? Aiempi versio jää tälle laitteelle.'))return;
+  protectedChange('Ennen työtilan palauttamista',()=>{db=data;cur=db.maps[0]?.id||'demo'})
+ }})
+}
+async function pointsPanel(){
+ let actions={space:storagePanel},html=item('space','back','Työtilan hallinta')+'<p>Palautuspisteet säilyvät vain tässä selaimessa. Vie tärkeät versiot myös tiedostoon.</p>';
+ function entry(label,get,remove){
+  let i=Object.keys(actions).length;
+  html+='<div class="spaceItem"><b>'+esc(label)+'</b><div class="toolbar"><button id="pointOut'+i+'">Vie</button><button id="pointIn'+i+'">Palauta</button>'+(remove?'<button id="pointDrop'+i+'">Poista</button>':'')+'</div></div>';
+  actions['pointOut'+i]=async()=>{try{fileBackup(await get(),'keissi-palautus.json')}catch{error('Kopio ei auennut.')}};
+  actions['pointIn'+i]=async()=>{try{restoreChoice(openWorkspace(await get()),label)}catch{error('Tarkista palautuspisteen tiedot.')}};
+  if(remove)actions['pointDrop'+i]=async()=>{if(confirm('Poistetaanko tämä paikallinen palautuspiste pysyvästi?'))try{await remove();pointsPanel()}catch{error('Poisto estyi.')}}
+ }
+ if(indexDB)try{
+  let list=await new Promise((ok,fail)=>{
+   let tx=indexDB.transaction('heads'),h=tx.objectStore('heads'),keys=h.getAllKeys(),vals=h.getAll();
+   tx.oncomplete=()=>ok(keys.result.map((key,i)=>[key,vals.result[i]]));tx.onabort=()=>fail(tx.error)
+  });
+  for(let [name,v] of list.filter(([n])=>n!=='active').sort((a,b)=>b[1].date.localeCompare(a[1].date))){
+   let remove=name.startsWith('point-')?()=>new Promise((ok,fail)=>{
+    let tx=indexDB.transaction(['heads','rows'],'readwrite');tx.objectStore('heads').delete(name);
+    for(let field of ['body','ancestor'])for(let k of v[field])tx.objectStore('rows').delete(name+'/'+field+'/'+k);
+    tx.oncomplete=ok;tx.onabort=()=>fail(tx.error)
+   }):null;
+   entry(v.label+' · '+new Date(v.date).toLocaleString('fi'),async()=>thawData((await readLocal(name)).body),remove)
+  }
+ }catch{return error('Palautuspisteitä ei voitu lukea.')}
+ for(let k of [storage,previousStorage,oldStorage])if(read(k))entry('Vanha selaintallenne · '+k,()=>JSON.parse(read(k)).db);
+ html+=item('addPoint','add','Luo palautuspiste');
+ actions.addPoint=async()=>{try{await checkpoint('Oma palautuspiste');pointsPanel()}catch{error(indexedError)}};
+ panel('Palautuspisteet ja luonnokset',html,actions)
+}
+function combineBackup(incoming){
+ // Only merge independent items. Preserve an edited duplicate as a separate map when safe.
+ let joined=reconcile(null,db,incoming);
+ if(joined.unsafe||joined.global||joined.conflicts.length&&!joined.forks.size)return error('Tietoja ei voitu yhdistää turvallisesti. Tarkista erot tai palauta tiedosto kokonaisena.');
+ let next;
+ try{next=includeForks(joined,db)}catch{return error('Viittaukset estävät yhdistämisen.')}
+ if(sameData(db,next))return error('Tiedot ovat jo työtilassa.');
+ if(!confirm('Yhdistetäänkö tiedot? Karttoja muutoksen jälkeen '+next.maps.length+'. Ristiriitaisia karttoja '+joined.forks.size+'. Ennen muutosta tehdään palautuspiste.'))return;
+ protectedChange('Ennen tiedostojen yhdistämistä',()=>{db=next})
+}
 function deviceCopies(){
- let rows=[],events={};
- for(let m of db.maps.filter(m=>m.title.endsWith(' · laite'))){
-  let orig=db.maps.find(a=>a.id===m.copyOf)||db.maps.find(a=>a.title===m.title.slice(0,-8)),i=rows.length;
+ let rows=[],events={space:storagePanel},lazy=[];
+ for(let m of db.maps.filter(isDeviceMap)){
+  let orig=db.maps.find(a=>a.id===m.copyOf)||db.maps.find(a=>a.title===originalTitle(m))||db.maps.find(a=>a!==m&&originalTitle(a)===originalTitle(m)),i=rows.length;
   let info=x=>esc(x.title)+' · '+x.nodes.length+' ruutua · '+x.edges.length+' yhteyttä';
   let diff=orig?unique([...m.nodes,...orig.nodes].map(x=>x.id)).map(id=>{
    let a=by(id,orig),b=by(id,m);
    return sameData(a,b)?'':'<li>'+esc(a?.text||'–')+' ↔ '+esc(b?.text||'–')+'</li>'
   }).join(''):'';
+  lazy.push([orig,m].filter(Boolean));
   rows.push('<h3>'+info(m)+'</h3>'+(orig?'<p>'+info(orig)+'</p><ul>'+diff+'</ul>':'<p>Alkuperäistä ei löydy nimellä.</p>')+
-   '<details><summary>Vertaa kaikkia tietoja</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+
-   esc([orig,m].filter(Boolean).map(x=>JSON.stringify(x,null,1)).join('\n\n'))+'</pre></details>'+item('archiveMap'+i,'drop','Siirrä laitekopio roskakoriin')+
+   '<details id="details'+i+'"><summary>Vertaa kaikkia tietoja</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details>'+item('archiveMap'+i,'drop','Siirrä laitekopio roskakoriin')+
    (orig?item('archiveOrig'+i,'drop','Siirrä alkuperäinen roskakoriin'):''));
   function archive(x){
+   if(mapUses(db).has(x.id))return error('Tähän karttaan on viittauksia tai kiinnityksiä.');
    if(db.maps.some(o=>o!==x&&[...o.nodes,...o.edges].some(n=>n.child===x.id)))return error('Karttaan johtaa alikarttayhteys. Irrota se ensin.');
    if(!confirm('Siirretäänkö '+x.title+' roskakoriin? Viittaukset karttaan voivat jäädä odottamaan palautusta.'))return;
    done();change(()=>{
@@ -5059,6 +5444,7 @@ function deviceCopies(){
   events['archiveMap'+i]=()=>archive(m);events['archiveOrig'+i]=()=>archive(orig)
  }
  for(let [i,t] of (db.mapBin||[]).entries()){
+  if(t.archived)continue;
   rows.push(item('recoverMap'+i,'undo','Palauta · '+t.map.title));
   events['recoverMap'+i]=()=>{
    try{check(copy({...db,maps:[...db.maps,t.map],slots:[...db.slots,...t.slots],mapBin:db.mapBin.filter(a=>a!==t)}))}
@@ -5066,7 +5452,11 @@ function deviceCopies(){
    done();change(()=>{db.maps.push(t.map);db.slots.push(...t.slots);db.mapBin.splice(i,1);cur=t.id},true,false)
   }
  }
- panel('Laitekopiot ja roskakori',rows.join('<hr>')||'<p>Ei laitekopioita.</p>',events)
+ panel('Laitekopiot ja roskakori',item('space','back','Työtilan hallinta')+(rows.join('<hr>')||'<p>Ei laitekopioita.</p>'),events);
+ for(let [i,pair] of lazy.entries()){
+  let details=$('details'+i);
+  details.ontoggle=()=>{details.querySelector('pre').textContent=details.open?pair.map(x=>JSON.stringify(x,null,1)).join('\n\n'):''}
+ }
 }
 function backup(){
  let drafts=[],actions={};
@@ -5075,8 +5465,9 @@ function backup(){
   drafts.push(item(id,'out','Vie välilehden luonnos · '+new Date(saved.date).toLocaleString('fi')));
   actions[id]=()=>download('keissi-luonnos.json',new Blob([JSON.stringify(saved.db)],{type:'application/json'}))
  }}catch{}
- let value=corrupt?read(recoveryKey):JSON.stringify(wireData(db),null,2);
- let prior=read(previousStorage)??read(oldStorage),previous=prior?item('oldBackup','out','Vie päivitystä edeltänyt työtila'):'';
+ let large=!corrupt&&[...freezeData(wireData(db)).values()].reduce((s,v)=>s+v.length,0)>1000000;
+ let value=corrupt?read(recoveryKey):large?'':JSON.stringify(wireData(db),null,2);
+ let prior=read(previousStorage)??read(oldStorage),previous=prior?item('oldBackup','out','Vie varhainen selaintallenne'):'';
  function oldBackup(){
  try{
  let old=JSON.parse(prior)?.db;
@@ -5084,12 +5475,12 @@ function backup(){
  download('keissi-ennen-7.'+(old.version-1)+'.json',new Blob([JSON.stringify(old,null,2)],{type:'application/json'}))
  }catch{error('Vanha tallenne ei auennut.')}
  }
- panel('Varmuuskopio ja tuonti','<p>Kaikki omat kartat, alikartat ja näkymät ilman avainta. Tuonti lisää kopiot. Keissin tai Hahmon .canvas käy yhden kartan tuontiin. Kaikki työntekijät ja slotit sisältyvät koko työtilan varmuuskopioon.</p>'+drafts.join('')+item('copies','duplicate','Laitekopiot ja roskakori')+item('savefile','out','Vie varmuuskopio')+previous+item('openfile','file','Tuo tiedostosta')+item('fromHahmo','maps','Tuo Hahmosta kopio')+'<label for="code">Varmuuskopio tekstinä</label><textarea id="code" spellcheck="false">'+esc(value)+'</textarea><div class="toolbar"><button id="copy">Kopioi</button><button id="paste" class="save">Tuo tekstistä</button></div>',{...actions,copies:deviceCopies,oldBackup,fromHahmo:importHahmo,copy:copyCode,savefile:()=>download('keissi.json',new Blob([value],{type:'application/json'})),openfile:()=>$('file').click(),paste:()=>loadFile($('code').value)},'',true)
+ panel('Varmuuskopio ja tuonti','<p>Kaikki kartat, arkisto ja näkymät ilman avainta. Valitse tuontitapa ennen avaamista. Keissin tai Hahmon .canvas käy yhden kartan tuontiin. Kaikki työntekijät ja slotit sisältyvät koko työtilan varmuuskopioon.</p>'+drafts.join('')+item('space','layers','Työtilan hallinta')+item('points','undo','Palautuspisteet ja luonnokset')+item('copies','duplicate','Laitekopiot ja roskakori')+item('savefile','out','Vie varmuuskopio')+previous+select('importMode','Tuontitapa',{combine:'Yhdistä työtilaan',restore:'Palauta koko työtila',copy:'Lisää kopioina'},'combine')+item('openfile','file','Tuo tiedostosta')+item('fromHahmo','maps','Tuo Hahmosta kopio')+(large?'<p>Suuri työtila. Vie tiedostoon tai hae teksti Kopioi-painikkeella.</p>':'')+'<label for="code">Varmuuskopio tekstinä</label><textarea id="code" spellcheck="false">'+esc(value)+'</textarea><div class="toolbar"><button id="copy">Kopioi</button><button id="paste" class="save">Tuo tekstistä</button></div>',{...actions,space:storagePanel,points:pointsPanel,copies:deviceCopies,oldBackup,fromHahmo:importHahmo,copy:()=>{if(large&&!$('code').value)$('code').value=JSON.stringify(wireData(db));copyCode()},savefile:()=>!corrupt?fileBackup(wireData(db)):download('keissi.json',new Blob([value],{type:'application/json'})),openfile:()=>$('file').click(),paste:()=>loadFile($('code').value,$('importMode').value)},'',true)
 }
-$('file').onchange=async e=>{let f=e.target.files[0];if(f)loadFile(await f.text());e.target.value=''};
-function loadFile(text){
+$('file').onchange=async e=>{let f=e.target.files[0];if(f)loadFile(await f.text(),$('importMode')?.value);e.target.value=''};
+function loadFile(text,mode='copy'){
  try{
- let d=JSON.parse(text);
+ let d=JSON.parse(text);if(d.nodes&&d.edges)mode='copy';
  if(d.nodes&&d.edges&&d.nodes.some(n=>n.keissiPlace)){
  let m={...d,id:d.id&&d.id!=='demo'?d.id:uid(),title:d.title||'Tuotu kartta',nodes:[],placements:[],edges:d.edges.map(e=>({...e,child:''}))};
  for(let {keissiPlace:k,...n} of d.nodes){
@@ -5107,6 +5498,8 @@ function loadFile(text){
  let issue=frameConflict(m)?'Kehyksestä on yhteys omaan ruutuun.':scheduleIssue(m);if(issue)throw Error(issue)
  }
  if(!d.mapBin?.length&&!d.maps.length&&!d.people.length&&!d.templates.length&&!d.views?.length)throw Error('Tiedostossa ei ole karttoja tai työntekijöitä.');
+ if(mode==='restore')return restoreChoice(d,'JSON-varmuuskopio');
+ if(mode==='combine')return combineBackup(d);
  done();change(()=>{let maps=mergeWorkspace(d);cur=maps[0]?.id||cur;closeHub();stack=[];sel=join=''},true,false)
  }catch(e){error('Tuonti ei onnistunut. '+e.message)}
 }
@@ -5178,7 +5571,7 @@ function mergeWorkspace(input,suffix=''){
  db.maps.push(...maps);
  for(let t of d.mapBin||[]){
   let map=maps[d.maps.findIndex(x=>x.id===t.id)];
-  (db.mapBin??=[]).push({id:map.id,map,slots:db.slots.filter(s=>s.mapId===map.id)});
+  (db.mapBin??=[]).push({...t,id:map.id,map,slots:db.slots.filter(s=>s.mapId===map.id)});
   db.maps=db.maps.filter(x=>x!==map);db.slots=db.slots.filter(s=>s.mapId!==map.id)
  }
  return maps.filter(m=>db.maps.includes(m))
@@ -5498,7 +5891,7 @@ function details(id,focusWidget='',newEmpty=false,fromPin=false){
  function cancelCard(){
  previewTitle(id,a.text);done();
  if(newEmpty&&historyBack.length){
- let last=historyBack.pop();({db,cur,stack,demo}=last);sel=join='';dirty=true;persist();draw(true);schedule()
+ let last=openHistory(historyBack.pop());({db,cur,stack,demo}=last);sel=join='';dirty=true;persist();draw(true);schedule()
  }
  }
  panel('Ruudun tiedot',body,{morePlaces:()=>{if(save())locationMenu(location.id)},cancel:cancelCard,ok:()=>save(),findTime:()=>{if(save())suggest(id)},unbook:()=>{if(save()){change(m=>delete by(id,m).booking);details(id)}},room:()=>{if(save())conversation(id)},nest:()=>{if(save())sub(id)}});
@@ -6358,7 +6751,7 @@ function includeForks(result,local){
 }
 let waitSync,checked=0,retryCount=0,retryTimer,transient=false,etag='',cachedVault=null;
 function syncLabel(){
- return localIssue||(busy?'Synkronoidaan…':remote?'Vaatii valintasi · tarkista muutokset':!key?'Tallessa laitteella · yhdistä Holvi':
+ return localIssue||(writing?'Tallennetaan laitteelle…':busy?transferLabel||'Synkronoidaan…':remote?'Vaatii valintasi · tarkista muutokset':!key?'Tallessa laitteella · yhdistä Holvi':
  !navigator.onLine||transient?'Odottaa yhteyttä · tallessa laitteella':problem||(dirty?'Tallessa laitteella · lähetys odottaa':checked?'Holvi ajan tasalla':'Tarkista Holvi'))
 }
 function retrySync(now=false){
@@ -6388,7 +6781,7 @@ function refreshAuth(){
  try{stored=localStorage.getItem('luotsi:gh')||'';auto=localStorage.getItem('luotsi:auto')!=='off'}
  catch{return false}
  if(key!==stored){
-  key=stored;checked=0;remote=null;etag='';cachedVault=null;problem='';transient=false;
+  key=stored;checked=0;remote=null;partialRead=null;etag='';cachedVault=null;problem='';transient=false;
   clearTimeout(retryTimer);retryCount=0
  }
  syncState();return true
@@ -6431,11 +6824,181 @@ async function request(payload,url=endpoint,fresh=false){
  if(main&&auth===key){etag=payload?'':response.headers.get('ETag')||'';cachedVault=etag?data:null}
  return data
 }
+// Large workspaces use ordinary Git blobs. One non-forced branch advance publishes
+// every changed part and its index together. Until then readers see the previous tree.
+const partFormat='keissi-parts-1',partRoot='data/keissi-v8/parts/',blobPattern=/^[0-9a-f]{40}$/;
+const utf8=new TextEncoder();
+const vaultError=()=>Error('Holvin osa puuttuu tai on vioittunut. Laitteen tiedot säilyvät.');
+function decoded(v){
+ if(typeof v?.content!=='string'||!v.content)throw vaultError();
+ return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(atob(v.content),c=>c.charCodeAt(0)))
+}
+// GitHub's Git Data API addresses blobs by the Git object ID, including its type and byte count.
+async function blobName(s){
+ let bytes=utf8.encode(s),header=utf8.encode('blob '+bytes.length+'\0'),all=new Uint8Array(header.length+bytes.length);
+ all.set(header);all.set(bytes,header.length);
+ let hash=await crypto.subtle.digest('SHA-1',all);
+ return Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,'0')).join('')
+}
+function splitRow(s){
+ if(s.length<=200000||s.length<=600000&&utf8.encode(s).length<=600000)return [s];
+ let out=[],buf=new Uint8Array(600000);
+ for(let i=0;i<s.length;){
+  let n=i+(utf8.encodeInto?utf8.encodeInto(s.slice(i,i+600000),buf).read:Math.min(200000,s.length-i));
+  if(n<s.length&&/[\uD800-\uDBFF]/.test(s[n-1]))n--;
+  out.push(s.slice(i,n));i=n
+ }
+ return out
+}
+async function groupWork(items,count,fn){
+ let at=0,failure;
+ await Promise.all(Array.from({length:Math.min(count,items.length)},async()=>{
+  while(!failure&&at<items.length){
+   let i=at++;try{await fn(items[i],i)}catch(e){failure=e}
+  }
+ }));
+ if(failure)throw failure
+}
+async function gitCall(method,path,auth,body){
+ if(!auth||key!==auth)throw Error('Avain vaihtui.');
+ let headers={Authorization:'Bearer '+auth,Accept:'application/vnd.github+json'};
+ if(body)headers['Content-Type']='application/json';
+ let r;
+ try{r=await fetch(endpoint.split('/contents/')[0]+'/git/'+path,{method,headers,cache:'no-store',redirect:'error',body:body&&JSON.stringify(body)})}
+ catch{throw Object.assign(Error('Yhteys katkesi.'),{retry:true})}
+ if(key!==auth)throw Error('Avain vaihtui.');
+ if(!r.ok){
+  let s=r.status,concurrent=s===409||s===422&&method==='PATCH',rate=s===429||s===403&&r.headers.get('x-ratelimit-remaining')==='0';
+  let msg=concurrent?'Holvi muuttui. Tarkistetaan uudelleen.':rate?'GitHubin pyyntöraja täyttyi.':
+   s===401?'GitHub hylkäsi avaimen.':s===403?'Tarkista Holvin luku- ja kirjoitusoikeudet.':
+   s===404?'Holvin osaa ei löydy. Tarkista käyttöoikeudet.':'Holvin tiedostovirhe · '+s;
+  throw Object.assign(Error(msg),{retry:concurrent||rate||s===408||s>=500,status:s})
+ }
+ try{return await r.json()}catch{throw Object.assign(Error('Vastaus jäi kesken.'),{retry:true})}
+}
+async function getBlob(hash,auth){
+ if(!blobPattern.test(hash))throw vaultError();
+ let part=await gitCall('GET','blobs/'+hash,auth);
+ let value=decoded(part);
+ if(part.sha!==hash||await blobName(value)!==hash)throw vaultError();
+ return value
+}
+async function makeParts(rows){
+ const blobs=new Map,entries=[];
+ async function split(s){
+  let ids=[];
+  for(let block of splitRow(s)){
+   let h=await blobName(block);blobs.set(h,block);ids.push(h)
+  }
+  return ids
+ }
+ await groupWork([...rows],6,async([k,s],i)=>{entries[i]=[k,await split(s)]});
+ let index={format:partFormat,rows:entries},content=JSON.stringify(index);
+ if(utf8.encode(content).length>650000)content=JSON.stringify({format:partFormat,directory:await split(content)});
+ return {blobs,content,sha:await blobName(content)}
+}
+function validHashes(hashes){
+ return Array.isArray(hashes)&&hashes.length&&hashes.every(h=>typeof h==='string'&&blobPattern.test(h))
+}
+async function readDirectory(index,auth){
+ if(index.directory){
+  if(!validHashes(index.directory))throw vaultError();
+  let buf=[];for(let h of index.directory)buf.push(await getBlob(h,auth));
+  index=JSON.parse(buf.join(''))
+ }
+ if(index.format!==partFormat||!Array.isArray(index.rows)||index.rows.some(p=>!Array.isArray(p)||typeof p[0]!=='string'||!validHashes(p[1]))||
+    new Set(index.rows.map(p=>p[0])).size!==index.rows.length)throw vaultError();
+ return index.rows
+}
+// Verified parts from an interrupted read can be reused during the next attempt.
+let partialRead=null,transferLabel='',lastProgress=0;
+function partProgress(label,n,total){
+ if(!busy||total<12||Date.now()-lastProgress<900)return;
+ lastProgress=Date.now();transferLabel=label+' · '+n+' / '+total;
+ syncState();if(!editingWorkspace())tell(transferLabel,1300)
+}
+async function unpackParts(index,auth,cache=new Map){
+ const entries=await readDirectory(index,auth),rows=new Map;
+ let old=localState?.body,completed=0;
+ async function fetchPart(h){
+  if(!cache.has(h))cache.set(h,getBlob(h,auth));
+  try{return await cache.get(h)}catch(e){cache.delete(h);throw e}
+ }
+ // Reuse a matching local row, including when a different map changed on another device.
+ await groupWork(entries,4,async([k,ids])=>{
+  let s=old?.get(k),cached=s===undefined?[]:splitRow(s);
+  let pieces=[];
+  for(let [i,h] of ids.entries()){
+   let part=cached[i];
+   pieces.push(part!==undefined&&await blobName(part)===h?part:await fetchPart(h))
+  }
+  rows.set(k,pieces.join(''));partProgress('Tarkistetaan Holvin tietoja',++completed,entries.length)
+ });
+ return thawData(rows)
+}
 async function unpackRemote(v){
- return openWorkspace(await vUnpack(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.content),c=>c.charCodeAt(0))))))
+ const auth=key,doc=JSON.parse(decoded(v));
+ if(partialRead?.sha!==v.sha)partialRead=null;
+ if(doc.format!==partFormat)return openWorkspace(await vUnpack(doc));
+ partialRead??={sha:v.sha,cache:new Map};
+ try{
+  let data=await unpackParts(doc,auth,partialRead.cache);
+  partialRead=null;return openWorkspace(await vUnpack(data))
+ }catch(e){if(!e.retry)partialRead=null;throw e}
+}
+async function prepareVault(initial,v,auth){
+ let old=v.content?JSON.parse(decoded(v)):null;
+ let rows=freezeData(wireData(initial),localState?.body),size=0;
+ for(let s of rows.values())size+=s.length;
+ // Keep tiny legacy documents in a single request. A split vault never shrinks back.
+ if(old?.format!==partFormat&&size<48000&&!initial.mapBin?.length&&initial.maps.length<32){
+  let value=await vPack(initial);
+  return {value,proof:await vPageName(JSON.stringify(vaultData(initial)))}
+ }
+ let parts=await makeParts(rows);
+ if(old?.format===partFormat){
+  let known=await readDirectory(old,auth);
+  const previous=new Set(old.directory||[]);
+  for(let [,ids] of known)for(let h of ids)previous.add(h);
+  parts.removed=[];
+  for(let h of previous)if(!parts.blobs.delete(h))parts.removed.push(h)
+ }
+ return {...parts,proof:'parts-'+parts.sha}
+}
+async function publishParts(plan,expected,auth){
+ const call=(method,path,body)=>gitCall(method,path,auth,body);
+ const ref=await call('GET','ref/heads/main'),parent=ref.object.sha;
+ let tree=(await call('GET','commits/'+parent)).tree.sha;
+ if(auth!==key||(await request(null,endpoint,true)).sha!==expected)throw Object.assign(Error('Holvi muuttui.'),{retry:true});
+ const entries=[];let bytes=0,sent=0;
+ async function batch(){
+  if(!entries.length)return;
+  let result=await call('POST','trees',{base_tree:tree,tree:entries});
+  if(!blobPattern.test(result.sha))throw vaultError();
+  tree=result.sha;sent+=entries.length;entries.length=0;bytes=0;
+  partProgress('Lähetetään Holviin',sent,plan.blobs.size+(plan.removed?.length||0)+1)
+ }
+ // Drop only parts owned by the preceding manifest. The prior commit stays recoverable.
+ for(let hash of plan.removed||[]){
+  if(bytes+155>3500000)await batch();
+  entries.push({path:partRoot+hash+'.part',mode:'100644',type:'blob',sha:null});bytes+=155
+ }
+ for(let [hash,content] of plan.blobs){
+  let n=utf8.encode(JSON.stringify(content)).length;
+  if(bytes+n>3500000)await batch();
+  entries.push({path:partRoot+hash+'.part',mode:'100644',type:'blob',content});bytes+=n+155
+ }
+ if(bytes+utf8.encode(JSON.stringify(plan.content)).length>3500000)await batch();
+ entries.push({path:'data/luotsi.json',mode:'100644',type:'blob',content:plan.content});
+ await batch();
+ const commit=await call('POST','commits',{message:'Keissi · päivitä työtilan osat',tree,parents:[parent]});
+ if(!blobPattern.test(commit.sha)||!await localStable())throw Object.assign(Error('Tallennus muuttui kesken lähetyksen.'),{retry:true});
+ await call('PATCH','refs/heads/main',{sha:commit.sha,force:false});
+ etag='';cachedVault=null;
+ return plan.sha
 }
 function acceptWorkspace(data,source,sha,first=false){
- let before=snapshot();db=copy(data);base=sha;common=copy(source);pendingUpload=null;
+ let before={db,cur,stack,demo};db=cloneWorkspace(data);base=sha;common=source;pendingUpload=null;
  dirty=!sameData(db,source);remote=null;stack=[];historyBack=[];forward=[];
  if(first||!db.maps.some(m=>m.id===cur))cur=db.maps[0]?.id||'demo';
  if(!dirty)keep(before);
@@ -6444,25 +7007,25 @@ function acceptWorkspace(data,source,sha,first=false){
  return saved
 }
 function syncFailure(e){
- transient=e.retry??(e instanceof TypeError||/network|fetch|offline|yhteys katkesi/i.test(e.message));
+ transient=e.retry??(/network|fetch|offline|yhteys katkesi/i.test(e.message));
  problem=e.message||'Synkronointi estyi';
- tell(transient?'Yhteys katkesi. Muutokset odottavat lähetystä.':problem,6000);
+ tell(transient?'Muutokset odottavat lähetystä. '+problem:problem,6000);
  if(transient)retrySync()
 }
 async function sync(manual){
- if(!key||busy||remote||corrupt||inlineState||trial||picker||pinDrag||runningDeck||fx||nv?.picking||localIssue)return;
+ if(!localReady||!key||busy||remote||corrupt||inlineState||trial||picker||pinDrag||runningDeck||fx||nv?.picking||localIssue)return;
  if(!manual&&(!auto||problem&&!transient||modal.open||drag||present||document.hidden))return;
- receiveTab();if(localRaw!==read(storage))return;
  busy=true;syncState();let k=key;
  try{
+  if(!await localStable()||k!==key)return;
   let v=await request();if(k!==key)return;
-  let data=v.sha===base?null:await unpackRemote(v);if(k!==key||localRaw!==read(storage))return;
+  let data=v.sha===base?null:await unpackRemote(v);if(k!==key||!await localStable())return;
   transient=false;problem='';
   if(v.sha!==base){
    if(!data)throw Error('Versio vaihtui. Tarkista Holvi uudelleen.');
-   let ownWrite=pendingUpload&&await vPageName(JSON.stringify(vaultData(data)))===pendingUpload;
+   let ownWrite=pendingUpload&&(pendingUpload==='parts-'+v.sha||!pendingUpload.startsWith('parts-')&&await vPageName(JSON.stringify(vaultData(data)))===pendingUpload);
    if(ownWrite||sameData(vaultData(data),vaultData(db))||!base&&!['maps','people','slots','templates','views','mapBin'].some(f=>data[f]?.length)){
-    base=v.sha;common=copy(data);dirty=!sameData(vaultData(data),vaultData(db));pendingUpload=null;if(!persist())return
+    base=v.sha;common=data;dirty=!sameData(vaultData(data),vaultData(db));pendingUpload=null;if(!persist())return
    }else{
     let result=dirty&&common?reconcile(common,db,data):null;
     if(result&&!result.conflicts.length&&!editingWorkspace()){
@@ -6471,19 +7034,20 @@ async function sync(manual){
      remote={data,sha:v.sha};if(manual&&!modal.open&&!drag&&!inlineState)review();else tell('Holvi odottaa valintaasi. Avaa nuolikehä.',6000);return
     }
    }
-  }else if(!common&&!dirty)common=copy(db);
+  }else if(!common&&!dirty)common=cloneWorkspace(db);
   if(dirty&&!editingWorkspace()){
-   let initial=copy(db),value=await vPack(initial);if(k!==key||localRaw!==read(storage))return;
-   if(value.length>700000||new TextEncoder().encode(value).length>950000)throw Error('Työtila on liian suuri. Vie varmuuskopio ja tarkista laitekopiot.');
-   pendingUpload=await vPageName(JSON.stringify(vaultData(initial)));
-   if(k!==key||localRaw!==read(storage)||!persist())return;
-   let result=await request({branch:'main',message:'keissi: päivitä kartat',content:utf64(value),sha:base});
+   const initial=cloneWorkspace(db),expected=base,plan=await prepareVault(initial,v,k);
+   if(k!==key||!await localStable())return;
+   pendingUpload=plan.proof;
+   if(!persist()||!await localStable()||k!==key)return;
+   const uploaded=plan.value?(await request({branch:'main',message:'keissi: päivitä kartat',content:utf64(plan.value),sha:expected})).content.sha:
+    await publishParts(plan,expected,k);
    if(k!==key)return;
-   base=result.content.sha;common=initial;pendingUpload=null;dirty=!sameData(db,initial);if(!persist())return;if(dirty)schedule()
+   base=uploaded;common=initial;pendingUpload=null;dirty=!sameData(db,initial);if(!persist())return;if(dirty)schedule()
   }
   retryCount=0;clearTimeout(retryTimer);checked=Date.now();problem='';if(manual)tell(dirty?'Muutos odottaa lähetystä':'Holvi on ajan tasalla')
  }catch(e){if(k===key)syncFailure(e)}
- finally{busy=false;syncState();receiveTab()}
+ finally{await localQueue;transferLabel='';busy=false;syncState();receiveTab()}
 }
 async function resolveRemote(choice,expected){
  if(busy||!remote)return;
@@ -6495,7 +7059,7 @@ async function resolveRemote(choice,expected){
    let data=await unpackRemote(v);if(k!==key)return;
    remote={data,sha:v.sha};review();error('Holvi muuttui. Tarkista uusin versio ennen hyväksyntää.');return
   }
-  if(localRaw!==read(storage)){done();receiveTab();tell('Toinen välilehti muuttui. Avaa nuolikehä uudelleen.');return}
+  if(!await localStable()){done();receiveTab();tell('Toinen välilehti muuttui. Avaa nuolikehä uudelleen.');return}
   if(!sameData(db,expected)){review();error('Paikalliset tiedot muuttuivat. Tarkista valinta.');return}
   let source=remote.data,data=source;
   if(choice==='device')data=db;
@@ -6504,9 +7068,13 @@ async function resolveRemote(choice,expected){
    if(result.unsafe)throw Error('Yhdistäminen ei onnistu turvallisesti. Vie ensin varmuuskopio.');
    data=includeForks(result,db)
   }
+  if(data!==db&&dirty&&db.maps.length){
+   await checkpoint('Ennen Holvin muutosten hyväksymistä');
+   if(k!==key||!remote||!await localStable()||!sameData(db,expected))throw Error('Työtila muuttui. Tarkista tiedot uudelleen.')
+  }
   done();if(acceptWorkspace(data,source,v.sha,!base))tell('Kartat päivitetty')
  }catch(e){syncFailure(e);error(problem)}
- finally{busy=false;syncState()}
+ finally{await localQueue;transferLabel='';busy=false;syncState()}
 }
 function review(){
  if(!remote)return;
@@ -6524,12 +7092,13 @@ function review(){
  if((m.description||'')!==(old.description||'')||JSON.stringify(m.pins||[])!==JSON.stringify(old.pins||[]))changes.push(m.title+' · Projektisivu muuttui');
  if(m.title!==old.title)changes.push(old.title+' → '+m.title);
  for(let a of [...m.nodes,...m.edges]){
- let o=by(a.id,old);if(JSON.stringify(o)!==JSON.stringify(a)||JSON.stringify(placesOf(m,a.id))!==JSON.stringify(placesOf(old,a.id))){highlight.add(a.id);changes.push(m.title+' · '+(o?'Muuttunut':'Uusi')+' · '+(a.text||a.label||'nuoli')+(a.note?' – '+a.note:''))}
+ let o=by(a.id,old);if(JSON.stringify(o)!==JSON.stringify(a)||JSON.stringify(placesOf(m,a.id))!==JSON.stringify(placesOf(old,a.id))){highlight.add(a.id);changes.push(m.title+' · '+(o?'Muuttunut':'Uusi')+' · '+(a.text||a.label||'nuoli')+(a.note?' – '+a.note.slice(0,180)+(a.note.length>180?'…':''):''))}
  }
  for(let a of [...old.nodes,...old.edges])if(!by(a.id,m))changes.push('Poistettu · '+(a.text||a.label||'nuoli'))
  }
  for(let m of db.maps)if(!maps.some(n=>n.id===m.id))changes.push('Vain laitteella · '+m.title);
- let result=dirty?reconcile(common,db,remote.data):null,expected=copy(db);
+ if(!sameData(db.mapBin||[],remote.data.mapBin||[]))changes.push('Arkisto tai karttaroskakori muuttui');
+ let result=dirty?reconcile(common,db,remote.data):null,expected=cloneWorkspace(db);
  let unresolved=result&&(result.unsafe||result.conflicts.length>0&&(!result.forks.size||result.global));
  let message=dirty?(result.conflicts.length?'Ristiriita · '+unique(result.conflicts).join(', ')+'. ':'')+
  (unresolved?'Vie varmuuskopio ennen koko työtilan valintaa.':result.forks.size?'Säilytä molemmat kopioi vain ristiriitaiset kartat.':'Erilliset muutokset yhdistetään.'):
@@ -7779,12 +8348,9 @@ function softDelete(ids){
 }
 function trashMenu(){
  let items=M().trash||[];
- panel('Roskakori',(db.mapBin?.length?item('copies','duplicate','Palauta kartta'):'')+(items.length?'<p>Napauta palauttaaksesi. Ruutuun liittyvät yhteydet palautuvat mukana.</p>':'<p>Roskakori on tyhjä.</p>')+
+ panel('Roskakori',(db.mapBin?.length?item('copies','duplicate','Arkisto ja karttaroskakori'):'')+(items.length?'<p>Napauta palauttaaksesi. Ruutuun liittyvät yhteydet palautuvat mukana.</p>':'<p>Roskakori on tyhjä.</p>')+
  items.map((v,i)=>item('restore'+i,'undo',(v.frame?'Kehys · '+v.frame.title:v.placements.length&&!v.nodes.length?'Sijainti · '+v.placements.map(p=>by(p.nodeId)?.text||items.flatMap(t=>t.nodes).find(n=>n.id===p.nodeId)?.text||'Ruutu').join(', '):v.nodes.length?v.nodes.map(n=>n.text).join(', '):v.edges.map(e=>e.label|| (e.line?'Viiva':'Nuoli')).join(', '))+' · '+fmt(v.date.slice(0,10)))).join('')+(items.length?item('purge','drop','Tyhjennä roskakori'):''),{
- copies:deviceCopies,purge:()=>{if(confirm('Tyhjennetäänkö tämän kartan roskakori?')){done();change(m=>{
- for(let f of framesOf(m))f.ids=frameIds(m,f);
- m.trash=[]
- })}}
+ copies:storagePanel,purge:()=>{if(confirm('Tyhjennetäänkö tämän kartan roskakori?')){done();change(emptyCardTrash)}}
  });
  items.forEach((v,i)=>$('restore'+i).onclick=()=>{
  let mm=copy(M()),t=mm.trash.splice(i,1)[0];
@@ -9505,7 +10071,7 @@ function vRefresh(id){
 function vApply(id,value,commit=true,snap=null){
  let r=live.byId.get(id);if(!r?.writable||!r.v&&!r.legacy)return;
  if(typeof value==='number'&&!Number.isFinite(value))return;
- if(trial)trial.values.set(id,value);else{if(commit)keep(snap||snapshot());(r.v||r.legacy).value=value}
+ if(trial)trial.values.set(id,value);else{if(commit)keep(snap||undefined);(r.v||r.legacy).value=value}
  if(r.type==='list'&&!trial&&syncLegacyLists(id)){if(commit)vCommit();draw();return}
  vRefresh(id);
  if(commit&&!trial)vCommit();else if(commit&&needsMeasure)draw()
@@ -11492,7 +12058,7 @@ function nvWrite(f,x,input){
  if(!input)return nvChange(set);
  // One undo checkpoint per gesture. Persist immediately; redraw the hidden
  // canvas on commit without replacing the input under the user's finger.
- if(!input.nvActive){keep(snapshot());input.nvActive=true}
+ if(!input.nvActive){keep();input.nvActive=true}
  set();dirty=true;marks.clear();persist();schedule();nvSyncState();nvUpdateFields(input,f.a.id,f.a.type==='list')
 }
 function nvWriteInput(el,commit=false){
@@ -11719,8 +12285,12 @@ $('nvPage').onpointerup=$('nvPage').onpointercancel=e=>{
 };
 
 
+document.body.inert=true;
+const keissiReady=startLocal().then(()=>{
+document.body.inert=false;
 theme();draw(true);recallView();
 if(nvFind(read('keissi:viewStart')))nvUse(read('keissi:viewStart'));
 else if(db.maps.some(hasWork)&&read('luotsi:launch')!=='map')hubOpen('home');if(key&&auto)sync(false);
+});
 </script>
 </body></html>

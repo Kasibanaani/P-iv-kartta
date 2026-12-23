@@ -3,6 +3,17 @@ import json, sys, os, base64, tempfile
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 app=Path(__file__).resolve().parents[1]/"index.html"
+def wait_js(page,expr):
+    for _ in range(150):
+        if page.evaluate(expr):return
+        page.wait_for_timeout(40)
+    raise AssertionError(expr)
+
+def reload_app(page):
+    page.evaluate("localQueue")
+    page.reload()
+    page.evaluate("keissiReady")
+
 def pack(d):
     return base64.b64encode(json.dumps(d).encode()).decode()
 
@@ -27,6 +38,7 @@ def test(browser,w,h):
         r.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'})
     p.route("https://api.github.com/**",gh)
     p.goto("https://luotsi.test/")
+    p.evaluate("keissiReady")
     ev=p.evaluate
     def click(k):
         loc=p.locator('#'+k)
@@ -41,7 +53,7 @@ def test(browser,w,h):
     p.fill('#details','Selitys');click('kTone');click('sw2');click('close')
     assert ev('by("n0").tone===2 && by("n0").note==="Selitys"')
     click('undo');assert ev("cur==='demo'");click('redo')
-    p.reload();assert ev('by("n0").text.includes("<teksti>")')
+    reload_app(p);assert ev('by("n0").text.includes("<teksti>")')
     p.locator('[data-node="n0"]').click(position=dict(x=ev('8*z'),y=ev('45*z')))
     click('fork');p.fill('#inline','Jatko');click('qok')
     assert ev('M().nodes.length===6 && M().edges.length===6')
@@ -103,7 +115,7 @@ def test(browser,w,h):
     click('sync');click('take');p.locator('#take').wait_for(state='hidden');assert ev('by("a").text==="Muutos"')
     click('more');click('backup')
     assert 'dummy-dev-key' not in p.input_value('#code')
-    click('paste');assert ev('db.maps.length===8')
+    p.select_option('#importMode','copy');click('paste');assert ev('db.maps.length===8')
     assert not errors,errors
     p.close()
 
@@ -129,6 +141,7 @@ def project_test(browser,w,h):
         r.fulfill(json=data,headers=hdr)
     p.route("https://api.github.com/**",chat)
     p.goto('https://luotsi.test/')
+    p.evaluate("keissiReady")
     ev=p.evaluate
     def c(k):
         loc=p.locator('#'+k)
@@ -211,7 +224,7 @@ def project_test(browser,w,h):
         s.skip=[];return a.length===1&&a[0].start===555&&empty
     }""")
     c('home');fits();assert p.locator('#view .project').count()==2
-    p.reload();assert ev("!$('hub').hidden&&db.maps.length===2&&M().nodes[0].text==='Toinen'")
+    reload_app(p);assert ev("!$('hub').hidden&&db.maps.length===2&&M().nodes[0].text==='Toinen'")
     assert ev("db.maps[0].nodes[0].note==='Muistiinpano' && db.maps[0].nodes[0].messages.length===1")
 
     # A backup from Hahmo is imported as an independent copy. No changes to the old storage.
@@ -249,6 +262,7 @@ def keissi_test(browser,w,h):
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
@@ -338,7 +352,7 @@ def keissi_test(browser,w,h):
       if(!(m.title==='Toinen projekti'&&db.maps.length===4&&m.id!==t.maps[0].id&&m.frames.length===1&&m.slides.length===2&&v.child!==db.maps[0].nodes[1].child&&project(v.child).title==='Alikartta'&&v.mode==='joint'&&!v.messages&&!v.done&&!m.nodes[0].times&&!m.nodes[0].finished&&m.nodes[0].mode==='solo'))return false;
       v.text='Muutos';return t.maps[0].nodes[1].text==='Työ'&&db.maps[0].nodes[1].text==='Työ'&&check(copy(db)).templates.length===1
     }""")
-    ev("persist()");p.reload()
+    ev("persist()");reload_app(p)
     assert ev("!corrupt&&db.templates.length===1&&db.maps.length===4")
     # A user-placed obstacle must not hide a connection. Respect locks in every layout.
     ev("""()=>{
@@ -399,6 +413,7 @@ def todo_test(browser,w,h):
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     p.set_default_timeout(15000)
     ev=p.evaluate
     ev("""()=>{
@@ -453,7 +468,7 @@ def todo_test(browser,w,h):
     }""")
     ev("useModel(db.templates[0]);$('keepTeam').click();$('dateMode').value='clear';$('ok').click()")
     assert ev("M().nodes[0].todos.every(t=>!t.due&&!t.people.length)&&!tasksOf().at(-1).n.people.length")
-    ev("persist()");p.reload()
+    ev("persist()");reload_app(p)
     assert ev("!corrupt&&tasksOf().length===9")
     assert not errors,errors
     p.close()
@@ -466,6 +481,7 @@ def values_test(browser,w,h):
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     ev=p.evaluate
     def c(id):
         p.locator('#'+id).click()
@@ -502,7 +518,7 @@ def values_test(browser,w,h):
     fill('vName','Kokonaisaika');c('ok')
     assert ev("vData(cells[1].w).result.value===20&&M().vars[0].name==='Kokonaisaika'")
     ev("""()=>{done();menu();$('vTrials').click();$('tryV').click();vApply(cells[0].w.ref,65)}""")
-    assert ev("vData(cells[1].w).result.value===55&&M().vars[0].value===30&&JSON.parse(read(storage)).db.maps[0].vars[0].value===30")
+    assert ev("async()=>{await localQueue;return vData(cells[1].w).result.value===55&&M().vars[0].value===30&&thawData((await readLocal()).body).maps[0].vars[0].value===30}")
     ev("""()=>{$('trialOptions').click();$('saveV').click();$('label').value='Koe';$('ok').click();
     vScenarios();$('scenario0').click()}""")
     assert ev("trial && vData(cells[1].w).result.value===55")
@@ -528,7 +544,7 @@ def values_test(browser,w,h):
         if(vData(cells[1].w).result.value!==65||v.value!==40)throw Error('binding '+JSON.stringify([v,a]));return !!check(copy(db))
         }""")
     ev("localStorage.setItem('luotsi:launch','map');persist()")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&cells.length===2 && vData(cells[1].w).result.value===65")
     assert ev("""()=>{
         let m=M(),n=m.nodes[0],k=vId(m,m.vars[0]);
@@ -634,6 +650,7 @@ def overview_test(browser,w,h):
     p.set_default_timeout(16000)
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     ev=p.evaluate
     ev("""()=>{
         library();$('project').click();$('label').value="Luonnos";$('ok').click();
@@ -711,7 +728,7 @@ def overview_test(browser,w,h):
         if(M().inbox||M().description!=='A & B'||M().nodes[0].body!=='Yhteinen ajatus'||M().pins[0]!==cells[0].w.ref)return false;
         go(m);return M().inbox===' ja muuta'&&check(copy(db))
     }""")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&M().inbox===' ja muuta'&&M().nodes[0].widgets.length===6")
     # Batch creation, pinned graph, camera restoration and retention of a legacy map.
     assert ev(r"""()=>{
@@ -762,6 +779,7 @@ def card_test(browser,w,h):
     p.set_default_timeout(12000)
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     ev=p.evaluate
     def click(k):p.click('#'+k)
     def fill(k,v):p.fill('#'+k,v)
@@ -819,7 +837,7 @@ def card_test(browser,w,h):
     click('close')
     assert ev("vData(cells[3].w).result.value===140&&vData(cells[2].w).result.value===70")
     ev("localStorage.setItem('luotsi:launch','map');persist()")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&cells.length===4&&vData(cells[3].w).result.value===140")
     assert ev("""()=>{
        let m=M(),n=m.nodes[0],local=n.widgets[0].local;
@@ -892,6 +910,7 @@ def phase_test(browser,w,h):
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
@@ -978,7 +997,7 @@ def phase_test(browser,w,h):
     p.locator('[data-todo="1"]').click()
     assert not state()[0],state()
     ev("localStorage.setItem('luotsi:launch','map');persist()")
-    p.reload()
+    reload_app(p)
     assert ev("M().nodes[0].hideBody&&!M().nodes[0].widgets[0].offMap&&M().nodes[0].parts[0]==='list'")
     open_card()
     p.select_option('#kRule','none')
@@ -1041,6 +1060,7 @@ def foundation_test(browser,w,h):
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     ev=p.evaluate
     old={"version":1,"people":[dict(id='person',name='Testi',tag='testi')],"slots":[],
          "templates":[],"maps":[],"extension":{"keep":True}}
@@ -1067,10 +1087,10 @@ def foundation_test(browser,w,h):
     old["templates"]=[dict(id="tpl",title="Pohja",maps=[sub],slots=[],anchor="2030-01-01")]
     raw=json.dumps(dict(db=old,cur="main",base="oldsha",dirty=False))
     ev("""raw=>{localStorage.setItem('luotsi.v1',raw);localStorage.setItem('luotsi:launch','map')}""",raw)
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&cur==='main'&&base==='oldsha'&&!dirty&&db.version===3")
     assert ev("read('luotsi.v1')")==raw
-    assert ev("JSON.parse(read('luotsi.v3')).db")==ev("db")
+    assert ev("async()=>{await localQueue;return thawData((await readLocal()).body)}")==ev("db")
     assert ev("JSON.parse(JSON.stringify(vaultData(db)))")==old
     assert ev("async()=>JSON.parse(await vPack(db))")==old
     ev("backup()")
@@ -1102,7 +1122,7 @@ def foundation_test(browser,w,h):
     ev("$('redo').click();trashMenu();$('restore0').click()")
     assert ev("placeBy('c').x===-400&&by('line').fromNode==='c'&&!M().trash.length")
     ev("softDelete(['c']);persist()")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&placeBy('a').x===37&&M().trash[0].placements[0].x===-400")
     assert ev("read('luotsi.v1')")==raw
     assert ev("""()=>{
@@ -1111,7 +1131,7 @@ def foundation_test(browser,w,h):
         let v=parseText(mermaid(m),m);
         return placeBy('a',v).x===37&&placeBy('b',v).locked&&by('a',v).note==='Muistiinpano'
     }""")
-    ev("backup();$('paste').click()")
+    ev("backup();$('importMode').value='copy';$('paste').click()")
     assert ev("""()=>{
         let m=M();
         return db.maps.length===4&&m.id!=='main'&&by('a').child!=='sub'&&placeBy('a').x===37
@@ -1131,20 +1151,26 @@ def foundation_test(browser,w,h):
         let ok=!!$('error').textContent&&JSON.stringify(db)===initial&&read(storage)===saved;
         done();return ok
     }""")
+    # IDB takes precedence over obsolete keys. Simulate a fresh migration
+    # separately to verify that a damaged source is protected.
     ev("localStorage.setItem(storage,'broken')")
-    p.reload()
+    reload_app(p)
+    assert ev("!corrupt&&db.maps.length>0&&read(storage)==='broken'")
+    ev("""async()=>{indexDB.close();await new Promise((ok,fail)=>{
+        let r=indexedDB.deleteDatabase('keissi-workspace');r.onsuccess=ok;r.onerror=fail})}""")
+    reload_app(p)
     assert ev("corrupt&&!persist()&&read(storage)==='broken'&&db.maps.length===0")
     assert ev("read('luotsi.v1')")==raw
     ev("localStorage.removeItem(storage)")
     p.add_init_script("""{
-        const write=Storage.prototype.setItem;
-        Storage.prototype.setItem=function(k,v){
-            if(k==='luotsi.v3')throw new DOMException('Full','QuotaExceededError');
-            return write.call(this,k,v)
+        const write=IDBObjectStore.prototype.put;
+        IDBObjectStore.prototype.put=function(...args){
+            if(this.name==='heads'){this.transaction.abort();return}
+            return write.apply(this,args)
         }
     }""")
-    p.reload()
-    assert ev("!corrupt&&db.version===3&&by('a').text==='a'&&!persist()&&read(storage)===null")
+    reload_app(p)
+    assert ev("async()=>!corrupt&&db.version===3&&by('a').text==='a'&&!!localIssue&&!await readLocal()")
     assert ev("read('luotsi.v1')")==raw
     ev("backup()")
     assert json.loads(p.input_value('#code'))['maps'][0]['placements'][0]['x']==30
@@ -1159,6 +1185,7 @@ def presentations_test(browser,w,h):
     p.on('dialog',lambda d:d.accept())
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     p.set_default_timeout(12000)
     ev=p.evaluate
     click=lambda k:p.locator('#'+k).click()
@@ -1276,7 +1303,7 @@ def presentations_test(browser,w,h):
     ev("by('a').text='YKS-muutos'")
     click('play');p.wait_for_selector('#approve')
     assert ev("!runningDeck&&$('error').textContent.includes('muuttunut')")
-    p.wait_for_function("$('dChanges').textContent.includes('YKS-muutos')")
+    wait_js(p,"$('dChanges').textContent.includes('YKS-muutos')")
     click('cancel');click('close')
     assert ev("""()=>{
         let d=activeDeck(),m=M();by('a').text='Alku';
@@ -1295,7 +1322,7 @@ def presentations_test(browser,w,h):
     click('undo')
     assert ev("activeDeck().pages.length===3")
     ev("persist();localStorage.setItem('luotsi:launch','map')")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&activeDeck().pages.length===3")
     click('play')
     stage.locator('#next').wait_for()
@@ -1331,6 +1358,7 @@ def placements_test(browser,w,h):
     p.on('dialog',lambda d:d.accept())
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     p.set_default_timeout(12000)
     ev=p.evaluate
     old=ev("""()=>{
@@ -1346,7 +1374,7 @@ def placements_test(browser,w,h):
         let raw=JSON.stringify({db:{version:2,maps:[m],people:[],slots:[],templates:[]},cur:'map',dirty:false});
         localStorage.setItem('luotsi.v2',raw);localStorage.setItem('luotsi:launch','map');return raw
     }""")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&cur==='map'&&db.version===3&&read('luotsi.v2')") == old
     ev("sel='a';draw(true)")
     p.click('#locations')
@@ -1441,7 +1469,7 @@ def placements_test(browser,w,h):
     p.locator('.pinGrip').focus()
     p.keyboard.press('ArrowUp' if w<600 else 'ArrowLeft')
     assert ev("JSON.stringify(first)!==JSON.stringify(screenPins()[0])&&JSON.stringify(M())===prior")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&screenPins().length===1&&M().placements.length===3&&pinnedCards.length===1")
     ev("window.peer=placesOf(M(),'a')[1].id;details(peer)")
     p.fill('#text','Muutos')
@@ -1487,6 +1515,7 @@ def timeline_frames_test(browser,w,h):
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     p.set_default_timeout(12000)
     ev=p.evaluate
     def click(selector):
@@ -1549,7 +1578,7 @@ def timeline_frames_test(browser,w,h):
     click('#phaseApply');click('#phaseClose')
     assert ev("phaseBar.hidden&&by('n2').booking.day==='2032-01-29'&&by('n1').due==='2032-01-28'&&M().phasePlan.cuts[1]===29/70")
     click('#undo');assert ev("M().phasePlan.cuts[1]===0.4")
-    click('#redo');p.reload()
+    click('#redo');reload_app(p)
     assert ev("!corrupt&&phaseBar.hidden&&M().phasePlan.cuts[1]===29/70")
     click('#axis');fits()
     click('.phaseKnob >> nth=0');click('#phasePlus');click('#phaseClose');click('#axis')
@@ -1597,6 +1626,7 @@ def frames_test(browser,w,h):
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
@@ -1605,7 +1635,7 @@ def frames_test(browser,w,h):
         m.frames=[{id:'fg',title:'Ryhmä',x:0,y:0,w:620,h:240,ids:['a','b']}];
         db.maps=[m];go(m.id);draw(true);persist()
     }""")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&M().id==='demoFrames'&&boxes.length===4")
     ev("go(cur);draw(true)")
     def point(expr):
@@ -1693,10 +1723,10 @@ def frames_test(browser,w,h):
     assert before==ev("['a','b','fg'].map(id=>{let b=placeBy(id)||frameBy(M(),id);return [b.x,b.y]})")
     ev("frameEdit(frameBy(M(),'fg'));$('unframe').click()")
     assert ev("M().frames.length===1&&M().nodes.length===4&&links.length===1")
-    p.reload()
+    reload_app(p)
     ev("trashMenu();$('restore0').click()")
     assert ev("!modal.open&&visualFrames.length===2&&links.length===3&&!corrupt")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&links.length===3&&check(copy(db))&&duplicates([M()])[0].edges.length===3")
     assert ev('''()=>{
         go(cur);let m=M(),text=mermaid(m),v=parseText(text,m);
@@ -1812,6 +1842,7 @@ def sections_test(browser,w,h):
     p.on('dialog',lambda d:d.accept())
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
@@ -1885,13 +1916,13 @@ def sections_test(browser,w,h):
     assert ev("by('b').widgets[0].local.value>0&&cells.length===2&&by('a').widgets==null")
     assert ev("""async()=>{
         let data=await vPack(db),d=JSON.parse(data);
-        return d.version===4&&check(await vUnpack(d))&&JSON.parse(read(storage)).db.version===4
+        return d.version===4&&check(await vUnpack(d))&&thawData((await readLocal()).body).version===4
     }""")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&by('a').blocks.length===2&&by('b').blocks[0].offMap")
     ev("softDelete(['b'])")
     assert 'Lähde puuttuu' in p.locator('[data-node=a]').text_content()
-    p.reload()
+    reload_app(p)
     ev("trashMenu();$('restore0').click();draw(true)")
     assert 'Päivittyi' in p.locator('[data-node=a]').text_content()
     tap('[data-node=a] [data-source=b] [data-shared]')
@@ -1958,6 +1989,7 @@ def views_test(browser,w,h):
     p.on('pageerror',lambda e: (print(e,e.stack,flush=True),errors.append(str(e))))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
@@ -2011,8 +2043,8 @@ def views_test(browser,w,h):
         nvFind(nv.id).items[3].kind==='heading'&&document.querySelector('.nvNumber').textContent==='24'&&
         $('nvScroll').scrollWidth===$('nvScroll').clientWidth&&document.querySelectorAll('.nvCard').length===4&&
         $('nvPage').innerText.includes('Muistio')&&!modal.open""")
-    p.reload()
-    assert ev("nv.mode==='use'&&JSON.parse(localStorage['luotsi.v3']).db.version===6")
+    reload_app(p)
+    assert ev("async()=>{await localQueue;return nv.mode==='use'&&thawData((await readLocal()).body).version===6}")
     if w<=390 and browser.browser_type.name=='chromium':
         touch=p.context.new_cdp_session(p)
         def swipe(dx,dy):
@@ -2115,7 +2147,7 @@ def views_test(browser,w,h):
     }""")
     assert ev("$('nvSync').dataset.state==='wait'")
     tap('#nvSync')
-    p.wait_for_function("$('nvSync').dataset.state==='ok'&&base==='new'")
+    wait_js(p,"$('nvSync').dataset.state==='ok'&&base==='new'")
     act('tick')
     assert ev("$('nvSync').dataset.state==='wait'")
     ev("problem='Ei yhteyttä';syncState()")
@@ -2148,6 +2180,7 @@ def formula_map_test(browser,w,h):
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
     p.goto('https://keissi.test/')
+    p.evaluate("keissiReady")
     p.set_default_timeout(12000)
     ev=p.evaluate
     ev("""()=>{
@@ -2268,7 +2301,7 @@ def formula_map_test(browser,w,h):
         let values=vData(v).result.value;
         return JSON.stringify(values)==='[0,15,null]'&&board.querySelectorAll('[data-column][stroke-dasharray]').length===1
     }""")
-    p.reload()
+    reload_app(p)
     assert ev("!corrupt&&vData(by('b').widgets[3]).result.value[1]===15")
     add()
     tap(spot('Listan edistyminen (%)'))
@@ -2306,7 +2339,7 @@ def formula_map_test(browser,w,h):
         p.hover('[data-node=b] [data-cell="1"]')
         p.keyboard.down('v')
         p.mouse.wheel(0,100)
-        p.wait_for_function("by('b').widgets[0].face==='percent'")
+        wait_js(p,"by('b').widgets[0].face==='percent'")
         p.keyboard.up('v')
         assert ev("by('b').widgets[0].expr&&vData(by('b').widgets[0]).result.value===59")
     # Slider bounds and labels can be edited without opening the whole card.
@@ -2388,6 +2421,7 @@ def devices_test(browser,w,h):
         p.route('**/*',intercept)
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.goto('https://keissi.test/')
+        p.evaluate("keissiReady")
         return p
     a,b=device(),device()
     vault['doc']=a.evaluate("""()=>{
@@ -2420,7 +2454,7 @@ def devices_test(browser,w,h):
     pull(a)
     a.evaluate("change(m=>m.nodes[0].text='Ensimmäinen')")
     b.evaluate("change(m=>{m.nodes[1].text='Toinen';m.edges[0].route={to:'top',via:{x:330,y:-55}}})")
-    b.reload()  # The common version must survive closing and reopening a device.
+    reload_app(b)  # The common version must survive closing and reopening a device.
     exchange(a);exchange(b)
     doc=vault['doc']['maps']
     assert len(doc)==17 and [n['text'] for n in doc[0]['nodes']]==['Ensimmäinen','Toinen']
@@ -2448,6 +2482,7 @@ def update_test(browser,w,h):
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.set_default_timeout(12000)
         p.goto('https://keissi.test/')
+        p.evaluate("keissiReady")
         return p
     p=start()
     ev=p.evaluate
@@ -2455,20 +2490,23 @@ def update_test(browser,w,h):
         db=check({version:3,maps:['a','b','c'].map(id=>({...sample(),title:id,id}))});
         cur='a';base='v0';dirty=false;common=copy(db);persist();draw(true)
     }""")
+    ev("localQueue")
     b=start()
     ev("change(m=>m.title='A1')")
     b.evaluate("go('b')")
-    assert ev("JSON.parse(read(storage)).db.maps[0].title==='A1'")
-    b.wait_for_function("db.maps[0].title==='A1'")
+    assert ev("async()=>{await localQueue;return thawData((await readLocal()).body).maps[0].title==='A1'}")
+    wait_js(b,"db.maps[0].title==='A1'")
     b.evaluate("panel('Muokkaus','<p>Koe</p>')")
     ev("change(m=>m.nodes[0].text='Ensimmäinen')")
+    ev('localQueue')
     b.evaluate("done();change(m=>m.nodes[0].text='Toinen')")
-    p.wait_for_function("db.maps[1].nodes[0].text==='Toinen'")
+    wait_js(p,"db.maps[1].nodes[0].text==='Toinen'")
     assert ev("db.maps[0].nodes[0].text==='Ensimmäinen'&&dirty")
     b.evaluate("panel('Muokkaus','<p>Koe</p>')")
     ev("change(()=>db.maps[1].title='B1')")
+    ev('localQueue')
     b.evaluate("done();change(m=>m.title='B2')")
-    assert b.evaluate("!!draftId&&JSON.parse(read(draftId)).db.maps[1].title==='B2'&&JSON.parse(read(storage)).db.maps[1].title==='B1'")
+    assert b.evaluate("async()=>{await localQueue;return !!draftId&&thawData((await readLocal(draftId)).body).maps[1].title==='B2'&&thawData((await readLocal()).body).maps[1].title==='B1'}")
     b.close()
     assert ev("""()=>{
         let orig=copy(db),l=copy(db),r=copy(db);
@@ -2480,7 +2518,7 @@ def update_test(browser,w,h):
         return full.maps.length===4&&full.maps.at(-1).title==='A1 · laite'&&full.maps[0].nodes[0].text==='r2'
     }""")
     ev("localStorage.setItem('luotsi:auto','off');localStorage.setItem('luotsi:gh','dummy-test')")
-    p.reload()
+    reload_app(p)
     assert ev("key==='dummy-test'&&!!common")
     # A rejected key, a disconnected network and a missing key are separate cases.
     assert ev("""async()=>{
@@ -2637,7 +2675,7 @@ def update_test(browser,w,h):
           !imageSVG().includes('routePreview')&&imageSVG().includes(rounded(l.p,l.via))
     }""")
     ev("localStorage.setItem('luotsi:launch','map');localStorage.removeItem('luotsi:gh')")
-    p.reload()
+    reload_app(p)
     assert ev("""()=>{
         if(!by('l0').route?.via)return false;
         sel='l0';draw();editEdge('l0');$('autoRoute').click();$('ok').click();
@@ -2668,13 +2706,15 @@ def update_test(browser,w,h):
         return sameData(e.route,before)&&sameData(d.maps[0].edges[0].route,before)&&
           sameData(doc.maps[0].edges[0].route,before)&&dup.route.via.x===before.via.x+dx&&dup.route.to==='top'
     }""")
-    # Simulate both writers passing the pre-write check before the storage event.
-    assert ev("""()=>{
-        change(m=>m.title='Oma rinnakkainen muutos');
-        let other=JSON.parse(localRaw);other.revision=uid();other.db.maps[0].title='Toinen muutos';
-        localStorage.setItem(storage,JSON.stringify(other));receiveTab();
-        return !!draftId&&JSON.parse(read(draftId)).db.maps[0].title==='Oma rinnakkainen muutos'&&
-          JSON.parse(read(storage)).db.maps[0].title==='Toinen muutos'
+    # A same-revision writer may not overwrite a newer committed transaction.
+    assert ev("""async()=>{
+        await localQueue;
+        const old=await readLocal(),other=readBody(old);other.maps[0].title='Toinen muutos';
+        let rec=localRecord(freezeData(wireData(other)),new Map,{...old.head,dirty:true});
+        if(!await writeLocal('active',rec,old)||await writeLocal('active',old,old))return false;
+        change(m=>m.title='Oma rinnakkainen muutos');await localQueue;
+        return !!draftId&&readBody(await readLocal(draftId)).maps[0].title==='Oma rinnakkainen muutos'&&
+          readBody(await readLocal()).maps[0].title==='Toinen muutos'
     }""")
     assert not errors,errors
     ctx.close()
@@ -2686,6 +2726,16 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'stress' in sys.argv:
+                from tallennus import stress_test
+                stress_test(browser,w,h,app)
+                print(engine,w,'Suuri työtila OK',flush=True)
+                continue
+            if 'storage' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
+                from tallennus import storage_test
+                storage_test(browser,w,h,app)
+                print(engine,w,'Tallennus OK',flush=True)
+                if 'storage' in sys.argv:continue
             if 'update' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
                 update_test(browser,w,h)
                 devices_test(browser,w,h)

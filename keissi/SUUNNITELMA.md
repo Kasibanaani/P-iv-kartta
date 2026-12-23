@@ -2,6 +2,12 @@
 
 Päivitetty 23.12.2026. Emil hyväksyi päivityskierroksen. Toteutus, käyttö ja testaus on kuvattu [tilatiedostossa](TILA.md).
 
+## Keissi 8.3
+
+1. Työtilan tallennus siirrettiin IndexedDB:hen. Kumoamishistoria jakaa muuttumattomien karttojen sisältöä. Suuren työtilan Holvi tallentaa muuttuneet osat ja vahvistaa muutoksen kerralla.
+2. Työtilan hallinta näyttää tilankäytön ja laitekopioiden erot. Arkistointi, palautus, roskakorien siivous, paikalliset palautuspisteet ja varmuuskopion kolme tuontitapaa ovat käytössä.
+3. Seuraava tarkistus on oikeiden laitteiden välinen siirtyminen ja suuren työtilan muistinkäyttö puhelimella. Navigointi ja kuittauskaavat ovat vielä keskustelussa.
+
 ## Keissi 8.2
 
 1. Korjattiin tallennus, ristiriidat ja yhteyskatkot (1–3), kevennettiin Holvi-tiedostoa (H2) ja lisättiin laitekopioiden vertailu ja roskakori (U2). Korjattiin myös turhat avainkyselyt.
