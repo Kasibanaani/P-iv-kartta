@@ -23,6 +23,10 @@ def dock_action(page,key):
         (trigger.tap if page.evaluate("matchMedia('(pointer:coarse)').matches") else trigger.click)()
     page.click('#'+key)
 
+def standalone_map(page):
+    # These tests use absolute map coordinates or the full-screen toolbar.
+    page.add_init_script("if(innerWidth>=980)localStorage.setItem('luotsi:launch','map')")
+
 def test(browser,w,h):
     errors=[]
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
@@ -43,6 +47,7 @@ def test(browser,w,h):
             data={'content':{'sha':state['sha']}}
         r.fulfill(json=data,headers={'Access-Control-Allow-Origin':'*'})
     p.route("https://api.github.com/**",gh)
+    standalone_map(p)
     p.goto("https://luotsi.test/")
     p.evaluate("keissiReady")
     ev=p.evaluate
@@ -159,7 +164,13 @@ def project_test(browser,w,h):
         assert not ev('modal.open'),ev("[$('error').textContent,$('heading').textContent]")
     def fits():
         assert ev("['hub','modal','view'].every(k=>!$(k)||$(k).scrollWidth<=$(k).clientWidth+1)"),ev("['hub','modal','view'].map(k=>[$(k)?.scrollWidth,$(k)?.clientWidth])")
-    c('home');fits();c('begin');p.fill('#label','Paja');c('ok')
+    def overview():
+        if w>=980:
+            if not ev('wsSplit'):c('home')
+            c('wsHub')
+        else:c('home')
+    overview();fits();c('begin');p.fill('#label','Paja');c('ok')
+    if w>=980:c('wsWide')
     c('start');p.fill('#inline','Alustus @Aino @Teemu');p.mouse.click(4,111)
     assert ev("M().nodes[0].text==='Alustus'&&db.people.length===2&&workers(M().nodes[0]).length===2")
     p.mouse.click(*ev('[tx+boxes[0].cx*z,ty+(boxes[0].y+(boxes[0].h-42)/2)*z]'))
@@ -172,7 +183,7 @@ def project_test(browser,w,h):
     assert ev("M().nodes[0].note==='Muistiinpano' && M().nodes[0].dur===45")
     c('note');p.fill('#details','Peru tämä');c('cancel')
     assert ev("M().nodes[0].note==='Muistiinpano'")
-    c('home');c('tabteam');c('who0');fits()
+    overview();c('tabteam');c('who0');fits()
     assert 'Työpaja' in p.inner_text('#view')
     c('myCal');fits();c('newSlot')
     c('slotp1');p.fill('#sday',tomorrow);c('recur');c('ok')
@@ -184,7 +195,9 @@ def project_test(browser,w,h):
     c('tabteam');c('who0')
     with p.expect_download() as download:c('ics')
     assert 'Työpaja' in download.value.path().read_text()
-    c('phaseJump0');c('axis');fits()
+    c('phaseJump0')
+    if w>=980:c('wsWide')
+    c('axis');fits()
     p.locator('[data-grab]').first.click()
     p.locator('button[data-day="'+tomorrow+'"]').click()
     assert ev('M().nodes[0].due')==day and ev('!conflict(M(),M().nodes[0])')
@@ -229,8 +242,8 @@ def project_test(browser,w,h):
         s.skip=[d];let empty=!proposals(m,n).length;
         s.skip=[];return a.length===1&&a[0].start===555&&empty
     }""")
-    c('home');fits();assert p.locator('#view .project').count()==2
-    reload_app(p);assert ev("!$('hub').hidden&&db.maps.length===2&&M().nodes[0].text==='Toinen'")
+    overview();fits();assert p.locator('#view .project').count()==2
+    reload_app(p);assert ev("(innerWidth>=980?wsSplit:!$('hub').hidden)&&db.maps.length===2&&M().nodes[0].text==='Toinen'")
     assert ev("db.maps[0].nodes[0].note==='Muistiinpano' && db.maps[0].nodes[0].messages.length===1")
 
     # A backup from Hahmo is imported as an independent copy. No changes to the old storage.
@@ -267,6 +280,7 @@ def keissi_test(browser,w,h):
     errors=[]
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
+    standalone_map(p)
     p.goto('https://keissi.test/')
     p.evaluate("keissiReady")
     p.set_default_timeout(12000)
@@ -486,6 +500,7 @@ def values_test(browser,w,h):
     errors=[]
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.route("https://keissi.test/**", lambda r:r.fulfill(path=app))
+    standalone_map(p)
     p.goto('https://keissi.test/')
     p.evaluate("keissiReady")
     ev=p.evaluate
@@ -1363,6 +1378,7 @@ def placements_test(browser,w,h):
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.on('dialog',lambda d:d.accept())
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    standalone_map(p)
     p.goto('https://keissi.test/')
     p.evaluate("keissiReady")
     p.set_default_timeout(12000)
@@ -1520,6 +1536,7 @@ def timeline_frames_test(browser,w,h):
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    standalone_map(p)
     p.goto('https://keissi.test/')
     p.evaluate("keissiReady")
     p.set_default_timeout(12000)
@@ -1631,6 +1648,7 @@ def frames_test(browser,w,h):
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
     p.on('pageerror',lambda e: errors.append(str(e)))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    standalone_map(p)
     p.goto('https://keissi.test/')
     p.evaluate("keissiReady")
     p.set_default_timeout(12000)
@@ -2185,6 +2203,7 @@ def formula_map_test(browser,w,h):
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    standalone_map(p)
     p.goto('https://keissi.test/')
     p.evaluate("keissiReady")
     p.set_default_timeout(12000)
@@ -2487,6 +2506,7 @@ def update_test(browser,w,h):
         p=ctx.new_page()
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.set_default_timeout(12000)
+        standalone_map(p)
         p.goto('https://keissi.test/')
         p.evaluate("keissiReady")
         return p
@@ -2732,6 +2752,11 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'workspace' in sys.argv or len(sys.argv)==1:
+                from tyotila import workspace_test
+                workspace_test(browser,w,h,app)
+                print(engine,w,'Työtila OK',flush=True)
+                if 'workspace' in sys.argv:continue
             if 'appearance' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
                 from ilme import appearance_test
                 appearance_test(browser,w,h,app)

@@ -58,6 +58,7 @@ def setup(browser,w,h,app):
     p.route("https://api.github.com/**",lambda r:r.abort())
     p.on('dialog',lambda dialog:dialog.accept())
     p.on('pageerror',lambda e: errors.append(str(e)))
+    p.add_init_script("localStorage.setItem('luotsi:launch','map')")
     p.goto('https://luotsi.test/')
     p.evaluate('keissiReady')
     p.evaluate(fixture)

@@ -1557,7 +1557,203 @@ input[type=range]:focus-visible{outline:2px solid var(--active-track);outline-of
  #nvPage[data-mode=home] .nvRows:not(:has(.nvGrip)){grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 </style>
+<style>
+/* Keissi 8.7 · The map and the saved view share a single, live work surface. */
+#wsRoot,#wsMain{position:absolute;inset:0}
+#wsBody,#wsRight{display:contents}
+#wsRoot:not(.wsSplit) .wsPart{display:none}
+#wsRoot.wsSplit{--gap:12px;--paper:var(--wash);--soft:color-mix(in srgb,var(--sub) 7%,var(--wash));display:grid;grid-template-rows:50px minmax(0,1fr);background:var(--page)}
+.light #wsRoot.wsSplit{background:#edf1f6}
+.wsSplit #wsBody{display:grid;grid-template-columns:var(--ws-x) var(--gap) minmax(0,1fr);min-height:0;padding:10px 12px 12px}
+#wsLeft,.wsSplit #wsRight{display:grid;grid-template-rows:var(--ws-l) var(--gap) minmax(0,1fr);min-height:0;min-width:0}
+.wsSplit #wsRight{grid-template-rows:var(--ws-r) var(--gap) minmax(0,1fr)}
+.wsSplit #wsMain,.wsPane{position:relative;min-width:0;min-height:0;border:1px solid var(--hair);border-radius:13px;background:var(--paper);overflow:hidden;box-shadow:0 1px 3px #12274908}
+.wsSplit #wsMain{--left:9px;--right:9px;--top:6px;--bottom:8px;isolation:isolate;container-type:inline-size;background:var(--page)}
+.wsSplit #wsMain.wsDrop:after{content:"Avaa tässä";position:absolute;inset:0;display:grid;place-items:center;z-index:20;background:color-mix(in srgb,var(--accent) 88%,transparent);color:var(--link);font-size:18px;font-weight:600;border:2px dashed;border-radius:12px;pointer-events:none}
+.wsSplit #nv{height:100%}
+.wsSplit #nvPage{max-width:none;padding-bottom:72px}
+.wsSplit #nvPage .nvTop{padding-block:3px}
+.wsSplit #nvPage .nvTop h1{font-size:17px}
+.wsSplit #nvDock button{height:36px;min-height:36px}
+.wsSplit #wsMain #context{max-width:calc(100% - 18px);--right:9px}
+.wsSplit #wsMain #context.byCard{transform:translateX(clamp(9px,var(--card-x) - 50%,var(--board-width) - 100% - 9px))}
+.wsSplit #wsMain #multi{max-width:96%;overflow-x:auto}
+.wsSplit #wsMain #multi button{flex:none}
+.wsSplit #wsMain header button,.wsSplit #wsMain footer button,.wsSplit #wsMain #context button{min-width:34px;min-height:34px;padding:0 6px}
+.wsSplit #wsMain #title{min-width:0;font-size:15px}
+.wsSplit #wsMain #sync,.wsSplit #wsMain #home{display:none}
+.wsSplit #wsMain header .ico,.wsSplit #wsMain footer .ico{width:18px;height:18px}
+.wsSplit #wsMain #dock{gap:0}
+.wsSplit #wsMain footer{justify-content:space-between}
+.wsSplit #wsMain #controls{position:static}
+.wsSplit #wsMain #blank{top:50%;transform:translate(-50%,-50%)}
+.wsSplit #wsMain #blank p{margin-block:5px}
+.wsSplit #wsMain #screenPins{inset:45px 8px 55px}
+.wsSplit #wsMain #frameNav{bottom:54px}
+@container(max-width:580px){.wsSplit #wsMain #controls{display:none}}
+.wsBar,.wsHead,.wsTools,.wsTabs,.wcNav,.wcBar,.wcFilters{display:flex;align-items:center;gap:6px;min-width:0}
+.wsBar{background:var(--paper);border-bottom:1px solid var(--hair);padding:0 14px;gap:11px}
+.wsBar .brand{font-size:19px}
+.wsBar .brand svg{width:23px;height:23px}
+.wsBar .wsLabel{font-size:14px;border-left:1px solid var(--hair);padding-left:14px;margin-left:4px}
+.wsBar .wsSpacer{flex:1}
+.wsPane{display:flex;flex-direction:column;container-type:inline-size}
+.wsHead{flex:none;border-bottom:1px solid var(--hair);padding:0 10px;min-height:45px}
+.wsHead h2,.wcTitle{font-size:14px;display:flex;align-items:center;gap:7px;letter-spacing:-.15px;margin-right:auto}
+.wsHead h2 .ico,.wcTitle .ico{color:var(--sub)}
+.wsBar button,.wsPane button,.wkCal button{min-width:30px;min-height:30px;padding:0 7px;gap:6px;font-size:13px;border-radius:7px;font-weight:500;line-height:1.3}
+.wsBar button,.wsHead button,.wcBar button{white-space:nowrap;color:var(--sub)}
+.wsBar button:hover,.wsHead button:hover,.wcBar button:hover{color:var(--link)}
+.wsBar button .ico,.wsPane .ico,.wkCal .ico{width:17px;height:17px}
+.wsPart :focus-visible,.wkCal :focus-visible{outline-offset:-2px}
+.wsCount{font-size:11px;border-radius:5px;background:var(--soft);color:var(--sub);padding:2px 6px;font-weight:500}
+.wsScroll,.wcScroll{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--hair) transparent}
+.hmain .compactProject{display:flex;align-items:center;gap:7px;min-height:44px;margin:0;padding:5px 9px;border-radius:0;border:0;border-bottom:1px solid var(--hair);font-size:14px}
+.compactProject .dot{flex:none;margin:0}
+.compactProject span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.compactProject small{margin:0;max-width:48%;font-size:12px;text-align:right}
+@media(min-width:980px){.hmain{max-width:none;padding-inline:20px}.hmain .cols{gap:26px}}
+.wsScroll p,.wkCal p{margin:18px;text-align:center;font-size:13px}
+.wsScroll .wsLink{display:flex;justify-content:flex-start;gap:9px;width:100%;height:35px;padding:0 12px;border-radius:0;text-align:left;border-bottom:1px solid color-mix(in srgb,var(--hair) 54%,transparent)}
+.wsScroll .wsLink[aria-current]{background:var(--accent);box-shadow:inset 3px 0 var(--link);color:var(--link)}
+.wsLink span,.wcEvent span,.wsHead h2 span,.wcFilters button span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wsLink span{flex:1}
+.wsLink small,.wcEvent small{flex:none;font-size:12px;line-height:1.3;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.wsLink .ico{color:var(--link)}
+.wsLink .late,.wcEvent .late,.wcEvent.late .wcDate{color:var(--red)}
+.wsSearch{padding:7px 10px;border-bottom:1px solid var(--hair)}
+.wsSearch input[type=search]{font-size:14px;padding:5px 8px}
+.wsTabs{background:var(--soft);border-radius:8px;padding:3px;gap:1px}
+.wsTabs button{font-size:12px;min-height:26px;padding:0 9px;flex-shrink:0}
+.wsTabs button[aria-pressed=true]{color:var(--link);background:var(--wash);box-shadow:0 1px 4px #0f244122;font-weight:600}
+.wsTabs button[aria-pressed=true]:hover{background:var(--page)}
+.wsGrip{touch-action:none;cursor:row-resize;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;display:grid;place-items:center}
+.wsGrip:after{content:"";width:34px;height:3px;background:color-mix(in srgb,var(--sub) 39%,var(--hair));border-radius:4px}
+.wsGrip[data-sizekey=x]{cursor:col-resize}
+.wsGrip[data-sizekey=x]:after{width:3px;height:34px}
+.wsGrip:is(:focus-visible,:hover):after{background:var(--link)}
+.wsSplit #wsCal.full{position:absolute;inset:10px;z-index:5;box-shadow:0 0 0 14px var(--page)}
+.wkCal{--soft:color-mix(in srgb,var(--sub) 7%,var(--wash));display:flex;flex-direction:column;flex:1;min-height:0;min-width:0;font-variant-numeric:tabular-nums}
+.wcBar{flex-wrap:wrap;padding:7px 10px;border-bottom:1px solid var(--hair);gap:8px;flex:none}
+.wcNav{gap:2px;margin-right:auto}
+.wcNav strong{font-size:13px;letter-spacing:-.1px;padding:0 5px}
+.wcFilters button{border:1px solid var(--hair);font-size:12px;max-width:166px}
+.wcFilters button.on{color:var(--link);border-color:var(--plus)}
+.wcFilters button:last-child{padding:0 4px}
+.wcTitle{padding-left:3px}
+.wcGroup{padding:5px 14px;font-size:12px;background:var(--soft);color:var(--sub);font-weight:600}
+.wcGroup.now,.wcWeek .now{color:var(--link)}
+.wcGroup span{font-weight:400;margin-left:7px}
+.wkCal .wcEvent{height:36px;padding:0 13px;width:100%;justify-content:flex-start;border-radius:0;text-align:left;gap:10px;border-bottom:1px solid color-mix(in srgb,var(--hair) 58%,transparent)}
+.wcEvent .wcDate{width:96px;font-size:12px;flex-shrink:0;color:var(--sub)}
+.wcEvent .wcName{flex:1}
+.wcEvent .wcProject{width:26%;color:var(--sub);font-size:12px}
+.wcEvent .wcWho{width:19%;color:var(--sub);font-size:12px}
+.wcEvent .wcDone{color:var(--green)}
+.wcLine{display:flex;align-items:center;border-bottom:1px solid color-mix(in srgb,var(--hair) 58%,transparent)}
+.wcLine .wcEvent{flex:1;min-width:0;border:0;padding-left:4px}
+.wcLine .wcTick,.wcPlaceholder{flex:none;min-width:36px;width:36px;padding:0}
+.wcTick i{border:1.5px solid var(--path);border-radius:50%;display:grid;place-items:center;width:16px;height:16px}
+.wcTick[aria-pressed=true] i{background:var(--green);border-color:var(--green);color:var(--wash)}
+.wcTick[aria-pressed=true] .ico{width:13px;height:13px;stroke-width:2.5}
+.wcDot{display:inline-block;width:8px;height:8px;background:var(--dot);margin-right:7px;border-radius:3px}
+.wcMonth{display:grid;grid-template-columns:minmax(290px,1.15fr) minmax(0,1fr);flex:1;min-height:0;overflow:auto}
+.wcMonth .wcScroll{border-left:1px solid var(--hair)}
+.wcDates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:19px;grid-auto-rows:minmax(28px,1fr);gap:3px;padding:8px 10px;min-height:min-content}
+.wcDates>span{font-size:11px;text-align:center;color:var(--sub)}
+.wcDates button{font-size:12px;padding:0 2px;gap:4px;min-height:28px;min-width:0}
+.wcDates button.has{background:var(--soft);color:var(--link)}
+.wcDates button b{font-size:10px;line-height:17px;min-width:17px;background:var(--accent);color:var(--link);border-radius:6px}
+.wcDates button.now{outline:1px solid var(--plus);outline-offset:-1px}
+.wcDates button[aria-pressed=true]{color:var(--wash);background:var(--link)}
+.wcDates button[aria-pressed=true]:hover{background:var(--link)}
+.wcDates button:focus-visible{outline:2px solid var(--ink)}
+.wcMonth .wcEvent,.wcWeek .wcEvent{height:auto;align-items:start;gap:3px 9px;padding:9px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto}
+:is(.wcMonth,.wcWeek) .wcEvent .wcName{grid-area:1/1}
+:is(.wcMonth,.wcWeek) .wcEvent .wcDate{grid-area:1/2;width:auto}
+:is(.wcMonth,.wcWeek) .wcEvent :is(.wcProject,.wcWho){width:auto}
+.wcWeek{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-height:0;overflow:auto;flex:1}
+.wcWeek>div{border-right:1px solid var(--hair);padding:5px}
+.wcWeek>div:last-child{border:0}
+.wcWeek strong{display:block;font-size:12px;text-align:center;padding:4px 0 6px}
+.wcWeek .wcEvent{display:flex;flex-direction:column;align-items:stretch;gap:3px;background:var(--soft);border-radius:8px;border:0;border-left:3px solid var(--dot);margin-bottom:5px;padding:7px;font-size:12px}
+.wcWeek .wcEvent .wcName{overflow-wrap:anywhere;white-space:normal;flex:auto}
+.wcWeek .wcDot{display:none}
+.wcWeek .wcEvent :is(.wcDate,.wcProject,.wcWho){font-size:11px}
+.wsPane.full .wcBar{padding:11px 16px}
+.wsPane.full .wcMonth{grid-template-columns:2fr 1fr}
+.wsPane.full .wcDates{padding:16px;gap:6px}
+.wsPane.full .wcDates button{border:1px solid var(--hair);font-size:15px;justify-content:space-between;align-items:flex-start;padding:10px;position:relative}
+.wsPane.full .wcDates button b{font-size:13px;min-width:23px;line-height:22px}
+.wsPane.full .wcWeek .wcEvent{font-size:14px;padding:12px 9px;gap:6px}
+.wsPane.full .wcWeek .wcEvent span{white-space:normal;overflow-wrap:anywhere}
+.wcDates i{display:none}
+.wsPane.full .wcDates i{position:absolute;left:10px;bottom:10px;display:flex}
+.wcDates i .wcDot{box-shadow:0 0 0 1px var(--wash)}
+#wcChoices label{display:flex;align-items:center;gap:5px;min-height:35px;margin:0;color:var(--ink)}
+#wcChoices input{flex:none}
+.wcMore{width:100%;color:var(--link)}
+.wcHub{container-type:inline-size;min-width:0}
+.wcHub .wcScroll{overflow:visible}
+.wcHub .wcMonth .wcScroll{overflow:auto;max-height:58dvh}
+.wcHub .wcBar{padding-inline:0}
+.wcHub .wkCal button{min-height:40px}
+@container(max-width:760px){
+ .wcBar{gap:5px}.wcNav{flex:1 0 100%}.wcFilters{margin-right:auto}.wcFilters button{max-width:133px}
+ .wcWeek{grid-template-columns:repeat(7,minmax(100px,1fr))}
+}
+@container(max-width:610px){
+ .wcMonth{display:block;overflow:auto}.wcMonth .wcScroll{border:0}
+ .wcWeek{display:block}.wcWeek>div{border-right:0;border-bottom:1px solid var(--hair)}
+ .wcWeek strong{text-align:left}.wcWeek .wcEvent{gap:3px;display:grid;grid-template-columns:minmax(0,1fr) auto}
+ .wcWeek .wcEvent .wcName{grid-area:1/1}
+ .wcWeek .wcDot{display:inline-block}
+ .wcBar .wsTabs{width:100%;justify-content:space-around}.wcBar .wsTabs button{flex:1}
+ .wkCal .wcEvent{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:2px 6px;padding:8px;height:auto}
+ .wcEvent .wcName{grid-area:1/1}.wcEvent .wcDate{grid-area:1/2}
+ .wcEvent :is(.wcDate,.wcWho,.wcProject){width:auto;max-width:100%}
+ .wcEvent .wcProject{grid-area:2/1}.wcEvent .wcWho{grid-area:2/2;max-width:105px}
+ .wcDates{padding:5px 0;gap:2px}.wcDates button{flex-direction:column;gap:0;line-height:1.08}.wcDates button b{line-height:15px}
+ .wcFilters button{max-width:116px}.wcFilters button svg{display:none}.wcFilters button:last-child svg{display:block}
+}
+/* Use the open space in the heading before adding another row of controls. */
+@container(min-width:500px) and (max-width:830px){
+ .wsPane .wcBar .wcNav{position:absolute;inset:0 118px auto 110px;height:44px;justify-content:center}
+ .wsPane .wcBar .wcNav strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .wsPane .wcBar .wsTabs{width:auto;flex:none;margin-left:auto}
+ .wsPane .wcBar .wsTabs button{flex:none}
+ .wsPane .wcBar .wcFilters button{max-width:124px}
+ .wsPane .wcFilters button:not(#wcReset) svg:first-child{display:none}
+ .wsPane .wcFilters button:not(#wcReset) svg:last-child{display:block}
+}
+@media(pointer:coarse){.wsPane button,.wsBar button,.wkCal button,.wsScroll .wsLink{min-height:40px}}
+</style>
 <body>
+<div id="wsRoot">
+ <div class="wsBar wsPart" id="wsBar">
+  <div class="brand" id="wsBrand">Keissi</div><strong class="wsLabel">Työtila</strong>
+  <div class="wsSpacer"></div>
+  <button id="wsHub">Työn alla</button>
+  <button id="wsReset">Palauta asettelu</button>
+  <button id="wsSync" aria-label="Synkronoi Holvi"></button>
+  <button id="wsWide">Suurenna kartta</button>
+ </div>
+ <div id="wsBody">
+  <div id="wsLeft" class="wsPart">
+   <section class="wsPane" aria-label="Projektit">
+    <div class="wsHead" id="wsProjects"></div>
+    <div class="wsSearch" hidden id="wsSearchBox"><input id="wsSearch" type="search" aria-label="Hae projekteja" placeholder="Hae projektia…"></div>
+    <div class="wsScroll" id="wsMaps"></div>
+   </section>
+   <div class="wsGrip" tabindex="0" role="separator" aria-label="Projektilistan korkeus" aria-orientation="horizontal" data-sizekey="l"></div>
+   <section class="wsPane" aria-label="Näkymät, pohjat ja työntekijät">
+    <div class="wsHead" id="wsViews"></div>
+    <div class="wsScroll" id="wsList"></div>
+   </section>
+  </div>
+  <div class="wsPart wsGrip" tabindex="0" role="separator" aria-label="Projektilistan leveys" aria-orientation="vertical" data-sizekey="x"></div>
+  <div id="wsRight">
+   <div id="wsMain">
 <svg id="board" aria-label="Kaaviopohja"></svg><div id="gridLayer"></div><div id="gridFull" hidden></div>
 <section id="fxPanel" hidden aria-label="Kaavan muokkaus">
  <div class="fxRow">
@@ -1583,13 +1779,12 @@ input[type=range]:focus-visible{outline:2px solid var(--active-track);outline-of
 <div id="blank" hidden><h2>Ensimmäinen ajatus</h2><p>Mistä haluat lähteä liikkeelle?</p><button class="save" id="start">Lisää ruutu</button></div>
 <header><div class="row" id="left"></div><div class="row" id="right"></div></header>
 <section hidden id="phaseBar" aria-label="Vaihejako"></section>
-<div id="hint"></div><div id="wireName" hidden></div><div id="hueTray" hidden role="group" aria-label="Ruudun sävy"></div><div id="msg" class="pill" hidden role="status"></div>
+<div id="hint"></div><div id="wireName" hidden></div><div id="hueTray" hidden role="group" aria-label="Ruudun sävy"></div>
 <div class="pill" id="context" hidden></div>
 <nav class="pill" id="frameNav" hidden aria-label="Kehykset"><button id="prevFrame" aria-label="Edellinen kehys">←</button><span id="frameName"></span><button id="nextFrame" aria-label="Seuraava kehys">→</button></nav>
 <footer><nav class="pill" aria-label="Kartan toiminnot" id="dock"></nav><div class="pill" id="controls"></div><button hidden id="exit" class="pill">Lopeta esitys</button></footer>
 <div id="vbar" class="pill" hidden></div><div id="showbar" class="pill" hidden></div><div id="multi" class="pill" hidden></div>
 <dialog id="audience" aria-label="Esitys"></dialog>
-<section id="hub"  hidden></section>
 <section id="nv" hidden aria-label="Näkymät">
  <div id="nvScroll" tabindex="-1"><div id="nvPage"></div></div>
  <nav id="nvDock" class="pill" aria-label="Näkymien toiminnot"></nav>
@@ -1597,6 +1792,14 @@ input[type=range]:focus-visible{outline:2px solid var(--active-track);outline-of
 <section id="nvPicker" hidden aria-label="Poimi näkymään"></section>
 <button id="nvReturn" class="pill" hidden></button>
 <div id="quick" hidden><textarea rows="1" maxlength="1600" id="inline" aria-label="Ruudun teksti" placeholder="Kirjoita…"></textarea><div id="matches" hidden></div><div class="qbar"><button id="qcancel" aria-label="Peru"></button><button id="qdetail" aria-label="Avaa tiedot"></button><button id="qok" aria-label="Valmis"></button></div></div>
+   </div>
+   <div class="wsPart wsGrip" tabindex="0" role="separator" aria-label="Kartan korkeus" aria-orientation="horizontal" data-sizekey="r"></div>
+   <section class="wsPart wsPane" id="wsCal" aria-label="Kalenteri"></section>
+  </div>
+ </div>
+</div>
+<section id="hub" hidden></section>
+<div id="msg" class="pill" hidden role="status"></div>
 <dialog id="modal"  aria-labelledby="heading"><div class="row spread"><h2 id="heading"></h2><button id="close" aria-label="Sulje"></button></div><div id="content"></div><p id="error" role="alert"></p></dialog>
 <input type="file" id="file" hidden accept=".json,.canvas,application/json">
 <script>
@@ -3504,6 +3707,7 @@ return {KAAVA,MUUTTUJA,VAULT};
 'use strict';
 const $=s=>document.getElementById(s), board=$('board'), modal=$('modal'), root=document.documentElement;
 const icons={
+ expand:'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',collapse:'M10 4v6H4M14 4v6h6M14 20v-6h6M4 14h6v6',
  grid:'M3 4H21V20H3ZM3 10H21M3 15H21M10 4V20M16 4V20',
  findView:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',views:'M3 3h7v10H3zM14 3h7v6h-7zM14 13h7v8h-7zM3 17h7v4H3z',
  star:'m12 3 2.85 5.85 6.45.95-4.65 4.55 1.1 6.4L12 17.7l-5.75 3.05 1.1-6.4L2.7 9.8l6.45-.95Z',
@@ -4385,6 +4589,7 @@ function currentRecord(){
 }
 function readBody(rec){return openWorkspace(thawData(rec.body))}
 function loadRecord(rec){
+ wsInvalidate();
  let v=rec.head,next=readBody(rec);
  let previous=originalRows(rec);
  let original=v.dirty?(previous.size?thawData(previous):null):v.base?cloneWorkspace(next):null;
@@ -4476,6 +4681,7 @@ function updateCompletions(){
  gridUpdateTasks()
 }
 function persist(prepared=false){
+ wsInvalidate();
  if(phaseUI)phaseUI.refresh=true;
  if(!localReady||!indexDB||corrupt)return false;
  try{
@@ -4495,7 +4701,7 @@ function openHistory(entry){return {db:thawData(entry.rows),...JSON.parse(entry.
 function keep(s={db,cur,stack,demo}){historyBack.push(historyFrame(s,historyBack.at(-1)));if(historyBack.length>50)historyBack.shift();forward=[]}
 function own(){if(cur==='demo'){let m=copy(demo);layout(m);m.id=uid();vRemap(m,new Map([['demo',m.id]]));db.maps.push(m);cur=m.id;stack=[]}}
 function change(fn,fit=false,adopt=true){
- let before=cur;keep();if(adopt)own();fn(M());dirty=true;marks.clear();
+ let before=cur;keep();if(adopt)own();if(before==='demo'&&cur!=='demo'&&wsSplit)fit=true;fn(M());dirty=true;marks.clear();
  if(phaseUI)phaseUI.refresh=true;
  if(before===cur&&framesOf(M()).length&&!M().auto){
   updateCompletions();reflowFrom=new Map(allBoxes.map(b=>[b.id,b]));
@@ -4641,6 +4847,13 @@ function measure(){
  let equal=!row.some(b=>b.widgetH||b.taskBlock.h||b.bodyH||b.sections.length);
  for(let b of row){b.y=y;if(equal)b.h=h;b.cy=y+b.h/2;b.placed=true}y+=h+(small?58:76)
  }}
+ if(cur==='demo'&&wsSplit&&boxes.length===5&&m.auto){
+  // The practice map is four columns wide on a short, wide surface.
+  let columns=[0,1,1,2,3],rows=[.5,0,1,.5,.5];
+  boxes.forEach((b,i)=>{
+   b.x=columns[i]*288-b.w/2;b.y=rows[i]*148;b.cx=b.x+b.w/2;b.cy=b.y+b.h/2
+  })
+ }
  if(reflowFrom&&!m.auto)growFrame(m);
  // The expanded sizes also drive layout when members are folded away.
  allBoxes=boxes;
@@ -4752,7 +4965,7 @@ function bounds(){
  return {x,y,w:Math.max(...xs)-x,h:Math.max(...ys)-y}
 }
 function fit(){
- let b=bounds(),top=present?18:phaseTopEdge()+(cur==='demo'&&H()>790?56:20),bottom=H()-$('dock').getBoundingClientRect().top+28;
+ let b=bounds(),top=present?18:phaseTopEdge()+(cur==='demo'&&H()>790?56:20),bottom=H()-dockTop()+28;
  if(present)bottom=82;
  if(nv?.picking){top=$('nvPickTop').getBoundingClientRect().bottom+10;bottom=H()-$('nvPickEnd').getBoundingClientRect().top+12}
  if(fx&&!fx.quick){top=$('fxPanel').offsetHeight+32;bottom=70}
@@ -4930,6 +5143,8 @@ function paint(){
  painted=simple?{cards,ids:JSON.stringify(boxes.map(b=>b.id)),layers}:null;
  move();multiBar();paintPins();gridSync();if(fx)fxLayer();if(nv?.picking)nvLayer()}
 function draw(refit=false,selectionOnly=false){
+ if(wsLayout()&&!present&&!nv?.picking&&!fx)refit=true;
+ if(wsSplit&&!selectionOnly&&wsRoot.dataset.current!==cur){wsRoot.dataset.current=cur;wsSelectMarks()}
  document.body.classList.toggle('vLocked',!!(desk||trial||picker)&&!present);vOverlay();
  $('inbox').hidden=cur==='demo';$('axis').hidden=!hasWork(M())&&!framesOf(M()).length&&!M().phasePlan&&!(phaseUI?.open&&phaseUI.map===cur);$('title').title=cur==='demo'?'Projektit':'Projektisivu';
  document.body.classList.toggle('present',present);$('exit').hidden=!present;
@@ -5071,7 +5286,9 @@ function finishInline(cancel=false,open=false){
 }
 $('inline').onkeydown=e=>{if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();finishInline(true)}
  else if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();finishInline();if((e.ctrlKey||e.metaKey)&&sel)add(sel)}};
-document.addEventListener('pointerdown',e=>{if(inlineState&&!e.target.closest('#quick')&&!board.contains(e.target))finishInline()},true);
+// Saving re-renders the lists. Keep the pressed row alive until its click or drop.
+document.addEventListener('pointerdown',e=>{if(inlineState&&!e.target.closest('#quick,.wsPart button')&&!board.contains(e.target))finishInline()},true);
+document.addEventListener('click',e=>{if(inlineState&&e.target.closest('.wsPart button'))finishInline()},true);
 window.addEventListener('pagehide',()=>{if(inlineState)finishInline();if(dismissSave)dismissSave()});
 $('qok').innerHTML=icon('check');$('qdetail').innerHTML=icon('menu');$('qcancel').innerHTML=icon('close');
 bind({qok:()=>finishInline(),qdetail:()=>finishInline(false,true),qcancel:()=>finishInline(true)});
@@ -5136,7 +5353,7 @@ function rememberView(){
 }
 function focusRegion(b){
  if(!b)return;
- let top=phaseTopEdge()+15,bottom=$('dock').getBoundingClientRect().top-(visualFrames.length>1?68:16);
+ let top=phaseTopEdge()+15,bottom=dockTop()-(visualFrames.length>1?68:16);
  let usable=Math.max(100,bottom-top);
  z=limit(Math.min((W()-32)/b.w,usable/b.h),.78,1.12);
  tx=b.w*z>W()-32?16-z*b.x:W()/2-z*b.cx;
@@ -5185,7 +5402,7 @@ function library(){
  ${list.length>6?'<input id="pFilter" type="search" placeholder="Hae projektia…" aria-label="Hae projektia">':''}
  <div class="pLibrary">${list.map(({m,depth},i)=>`<button class="item" id="map${i}" style="padding-left:${10+Math.min(depth,5)*14}px" ${m.id===cur?'aria-current="page"':''}>${icon(depth?'branch':'maps')}<span>${esc(m.title)}</span></button>`).join('')}</div>
  <hr>${item('overview','home','Etusivu')+item('example','branch','Esimerkkikartta')+item('vault','sync','Holvi ja avain')}`,
- {useModel:()=>templatesMenu(),project:()=>newMap(),overview:()=>hubOpen('home'),example:()=>go('demo'),vault:settings});
+ {useModel:()=>templatesMenu(),project:()=>newMap(),overview:wsHome,example:()=>go('demo'),vault:settings});
  modal.classList.add('drawer');
  list.forEach(({m},i)=>$('map'+i).onclick=()=>go(m.id));
  if($('pFilter'))$('pFilter').oninput=e=>list.forEach(({m},i)=>$('map'+i).hidden=!vKey(m.title).includes(vKey(e.target.value)));
@@ -5483,18 +5700,21 @@ function projectPage(inbox=false,state={}){
 
 
 function menu(){
- panel('Keissi','<div class="mapMenu"><h3>Tämä projekti</h3>'+item('pOpen','maps','Projektisivu')+item('gridList','grid','Taulukot')+item('nvMenu','views','Näkymät')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+(cur==='demo'?'':item('phaseMenu','time',phaseUI?.open?'Piilota vaihejako':'Vaihejako')+item('dateMenu','time','Työvaiheiden määräpäivät'))+item('deck','play','Esitykset')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+'<hr><h3>Työkalut</h3>'+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('space','layers','Työtilan hallinta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr><h3>Asetukset</h3>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 8.6 · '+esc(syncLabel())+'</small></div>',
+ panel('Keissi','<div class="mapMenu"><h3>Tämä projekti</h3>'+item('pOpen','maps','Projektisivu')+item('gridList','grid','Taulukot')+item('nvMenu','views','Näkymät')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+(cur==='demo'?'':item('phaseMenu','time',phaseUI?.open?'Piilota vaihejako':'Vaihejako')+item('dateMenu','time','Työvaiheiden määräpäivät'))+item('deck','play','Esitykset')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+'<hr><h3>Työkalut</h3>'+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('space','layers','Työtilan hallinta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr><h3>Asetukset</h3>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 8.7 · '+esc(syncLabel())+'</small></div>',
  {gridList:gridStart,nvMenu:nvHome,pOpen:()=>projectPage(),vList:()=>vList(),vDesk:()=>{desk=true;resetTools();sel=join='';done();draw()},vTrials:vScenarios,crew:()=>roster(),frames:frameMenu,phaseMenu:()=>{done();phaseUI?.open?phaseHide():phaseOpen()},dateMenu:()=>{done();openTimeline()},deck:slidesMenu,models:()=>templatesMenu(),bin:trashMenu,sticky:()=>{done();sticky=!sticky;draw()},options:()=>options(),overview:()=>hubOpen('home'),rename:()=>namePanel('Nimeä kartta',M().title,title=>change(m=>m.title=title)),source:sourcePanel,export:exportsPanel,space:storagePanel,backup,vault:settings,guide:help,theme:themes})
 }
 const scheme=matchMedia('(prefers-color-scheme: light)');
 let mode=read('luotsi:theme')||'dark';
-function theme(){let light=mode==='light'||mode==='system'&&scheme.matches;root.classList.toggle('light',light);document.querySelector('meta[name=theme-color]').content=color('page');draw()}
+function theme(){let light=mode==='light'||mode==='system'&&scheme.matches;root.classList.toggle('light',light);document.querySelector('meta[name=theme-color]').content=color('page');if(wsSplit)wsInvalidate();draw()}
 scheme.addEventListener?.('change',theme);
 function themes(){
  let arr=['dark','light','system'];panel('Ulkoasu',arr.map((k,i)=>item(k,k===mode?'check':'sun',['Tumma','Vaalea','Laitteen mukaan'][i])).join(''));for(let k of arr)$(k).onclick=()=>{mode=k;try{localStorage.setItem('luotsi:theme',mode)}catch{}done();theme()}
 }
 function help(){
- panel('Keissin käyttö',item('gridHelp','grid','Taulukot ja täyttökahva')+'<h3>Kartan pikanäppäimet</h3><p>Pidä S pohjassa ja osoita ruutua. Valitse sävy hiirellä. Shift näyttää pikapainikkeet. Osoita nuolen työkalua nähdäksesi sen molemmat päät. Puhelimessa pikamuokkaus löytyy alapalkin säätöpainikkeesta.</p><h3>Näkymät</h3><p>Poimi ruutu tai osio kartalta. Avaa ruudun kolme pistettä ja valitse <b>Sävy ja esitystapa</b>. Valitse ruudun ilme ja säädinten tyyli. Jos ruudussa on lukuja, voit valita tietosarjan ja kaaviotyypin. Silmä näyttää esikatselun. Tallenna, kun olet valmis.</p><p>Ulkoasu koskee vain tätä näkymää. Säätimellä muutettu arvo muuttuu myös kartalla.</p><h3>Työtilan hallinta</h3><p>Keissi tallentaa kartat laitteelle IndexedDB-tietokantaan. Vanhat selaintallenteet löytyvät palautuspisteistä. Holvissa isot työtilat jaetaan osiin. Päivitä Keissi kaikilla laitteilla.</p><p>Vertaa laitekopioita ja arkistoi vastaavat kartat. Arkisto säilyttää tiedot, ja voit palauttaa kartan erikseen. Vie JSON ennen suuria muutoksia. Yhdistä tuo erilliset muutokset. Palauta korvaa työtilan, ja Lisää kopioina monistaa kartat tarkoituksella.</p><h3>Viivat ja kimput</h3><p>Napauta viivaa. Sen päät korostuvat. Jos kohdalla on monta yhteyttä, valitse luettelosta oikea. Vedä palluraa tai napauta sitä ja osoita kartalta uusi paikka. Avaa kynästä tai uudella napautuksella lähtö- ja tuloreunan valinta. Poista piste säilyttää valitut reunat. Palauta automaattiseksi vapauttaa molemmat päät ja pisteen. Vahvista painamalla Valmis.</p><h3>Holvi</h3><p>Nuolikehä tarkistaa Holvin. Katkoksen jälkeen automaattinen synkronointi yrittää uudelleen. Tarkista avain valikosta kohdasta Holvi ja avain. Vanhoja laitekopioita voi verrata ja siirtää roskakoriin kohdasta Varmuuskopio ja tuonti.</p><h3>Näkymät</h3><p>Valitse kartan alapalkista oikean reunan neljä ruutua. Paina Uusi näkymä ja anna nimi. Poimi kartalta kokonainen ruutu sen otsikosta tai reunasta, yksittäinen osio suoraan sen kohdalta. Vaihda karttaa ylävalikosta. Napauta uudelleen poistaaksesi valinnan. Silmä näyttää esikatselun. Paina Valmis ja Tallenna. Myös Shift-valinnan voi lisätä näkymään.</p><p>Kynä avaa näkymän muokkauksen. Valitse koko tai puolikas leveys ja muuta järjestystä kahvasta tai nuolilla. Nimi vaihtuu vain näkymässä. Voit kiinnittää viisi suosikkia alapalkkiin ja valita yhden aloitusnäkymäksi tälle laitteelle.</p><p>Säädä, kuittaa ja muokkaa tekstiä suoraan ruuduissa. Muutokset näkyvät heti alkuperäisellä kartalla. Otsikko sulkee ja avaa ruudun. Kolmen pisteen kautta pääset lähteeseen. Kaavat ja asetukset muokataan kartalla. Vihreä nuolikehä kertoo onnistuneesta Holvi-synkronoinnista. Oranssi merkitsee odottavia muutoksia ja punainen häiriötä.</p><h3>Kaavatila · ƒx</h3><p>Valitse alapalkin ƒx ja napauta kohdetta, esimerkiksi tulosta, yksittäistä pylvästä tai asteikon rajaa. Ruudun ⊕ luo uuden osion. Poimi arvoja kartalta, kirjoita tai käytä laskumerkkejä. Aloita tyhjästä valitsemalla vanha kaava ja korvaamalla se. Napauta värillistä nimeä paikantaaksesi lähteen, ◎ palaa kohteeseen. Siirrä ikkunaa vasemman reunan kahvasta. OK hyväksyy. Peru tai Esc hylkää.</p><p>Laskin antaa laskea vapaasti. Valitse Sijoita ja napauta kohdetta tai valitse Lisää → Uuteen ruutuun. Yhdistä tekstiä &amp;-merkillä, esimerkiksi ="Tunteja " &amp; [Tunnit]. RIVIT([A]; [B]) kokoaa sarjan. Valitse esitystavaksi Pylväät.</p><p>Pidä Alt pohjassa ja vedä lähteestä kohteeseen tai klikkaa ensin lähdettä ja sitten kohdetta. Pidä V pohjassa ja rullaa numeron päällä vaihtaaksesi esitystapaa. Osion kolme pistettä avaavat sen asetukset. Katkoviiva merkitsee tyhjää arvoa. Anna asteikon puuttuva yläraja osion asetuksissa tai kaavatilassa.</p><h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä jakorajaa, napauta rajaa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Pidä Shift pohjassa tai valitse Pikamuokkaus. Lisää osio ruudun vasemman alakulman plussasta. Puhelimella voit myös valita ruudun reunasta. Leipätekstejä voi olla monta. Napauta tekstiä muokataksesi sitä.</p><p><strong>Sisältö ruudusta</strong> tuo saman kartan toisesta ruudusta koko näkyvän sisällön tai valitun osion ilman viivaa. Napauta lähdettä tai hae se nimellä. Muokkaukset päivittyvät molempiin suuntiin. Merkin ⇄ kautta löydät lähteen, voit muuttaa valintaa, irrottaa tekstikopion tai poistaa viittauksen. Lähteen omat viittaukset ja muistiinpanot jäävät pois.</p><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Poista päivä tyhjentää valitun vaiheen määräpäivän. Jakson ulkopuolella olevat vaiheet löytyvät aikajanan alta. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Ilman valintaa kehys syntyy vapaaseen kohtaan. Kehyksen neliöplussa lisää ruudun. Viereisestä Järjestä-painikkeesta valitset suunnan vain tämän kehyksen ruuduille. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
+ panel('Keissin käyttö',item('gridHelp','grid','Taulukot ja täyttökahva')+
+ (wsMedia.matches?'<h3>Työtila</h3><p>Napsauta projektia tai näkymää tai vedä se kartan päälle. Voit muokata sitä heti. Vaihda vasemmasta alakulmasta näkymiin, pohjiin tai työntekijöihin. Muuta kokoa vetämällä jakajaa tai valitse se ja käytä nuolinäppäimiä. Palauta asettelu palauttaa alkuperäiset koot.</p>':'')+
+ '<h3>Kalenteri</h3><p>Valitse yksi tai useampi projekti ja työntekijä. Jos valitset molempia, näet valittujen työntekijöiden tehtävät valituissa projekteissa. Rajaukset säilyvät vaihtaessasi listan, viikon ja kuukauden välillä. Kuukausinäkymässä päivän vieressä oleva luku kertoo määräpäivien määrän. Valitse päivä, niin näet sen merkinnät.</p>'+
+ '<h3>Kartan pikanäppäimet</h3><p>Pidä S pohjassa ja osoita ruutua. Valitse sävy hiirellä. Shift näyttää pikapainikkeet. Osoita nuolen työkalua nähdäksesi sen molemmat päät. Puhelimessa pikamuokkaus löytyy alapalkin säätöpainikkeesta.</p><h3>Näkymät</h3><p>Poimi ruutu tai osio kartalta. Avaa ruudun kolme pistettä ja valitse <b>Sävy ja esitystapa</b>. Valitse ruudun ilme ja säädinten tyyli. Jos ruudussa on lukuja, voit valita tietosarjan ja kaaviotyypin. Silmä näyttää esikatselun. Tallenna, kun olet valmis.</p><p>Ulkoasu koskee vain tätä näkymää. Säätimellä muutettu arvo muuttuu myös kartalla.</p><h3>Työtilan hallinta</h3><p>Keissi tallentaa kartat laitteelle IndexedDB-tietokantaan. Vanhat selaintallenteet löytyvät palautuspisteistä. Holvissa isot työtilat jaetaan osiin. Päivitä Keissi kaikilla laitteilla.</p><p>Vertaa laitekopioita ja arkistoi vastaavat kartat. Arkisto säilyttää tiedot, ja voit palauttaa kartan erikseen. Vie JSON ennen suuria muutoksia. Yhdistä tuo erilliset muutokset. Palauta korvaa työtilan, ja Lisää kopioina monistaa kartat tarkoituksella.</p><h3>Viivat ja kimput</h3><p>Napauta viivaa. Sen päät korostuvat. Jos kohdalla on monta yhteyttä, valitse luettelosta oikea. Vedä palluraa tai napauta sitä ja osoita kartalta uusi paikka. Avaa kynästä tai uudella napautuksella lähtö- ja tuloreunan valinta. Poista piste säilyttää valitut reunat. Palauta automaattiseksi vapauttaa molemmat päät ja pisteen. Vahvista painamalla Valmis.</p><h3>Holvi</h3><p>Nuolikehä tarkistaa Holvin. Katkoksen jälkeen automaattinen synkronointi yrittää uudelleen. Tarkista avain valikosta kohdasta Holvi ja avain. Vanhoja laitekopioita voi verrata ja siirtää roskakoriin kohdasta Varmuuskopio ja tuonti.</p><h3>Näkymät</h3><p>Valitse kartan alapalkista oikean reunan neljä ruutua. Paina Uusi näkymä ja anna nimi. Poimi kartalta kokonainen ruutu sen otsikosta tai reunasta, yksittäinen osio suoraan sen kohdalta. Vaihda karttaa ylävalikosta. Napauta uudelleen poistaaksesi valinnan. Silmä näyttää esikatselun. Paina Valmis ja Tallenna. Myös Shift-valinnan voi lisätä näkymään.</p><p>Kynä avaa näkymän muokkauksen. Valitse koko tai puolikas leveys ja muuta järjestystä kahvasta tai nuolilla. Nimi vaihtuu vain näkymässä. Voit kiinnittää viisi suosikkia alapalkkiin ja valita yhden aloitusnäkymäksi tälle laitteelle.</p><p>Säädä, kuittaa ja muokkaa tekstiä suoraan ruuduissa. Muutokset näkyvät heti alkuperäisellä kartalla. Otsikko sulkee ja avaa ruudun. Kolmen pisteen kautta pääset lähteeseen. Kaavat ja asetukset muokataan kartalla. Vihreä nuolikehä kertoo onnistuneesta Holvi-synkronoinnista. Oranssi merkitsee odottavia muutoksia ja punainen häiriötä.</p><h3>Kaavatila · ƒx</h3><p>Valitse alapalkin ƒx ja napauta kohdetta, esimerkiksi tulosta, yksittäistä pylvästä tai asteikon rajaa. Ruudun ⊕ luo uuden osion. Poimi arvoja kartalta, kirjoita tai käytä laskumerkkejä. Aloita tyhjästä valitsemalla vanha kaava ja korvaamalla se. Napauta värillistä nimeä paikantaaksesi lähteen, ◎ palaa kohteeseen. Siirrä ikkunaa vasemman reunan kahvasta. OK hyväksyy. Peru tai Esc hylkää.</p><p>Laskin antaa laskea vapaasti. Valitse Sijoita ja napauta kohdetta tai valitse Lisää → Uuteen ruutuun. Yhdistä tekstiä &amp;-merkillä, esimerkiksi ="Tunteja " &amp; [Tunnit]. RIVIT([A]; [B]) kokoaa sarjan. Valitse esitystavaksi Pylväät.</p><p>Pidä Alt pohjassa ja vedä lähteestä kohteeseen tai klikkaa ensin lähdettä ja sitten kohdetta. Pidä V pohjassa ja rullaa numeron päällä vaihtaaksesi esitystapaa. Osion kolme pistettä avaavat sen asetukset. Katkoviiva merkitsee tyhjää arvoa. Anna asteikon puuttuva yläraja osion asetuksissa tai kaavatilassa.</p><h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä jakorajaa, napauta rajaa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Pidä Shift pohjassa tai valitse Pikamuokkaus. Lisää osio ruudun vasemman alakulman plussasta. Puhelimella voit myös valita ruudun reunasta. Leipätekstejä voi olla monta. Napauta tekstiä muokataksesi sitä.</p><p><strong>Sisältö ruudusta</strong> tuo saman kartan toisesta ruudusta koko näkyvän sisällön tai valitun osion ilman viivaa. Napauta lähdettä tai hae se nimellä. Muokkaukset päivittyvät molempiin suuntiin. Merkin ⇄ kautta löydät lähteen, voit muuttaa valintaa, irrottaa tekstikopion tai poistaa viittauksen. Lähteen omat viittaukset ja muistiinpanot jäävät pois.</p><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Poista päivä tyhjentää valitun vaiheen määräpäivän. Jakson ulkopuolella olevat vaiheet löytyvät aikajanan alta. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Ilman valintaa kehys syntyy vapaaseen kohtaan. Kehyksen neliöplussa lisää ruudun. Viereisestä Järjestä-painikkeesta valitset suunnan vain tämän kehyksen ruuduille. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
 }
 
 bind({maps:library,title:()=>projectPage(),inbox:()=>projectPage(true),back,more:menu,undo:()=>restore(historyBack,forward),redo:()=>restore(forward,historyBack),add:()=>add(),start:()=>add(),gridAdd:gridStart,addFrame:newFrame,arrange:arrangeMenu,fit:()=>{sel=join='';draw(true)},play:quickPresentation,exit:()=>show(false),minus:()=>zoom(z/1.2),plus:()=>zoom(z*1.2),scale:()=>zoom(1),sync:syncNow});
@@ -5508,7 +5728,7 @@ function resetDrag(){if(drag?.waypoint){$('routePreview')?.remove();$('toolLayer
 board.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 board.onpointerdown=e=>{
  if(inlineState){finishInline();return}if(pinDrag||e.button!==0||pointers.size>=2)return;
- stopFlight();let x=e.clientX,y=e.clientY;
+ stopFlight();let x=e.clientX-boardLeft(),y=e.clientY-boardTop();
  board.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x,y});
  if(pointers.size===2){resetDrag();pinch=touchPair();tap=null;return}
  if(nv?.picking){
@@ -5534,7 +5754,7 @@ board.onpointerdown=e=>{
  beginTool(drag,e)
 };
 board.onpointermove=e=>{
- if(!pointers.has(e.pointerId))return;let x=e.clientX,y=e.clientY;pointers.set(e.pointerId,{x,y});
+ if(!pointers.has(e.pointerId))return;let x=e.clientX-boardLeft(),y=e.clientY-boardTop();pointers.set(e.pointerId,{x,y});
  if(pinch&&pointers.size===2){let p=touchPair();zoom(z*p.d/pinch.d,pinch.x,pinch.y);tx+=p.x-pinch.x;ty+=p.y-pinch.y;move();pinch=p;return}
  if(!drag)return;
  let d=drag,dx=x-d.x,dy=y-d.y;
@@ -5567,7 +5787,7 @@ board.onpointermove=e=>{
 };
 board.onpointerup=e=>{
  pointers.delete(e.pointerId);if(pinch){pinch=null;drag=null;return}if(!drag)return;
- let d=drag;drag=null;let p=world(e.clientX,e.clientY);
+ let d=drag;drag=null;let x=e.clientX-boardLeft(),y=e.clientY-boardTop(),p=world(x,y);
  if(d.waypoint){
   if(d.moved)return setVia(d.waypoint,p);
   placeVia=d.waypoint;draw();tell('Napauta ohjauspisteen uusi paikka.');return
@@ -5585,12 +5805,12 @@ board.onpointerup=e=>{
   return
  }
  if(d.placing){if(!d.moved)createPeer(p);return}
- if(d.action==='slide')return vSlide(d,e.clientX,true);
+ if(d.action==='slide')return vSlide(d,x,true);
  if(d.vcell){if(!d.moved)vAction(d.vcell,d.action);return}
  if(picker){if(d.id&&!d.moved){if(picker.content)pickFromCard(d.id);else vPicked(d.id)}return}
  if((trial||desk)&&!d.range)return;
  if(endTool(d))return;
- if(d.range){adjustRange(d,e.clientX);if(d.snap){keep(d.snap);dirty=true;persist();schedule();draw()}return}
+ if(d.range){adjustRange(d,x);if(d.snap){keep(d.snap);dirty=true;persist();schedule();draw()}return}
  if(d.handle){
  $('rubber')?.remove();
  if(!d.moved){
@@ -5615,10 +5835,10 @@ board.onpointerup=e=>{
  tap={x:e.clientX,y:e.clientY,time:now};sel=join='';draw(false,true)
 };
 board.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=null;resetDrag()};
-board.addEventListener('wheel',e=>{e.preventDefault();if(inlineState||fxScroll(e))return;stopFlight();zoom(z*Math.exp(-e.deltaY*.002),e.clientX,e.clientY)},{passive:false});
+board.addEventListener('wheel',e=>{e.preventDefault();if(inlineState||fxScroll(e))return;stopFlight();zoom(z*Math.exp(-e.deltaY*.002),e.clientX-boardLeft(),e.clientY-boardTop())},{passive:false});
 window.addEventListener('keydown',e=>{
  if(gridPicking&&e.key==='Escape'){gridPickEnd();return}
- if(gridFullId||gridPicking||fx||nv)return;
+ if(gridFullId||gridPicking||fx||nv||wsLarge)return;
  if(runningDeck||inlineState||pinDrag||e.target.closest?.('#screenPins')&&e.key!=='Escape')return;if(!modal.open&&!$('hub').hidden){if(e.key==='Escape')closeHub();return}
  if(e.defaultPrevented||modal.open||drag||e.target.closest?.("dialog[open],input,textarea"))return;
  if(present&&slideNo>=0&&['ArrowRight','ArrowDown','ArrowUp','ArrowLeft',' ','Home','End'].includes(e.key)){e.preventDefault();camera(e.key==='Home'?0:e.key==='End'?slides().length-1:slideNo+(['ArrowLeft','ArrowUp'].includes(e.key)?-1:1));return}
@@ -5657,6 +5877,7 @@ window.addEventListener('keydown',e=>{
 });
 window.addEventListener('resize',()=>{
  if(document.querySelector('.kGrid.gEditing'))return;
+ if(wsSplit)wsSize();
  if(!modal.open&&!drag&&!pinDrag&&!inlineState){if(nv&&!nv.picking)return;if(fx){fxPosition();return}draw(true);if(present&&slideNo>=0)camera(slideNo,false)}});
 
 
@@ -6351,10 +6572,12 @@ function autocomplete(el,list){
  el.oninput=refresh;
  el.addEventListener('keydown',e=>{if(!list.hidden&&e.key==='Tab'&&candidates.length){e.preventDefault();list.querySelector('button').click()}},{signal:inlineState&&el.id==='inline'?inlineState.control.signal:undefined})
 }
-let hubTime=false,hubPage='home',workerId='',weekStart=today(),showFinished=false,hubFilter='',weekOwner='',restoreY=0;
-bind({home:()=>hubOpen('home'),axis:()=>phaseUI?.open?phaseHide():framesOf(M()).length||M().phasePlan?phaseOpen():openTimeline()});
-function closeHub(){if(!$('hub').hidden){$('hub').hidden=true;$('hub').innerHTML='';document.querySelector('header').inert=false;board.removeAttribute('inert');$('screenPins').inert=false;document.querySelector('footer').inert=false}}
+let hubTime=false,hubPage='home',workerId='',showFinished=false,hubFilter='',weekOwner='',restoreY=0;
+bind({home:wsHome,axis:()=>phaseUI?.open?phaseHide():framesOf(M()).length||M().phasePlan?phaseOpen():openTimeline()});
+function closeHub(){if(!$('hub').hidden){wsRoot.inert=false;wsInvalidate();$('hub').hidden=true;$('hub').innerHTML='';document.querySelector('header').inert=false;board.removeAttribute('inert');$('screenPins').inert=false;document.querySelector('footer').inert=false}}
 function hubOpen(page,id=''){
+ wsRoot.inert=true;
+ if(wsSplit)$('wsCal').replaceChildren();
  resetTools();
  done();hubPage=page;workerId=id;sel=join='';$('context').hidden=true;
  document.querySelector('header').inert=true;board.setAttribute('inert','');$('screenPins').inert=true;document.querySelector('footer').inert=true;
@@ -6384,15 +6607,17 @@ function bindRows(list,tag='rows'){
  list.forEach(({m,n},i)=>n.todo?bindTodo(m,n,tag+i):bind({[tag+'r'+i]:()=>{if(n.boundary){go(m.id);if(n.frame)frameEdit(n.frame);else options()}else if(hubPage==='team')openFromHub(m,n);else jump(m,n)},[tag+'c'+i]:()=>n.done?toggleTask(m,n):openFromHub(m,n)}))
 }
 function summary(m,i,maps){
- let t=counts(maps?{nodes:maps.flatMap(a=>a.nodes)}:m),percent=Math.round(t.edistyminen);
- return `<button class="project" id="pj${i}" style="--fill:${pal()[i%4][0]};--edge:${pal()[i%4][1]};--text:${pal()[i%4][2]}"><strong><i class="dot" style="background:${pal()[i%4][1]}"></i>${esc(m.title)}</strong><small>${esc([t.vaiheet&&has(m,'tasks')?t.valmiit+' / '+t.vaiheet+' valmiina':m.nodes.length+' ruutua',t.puuttuvat?t.puuttuvat+' ilman kestoa':'',m.end?'Tavoite '+fmt(m.end):'',t.myohassa?t.myohassa+' myöhässä':''].filter(Boolean).join(' · '))}</small>${t.vaiheet&&has(m,'tasks')?`<div class="track"><i style="width:${percent}%"></i></div>`:''}</button>`
+ let t=counts(maps?{nodes:maps.flatMap(a=>a.nodes)}:m);
+ let progress=t.vaiheet&&has(m,'tasks')?t.valmiit+' / '+t.vaiheet:'';
+ let info=[progress,t.myohassa?t.myohassa+' myöhässä':'',fmt(m.end)].filter(Boolean).join(' · ');
+ return `<button class="project compactProject" id="pj${i}" title="${esc(m.title)}"><i class="dot" style="background:${pal()[i%4][1]}"></i><span>${esc(m.title)}</span><small>${esc(info)}</small></button>`
 }
 function hubRender(){
  let hub=$('hub');if(hub.hidden)return;
  let prev=hub.scrollTop;
  let tabs={home:'Etusivu',maps:'Projektit',team:'Työntekijät',cal:'Kalenteri'};
  if(hubPage==='axis')tabs.axis='Aikajana';
- hub.innerHTML=`<main class="hmain"><div class="hbar"><div class="brand">${icon('maps')}Keissi</div><div class="row">${btn('nvHub','views','Näkymät')+btn('hsync','sync',syncLabel())+btn('hnew','add','Luo uusi')+btn('hclose','close','Takaisin karttaan')}</div></div>
+ hub.innerHTML=`<main class="hmain"><div class="hbar"><div class="brand">${icon('maps')}Keissi</div><div class="row">${btn('nvHub','views','Näkymät')+btn('hsync','sync',syncLabel())+btn('hnew','add','Luo uusi')+btn('hclose','close',wsSplit?'Palaa työtilaan':'Takaisin karttaan')}</div></div>
  <div class="tabs">${Object.entries(tabs).map(([k,v])=>`<button class="${hubPage===k?'on':''}" id="tab${k}">${v}</button>`).join('')}</div><div id="view"></div></main>`;
  syncState();bind({nvHub:nvHome,hclose:()=>{closeHub();draw()},hsync:syncNow,hnew:()=>panel('Lisää',item('np','maps','Uusi projekti')+item('tpl','duplicate','Mallipohjat')+item('nw','team','Työntekijä')+item('ns','cal','Aikaslotti'),{tpl:()=>templatesMenu(true),np:()=>newMap(true),nw:()=>employee(),ns:()=>slotEdit()})});
  for(let k in tabs)$('tab'+k).onclick=()=>hubOpen(k);
@@ -6475,7 +6700,7 @@ function team(){
  $('view').innerHTML=`<div class="row spread">${btn('listBack','back','Työntekijät')}<h2>${esc(p.name)} · @${esc(p.tag)}</h2>${btn('editP','edit','Muokkaa työntekijää')}</div>
  <div class="toolbar">${btn('myCal','cal','Oma kalenteri',false)}<button id="mySlots" class="save">+ Slotti</button><button id="ics">Vie .ics</button></div>
  <div class="cols"><div><h3>Omat tehtävät</h3>${personWorkHTML(tasks)}${all.length?'<h3>Muut liitetyt ruudut</h3>'+rows(all):''}</div><div><h3>Varatut työajat</h3>${slotRows(slots)}</div></div>`;
- bind({listBack:()=>hubOpen('team'),editP:()=>employee(p),myCal:()=>{weekOwner=p.id;hubOpen('cal')},mySlots:()=>slotEdit(null,p.id),ics:()=>ics(p)});bindRows(all);personWorkBind(tasks);bindSlots(slots)
+ bind({listBack:()=>hubOpen('team'),editP:()=>employee(p),myCal:()=>{weekOwner=p.id;wc.projects=[];wc.people=[p.id];wc.day=today();hubOpen('cal')},mySlots:()=>slotEdit(null,p.id),ics:()=>ics(p)});bindRows(all);personWorkBind(tasks);bindSlots(slots)
 }
 function ics(p){
  let events=records(p.id).filter(({n})=>n.booking);
@@ -6689,25 +6914,164 @@ function slotEdit(s=null,who=weekOwner,day='',back=null,forMap=''){
  for(let el of $('content').querySelectorAll('input,select'))el.addEventListener('input',()=>edited=true);
  dismissSave=()=>edited?$('ok').click():done()
 }
-function calendar(){
- let slots=db.slots.filter(s=>!weekOwner||s.who.includes(weekOwner)),work=sorted(records(weekOwner).concat(tasksOf(weekOwner)).filter(({n})=>workday(n))),days=[],events=[];
- for(let i=0;i<7;i++){
- let d=plusDay(weekStart,i),list=slots.filter(s=>slotApplies(s,d)).map(s=>({s,d,t:s.start})).concat(work.filter(({n})=>workday(n)===d).map(({m,n})=>({m,n,d,t:n.booking?.start??1440}))).sort((a,b)=>a.t-b.t);
- days.push(`<div><div class="row spread"><strong class="${d===today()?'primary':''}">${esc(fmt(d,true))}</strong>${btn('slotDay'+i,'add','Lisää slotti')}</div>${list.map(v=>{
- let {s,n,m,t}=v,ix=events.push(v)-1;
- let clash=n?.booking&&conflict(m,n);
- return `<button class="event ${s?'availability':''}" id="event${ix}"><span class="stamp ${clash||s?.use==='block'?'warn':''}">${s?between(s.start,s.end):n.booking?between(t,t+hours(n)):'Määräpäivä'}${s?.weekly?' ↻':''}</span><span class="grow">${s?esc(slotTag(s)):(n.done?'✓ ':'')+esc(n.text)}<small>${esc(s?slotPeople(s):[m.title,names(n)].filter(Boolean).join(' · '))}</small>${clash?'<small class="warn">'+esc(clash)+'</small>':''}</span></button>`
- }).join('')||'<small>Ei merkintöjä</small>'}</div>`)
+// The same query serves every calendar size. Keep each deadline, even when
+// the same task also has a reservation. Availability is separate from work.
+const wc={projects:[],people:[],day:today(),before:0,after:120};
+const wcMonday=d=>plusDay(d,-((dateOf(d).getDay()+6)%7));
+const wcMonth=d=>d.slice(0,7)+'-01';
+function wcPick(kind,list,redraw){
+ let selected=new Set(wc[kind]);
+ panel(kind==='projects'?'Rajaa projekteihin':'Rajaa työntekijöihin',
+  '<p>Valitse yksi tai useampi. Tyhjä valinta näyttää kaikki.</p>'+
+  '<button id="wcClear">Tyhjennä valinnat</button><div id="wcChoices">'+
+  list.map((v,i)=>checkBox('wcChoice'+i,v.title||v.name,selected.has(v.id))).join('')+'</div>'+foot('Näytä'),{
+   wcClear:()=>{for(let b of $('wcChoices').querySelectorAll('input'))b.checked=false},
+   cancel:done,ok:()=>{
+    wc[kind]=list.filter((_,i)=>$('wcChoice'+i).checked).map(v=>v.id);
+    weekOwner=wc.people.length===1?wc.people[0]:'';
+    done();wc.before=0;wc.after=120;redraw()
+   }
+  })
+}
+function wcTick(a){
+ if(!wsCanSwitch())return;
+ if(a.t)tickRow(a.m,a.n,a.t,!a.done);
+ else toggleTask(a.m,a.n);
+ if(nv)nvShow()
+}
+function wcOpen(a){
+ if(a.s)return slotEdit(a.s,'',a.due);
+ if(!wsCanSwitch())return;
+ if(wsLarge)wsEnlarge(false);
+ if(nv)nvExit();
+ let {m,n,f,t}=a;
+ if(!n){go(m.id);if(f)frameEdit(f);else options();return}
+ if(t)return openTodo(m,{id:n.id,todo:t});
+ openFromHub(m,n)
+}
+function wcRender(host,index=projectIndex(),deadlines=agenda(db.maps),reset=false){
+ let hub=host!==$('wsCal'),period=wsPrefs.period,list=period==='list',month=period==='month';
+ let now=today(),day=wc.day,week=wcMonday(day),first=wcMonth(day),last=wcMonth(plusDay(first,32));
+ let roots=Array.from(index.groups.keys()),rootOf=m=>index.owners.get(m?.id)||m;
+ let dots=new Map(roots.map((m,i)=>[m,pal()[i%pal().length][1]]));
+ let people=new Map(db.people.map(p=>[p.id,p]));
+ wc.projects=wc.projects.filter(id=>index.owners.has(id));
+ wc.people=wc.people.filter(id=>people.has(id));
+ weekOwner=wc.people.length===1?wc.people[0]:'';
+ let groups=new Set(wc.projects.map(id=>index.owners.get(id))),allowed=new Set(wc.people);
+ let matches=(m,ids)=>(!groups.size||groups.has(rootOf(m)))&&(!allowed.size||ids?.some(id=>allowed.has(id)));
+ let work=[...deadlines,...agenda(db.maps,true)].filter(a=>a.due&&matches(a.m,a.people));
+ let slots=db.slots.filter(s=>matches(project(s.mapId),s.who));
+ let events=[],assigned,scopes=new Map();
+ let counts=new Map(),byDay=new Map();
+ function add(a){
+  if(!byDay.has(a.due))byDay.set(a.due,[]);
+  byDay.get(a.due).push(a)
  }
- $('view').innerHTML=`<div class="row spread"><h1>Kalenteri</h1><button id="newSlot" class="save">+ Slotti</button></div>
- <select aria-label="Työntekijä" id="whose">${opts({'':'Kaikki työntekijät',...Object.fromEntries(db.people.map(p=>[p.id,p.name]))},weekOwner)}</select>
- <div class="row spread">${btn('prev','back','Edellinen viikko')}<button id="now">Tänään</button>${btn('nextW','next','Seuraava viikko')}</div>
- <div class="agenda">${days.join('')}</div><details><summary>Kaikki sovitut slotit (${slots.length})</summary>${slotRows(slots)}</details>`;
- function week(d){weekStart=d;hubRender()}
- bind({newSlot:()=>slotEdit(null,weekOwner,weekStart),prev:()=>week(plusDay(weekStart,-7)),now:()=>week(today()),nextW:()=>week(plusDay(weekStart,7))});
- $('whose').onchange=e=>{weekOwner=e.target.value;hubRender()};
- days.forEach((_,i)=>$('slotDay'+i).onclick=()=>slotEdit(null,weekOwner,plusDay(weekStart,i)));
- events.forEach(({s,d,m,n},i)=>$('event'+i).onclick=()=>s?slotEdit(s,'',d):n.todo?openTodo(m,n):openFromHub(m,n));bindSlots(slots)
+ for(let a of work){
+  add(a);
+  if(!a.b)counts.set(a.due,1+(counts.get(a.due)||0))
+ }
+ if(!list)for(let d=month?first:week,end=month?last:plusDay(week,7);d<end;d=plusDay(d,1)){
+  for(let s of slots)if(slotApplies(s,d))add({s,m:project(s.mapId),due:d,text:s.use==='block'?'Varattu muuhun':'Aikaslotti',people:s.who})
+ }
+ let start=a=>a.b?.start??a.s?.start??1440;
+ for(let group of byDay.values())group.sort((a,b)=>start(a)-start(b));
+ function eventRow(a){
+  let {s,b,m,n,people:ids,due,done}=a,i=events.push(a)-1;
+  let who=(ids||[]).map(id=>people.get(id)?.name).filter(Boolean).join(', ');
+  let projectName=s?slotTag(s):m.title;
+  let when=s?between(s.start,s.end)+(s.weekly?' ↻':''):b?between(b.start,b.start+hours(n)):a.f?'Kehys':!n?'Projekti':'Määräpäivä';
+  let clash='';
+  if(b&&!done){
+   if(!scopes.has(m))scopes.set(m,vFamily(m));
+   clash=conflict(m,b.who?assignment(n,b.who):n,assigned??=records(),scopes.get(m))
+  }
+  let late=clash||s?.use==='block'||!s&&!done&&due<now;
+  let title=[a.text,projectName,who,when,clash,done?'Valmis':''].filter(Boolean).join(' · ');
+  // Delegate per-person, automatic and conditional completion to the full editor.
+  let quick=list&&n&&(a.t?a.t.once||a.people.length<=1:isTask(n)&&!n.finishRule&&!n.listRule&&(!individual(n)||workers(n).length<=1));
+  let tick=quick?`<button class="wcTick" aria-pressed="${!!done}" aria-label="${done?'Avaa uudelleen':'Merkitse valmiiksi'} · ${esc(a.text)}" data-tick="${i}"><i>${done?icon('check'):''}</i></button>`:'<span class="wcPlaceholder"></span>';
+  let button=`<button class="wcEvent${late?' late':''}" data-event="${i}" style="--dot:${dots.get(rootOf(m))||'var(--sub)'}" title="${esc(title)}">
+  <span class="wcDate">${esc(when)}</span><span class="wcName">${clash?'⚠ ':''}${done&&!quick?'<i class="wcDone">✓ </i>':''}${esc(a.text||'Nimetön')}</span>
+  <span class="wcProject"><i class="wcDot"></i>${esc(projectName)}</span><span class="wcWho">${esc(who)}</span></button>`
+  return list?`<div class="wcLine">${tick}${button}</div>`:button
+ }
+ const dayLabel=d=>d===now?'Tänään '+fmt(d):d===plusDay(now,1)?'Huomenna '+fmt(d):fmt(d,true);
+ const group=(d,items)=>`<div class="wcGroup ${d===now?'now':''}">${esc(dayLabel(d))}<span>${items.length}</span></div>`+items.map(eventRow).join('');
+ let html='',heading='';
+ if(list){
+  let all=[...byDay.keys()].sort().flatMap(d=>byDay.get(d)),future=all.findIndex(a=>a.due>=now);
+  let split=future<0?all.length:future;
+  let from=Math.max(0,split-(future<0?120:0)-wc.before),end=Math.min(all.length,split+wc.after);
+  if(from)html+=`<button class="wcMore" id="wcEarlier">Näytä aiempia (${from})</button>`;
+  for(let i=from;i<end;){
+   let d=all[i].due,j=i+1;
+   while(j<end&&all[j].due===d)j++;
+   html+=group(d,all.slice(i,j));i=j
+  }
+  if(end<all.length)html+=`<button class="wcMore" id="wcLater">Näytä lisää (${all.length-end})</button>`;
+  html='<div class="wcScroll">'+(html||'<p>Ei aikataulutettuja tehtäviä tai määräpäiviä.</p>')+'</div>';
+  heading='Aikataulu · '+work.length
+ }else if(month){
+  let label=dateOf(day).toLocaleDateString('fi-FI',{month:'long',year:'numeric'});
+  heading=label[0].toUpperCase()+label.slice(1);
+  let grid=['Ma','Ti','Ke','To','Pe','La','Su'].map(d=>'<span>'+d+'</span>').join('');
+  for(let d=wcMonday(first);d<last;d=plusDay(d,1)){
+   if(d<first){grid+='<span></span>';continue}
+   let items=byDay.get(d)||[],count=counts.get(d)||0;
+   let hint=dayLabel(d)+' · Määräpäiviä '+count+' · Muita merkintöjä '+(items.length-count);
+   let colors=[...new Set(items.map(a=>dots.get(rootOf(a.m))||'var(--sub)'))].slice(0,6);
+   grid+=`<button class="${items.length?'has':''} ${d===now?'now':''}" title="${esc(hint)}" aria-label="${esc(hint)}" aria-pressed="${d===day}" data-day="${d}">${Number(d.slice(-2))}${count?'<b>'+count+'</b>':items.length?'<b>•</b>':''}<i>${colors.map(c=>`<span class="wcDot" style="--dot:${c}"></span>`).join('')}</i></button>`
+  }
+  html='<div class="wcMonth"><div class="wcDates">'+grid+'</div><div class="wcScroll">'+group(day,byDay.get(day)||[])+(!byDay.has(day)?'<p>Ei merkintöjä.</p>':'')+'</div></div>'
+ }else{
+  heading=fmt(week)+' – '+fmt(plusDay(week,6));html='<div class="wcWeek">';
+  for(let i=0;i<7;i++){
+   let d=plusDay(week,i);
+   html+=`<div><strong class="${d===now?'now':''}">${esc(fmt(d,true))}</strong>${(byDay.get(d)||[]).map(eventRow).join('')}<button class="wcMore" aria-label="Lisää slotti ${esc(fmt(d))}" data-slotday="${d}">${icon('add')}</button></div>`
+  }
+  html+='</div>'
+ }
+ let filter=(kind,title,k,options)=>{
+  let ids=wc[kind],name=ids.length===1?options.find(v=>v.id===ids[0]):null;
+  return `<button class="${ids.length?'on':''}" id="wc${kind}" title="${title}" aria-label="${title}">${icon(k)}<span>${esc(name?.title||name?.name||title+(ids.length?' · '+ids.length:''))}</span>${icon('down')}</button>`
+ };
+ let old=host.querySelector('.wcScroll'),scroll=reset?0:old?.scrollTop||0;
+ let more=wc.projects.length+wc.people.length;
+ let head=`<div class="wsHead"><strong class="wcTitle">${icon('cal')}Kalenteri</strong>${btn('wcSlots','time','Sovitut slotit')+btn('newSlot','add','Lisää aikaslotti')}${hub?'':btn('wcMax',wsLarge?'collapse':'expand',wsLarge?'Palaa työtilaan':'Suurenna kalenteri')}</div>`;
+ host.innerHTML=head+`<div class="wkCal"><div class="wcBar">
+  <div class="wcNav">${list?'':btn('wcPrev','back','Edellinen')}<strong>${esc(heading)}</strong>${list?'':btn('wcNext','next','Seuraava')+'<button id="wcNow">Tänään</button>'}</div>
+  <div class="wcFilters">${filter('projects','Projektit','maps',roots)+filter('people','Työntekijät','team',db.people)}${more?btn('wcReset','close','Poista rajaukset'):''}</div>
+  <div class="wsTabs">${Object.entries({list:'Lista',week:'Viikko',month:'Kuukausi'}).map(([v,name])=>`<button data-period="${v}" aria-pressed="${v===period}">${name}</button>`).join('')}</div>
+ </div>${html}</div>`;
+ if(scroll&&host.querySelector('.wcScroll'))host.querySelector('.wcScroll').scrollTop=scroll;
+ let redraw=(reset=true)=>wcRender(host,index,deadlines,reset);
+ function moveDay(d){
+  let focus=document.activeElement?.id;
+  wc.day=d;redraw();
+  if(focus?.startsWith('wc'))$(focus)?.focus({preventScroll:true})
+ }
+ function addSlot(d){slotEdit(null,wc.people,d,null,wc.projects.length===1?wc.projects[0]:'')}
+ bind({wcPrev:()=>moveDay(month?wcMonth(plusDay(first,-1)):plusDay(day,-7)),
+  wcNext:()=>moveDay(month?last:plusDay(day,7)),wcNow:()=>moveDay(today()),
+  wcMax:()=>wsEnlarge(!wsLarge),wcEarlier:()=>{wc.before+=120;redraw()},wcLater:()=>{wc.after+=120;redraw(false)},
+  wcSlots:()=>{panel('Sovitut slotit',slotRows(slots));bindSlots(slots)},
+  newSlot:()=>addSlot(list?today():day),wcprojects:()=>wcPick('projects',roots,redraw),wcpeople:()=>wcPick('people',db.people,redraw),
+  wcReset:()=>{wc.projects=[];wc.people=[];weekOwner='';redraw()}
+ });
+ host.querySelector('.wkCal').onclick=e=>{
+  let b=e.target.closest('button');if(!b)return;
+  let d=b.dataset;
+  if(d.tick!=null)wcTick(events[d.tick]);
+  else if(d.event!=null)wcOpen(events[d.event]);
+  else if(d.slotday)addSlot(d.slotday);
+  else if(d.day){moveDay(d.day);host.querySelector('[data-day="'+d.day+'"]')?.focus({preventScroll:true})}
+  else if(d.period){wsPrefs.period=d.period;wsStore();redraw();host.querySelector('[data-period="'+d.period+'"]').focus({preventScroll:true})}
+ }
+}
+function calendar(){
+ let host=$('view');host.classList.add('wcHub');wcRender(host)
 }
 // A time belongs to everyone in the intersection. Dedicated slots outrank generic ones.
 function availability(m,n,day,work,scope=vFamily(m)){
@@ -6794,7 +7158,8 @@ function phaseTicks(p,days){
  out.push(days);return out
 }
 function phaseTopEdge(){
- return phaseBar.hidden||present||desk||trial||picker?$('left').getBoundingClientRect().bottom:phaseBar.getBoundingClientRect().bottom
+ if(desk||trial||picker)return $('vbar').getBoundingClientRect().bottom-boardTop();
+ return (phaseBar.hidden||present?$('left'):phaseBar).getBoundingClientRect().bottom-boardTop()
 }
 function phaseOpen(){
  done();closeHub();resetTools();sel=join='';
@@ -6807,13 +7172,13 @@ function phaseOpen(){
 function phaseReveal(){
  let top=phaseTopEdge()+14,b=bounds();
  if(boxes.length+visualFrames.length&&b.y*z+ty<top){
- if(b.h*z<$('dock').getBoundingClientRect().top-top-16)ty=top-b.y*z;
+ if(b.h*z<dockTop()-top-16)ty=top-b.y*z;
  else fit();
  move()
  }
 }
 function phaseHide(){
- phaseUI.picking=false;phaseHighlight();phaseUI.open=false;phaseRender();if(pinnedCards.length)draw();$('axis').focus({preventScroll:true})
+ phaseUI.picking=false;phaseHighlight();phaseUI.open=false;phaseRender();if(pinnedCards.length||wsEnabled)draw();$('axis').focus({preventScroll:true})
 }
 function phasePick(id){
  let u=phaseUI,p=u.p,i=p.ids.indexOf(id);
@@ -6901,7 +7266,7 @@ function phaseDeadline(input){
 }
 function phaseFocus(i){
  let u=phaseUI,id=u.p.ids[i],b=visualFrames.find(f=>f.id===id);if(!b)return;
- let top=phaseTopEdge()+12,bottom=$('dock').getBoundingClientRect().top-16;
+ let top=phaseTopEdge()+12,bottom=dockTop()-16;
  z=limit(Math.min((W()-40)/b.w,Math.max(80,bottom-top)/b.h),.025,1.15);
  tx=W()/2-z*(b.x+b.w/2);ty=(bottom+top)/2-z*(b.y+b.h/2);move();
  u.current=id;u.selected=-1;phasePaint()
@@ -7539,7 +7904,7 @@ function retrySync(now=false){
 function syncState(){
  nvSyncState();
  let b=$('sync');b.style.color=localIssue||problem||key&&!navigator.onLine?'var(--red)':remote||key&&dirty?'var(--warn)':key&&checked&&!busy&&!corrupt?'var(--green)':'var(--sub)';
- for(let button of [b,$('hsync')])if(button){
+ for(let button of [b,$('hsync'),$('wsSync')])if(button){
   button.title=syncLabel();button.disabled=busy;button.setAttribute('aria-label',button.title);
   if(button!==b)button.style.color=b.style.color
  }
@@ -11049,10 +11414,10 @@ function vScenarios(){
 }
 function vHover(c){
  $('vLines')?.remove();if(!hot()||!c)return;
- let start=c.el||document.querySelector('[data-cell="'+c.i+'"]'),rect=start.getBoundingClientRect(),a=world(rect.left+rect.width/2,rect.top+rect.height/2),paths='';
+ let start=c.el||document.querySelector('[data-cell="'+c.i+'"]'),rect=start.getBoundingClientRect(),a=world(rect.left+rect.width/2-boardLeft(),rect.top+rect.height/2-boardTop()),paths='';
  for(let other of cells){
  if(other.b.pin||c===other||!((other.w.ref&&c.deps.has(other.w.ref))||(c.w.ref&&other.deps.has(c.w.ref))))continue;
- let g=document.querySelector('[data-cell="'+other.i+'"]').getBoundingClientRect(),b=world(g.left+g.width/2,g.top+g.height/2);
+ let g=document.querySelector('[data-cell="'+other.i+'"]').getBoundingClientRect(),b=world(g.left+g.width/2-boardLeft(),g.top+g.height/2-boardTop());
  paths+='<path d="M'+a.x+' '+a.y+' Q '+a.x+' '+b.y+' '+b.x+' '+b.y+'"/><circle cx="'+b.x+'" cy="'+b.y+'" r="5"/>'
  }
  $('scene').insertAdjacentHTML('beforeend','<g id="vLines" stroke="'+color('link')+'" stroke-dasharray="4 5" stroke-width="2.5" fill="none" pointer-events="none">'+paths+'</g>')
@@ -12609,7 +12974,7 @@ function nvUse(id){
 }
 function nvExit(it){
  nvStopGrip();nvRemember();let id=nv.id;
- nv=null;document.body.classList.remove('nvOn');$('nv').hidden=true;
+ nv=null;wsSelectMarks();document.body.classList.remove('nvOn');$('nv').hidden=true;
  $('nvPage').innerHTML=$('nvDock').innerHTML='';
  let ret=$('nvReturn');ret.hidden=true;
  if(it&&project(it.map)){
@@ -12933,12 +13298,13 @@ function nvDock(){
  let favorites=nvViews().filter(v=>v.pin).slice(0,5);
  let html=preview?nvButton('resume','back','Takaisin muokkaukseen','',true):
  edit?nvButton('cancel',null,'Peru')+nvButton('preview','visible','Esikatsele')+nvButton('save','check','Tallenna','class="nvPrimary"',true):
- nvButton('map','maps','Kartalle')+nvButton('home','views','Kaikki näkymät',nv.mode==='home'?'aria-current="page"':'')+
+ (wsMedia.matches&&!wsSplit?nvButton('split','sidebar','Työtila'):'')+nvButton('map','maps','Kartalle')+nvButton('home','views','Kaikki näkymät',nv.mode==='home'?'aria-current="page"':'')+
  favorites.map(v=>`<button data-nva="fav" style="${nvTint(v.items.find(it=>it.kind==='card'))}" data-id="${v.id}" aria-label="${esc(v.name)}" title="${esc(v.name)}" ${nv.id===v.id?'aria-current="page"':''}><span>${esc(Array.from(v.name).slice(0,2).join('').toLocaleUpperCase('fi'))}</span></button>`).join('')+btn('nvSync','sync','Synkronoi Holvi');
  if(nv.nav!==html||!$('nvDock').firstChild)$('nvDock').innerHTML=nv.nav=html;
  nvSyncState()
 }
 function nvShow(y=$('nvScroll').scrollTop){
+ wsSelectMarks();
  if(!nv||nv.picking)return;
  nvStopGrip();
  if(nv.mode==='use'&&!nvFind(nv.id))return nvHome();
@@ -13342,6 +13708,7 @@ function nvTextEdit(el,obj,key,add=false){
 function nvAction(el,action){
  let row=el.closest('[data-nvr]'),i=Number(row?.dataset.nvr),v=nv.draft||nvFind(nv.id),it=v?.items[i];
  if(action==='home')return nvHome();
+ if(action==='split')return wsToggle(true);
  if(action==='map')return nvExit();
  if(action==='fav')return nvUse(el.dataset.id);
  if(action==='new')return nvEdit();
@@ -13994,6 +14361,7 @@ function gridSync(){
  let full=$('gridFull'),layer=$('gridLayer'),n=by(gridFullId);
  if(!n?.book||nv||present||cur==='demo'||!$('hub').hidden)gridFullId='';
  full.hidden=!gridFullId;
+ wsLayout();
  if(gridFullId)gridMount(full,gridFullId,'full');else if(full.firstChild){full.observer?.disconnect();full.replaceChildren();full.ui=full.model=null}
  let next=new Set;
  if(!gridFullId&&!present&&!desk&&!trial&&!picker&&!fx&&!nv&&!placing&&!join&&!hot()&&$('hub').hidden&&!gridPicking&&!runningDeck)
@@ -15088,12 +15456,237 @@ function gridNv(m,n){
 }
 
 
+// A layout is local to this browser. The workspace itself still has just one
+// current map, editor, undo stack and set of sources for views and calendar.
+const wsMedia=matchMedia('(min-width:980px) and (min-height:570px)');
+const wsDefaults={x:.3,l:.55,r:.57,pane:'views',period:'list'};
+const wsPrefs={...wsDefaults},wsKey='keissi:layout:1';
+try{
+ const saved=JSON.parse(read(wsKey));
+ if(saved){
+  for(let k of ['x','l','r'])if(Number.isFinite(saved[k]))wsPrefs[k]=saved[k];
+  if(['views','people','templates'].includes(saved.pane))wsPrefs.pane=saved.pane;
+  if(['list','week','month'].includes(saved.period))wsPrefs.period=saved.period
+ }
+}catch{}
+const wsStore=()=>{try{localStorage.setItem(wsKey,JSON.stringify(wsPrefs))}catch{}};
+let wsEnabled=false,wsSplit=false,wsLarge=false,wsDrag=null,wsDirty=true,wsRefresh=0;
+const wsRoot=$('wsRoot'),wsMain=$('wsMain');
+const boardLeft=()=>wsSplit?board.getBoundingClientRect().left:0;
+const boardTop=()=>wsSplit?board.getBoundingClientRect().top:0;
+const dockTop=()=>desk||trial||picker?H()-18:$('dock').getBoundingClientRect().top-boardTop();
+const wsGrips=Array.from(wsRoot.querySelectorAll('.wsGrip'));
+function wsBounds(k){
+ let width=k==='x',space=width?wsRoot.clientWidth-36:wsRoot.clientHeight-84;
+ return {space,min:width?320:k==='r'?274:170,max:space-(width?530:k==='r'?196:150)}
+}
+function wsSize(){
+ for(let grip of wsGrips){
+  let k=grip.dataset.sizekey,{space,min,max}=wsBounds(k);
+  let length=limit(Math.round(space*wsPrefs[k]),min,max);
+  wsRoot.style.setProperty('--ws-'+k,length+'px');
+  for(let [key,n] of Object.entries({min,max,now:length}))grip.setAttribute('aria-value'+key,Math.round(n*100/space))
+ }
+ wsRoot.style.setProperty('--board-width',W()+'px')
+}
+function wsResize(k,length){
+ let {space,min,max}=wsBounds(k);
+ wsPrefs[k]=limit(length,min,max)/space;
+ let w=W(),h=H();
+ wsSize();
+ if(w===W()&&h===H())return;
+ // Preserve the point under the centre while moving the divider.
+ tx+=(W()-w)/2;ty+=(H()-h)/2;move();
+ if(pinnedCards.length)paintPins()
+}
+for(let grip of wsGrips){
+ let k=grip.dataset.sizekey,axis=k==='x'?'clientX':'clientY';
+ grip.onpointerdown=e=>{
+  if(e.button||inlineState||drag)return;
+  e.preventDefault();grip.focus({preventScroll:true});
+  let start=e[axis],length=k==='x'?$('wsLeft').offsetWidth:grip.previousElementSibling.offsetHeight;
+  grip.setPointerCapture(e.pointerId);
+  grip.onpointermove=a=>{if(a.pointerId===e.pointerId)wsResize(k,length+a[axis]-start)};
+  grip.onlostpointercapture=()=>{grip.onpointermove=null;wsStore()}
+ };
+ grip.onkeydown=e=>{
+  let keys=k==='x'?['ArrowLeft','ArrowRight']:['ArrowUp','ArrowDown'];
+  let {space,min,max}=wsBounds(k),pos=limit(wsPrefs[k]*space,min,max);
+  if(e.key==='Home')pos=min;
+  else if(e.key==='End')pos=max;
+  else if(keys.includes(e.key))pos+=e.key===keys[0]?-18:18;
+  else return;
+  e.preventDefault();wsResize(k,pos);wsStore()
+ }
+}
+function wsLayout(){
+ let back=wsMedia.matches?'Palaa työtilaan':'Etusivu';
+ if($('home').title!==back){$('home').title=back;$('home').setAttribute('aria-label',back)}
+ let split=wsEnabled&&wsMedia.matches&&!present&&!desk&&!trial&&!picker&&(!fx||fx.quick)&&!nv?.picking&&!gridFullId&&!phaseUI?.open;
+ if(wsSplit===split)return false;
+ wsSplit=split;
+ if(!split){
+  if(wsLarge)wsEnlarge(false);
+  $('wsCal').replaceChildren()
+ }
+ wsRoot.classList.toggle('wsSplit',split);
+ if(split){wsSize();wsDirty=true;wsRender()}
+ return true
+}
+function wsToggle(on){
+ if(inlineState)finishInline();
+ rememberView();wsEnabled=on;
+ wsLayout();draw(true);
+ if(nv)nvDock();
+ if(!on&&!nv)$('home').focus({preventScroll:true})
+}
+function wsHome(){
+ if(wsMedia.matches&&!wsSplit){done();if(phaseUI?.open)phaseHide();wsToggle(true)}
+ else hubOpen('home')
+}
+function wsEnlarge(on){
+ wsLarge=on;$('wsCal').classList.toggle('full',on);
+ for(let el of [$('wsLeft'),$('wsBar'),wsMain,...wsGrips])el.inert=on;
+ let button=$('wcMax');if(!button)return;
+ button.title=on?'Palaa työtilaan':'Suurenna kalenteri';
+ button.setAttribute('aria-label',button.title);
+ button.innerHTML=icon(on?'collapse':'expand');
+ button.focus({preventScroll:true})
+}
+function wsCanSwitch(){
+ if(drag||pinDrag||gridGesture)return false;
+ if(nv?.draft||$('nvPage').querySelector('.nvWriting')){
+  tell('Tallenna tai peru näkymän muokkaus ensin.');return false
+ }
+ if(inlineState)finishInline();
+ return true
+}
+function wsSelect(kind,id){
+ if(!wsCanSwitch())return;
+ if(kind==='views'&&nvFind(id)){nvUse(id);return}
+ if(nv)nvExit();
+ if(kind==='maps'&&project(id))go(id);
+ if(kind==='templates'){let t=db.templates.find(t=>t.id===id);if(t)useModel(t)}
+ if(kind==='people'&&person(id))hubOpen('team',id)
+}
+function wsHead(){
+ $('wsProjects').innerHTML=`<h2>${icon('maps')}Projektit <span class="wsCount" id="wsCount"></span></h2>${btn('wsFind','findView','Hae projektia')+btn('wsImport','file','Tuo Hahmosta')+btn('wsCreate','add','Uusi projekti')}`;
+ bind({wsFind:()=>{
+  let el=$('wsSearchBox');el.hidden=!el.hidden;
+  if(el.hidden){$('wsSearch').value='';wsSearch()}else $('wsSearch').focus()
+ },wsCreate:()=>wsLeaveView(()=>newMap()),wsImport:()=>wsLeaveView(importHahmo)});
+ $('wsSearch').oninput=wsSearch;
+ $('wsSearch').onkeydown=e=>{if(e.key==='Escape'){$('wsFind').click();$('wsFind').focus()}};
+ wsTabs()
+}
+function wsTabs(){
+ let pane=wsPrefs.pane;
+ $('wsViews').innerHTML='<div class="wsTabs">'+Object.entries({views:'Näkymät',templates:'Pohjat',people:'Työntekijät'}).map(([k,name])=>`<button data-pane="${k}" aria-pressed="${pane===k}">${name}</button>`).join('')+'</div>'+
+ '<div class="wsTools" style="margin-left:auto">'+btn('wsAll','menu',{views:'Hallitse näkymiä',people:'Kaikki työntekijät',templates:'Hallitse pohjia'}[pane])+
+ btn('wsNew','add',{views:'Uusi näkymä',people:'Uusi työntekijä',templates:'Tallenna kartta pohjaksi'}[pane])+'</div>';
+ for(let b of $('wsViews').querySelectorAll('[data-pane]'))b.onclick=()=>{
+  wsPrefs.pane=b.dataset.pane;wsStore();wsTabs();wsLists();$('wsList').scrollTop=0;
+  $('wsViews').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+ };
+ bind({wsAll:()=>wsLeaveView(()=>pane==='views'?nvHome():pane==='templates'?templatesMenu():hubOpen('team')),
+ wsNew:()=>wsLeaveView(()=>{if(pane==='views'){nvHome();nvEdit()}else if(pane==='people')employee();else saveModel()})})
+}
+function wsLeaveView(action){
+ if(!wsCanSwitch())return;
+ if(nv)nvExit();
+ action()
+}
+function wsSearch(){
+ let q=vKey($('wsSearch').value),visible=0;
+ for(let b of $('wsMaps').querySelectorAll('button')){
+  b.hidden=!!q&&!vKey(b.querySelector('span').textContent).includes(q);
+  if(!b.hidden)visible++
+ }
+ $('wsCount').textContent=visible;
+ $('wsNoMatch').hidden=visible>0||!q
+}
+function wsSelectMarks(){
+ if(!wsSplit)return;
+ for(let b of wsRoot.querySelectorAll('[data-open]')){
+  let selected=b.dataset.open==='maps'?!nv&&b.dataset.id===cur:b.dataset.open==='views'&&nv?.id===b.dataset.id;
+  if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')
+ }
+ let title=nv?'Suurenna näkymä':'Suurenna kartta';
+ if($('wsWide').textContent!==title)$('wsWide').innerHTML=icon('expand')+title
+}
+function wsLists(index=projectIndex(),deadlines=agenda(db.maps)){
+ let next=new Map(),now=today();
+ for(let a of deadlines)if(a.due&&!a.done){
+  for(let m of [a.m,index.owners.get(a.m.id)])if(!next.has(m))next.set(m,a.due)
+ }
+ let link=(kind,id,k,name,meta='',depth=0)=>`<button class="wsLink" data-open="${kind}" data-id="${esc(id)}" draggable="${kind==='maps'||kind==='views'}" title="${esc(name)}" style="padding-left:${12+Math.min(4,depth)*14}px">${icon(k)}<span>${esc(name)}</span>${meta}</button>`;
+ function replace(el,html){
+  let y=el.scrollTop;el.innerHTML=html;el.scrollTop=y
+ }
+ replace($('wsMaps'),index.list.map(({m,depth})=>{
+  let d=next.get(m);
+  return link('maps',m.id,depth?'branch':'maps',m.title,d?`<small title="Seuraava avoin määräpäivä" class="${d<now?'late':''}">${esc(fmt(d))}</small>`:'',depth)
+ }).join('')+'<p id="wsNoMatch" hidden>Ei hakutuloksia.</p>'+(!index.list.length?'<p>Luo ensimmäinen projekti pluspainikkeella tai muokkaa harjoituskarttaa.</p>':''));
+ let pane=wsPrefs.pane,rows=pane==='views'?nvViews().map(v=>link(pane,v.id,v.pin?'star':'views',v.name)):
+  pane==='people'?db.people.map(v=>link(pane,v.id,'team',v.name,'<small>@'+esc(v.tag)+'</small>')):
+  db.templates.map(t=>link(pane,t.id,'duplicate',t.title));
+ replace($('wsList'),rows.join('')||'<p>'+{views:'Kokoa samaan näkymään ruutuja eri projekteista. Aloita pluspainikkeesta.',people:'Lisää työntekijä pluspainikkeella.',templates:'Tallenna nykyinen kartta mallipohjaksi pluspainikkeella.'}[pane]+'</p>');
+ wsSearch();wsSelectMarks()
+}
+function wsRender(){
+ if(!wsSplit||!wsDirty)return;
+ wsDirty=false;
+ let index=projectIndex(),deadlines=agenda(db.maps);
+ wsLists(index,deadlines);
+ if($('hub').hidden)wcRender($('wsCal'),index,deadlines)
+}
+function wsInvalidate(){
+ wsDirty=true;
+ if(wsSplit&&!wsRefresh)wsRefresh=requestAnimationFrame(()=>{wsRefresh=0;wsRender()})
+}
+$('wsLeft').onclick=e=>{let b=e.target.closest('[data-open]');if(b)wsSelect(b.dataset.open,b.dataset.id)};
+$('wsLeft').ondragstart=e=>{
+ let b=e.target.closest('[draggable=true]');if(!b)return;
+ wsDrag=b.dataset;e.dataTransfer.setData('text/plain',b.querySelector('span').textContent);e.dataTransfer.effectAllowed='copy'
+};
+function wsDropEnd(){wsDrag=null;wsMain.classList.remove('wsDrop')}
+document.addEventListener('dragend',wsDropEnd);
+wsMain.ondragover=e=>{
+ if(!wsDrag)return;
+ e.preventDefault();e.dataTransfer.dropEffect='copy';wsMain.classList.add('wsDrop')
+};
+wsMain.ondragleave=e=>{if(!wsMain.contains(e.relatedTarget))wsMain.classList.remove('wsDrop')};
+wsMain.ondrop=e=>{if(wsDrag){e.preventDefault();wsSelect(wsDrag.open,wsDrag.id);wsDropEnd()}};
+$('wsBrand').insertAdjacentHTML('afterbegin',icon('maps'));
+$('wsHub').insertAdjacentHTML('afterbegin',icon('inbox'));
+$('wsSync').innerHTML=icon('sync');
+$('wsReset').insertAdjacentHTML('afterbegin',icon('undo'));
+$('wsWide').insertAdjacentHTML('afterbegin',icon('expand'));
+bind({wsReset:()=>{
+ if(inlineState)finishInline();
+ $('wsSearch').value='';$('wsSearchBox').hidden=true;
+ Object.assign(wsPrefs,wsDefaults);wsStore();wsSize();wsTabs();wsInvalidate();draw(true)
+},wsHub:()=>wsLeaveView(()=>hubOpen('home')),wsSync:syncNow,wsWide:()=>wsToggle(false)});
+wsHead();
+wsMedia.addEventListener('change',()=>{if(wsLayout()&&!inlineState&&!drag)draw(true)});
+document.addEventListener('keydown',e=>{
+ if(wsLarge&&!modal.open&&e.key==='Escape'){
+  e.preventDefault();e.stopPropagation();wsEnlarge(false)
+ }
+},true);
+wsRoot.addEventListener('keydown',e=>{
+ if(e.target.closest('.wsPart'))e.stopPropagation()
+});
+
+
 document.body.inert=true;
 const keissiReady=startLocal().then(()=>{
 document.body.inert=false;
+wsEnabled=read('luotsi:launch')!=='map';
 theme();draw(true);recallView();
 if(nvFind(read('keissi:viewStart')))nvUse(read('keissi:viewStart'));
-else if(db.maps.some(hasWork)&&read('luotsi:launch')!=='map')hubOpen('home');if(key&&auto)sync(false);
+else if(!wsSplit&&wsEnabled&&db.maps.some(hasWork))hubOpen('home');
+if(key&&auto)sync(false);
 });
 </script>
 </body></html>
