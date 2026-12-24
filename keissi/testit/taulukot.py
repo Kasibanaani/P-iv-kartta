@@ -292,3 +292,172 @@ def sources_test(browser,w,h,app):
     assert ev("""!corrupt&&M().nodes.at(-1).book.tabs.length===4&&by('phase').finishRule.mode==='auto'""")
     assert not errors,errors
     p.close()
+
+
+def interaction_test(browser,w,h,app):
+    """Use actual focus, touch and keyboard events on both editors and the timeline."""
+    p,errors=setup(browser,w,h,app)
+    ev=p.evaluate
+    act=p.tap if w<=820 else p.click
+    key=p.keyboard.press
+    def cell(r,c):
+        return f'#gridFull [data-rc="{r},{c}"]'
+    def near(trigger):
+        pos=p.locator(trigger).bounding_box()
+        act(trigger)
+        box=p.locator('#modal').bounding_box()
+        assert box and box['x']>=0 and box['y']>=0,box
+        assert box['x']+box['width']<=w+1 and box['y']+box['height']<=h+1,box
+        for axis,size in [('x','width'),('y','height')]:
+            point=pos[axis]+pos[size]/2
+            assert box[axis]-40<=point<=box[axis]+box[size]+40,(pos,box)
+    near('#gridAdd')
+    act('#newBlank')
+    ev("window.testGrid=()=>$('gridFull').firstChild.ctx")
+    act(cell(0,0))
+    p.keyboard.type('12')
+    assert ev("""()=>{let {editor,input,g}=testGrid(),a=editor.getBoundingClientRect(),
+        b=document.querySelector('#gridFull .gFocus').getBoundingClientRect();
+        return document.activeElement===editor&&input.value==='12'&&editor.value==='12'&&gridRaw(g,0,0)===''&&
+        Math.abs(a.x-b.x)<1&&Math.abs(a.y-b.y)<1&&Math.abs(a.width-b.width)<1}""")
+    key('Tab')
+    assert ev("testGrid().u.c===1&&gridRaw(testGrid().g,0,0)==='12'")
+    p.keyboard.type('=')
+    act(cell(0,0))
+    assert ev("testGrid().input.value==='=A1'&&testGrid().editor.value==='=A1'")
+    p.keyboard.type('*2')
+    key('Enter')
+    assert p.inner_text(cell(0,1))=='24'
+    key('ArrowUp')
+    key('F2')
+    assert ev("testGrid().editor.value==='=A1*2'")
+    p.keyboard.type('+7')
+    key('Escape')
+    assert ev("testGrid().editor.hidden&&testGrid().input.value==='=A1*2'")
+    assert p.inner_text(cell(0,1))=='24'
+    act(cell(1,0))
+    p.fill('#gridFull .gInput','Helsinki')
+    assert ev("!testGrid().editor.hidden&&testGrid().editor.value==='Helsinki'")
+    act(cell(2,0))
+    assert ev("gridRaw(testGrid().g,1,0)==='Helsinki'&&testGrid().u.r===2")
+    p.keyboard.type('Oulu')
+    key('Shift+Enter')
+    assert ev("testGrid().u.r===1")
+    act(cell(2,0));act(cell(2,0))
+    assert ev("document.activeElement===testGrid().editor&&testGrid().editor.value==='Oulu'")
+    p.keyboard.insert_text('järvi')
+    ev("window.dispatchEvent(new Event('resize'))")
+    assert ev("testGrid().input.value==='Oulujärvi'&&document.activeElement===testGrid().editor")
+    key('Enter')
+    key('Control+Home')
+    ev("window.sameCell=testGrid().space.querySelector('[data-rc=\"0,0\"]')")
+    key('Shift+ArrowRight')
+    assert ev("sameCell.isConnected&&testGrid().root.querySelector('.gSelection').textContent==='Summa 36'")
+    key('Control+End')
+    assert ev("testGrid().u.r===39&&testGrid().u.c===7")
+    key('Control+Home')
+    assert ev("""()=>{let a=testGrid(),p=a.port;
+        for(let y of [5,9,5,0]){p.scrollTop=y;gridPaint(a)}
+        return Math.abs(a.corner.getBoundingClientRect().top-p.getBoundingClientRect().top)<1}""")
+    near('#gridFull [data-col="0"]')
+    act('#close')
+    act(cell(0,0))
+    key('F2')
+    p.fill('#gridFull .gEditor','21')
+    key('Enter')
+    assert p.inner_text(cell(0,1))=='42'
+    act('#gridFull [data-g=undo]')
+    assert p.inner_text(cell(0,1))=='24'
+    ev("restore(forward,historyBack)")
+    assert p.inner_text(cell(0,1))=='42'
+    # Default formulas are relative to the row in every editor, including fill.
+    assert ev("""()=>{
+        let a=testGrid();
+        gridChange(a,()=>a.s.columns[2]={type:'formula',formula:'=A1*2'});
+        a=testGrid();gridSelect(a,1,2);
+        if(a.input.value!=='=A2*2')return false;
+        gridFill(a,3,2);
+        return testGrid().s.cells.r3[2]==='=A4*2'
+    }""")
+    # New and cleared cells must not leave the cached 256-row snapshots stale.
+    assert ev("""()=>{
+        let a=testGrid(),s=gridBlank(),n={id:'book',book:{tabs:[s]}};
+        let m={id:'test',nodes:[n]},g=gridModel(live,M(),n,s);
+        for(let i=0;i<512;i++)gridStore(g,i,0,i);
+        function checkCache(){
+          let before=freezeData({maps:[m]}),after=freezeData({maps:[copy(m)]});
+          return eqFrame(before,after)
+        }
+        if(!checkCache())return false;
+        gridStore(g,512,0,8);gridStore(g,4,1,17);
+        if(!checkCache())return false;
+        gridStore(g,4,1,'');
+        if(!checkCache())return false;
+        gridStore(g,4,0,'');
+        return checkCache()
+    }""")
+    # Select all in a large sparse sheet, clear only real entries and undo.
+    ev("""()=>{let a=testGrid();gridChange(a,()=>{a.s.rows=100000;a.s.cols=350});
+        testGrid().port.focus()}""")
+    # Moving by one or many columns keeps the selection and headers aligned.
+    assert ev("""()=>{
+        let a=testGrid(),p=a.port.getBoundingClientRect();
+        let col=a.window.hi-1,el=a.space.querySelector('[data-rc="2,'+col+'"]');
+        a.port.scrollLeft=a.widths[col]-42;
+        gridPaint(a);
+        if(!el||!el.isConnected||el.dataset.rc!=='2,'+col)return false;
+        for(let c of [0,1,2,3,4,18,19,20,349,348,6,5,0]){
+            gridSelect(a,2,c);
+            let el=a.space.querySelector('.gFocus'),head=a.headers.querySelector('.on');
+            if(!el||!head||el.dataset.rc!=='2,'+c||+head.dataset.col!==c)return false;
+            let rect=el.getBoundingClientRect();
+            if(rect.left<p.left+41||rect.right>p.right+1||Math.abs(rect.x-head.getBoundingClientRect().x)>1)return false
+        }
+        return a.space.querySelector('.gFocus').textContent==='Oulujärvi'
+    }""")
+    key('Control+a');key('Backspace')
+    assert ev("!Object.keys(testGrid().s.cells).length")
+    key('Control+z')
+    assert ev("testGrid().s.cells.r2[0]==='Oulujärvi'")
+    ev("localQueue");p.reload();ev('keissiReady')
+    assert ev("M().nodes.at(-1).book.tabs[0].cells.r2[0]==='Oulujärvi'&&!localIssue")
+    ev("""()=>{
+        let m=M();
+        by('phase').due=plusDay(today(),-1);
+        by('other').due=plusDay(today(),22);
+        insertBox(m,{...box('Vapaa',2,'free'),kind:'task',x:200,y:480,dur:30});
+        m.phasePlan={ids:['frameA'],cuts:[],days:7,start:plusDay(today(),-2)};
+        draw(true);openTimeline()
+    }""")
+    assert ev("""()=>document.querySelector('.axisSummary').textContent.includes('1 myöhässä')&&
+        document.querySelector('#axisOther [data-open="other"]')!==null&&
+        document.querySelector('.bucket[data-day=""] [data-open="free"]')!==null&&
+        $('hub').scrollWidth<=$('hub').clientWidth+1""")
+    act('#axisToday')
+    act('[data-grab="free"]')
+    assert ev("axisPick==='free'&&!$('axisCancel').hidden")
+    act('button[aria-current="date"]')
+    assert ev("by('free').due===today()&&!axisPick")
+    act('[data-grab="free"]');act('#axisClear')
+    assert ev("!by('free').due")
+    if w>=1000:
+        def center(q):
+            box=p.locator(q).bounding_box()
+            return box['x']+box['width']/2,box['y']+box['height']/2
+        p.mouse.move(*center('[data-grab="free"]'));p.mouse.down()
+        p.mouse.move(*center('button[aria-current="date"]'),steps=5);p.mouse.up()
+        assert ev("by('free').due===today()&&!axisPick&&!document.querySelector('.float')")
+        p.mouse.move(*center('[data-grab="free"]'));p.mouse.down()
+        p.mouse.move(*center('button[data-day=""]'),steps=5)
+        p.mouse.move(20,15);p.mouse.up()
+        assert ev("by('free').due===today()&&!axisPick&&!document.querySelector('.float')")
+    act('#turn')
+    assert ev("$('view').scrollWidth<=$('view').clientWidth+1")
+    act('#axisPhases')
+    assert ev("!!document.querySelector('.phaseToday')&&!!document.querySelector('.phaseBand small').textContent")
+    act('#phaseIssues')
+    assert 'valmiina' in p.inner_text('.phaseSummary')
+    act('.phaseSummary')
+    assert ev("!modal.open&&phaseUI.current==='frameA'")
+    assert not errors,errors
+    p.close()

@@ -2726,6 +2726,11 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'interactions' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
+                from taulukot import interaction_test
+                interaction_test(browser,w,h,app)
+                print(engine,w,'Solumuokkaus, valikot ja määräpäivät OK',flush=True)
+                if 'interactions' in sys.argv:continue
             if 'sheetstress' in sys.argv:
                 from taulukot import large_sheet
                 large_sheet(browser,w,h,app)
