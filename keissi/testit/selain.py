@@ -17,6 +17,12 @@ def reload_app(page):
 def pack(d):
     return base64.b64encode(json.dumps(d).encode()).decode()
 
+def dock_action(page,key):
+    trigger=page.locator('#dockMore')
+    if trigger.is_visible():
+        (trigger.tap if page.evaluate("matchMedia('(pointer:coarse)').matches") else trigger.click)()
+    page.click('#'+key)
+
 def test(browser,w,h):
     errors=[]
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
@@ -65,7 +71,7 @@ def test(browser,w,h):
     p.fill('#code',p.input_value('#code')+'\nX["Uusi"]\nn4 -->|koe| X')
     click('ok')
     assert ev('by("X").text==="Uusi" && by("n0").note==="Selitys"')
-    click('play');assert ev("modal.open&&!!$('approve')");click('cancel')
+    dock_action(p,'play');assert ev("modal.open&&!!$('approve')");click('cancel')
     click('more');click('deck');p.locator('#content summary').click()
     click('freeShow');assert ev('present');click('exit')
     click('maps');click('project');p.fill('#label','Tyhjä');click('ok')
@@ -75,7 +81,7 @@ def test(browser,w,h):
     x=xy['x']+xy['width']/2;y=xy['y']+xy['height']/2
     old=ev('M().placements[0].x');p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+30,y+22,steps=4);p.mouse.up()
     assert ev('M().placements[0].x')>old
-    click('arrange');click('vert');click('fit')
+    dock_action(p,'arrange');click('vert');click('fit')
     p.locator('[data-node]').last.click(position=dict(x=ev('8*z'),y=ev('45*z')))
     x,y,x2,y2=ev("[tx+z*(boxes[1].x+boxes[1].w),ty+z*boxes[1].cy,tx+z*boxes[0].cx,ty+z*boxes[0].cy]")
     p.mouse.move(x,y);p.mouse.down();p.mouse.move(x2,y2,steps=6);p.mouse.up()
@@ -171,7 +177,7 @@ def project_test(browser,w,h):
     c('myCal');fits();c('newSlot')
     c('slotp1');p.fill('#sday',tomorrow);c('recur');c('ok')
     assert ev("db.slots.length===1&&db.slots[0].who.length===2&&db.slots[0].weekly")
-    c('tabhome');c('upc0');c('findTime');c('makeSlot');p.fill('#sday',day);c('ok')
+    c('tabhome');c('upc0');p.click('#kTime > summary');c('findTime');c('makeSlot');p.fill('#sday',day);c('ok')
     assert 'Projektin slotti' in p.inner_text('#book0')
     c('book0')
     assert ev('M().nodes[0].booking.day')==day
@@ -1208,7 +1214,7 @@ def presentations_test(browser,w,h):
         m.slides=[{title:'Vanha',x:323,y:210,w:760,h:520}];
         db={version:3,maps:[m],people:[{id:'priv',name:'YKS-henkilö',tag:'YKS'}],slots:[],templates:[]};cur=m.id;draw(true)
     }""")
-    click('play')
+    dock_action(p,'play')
     p.wait_for_selector('#approve')
     assert ev("!runningDeck&&!M().decks&&$('dTitle').value==='Vanha'")
     click('cancel');click('allDecks');click('newDeck');p.fill('#label','YKS-esitys');click('ok')
@@ -1252,7 +1258,7 @@ def presentations_test(browser,w,h):
         return !numeric.issue&&!!rebound.issue
     }""")
     ev("M().frames[0].ids.push('e');window.savedMap=JSON.stringify(M())")
-    click('play')
+    dock_action(p,'play')
     stage=p.frame_locator('#audience iframe')
     def safe():
         html=stage.locator('body').inner_html()
@@ -1301,7 +1307,7 @@ def presentations_test(browser,w,h):
     assert dl.value.path().read_bytes()[16:24]==bytes.fromhex('0000078000000438')
     click('cancel');click('close')
     ev("by('a').text='YKS-muutos'")
-    click('play');p.wait_for_selector('#approve')
+    dock_action(p,'play');p.wait_for_selector('#approve')
     assert ev("!runningDeck&&$('error').textContent.includes('muuttunut')")
     wait_js(p,"$('dChanges').textContent.includes('YKS-muutos')")
     click('cancel');click('close')
@@ -1324,7 +1330,7 @@ def presentations_test(browser,w,h):
     ev("persist();localStorage.setItem('luotsi:launch','map')")
     reload_app(p)
     assert ev("!corrupt&&activeDeck().pages.length===3")
-    click('play')
+    dock_action(p,'play')
     stage.locator('#next').wait_for()
     press('finish');press('leave')
     click('addPage');click('fromText')
@@ -1336,13 +1342,13 @@ def presentations_test(browser,w,h):
     press('leave')
     click('close')
     ev("go('demo');draw(true)")
-    click('play');click('approve')
+    dock_action(p,'play');click('approve')
     stage.locator('#next').wait_for()
     press('finish');press('leave')
     assert ev("cur==='demo'&&!modal.open&&!runningDeck")
     p.keyboard.press('d');click('ok')
     assert ev("cur!=='demo'&&activeDeck().id==='quick'")
-    click('play');click('approve');p.wait_for_selector('#playDeck')
+    dock_action(p,'play');click('approve');p.wait_for_selector('#playDeck')
     click('playDeck');stage.locator('#next').wait_for()
     press('finish');press('leave')
     ev("privateSlides()");click('saveView');click('ok')
@@ -1758,7 +1764,7 @@ def frames_test(browser,w,h):
     p.keyboard.press('Enter')
     assert ev("M().frames[0].ids.includes(sel)&&M().edges.length===3")
     ev("$('undo').click();sel='c';draw(true)")
-    p.click('#addFrame')
+    dock_action(p,'addFrame')
     assert ev("$('mem2').checked")
     ev("$('fname').value='Oma';$('ok').click()")
     assert ev("M().frames.length===3&&frameOf(M(),'c').title==='Oma'")
@@ -2197,7 +2203,7 @@ def formula_map_test(browser,w,h):
     def spot(name):
         return '[data-spot][aria-label="'+name+'"]'
     def start():
-        tap('#fxOpen')
+        dock_action(p,'fxOpen')
         tap('#fxFit')
         assert ev("$('fxPanel').scrollWidth<=$('fxPanel').clientWidth+1")
     def ok():
@@ -2726,6 +2732,11 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'appearance' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
+                from ilme import appearance_test
+                appearance_test(browser,w,h,app)
+                print(engine,w,'Ilme, pikanäppäimet ja kaaviot OK',flush=True)
+                if 'appearance' in sys.argv:continue
             if 'interactions' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
                 from taulukot import interaction_test
                 interaction_test(browser,w,h,app)

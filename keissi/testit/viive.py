@@ -39,14 +39,73 @@ measure = """async()=>{
  return {map,select,scroll,edit}
 }"""
 
+# Include both a first Shift after a repaint and a repeated Shift on the same map.
+appearance = """async()=>{
+ const m=M();m.frames=[];m.nodes=[];m.placements=[];m.edges=[];
+ for(let i=0;i<42;i++){
+  let a=insertBox(m,{...box('Tehtävä '+i,i%5,'item'+i),x:i%7*410,y:Math.floor(i/7)*230});
+  if(i%7)m.edges.push(arrow('item'+(i-1),a.id))
+ }
+ draw(true);
+ function bench(fn,prepare=null,count=25){
+  let a=[];
+  for(let i=0;i<count+4;i++){
+   if(prepare){prepare();document.body.offsetHeight}
+   let t=performance.now();fn(i);document.body.offsetHeight;
+   if(i>=4)a.push(performance.now()-t)
+  }
+  return +a.sort((a,b)=>a-b)[count>>1].toFixed(2)
+ }
+ let select=bench(i=>choose(m.nodes[i].id));sel='';draw();
+ let toggle=()=>{shiftMode(true);document.body.offsetHeight;shiftMode(false)};
+ let firstShift=bench(toggle,()=>draw(),9),shift=bench(toggle);
+ let pan=bench(i=>{tx+=5;move()});
+ let card=bench(i=>{details('item'+i);document.body.offsetHeight;done()});
+ let items=[];
+ for(let j=0;j<5;j++){
+  let n=m.nodes[j];n.widgets=[];
+  for(let i=0;i<4;i++){
+   let k='r'+j+'x'+i;
+   n.widgets.push({id:k,kind:'range',ref:m.id+':'+k,low:0,high:100,step:1,label:'Arvo '+i,
+    local:{id:k,name:'Luku '+k,type:'number',value:35+i}})
+  }
+  items.push(nvRef(m,placeBy(n.id,m)))
+ }
+ db.views=[{id:'one',name:'Lukemat',pin:true,items},
+  {id:'two',name:'Mittaus',pin:true,items:items.map(it=>({...it,id:uid()}))}];
+ dirty=true;draw();persist();await localQueue;nvUse('one');
+ let openView=bench(i=>nvUse(i%2?'one':'two'),null,13);
+ nvUse('one');
+ let refresh=bench(()=>nvShow(0),null,13);
+ function slide(){
+  let input=document.querySelector('.nvRange input');
+  let ms=bench(i=>{input.value=i;nvWriteInput(input)},null,41);
+  nvWriteInput(input,true);
+  if(m.nodes[0].widgets[0].local.value!==44)throw Error('Säätimen arvo');
+  return ms
+ }
+ let slider=slide();await localQueue;
+ let result={select,firstShift,shift,pan,card,openView,refresh,slider};
+ if(typeof nvGraphic==='function'){
+  Object.assign(items[0],{plot:'donut',dataKey:'numbers:'});nvShow(0);
+  result.withChart=slide();await localQueue;
+  if(document.querySelector('.nvWheel b').textContent!=='155')throw Error('Kaavion summa')
+ }
+ return result
+}"""
+
 if __name__ == '__main__':
+    args = sys.argv[1:]
+    if '--map' in args:
+        args.remove('--map')
+        measure = appearance
     with sync_playwright() as pw:
         for engine in os.getenv("BROWSERS", "chromium webkit").split():
             opts = {}
             if engine == 'chromium' and os.getenv('CHROMIUM'):
                 opts.update(executable_path=os.environ['CHROMIUM'], args=['--disable-gpu'])
             browser = getattr(pw, engine).launch(**opts)
-            for path in sys.argv[1:] or [Path(__file__).resolve().parents[1]/'index.html']:
+            for path in args or [Path(__file__).resolve().parents[1]/'index.html']:
                 for w, h in [(390, 844), (1280, 800)]:
                     page, errors = setup(browser, w, h, Path(path).resolve())
                     print(engine, w, path, 'p50 ms', page.evaluate(measure), flush=True)
