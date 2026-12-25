@@ -29,6 +29,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 | `pakettipeli/` | Pakettipeli (yhden auton keikkapeli valmiilla tieverkolla, Mini Motorwaysin tyyliin; tila `pakettipeli/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/pakettipeli/ |
 | `flowchart/` | Flowchart (yksinkertainen kosketus-flowchart: tekstipalikat, edelle/jälkeen napautuksella, viivat; tila `flowchart/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/flowchart/ |
 | `shakki/` | Shakki (iPadille: litteät nappulat, botti viidellä tasolla, matti- ja taktiikkatehtävät; tila `shakki/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/shakki/ |
+| `sudoku/` | Sudoku (puhelimelle, kolme vaikeustasoa, pisteet ja keskeneräiset pelit, [tila](sudoku/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/sudoku/ |
 | `treenikartta/` | Treenikartta (salitreenin kirjaus ja seuranta: omat liikkeet, painoehdotus, tavoitteet ja ennusteet, lihasryhmät, korrelaatiot; tila `treenikartta/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/treenikartta/ |
 | `sarjakartta/` | Sarjakartta (yksinkertainen sarjakirjaus lihasryhmittäin: yksi täppäys pääasiallinen, toinen osittainen; kahden viikon jaksot sarakkeina, graafit, tavoitteet ja kuormitus; tila `sarjakartta/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/sarjakartta/ |
 | `laakso/` | Laakso (uudisasukkaiden sijoituspeli: botit, alkutuotanto, tuotantoketjut, vuodenajat ja yritysten rahoittaminen; tila `laakso/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/laakso/ |

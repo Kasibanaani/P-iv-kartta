@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sudoku">
+<meta name="theme-color" content="#202123">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Sudoku</title>
+<style>
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent }
+:root {
+  color-scheme:dark;
+  --page:#202123; --ink:#f1f3f6; --sub:#b6bdc9; --hair:#3d4149; --wash:#282c32;
+  --link:#a4cafd; --plus:#81afe6; --accent:#23384c; --green:#6fc8a8; --gold:#e4c378;
+  --red:#ffa39c; --error:#522e37; --rule:#40454d; --edge:#525965;
+  --cross:#303b48; --match:#3a536f; --chosen:#345b82; --focus:#a4cafd;
+  --top:max(10px,env(safe-area-inset-top)); --bottom:max(16px,env(safe-area-inset-bottom));
+  --side:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));
+  --h:calc(100vh - var(--top) - var(--bottom));
+  --w:calc(100vw - 2 * var(--side));
+  --size:min(var(--w), var(--h) * .5 - 6px, (var(--h) - 122px) * .61, 550px);
+  --gap:clamp(4px, var(--size) * .015, 8px);
+  --radius:clamp(10px, var(--size) * .034, 19px);
+}
+@supports (height:100dvh) {
+  :root { --h:calc(100dvh - var(--top) - var(--bottom)) }
+}
+:root.light {
+  color-scheme:light;
+  --page:#f5f7fa; --ink:#1a222f; --sub:#555f71; --hair:#dbe0e9; --wash:#fff;
+  --link:#245da0; --plus:#366aaf; --accent:#d9ecff; --green:#187558; --gold:#996418;
+  --red:#ad3231; --error:#ffe3e1; --rule:#d8dee8; --edge:#a3afbf;
+  --cross:#edf4fe; --match:#c9e2ff; --chosen:#bfdcff; --focus:#2968b2;
+}
+html,body { margin:0; background:var(--page); color:var(--ink); overscroll-behavior:none }
+body,button,textarea { font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif }
+body { padding:var(--top) var(--side) var(--bottom); font-variant-numeric:tabular-nums }
+button {
+  background:none; color:inherit; padding:0; border:0; border-radius:12px;
+  min-height:44px; min-width:44px; display:inline-flex; align-items:center; justify-content:center;
+  gap:9px; cursor:pointer; touch-action:manipulation; user-select:none; -webkit-user-select:none;
+}
+button:disabled { opacity:.38; cursor:default }
+button:focus-visible,textarea:focus-visible { outline:2px solid var(--focus); outline-offset:2px }
+button:enabled:active { filter:brightness(1.25) }
+svg { flex-shrink:0; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; width:22px; height:22px }
+[hidden] { display:none !important }
+#app {
+  width:var(--size); margin:auto; height:var(--h); min-height:360px; max-height:1310px;
+  display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:44px 1fr 54px;
+  row-gap:clamp(8px, (var(--h) - 520px) * .055, 26px);
+  user-select:none; -webkit-user-select:none;
+}
+header,footer,.row { display:flex; align-items:center }
+header { gap:clamp(8px,3vw,20px); container-type:inline-size }
+h1 { margin:0 auto 0 0; display:flex; align-items:center; gap:9px; font-size:clamp(21px, 1rem + 1.75vw, 26px); font-weight:650; letter-spacing:-.045em }
+#logo { width:1.03em; height:1.03em; stroke:none }
+#level,#score { font-size:15px; font-weight:500; gap:7px; white-space:nowrap; padding:0 3px }
+#level .arrow { width:15px; color:var(--sub); stroke-width:2 }
+.bars { width:17px; height:16px; display:inline-flex; gap:2.5px; align-items:end; color:var(--green) }
+.bars i { width:4px; background:currentColor; border-radius:2px; height:42% }
+.bars i:nth-child(2) { height:70% }
+.bars i:nth-child(3) { height:100% }
+.bars[data-level="0"] i:nth-child(n+2),.bars[data-level="1"] i:nth-child(3) { opacity:.3 }
+.bars[data-level="1"] { color:var(--gold) }
+.bars[data-level="2"] { color:var(--red) }
+#score svg,.gold { color:var(--gold) }
+#score svg { width:20px; height:20px }
+#score { min-width:0 }
+#score span { overflow:hidden; text-overflow:ellipsis }
+main { display:grid; grid-template-rows:var(--size) minmax(0,1fr); gap:clamp(10px, (var(--h) - 500px) * .075, 32px); position:relative }
+#board,.region,#keys { display:grid; grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr)) }
+#board { gap:var(--gap); width:var(--size); height:var(--size) }
+.region { border:1px solid var(--edge); border-radius:var(--radius); overflow:hidden; background:var(--wash); gap:0 }
+.cell {
+  min-height:0; min-width:0; line-height:1; border-radius:0;
+  font-size:clamp(16px, var(--size) * .061, 32px); font-weight:500;
+  position:relative; font-variant-numeric:tabular-nums;
+}
+.cell:nth-child(3n+2) { border-inline:1px solid var(--rule) }
+.cell:nth-child(n+4):nth-child(-n+6) { border-block:1px solid var(--rule) }
+.cell.mine { color:var(--link) }
+.cell.cross { background:var(--cross) }
+.cell.match { background:var(--match) }
+.cell[aria-pressed=true] { background:var(--chosen) }
+.cell.wrong { background:var(--error); color:var(--red); text-decoration:underline; text-underline-offset:.14em }
+.cell:focus-visible,.cell[aria-pressed=true] { outline:2px solid var(--focus); outline-offset:-2px; border-radius:6px; z-index:1 }
+.cell.notes { display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); gap:0; padding:1px; align-items:center; font-size:clamp(8px,var(--size) * .026,15px); color:var(--link) }
+#keys { gap:calc(var(--gap) * 1.6) }
+.key {
+  flex-direction:column; gap:0; min-width:0; min-height:0; line-height:1;
+  background:var(--fill); color:var(--text); border:1px solid var(--line); border-radius:calc(var(--radius) * 1.25);
+  font-size:clamp(23px, var(--size) * .088, 47px); font-weight:500;
+  transition:transform .1s, filter .1s;
+}
+.key:enabled:active { transform:scale(.956) }
+.key.selected { box-shadow:inset 0 0 0 2px var(--line) }
+.key.done { opacity:.42 }
+.dots { display:flex; gap:clamp(2px, var(--size) * .007, 4px); margin-top:clamp(5px,1vh,10px) }
+.dots i { width:clamp(3px, var(--size) * .01, 5px); aspect-ratio:1; border-radius:50%; background:var(--line); opacity:.25 }
+.dots .filled { opacity:1 }
+footer { justify-content:center }
+#dock {
+  display:flex; align-items:center; background:var(--wash); border:1px solid var(--hair);
+  border-radius:30px; box-shadow:0 3px 17px #0002,inset 0 1px #ffffff0b; padding:4px 6px;
+}
+#dock button { width:clamp(44px,var(--size) * .14,56px); border-radius:24px }
+.div { border-left:1px solid var(--hair); height:20px; margin:0 5px }
+#pencil[aria-pressed=true],.primary { background:var(--accent); color:var(--link) }
+#save.saved { color:var(--link) }
+#save.saved svg { fill:currentColor }
+#msg {
+  position:fixed; top:var(--top); left:50%; transform:translateX(-50%);
+  color:var(--link); font-size:14px; padding:10px 17px; max-width:90vw; width:max-content;
+  pointer-events:none; text-align:center; border-radius:24px; background:var(--wash);
+  box-shadow:0 4px 20px #0003; border:1px solid var(--hair); z-index:2;
+}
+#msg:empty { display:none }
+dialog {
+  width:min(390px,calc(100% - 24px)); max-height:var(--h); border-radius:22px; padding:16px 18px 20px;
+  background:var(--wash); color:var(--ink); border:1px solid var(--hair); box-shadow:0 14px 52px #0004;
+  overscroll-behavior:contain;
+}
+dialog::backdrop { background:#080b1078; overflow:hidden; overscroll-behavior:contain }
+.dialogTitle { margin:-5px -7px 10px 0; gap:6px }
+h2 { margin:0 auto 0 4px; font-size:20px; letter-spacing:-.025em; font-weight:600 }
+#back { margin-left:-10px; min-width:34px }
+#close,#back { color:var(--sub) }
+#content button:not(.small) { justify-content:flex-start; text-align:left; width:100%; min-height:49px; padding:9px 12px; gap:13px }
+#content button svg,.primary { color:var(--link) }
+#content .small { flex-shrink:0; color:var(--sub) }
+#content .delete svg,.danger { color:var(--red) }
+.end { margin-left:auto; font-size:14px; color:var(--sub) }
+hr { margin:9px 3px; border:0; border-top:1px solid var(--hair) }
+p { color:var(--sub); font-size:15px; margin:12px 5px }
+p b { color:var(--ink); font-weight:500 }
+small { color:var(--sub); font-size:13px; display:block; margin-top:2px }
+.result { margin:10px 0 20px; text-align:center }
+.result svg { width:46px; height:46px; stroke-width:1.4 }
+.result strong { display:block; font-size:29px; font-weight:550; letter-spacing:-.03em }
+.stat { padding:12px 6px; gap:12px }
+textarea { resize:vertical; display:block; width:100%; height:104px; background:var(--page); color:var(--ink); border:1px solid var(--hair); border-radius:12px; padding:10px }
+@media (hover:hover) {
+  button:enabled:hover:not(.cell,.key,.primary) { background:color-mix(in srgb,var(--sub) 12%,transparent) }
+  .cell:hover:not([aria-pressed=true]) { box-shadow:inset 0 0 0 1px var(--plus) }
+  .key:enabled:hover { filter:brightness(1.14) }
+  .light .key:enabled:hover { filter:brightness(.96) }
+}
+@media (max-width:374px), (max-height:660px) {
+  :root { --top:max(4px,env(safe-area-inset-top)); --bottom:max(8px,env(safe-area-inset-bottom)); --side:max(9px,env(safe-area-inset-left),env(safe-area-inset-right)) }
+  header { gap:6px }
+  h1 { font-size:20px; gap:6px }
+  #level,#score { font-size:14px; gap:5px }
+  #app { row-gap:7px }
+  #keys { gap:7px }
+  .dots { margin-top:4px }
+}
+@media (max-height:530px) {
+  .dots { display:none }
+}
+@media (max-height:530px) and (max-width:479px) {
+  :root { --size:min(var(--w),clamp(230px,var(--h) - 240px,250px)) }
+  #app { grid-template-rows:44px minmax(138px,1fr) 46px; row-gap:2px; min-height:464px }
+  main { gap:7px }
+  #keys { gap:4px }
+  #dock { padding:0 2px }
+  .div { margin:0 1px }
+}
+@media (orientation:landscape) and (min-width:480px) {
+  :root { --between:clamp(22px,4vw,60px); --size:min((var(--w) - var(--between)) / 2, var(--h) - 152px, 500px) }
+  #app { width:calc(2 * var(--size) + var(--between)); grid-template-rows:44px var(--size) 54px; align-content:center; row-gap:clamp(14px,3vh,32px) }
+  main { grid-template:1fr / var(--size) var(--size); gap:var(--between) }
+}
+@media (orientation:landscape) and (min-width:480px) and (max-height:580px) {
+  :root { --size:min((var(--w) - var(--between)) / 2, var(--h) - 20px) }
+  #app { min-height:0; grid-template:44px minmax(0,1fr) 54px / var(--size) var(--size); gap:8px var(--between) }
+  main { display:contents }
+  header,#keys,footer { grid-column:2; min-width:0 }
+  #board { grid-column:1; grid-row:1/4; align-self:center }
+  #dock { padding:2px }
+  #dock button { min-width:40px; width:clamp(40px,var(--size) * .16,56px) }
+  .div { margin:0 3px }
+  #msg { left:calc(50% + (var(--size) + var(--between)) / 2); max-width:var(--size) }
+  .key { font-size:clamp(21px,7vh,32px) }
+  .dots { display:none }
+}
+@media (orientation:landscape) and (min-width:480px) and (max-width:530px) {
+  :root { --between:10px; --side:max(4px,env(safe-area-inset-left),env(safe-area-inset-right)) }
+}
+@container (max-width:310px) {
+  h1 { font-size:19px; gap:5px }
+  #level,#score { font-size:14px; padding:0; gap:4px }
+  #level .bars { display:none }
+}
+@container (max-width:262px) {
+  #logo { display:none }
+  #score,#level { font-size:13px; gap:3px }
+  #score svg { width:16px }
+  h1 { font-size:17px }
+}
+@media (prefers-reduced-motion:reduce) { .key { transition:none } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>
+      <svg viewBox="0 0 26 26" id="logo" aria-hidden="true">
+        <rect width="7.4" height="7.4" rx="2.1" fill="#81afe6"/><rect x="9.3" width="7.4" height="7.4" rx="2.1" fill="#c39bec"/>
+        <rect x="18.6" width="7.4" height="7.4" rx="2.1" fill="#6fc8a8"/>
+        <rect y="9.3" width="7.4" height="7.4" rx="2.1" fill="#e6ac73"/><rect x="9.3" y="9.3" width="7.4" height="7.4" rx="2.1" fill="#e798b9"/>
+        <rect x="18.6" y="9.3" width="7.4" height="7.4" rx="2.1" fill="#6cc5db"/>
+        <rect y="18.6" width="7.4" height="7.4" rx="2.1" fill="#dabc69"/><rect x="9.3" y="18.6" width="7.4" height="7.4" rx="2.1" fill="#a8c883"/>
+        <rect x="18.6" y="18.6" width="7.4" height="7.4" rx="2.1" fill="#9eaaf0"/>
+      </svg>Sudoku
+    </h1>
+    <button id="level" aria-haspopup="dialog"></button>
+    <button id="score" aria-haspopup="dialog"></button>
+  </header>
+  <main>
+    <div id="board" role="group" aria-label="Sudoku"></div>
+    <div id="keys" role="group" aria-label="Numerot"></div>
+  </main>
+  <footer>
+    <nav id="dock" aria-label="Pelin toiminnot">
+      <button id="undo" aria-label="Kumoa"></button>
+      <button id="erase" aria-label="Pyyhi"></button>
+      <button id="pencil" aria-label="Muistiinpanot" aria-pressed="false"></button>
+      <span class="div"></span>
+      <button id="save" aria-label="Tallenna peli"></button>
+      <button id="menu" aria-label="Valikko" aria-haspopup="dialog"></button>
+    </nav>
+  </footer>
+</div>
+<div id="msg" role="status"></div>
+<dialog id="modal" aria-labelledby="heading" closedby="any">
+  <div class="row dialogTitle">
+    <button id="back" aria-label="Takaisin"></button>
+    <h2 id="heading"></h2>
+    <button id="close" aria-label="Sulje" autofocus></button>
+  </div>
+  <div id="content"></div>
+</dialog>
+<script id="engine">
+'use strict';
+const Sudoku = (() => {
+  const levels = [
+    {name:'Helppo', points:100, clues:40},
+    {name:'Keskitaso', points:200, clues:32},
+    {name:'Vaikea', points:400, clues:28}
+  ];
+  const range = n => Array.from({length:n}, (_, i) => i);
+  const cells = range(81);
+  const row = i => Math.floor(i / 9);
+  const col = i => i % 9;
+  const box = i => Math.floor(row(i) / 3) * 3 + Math.floor(col(i) / 3);
+  const groups = cells.map(i => [row(i), 9 + col(i), 18 + box(i)]);
+  const units = range(27).map(u => cells.filter(i => groups[i].includes(u)));
+  const peers = cells.map(i => [...new Set(groups[i].flatMap(u => units[u]))].filter(j => j !== i));
+  const digit = mask => 31 - Math.clz32(mask);
+  const sizes = range(1024).map(n => n.toString(2).split('1').length - 1);
+  const all = 0b1111111110;
+
+  function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
+  // Bitti 1 << n kertoo, että luku n on jo rivillä, sarakkeessa tai alueella.
+  function solve(puzzle, generate = false) {
+    const grid = puzzle.slice(), used = new Uint16Array(27), free = [];
+    function toggle(i, bit) {
+      const [r, c, b] = groups[i];
+      used[r] ^= bit; used[c] ^= bit; used[b] ^= bit;
+    }
+    for (const i of cells) {
+      if (!grid[i]) { free.push(i); continue; }
+      const bit = 1 << grid[i];
+      if (groups[i].some(u => used[u] & bit)) return null;
+      toggle(i, bit);
+    }
+    if (generate) shuffle(free);
+    let first = null, count = 0, budget = 100000;
+    function search(k) {
+      if (--budget < 0) return true;
+      if (k === free.length) {
+        if (!first) first = grid.slice();
+        return ++count === 2 || generate;
+      }
+      // Vähiten ehdokkaita ensin. Toisen ratkaisun löydyttyä haku päättyy.
+      let best = k, choices = all;
+      for (let j = k; j < free.length; j++) {
+        const [r, c, b] = groups[free[j]];
+        const mask = all & ~(used[r] | used[c] | used[b]);
+        if (!mask) return false;
+        if (sizes[mask] < sizes[choices]) {
+          best = j; choices = mask;
+          if (sizes[mask] === 1) break;
+        }
+      }
+      [free[k], free[best]] = [free[best], free[k]];
+      const i = free[k];
+      const bits = [];
+      while (choices) {
+        bits.push(choices & -choices);
+        choices &= choices - 1;
+      }
+      if (generate) shuffle(bits);
+      for (const bit of bits) {
+        grid[i] = digit(bit);
+        toggle(i, bit);
+        if (search(k + 1)) return true;
+        toggle(i, bit);
+      }
+      [free[k], free[best]] = [free[best], free[k]];
+      return false;
+    }
+    search(0);
+    return count === 1 && budget >= 0 ? first : null;
+  }
+
+  // Luokittelu vain yksikäsitteisille tehtäville. Ensin ainoat ehdokkaat,
+  // sitten luvun ainoat mahdolliset paikat. Vaikea vaatii vielä muita keinoja.
+  function grade(puzzle) {
+    const masks = cells.map(i => puzzle[i] ? 0 :
+      peers[i].reduce((m,j) => m & ~(1 << puzzle[j]), all));
+    let level = 0;
+    for (let left = masks.filter(Boolean).length; left > 0; left--) {
+      let i = masks.findIndex(mask => sizes[mask] === 1), bit = masks[i];
+      if (i < 0) {
+        level = 1;
+        for (const unit of units) {
+          let seen = 0, repeated = 0;
+          for (const j of unit) {
+            repeated |= seen & masks[j];
+            seen |= masks[j];
+          }
+          const single = seen & ~repeated;
+          if (!single) continue;
+          bit = single & -single;
+          i = unit.find(j => masks[j] & bit);
+          break;
+        }
+        if (i < 0) return 2;
+      }
+      masks[i] = 0;
+      for (const j of peers[i]) masks[j] &= ~bit;
+    }
+    return level;
+  }
+
+  function attempt(level) {
+    const solution = solve(Array(81).fill(0), true);
+    if (!solution) return null;
+    const puzzle = solution.slice();
+    let remaining = 81;
+    // Poista ensisijaisesti vastakkaisia ruutuja pareittain.
+    function remove(indices) {
+      for (const i of indices) puzzle[i] = 0;
+      if (solve(puzzle)) remaining -= indices.length;
+      else for (const i of indices) puzzle[i] = solution[i];
+    }
+    const target = levels[level].clues;
+    remove([40]);
+    for (const i of shuffle(range(40))) {
+      if (remaining <= target) break;
+      remove([i, 80 - i]);
+    }
+    if (remaining > target) {
+      for (const i of shuffle(cells.filter(i => puzzle[i]))) {
+        remove([i]);
+        if (remaining <= target) break;
+      }
+    }
+    return remaining <= target + 1 && grade(puzzle) === level ? {puzzle, solution} : null;
+  }
+  // Jos kokeiluraja tulee vastaan hitaalla laitteella, muunnellaan jo
+  // tarkistettua tehtävää. Numeroiden permutaatio säilyttää vaikeusluokan.
+  const seeds = [
+    '000034000703098560000607302091520008260401035800079210906805000042760809000940000',
+    '800000090000201000010076304070002015024705960150400030503120070000807000080000003',
+    '003210069601000500000605007007080600000000000004050100300502000005000704410039200'
+  ];
+  function generate(level, tries = 24) {
+    for (let i = 0; i < tries; i++) {
+      const result = attempt(level);
+      if (result) return result;
+    }
+    const perm = [0, ...shuffle(range(9).map(n => n + 1))];
+    const puzzle = Array.from(seeds[level], n => perm[n]);
+    return {puzzle, solution:solve(puzzle)};
+  }
+  return {levels, cells, row, col, box, peers, solve, grade, generate};
+})();
+</script>
+<script id="ui">
+'use strict';
+(() => {
+  const {levels, cells, row, col, box, peers, solve, generate} = Sudoku;
+  const $ = id => document.getElementById(id);
+  const numbers = [1,2,3,4,5,6,7,8,9];
+  const storageKey = 'sudoku.v1';
+  const systemLight = matchMedia('(prefers-color-scheme: light)');
+  const modes = {dark:'Tumma', light:'Vaalea', system:'Laitteen mukaan'};
+  // Keissin karttaruutujen pohja, reuna ja teksti.
+  const dark = [
+    ['#23384c','#81afe6','#d1e8ff'], ['#3d314f','#c39bec','#e9d8ff'], ['#1c4037','#6fc8a8','#c5f3df'],
+    ['#4a3424','#e6ac73','#ffdbb9'], ['#492d3e','#e798b9','#ffdaeb'], ['#1b3d48','#6cc5db','#cbf2fc'],
+    ['#454022','#dabc69','#fff0bc'], ['#313d2b','#a8c883','#e1f4c9'], ['#303555','#9eaaf0','#e0e5ff']
+  ];
+  const light = [
+    ['#e1efff','#578bcb','#143a66'], ['#f1e7ff','#9460c4','#49246d'], ['#dcf6ec','#3b9678','#0b513a'],
+    ['#fff0dd','#ce843d','#753e10'], ['#fce5ef','#c25c8d','#712449'], ['#ddf5fa','#358da7','#134b60'],
+    ['#fff3cf','#b18b29','#664801'], ['#eaf4db','#779648','#395414'], ['#e6eaff','#7281c9','#303d77']
+  ];
+  const paths = {
+    undo:'M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2',
+    erase:'m4 17-1-1a2 2 0 0 1 0-3L13 3a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8zM7 9l8 8m-4 4h10',
+    pencil:'M15 5l4 4M4 20l5-1L21 7a2 2 0 0 0 0-3l-1-1a2 2 0 0 0-3 0L5 15z',
+    save:'M6 3.5Q6 2.5 7 2.5h10q1 0 1 1v18l-6-4-6 4z',
+    menu:'M3 6h18M3 12h18M3 18h12',
+    trophy:'M6 3h12v5a6 6 0 0 1-12 0zM6 5H2v1q0 6 5 6m11-7h4v1q0 6-5 6M12 14v4m-5 3h10m-8 0 1-3h4l1 3',
+    arrow:'m6 9 6 6 6-6', close:'M6 6l12 12M6 18 18 6', back:'m15 6-6 6 6 6',
+    add:'M5 12h14M12 5v14', check:'m4 12 5 5L20 6',
+    list:'M4 4h16v16H4zM4 12h16M12 4v16',
+    theme:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M12 2v20M12 6h7M12 10h9.5M12 14h9.5M12 18h7',
+    download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+    upload:'M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4',
+    backup:'M3 4h18v5H3zM5 9v11h14V9M10 13h4',
+    text:'M4 6h16M4 12h16M4 18h9',
+    trash:'M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7',
+    help:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M9 9a3 3 0 1 1 4 3q-1 .4-1 2M12 17v.2'
+  };
+  function icon(name) {
+    return `<svg class="${name}" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+  }
+  function bars(level) {
+    return `<span class="bars" data-level="${level}" aria-hidden="true"><i></i><i></i><i></i></span>`;
+  }
+  const format = n => n.toLocaleString('fi-FI');
+  const points = () => state.wins.reduce((sum,n,i) => sum + n * levels[i].points, 0);
+  const finished = g => g.values.every((v,i) => v === g.solution[i]);
+  const started = g => g.values.some((v,i) => v !== g.puzzle[i] || g.notes[i]);
+  function createGame(level) {
+    const {puzzle, solution} = generate(level);
+    return {level, puzzle, solution, values:puzzle.slice(), notes:Array(81).fill(0), savedAt:0};
+  }
+
+  // Ensimmäinen peli on aina auki. Tallennettu peli näkyy myös listalla,
+  // ja kaikki sen myöhemmät siirrot päivittävät samaa tallennusta.
+  function pack(data) {
+    const games = data.games.map(({level,puzzle,values,notes,savedAt}) => ({level,puzzle,values,notes,savedAt}));
+    return JSON.stringify({...data,games});
+  }
+  function unpack(raw) {
+    const {app,version,games,wins,mode} = JSON.parse(raw);
+    function requireValid(ok) { if (!ok) throw new Error('Viallinen sudokuvarmuuskopio'); }
+    function integers(a, size, max) {
+      return Array.isArray(a) && a.length === size && a.every(n => Number.isInteger(n) && n >= 0 && n <= max);
+    }
+    requireValid(app === 'sudoku' && version === 1 && Array.isArray(games) && games.length);
+    requireValid(integers(wins,3,1e9) && Object.keys(modes).includes(mode));
+    const restored = games.map(({level,puzzle,values,notes,savedAt},index) => {
+      requireValid(Number.isInteger(level) && levels[level] && integers(puzzle,81,9) &&
+        integers(values,81,9) && integers(notes,81,1022) && Number.isSafeInteger(savedAt) &&
+        savedAt >= 0 && savedAt <= 8640000000000000 && (index === 0 || savedAt));
+      requireValid(cells.every(i => (!puzzle[i] || puzzle[i] === values[i]) &&
+        !(notes[i] & 1) && !(notes[i] && values[i])));
+      const solution = solve(puzzle);
+      requireValid(solution && Sudoku.grade(puzzle) === level);
+      const game = {level,puzzle,solution,values,notes,savedAt};
+      requireValid(!finished(game) || !savedAt);
+      return game;
+    });
+    return {app,version,games:restored,wins,mode};
+  }
+  let messageTimer;
+  function notify(message) {
+    clearTimeout(messageTimer);
+    $('msg').textContent = message;
+    messageTimer = setTimeout(() => { $('msg').textContent = ''; }, 1800);
+  }
+  let state, storageBlocked = false;
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw) state = unpack(raw);
+  } catch {
+    storageBlocked = true;
+  }
+  if (!state) state = {app:'sudoku',version:1,games:[createGame(0)],wins:[0,0,0],mode:'dark'};
+  let game = state.games[0], selected = -1, pencil = false;
+  const history = [];
+  function persist() {
+    try {
+      if (!storageBlocked) {
+        localStorage.setItem(storageKey,pack(state));
+        return true;
+      }
+    } catch { /* Käyttö voi olla estetty tai tila loppunut. */ }
+    notify('Tallennus ei onnistu. Vie varmuuskopio valikosta.');
+    return false;
+  }
+
+  const board = $('board'), keys = $('keys'), cellButtons = [], keyButtons = [];
+  for (const id of ['undo','erase','pencil','save','menu','close','back']) {
+    $(id).innerHTML = icon(id);
+    $(id).title = $(id).getAttribute('aria-label');
+  }
+  const regions = numbers.map(() => board.appendChild(document.createElement('div')));
+  for (const region of regions) region.className = 'region';
+  for (const i of cells) {
+    const button = document.createElement('button');
+    cellButtons[i] = button;
+    button.dataset.cell = i;
+    button.onclick = () => { $('msg').textContent = ''; selected = i; renderBoard(); };
+    regions[box(i)].appendChild(button);
+  }
+  for (const n of numbers) {
+    const button = keys.appendChild(document.createElement('button'));
+    keyButtons[n] = button;
+    button.dataset.number = n;
+    button.setAttribute('aria-label',n);
+    button.innerHTML = `${n}<span class="dots" aria-hidden="true">${'<i></i>'.repeat(9)}</span>`;
+    button.onclick = () => enter(n);
+  }
+  function applyTheme() {
+    const isLight = state.mode === 'light' || state.mode === 'system' && systemLight.matches;
+    document.documentElement.classList.toggle('light',isLight);
+    document.querySelector('meta[name=theme-color]').content = isLight ? '#f5f7fa' : '#202123';
+    (isLight ? light : dark).forEach(([fill,line,text],i) => {
+      const style = keyButtons[i+1].style;
+      style.setProperty('--fill',fill);
+      style.setProperty('--line',line);
+      style.setProperty('--text',text);
+    });
+  }
+  systemLight.addEventListener?.('change',applyTheme);
+
+  function renderHeader() {
+    const name = levels[game.level].name;
+    $('level').innerHTML = bars(game.level) + name + icon('arrow');
+    $('level').setAttribute('aria-label', name + '. Uusi sudoku');
+    $('score').innerHTML = icon('trophy') + '<span>' + format(points()) + ' p</span>';
+    $('score').setAttribute('aria-label','Pisteet yhteensä ' + format(points()));
+  }
+  function renderBoard() {
+    const {puzzle, values, solution, notes} = game;
+    const counts = Array(10).fill(0), done = finished(game);
+    for (const i of cells) {
+      const button = cellButtons[i], value = values[i], wrong = value && value !== solution[i];
+      if (value && !wrong) counts[value]++;
+      const current = i === selected;
+      const classes = ['cell'];
+      if (value && !puzzle[i]) classes.push('mine');
+      if (wrong) classes.push('wrong');
+      if (!current && selected >= 0) {
+        if (value && value === values[selected]) classes.push('match');
+        else if (row(i) === row(selected) || col(i) === col(selected)) classes.push('cross');
+      }
+      let label = value ? value + (puzzle[i] ? ', annettu' : wrong ? ', väärin' : ', oikein') : 'tyhjä';
+      if (notes[i]) {
+        classes.push('notes');
+        const has = n => notes[i] & (1 << n);
+        label = 'ehdokkaat ' + numbers.filter(has).join(', ');
+        button.innerHTML = numbers.map(n => '<span>' + (has(n) ? n : '') + '</span>').join('');
+      } else {
+        button.textContent = value || '';
+      }
+      button.className = classes.join(' ');
+      button.setAttribute('aria-label',`Rivi ${row(i)+1}, sarake ${col(i)+1}, ${label}`);
+      button.setAttribute('aria-pressed',current);
+    }
+    for (const n of numbers) {
+      const key = keyButtons[n];
+      const active = selected >= 0 && (values[selected] === n || (notes[selected] & 1 << n));
+      key.className = 'key' + (counts[n] === 9 ? ' done' : '') + (active ? ' selected' : '');
+      key.disabled = done;
+      key.querySelectorAll('i').forEach((dot,i) => dot.classList.toggle('filled',i < counts[n]));
+    }
+    $('undo').disabled = done || !history.length;
+    $('erase').disabled = done || puzzle[selected] || !(values[selected] || notes[selected]);
+    $('pencil').disabled = done;
+    $('pencil').setAttribute('aria-pressed',pencil);
+    $('save').disabled = done;
+    $('save').classList.toggle('saved',!!game.savedAt);
+  }
+  function changeGame(next) {
+    if (game !== next) {
+      state.games = state.games.filter(g => g !== next && g !== game);
+      if (!finished(game) && (started(game) || game.savedAt)) {
+        if (!game.savedAt) game.savedAt = Date.now();
+        state.games.unshift(game);
+      }
+      state.games.unshift(next);
+      game = next;
+    }
+    selected = -1;
+    pencil = false;
+    history.length = 0;
+    $('modal').close();
+    renderHeader();
+    renderBoard();
+    persist();
+  }
+  function save() {
+    if (finished(game)) return;
+    game.savedAt = Date.now();
+    $('modal').close();
+    if (persist()) notify('Peli tallennettu');
+    renderBoard();
+  }
+  function changed() {
+    $('msg').textContent = '';
+    if (game.savedAt) game.savedAt = Date.now();
+    const won = finished(game);
+    if (won) {
+      game.savedAt = 0;
+      state.wins[game.level]++;
+      selected = -1;
+      pencil = false;
+      history.length = 0;
+      renderHeader();
+    }
+    renderBoard();
+    persist();
+    if (won) showResult();
+  }
+  function enter(n) {
+    const i = selected;
+    if (finished(game)) return;
+    if (i < 0 || game.puzzle[i]) return notify('Valitse tyhjä ruutu');
+    if (n && pencil && game.values[i]) return notify('Pyyhi numero ennen muistiinpanoa');
+    if (n && !pencil && n === game.values[i]) return;
+    history.push({i, values:game.values.slice(), notes:game.notes.slice()});
+    if (history.length > 200) history.shift();
+    if (n && pencil) {
+      game.notes[i] ^= 1 << n;
+    } else {
+      game.values[i] = n;
+      game.notes[i] = 0;
+      if (n === game.solution[i]) {
+        for (const j of peers[i]) game.notes[j] &= ~(1 << n);
+      }
+    }
+    changed();
+  }
+  $('undo').onclick = () => {
+    const move = history.pop();
+    if (!move) return;
+    selected = move.i;
+    game.values = move.values;
+    game.notes = move.notes;
+    changed();
+  };
+  $('pencil').onclick = () => {
+    pencil = !pencil;
+    $('pencil').setAttribute('aria-pressed',pencil);
+    notify(pencil ? 'Muistiinpanot käytössä' : 'Muistiinpanot pois');
+  };
+  $('erase').onclick = () => enter(0);
+  $('save').onclick = save;
+
+  const modal = $('modal'), content = $('content');
+  function panel(title,back) {
+    $('msg').textContent = '';
+    $('heading').textContent = title;
+    $('back').hidden = !back;
+    $('back').onclick = back || null;
+    content.replaceChildren();
+    if (!modal.open) modal.showModal();
+    $('close').focus({preventScroll:true});
+    modal.scrollTop = 0;
+  }
+  $('close').onclick = () => modal.close();
+  if (!('closedBy' in modal)) {
+    const outside = e => {
+      const r = modal.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    let fromOutside = false;
+    modal.onpointerdown = e => { fromOutside = outside(e); };
+    modal.onclick = e => { if (fromOutside && outside(e)) modal.close(); };
+  }
+  function block(html,tag='p') {
+    const el = content.appendChild(document.createElement(tag));
+    el.innerHTML = html;
+    return el;
+  }
+  function action(symbol,name,fn,detail='',parent=content) {
+    const el = parent.appendChild(document.createElement('button'));
+    el.innerHTML = symbol + '<span>' + name + '</span>' +
+      (detail ? '<span class="end">' + detail + '</span>' : '');
+    el.onclick = fn;
+    return el;
+  }
+  const divider = () => content.appendChild(document.createElement('hr'));
+  function menu() {
+    panel('Valikko');
+    action(icon('add'),'Uusi sudoku',chooseLevel).className = 'primary';
+    if (!finished(game)) action(icon('save'),'Tallenna peli',save);
+    action(icon('list'),'Tallennetut pelit',savedGames,String(state.games.filter(g => g.savedAt).length));
+    action(icon('trophy'),'Pisteet',scores,format(points()) + ' p');
+    divider();
+    action(icon('theme'),'Ulkoasu',themes,modes[state.mode]);
+    action(icon('backup'),'Varmuuskopio',backup);
+    action(icon('help'),'Peliohjeet',help);
+  }
+  function chooseLevel() {
+    panel('Uusi sudoku',menu);
+    levels.forEach(({name,points},level) => {
+      action(bars(level),name,() => changeGame(createGame(level)),points + ' p');
+    });
+    if (started(game) && !finished(game)) {
+      divider();
+      block('Nykyinen peli säilyy tallennetuissa peleissä.');
+    }
+  }
+  function savedGames() {
+    panel('Tallennetut pelit',menu);
+    if (!state.games.some(g => g.savedAt)) {
+      block('Ei vielä tallennettuja pelejä. Tallenna avoin peli alapalkin kirjanmerkistä.');
+    }
+    for (const g of state.games) {
+      if (!g.savedAt) continue;
+      const row = block('','div');
+      row.className = 'row';
+      const count = cells.filter(i => !g.puzzle[i] && g.values[i] === g.solution[i]).length;
+      const total = g.puzzle.filter(v => !v).length;
+      const when = new Date(g.savedAt).toLocaleString('fi-FI',{
+        day:'numeric', month:'numeric', hour:'2-digit', minute:'2-digit'
+      });
+      const label = levels[g.level].name + (g === game ? ' · Auki' : '');
+      action(bars(g.level), label + '<small>' + when + ' · ' + count + '/' + total + ' täytetty</small>',
+        () => g === game ? modal.close() : changeGame(g), '', row);
+      if (g === game) continue;
+      const remove = action(icon('trash'),'',() => {
+        panel('Poistetaanko peli?',savedGames);
+        block(label + ' · ' + when);
+        action(icon('trash'),'Poista tallennus',() => {
+          state.games = state.games.filter(entry => entry !== g);
+          persist();
+          savedGames();
+        }).className = 'danger delete';
+        action(icon('back'),'Peruuta',savedGames);
+      },'',row);
+      remove.className = 'small delete';
+      remove.setAttribute('aria-label','Poista peli ' + label + ' ' + when);
+    }
+  }
+  function showResult() {
+    panel('Sudoku ratkaistu!');
+    const {name,points:reward} = levels[game.level];
+    block(`<div class="gold">${icon('trophy')}</div><strong>+${reward} p</strong>` +
+      `<small>${name} · Yhteensä ${format(points())} pistettä</small>`,'div').className = 'result';
+    action(icon('add'),'Uusi sudoku',chooseLevel).className = 'primary';
+    action(icon('list'),'Katso ratkaisua',() => modal.close());
+  }
+  function scores() {
+    panel('Pisteet',menu);
+    block(`<div class="gold">${icon('trophy')}</div><strong>${format(points())} p</strong><small>Ratkaistuja sudokuja ${format(state.wins.reduce((a,b) => a+b))}</small>`,'div').className = 'result';
+    levels.forEach(({name,points},i) => {
+      block(bars(i) + name + `<span class="end">${format(state.wins[i])} × ${points} p</span>`,'div').className = 'row stat';
+    });
+  }
+  function themes() {
+    panel('Ulkoasu',menu);
+    for (const [mode,name] of Object.entries(modes)) {
+      action('',name,() => {
+        state.mode = mode;
+        applyTheme();
+        persist();
+        modal.close();
+      },state.mode === mode ? icon('check') : '');
+    }
+  }
+  function help() {
+    panel('Peliohjeet',menu);
+    block('<b>Napauta ruutua ja sitten numeroa.</b> Jokaisella rivillä, sarakkeessa ja 3 × 3 alueella pitää olla numerot 1–9 kerran.');
+    block('Omat numerosi näkyvät sinisinä. Väärä numero näkyy punaisena ja alleviivattuna. Voit vaihtaa sen suoraan toiseen.');
+    block('Numeropainikkeen pisteet kertovat, montako kertaa numero on jo oikein. Kun kaikki yhdeksän ovat paikoillaan, painike himmenee.');
+    block('<b>Kynä</b> vaihtaa muistiinpanot päälle ja pois. Napauta numeroa lisätäksesi tai poistaaksesi ehdokkaan. Pyyhekumi tyhjentää ruudun. Nuoli kumoaa edellisen siirron.');
+    block('<b>Kirjanmerkki</b> tallentaa pelin. Kesken jäänyt peli jatkuu automaattisesti samassa selaimessa. Valikosta voit vaihtaa peliä tai tehdä varmuuskopion.');
+    block('Saat pisteet ratkaisusta. Uuden pelin vaikeustason voi valita myös yläreunasta.');
+  }
+  function backup() {
+    panel('Varmuuskopio',menu);
+    block('Kopio sisältää tämän selaimen pelit, pisteet ja ulkoasun.');
+    action(icon('download'),'Vie tiedostona',() => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([pack(state)],{type:'application/json'}));
+      a.download = 'sudoku-' + new Date().toISOString().slice(0,10) + '.json';
+      content.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href),60000);
+    });
+    const file = document.createElement('input');
+    file.type = 'file';
+    file.hidden = true;
+    file.accept = '.json,application/json,text/plain';
+    file.onchange = async () => {
+      const source = file.files[0];
+      if (!source) return;
+      try {
+        if (source.size > 6000000) throw new Error();
+        const raw = await source.text();
+        if (file.isConnected && modal.open) importData(raw);
+      } catch {
+        if (file.isConnected && modal.open) block('Tiedostoa ei voitu lukea.').className = 'danger';
+      }
+      file.value = '';
+    };
+    content.appendChild(file);
+    action(icon('upload'),'Tuo tiedostosta',() => file.click());
+    action(icon('text'),'Vie tai tuo tekstinä',() => {
+      panel('Kopio tekstinä',backup);
+      block('Kopioi alla oleva teksti talteen tai liitä sen tilalle aiempi varmuuskopio.');
+      const field = document.createElement('textarea');
+      field.setAttribute('aria-label','Varmuuskopion teksti');
+      field.spellcheck = false;
+      field.value = pack(state);
+      content.appendChild(field);
+      action(icon('text'),'Valitse teksti',() => { field.focus(); field.select(); });
+      action(icon('upload'),'Tuo tekstistä',() => importData(field.value));
+    });
+  }
+  function importData(raw) {
+    let candidate;
+    try {
+      candidate = unpack(raw);
+    } catch {
+      panel('Tuonti ei onnistunut',backup);
+      block('Tarkista, että valitsit Sudokun varmuuskopion. Nykyiset pelit säilyivät.');
+      return;
+    }
+    panel('Palautetaanko kopio?',backup);
+    block('Kopio korvaa tämän selaimen nykyiset pelit ja pisteet.');
+    action(icon('upload'),'Palauta varmuuskopio',() => {
+      try {
+        localStorage.setItem(storageKey,pack(candidate));
+      } catch {
+        block('Tallennus ei onnistunut. Nykyiset pelit säilyivät.').className = 'danger';
+        return;
+      }
+      storageBlocked = false;
+      state = candidate;
+      game = state.games[0];
+      applyTheme();
+      changeGame(game);
+      notify('Varmuuskopio palautettu');
+    }).className = 'primary';
+    action(icon('back'),'Peruuta',backup);
+  }
+
+  $('menu').onclick = menu;
+  $('score').onclick = scores;
+  $('level').onclick = chooseLevel;
+  applyTheme();
+  renderHeader();
+  renderBoard();
+  persist();
+})();
+</script>
+</body>
+</html>
