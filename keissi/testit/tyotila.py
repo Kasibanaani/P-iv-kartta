@@ -164,6 +164,7 @@ def workspace_test(browser,w,h,app):
         panels_test(browser,w,h,app)
         picking_test(browser,w,h,app)
         stable_canvas_test(browser,w,h,app)
+        formula_session_test(browser,w,h,app)
 
 def panels_test(browser,w,h,app):
     p=browser.new_page(viewport=dict(width=w,height=h))
@@ -553,8 +554,8 @@ def stable_canvas_test(browser,w,h,app):
     click('[data-spot][aria-label=Pisteet]')
     p.fill('#fxInput','1 +')
     click('#wsFxMode')
-    assert ev("wsFormula()&&$('fxOK').disabled&&vData(by('b').widgets[0]).result.value===20")
-    key('Escape');still()
+    assert ev("!fx&&by('b').widgets[0].fxDrafts.value.text==='1 +'&&vData(by('b').widgets[0]).result.value===20")
+    still()
     formula('ratio')
     assert ev("fxView(by('b').widgets[0])==='fraction'&&Math.abs(vData(by('b').widgets[0]).result.value-2/3)<1e-8")
     ev("change(()=>by('a').widgets[0].choices.push('D'))")
@@ -564,5 +565,155 @@ def stable_canvas_test(browser,w,h,app):
     click('[data-example=MÄÄRÄ]')
     assert ev("$('fxInput').value==='MÄÄRÄ()'")
     key('Escape');still()
+    assert not errors,errors
+    p.close()
+
+def formula_session_test(browser,w,h,app):
+    """Edit several targets with the same camera and keep the last valid value."""
+    p=browser.new_page(viewport=dict(width=w,height=h))
+    errors=[]
+    p.on('pageerror',lambda e: (errors.append(str(e)),print(e.stack,flush=True)))
+    p.set_default_timeout(10000)
+    p.route('**/*',lambda r:r.fulfill(path=app) if r.request.url.startswith('https://keissi.test/') else r.abort())
+    p.goto('https://keissi.test/')
+    ev=p.evaluate
+    ev('keissiReady')
+    ev("""()=>{
+        let m=mapOf('Laskut','m');m.auto=false;m.project=true;
+        insertBox(m,{...box('Hinnasto',0,'a'),x:0,y:0,
+          widgets:[{id:'one',kind:'range',ref:'m:x',low:0,high:100,step:1,label:'Hinta',
+                      local:{id:'x',type:'number',value:15,name:'Hinta'}},
+                   {id:'two',kind:'number',expr:'=0',label:'Kulu'}]});
+        insertBox(m,{...box('Kooste',1,'b'),x:360,y:0,
+          widgets:[{id:'three',kind:'number',expr:'=0',label:'Yhteensä'}]});
+        db.maps=[m];go('m');dirty=true;persist();sel='b';draw(true)
+    }""")
+    click=p.click
+    key=p.keyboard.press
+    def pos():
+        return ev("[tx+boardLeft(),ty+boardTop(),z]")
+    def settle():
+        ev('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))')
+    def item():
+        return ev("by('b').widgets[0]")
+    def total():
+        return ev("vData(by('b').widgets[0]).result.value")
+    def spot(label):
+        click('[data-spot][aria-label="'+label+'"]')
+    def y(selector):
+        return p.locator(selector).first.bounding_box()['y']
+    def reveal(selector,offset=95):
+        ev("""([selector,offset])=>{
+            let r=document.querySelector(selector);
+            modal.scrollTop+=r.getBoundingClientRect().top-modal.getBoundingClientRect().top-offset
+        }""",[selector,offset])
+        settle()
+    def stays(selector,action):
+        title=y('#text')
+        top=y(selector)
+        action()
+        settle()
+        assert abs(y('#text')-title)<1 and abs(y(selector)-top)<1,(selector,top,y(selector),title,y('#text'))
+    anchor=pos()
+    title=y('#text')
+    click('#q0_Part>summary')
+    assert not p.locator('#q0_Mode').count()
+    field='#q0_Local'
+    reveal(field)
+    assert abs(y('#text')-title)<1
+    ev("window.sameField=$('q0_Local')")
+    for s in ['50','=[Hinta]','=[Hinta] * 2','50']:
+        stays(field,lambda:p.fill(field,s))
+        assert ev("sameField===$('q0_Local')")
+    def save(text):
+        def commit():
+            p.fill(field,text)
+            assert ev("wsCommitEditor()"),ev("$('error').textContent")
+        stays(field,commit)
+    save('50')
+    assert total()==50 and item()['local']['value']==50
+    def pick():
+        click('#q0_LocalTools .vOps button:nth-child(2)')
+        click('[data-cell="0"]')
+    stays(field,pick)
+    assert p.input_value(field)=='=[Hinta]'
+    save('=[Hinta]')
+    # An unchanged edit has no redraw to bring the sidebar back.
+    save('=[Hinta]')
+    assert total()==15 and item()['ref']=='m:x' and 'local' not in item()
+    save('=[Hinta] * 2')
+    assert total()==30 and item()['expr']=='=[Hinta] * 2'
+    ev("vApply('m:x',18)")
+    settle()
+    assert total()==36
+    save('=9 +')
+    assert total()==36 and item()['fxDrafts']['value']['text']=='9 +'
+    save('=9 + 1')
+    assert total()==10 and 'fxDrafts' not in item()
+    # Collapse long content at the bottom, where the browser would clamp scrollTop.
+    options='#q0_Part .qOptions>summary'
+    click(options)
+    reveal(options,110)
+    stays(options,lambda:click(options))
+    stays(options,lambda:click(options))
+    select='#q0_Style'
+    reveal(select,116)
+    stays(select,lambda:p.select_option(select,'bar'))
+    stays(select,lambda:p.select_option(select,'number'))
+    click('#close')
+    assert not ev('blockingDialog()')
+    ev("sel='a';draw()")
+    click('#q0_Part>summary')
+    reveal('#q0_Source')
+    for _ in range(2):
+        stays('#q0_Source',lambda:click('#q0_Source'))
+    assert ev("$('q0_Value').value==='18'")
+    click('#close')
+    assert pos()==anchor
+    key('f')
+    maximum='.fxSpot.param[aria-label^="Maksimi"]'
+    click(maximum)
+    p.fill('#fxInput','-10')
+    click('#fxTarget')
+    assert ev("by('a').widgets[0].high===100&&by('a').widgets[0].fxDrafts.high.text==='-10'")
+    assert p.locator('.fxSpot.param.draft text').text_content().startswith('Maksimi')
+    click(maximum)
+    assert p.input_value('#fxInput')=='-10'
+    p.fill('#fxInput','110')
+    click('#fxTarget')
+    assert ev("!by('a').widgets[0].fxDrafts&&vData(by('a').widgets[0]).result.settings.high===110")
+    spot('Kulu')
+    p.fill('#fxInput','6 * 7')
+    click('#fxTarget')
+    assert ev("wsFormula()&&!fx.target&&!$('fxInput').value&&vData(by('a').widgets[1]).result.value===42")
+    spot('Yhteensä')
+    spot('Kulu')
+    click('[data-op="+"]')
+    spot('Hinta')
+    click('#fxTarget')
+    assert total()==60 and pos()==anchor and ev('wsFormula()&&!fx.target')
+    spot('Kulu')
+    p.fill('#fxInput','3 +')
+    click('#fxTarget')
+    assert ev("!!fx&&!fx.target&&by('a').widgets[1].fxDrafts.value.text==='3 +'")
+    spot('Yhteensä')
+    p.fill('#fxInput','4 +')
+    click('#fxOK')
+    assert not ev('!!fx') and total()==60 and pos()==anchor
+    assert p.locator('#board .fxWarning').count()==2
+    ev("localQueue")
+    p.reload();ev('keissiReady')
+    assert total()==60 and ev("!corrupt&&by('b').widgets[0].fxDrafts.value.text==='4 +'")
+    assert ev("!!check(copy(wireData(db)))")
+    key('f')
+    spot('Kulu')
+    assert p.input_value('#fxInput')=='3 +'
+    click('#fxDiscard')
+    assert ev("!!fx&&!by('a').widgets[1].fxDrafts&&vData(by('a').widgets[1]).result.value===42")
+    spot('Yhteensä')
+    assert p.input_value('#fxInput')=='4 +'
+    p.fill('#fxInput','4 + 5')
+    key('Control+Enter')
+    assert total()==9 and 'fxDrafts' not in item() and not p.locator('.fxWarning').count()
     assert not errors,errors
     p.close()

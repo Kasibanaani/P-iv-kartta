@@ -1,4 +1,4 @@
-# Keissi 9.1 · 25.12.2026
+# Keissi 9.2 · 25.12.2026
 
 [Avaa Keissi](https://kasibanaani.github.io/P-iv-kartta/keissi/)
 
@@ -6,14 +6,21 @@ Luotsin uusi nimi on Keissi. Vanha osoite ohjaa tänne. Saman selaimen tiedot ja
 
 ## Käyttö
 
-**9.1 · Työtila ja poiminta**
+**9.2 · Kaavojen tekeminen peräkkäin**
+
+- Napsauta kaavarivin yläpuolella **kohteen nimeä**. Kaava tallentuu ja voit valita seuraavan osion samasta tai toisesta ruudusta. **F** tai **Lopeta** tallentaa viimeisen ja sulkee kaavatilan.
+- Virheellinen kaava jää varoitusmerkillä merkittyyn osioon. Viimeinen toimiva arvo säilyy laskennassa. Valitse sama kohde uudestaan ja korjaa kaava tai valitse **Hylkää luonnos**. Myös keskeneräisen kaavan kanssa voi vaihtaa kohdetta.
+- Kirjoita tuloksen **Arvo tai kaava** -kenttään oma luku `50`, linkki `=[Hinta]` tai lasku `=[Hinta] * 2`. **Hae arvo**, **Poimi kartalta** ja **Funktiot ja esimerkit** auttavat kirjoittamisessa. Säädin tarvitsee arvon, jota käyttäjä voi muuttaa. Sille voi edelleen valita oman tai linkitetyn arvon.
+- Vasemmassa palstassa ruudun nimi pysyy näkyvissä vieritettäessä. Esitystavan vaihto ja alakohtien sulkeminen pitävät valitun kohdan paikoillaan myös palstan lopussa.
+
+**Työtila ja poiminta**
 
 - Vähintään 980 × 570 pikselin ikkunassa projektit avataan kartan vasemmasta yläkulmasta. Vasemmalla ylhäällä ovat näkymät. Nimi avaa näkymän siihen, suurennuskuvake oikealle.
 - Valitse ruutu sen taustasta. Muokkaa otsikkoa napsauttamalla itse tekstiä. Asetukset avautuvat vasemmalla alhaalla ja osiot aukeavat alaspäin. Säädin, kuittaus ja muut suorat valinnat toimivat edelleen kartalla.
 - Vedä vasen palsta reunaan tai sen välijakaja ylös tai alas piilottaaksesi jommankumman osan. Vedä alapalsta alas. Reunan kahvasta saat palstan takaisin. Myös nuolinäppäimet ja Enter toimivat. Kartan kohta ja suurennus pysyvät samoina. Asettelu muistetaan tällä laitteella.
 - Alapalsta on yhtenäinen. Valitse otsikosta kalenteri, aikajana, alikartat, karttayhteydet, näkymät, pohjat tai työntekijät. Kalenteri ja aikajana muistavat korkeutensa.
 - **P** käynnistää poiminnan. Vedä osio tai reunasta koko ruutu näkymään tai saman kartan toiseen ruutuun. Lähde säilyy ja esimerkiksi liukusäädin muuttaa samaa arvoa kummassakin. Muistiinpanot ja muiden ruutujen viittaukset jäävät lähteeseen. P tai Esc lopettaa poiminnan. Kumoa lisäys painamalla ⌘/Ctrl + Z.
-- **F** avaa kaavat alapalstaan. Jos alapalsta on kiinni, se avautuu kaavaa varten. F tallentaa toimivan kaavan ja palauttaa aiemman alapalstan. Yläpalkki kertoo, kumpi tila on käytössä. Kirjoittaessa P ja F ovat tavallisia kirjaimia.
+- **F** avaa kaavat alapalstaan. Jos alapalsta on kiinni, se avautuu kaavaa varten. Toinen painallus palauttaa aiemman alapalstan. Yläpalkki kertoo, kumpi tila on käytössä. Kirjoittaessa P ja F ovat tavallisia kirjaimia.
 
 **9.0 · Toiminnot, aika ja karttayhteydet**
 
@@ -86,7 +93,7 @@ Ota JSON-varmuuskopio ja päivitä Keissi kaikilla laitteilla ennen kuin käytä
 **Kaavatila kartalla**
 
 - Paina **F** tai valitse **ƒx** karttatyökaluista. Valitse ensin kohde. Napauta esimerkiksi lukua tai tyhjää pylvästä. Ruudun **⊕** tekee uuden osion. Poimi sitten arvot kartalta ja lisää laskumerkit painikkeilla tai näppäimistöllä. Yhtäsuuruusmerkki on valmiina. Vanha kaava on aluksi valittuna, joten ensimmäinen poiminta korvaa sen. Siirrä kohdistinta, jos haluat jatkaa vanhaa kaavaa.
-- Kokeile **F → tulos 36 → liukusäädin 59 → F**. Tulos seuraa jatkossa säädintä. Voit myös lopettaa painikkeesta tai kaavakentässä painamalla ⌘/Ctrl + Enter. **Peru** tai Esc hylkää luonnoksen.
+- Kokeile **F → tulos 36 → liukusäädin 59 → F**. Tulos seuraa jatkossa säädintä. Voit myös lopettaa painikkeesta tai kaavakentässä painamalla ⌘/Ctrl + Enter. **Peru** tai Esc peruu vain nykyisen kohteen keskeneräisen muokkauksen. Aiemmin tallennetut kaavat ja luonnokset säilyvät.
 - Valitse **F → kohderuudun tulos → monivalinta → Pisteytä → F**. Saat kahdesta valinnasta 20 pistettä, kun yksi valinta antaa 10 pistettä. Jos valitset kaksi kolmesta, **Osuus %** näyttää noin 66,67 %. Voit poimia myös valittujen, kaikkien tai valitsemattomien määrän, valitut nimet tai tiedon yksittäisestä valinnasta.
 - **Funktiot** näyttää haettavat esimerkit. Valitse funktio ja poimi arvot kartalta. Myös osion omassa kaavakentässä on opas.
 - Poimia voi myös nimettömän tuloksen, otsikon, leipätekstin, tarkistuslistan edistymisprosentin, yksittäisen kuittauksen tai pylvään. Poimiminen ei muuta säädintä eikä kuittaa tehtävää. Napauta värillistä nimeä paikantaaksesi lähteen ja **◎** palataksesi kohteeseen. Karttaa voi siirtää ja suurentaa erikseen.
@@ -159,10 +166,10 @@ Ota JSON-varmuuskopio ja päivitä Keissi kaikilla laitteilla ennen kuin käytä
 - Uusi ruutu on tekstiä. Nimi näkyy kartalla aina kun se on annettu, myös aiemmin piilotettu nimi. Pitkän nimen voi jakaa lyhyeksi nimeksi ja leipätekstiksi. **Työvaihe** on valinnainen. Kesto on tyhjä, kunnes annat arvion. Pelkkä arvio ei varaa aikaa. Työvaiheen kytkeminen pois poistaa sen aikataulun ja kuittaukset. Lista säilyy.
 - Valitse ruutu tai avaa puhelimessa ruudun kolme pistettä. **Sisältö → Lisää osio** lisää leipätekstin, listan, säätimen tai tuloksen samaan ikkunaan. Silmä näyttää tai piilottaa yksittäisen osion kartalla. Piilotetun säätimen arvo toimii kaavoissa. Auki olevat osiot ovat muokattavissa yhtä aikaa. Sulje osio ja vedä pistekahvasta, napauta kahvaa tai käytä sen nuolinäppäimiä. Järjestys siirtyy kartalle. **Teksti ja ehto** piiloutuu ehdon mukaan. Yläkulman kolmen pisteen alta löytyvät muistiinpanot, alikartta ja keskustelu.
 - **Lisää osio → Useita liukusäätimiä** luo yhden arvon kutakin nimiriviä kohti. Anna yhteiset rajat, askel ja tarvittaessa yksikkö. Pylväät lisätään säätimien alle samalla kertaa, jos pidät valinnan päällä. Valmiissa ruudussa voi valita **Pylväät tämän ruudun säätimistä**.
-- **Liukusäädin** toimii heti. Voit avata myös tyhjän ruudun asetukset, valita säätimen ja sulkea ikkunan. Nimeä tai viittausta ei tarvita. **Oma arvo** kuuluu ruutuun. Nimen, luvun, yksikön, rajat ja askeleen voi kirjoittaa suoraan samaan osioon. Useita osioita voi pitää auki. Ruudun sulkeminen tallentaa muokkaukset yhdessä. Yläkulman kolmen pisteen **Peru** hylkää ne.
-- **Linkitä** näyttää myös säätimet, joille et ole antanut nimeä. Valitse lähde luettelosta tai paina **Poimi kartalta**, napauta olemassa olevaa säädintä ja jatka muokkausta. Keskeneräisen ruudun uudet säätimet ovat jo luettelossa. Viittaukset säilyvät nimen muuttuessa. **Projektin arvo** lisää arvon halutessasi projektin yhteiseen luetteloon.
+- **Liukusäädin** toimii heti. Voit avata myös tyhjän ruudun asetukset, valita säätimen ja sulkea ikkunan. Nimeä tai viittausta ei tarvita. Oma arvo kuuluu ruutuun. Nimen, luvun, yksikön, rajat ja askeleen voi kirjoittaa suoraan samaan osioon. Useita osioita voi pitää auki. Ruudun sulkeminen tallentaa muokkaukset yhdessä. Yläkulman kolmen pisteen **Peru** hylkää ne.
+- **Linkitä arvoon** näyttää myös säätimet, joille et ole antanut nimeä. Valitse lähde luettelosta tai paina **Poimi kartalta**, napauta olemassa olevaa säädintä ja jatka muokkausta. Keskeneräisen ruudun uudet säätimet ovat jo luettelossa. Viittaukset säilyvät nimen muuttuessa. **Projektin arvo** lisää arvon halutessasi projektin yhteiseen luetteloon.
 - Kopioi tai poista säädin sen omista painikkeista. Oman säätimen kopio saa oman arvon, linkitetyn näkymän kopio käyttää samaa lähdettä. Jos poistat yksittäisen säätimen, jonka arvoon viitataan muualla, Keissi säilyttää lähteen projektin arvoissa. Kokonaisen ruudun voi palauttaa roskakorista. Shift-napautus kartalla avaa elementin muokkauksen.
-- Mittareihin voi kirjoittaa luvun suoraan. Kaavioihin ja taulukkoon saa oman aineiston kirjoittamalla yhden luvun riville tai eteen nimen ja puolipisteen, esimerkiksi `Työpajat; 15`. **Linkitä → Valitse arvot** kokoaa vertailun olemassa olevista arvoista. Monivalinta on usean vaihtoehdon valitsin laskentaa varten. Tehtävien kuittaukset tehdään Listassa.
+- Mittareihin voi kirjoittaa luvun suoraan. Kaavioihin ja taulukkoon saa oman aineiston kirjoittamalla yhden luvun riville tai eteen nimen ja puolipisteen, esimerkiksi `Työpajat; 15`. Kaavioon voi poimia useita lähteitä peräkkäin. Taulukossa ja jaetussa palkissa valitse **Linkitä arvoon → Valitse arvot**. Monivalinta on usean vaihtoehdon valitsin laskentaa varten. Tehtävien kuittaukset tehdään Listassa.
 - **Valikko → Arvot ja kaavat** kokoaa arvot, kohteet, kaavat ja historian. Anna usealle arvolle sama kohde ja eri nimet. Arvot jaetaan alikarttojen kanssa. Muihin projekteihin voi kopioida tai jakaa arvon erikseen. Oletus on vain luku. Jakaminen ohjaa työtilan käyttöliittymää. Kaikki työtilan tiedot ovat samassa varmuuskopiossa.
 - **Tulos → Kaava** laskee osion sisällön. Tulokseen voi viitata kartalta myös ilman nimeä. Napauta tulosta nähdäksesi lähteet. Kirjoita nimi, täydennä luettelosta tai poimi arvo kartalta. Nimet voivat sisältää välilyöntejä hakasulkeissa. Tallennettu tunniste säilyy nimen muuttuessa. Tekstiin voi upottaa esimerkiksi `Tehty {valmiit} / {vaiheet}`.
 - Esimerkkejä ovat `=[Kesto] - 10`, `=JOS(vaiheet > 0; valmiit / vaiheet * 100; 0)` ja `=NÄYTÄ(JA(osallistujat > 0; avoinna = 0); "Valmis")`. Piste ja pilkku käyvät desimaaleihin. Erota argumentit puolipisteellä. Rivit JOS ehto ja MUUTEN toimivat myös. Arvo 20 yksiköllä % on 20 prosenttiyksikköä. Käytä sitä kertoimena jakamalla sadalla. Kaavan lukuvakio `20%` on 0,2. Aikayksiköt s, min, h ja vrk muuntuvat. Muut yksiköt tarkistetaan yhteenlaskussa ja vertailussa.
@@ -173,9 +180,11 @@ Ota JSON-varmuuskopio ja päivitä Keissi kaikilla laitteilla ennen kuin käytä
 
 ## Tiedot ja testaus
 
-- Keissi **9.1** läpäisi 25.12.2026 selainkokeet osissa työpöydän Chromiumissa ja WebKitissä leveyksillä 320, 390, 820, 1280 ja 1440 px. Työtilan kohdalla tarkistettiin uudelleen kahvat ja tilanvaihdot. Lisäkokeessa 980 × 570 px molemmat laskivat monivalinnasta 0–3 valintaa, 0–30 pistettä ja 0–100 %. Jaetun osion muokkaaminen molemmista ruuduista kokeiltiin työtilassa. Oikeat laitteet ja Holvi odottavat kokeilua.
+- Keissi **9.2** läpäisi 25.12.2026 selainkokeet osissa työpöydän Chromiumissa ja WebKitissä leveyksillä 320, 390, 820, 1280 ja 1440 px. Viimeisen korjauksen jälkeen kohteenvaihto ja vieritys testattiin uudelleen molemmilla selaimilla leveyksillä 1280 ja 1440 px. Oikeat laitteet ja Holvi odottavat kokeilua.
+- `workspace` mittaa ruudun otsikon ja muokattavan kohdan sijainnin myös vierityksen lopussa, lähdettä poimittaessa sekä tallennettaessa sama arvo uudelleen. Mukana ovat arvon, linkin ja kaavan vaihto, kohteen vaihto ruudusta toiseen, virheellisen kaavan säilyminen uudelleenavauksessa sekä luonnoksen korjaus ja hylkäys. `formulamap` tarkistaa kaavakentän sijainnin lähteen poiminnassa ja perumisen vaikutuksen aikaisempaan kohteeseen.
 - Sadan ruudun kartalla (1280 × 800) palstojen vedossa säilyivät kartan piirros, sijainti ja suurennus. Kun mitat siirrettiin suoraan palstoille, yhden kokopäivityksen mediaani vasemmalla ja alhaalla oli Chromiumissa 4,1 ja 2,2 ms, WebKitissä 15 ja 7 ms. Yksi paikallinen mittaus, mukana JavaScript ja asettelu. Näyttöön piirtämistä ei mitattu.
 
+- Keskeneräiset kaavat tallentuvat osion valinnaiseen `fxDrafts`-kenttään kohteittain. Muoto säilyttää aiemmat arvot ja lukee vanhat projektit. Ota JSON-varmuuskopio ja päivitä kaikki laitteet ennen luonnosten käyttöä.
 - Yksi index.html, ei ulkoisia kirjastoja. Älä tallenna potilas- tai asiakastietoja.
 - Paneelien koot, sisällöt, sivunäkymän tunnus, työkalujen kiinnitys ja kalenterin esitystapa ovat selaimen omassa avaimessa `keissi:layout:1`. Vanhoista asetuksista luetaan näkymä ja palstojen mitat. Uudet piilotusvalinnat eivät muuta projektitiedostoa. Rajaukset säilyvät istunnon ajan. Aiempi kartta- ja aloitusnäkymävalinta toimii edelleen.
 - Työtila on IndexedDB-kannassa `keissi-workspace`. Käynnistys lukee puuttuvan työtilan avaimista `luotsi.v3`, `luotsi.v2` tai `luotsi.v1` tässä järjestyksessä ja jättää lähteen ennalleen. Tietueet ja revision tarkistus kuuluvat samaan kirjoitustapahtumaan. Kumoaminen jakaa ennallaan säilyneet kartat. Kiinnitykset ovat yhä avaimessa `keissi:screen:<kartta>`. Vie tiedosto, jos paikallinen tallennus estyy.
@@ -202,7 +211,7 @@ Ota JSON-varmuuskopio ja päivitä Keissi kaikilla laitteilla ennen kuin käytä
 - Rajaus `update` testaa kahta välilehteä, yhteyskatkoa, avaimen säilymistä, hylättyä avainta, ehdollista hakua, kadonnutta vastausta, ristiriitoja, roskakoria, tekstikaavioita, laskentaa, ajanvarausta ja karttaa. Reittikokeissa ovat mukana kimppu, pisteen veto ja napautus, 16 reunaparia, taitto, kehyskopio, kumoaminen, uudelleenavaus, Holvin tiedostomuoto, JSON ja SVG.
 - Mittaus 390 pikselin työpöytä-Chromiumissa 17 synteettisellä kartalla antoi Holvin tiedostokooksi 101 492 merkkiä (sisennettynä 206 166). 31 ruutua ja 40 nuolta karttaa kohti. 12 samanmittaista otsikkomuutosta, 0 uutta estehakua. 50 kumoamisaskelta lisäsi JavaScriptin käyttämää muistia noin 4,2 MiB. Kumoamistapaa ei uusittu ennen laitemittausta.
 - Yleisödokumentin ja SVG-kuvan sisältö tarkistettiin keksityillä yksityisillä testisanoilla. PNG-kuvasta varmistettiin onnistunut lataus ja koko 1920 × 1080. Kokeiluarvo pysyi seuraavalla dialla, muuttunut laskettu teksti piilotettiin ja kartan arvo säilyi ennallaan. Holvi-kokeet käyttivät jäljiteltyä palvelua.
-- Seuraavaksi tarkista ajastimen paluu taustalta oikealla laitteella ja kokeile 13 tuuman MacBookilla P-poimintaa ohjauslevyllä ja sivunäkymän käyttöä laajalla kartalla. Tarkista oikealla iPhonella ja iPadilla kotinäytön käynnistys, pystysuuntainen pyyhkäisy säätimen kohdalta, näppäimistö, näytön kääntö ja kahden laitteen synkronointi. Oikeaa Holvia, avaimen vanhenemista ja GitHubin pyyntörajoja ei kokeiltu tuotannossa. iOS voi poistaa selaintiedot. Käsin asetellut ruudut voivat edelleen mennä päällekkäin ja tiheillä kartoilla viivat ristetä.
+- Seuraavaksi kokeile MacBookilla kohteen vaihtoa, pitkiä vieritettäviä osioita ja P-poimintaa ohjauslevyllä. Tarkista myös ajastimen paluu taustalta. Tarkista oikealla iPhonella ja iPadilla kotinäytön käynnistys, pystysuuntainen pyyhkäisy säätimen kohdalta, näppäimistö, näytön kääntö ja kahden laitteen synkronointi. Oikeaa Holvia, avaimen vanhenemista ja GitHubin pyyntörajoja ei kokeiltu tuotannossa. iOS voi poistaa selaintiedot. Käsin asetellut ruudut voivat edelleen mennä päällekkäin ja tiheillä kartoilla viivat ristetä.
 - Alapalstan jakaminen kahteen osaan jätettiin pyynnöstä myöhemmäksi. Kokeile ensin, riittääkö sisällön vaihto yhdellä alapalstalla. Kahden kartan rinnakkaiskäyttö ja taulukoiden esitystapa kuvaviennissä ja dioilla ovat avoinna.
 
 **Nopeusvertailu 8.5 → 8.6**
