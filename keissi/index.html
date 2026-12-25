@@ -1397,7 +1397,7 @@ body:is(.present,.fxMode) #nvReturn{display:none}
 #nvDock [data-nva=map]{color:var(--link)}
 #nvDock [aria-current=page]{box-shadow:inset 0 0 0 1px var(--ring)}
 #nvDock button.nvPrimary{background:var(--ink);color:var(--wash);min-height:40px;height:40px}
-.nvGrid{gap:10px}
+.nvGrid{gap:10px;padding-top:var(--nv-inset,0px)}
 .nvCard,.nvSample{--plotBG:var(--fill);background:var(--plotBG);color:var(--text);border-radius:16px;border:1px solid color-mix(in srgb,var(--edge) 69%,var(--fill))}
 :is(#nvPage,#wsLive) .nvHead>button:first-child{padding-block:8px;font-size:16px;min-height:44px}
 :is(#nvPage,#wsLive) .nvHead button+button{flex:none;padding:0 8px}
@@ -14703,6 +14703,7 @@ function nvUse(id){
 function nvExit(it){
  nvStopGrip();nvRemember();let id=nv.id;
  nv=null;wsSelectMarks();document.body.classList.remove('nvOn');$('nv').hidden=true;
+ nvClearSpace($('nvPage'));
  $('nvPage').innerHTML=$('nvDock').innerHTML='';
  let ret=$('nvReturn');ret.hidden=true;
  if(it&&project(it.map)){
@@ -15037,7 +15038,9 @@ function nvShow(y=$('nvScroll').scrollTop){
  nvStopGrip();
  if(nv.mode==='use'&&!nvFind(nv.id))return nvHome();
  let page=$('nvPage');
- if(page.dataset.mode!==nv.mode)page.dataset.mode=nv.mode;
+ if(page.dataset.mode!==nv.mode||page.dataset.view!==nv.id){
+  nvClearSpace(page);page.dataset.mode=nv.mode;page.dataset.view=nv.id
+ }
  if(nv.mode==='home'||nv.mode==='edit'){
   nv.spare=nv.rendered=null;page.innerHTML=nv.mode==='home'?nvList():nvEditor()
  }else nvCards(nv.draft||nvFind(nv.id),page);
@@ -15338,7 +15341,10 @@ function nvUpdateFields(active,id,full,state=nv){
   if(bright!==f.r.emphasis)el.classList.toggle('nvBright',!!f.r.emphasis);
   if(slider){
    f.html=null;
-   let out=f.out??=el.querySelector('output');if(out&&out.textContent!==html)out.textContent=html
+   let out=f.out??=el.querySelector('output');
+   if(out&&out.textContent!==html){
+    if(out.firstChild)out.firstChild.data=html;else out.textContent=html
+   }
   }else if(editing){
    f.html=html;let out=el.querySelector('output');if(out)out.textContent=fxDisplay(f.settings,f.r)
   }else if(f.html!==html){el.hidden=!html;el.innerHTML=html;f.html=html;f.out=null}
@@ -15381,9 +15387,50 @@ function nvWrite(f,x,input){
  nvUpdateFields(input,f.a.id,f.a.type==='list',f.state);
  if(wsSplit)wsLiveInput(input,f)
 }
+function nvClearSpace(page){
+ page.style.minHeight='';page.style.removeProperty('--nv-inset')
+}
+// A formula can resize a row above the range, or shorten the page below
+// the current scroll limit. Keep the track under the pointer in both cases.
+function nvRangeAnchor(input,state){
+ let page=state.page||$('nvPage'),scroll=page.parentElement;
+ let track=input.parentElement,key=track.closest('[data-nvf]').dataset.nvf;
+ let top=track.getBoundingClientRect().top,y=scroll.scrollTop;
+ return ()=>{
+  if((state.side?wsSide:nv)!==state)return;
+  if(!track.isConnected)track=page.querySelector('[data-nvf="'+key+'"] .nvRange');
+  let rect=track?.getBoundingClientRect();
+  let goal=rect?.height?scroll.scrollTop+rect.top-top:y;
+  if(Math.abs(goal-scroll.scrollTop)<.5)return;
+  // At the very top there may be no scroll offset left to give back.
+  let inset=parseFloat(page.style.getPropertyValue('--nv-inset'))||0;
+  if(goal<0||inset){
+   let next=Math.max(0,inset-goal);
+   page.style.setProperty('--nv-inset',next+'px');goal+=next-inset
+  }
+  // WebKit truncates fractional offsets, so round once in both directions.
+  goal=Math.round(goal);
+  if(goal>scroll.scrollHeight-scroll.clientHeight){
+   let other=scroll.scrollHeight>scroll.clientHeight?scroll.scrollHeight-page.offsetHeight:0;
+   page.style.minHeight=(goal+scroll.clientHeight-other)+'px'
+  }
+  scroll.scrollTop=goal
+ }
+}
+// Shrink temporary room as the user scrolls away from the bottom.
+for(let id of ['nvPage','wsLive']){
+ let page=$(id),scroll=page.parentElement;
+ scroll.addEventListener('scroll',()=>{
+  if(!page.style.minHeight)return;
+  let gap=scroll.scrollHeight-scroll.clientHeight-scroll.scrollTop;
+  if(scroll.scrollTop<=0)page.style.minHeight='';
+  else if(gap>1)page.style.minHeight=Math.min(parseFloat(page.style.minHeight),Math.ceil(page.offsetHeight-gap))+'px'
+ },{passive:true})
+}
 function nvWriteInput(el,commit=false,state=nv){
  let f=nvField(el,state);if(!f?.writable)return;
- if(el.type==='range')rangeTint(el);
+ let restore=el.type==='range'&&nvRangeAnchor(el,state);
+ if(restore)rangeTint(el);
  let v=el.value;
  if(el.tagName==='SELECT')v=f.settings.choices[+v];
  else if(f.a.type==='number'){
@@ -15402,6 +15449,7 @@ function nvWriteInput(el,commit=false,state=nv){
   draw();if(wsInput===el)wsLiveCommit(state);
   if(flowChanged)flowViews()
  }
+ if(restore)restore()
 }
 
 // The native range thumb would jump on touchstart even during a vertical
@@ -17752,18 +17800,20 @@ function wsShowLive(force=false){
  }
  wsReplace($('wsLiveBar'),meta);
  if(!view){
-  wsSide=null;
+  wsSide=null;nvClearSpace(wsLive);
   wsLive.innerHTML='<p>'+(detail?'Valitse kartalta ruutu, niin sen tiedot näkyvät tässä.':nvViews().length?'Valitse näkymä yllä tai vedä se tähän.':'Aloita uusi näkymä vetämällä kartalta tai painamalla plussaa.')+'</p>';
   return
  }
  if(!wsSide||wsSide.id!==view.id||wsSide.detail!==detail){
   wsSide={side:true,detail,mode:'use',page:wsLive,id:view.id,folded:new Set(),open:'',confirm:''};
-  wrap.scrollTop=0
+  nvClearSpace(wsLive);wrap.scrollTop=0
  }
+ let y=wrap.scrollTop;
  let active=document.activeElement,field=wsLive.contains(active)&&active.matches('input[type=range]')&&active.closest('[data-nvf]');
  wsSide.view=view;wsSide.db=db;
  nvCards(view,wsLive,wsSide);
  if(field&&!active.isConnected)wsLive.querySelector('[data-nvf="'+field.dataset.nvf+'"] input[type=range]')?.focus({preventScroll:true});
+ if(wrap.scrollTop!==y)wrap.scrollTop=y;
  // Editing the demonstration map goes through the normal editor, which creates a private copy.
  if(detail)for(let body of wsLive.querySelectorAll('.nvBody'))body.inert=cur==='demo'
 }

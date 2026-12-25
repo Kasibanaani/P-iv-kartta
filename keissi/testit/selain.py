@@ -2021,6 +2021,83 @@ def sections_test(browser,w,h):
     p.close()
 
 
+def view_scroll_test(browser,w,h):
+    """Keep the live track still even if rows above and below it disappear."""
+    p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    errors=[]
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
+    p.goto('https://keissi.test/')
+    ev=p.evaluate
+    ev('keissiReady')
+    ev("""()=>{
+        let m=mapOf('Kokeilu','m');m.auto=false;m.project=true;
+        insertBox(m,{...box('Säädin',0,'a'),x:0,y:0,widgets:[
+          {id:'one',kind:'range',ref:'m:x',low:0,high:100,step:1,label:'Arvo',
+           local:{id:'x',type:'number',value:10,name:'Arvo'}}]});
+        insertBox(m,{...box('Tulos',0,'b'),x:380,y:0,widgets:[
+          {id:'two',kind:'number',label:'Lasku',expr:'=[Arvo]*2'},
+          {id:'three',kind:'message',message:'Ehdollinen rivi',when:'=[Arvo] < 50'}]});
+        let items=[];
+        for(let i=0;i<2;i++){
+          for(let j=0;j<12;j++)items.push(nvRef(m,m.placements[1],'w:two'));
+          items.push(nvRef(m,m.placements[1]),nvRef(m,m.placements[0]),nvRef(m,m.placements[1],'w:three'))
+        }
+        db.maps=[m];db.views=[{id:'v',name:'Pitkä näkymä',items}];go('m');draw(true);
+        if(wsSplit)wsSetPane(true,'live','v');
+        nvUse('v')
+    }""")
+    def settle():
+        ev('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))')
+    settle()
+    touch=p.context.new_cdp_session(p) if w<=820 and browser.browser_type.name=='chromium' else None
+    for area in (['nvScroll','wsLiveWrap'] if w>=980 else ['nvScroll']):
+        for i in [0,1]:
+            track=p.locator('#'+area+' .nvRange').nth(i)
+            track.evaluate("""(bar,opts)=>{
+                let box=$(opts[0]);
+                if(opts[1])box.scrollTop=box.scrollHeight;
+                else box.scrollTop+=bar.getBoundingClientRect().top-box.getBoundingClientRect().top-box.clientHeight/2
+            }""",[area,i])
+            settle()
+            rect=track.bounding_box()
+            def stable():
+                pos=track.bounding_box()
+                assert pos and abs(pos['y']-rect['y'])<1,(area,i,rect,pos)
+            for ratio in [.85,.15]:
+                x=rect['x']+rect['width']*ratio
+                y=rect['y']+22
+                start=rect['x']+rect['width']*(1-ratio)
+                if touch:
+                    for j in range(5):
+                        touch.send('Input.dispatchTouchEvent',{'type':'touchMove' if j else 'touchStart',
+                           'touchPoints':[{'x':start+(x-start)*j/4,'y':y}]})
+                    settle()
+                    stable()
+                    touch.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]})
+                elif w<=820:
+                    p.touchscreen.tap(x,y)
+                else:
+                    p.mouse.move(start,y)
+                    p.mouse.down()
+                    p.mouse.move(x,y,steps=4)
+                    settle()
+                    stable()
+                    p.mouse.up()
+                settle()
+                stable()
+                value=ev("by('a').widgets[0].local.value")
+                assert (value>50)==(ratio>.5), (area,i,value)
+                assert p.locator('#'+area+' .nvNumber').first.text_content()==str(value*2)
+            if i:
+                ev("name=>$(name).scrollTop=0",area)
+                settle()
+                assert ev("name=>$(name).scrollTop===0",area)
+    if touch:touch.detach()
+    assert not errors,errors
+    p.close()
+
+
 def views_test(browser,w,h):
     errors=[]
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
@@ -2827,6 +2904,7 @@ with sync_playwright() as pw:
                 print(engine,w,'Päivitys OK',flush=True)
                 if 'update' in sys.argv:continue
             if 'views' in sys.argv or len(sys.argv)==1:
+                view_scroll_test(browser,w,h)
                 views_test(browser,w,h)
                 print(engine,w,'Näkymät OK',flush=True)
                 if 'views' in sys.argv:continue
