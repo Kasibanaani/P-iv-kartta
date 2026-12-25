@@ -175,7 +175,7 @@ def project_test(browser,w,h):
             c('wsHub')
         else:c('home')
     overview();fits();c('begin');p.fill('#label','Paja');c('ok')
-    if w>=980:c('wsWide')
+    if w>=980:ev('wsToggle(false)')  # Legacy map coordinates in this fixture.
     c('start');p.fill('#inline','Alustus @Aino @Teemu');p.mouse.click(4,111)
     assert ev("M().nodes[0].text==='Alustus'&&db.people.length===2&&workers(M().nodes[0]).length===2")
     p.mouse.click(*ev('[tx+boxes[0].cx*z,ty+(boxes[0].y+(boxes[0].h-42)/2)*z]'))
@@ -201,7 +201,7 @@ def project_test(browser,w,h):
     with p.expect_download() as download:c('ics')
     assert 'Työpaja' in download.value.path().read_text()
     c('phaseJump0')
-    if w>=980:c('wsWide')
+    if w>=980:ev('wsToggle(false)')  # Legacy map coordinates in this fixture.
     c('axis');fits()
     p.locator('[data-grab]').first.click()
     p.locator('button[data-day="'+tomorrow+'"]').click()
@@ -464,7 +464,7 @@ def todo_test(browser,w,h):
     p.check('#eachRow0')
     assert ev("modal.scrollWidth<=modal.clientWidth+2")
     p.mouse.click(3,3)
-    assert ev("!modal.open&&M().nodes[0].todos.length===3")
+    assert ev("!blockingDialog()&&M().nodes[0].todos.length===3")
     assert ev("db.people.map(p=>tasksOf(p.id).map(a=>a.n.text))")==[['Käy läpi'],['Tee kooste','Ehdota muutoksia'],['Käy läpi','Ehdota muutoksia']]
     ev("draw(true)")
     p.locator('[data-todo="1"]').click()
@@ -693,13 +693,13 @@ def overview_test(browser,w,h):
     p.fill('#pDescription','A & B')
     p.fill('#pInbox','Kokeilu ja muuta')
     p.keyboard.press('Escape')
-    assert ev("M().title==='Uusi nimi'&&M().description==='A & B'&&M().inbox==='Kokeilu ja muuta'&&!modal.open")
+    assert ev("M().title==='Uusi nimi'&&M().description==='A & B'&&M().inbox==='Kokeilu ja muuta'&&!blockingDialog()")
     p.keyboard.press('i')
     assert ev("document.activeElement.id==='pInbox'&&$('pInbox').selectionStart===16")
     ev("()=>{$('pInbox').setSelectionRange(0,7);$('pInbox').dispatchEvent(new Event('select'))}")
     if w<500:p.tap('#pTask')
     else:p.click('#pTask')
-    assert ev("!modal.open&&M().nodes.length===2&&M().inbox===' ja muuta'&&isTask(by(sel))&&by(sel).text==='Kokeilu'&&by(sel).dur==null")
+    assert ev("!blockingDialog()&&M().nodes.length===2&&M().inbox===' ja muuta'&&isTask(by(sel))&&by(sel).text==='Kokeilu'&&by(sel).dur==null")
     ev("$('undo').click()")
     assert ev("M().nodes.length===1&&M().inbox==='Kokeilu ja muuta'")
     ev("""()=>{
@@ -838,7 +838,7 @@ def card_test(browser,w,h):
     assert ev("!!$('q0_Part').open&&$('checklist').open&&$('todoText3').value==='Neljäs'")
     p.mouse.click(2,2)
     assert ev("""()=>{
-    let n=M().nodes[0];return !modal.open&&!n.text&&!M().vars&&n.todos.length===4&&
+    let n=M().nodes[0];return !blockingDialog()&&!n.text&&!M().vars&&n.todos.length===4&&
     n.todos[0].text.includes(',')&&n.todos[0].done&&boxes[0].t.length===0&&
     cells[0].w.local.value===42&&live.result(cells[0].w.ref).value===42&&
     !$('scene').textContent.includes('Kokeilu')&&!$('scene').querySelector('[data-write]')
@@ -850,7 +850,7 @@ def card_test(browser,w,h):
     p.locator('#q1_Found button').filter(has_text='Kokeilut').first.click()
     assert ev("$('q0_Part').open&&$('q1_Part').open")
     p.mouse.click(2,2)
-    assert ev("!modal.open&&cells[0].w.ref===cells[1].w.ref&&vData(cells[1].w).result.value===42")
+    assert ev("!blockingDialog()&&cells[0].w.ref===cells[1].w.ref&&vData(cells[1].w).result.value===42")
     ev("add();$('inline').value='Tulos';finishInline(false,true)")
     click('vAdd');click('addWidgetbar')
     p.click('#q0_Mode [data-k=ref]');click('q0_Pick')
@@ -1872,8 +1872,10 @@ def frames_test(browser,w,h):
 
 
 def sections_test(browser,w,h):
+    # Exercise the compact map's quick editors. The workspace uses the side panel (tyotila.py).
     errors=[]
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
+    standalone_map(p)
     p.on('pageerror',lambda e: (print(e,flush=True),errors.append(str(e))))
     p.on('dialog',lambda d:d.accept())
     p.route("https://keissi.test/**",lambda r:r.fulfill(path=app))
@@ -2259,9 +2261,11 @@ def formula_map_test(browser,w,h):
     tap(spot('Tunnit'))
     assert ev("fx.used.length===2&&$('fxPreview').textContent==='= 71'&&by('a').value===59&&live.result('map:x').value===12")
     before=ev("[tx,ty,$('fxPanel').offsetLeft,$('fxPanel').offsetTop]")
-    p.mouse.move(7,h-80)
+    # The formula toolbar now occupies the bottom edge.
+    y=ev("$('fxPanel').getBoundingClientRect().top-50")
+    p.mouse.move(7,y)
     p.mouse.down()
-    p.mouse.move(51,h-85,steps=4)
+    p.mouse.move(51,y-5,steps=4)
     p.mouse.up()
     after=ev("[tx,ty,$('fxPanel').offsetLeft,$('fxPanel').offsetTop]")
     assert before[0]!=after[0] and before[2:]==after[2:]

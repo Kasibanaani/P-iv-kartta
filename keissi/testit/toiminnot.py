@@ -29,7 +29,7 @@ def actions_test(browser, w, h, app):
     def save():
         assert ev("modal.scrollWidth<=modal.clientWidth+2")
         tap('#ok')
-        assert not ev('modal.open'), ev("$('error').textContent")
+        assert not ev('blockingDialog()'), ev("$('error').textContent")
 
     def add(node, kind):
         ev("quickParts('" + node + "')")
@@ -173,7 +173,7 @@ def actions_test(browser, w, h, app):
     assert ev("cur==='b'&&sel==='time'&&!vFamily(M()).has('a')")
     if w >= 980:
         assert ev("wsSide.id==='v'")
-        p.select_option('#wsLower', 'network')
+        p.select_option('#wsPeriod', 'network')
         assert p.locator('#wsMaps [data-go-map]').count() == 2
         tap('#wsMaps [data-graph=all]')
         assert p.locator('#wsMaps [data-go-map]').count() == 3
@@ -230,6 +230,8 @@ def actions_test(browser, w, h, app):
         p.mouse.move(target['x']+90,target['y']+80,steps=6)
         p.mouse.up()
         p.keyboard.up('p')
+        assert ev('pickHeld')
+        p.keyboard.press('p')
         assert ev("wsSide.view.items.at(-1).part==='w:'+by('time').widgets[0].id")
         assert p.locator('#wsLive [data-clock]').count()==2
     # Task completion, time-based formula, delayed expiry, atomic presets,

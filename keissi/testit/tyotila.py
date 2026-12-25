@@ -33,24 +33,23 @@ def workspace_test(browser,w,h,app):
       go('a');dirty=true;persist();await localQueue
     }""")
     if desktop:
-        p.locator('#wsMaps .wsLink').first.wait_for()
-        assert p.locator('#wsMaps .wsLink').count()==4
+        assert not p.is_visible('#wsMaps')
         assert ev('W()>innerWidth*.62&&H()>innerHeight*.35')
-        assert 'ruutua' not in p.inner_text('#wsMaps')
-        click('#wsFind')
-        p.fill('#wsSearch','toi')
-        assert p.locator('#wsMaps .wsLink:visible').count()==1
-        click('#wsMaps .wsLink:visible')
+        click('#maps')
+        assert p.locator('.pLibrary .item').count()==4
+        p.locator('.pLibrary .item').filter(has_text='Toinen').click()
         assert ev("cur==='b'")
-        click('#wsFind')
-        assert ev("$('wsUpperPanel').getBoundingClientRect().bottom<$('wsProjects').getBoundingClientRect().top")
+        assert ev("$('wsUpperPanel').getBoundingClientRect().bottom<$('wsDetails').getBoundingClientRect().top")
         click('#wsList [data-open="views"]')
         assert ev("wsSide?.id==='v'&&!nv&&cur==='b'")
         click('#wsOpenLive')
         assert ev("nv.id==='v'&&$('nvPage').textContent.includes('Vahvista')&&$('nvPage').textContent.includes('Tarkista')")
-        click('#wsWide')
-        assert ev("nv.id==='v'&&!wsSplit")
-        click('[data-nva=split]')
+        assert not p.locator('#wsWide').count()
+        click('[data-sizekey=x]')
+        click('#wsGripR')
+        assert ev("nv.id==='v'&&wsSplit&&!wsPrefs.side&&wsPrefs.closed")
+        click('[data-sizekey=x]')
+        click('#wsGripR')
         for k in 'xlr':
             sel='[data-sizekey='+k+']'
             start=ev('wsPrefs.'+k)
@@ -60,7 +59,13 @@ def workspace_test(browser,w,h,app):
             p.mouse.move(x+37,y+37,steps=4);p.mouse.up()
             assert ev('wsPrefs.'+k)>start,k
             p.press(sel,'ArrowLeft' if k=='x' else 'ArrowUp')
-        p.drag_and_drop('[data-open=maps][data-id=a]','#wsMain')
+        p.select_option('#wsPeriod','views')
+        p.drag_and_drop('#wsMaps [data-open=views]','#wsMain')
+        assert ev("nv.id==='v'")
+        click('#nvDock [data-nva=map]')
+        click('#maps')
+        p.locator('.pLibrary .item').filter(has_text='Yksi').click()
+        p.select_option('#wsPeriod','calendar')
         assert ev("wsSplit&&!nv&&cur==='a'")
         # WPE can retain the drag button until the next pointer event.
         p.mouse.up()
@@ -68,18 +73,19 @@ def workspace_test(browser,w,h,app):
         click('#wsToolsButton');click('#fit')
         x,y=ev("""()=>{let b=boxes[0],r=board.getBoundingClientRect();return [r.left+tx+z*(b.x+16),r.top+ty+z*(b.y+12)]}""")
         p.mouse.click(x,y)
-        assert ev("modal.open&&$('text').value==='Tarkista'")
+        assert ev("!!wsEditor&&!blockingDialog()&&$('text').value==='Tarkista'")
         p.fill('#text','Uusi nimi')
         click('#close')
         p.locator('#wsCal .wcEvent').filter(has_text='Uusi nimi').first.wait_for()
         click('#wsChooseView')
         p.select_option('#wsUpper','detail')
-        p.select_option('#wsLower','people')
+        p.select_option('#wsPeriod','people')
         assert p.locator('[data-open=people]').count()==3
-        p.select_option('#wsLower','templates')
-        p.select_option('#wsLower','views')
+        p.select_option('#wsPeriod','templates')
+        p.select_option('#wsPeriod','views')
         click('#wsMaps [data-open=views]')
         assert 'Uusi nimi' in p.inner_text('#nvPage')
+        p.select_option('#wsPeriod','calendar')
         tick=p.locator('.wcLine').filter(has_text='Uusi nimi').locator('.wcTick')
         tick.click()
         p.locator('.wcTick[aria-pressed=true]').first.wait_for()
@@ -126,12 +132,17 @@ def workspace_test(browser,w,h,app):
         # Typing and then clicking a different project should take only one click.
         click('#wsToolsButton');click('#add')
         p.fill('#inline','Juuri lisätty')
-        p.click('[data-open=maps][data-id=b]',delay=135)
+        click('#maps')
+        p.locator('.pLibrary .item').filter(has_text='Toinen').click(delay=135)
         assert ev("cur==='b' && project('a').nodes.some(n=>n.text==='Juuri lisätty')")
         # Even with both right-side panels at their limits the calendar is usable.
         p.set_viewport_size(dict(width=980,height=570))
         for k in ('x','r'):
             p.press('[data-sizekey='+k+']','End')
+        assert ev("wsPrefs.closed")
+        drag=p.locator('#wsGripR').bounding_box()
+        x,y=drag['x']+8,drag['y']+5
+        p.mouse.move(x,y);p.mouse.down();p.mouse.move(x,y-48);p.mouse.up()
         click('[data-period=month]')
         fits()
         assert ev("document.querySelector('.wcMonth').clientHeight>=90")
@@ -152,6 +163,7 @@ def workspace_test(browser,w,h,app):
     if desktop:
         panels_test(browser,w,h,app)
         picking_test(browser,w,h,app)
+        stable_canvas_test(browser,w,h,app)
 
 def panels_test(browser,w,h,app):
     p=browser.new_page(viewport=dict(width=w,height=h))
@@ -215,13 +227,13 @@ def panels_test(browser,w,h,app):
     assert ev('wsPrefs.closed')
     p.press('#wsGripR','Enter')
     assert ev("!wsPrefs.closed&&wsTimeline()") and abs(ev('wsPrefs.t')-size)<.001
-    pick('wsLower','tree')
+    pick('wsPeriod','tree')
     assert p.locator('#wsMaps .wsLink').count()==2
     click('#wsMaps .wsBranch');assert p.locator('#wsMaps .wsLink').count()==1
     click('#wsMaps .wsBranch');click('#wsMaps [data-id=sub]')
     assert ev("cur==='sub'")
     click('#wsMaps [data-id=map]')
-    pick('wsLower','views')
+    pick('wsPeriod','views')
     p.drag_and_drop('#wsMaps [data-id=both]','#wsUpperPanel')
     p.mouse.up()
     assert ev("cur==='map'&&!nv&&wsSide?.id==='both'")
@@ -244,7 +256,7 @@ def panels_test(browser,w,h,app):
     box=slider.bounding_box()
     x,y=box['x'],box['y']+box['height']/2
     before=ev("historyBack.length")
-    ev("window.keepList=$('wsMaps').firstChild;window.keepAxis=$('wsCal').lastChild")
+    ev("window.keepList=$('wsMaps').firstChild;window.keepAxis=$('wsProjects').lastChild")
     p.mouse.move(x+18,y);p.mouse.down()
     p.mouse.move(x+box['width']*.75,y,steps=7)
     # The last pointer move is applied on the next animation frame.
@@ -267,20 +279,25 @@ def panels_test(browser,w,h,app):
     p.locator('#wsLive [data-nva=switch][aria-checked=false]').wait_for(state='attached')
     click('#nvDock [data-nva=map]')
     pick('wsUpper','detail')
+    pick('wsPeriod','timeline')
     click('[data-job=a]')
     assert 'Sisäinen muistio' in p.inner_text('#wsLiveBar')
     click('#wsInspect');assert ev("modal.open&&$('text').value==='Toteutus'")
     click('#close')
     ev("sel='';draw(true)")
-    p.locator('#board [data-node=b] [data-inspect]').first.click()
-    assert ev("!modal.open&&sel==='b'&&$('wsLive').textContent.includes('Toimitus')")
-    p.locator('#board [data-node=a] [data-write]').first.click()
-    assert ev("!modal.open&&!inlineState&&sel==='a'")
+    p.locator('#board [data-node=b]').click(position={'x':8,'y':12})
+    assert ev("!!wsEditor&&!blockingDialog()&&sel==='b'&&$('wsLive').textContent.includes('Toimitus')")
+    # WebKit's Playwright box for SVG text can start at its parent's origin.
+    title=ev("document.querySelector('#board [data-node=a] [data-write]').getBoundingClientRect().toJSON()")
+    p.mouse.click(title['x']+title['width']/2,title['y']+title['height']/2)
+    assert ev("!!inlineState&&sel==='a'")
+    p.keyboard.press('Escape')
     pick('wsUpper','live')
     pick('wsViewId','other')
-    pick('wsLower','people')
-    pick('wsLower','templates')
-    pick('wsLower','tree')
+    pick('wsPeriod','people')
+    pick('wsPeriod','templates')
+    pick('wsPeriod','tree')
+    pick('wsPeriod','timeline')
     click('#wsHide')
     click('#wsToolsButton');click('#wsPinTools')
     ev('localQueue');p.reload();ev('keissiReady')
@@ -290,7 +307,7 @@ def panels_test(browser,w,h,app):
     click('#wsGripR')
     pick('wsPeriod','calendar')
     click('#wsReset')
-    assert ev("!wsPrefs.pin&&!wsPrefs.closed&&wsPrefs.pane==='views'&&wsPrefs.list==='maps'&&!wsTimeline()")
+    assert ev("!wsPrefs.pin&&!wsPrefs.closed&&wsPrefs.pane==='views'&&wsPrefs.list==='tree'&&!wsTimeline()")
     assert not errors,errors
     p.close()
 
@@ -316,7 +333,7 @@ def picking_test(browser,w,h,app):
         b=p.locator(selector).first.bounding_box()
         return b['x']+b['width']/2,b['y']+b['height']/2
     def start(part,place='a'):
-        p.keyboard.down('p')
+        if not ev('pickHeld'):p.keyboard.press('p')
         source='[data-pick="'+place+'"][data-part="'+part+'"]'
         assert p.locator(source).count(),(ev("[cur,pickHeld,document.activeElement?.outerHTML.slice(0,200)]"),errors)
         x,y=center(source)
@@ -327,14 +344,14 @@ def picking_test(browser,w,h,app):
     def drop(where='#wsUpperPanel'):
         p.mouse.move(*center(where),steps=5)
         p.mouse.up()
-        p.keyboard.up('p')
-        assert ev("!drag&&!pickHeld&&!$('wsPickGhost')&&!$('wsPickLayer')&&!document.querySelector('[data-pick-target]')"),errors
+        assert ev("!drag&&!$('wsPickGhost')&&!document.querySelector('[data-pick-target]')&&!!$('wsPickLayer')===pickHeld"),errors
+    p.select_option('#wsPeriod','views')
     p.click('#wsFind')
     p.locator('#wsSearch').press('p')
     assert p.input_value('#wsSearch')=='p' and not ev("pickHeld")
     p.click('#wsFind')
     ev("""()=>{window.original=JSON.stringify(db.maps);window.nodeBefore=board.querySelector('[data-node=a]');
-      window.rowsBefore=$('wsMaps').firstChild;window.calBefore=$('wsCal').lastChild}""")
+      window.rowsBefore=$('wsMaps');window.calBefore=$('wsProjects').firstChild}""")
     start('w:one')
     p.mouse.move(*center('#wsUpperPanel'),steps=8)
     p.locator('#wsUpperPanel.pickOver').wait_for()
@@ -344,6 +361,7 @@ def picking_test(browser,w,h,app):
     p.mouse.up();p.keyboard.up('p')
     assert ev("!drag&&!pickHeld&&!modal.open&&!$('wsPickGhost')")
     start('w:one');drop('#wsMaps')
+    assert ev('pickHeld')
     start('w:one');drop()
     p.click('#cancel')
     assert ev("!nvViews().length&&!historyBack.length&&JSON.stringify(db.maps)===original")
@@ -361,7 +379,7 @@ def picking_test(browser,w,h,app):
     start('list');drop()
     assert ev("nodeBefore.isConnected&&rowsBefore.isConnected&&calBefore.isConnected&&firstControl.isConnected")
     assert 'Lue tämä' in p.inner_text('#wsLive')
-    p.click('#wsMaps [data-id=work]')
+    p.click('#maps');p.click('#map1')
     assert ev("cur==='work'&&wsSide.view.items.length===2")
     start('body','b');drop()
     assert 'Vain tämä teksti' in p.inner_text('#wsLive') and 'Erillinen tekstilohko' not in p.inner_text('#wsLive')
@@ -375,7 +393,7 @@ def picking_test(browser,w,h,app):
     assert ev('wsSide.view.items.length===4')
     p.keyboard.press('Control+Shift+z')
     p.locator('#wsLive .nvCard').nth(4).wait_for(state='attached')
-    p.click('#wsMaps [data-id=map]')
+    p.click('#maps');p.click('#map0')
     slider.press('ArrowRight')
     assert ev("live.result('map:x').value===13")
     # Cancelling an unfinished pick must not turn it into a normal drag.
@@ -396,15 +414,16 @@ def picking_test(browser,w,h,app):
     # Text in the sidebar must survive an attempted drop.
     p.fill('#wsLive .nvAdd input','Valmistelussa')
     p.click('#wsFind');p.click('#wsFind')
-    p.keyboard.down('p')
+    if not ev('pickHeld'):p.keyboard.press('p')
     p.mouse.move(*center('[data-pick=a][data-part=body]'));p.mouse.down()
     drop()
     assert p.input_value('#wsLive .nvAdd input')=='Valmistelussa' and ev("wsSide.view.items.length===1")
     p.press('#wsLive .nvAdd input','Escape')
-    p.click('#wsMaps [data-id=work]')
+    p.click('#maps');p.click('#map1')
     start('value','b');drop()
     assert ev("wsSide.view.items[1].part==='value'&&by('b').value===59")
     assert p.locator('#wsLive .nvRange input').last.input_value()=='59'
+    p.keyboard.press('p');assert not ev('pickHeld')
     # Without P the same gesture moves the original card as before.
     box=p.locator('[data-node=b]').bounding_box()
     x,y=box['x']+box['width']/2,box['y']+38
@@ -414,6 +433,136 @@ def picking_test(browser,w,h,app):
     # Stored 8.8 panel choices follow their content after the swap.
     ev("""async()=>{await localQueue;localStorage.setItem(wsKey,JSON.stringify({upper:'tree',pane:'live',view:wsPrefs.view}))}""")
     p.reload();ev('keissiReady')
-    assert ev("$('wsUpper').value==='live'&&$('wsLower').value==='tree'&&wsSide.view.items.length===2")
+    assert ev("$('wsUpper').value==='live'&&wsPrefs.list==='tree'&&$('wsPeriod').value==='calendar'&&wsSide.view.items.length===2")
+    assert not errors,errors
+    p.close()
+
+def stable_canvas_test(browser,w,h,app):
+    """The title is the screen-space reference, independent of the camera variables."""
+    p=browser.new_page(viewport=dict(width=w,height=h))
+    errors=[]
+    p.on('pageerror',lambda e: (errors.append(str(e)),print(e.stack,flush=True)))
+    p.set_default_timeout(6000)
+    p.route('**/*',lambda r:r.fulfill(path=app) if r.request.url.startswith('https://keissi.test/') else r.abort())
+    p.goto('https://keissi.test/')
+    ev=p.evaluate
+    ev('keissiReady')
+    ev("""()=>{
+      let m=mapOf('Tavoitteet','m');m.auto=false;m.project=true;
+      insertBox(m,{...box('Tarkistus',0,'a'),x:0,y:0,body:'Ensimmäinen vaihe',kind:'task',due:today(),
+        widgets:[{id:'one',kind:'multi',ref:'m:x',local:{id:'x',type:'list',value:['A','B'],name:'Valinnat'},choices:['A','B','C'],label:'Valinnat'}]});
+      insertBox(m,{...box('Yhteensä',1,'b'),x:360,y:0,widgets:[{id:'two',kind:'number',expr:'=0',label:'Pisteet'}]});
+      db.maps=[m];db.views=[{id:'v',name:'Päivä',items:[]}];
+      go('m');dirty=true;persist();draw(true)
+    }""")
+    click=p.click
+    key=p.keyboard.press
+    title='[data-node=a] [data-write]'
+    def pos():
+        r=ev("sel=>document.querySelector(sel).getBoundingClientRect().toJSON()",title)
+        return [r['x']+r['width']/2,r['y']+r['height']/2,ev('z')]
+    def still():
+        current=pos()
+        assert max(abs(x-y) for x,y in zip(anchor,current))<.1,(anchor,current)
+    def drag(k,dx,dy):
+        b=p.locator('[data-sizekey='+k+']').bounding_box()
+        x,y=b['x']+b['width']/2,b['y']+b['height']/2
+        p.mouse.move(x,y);p.mouse.down()
+        p.mouse.move(x+dx,y+dy,steps=6);p.mouse.up()
+        still()
+    def side():
+        r=p.locator('[data-node=a]').bounding_box()
+        p.mouse.click(r['x']+11,r['y']+17)
+    anchor=pos()
+    side()
+    assert ev("sel==='a'&&!!wsEditor&&!blockingDialog()&&$('context').hidden&&!inlineState")
+    assert not p.locator('#board [data-inspect],#board [data-vdo=section]').count()
+    ev('window.editorTitle=$("text")')
+    side()
+    assert ev("editorTitle===$('text')&&!inlineState")
+    still()
+    for selector in ['#kTime>summary','#nParticipants>summary','#kMore','#vAdd','#qCards [data-part="w:one"]>summary']:
+        loc=p.locator(selector).first
+        loc.scroll_into_view_if_needed()
+        before=loc.bounding_box()['y']
+        loc.click()
+        after=loc.bounding_box()['y']
+        assert abs(before-after)<1,(selector,before,after)
+        still()
+    assert ev("modal.scrollWidth<=modal.clientWidth+1")
+    p.mouse.click(*anchor[:2])
+    assert ev("inlineState?.anchored&&$('inline').selectionStart===$('inline').selectionEnd")
+    box=p.locator('#inline').bounding_box()
+    assert abs(box['y']+box['height']/2-anchor[1])<3,(box,anchor)
+    p.fill('#inline','fpp');key('f');key('p')
+    assert ev("!fx&&!pickHeld&&$('inline').value==='fppfp'")
+    key('Escape');still()
+    # Open a parameter from the same section without losing its expanded state.
+    click('#q0_Part .nMore:has([data-setup]) > summary')
+    click('#q0_Part [data-setup=digits]')
+    assert ev("wsFormula()&&fx.target.key==='digits'&&sel==='a'&&editorTitle===$('text')")
+    still()
+    key('Escape')
+    assert ev("!fx&&$('q0_Part').open&&editorTitle===$('text')")
+    drag('l',0,-h*.38)
+    assert not p.is_visible('#wsUpperPanel') and p.is_visible('#wsDetails')
+    drag('l',0,h*.88)
+    assert not p.is_visible('#wsDetails') and p.is_visible('#wsUpperPanel')
+    drag('l',0,-h*.5)
+    assert p.is_visible('#wsDetails') and p.is_visible('#wsUpperPanel')
+    drag('x',-w*.31,0)
+    assert not p.is_visible('#wsLeft')
+    drag('r',0,h*.38)
+    assert ev("!wsPrefs.side&&wsPrefs.closed")
+    key('f')
+    assert ev("wsSplit&&wsFormula()&&$('fxPanel').offsetHeight>=190&&$('wsCal').hidden")
+    still()
+    key('f');still()
+    assert ev("!fx&&wsPrefs.closed&&!wsPrefs.side")
+    drag('x',w*.31,0);drag('r',0,-h*.4)
+    assert ev("wsPrefs.side&&!wsPrefs.closed")
+    ev("zoom(z*1.03,100,100)")
+    anchor=pos()
+    drag('x',34,0);drag('r',0,14)
+    p.select_option('#wsPeriod','timeline')
+    still()
+    key('p')
+    assert ev("pickHeld&&$('wsMode').textContent.includes('Poimimistila')")
+    for _ in range(2):
+        p.drag_and_drop('[data-pick=a][data-part="w:one"]','[data-pick=b][data-part=""]',target_position={'x':24,'y':20})
+        assert ev("pickHeld&&by('b').blocks.length===1&&by('b').blocks[0].source==='a'")
+    key('p')
+    assert not ev('pickHeld')
+    still()
+    click('[data-node=b] [data-vdo=opt2]')
+    assert ev("live.result('m:x').value.length===3")
+    click('[data-node=a] [data-vdo=opt2]')
+    assert ev("live.result('m:x').value.length===2")
+    def formula(choice):
+        key('f')
+        still()
+        click('[data-spot][aria-label=Pisteet]')
+        click('[data-spot][aria-label=Valinnat] >> nth=0')
+        click('[data-choice='+choice+']')
+        key('f')
+        still()
+        assert ev("!fx&&wsTimeline()&&!wsCal.hidden")
+    formula('points')
+    assert ev("vData(by('b').widgets[0]).result.value===20")
+    key('f')
+    click('[data-spot][aria-label=Pisteet]')
+    p.fill('#fxInput','1 +')
+    click('#wsFxMode')
+    assert ev("wsFormula()&&$('fxOK').disabled&&vData(by('b').widgets[0]).result.value===20")
+    key('Escape');still()
+    formula('ratio')
+    assert ev("fxView(by('b').widgets[0])==='fraction'&&Math.abs(vData(by('b').widgets[0]).result.value-2/3)<1e-8")
+    ev("change(()=>by('a').widgets[0].choices.push('D'))")
+    assert ev("vData(by('b').widgets[0]).result.value===.5")
+    click('#wsFxMode');click('#fxMore')
+    p.fill('#fxTools input[type=search]','valitut')
+    click('[data-example=MÄÄRÄ]')
+    assert ev("$('fxInput').value==='MÄÄRÄ()'")
+    key('Escape');still()
     assert not errors,errors
     p.close()
