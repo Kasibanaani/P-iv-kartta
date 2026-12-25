@@ -17,7 +17,12 @@ def reload_app(page):
 def pack(d):
     return base64.b64encode(json.dumps(d).encode()).decode()
 
+def open_tools(page):
+    if page.is_visible('#wsToolsButton') and not page.is_visible('#dock'):
+        page.click('#wsToolsButton')
+
 def dock_action(page,key):
+    open_tools(page)
     trigger=page.locator('#dockMore')
     if trigger.is_visible():
         (trigger.tap if page.evaluate("matchMedia('(pointer:coarse)').matches") else trigger.click)()
@@ -1340,6 +1345,7 @@ def presentations_test(browser,w,h):
     assert ev("!pageMissing(activeDeck().pages[0])&&!!check(copy(vaultData(db)))")
     p.keyboard.press('d');click('ok')
     assert ev("activeDeck().pages.length===4&&M().slides.length===1")
+    open_tools(p)
     click('undo')
     assert ev("activeDeck().pages.length===3")
     ev("persist();localStorage.setItem('luotsi:launch','map')")
@@ -2034,6 +2040,7 @@ def views_test(browser,w,h):
     def pick(label,whole=False):
         loc=p.locator('[data-nvspot][aria-label="'+label+'"] rect')
         (loc.tap if w<=820 else loc.click)(**({'position':{'x':12,'y':9}} if whole else {}))
+    open_tools(p)
     tap('#nvOpen')
     assert ev("!$('nv').hidden && $('nvSync').dataset.state==='off'")
     act('new')
@@ -2654,7 +2661,7 @@ def update_test(browser,w,h):
         m.frames=[0,1].map(i=>({id:'f'+i,title:'Ryhmä '+i,x:-25,y:145*16*i-70,w:320,h:300,ids:m.nodes.slice(16*i,16*i+15).map(n=>n.id),collapsed:false}));
         db=check({version:3,maps:[m]});cur=m.id;draw(true);recallView();
         if(innerWidth<640&&z<.7)return false;
-        focusRegion(visualFrames[0]);$('nextFrame').click();if(navId!=='f1')return false;
+        wsBrowse(true);focusRegion(visualFrames[0]);$('nextFrame').click();if(navId!=='f1')return false;
         $('prevFrame').click();draw();
         let old=avoidBoxes,count=0,el=document.querySelector('[data-node="p6"]');
         avoidBoxes=(...args)=>{count++;old(...args)};
