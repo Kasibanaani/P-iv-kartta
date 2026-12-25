@@ -576,7 +576,13 @@ def values_test(browser,w,h):
         let m=M(),n=m.nodes[0],k=vId(m,m.vars[0]);
         m.vars.push({id:'cb',type:'bool',name:'Kylläarvo',value:false},{id:'chk',type:'list',name:'Tarkistus',value:[]},{id:'abc',type:'text',name:'Kirjain',value:'A'});
         let ref=kind=>kind==='switch'?m.id+':cb':['segment','pick'].includes(kind)?m.id+':abc':['checks','multi'].includes(kind)?m.id+':chk':k;
-        n.widgets=Object.keys(widgets).map(kind=>({id:uid(),kind,ref:ref(kind),low:0,high:100,step:5,choices:['A','B'],goal:100,when:kind==='bar'?'=Kylläarvo':''}));draw(true);
+        n.widgets=Object.keys(widgets).map(kind=>{
+            if(!Object.hasOwn(flowTypes,kind))return {id:uid(),kind,ref:ref(kind),low:0,high:100,step:5,choices:['A','B'],goal:100,when:kind==='bar'?'=Kylläarvo':''};
+            let w=flowNew(kind,m,n);
+            if(kind==='command')w.actions=[{type:'set',ref:k,value:42}];
+            if(kind==='monitor')w.ref=k;
+            return w
+        });draw(true);
         let find=k=>cells.find(c=>c.w.kind===k);
         if(!vData(find('bar').w).result.hidden)return false;
         vAction(find('switch'),'toggle');vAction(find('step'),'plus');vAction(find('add'),'plus');vAction(find('checks'),'opt0');vAction(find('segment'),'opt1');
@@ -2759,6 +2765,11 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'actions' in sys.argv or len(sys.argv)==1 and w in [320,390,1280,1440]:
+                from toiminnot import actions_test
+                actions_test(browser,w,h,app)
+                print(engine,w,'Toiminnot, aika ja karttayhteydet OK',flush=True)
+                if 'actions' in sys.argv:continue
             if 'workspace' in sys.argv or len(sys.argv)==1:
                 from tyotila import workspace_test
                 workspace_test(browser,w,h,app)
