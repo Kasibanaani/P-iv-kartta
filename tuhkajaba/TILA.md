@@ -1,6 +1,6 @@
 # Tuhkajäbä: tila
 
-**Vaihe:** pelattava näyte, ohjaus uusittu · **Versio:** 1.1 · **Päivitetty:** 25.12.2026
+**Vaihe:** pelattava näyte, sileä piirrostyyli ja uusi liike kokeiltavana · **Versio:** 1.2 · **Päivitetty:** 25.12.2026
 **Käyttölinkki:** https://kasibanaani.github.io/P-iv-kartta/tuhkajaba/
 
 ## Emilin toive (25.12.2026)
@@ -10,9 +10,19 @@ Pikselinen ja piirrosmainen, lähes suoraan ylhäältä kuvattu dystooppinen sei
 ## Päätökset
 
 - **Vahvasti animoidut kuolemat säilytetään** (Emil 25.12.2026): ne tuovat iskuihin tunnun. Raajojen irtoamista, lentoa ja jälkeä ei karsita, kun ohjausta tai tyyliä muutetaan.
-- Ohjaus ennen grafiikkaa (Emil 25.12.2026). Seuraavaksi sileä piirrostyyli kokeiluna nykyisen rinnalle ja jäbän uusi, elävämpi liike.
+- **Sileys, ei yksityiskohtaisuus** (Emil 25.12.2026): tavoite on vähemmän pikselirosoa. Realismia tai lisää näpertelyä ei haeta.
+- **Vahva animaatio, tärähdys ja väriefekti pysyvät** (Emil 25.12.2026): ne tuovat voiman tunteen hahmoon, vihollisiin ja osumiin.
+
+## Suunta (Emil 25.12.2026)
+
+Jos idea saadaan tuntumaan toimivalta, pelistä tulee kunnon tarinapeli: matka keskeltä sairautta ja kuolemaa jonnekin hyvään. Matkan tekeminen ja matkalla kehittyminen ovat pointti, ammuskelua on vähemmän. Nimi Tuhkajäbä vaihtuu silloin johonkin ei-huumoriin. Nimeä, tarinaa tai vitsejä ei ole vielä muutettu.
 
 ## Valmiina
+
+- Kaksi piirtotapaa samassa pelissä, vaihto tauolta (**Piirto: sileä / pikseli**), oletus sileä. Sileässä pyöreät muodot, paksu muste, porrastettu piirrosvalo, kiiltävä yhteen valuva veri ja sileä mittaristo.
+- Jäbä ja raadot uusittu kumpaankin tyyliin: polvet ja kyynärpäät, maahan tarttuvat askeleet, vastaliike, kallistus kiihdyttäessä, rekyyli, katse kohti lähintä uhkaa, räpyttely, tupsu ja huivi omalla fysiikallaan. Ryömijä vetää itseään käsillä.
+- Osuman väri-isku: välähdys, punainen ja värien repeämä sekä tärähdys. Sama kytkin (Tärähdys) sammuttaa molemmat.
+- Tarkkuus laskee itse portaittain, jos laite ei jaksa. Jos lasku ei auta (virransäästön 30 kuvaa sekunnissa), se perutaan.
 
 - Ampuminen: oikea tatti venytetään ja päästetään. Viiva maassa näyttää linjan ja katkeaa seinään. Napautus iskee lähimpään, veto takaisin keskelle peruu. Neljä latausta, painavammat iskut. Jäähyn aikana annettu isku jää hetkeksi jonoon.
 - Vasen tatti kääntyy kameran mukana: painalluksen ajan peukalon suunta tarkoittaa samaa maailman suuntaa, oranssi merkki näyttää missä "ylös" on, ja irrotus nollaa.
@@ -29,7 +39,7 @@ Pikselinen ja piirrosmainen, lähes suoraan ylhäältä kuvattu dystooppinen sei
 
 ## Rakenne
 
-`index.html`: `engine` (sääntölogiikka ilman DOMia, `TJ`), `models` (vokselimallit, seinä- ja maapinnat), `gfx` (WebGL 2, matala tarkkuus, ääriviivat, valot, varjot, verikerros), `ui` (ohjaus, tapahtumat, äänet, valikot). Oma pikselifontti upotettuna.
+`index.html`: `engine` (sääntölogiikka ilman DOMia, `TJ`), `models` (`Toon`: pehmeät muodot etäisyyskentistä, jäbä, raadot ja esineet; `Mod`: vokselimallit ja kaupunki), `gfx` (`Paint`: sileän tyylin maa ja seinät, `Ink`: sen varjostimet, `Gfx`: WebGL 2 -piirtäjä), `ui` (`Rig`: luuranko ja liike, ohjaus, tapahtumat, äänet, valikot). Oma pikselifontti upotettuna.
 
 ## Testaus
 
@@ -42,11 +52,12 @@ Pikselinen ja piirrosmainen, lähes suoraan ylhäältä kuvattu dystooppinen sei
 
 ## Avoimet kysymykset
 
+- Jääkö sileä tyyli ainoaksi? Jos jää, pikselityylin voi poistaa ja peli kevenee.
 - Tuntuuko venytys ja päästö oikealta, ja riittääkö neljä latausta? Jääkö automaattikamera, ja pitäisikö sen olla oletus?
 - Pitäisikö veren ja ruumiiden säilyä myös pelin sulkemisen yli?
 
 ## Seuraava askel
 
-- Emil kokeilee uutta ohjausta puhelimella. Sitten sileä piirrostyyli kytkimen taakse ja jäbän uusi hahmo ja kävely.
+- Emil kokeilee sileää tyyliä ja liikettä puhelimella. Jos tuntuma on oikea, seuraavaksi tarinan runko: mistä lähdetään, mihin matkataan ja mitä matkalla oppii.
 
 ## Emilin kommentit

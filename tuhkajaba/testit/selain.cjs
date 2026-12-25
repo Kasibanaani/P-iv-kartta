@@ -3,19 +3,22 @@ const {chromium}=require('playwright'),assert=require('assert'),path=require('pa
 const url='file://'+path.join(__dirname,'../index.html');
 (async()=>{
   const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
-  const koot=[[390,844],[320,568],[844,390]];
+  const koot=process.argv[2]?[process.argv[2].split('x').map(Number)]:[[390,844],[320,568],[844,390]];
   await Promise.all(koot.map(async([width,height])=>{
-    const cx=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:2}),p=await cx.newPage(),err=[];
+    const cx=await b.newContext({viewport:{width,height},hasTouch:true,isMobile:true,deviceScaleFactor:1}),p=await cx.newPage(),err=[];
     p.on('pageerror',e=>err.push(e.message));p.on('console',m=>{if(m.type()==='error'||/GL_INVALID|INVALID_OPERATION/.test(m.text()))err.push(m.text());});
     await p.goto(url);await p.waitForFunction(()=>window.TJ_APP&&!document.getElementById('title').hidden&&document.getElementById('load').hidden);
     const inside=async()=>{const o=await p.$$eval('button',l=>l.filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return[e.id,r.left,r.top,r.right,r.bottom];}));for(const [i,l,t,r,m] of o)assert(l>=0&&t>=0&&r<=width+.5&&m<=height+.5,`${i} ruudun ulkona ${width}: ${[l,t,r,m]}`);for(const [i,l,t,r,m] of o)assert(r-l>=43.5&&m-t>=43.5,i+' liian pieni');};
     await inside();await p.tap('#go');assert.equal(await p.evaluate(()=>TJ_APP.mode),'play');await inside();
+    /* tyyli: sileä oletuksena, tarkempi kuva kuin pikselityylissä */
+    const g=await p.evaluate(()=>({s:TJ_APP.Gfx.sm,w:document.getElementById('c').width}));assert(g.s&&g.w>200,'sileä '+g.w);
     const h=await p.evaluate(()=>{TJ_APP.S.spawnT=1e9;return TJ_APP.home();});
     assert(Math.hypot(h.C.x-h.R.x,h.C.y-h.R.y)>32+42,'kameranappi ei saa olla tatin päällä');assert(h.R.x-h.L.x>92,'tatit erillään');
     const ev=(type,id,x,y,sel='#pad')=>p.evaluate(([type,id,x,y,sel])=>{document.querySelector(sel).dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true}));},[type,id,x,y,sel]);
     const get=()=>p.evaluate(()=>{const S=TJ_APP.S;return{x:S.P.x,z:S.P.z,c:S.C.c,ta:S.P.ta,t:S.C.t};});
     /* kävele oikealle, kamera pysyy */
-    const a=await get();await ev('pointerdown',1,h.L.x,h.L.y);await ev('pointermove',1,h.L.x+46,h.L.y);await p.waitForTimeout(500);const m=await get();assert(m.x>a.x+.3,'liikkuu');assert.equal(m.c,a.c);
+    const a=await get();await ev('pointerdown',1,h.L.x,h.L.y);await ev('pointermove',1,h.L.x+46,h.L.y);const sl=await p.evaluate(async()=>{const f=()=>new Promise(r=>requestAnimationFrame(r)),o=[];let last=null,n=0,sw=0;for(let i=0;i<30;i++){await f();const F=TJ_APP.Rig.state.f.map(q=>({x:q.x,z:q.z,on:q.on}));if(last)F.forEach((q,k)=>{if(q.on)sw++;else if(!last[k].on){n++;o.push(Math.hypot(q.x-last[k].x,q.z-last[k].z));}});last=F;}return{n,sw,max:Math.max(...o)};});
+    assert(sl.n>5&&sl.sw>5&&sl.max<1e-6,'tukijalka luistaa '+JSON.stringify(sl));const m=await get();assert(m.x>a.x+.3,'liikkuu');assert.equal(m.c,a.c);
     /* kameranappi toisella sormella samalla kun tatti on pohjassa */
     await ev('pointerdown',2,h.C.x,h.C.y,'#turn');await p.waitForFunction(()=>TJ_APP.S.C.t>=1&&Math.abs(TJ_APP.S.C.c)<.01,null,{timeout:9000});await ev('pointerup',1,h.L.x,h.L.y);
     /* oikea tatti iskee, raadosta jää jälki */
@@ -25,9 +28,10 @@ const url='file://'+path.join(__dirname,'../index.html');
     await ev('pointermove',3,h.R.x,h.R.y-2);await p.waitForFunction(()=>!TJ_APP.S.aim,null,{timeout:5000});await ev('pointerup',3,h.R.x,h.R.y-2);await p.waitForTimeout(300);assert.equal(await mana(),4,'veto keskelle peruu');
     await ev('pointerdown',4,h.R.x,h.R.y);await ev('pointermove',4,h.R.x,h.R.y-40);await p.waitForFunction(()=>TJ_APP.S.aim);await ev('pointerup',4,h.R.x,h.R.y-40);await p.waitForFunction(()=>TJ_APP.S.foes.every(f=>f.hp<4),null,{timeout:9000});
     await p.waitForTimeout(400);await ev('pointerdown',5,h.R.x,h.R.y);await ev('pointerup',5,h.R.x,h.R.y);await p.waitForFunction(()=>TJ_APP.S.kills>=1,null,{timeout:9000});await p.waitForTimeout(700);
-    assert(await p.evaluate(()=>TJ_APP.gibs.length>5),'irto-osia');
+    assert(await p.evaluate(()=>TJ_APP.gibs.length>8),'irto-osia');
     /* tauko: ulkopuolinen napautus sulkee; tallennus säilyy */
-    await p.tap('#pause');assert.equal(await p.evaluate(()=>TJ_APP.mode),'pause');await inside();await p.tap('#cam');assert.match(await p.textContent('#cam'),/seuraa/);await p.tap('#snd');assert.match(await p.textContent('#snd'),/pois/);await p.touchscreen.tap(8,height-8);assert.equal(await p.evaluate(()=>TJ_APP.mode),'play');
+    await p.tap('#pause');assert.equal(await p.evaluate(()=>TJ_APP.mode),'pause');await inside();await p.tap('#sty');await p.waitForFunction(()=>!TJ_APP.Gfx.sm&&/pikseli/.test(document.getElementById('sty').textContent),null,{timeout:15000});assert(await p.evaluate(()=>document.getElementById('c').width)<g.w);await inside();
+    await p.tap('#sty');await p.waitForFunction(()=>TJ_APP.Gfx.sm&&/sileä/.test(document.getElementById('sty').textContent),null,{timeout:15000});await inside();await p.tap('#cam');assert.match(await p.textContent('#cam'),/seuraa/);await p.tap('#snd');assert.match(await p.textContent('#snd'),/pois/);await p.touchscreen.tap(8,height-8);assert.equal(await p.evaluate(()=>TJ_APP.mode),'play');
     await p.evaluate(()=>{TJ_APP.S.light(TJ_APP.S.W.beacons[0]);});await p.waitForTimeout(400);
     /* kuolema ja nousu */
     await p.evaluate(()=>{const S=TJ_APP.S;S.P.inv=0;S.P.hp=1;S.hurtMe(1,0);});await p.waitForSelector('#dead:not([hidden])',{timeout:9000});await inside();await p.tap('#again');assert.equal(await p.evaluate(()=>TJ_APP.S.P.hp),5);
