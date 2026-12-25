@@ -43,7 +43,10 @@ def workspace_test(browser,w,h,app):
         click('#wsMaps .wsLink:visible')
         assert ev("cur==='b'")
         click('#wsFind')
-        click('[data-open="views"]')
+        assert ev("$('wsUpperPanel').getBoundingClientRect().bottom<$('wsProjects').getBoundingClientRect().top")
+        click('#wsList [data-open="views"]')
+        assert ev("wsSide?.id==='v'&&!nv&&cur==='b'")
+        click('#wsOpenLive')
         assert ev("nv.id==='v'&&$('nvPage').textContent.includes('Vahvista')&&$('nvPage').textContent.includes('Tarkista')")
         click('#wsWide')
         assert ev("nv.id==='v'&&!wsSplit")
@@ -69,11 +72,13 @@ def workspace_test(browser,w,h,app):
         p.fill('#text','Uusi nimi')
         click('#close')
         p.locator('#wsCal .wcEvent').filter(has_text='Uusi nimi').first.wait_for()
+        click('#wsChooseView')
+        p.select_option('#wsUpper','detail')
         p.select_option('#wsLower','people')
         assert p.locator('[data-open=people]').count()==3
         p.select_option('#wsLower','templates')
         p.select_option('#wsLower','views')
-        click('[data-open=views]')
+        click('#wsMaps [data-open=views]')
         assert 'Uusi nimi' in p.inner_text('#nvPage')
         tick=p.locator('.wcLine').filter(has_text='Uusi nimi').locator('.wcTick')
         tick.click()
@@ -144,7 +149,9 @@ def workspace_test(browser,w,h,app):
         fits()
     assert not errors,errors
     p.close()
-    if desktop:panels_test(browser,w,h,app)
+    if desktop:
+        panels_test(browser,w,h,app)
+        picking_test(browser,w,h,app)
 
 def panels_test(browser,w,h,app):
     p=browser.new_page(viewport=dict(width=w,height=h))
@@ -208,14 +215,14 @@ def panels_test(browser,w,h,app):
     assert ev('wsPrefs.closed')
     p.press('#wsGripR','Enter')
     assert ev("!wsPrefs.closed&&wsTimeline()") and abs(ev('wsPrefs.t')-size)<.001
-    pick('wsUpper','tree')
+    pick('wsLower','tree')
     assert p.locator('#wsMaps .wsLink').count()==2
     click('#wsMaps .wsBranch');assert p.locator('#wsMaps .wsLink').count()==1
     click('#wsMaps .wsBranch');click('#wsMaps [data-id=sub]')
     assert ev("cur==='sub'")
     click('#wsMaps [data-id=map]')
-    pick('wsUpper','views')
-    p.drag_and_drop('#wsMaps [data-id=both]','#wsLowerPanel')
+    pick('wsLower','views')
+    p.drag_and_drop('#wsMaps [data-id=both]','#wsUpperPanel')
     p.mouse.up()
     assert ev("cur==='map'&&!nv&&wsSide?.id==='both'")
     assert p.locator('#wsLive .nvCard').count()==3
@@ -229,7 +236,7 @@ def panels_test(browser,w,h,app):
     assert ev("todoDone(M(),by('a'),by('a').todos[0])")
     click('#wsLive [data-nva=prose][aria-label="Muokkaa tekstiä"]')
     p.fill('#wsLive textarea','Sivulla muokattu')
-    pick('wsLower','detail');assert ev("wsPrefs.pane==='live'")
+    pick('wsUpper','detail');assert ev("wsPrefs.pane==='live'")
     click('#wsLive .nvPrimary')
     assert ev("by('a').body==='Sivulla muokattu'"),ev("by('a').body")
     slider=p.locator('#wsLive .nvRange input')
@@ -259,7 +266,7 @@ def panels_test(browser,w,h,app):
     click('#nvPage [data-nva=switch]')
     p.locator('#wsLive [data-nva=switch][aria-checked=false]').wait_for(state='attached')
     click('#nvDock [data-nva=map]')
-    pick('wsLower','detail')
+    pick('wsUpper','detail')
     click('[data-job=a]')
     assert 'Sisäinen muistio' in p.inner_text('#wsLiveBar')
     click('#wsInspect');assert ev("modal.open&&$('text').value==='Toteutus'")
@@ -269,20 +276,144 @@ def panels_test(browser,w,h,app):
     assert ev("!modal.open&&sel==='b'&&$('wsLive').textContent.includes('Toimitus')")
     p.locator('#board [data-node=a] [data-write]').first.click()
     assert ev("!modal.open&&!inlineState&&sel==='a'")
-    pick('wsLower','live')
+    pick('wsUpper','live')
     pick('wsViewId','other')
-    pick('wsUpper','people')
-    pick('wsUpper','templates')
-    pick('wsUpper','tree')
+    pick('wsLower','people')
+    pick('wsLower','templates')
+    pick('wsLower','tree')
     click('#wsHide')
     click('#wsToolsButton');click('#wsPinTools')
     ev('localQueue');p.reload();ev('keissiReady')
-    assert ev("wsSplit&&wsPrefs.closed&&wsPrefs.upper==='tree'&&wsTimeline()&&wsPrefs.pin&&wsSide?.id==='other'"),ev("[wsPrefs,cur,wsSide?.id]")
+    assert ev("wsSplit&&wsPrefs.closed&&wsPrefs.list==='tree'&&wsTimeline()&&wsPrefs.pin&&wsSide?.id==='other'"),ev("[wsPrefs,cur,wsSide?.id]")
     assert ev("by('a').body==='Sivulla muokattu'")
     assert p.is_visible('#dock') and not p.is_visible('#frameNav')
     click('#wsGripR')
     pick('wsPeriod','calendar')
     click('#wsReset')
-    assert ev("!wsPrefs.pin&&!wsPrefs.closed&&wsPrefs.pane==='views'&&wsPrefs.upper==='maps'&&!wsTimeline()")
+    assert ev("!wsPrefs.pin&&!wsPrefs.closed&&wsPrefs.pane==='views'&&wsPrefs.list==='maps'&&!wsTimeline()")
+    assert not errors,errors
+    p.close()
+
+def picking_test(browser,w,h,app):
+    p=browser.new_page(viewport=dict(width=w,height=h))
+    errors=[]
+    p.set_default_timeout(12000)
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.route('**/*',lambda r:r.fulfill(path=app) if r.request.url.startswith('https://keissi.test/') else r.abort())
+    p.goto('https://keissi.test/')
+    ev=p.evaluate
+    ev('keissiReady')
+    ev("""async()=>{
+      let m=mapOf('Tavoite','map'),q=mapOf('Seuranta','work');
+      insertBox(m,{...box('Kokonaisuus',0,'a'),body:'Tekstiosa',kind:'task',
+        widgets:[{id:'one',kind:'range',ref:'map:x',local:{id:'x',type:'number',value:12,name:'Pisteet'},low:0,high:100,step:1,label:'Pisteet'}],
+        todos:[{id:'todo',text:'Lue tämä',people:[],finished:[],once:true}]});
+      insertBox(q,{...box('Toinen',0,'b'),kind:'slider',value:59,low:0,high:100,step:1,body:'Vain tämä teksti',
+        blocks:[{id:'abc',text:'Erillinen tekstilohko'}]});
+      db.maps=[m,q];db.views=[];go('map');dirty=true;persist();await localQueue;draw(true)
+    }""")
+    def center(selector):
+        b=p.locator(selector).first.bounding_box()
+        return b['x']+b['width']/2,b['y']+b['height']/2
+    def start(part,place='a'):
+        p.keyboard.down('p')
+        source='[data-pick="'+place+'"][data-part="'+part+'"]'
+        assert p.locator(source).count(),(ev("[cur,pickHeld,document.activeElement?.outerHTML.slice(0,200)]"),errors)
+        x,y=center(source)
+        if not part:y=p.locator(source).bounding_box()['y']+14
+        p.mouse.move(x,y)
+        p.mouse.down()
+        assert ev("drag?.pick?.part")==part,(place,part,ev("drag?.pick"),errors)
+    def drop(where='#wsUpperPanel'):
+        p.mouse.move(*center(where),steps=5)
+        p.mouse.up()
+        p.keyboard.up('p')
+        assert ev("!drag&&!pickHeld&&!$('wsPickGhost')&&!$('wsPickLayer')&&!document.querySelector('[data-pick-target]')"),errors
+    p.click('#wsFind')
+    p.locator('#wsSearch').press('p')
+    assert p.input_value('#wsSearch')=='p' and not ev("pickHeld")
+    p.click('#wsFind')
+    ev("""()=>{window.original=JSON.stringify(db.maps);window.nodeBefore=board.querySelector('[data-node=a]');
+      window.rowsBefore=$('wsMaps').firstChild;window.calBefore=$('wsCal').lastChild}""")
+    start('w:one')
+    p.mouse.move(*center('#wsUpperPanel'),steps=8)
+    p.locator('#wsUpperPanel.pickOver').wait_for()
+    assert ev("""nodeBefore.isConnected&&rowsBefore.isConnected&&calBefore.isConnected&&
+       historyBack.length===0&&live.result('map:x').value===12""")
+    p.keyboard.press('Escape')
+    p.mouse.up();p.keyboard.up('p')
+    assert ev("!drag&&!pickHeld&&!modal.open&&!$('wsPickGhost')")
+    start('w:one');drop('#wsMaps')
+    start('w:one');drop()
+    p.click('#cancel')
+    assert ev("!nvViews().length&&!historyBack.length&&JSON.stringify(db.maps)===original")
+    start('w:one');drop()
+    p.fill('#label','Seurantanäkymä')
+    p.press('#label','Enter')
+    assert ev("""wsSide.view===nvViews()[0]&&wsSide.view.name==='Seurantanäkymä'&&wsSide.view.items[0].part==='w:one'&&
+        historyBack.length===1&&cur==='map'&&!nv&&nodeBefore.isConnected&&JSON.stringify(db.maps)===original"""),errors
+    assert 'Tekstiosa' not in p.inner_text('#wsLive') and 'Lue tämä' not in p.inner_text('#wsLive')
+    slider=p.locator('#wsLive .nvRange input').first
+    assert slider.input_value()=='12'
+    start('w:one');drop()
+    assert ev("wsSide.view.items.length===1&&historyBack.length===1")
+    ev("window.firstControl=wsLive.querySelector('.nvRange input')")
+    start('list');drop()
+    assert ev("nodeBefore.isConnected&&rowsBefore.isConnected&&calBefore.isConnected&&firstControl.isConnected")
+    assert 'Lue tämä' in p.inner_text('#wsLive')
+    p.click('#wsMaps [data-id=work]')
+    assert ev("cur==='work'&&wsSide.view.items.length===2")
+    start('body','b');drop()
+    assert 'Vain tämä teksti' in p.inner_text('#wsLive') and 'Erillinen tekstilohko' not in p.inner_text('#wsLive')
+    start('b:abc','b');drop()
+    assert 'Erillinen tekstilohko' in p.inner_text('#wsLive')
+    start('','b');drop()
+    assert ev("""JSON.stringify(db.maps)===original&&historyBack.length===5&&wsSide.view.items.length===5&&
+      wsSide.view.items[4].map==='work'&&wsSide.view.items[4].part===''""")
+    p.keyboard.press('Control+z')
+    p.locator('#wsLive .nvCard').nth(4).wait_for(state='detached')
+    assert ev('wsSide.view.items.length===4')
+    p.keyboard.press('Control+Shift+z')
+    p.locator('#wsLive .nvCard').nth(4).wait_for(state='attached')
+    p.click('#wsMaps [data-id=map]')
+    slider.press('ArrowRight')
+    assert ev("live.result('map:x').value===13")
+    # Cancelling an unfinished pick must not turn it into a normal drag.
+    start('w:one')
+    ev("window.dispatchEvent(new Event('blur'))")
+    drop()
+    assert ev("wsSide.view.items.length===5&&live.result('map:x').value===13")
+    p.click('#wsChooseView')
+    p.click('#wsList .wsLink')
+    assert ev("wsSide.view.items.length===5&&cur==='map'&&!nv")
+    ev('localQueue');p.reload();ev('keissiReady')
+    assert ev("""wsSide.view.items.length===5&&wsSide.view.items[1].part==='list'&&wsSide.view.items[2].part==='body'&&
+      wsSide.view.items[3].part==='b:abc'&&wsSide.view.items[0].map==='map'&&live.result('map:x').value===13"""),errors
+    p.click('#wsNewSide');p.fill('#label','Toinen näkymä');p.click('#ok')
+    assert ev("!wsSide.view.items.length&&nvViews().length===2&&cur==='map'&&!nv")
+    start('');drop()
+    assert ev("wsSide.view.items.length===1&&nvViews()[0].items.length===5")
+    # Text in the sidebar must survive an attempted drop.
+    p.fill('#wsLive .nvAdd input','Valmistelussa')
+    p.click('#wsFind');p.click('#wsFind')
+    p.keyboard.down('p')
+    p.mouse.move(*center('[data-pick=a][data-part=body]'));p.mouse.down()
+    drop()
+    assert p.input_value('#wsLive .nvAdd input')=='Valmistelussa' and ev("wsSide.view.items.length===1")
+    p.press('#wsLive .nvAdd input','Escape')
+    p.click('#wsMaps [data-id=work]')
+    start('value','b');drop()
+    assert ev("wsSide.view.items[1].part==='value'&&by('b').value===59")
+    assert p.locator('#wsLive .nvRange input').last.input_value()=='59'
+    # Without P the same gesture moves the original card as before.
+    box=p.locator('[data-node=b]').bounding_box()
+    x,y=box['x']+box['width']/2,box['y']+38
+    pos=ev("placeBy('b').x")
+    p.mouse.move(x,y);p.mouse.down();p.mouse.move(x+72,y,steps=6);p.mouse.up()
+    assert ev("placeBy('b').x")>pos and ev("wsSide.view.items.length===2")
+    # Stored 8.8 panel choices follow their content after the swap.
+    ev("""async()=>{await localQueue;localStorage.setItem(wsKey,JSON.stringify({upper:'tree',pane:'live',view:wsPrefs.view}))}""")
+    p.reload();ev('keissiReady')
+    assert ev("$('wsUpper').value==='live'&&$('wsLower').value==='tree'&&wsSide.view.items.length===2")
     assert not errors,errors
     p.close()

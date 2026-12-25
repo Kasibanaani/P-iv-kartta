@@ -1727,7 +1727,7 @@ input[type=range]:focus-visible{outline:2px solid var(--active-track);outline-of
  .wsPane .wcFilters button:not(#wcReset) svg:last-child{display:block}
 }
 @media(pointer:coarse){.wsPane button,.wsBar button,.wkCal button,.wsScroll .wsLink{min-height:40px}}
-/* Keissi 8.8 · Workspace controls stay on the edges of the canvas. */
+/* Keissi 8.9 · Workspace controls stay on the edges of the canvas. */
 #wsToolsButton,#wsPinTools,#wsBrowse{display:none}
 .wsSplit #wsMain footer{justify-content:flex-start;gap:6px;z-index:3}
 .wsSplit #wsMain footer #wsToolsButton{display:flex;flex:none;width:36px;height:36px;border-radius:50%;color:var(--link)}
@@ -1771,9 +1771,28 @@ input[type=range]:focus-visible{outline:2px solid var(--active-track);outline-of
 .wsRow .wsHere,.wsRow .wsBranch{color:var(--sub);flex:none;margin:0 4px}
 .wsRow .wsHere:hover,.wsRow .wsBranch:hover{background:var(--accent);color:var(--link)}
 .wsRow .wsBranch+.wsLink{padding-left:0}
-#wsLowerPanel.wsDrop:after{content:"Avaa näkymä tässä";position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:color-mix(in srgb,var(--accent) 90%,transparent);color:var(--link);font-weight:600;pointer-events:none;border:2px dashed;border-radius:12px}
+#wsUpperPanel.wsDrop:after{content:"Avaa näkymä tässä";position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:color-mix(in srgb,var(--accent) 90%,transparent);color:var(--link);font-weight:600;pointer-events:none;border:2px dashed;border-radius:12px}
+#wsUpperPanel{container:side / size}
+#wsPickHint{position:relative;flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px;color:var(--sub);font-size:12px;line-height:1.35;border-top:1px solid var(--hair)}
+#wsPickNote:not(:empty){position:absolute;inset:0;padding:0 12px;line-height:38px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--accent);color:var(--link);font-weight:600}
+#wsPickHint kbd{font:inherit;font-weight:600;line-height:20px;text-align:center;min-width:22px;border:1px solid var(--hair);border-radius:5px;box-shadow:0 1px var(--hair);background:var(--page);color:var(--ink)}
+.nvOn #wsPickHint,#wsViews[data-pane=detail]~#wsPickHint{display:none}
+@container side (max-height:240px){#wsPickHint{display:none}}
+.wsPicking #wsPickHint{color:var(--link);background:var(--accent)}
+.wsPicking #gridLayer{visibility:hidden}
+#wsPickLayer rect{stroke:var(--link);stroke-width:1.5;fill:var(--link);fill-opacity:.02;cursor:grab}
+#wsPickLayer rect:not([data-part=""]){stroke-dasharray:5 3}
+#wsPickLayer rect:is(:hover,.picked){stroke-width:3;fill-opacity:.22;stroke-dasharray:none}
+.wsPicking #board:active{cursor:grabbing}
+#wsPickGhost{position:fixed;left:0;top:0;transform:translateX(-110%);z-index:100;pointer-events:none;max-width:min(36vw,300px);padding:7px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:9px;box-shadow:0 3px 14px #0003;background:var(--wash);border:1px solid var(--link);font-size:13px;font-weight:600}
+[data-pick-target]:after{content:attr(data-pick-target);position:absolute;inset:0;z-index:5;pointer-events:none;display:grid;place-items:center;border:2px dashed var(--link);border-radius:12px;background:color-mix(in srgb,var(--wash) 91%,transparent);color:var(--link);text-align:center;padding:12px;overflow-wrap:anywhere;font-weight:600;overflow:hidden}
+[data-pick-target].pickOver:after{background:var(--accent);border-style:solid}
 #wsLiveWrap{overflow-anchor:none;padding:9px}
 #wsLiveBar:empty{display:none}
+@container side (min-height:260px){
+ #wsViews[data-pane=live]~#wsLiveWrap{scroll-padding-top:47px}
+ #wsViews[data-pane=live]~#wsLiveWrap #wsLiveBar{position:sticky;top:-9px;margin:-9px 0 0;padding:8px 0;background:var(--paper);z-index:2}
+}
 #wsLiveBar{margin:0 1px 9px}
 #wsLiveBar select{padding:7px 9px;font-size:14px;cursor:pointer;width:100%;min-width:0}
 #wsLiveBar small{margin:0 2px 6px}
@@ -1828,16 +1847,17 @@ input[type=range]:focus-visible{outline:2px solid var(--active-track);outline-of
  </div>
  <div id="wsBody">
   <div id="wsLeft" class="wsPart">
-   <section class="wsPane" aria-label="Ylempi lista">
-    <div class="wsHead" id="wsProjects"></div>
-    <div class="wsSearch" hidden id="wsSearchBox"><input id="wsSearch" type="search" aria-label="Hae listasta" placeholder="Hae listasta…"></div>
-    <div class="wsScroll" id="wsMaps"></div>
-   </section>
-   <div class="wsGrip" tabindex="0" role="separator" aria-label="Projektilistan korkeus" aria-orientation="horizontal" data-sizekey="l"></div>
-   <section class="wsPane" id="wsLowerPanel" aria-label="Alempi sivuruutu">
+   <section class="wsPane" id="wsUpperPanel" aria-label="Näkymät ja ruudun tiedot">
     <div class="wsHead" id="wsViews"></div>
     <div class="wsScroll" id="wsList"></div>
     <div hidden class="wsScroll" id="wsLiveWrap"><div id="wsLiveBar"></div><div id="wsLive"></div></div>
+    <div id="wsPickHint"><kbd>P</kbd><span>Pidä pohjassa ja vedä kartalta ruutu tai osio.</span><span id="wsPickNote" role="status"></span></div>
+   </section>
+   <div class="wsGrip" tabindex="0" role="separator" aria-label="Näkymäruudun korkeus" aria-orientation="horizontal" data-sizekey="l"></div>
+   <section class="wsPane" aria-label="Listat">
+    <div class="wsHead" id="wsProjects"></div>
+    <div class="wsSearch" hidden id="wsSearchBox"><input id="wsSearch" type="search" aria-label="Hae listasta" placeholder="Hae listasta…"></div>
+    <div class="wsScroll" id="wsMaps"></div>
    </section>
   </div>
   <div class="wsPart wsGrip" tabindex="0" role="separator" aria-label="Projektilistan leveys" aria-orientation="vertical" data-sizekey="x"></div>
@@ -4770,8 +4790,8 @@ function updateCompletions(){
  for(let m of db.maps)for(let n of m.nodes)if(n.listRule&&!n.finishRule)applyCompletion(m,n);
  gridUpdateTasks()
 }
-function persist(prepared=false){
- wsInvalidate();
+function persist(prepared=false,{viewOnly=false}={}){
+ if(!viewOnly)wsInvalidate();
  if(phaseUI)phaseUI.refresh=true;
  if(!localReady||!indexDB||corrupt)return false;
  try{
@@ -5218,6 +5238,7 @@ function sceneMarkup(save,parts){
 }
 let painted=null,quickLayers=null;
 function paint(){
+ if(pickHeld)$('wsPickLayer')?.remove();
  if(quickLayers)restoreLayers();
  if(wireActive)wirePoint(null);
  cells=[];subscribers.clear();
@@ -5232,7 +5253,7 @@ function paint(){
   $('toolLayer').innerHTML=quickMarkup()
  }else board.innerHTML='<g id="scene" font-family="'+esc(font)+'">'+doc+'</g>';
  painted=simple?{cards,ids:JSON.stringify(boxes.map(b=>b.id)),layers}:null;
- move();multiBar();paintPins();gridSync();if(fx)fxLayer();if(nv?.picking)nvLayer()}
+ move();multiBar();paintPins();gridSync();if(fx)fxLayer();if(nv?.picking)nvLayer();else if(pickHeld)wsPickLayer()}
 function draw(refit=false,selectionOnly=false){
  if(wsLayout()&&!present&&!nv?.picking&&!fx)refit=true;
  wsFollow()
@@ -5389,9 +5410,9 @@ function sub(id){
  namePanel('Uusi alikartta',a.text||a.label||'Yhteys',title=>{let child=mapOf(title);{child.features=Object.keys(optionsList);child.defaultHard=M().defaultHard;child.members=[...members(M())];child.project=!!M().project;child.start=M().start;child.end=M().end;child.auto=true}
  change(m=>{by(id,m).child=child.id;db.maps.push(child)});go(child.id,true)})
 }
-function namePanel(title,value,fn){
- panel(title,'<label for="label">Nimi</label><input id="label" maxlength="140" value="'+esc(value)+'"><div class="toolbar"><button id="cancel">Peru</button><button class="save" id="ok">Valmis</button></div>',{cancel:done,ok:()=>{let t=$('label').value.trim();if(!t)return error('Anna kartalle nimi.');done();fn(t)}},'label');
- $('label').onkeydown=e=>{if(e.key==='Enter')$('ok').click()}
+function namePanel(title,value,fn,empty='Anna kartalle nimi.',max=140){
+ panel(title,'<label for="label">Nimi</label><input id="label" maxlength="'+max+'" value="'+esc(value)+'"><div class="toolbar"><button id="cancel">Peru</button><button class="save" id="ok">Valmis</button></div>',{cancel:done,ok:()=>{let t=$('label').value.trim();if(!t)return error(empty);done();fn(t)}},'label');
+ $('label').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('ok').click()}}
 }
 function remove(){if(by(sel))softDelete([sel])}
 function frameBy(m,id){return framesOf(m).find(f=>f.id===id)}
@@ -5804,7 +5825,7 @@ function themes(){
 }
 function help(){
  panel('Keissin käyttö',item('gridHelp','grid','Taulukot ja täyttökahva')+
- (wsMedia.matches?'<h3>Työtila</h3><p>Vaihda vasemman sivun sisältöä ruudun otsikosta. Napsauta projektia tai näkymää tai vedä se kartan päälle. Vedä näkymä vasempaan alaruutuun tai paina sen rivillä olevaa sivupalkin kuvaketta. Valittu ruutu seuraa kartalla napsauttamaasi ruutua. Alikartat näyttää nykyisen projektin haarat.</p><p>Valitse kartan alta Kalenteri tai Aikajana. Piilota paneeli vetämällä jakaja alas tai painamalla nuolta. Avaa se uudelleen alareunan kahvasta. Muuta jakajien kohtaa vetämällä tai nuolinäppäimillä. Enter sulkee ja avaa alapaneelin.</p><p>Avaa työkalut kartan alanurkan säätöpainikkeesta. Kiinnitä ne nastalla tai sulje rististä. Selaa kehyksiä näyttää siirtymisnuolet pyydettäessä. Palauta asettelu palauttaa alkuperäiset valinnat.</p>':'')+
+ (wsMedia.matches?'<h3>Työtila</h3><p>Avaa näkymä vasemmasta ylälistasta. Rivin suurennuskuvake avaa sen oikealla. Valitse projekti alalistasta. Alikartat näyttää nykyisen projektin haarat. Vaihda ruutujen sisältöä otsikosta. Valittu ruutu seuraa kartalla napsauttamaasi ruutua.</p><p><b>P · Poimi</b> Pidä P pohjassa ja vedä kartalta vasempaan yläruutuun. Otsikosta tai reunasta saat koko ruudun, osiosta esimerkiksi pelkän liukusäätimen. Näkymälistaan pudottaminen aloittaa uuden näkymän. Avoimeen näkymään voit lisätä sisältöä eri kartoista. Alkuperäinen pysyy paikallaan ja tiedot ovat yhteiset. Esc peruu vedon.</p><p>Valitse kartan alta Kalenteri tai Aikajana. Piilota paneeli vetämällä jakaja alas tai painamalla nuolta. Avaa se uudelleen alareunan kahvasta. Muuta jakajien kohtaa vetämällä tai nuolinäppäimillä. Enter sulkee ja avaa alapaneelin.</p><p>Avaa työkalut kartan alanurkan säätöpainikkeesta. Kiinnitä ne nastalla tai sulje rististä. Selaa kehyksiä näyttää siirtymisnuolet pyydettäessä. Palauta asettelu palauttaa alkuperäiset valinnat.</p>':'')+
  '<h3>Kalenteri</h3><p>Valitse yksi tai useampi projekti ja työntekijä. Jos valitset molempia, näet valittujen työntekijöiden tehtävät valituissa projekteissa. Rajaukset säilyvät vaihtaessasi listan, viikon ja kuukauden välillä. Kuukausinäkymässä päivän vieressä oleva luku kertoo määräpäivien määrän. Valitse päivä, niin näet sen merkinnät.</p>'+
  '<h3>Kartan pikanäppäimet</h3><p>Pidä S pohjassa ja osoita ruutua. Valitse sävy hiirellä. Shift näyttää pikapainikkeet. Osoita nuolen työkalua nähdäksesi sen molemmat päät. Puhelimessa pikamuokkaus löytyy alapalkin säätöpainikkeesta.</p><h3>Näkymät</h3><p>Poimi ruutu tai osio kartalta. Avaa ruudun kolme pistettä ja valitse <b>Sävy ja esitystapa</b>. Valitse ruudun ilme ja säädinten tyyli. Jos ruudussa on lukuja, voit valita tietosarjan ja kaaviotyypin. Silmä näyttää esikatselun. Tallenna, kun olet valmis.</p><p>Ulkoasu koskee vain tätä näkymää. Säätimellä muutettu arvo muuttuu myös kartalla.</p><h3>Työtilan hallinta</h3><p>Keissi tallentaa kartat laitteelle IndexedDB-tietokantaan. Vanhat selaintallenteet löytyvät palautuspisteistä. Holvissa isot työtilat jaetaan osiin. Päivitä Keissi kaikilla laitteilla.</p><p>Vertaa laitekopioita ja arkistoi vastaavat kartat. Arkisto säilyttää tiedot, ja voit palauttaa kartan erikseen. Vie JSON ennen suuria muutoksia. Yhdistä tuo erilliset muutokset. Palauta korvaa työtilan, ja Lisää kopioina monistaa kartat tarkoituksella.</p><h3>Viivat ja kimput</h3><p>Napauta viivaa. Sen päät korostuvat. Jos kohdalla on monta yhteyttä, valitse luettelosta oikea. Vedä palluraa tai napauta sitä ja osoita kartalta uusi paikka. Avaa kynästä tai uudella napautuksella lähtö- ja tuloreunan valinta. Poista piste säilyttää valitut reunat. Palauta automaattiseksi vapauttaa molemmat päät ja pisteen. Vahvista painamalla Valmis.</p><h3>Holvi</h3><p>Nuolikehä tarkistaa Holvin. Katkoksen jälkeen automaattinen synkronointi yrittää uudelleen. Tarkista avain valikosta kohdasta Holvi ja avain. Vanhoja laitekopioita voi verrata ja siirtää roskakoriin kohdasta Varmuuskopio ja tuonti.</p><h3>Näkymät</h3><p>Valitse kartan alapalkista oikean reunan neljä ruutua. Paina Uusi näkymä ja anna nimi. Poimi kartalta kokonainen ruutu sen otsikosta tai reunasta, yksittäinen osio suoraan sen kohdalta. Vaihda karttaa ylävalikosta. Napauta uudelleen poistaaksesi valinnan. Silmä näyttää esikatselun. Paina Valmis ja Tallenna. Myös Shift-valinnan voi lisätä näkymään.</p><p>Kynä avaa näkymän muokkauksen. Valitse koko tai puolikas leveys ja muuta järjestystä kahvasta tai nuolilla. Nimi vaihtuu vain näkymässä. Voit kiinnittää viisi suosikkia alapalkkiin ja valita yhden aloitusnäkymäksi tälle laitteelle.</p><p>Säädä, kuittaa ja muokkaa tekstiä suoraan ruuduissa. Muutokset näkyvät heti alkuperäisellä kartalla. Otsikko sulkee ja avaa ruudun. Kolmen pisteen kautta pääset lähteeseen. Kaavat ja asetukset muokataan kartalla. Vihreä nuolikehä kertoo onnistuneesta Holvi-synkronoinnista. Oranssi merkitsee odottavia muutoksia ja punainen häiriötä.</p><h3>Kaavatila · ƒx</h3><p>Valitse alapalkin ƒx ja napauta kohdetta, esimerkiksi tulosta, yksittäistä pylvästä tai asteikon rajaa. Ruudun ⊕ luo uuden osion. Poimi arvoja kartalta, kirjoita tai käytä laskumerkkejä. Aloita tyhjästä valitsemalla vanha kaava ja korvaamalla se. Napauta värillistä nimeä paikantaaksesi lähteen, ◎ palaa kohteeseen. Siirrä ikkunaa vasemman reunan kahvasta. OK hyväksyy. Peru tai Esc hylkää.</p><p>Laskin antaa laskea vapaasti. Valitse Sijoita ja napauta kohdetta tai valitse Lisää → Uuteen ruutuun. Yhdistä tekstiä &amp;-merkillä, esimerkiksi ="Tunteja " &amp; [Tunnit]. RIVIT([A]; [B]) kokoaa sarjan. Valitse esitystavaksi Pylväät.</p><p>Pidä Alt pohjassa ja vedä lähteestä kohteeseen tai klikkaa ensin lähdettä ja sitten kohdetta. Pidä V pohjassa ja rullaa numeron päällä vaihtaaksesi esitystapaa. Osion kolme pistettä avaavat sen asetukset. Katkoviiva merkitsee tyhjää arvoa. Anna asteikon puuttuva yläraja osion asetuksissa tai kaavatilassa.</p><h3>Vaihejako</h3><p>Avaa Vaihejako valikosta tai kehyksiä sisältävän kartan kellosta. Napauta kehykset järjestyksessä ja paina Valmis. Vaihda kestoa kohdasta Osuudet. Vedä jakorajaa, napauta rajaa ja uutta kohtaa tai käytä nuolinäppäimiä. Nimestä pääset kehykseen. Käytä jakoa tallentaa tavoitteet. Projektin määräpäivä tallentuu erikseen heti. Rasti piilottaa janan. Tallenna luonnos ennen kartan vaihtoa.</p><h3>Projektisivu ja Inbox</h3><p>Avaa sivupalkista projekti. Nimi kartan yläreunassa avaa projektisivun. I tai lokerokuvake avaa Inboxin suoraan. Valitse teksti ja siirrä se ruuduksi tai tehtäväksi. Muutokset tallentuvat automaattisesti. Projektisivun plus näyttää lisää osioita.</p><h3>Ruudun sisältö</h3><p>Pidä Shift pohjassa tai valitse Pikamuokkaus. Lisää osio ruudun vasemman alakulman plussasta. Puhelimella voit myös valita ruudun reunasta. Leipätekstejä voi olla monta. Napauta tekstiä muokataksesi sitä.</p><p><strong>Sisältö ruudusta</strong> tuo saman kartan toisesta ruudusta koko näkyvän sisällön tai valitun osion ilman viivaa. Napauta lähdettä tai hae se nimellä. Muokkaukset päivittyvät molempiin suuntiin. Merkin ⇄ kautta löydät lähteen, voit muuttaa valintaa, irrottaa tekstikopion tai poistaa viittauksen. Lähteen omat viittaukset ja muistiinpanot jäävät pois.</p><p>Kirjoita suoraan kartalle. Avaa kolme pistettä myös silloin, kun otsikko on tyhjä. Kirjoitettu nimi näkyy aina kartalla. Valitse Lisää osio ja esimerkiksi Liukusäädin. Voit jättää nimen tyhjäksi. Silmä näyttää tai piilottaa osion kartalla. Sulje osio ja vedä pistekahvasta, napauta sitä tai käytä nuolinäppäimiä vaihtaaksesi järjestystä. Oma arvo tallentuu ruutuun. Valitse toisessa kohdassa Linkitä ja poimi säädin kartalta tai luettelosta. Myös saman ruudun uudet säätimet löytyvät luettelosta. Projektin arvo on valinnainen. Voit pitää useita osioita auki ja poistua klikkaamalla ulkopuolelle. Lisää osio → Teksti ja ehto näyttää viestin esimerkiksi ehdolla =tehty &gt; 0. Muistiinpanot jäävät ruudun sisään.</p><h3>Pikamuokkaus · ⇧</h3><p>Pidä Shift pohjassa. Muuta ruudun kokoa kahvoista tai käytä ruutujen ja nuolten painikkeita. Maalaa tyhjältä alueelta useita ruutuja. Valikosta voit myös lukita pikamuokkauksen päälle. Palauta poistetut kohteet roskakorista.</p><h3>Lista</h3><p>Avaa Lista ja kirjoita suoraan ensimmäiselle riville. Enter lisää rivin nykyisen alle. Lisää monta hyväksyy rivejä tai pilkuin erotellun luettelon. Nimeä halutessasi tekijät päivämäärän vierestä. Ilman niitä tehtävä kuuluu ruudun tekijöille tai heidän puuttuessaan projektiryhmälle. Yksi suoritus riittää. Jos jokainen tekee rivin erikseen, valitse tekijäsarakkeesta Jokainen kuittaa erikseen. Vanhoilla riveillä aikaisemmat kuittaukset säilyvät.</p><h3>Työvaihe</h3><p>Kytke Työvaihe päälle ja valitse Tekijät tai lisää @nimi. Yksi riittää antaa vaiheelle yhden yhteisen rastin. Jokainen tuo rastin kunkin nimen viereen. Työntekijän omissa tehtävissä ruudun nimi avaa samat tiedot sivun päälle. Aikataulu valitaan erikseen.</p><p>Erillinen lista ei vaikuta vaiheen valmistumiseen. Vaaditaan lisäksi odottaa sekä kuittauksia että listaa. Lista riittää sulkee vaiheen automaattisesti ja avaa sen uudelleen, jos poistat rastin. Se on käytettävissä yhteisellä kuittauksella.</p><h3>Esitykset</h3><p>Avaa valikosta Esitykset. D tallentaa rajauksen viimeksi avattuun esitykseen. Voit myös valita ruutuja tai avata kehyksen ja valita Lisää esitykseen. Lisää dia → Poimi osioita ja säätimiä tuo esimerkiksi kaavion ja liukusäätimet samalle dialle.</p><p>Napauta esikatselussa ruutua tai nuolta ja valitse Lisää vaihe. Voit paljastaa, korostaa tai himmentää muut. Siirrä kohdetta vetämällä. Tyyli ja sijainti koskevat vain diaa. Tarkista jokainen vaihe ja hyväksy dia ennen yleisölle näyttämistä. Myös otsikoissa ja laskettujen tekstien tuloksissa voi olla yksityistä tietoa. Omat muistiinpanot jäävät pois esityksestä ja dian SVG- ja PNG-kuvista.</p><p>Esitä avaa valitun esityksen. Selaa nuolilla, välilyönnillä tai pyyhkäisemällä. Säätimellä nuolet muuttavat kokeiluarvoa. Tauko peittää dian. Esc tai rasti lopettaa kokeilun. Palaa omaan työtilaan vasta, kun olet lopettanut näytön jakamisen.</p><p>Oma työtila näyttää koko kartan tietoineen. Mallipohjat-valikosta voit tallentaa projektin pohjaksi.</p><h3>Projektit</h3><p>Kotipainikkeesta löydät projektit, kalenterin ja työntekijät. Jokainen projekti alkaa tyhjästä kartasta. Mallipohjat löydät sivupalkista. Valitse Projektiryhmä ja käytä @kaikki tai nimeä osallistujat erikseen. Valitse työskentelytavaksi oma tahti, omat ajat tai yhteinen aika. Sitova nuoli rajaa sallittuja aikoja ketjun läpi. Ruudun kolmesta pisteestä pääset tietoihin ja aikatauluun. Varaa työaikaa ensin kalenteriin. Aikajana avautuu yläpalkista. Vedä vaihe kahvasta päivälle tai napauta kahvaa ja sitten päivää. Poista päivä tyhjentää valitun vaiheen määräpäivän. Jakson ulkopuolella olevat vaiheet löytyvät aikajanan alta. Paluu karttaan säilyttää ruutujen paikat.</p><h3>Laskenta</h3><p>Vaihda ruudun tyypiksi Luku tai Säädin, anna viitenimi (esim. kesto) ja muuta arvoa. Voit vetää säädintä suoraan kartalla. Kaava-ruutuun voit kirjoittaa =kesto * 2. Mittari näyttää esimerkiksi valmiiden vaiheiden osuuden.</p><h3>Kirjoita ja yhdistä</h3><p>Lisää ruutu plussasta tai kaksoisnapauta tyhjää kohtaa. Napauta ruutua nähdäksesi työkalut. Napauta tekstiä kirjoittaaksesi suoraan. Pieni valikkopainike ruudun kulmassa avaa tiedot. Paina Enter tallentaaksesi, Esc peruuttaaksesi. Piste ruudussa kertoo muistiinpanosta, nuoli alikartasta.</p><p>Vedä valitun ruudun reunaplussasta toiseen ruutuun. Napautus luo jatkoruudun. Voit myös valita yhdistämisnuolen ja kohteen erikseen. Napauta nuolta lisätäksesi nimen tai vaihtaaksesi sen viivaksi. Napautus tietojen ulkopuolelle tallentaa muokkauksen. Peru hylkää muutokset. Alikartan saa myös nuolelle.</p><h3>Toisinnot ja jäädytys</h3><p>Valitse ruutu ja paina vastakkaisten nuolten kuvaketta. Valitse Luo toisinto, siirry haluamaasi kartan kohtaan ja napauta. Voit muokata mistä tahansa sijainnista. Näytä tässä vain rajaa osioita. Monista tekee itsenäisen kopion. Irrota omaksi säilyttää sijainnin yhteydet. Ruudun kulman pienistä nuolista näet muut sijainnit.</p><p>Jäädytä näytölle pitää yhden näkymän paikallaan, vaikka liikuttaisit karttaa. Siirrä sitä otsikosta tai kohdistamalla otsikkoon ja painamalla nuolinäppäimiä. Rasti vapauttaa kiinnityksen. Näytön kiinnitykset säilyvät tässä selaimessa ja jäävät pois esityksestä ja viennistä.</p><h3>Kehykset</h3><p>Vedä ruudun keskikohta kehykseen tai ulos. Otsikosta siirtyy koko ryhmä, oikeasta alakulmasta muuttuu sen koko. Yläkulman plussasta voit vetää nuolen ruutuun tai toisen kehyksen otsikkoon. Voit myös napauttaa plussaa ja sitten kohdetta. Alapalkin kehyskuvake tai Shift + F luo kehyksen valinnan ympärille. Ilman valintaa kehys syntyy vapaaseen kohtaan. Kehyksen neliöplussa lisää ruudun. Viereisestä Järjestä-painikkeesta valitset suunnan vain tämän kehyksen ruuduille. Alapalkin Järjestä siirtää kehyksiä kokonaisina. Pidä Shift pohjassa, niin voit myös monistaa, purkaa ja lukita kehyksen sekä muuttaa sävyä, muotoa ja kokoa. Sitova nuoli koskee kehyksen kaikkia ruutuja.</p><h3>Liiku</h3><p>Vedä pohjaa tai ruutuja. Nipistä tai käytä hiiren rullaa. Sovita näyttää koko kartan. Järjestä avaa kolme asettelua. Yhteyden poisto säilyttää paikat. Voit kumota muutokset nuolipainikkeilla.</p><h3>Näppäimistö</h3><p>Enter lisää jatkoruudun, Tab valitun ruudun haaran, E muokkaa ja Esc peruuttaa. Suoraan ruutuun kirjoittaessa Enter hyväksyy ja Shift + Enter vaihtaa riviä ja ⌘/Ctrl + Enter aloittaa jatkoruudun. ⌘/Ctrl + Z kumoaa. Nuolinäppäimet liikuttavat valittua ruutua. F sovittaa.</p><h3>Holvi</h3><p>Muokkaukset säilyvät tässä selaimessa. Päivitä Keissi kaikilla laitteilla ennen kuin käytät toisintoja Holvissa. Yhdistä Holvi nuolikehästä. Vie säännöllisesti varmuuskopio. Älä tallenna potilas- tai asiakastietoja.</p>')
 }
@@ -5819,6 +5840,7 @@ function resetDrag(){if(drag?.waypoint){$('routePreview')?.remove();$('toolLayer
 // touch click, which otherwise lands on a just-opened menu at the same spot.
 board.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
 board.onpointerdown=e=>{
+ if(pickHeld||drag?.pick)return wsPickStart(e);
  if(inlineState){finishInline();return}if(pinDrag||e.button!==0||pointers.size>=2)return;
  if(wsSplit&&wsPrefs.pane==='detail'&&wsSideBusy()){tell('Viimeistele ruudun teksti ensin.');return}
  stopFlight();let x=e.clientX-boardLeft(),y=e.clientY-boardTop();
@@ -5847,6 +5869,7 @@ board.onpointerdown=e=>{
  beginTool(drag,e)
 };
 board.onpointermove=e=>{
+ if(drag?.pick)return wsPickMove(e);
  if(!pointers.has(e.pointerId))return;let x=e.clientX-boardLeft(),y=e.clientY-boardTop();pointers.set(e.pointerId,{x,y});
  if(pinch&&pointers.size===2){let p=touchPair();zoom(z*p.d/pinch.d,pinch.x,pinch.y);tx+=p.x-pinch.x;ty+=p.y-pinch.y;move();pinch=p;return}
  if(!drag)return;
@@ -5879,6 +5902,7 @@ board.onpointermove=e=>{
  tx=d.tx+dx;ty=d.ty+dy;move()
 };
 board.onpointerup=e=>{
+ if(drag?.pick)return wsPickFinish(e);
  pointers.delete(e.pointerId);if(pinch){pinch=null;drag=null;return}if(!drag)return;
  let d=drag;drag=null;let x=e.clientX-boardLeft(),y=e.clientY-boardTop(),p=world(x,y);
  if(d.waypoint){
@@ -5935,8 +5959,11 @@ board.onpointerup=e=>{
  let now=Date.now();if(tap&&now-tap.time<370&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<24){tap=null;add('',p);return}
  tap={x:e.clientX,y:e.clientY,time:now};sel=join='';draw(false,true)
 };
-board.onpointercancel=e=>{pointers.delete(e.pointerId);pinch=null;resetDrag()};
-board.addEventListener('wheel',e=>{e.preventDefault();if(inlineState||fxScroll(e))return;stopFlight();zoom(z*Math.exp(-e.deltaY*.002),e.clientX-boardLeft(),e.clientY-boardTop())},{passive:false});
+board.onpointercancel=e=>{
+ if(drag?.pick){if(e.pointerId===drag.pointer)wsPickCancel();return}
+ pointers.delete(e.pointerId);pinch=null;resetDrag()
+};
+board.addEventListener('wheel',e=>{e.preventDefault();if(pickHeld||drag?.pick||inlineState||fxScroll(e))return;stopFlight();zoom(z*Math.exp(-e.deltaY*.002),e.clientX-boardLeft(),e.clientY-boardTop())},{passive:false});
 window.addEventListener('keydown',e=>{
  if(gridPicking&&e.key==='Escape'){gridPickEnd();return}
  if(gridFullId||gridPicking||fx||nv||wsLarge)return;
@@ -9122,7 +9149,7 @@ window.addEventListener('keydown',e=>{
  if(!nv&&!fx&&!gridFullId&&!gridGesture&&!document.querySelector('.gridMap:hover')&&e.key==='Shift'&&!e.repeat&&!pinDrag&&!e.target.closest?.('input,textarea,select,dialog[open],[contenteditable],#screenPins')&&!inlineState&&!modal.open&&!present&&$('hub').hidden)shiftMode(true)
 });
 window.addEventListener('keyup',e=>{if(e.key==='Shift')shiftMode(false)});
-window.addEventListener('blur',()=>{if(pinDrag){drag=pinDrag;pinDrag=null}shiftMode(false);if(drag){pointers.clear();lasso=null;resetDrag()}});
+window.addEventListener('blur',()=>{wsPickCancel();if(pinDrag){drag=pinDrag;pinDrag=null}shiftMode(false);if(drag){pointers.clear();lasso=null;resetDrag()}});
 // Highlight only the hovered connection, without rebuilding the diagram on pointer moves.
 let wireActive=null;
 function wirePoint(target){
@@ -13498,23 +13525,13 @@ function nvToggle(it){
  if(j<0)items.push(it);else items.splice(j,1);
  nvLayer()
 }
-function nvLayer(){
- $('nvLayer')?.remove();nv.spots=[];
- let items=nv.draft.items.filter(a=>a.kind==='card');
- $('nvCount').textContent=items.length+' valittu';
- let layer='';
- for(let b of boxes){
-  let p=placeBy(b.id);if(!p)continue;
-  const region=(part,top,h)=>{
+// One hit map for full-screen selection and direct picking in the workspace.
+function pickRegions(b,emit){
+  function region(part,top,h){
    if(!h)return;
-   let it=nvRef(M(),p,part),i=nv.spots.push(it)-1,num=items.findIndex(a=>nvSame(a,it))+1;
-   let left=part?10:1,x=b.x+left,y=b.y+top+1,w=b.w-left*2;
-   let label=(b.text||'Nimetön ruutu')+' · '+(!part?'Koko ruutu':part==='value'?'Arvo':partName(b,part));
-   let c=num?'var(--green)':'var(--link)';
-   layer+=`<g role="button" class="nvSpot" tabindex="0" data-nvspot="${i}" aria-label="${esc(label)}" aria-pressed="${!!num}">
-   <rect x="${x}" y="${y}" width="${w}" height="${Math.max(h-3,1)}" rx="${part?7:13}" stroke="${c}" stroke-width="${num?3:1.5}" stroke-dasharray="${num||!part?'none':'5 3'}" fill="${c}" fill-opacity="${num?.17:.005}" vector-effect="non-scaling-stroke"/>
-   ${num?`<circle cx="${x+w-13}" cy="${y+14}" r="13" fill="${c}"/><text x="${x+w-13}" y="${y+19}" text-anchor="middle" fill="var(--page)" font-weight="700" font-size="14">${num}</text>`:''}</g>`
-  };
+   let left=part?10:1;
+   emit(part,b.x+left,b.y+top+1,b.w-left*2,Math.max(h-3,1))
+  }
   region('',0,b.h);
   if(['slider','metric','number','formula'].includes(b.kind)){
    let end=Math.min(b.h,...b.offsets.values()),h=Math.min(24+b.bar,end-28);
@@ -13524,6 +13541,22 @@ function nvLayer(){
    let h=k==='body'?b.bodyH:k==='list'?b.taskBlock.h:k.startsWith('b:')?b.sections.find(a=>'b:'+a.id===k)?.h:b.heights[b.widgets.findIndex(w=>'w:'+w.id===k)];
    region(k,y,h)
   }
+}
+function nvLayer(){
+ $('nvLayer')?.remove();nv.spots=[];
+ let items=nv.draft.items.filter(a=>a.kind==='card');
+ $('nvCount').textContent=items.length+' valittu';
+ let layer='';
+ for(let b of boxes){
+  let p=placeBy(b.id);if(!p)continue;
+  pickRegions(b,(part,x,y,w,h)=>{
+   let it=nvRef(M(),p,part),i=nv.spots.push(it)-1,num=items.findIndex(a=>nvSame(a,it))+1;
+   let label=(b.text||'Nimetön ruutu')+' · '+(!part?'Koko ruutu':part==='value'?'Arvo':partName(b,part));
+   let c=num?'var(--green)':'var(--link)';
+   layer+=`<g role="button" class="nvSpot" tabindex="0" data-nvspot="${i}" aria-label="${esc(label)}" aria-pressed="${!!num}">
+   <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${part?7:13}" stroke="${c}" stroke-width="${num?3:1.5}" stroke-dasharray="${num||!part?'none':'5 3'}" fill="${c}" fill-opacity="${num?.17:.005}" vector-effect="non-scaling-stroke"/>
+   ${num?`<circle cx="${x+w-13}" cy="${y+14}" r="13" fill="${c}"/><text x="${x+w-13}" y="${y+19}" text-anchor="middle" fill="var(--page)" font-weight="700" font-size="14">${num}</text>`:''}</g>`
+  })
  }
  for(let el of $('scene').querySelectorAll('[tabindex]'))el.setAttribute('tabindex','-1');
  $('scene').insertAdjacentHTML('beforeend','<g id="nvLayer">'+layer+'</g>')
@@ -13565,10 +13598,9 @@ function nvToggleMenu(el,card,it){
   el.parentElement.nextElementSibling.scrollIntoView({block:'nearest'})
  }
 }
-function nvCards(v,page,state=nv){
- let preview=state.mode==='preview';
- state.fields=[];state.engines=new Map();state.plots=new Map();
- let entries=v.items.map(it=>{
+function nvCards(v,page,state=nv,append=false){
+ let preview=state.mode==='preview',last=state.rendered;
+ function entry(it){
   if(it.kind==='line')return '<hr>';
   if(it.kind==='heading')return '<h2>'+esc(it.label||'Väliotsikko')+'</h2>';
   let {m,n,p,missing,title,source}=nvSource(it),folded=(state.folded||nvFolded).has(it.id),menu=state.open===it.id;
@@ -13584,11 +13616,21 @@ function nvCards(v,page,state=nv){
    ${menu&&!missing?nvMenu(it,n):''}
    <div class="nvBody" ${preview?'inert':''} ${folded?'hidden':''}>${body}</div>
   </article>`
- });
+ }
+ // A pick appends one reference. Keep existing engines, field indices and
+ // mounted controls if nothing else changed since the preceding render.
+ let grid=append&&last&&page.querySelector('.nvGrid');
+ if(grid&&last.id===v.id&&last.entries.length&&last.entries.length===grid.children.length&&v.items.length===last.entries.length+1){
+  let html=entry(v.items.at(-1));
+  grid.insertAdjacentHTML('beforeend',html);
+  last.entries.push(html);
+  return
+ }
+ state.fields=[];state.engines=new Map();state.plots=new Map();
+ let entries=v.items.map(entry);
  let header=state.side?'':`<div class="nvTop">${preview?'':nvButton('home','back','Näkymät')}<h1>${esc(v.name||'Uusi näkymä')}</h1>${preview?'<small>Esikatselu</small>':nvButton('edit','edit','Muokkaa näkymää')}</div>`;
  // On a task or toggle change, keep unrelated cards, controls and expanded
  // value lists mounted. Direct DOM edits invalidate this comparison.
- let last=state.rendered;
  // Retain at most the preceding small favorite for a direct switch back.
  // Recalculate the model first so changes from the other view always win.
  if(!preview&&v.pin&&last?.id!==v.id){
@@ -13598,11 +13640,11 @@ function nvCards(v,page,state=nv){
    page.replaceChildren(...swap.nodes);last=swap
   }
  }else if(!v.pin||preview)state.spare=null;
- let grid=last&&page.querySelector('.nvGrid');
+ grid=last&&page.querySelector('.nvGrid');
  if(grid&&last.id===v.id&&last.header===header&&entries.length===last.entries.length&&grid.children.length===entries.length){
   for(let i=0;i<entries.length;i++)if(last.entries[i]!==entries[i])grid.children[i].outerHTML=entries[i]
  }else page.innerHTML=header+'<div class="nvGrid">'+entries.join('')+'</div>'+
-  (entries.length?'':'<p>Näkymä on tyhjä. Poimi ruutuja muokkaustilassa.</p>');
+  (entries.length?'':state.side?'<p>Vedä tähän ruutuja ja osioita eri projekteista.</p>':'<p>Näkymä on tyhjä. Poimi ruutuja muokkaustilassa.</p>');
  state.rendered=preview?null:{id:v.id,pin:v.pin,header,entries}
 }
 function nvSection(m,n,key,single=false,state=nv){
@@ -15574,18 +15616,20 @@ function gridNv(m,n){
 
 // Local panel preferences. A second view has its own rendering state but shares the map data.
 const wsMedia=matchMedia('(min-width:980px) and (min-height:570px)');
-const wsDefaults={x:.3,l:.55,r:.57,t:.72,upper:'maps',pane:'views',period:'list',bottom:'calendar',closed:false,pin:false,view:''};
+const wsDefaults={x:.3,l:.55,r:.57,t:.72,list:'maps',pane:'views',period:'list',bottom:'calendar',closed:false,pin:false,view:''};
 const wsPrefs={...wsDefaults},wsKey='keissi:layout:1';
 const wsNames={maps:'Projektit',tree:'Alikartat',views:'Näkymät',templates:'Pohjat',people:'Työntekijät',live:'Avoin näkymä',detail:'Valittu ruutu'};
 const wsIcons={maps:'maps',tree:'branch',views:'views',templates:'duplicate',people:'team',live:'visible',detail:'note'};
-const wsKinds=top=>Object.keys(wsNames).filter(k=>!top||!['live','detail'].includes(k));
+const wsKinds=top=>top?['views','live','detail']:['maps','tree','views','templates','people'];
 try{
  const saved=JSON.parse(read(wsKey));
  if(saved){
   for(let k of ['x','l','r','t'])if(Number.isFinite(saved[k]))wsPrefs[k]=saved[k];
   for(let k of ['closed','pin'])if(typeof saved[k]==='boolean')wsPrefs[k]=saved[k];
-  if(wsKinds(true).includes(saved.upper))wsPrefs.upper=saved.upper;
-  if(wsKinds(false).includes(saved.pane))wsPrefs.pane=saved.pane;
+  // In 8.8 the searchable list (upper) was above the view pane.
+  let list=saved.list??(saved.upper==='views'&&wsKinds(false).includes(saved.pane)?saved.pane:saved.upper);
+  if(wsKinds(false).includes(list))wsPrefs.list=list;
+  if(wsKinds(true).includes(saved.pane))wsPrefs.pane=saved.pane;
   if(['list','week','month'].includes(saved.period))wsPrefs.period=saved.period;
   if(saved.bottom==='timeline')wsPrefs.bottom=saved.bottom;
   if(typeof saved.view==='string')wsPrefs.view=saved.view
@@ -15715,6 +15759,7 @@ function wsLayout(){
  if(wsSplit===split)return false;
  wsSplit=split;
  if(!split){
+  wsPickCancel();
   if(wsLarge)wsEnlarge(false);
   wsCal.replaceChildren()
  }
@@ -15771,52 +15816,58 @@ function wsLeaveView(action){
 const wsFoldTree=new Set();
 function wsHead(){
  for(let top of [true,false]){
-  let key=top?'upper':'pane',pane=wsPrefs[key],head=top?$('wsProjects'):$('wsViews');
+  let pane=top?wsPrefs.pane:wsPrefs.list,head=top?$('wsViews'):$('wsProjects');
   let title=wsNames[pane],id=top?'wsUpper':'wsLower';
   let picker=`<label class="wsPicker">${icon(wsIcons[pane])}<span>${title}</span>${icon('down')}<select id="${id}" aria-label="${top?'Vasemman yläruudun sisältö':'Vasemman alaruudun sisältö'}">${wsKinds(top).map(k=>'<option value="'+k+'" '+(pane===k?'selected':'')+'>'+wsNames[k]+'</option>').join('')}</select></label>`;
-  let extra=top?'<span class="wsCount" id="wsCount"></span>':'';
-  let tools='';
-  if(top)tools+=btn('wsFind','findView','Hae listasta');
-  if(pane==='maps')tools+=btn(top?'wsImport':'wsLowerImport','file','Tuo Hahmosta')+btn(top?'wsCreate':'wsLowerCreate','add','Uusi projekti');
-  else if(pane==='tree')tools+=btn(id+'Tree','maps','Kaikki projektit');
+  let extra=top?'':'<span class="wsCount" id="wsCount"></span>';
+  let tools=top?'':btn('wsFind','findView','Hae listasta');
+  if(pane==='maps')tools+=btn('wsImport','file','Tuo Hahmosta')+btn('wsCreate','add','Uusi projekti');
+  else if(pane==='tree')tools+=btn('wsTree','maps','Kaikki projektit');
   else if(pane==='detail')tools+=btn('wsInspect','edit','Muokkaa kaikkia tietoja');
-  else if(pane==='live')tools+=btn('wsChooseView','views','Näytä näkymälista')+btn('wsOpenLive','expand','Avaa oikealla');
-  else tools+=btn(top?'wsUpperAll':'wsAll','menu',{views:'Hallitse näkymiä',people:'Kaikki työntekijät',templates:'Hallitse pohjia'}[pane])+
-   btn(top?'wsUpperNew':'wsNew','add',{views:'Uusi näkymä',people:'Uusi työntekijä',templates:'Tallenna kartta pohjaksi'}[pane]);
+  else if(pane==='live')tools+=btn('wsChooseView','views','Näytä näkymälista')+btn('wsNewSide','add','Uusi näkymä tähän')+btn('wsOpenLive','expand','Avaa oikealla');
+  else if(top)tools+=btn('wsManage','menu','Hallitse näkymiä')+btn('wsNewSide','add','Uusi näkymä tähän');
+  else tools+=btn('wsAll','menu',{views:'Hallitse näkymiä',people:'Kaikki työntekijät',templates:'Hallitse pohjia'}[pane])+
+   btn('wsNew','add',{views:'Uusi näkymä',people:'Uusi työntekijä',templates:'Tallenna kartta pohjaksi'}[pane]);
   let html=picker+extra+'<div class="wsTools">'+tools+'</div>';
   if(head.dataset.pane===pane)continue;
   head.dataset.pane=pane;head.innerHTML=html;
   $(id).onchange=e=>wsSetPane(top,e.target.value);
   let all=()=>wsLeaveView(()=>pane==='views'?nvHome():pane==='templates'?templatesMenu():hubOpen('team'));
   let create=()=>wsLeaveView(()=>{if(pane==='views'){nvHome();nvEdit()}else if(pane==='people')employee();else saveModel()});
-  bind({[top?'wsUpperAll':'wsAll']:all,[top?'wsUpperNew':'wsNew']:create,[id+'Tree']:()=>wsSetPane(top,'maps')})
+  if(top)bind({wsManage:all,wsNewSide:()=>wsNewView()});
+  else bind({wsAll:all,wsNew:create,wsTree:()=>wsSetPane(false,'maps')})
  }
  bind({wsFind:()=>{
   let el=$('wsSearchBox');el.hidden=!el.hidden;
   if(el.hidden){$('wsSearch').value='';wsSearch()}else $('wsSearch').focus()
- },wsCreate:()=>wsLeaveView(newMap),wsLowerCreate:()=>wsLeaveView(newMap),
- wsImport:()=>wsLeaveView(importHahmo),wsLowerImport:()=>wsLeaveView(importHahmo),
+ },wsCreate:()=>wsLeaveView(newMap),
+ wsImport:()=>wsLeaveView(importHahmo),
  wsInspect:()=>{if(wsCanSwitch()&&placeBy(sel))details(sel)},
- wsChooseView:()=>wsSetPane(false,'views'),wsOpenLive:()=>wsSelect('views',wsPrefs.view)});
+ wsChooseView:()=>wsSetPane(true,'views'),wsOpenLive:()=>wsSelect('views',wsPrefs.view)});
  $('wsSearch').oninput=wsSearch;
  $('wsSearch').onkeydown=e=>{if(e.key==='Escape'){$('wsFind').click();$('wsFind').focus()}};
 }
 function wsSetPane(top,pane,view){
  if(!wsKinds(top).includes(pane))return;
- let key=top?'upper':'pane',select=top?$('wsUpper'):$('wsLower');
- if(!top&&wsSideBusy()){
+ let key=top?'pane':'list',select=top?$('wsUpper'):$('wsLower');
+ if(top&&wsSideBusy()){
   select.value=wsPrefs.pane;if($('wsViewId'))$('wsViewId').value=wsPrefs.view;
   tell('Viimeistele sivuruudun teksti ensin.');return
  }
  wsPrefs[key]=pane;
- if(top){$('wsSearch').value='';$('wsSearchBox').hidden=true}
+ if(!top){$('wsSearch').value='';$('wsSearchBox').hidden=true}
  else{
+  $('wsPickNote').textContent='';
   if(view)wsPrefs.view=view;
   if(pane==='live'&&!nvFind(wsPrefs.view))wsPrefs.view=nvFind(nv?.id)?.id||nvViews()[0]?.id||'';
   wsSide=null;wsSelected='';wsLive.replaceChildren()
  }
- wsStore();wsHead();wsLists();$(top?'wsMaps':'wsList').scrollTop=0;
- if(!top)$('wsLiveWrap').scrollTop=0;
+ wsStore();wsHead();
+ if(wsDirty)wsRender();
+ else if(top&&pane!=='views'&&wsPrefs.list!=='views'){$('wsList').hidden=true;wsShowLive()}
+ else wsLists();
+ $(top?'wsList':'wsMaps').scrollTop=0;
+ if(top)$('wsLiveWrap').scrollTop=0;
  $(top?'wsUpper':'wsLower').focus({preventScroll:true})
 }
 function wsSearch(){
@@ -15847,13 +15898,14 @@ function wsLists(index=projectIndex(),deadlines=agenda(db.maps)){
  for(let a of deadlines)if(a.due&&!a.done){
   for(let m of [a.m,index.owners.get(a.m.id)])if(!next.has(m))next.set(m,a.due)
  }
- function link(kind,id,k,name,meta='',depth=0,branch=false){
+ function link(kind,id,k,name,{meta='',depth=0,branch=false,side=false}={}){
   let view=kind==='views',open=!wsFoldTree.has(id);
   let before=branch?`<button class="wsBranch" data-branch="${esc(id)}" aria-expanded="${open}" aria-label="${open?'Sulje':'Avaa'} alikartat · ${esc(name)}">${icon(open?'down':'next')}</button>`:'';
-  let after=view?`<button class="wsHere" data-here="${esc(id)}" title="Avaa vasemmassa alaruudussa" aria-label="Avaa vasemmassa alaruudussa · ${esc(name)}">${icon('sidebar')}</button>`:'';
+  let action=side?'Avaa oikealla':'Avaa vasemmassa yläruudussa';
+  let after=view?`<button class="wsHere" data-${side?'right':'here'}="${esc(id)}" title="${action}" aria-label="${action} · ${esc(name)}">${icon(side?'expand':'sidebar')}</button>`:'';
   return `<div class="wsRow" style="padding-left:${Math.min(5,depth)*14}px">${before}<button class="wsLink" data-open="${kind}" data-id="${esc(id)}" draggable="${kind==='maps'||view}" title="${esc(name)}">${icon(k)}<span>${esc(name)}</span>${meta}</button>${after}</div>`
  }
- function rows(pane){
+ function rows(pane,side){
   if(pane==='maps'||pane==='tree'){
    let tree=pane==='tree',root=index.owners.get(cur),list=tree?index.list.filter(({m})=>index.owners.get(m.id)===root):index.list;
    let out='',skip=Infinity;
@@ -15861,17 +15913,18 @@ function wsLists(index=projectIndex(),deadlines=agenda(db.maps)){
     if(depth>skip)return;
     let branch=tree&&list[i+1]?.depth>depth,d=next.get(m);
     skip=branch&&wsFoldTree.has(m.id)?depth:Infinity;
-    out+=link('maps',m.id,depth?'branch':'maps',m.title,d?`<small title="Seuraava avoin määräpäivä" class="${d<now?'late':''}">${esc(fmt(d))}</small>`:'',depth,branch)
+    let meta=d?`<small title="Seuraava avoin määräpäivä" class="${d<now?'late':''}">${esc(fmt(d))}</small>`:'';
+    out+=link('maps',m.id,depth?'branch':'maps',m.title,{meta,depth,branch})
    });
    return out+(tree&&list.length<2?'<p>Tällä projektilla ei ole alikarttoja.</p>':'')
   }
-  if(pane==='views')return nvViews().map(v=>link(pane,v.id,v.pin?'star':'views',v.name)).join('');
-  if(pane==='people')return db.people.map(v=>link(pane,v.id,'team',v.name,'<small>@'+esc(v.tag)+'</small>')).join('');
+  if(pane==='views')return nvViews().map(v=>link(pane,v.id,v.pin?'star':'views',v.name,{side})).join('');
+  if(pane==='people')return db.people.map(v=>link(pane,v.id,'team',v.name,{meta:'<small>@'+esc(v.tag)+'</small>'})).join('');
   return db.templates.map(t=>link(pane,t.id,'duplicate',t.title)).join('')
  }
- for(let [el,pane] of [[$('wsMaps'),wsPrefs.upper],[$('wsList'),wsPrefs.pane]]){
+ for(let [el,pane] of [[$('wsMaps'),wsPrefs.list],[$('wsList'),wsPrefs.pane]]){
   el.hidden=pane==='live'||pane==='detail';
-  let content=el.hidden?'':rows(pane)||'<p>'+{maps:'Luo ensimmäinen projekti pluspainikkeella tai muokkaa harjoituskarttaa.',views:'Kokoa samaan näkymään ruutuja eri projekteista. Aloita pluspainikkeesta.',people:'Lisää työntekijä pluspainikkeella.',templates:'Tallenna nykyinen kartta mallipohjaksi pluspainikkeella.'}[pane]+'</p>';
+  let content=el.hidden?'':rows(pane,el===$('wsList'))||'<p>'+{maps:'Luo ensimmäinen projekti pluspainikkeella tai muokkaa harjoituskarttaa.',views:'Kokoa näkymään ruutuja eri projekteista. Aloita pluspainikkeesta.',people:'Lisää työntekijä pluspainikkeella.',templates:'Tallenna nykyinen kartta mallipohjaksi pluspainikkeella.'}[pane]+'</p>';
   wsReplace(el,content+(el===$('wsMaps')?'<p id="wsNoMatch" hidden>Ei hakutuloksia.</p>':''))
  }
  wsSearch();wsSelectMarks();wsShowLive()
@@ -15906,7 +15959,7 @@ function wsShowLive(force=false){
  wsReplace($('wsLiveBar'),meta);
  if(!view){
   wsSide=null;
-  wsLive.innerHTML='<p>'+(detail?'Valitse kartalta ruutu, niin sen tiedot näkyvät tässä.':nvViews().length?'Valitse näkymä yllä tai vedä se tähän.':'Luo ensin näkymä Näkymät-listan pluspainikkeella.')+'</p>';
+  wsLive.innerHTML='<p>'+(detail?'Valitse kartalta ruutu, niin sen tiedot näkyvät tässä.':nvViews().length?'Valitse näkymä yllä tai vedä se tähän.':'Aloita uusi näkymä vetämällä kartalta tai painamalla plussaa.')+'</p>';
   return
  }
  if(!wsSide||wsSide.id!==view.id||wsSide.detail!==detail){
@@ -15950,7 +16003,7 @@ function wsLiveCommit(state){
  wsInput=null;wsInvalidate();
  if(state.side&&nv?.mode==='use'&&!$('nvPage').querySelector('.nvWriting'))nvShow()
 }
-$('wsLiveBar').onchange=e=>{if(e.target.id==='wsViewId')wsSetPane(false,'live',e.target.value)};
+$('wsLiveBar').onchange=e=>{if(e.target.id==='wsViewId')wsSetPane(true,'live',e.target.value)};
 $('wsLiveBar').onclick=e=>{let b=e.target.closest('[data-childmap]');if(b&&wsCanSwitch())go(b.dataset.childmap,true)};
 wsLive.onclick=e=>{
  let el=e.target.closest('button[data-nva]');if(!el||!wsSide)return;
@@ -15976,8 +16029,9 @@ wsLive.onkeydown=e=>{
  if(e.key==='Enter'&&e.target.matches('input')&&nvField(e.target,wsSide)?.w)e.target.blur()
 };
 $('wsLeft').onclick=e=>{
- let b=e.target.closest('[data-open],[data-here],[data-branch]');if(!b)return;
- if(b.dataset.here)return wsSetPane(false,'live',b.dataset.here);
+ let b=e.target.closest('[data-open],[data-here],[data-right],[data-branch]');if(!b)return;
+ if(b.dataset.right)return wsSelect('views',b.dataset.right);
+ if(b.dataset.here||(b.dataset.open==='views'&&$('wsList').contains(b)))return wsSetPane(true,'live',b.dataset.here||b.dataset.id);
  if(b.dataset.branch){
   let id=b.dataset.branch;
   if(wsFoldTree.has(id))wsFoldTree.delete(id);else wsFoldTree.add(id);
@@ -15991,10 +16045,10 @@ $('wsLeft').ondragstart=e=>{
 };
 function wsDropEnd(){
  wsDrag=null;
- for(let host of [wsMain,$('wsLowerPanel')])host.classList.remove('wsDrop')
+ for(let host of [wsMain,$('wsUpperPanel')])host.classList.remove('wsDrop')
 }
 document.addEventListener('dragend',wsDropEnd);
-for(let host of [wsMain,$('wsLowerPanel')]){
+for(let host of [wsMain,$('wsUpperPanel')]){
  let accepts=()=>wsDrag&&(host===wsMain||wsDrag.open==='views');
  host.ondragover=e=>{
   if(!accepts())return;
@@ -16004,9 +16058,169 @@ for(let host of [wsMain,$('wsLowerPanel')]){
  host.ondrop=e=>{
   if(!accepts())return;
   e.preventDefault();
-  if(host===wsMain)wsSelect(wsDrag.open,wsDrag.id);else wsSetPane(false,'live',wsDrag.id);
+  if(host===wsMain)wsSelect(wsDrag.open,wsDrag.id);else wsSetPane(true,'live',wsDrag.id);
   wsDropEnd()
  }
+}
+
+// Poimi uses the view editor's region boundaries. Only temporary hit areas
+// are mounted while P is held. Never hand a pick to the map's drag tools.
+let pickHeld=false;
+function wsPickLayer(){
+ let width=W(),height=H(),rects='';
+ for(let b of boxes){
+  if(tx+(b.x+b.w)*z<0||ty+(b.y+b.h)*z<0||tx+b.x*z>width||ty+b.y*z>height)continue;
+  pickRegions(b,(part,x,y,w,h)=>{
+   rects+=`<rect data-pick="${esc(b.id)}" data-part="${esc(part)}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${part?7:13}" vector-effect="non-scaling-stroke"/>`
+  })
+ }
+ $('scene').insertAdjacentHTML('beforeend','<g id="wsPickLayer" aria-hidden="true">'+rects+'</g>');
+ wsRoot.classList.add('wsPicking')
+}
+function wsPickOff(){
+ pickHeld=false;
+ $('wsPickLayer')?.remove();
+ wsRoot.classList.remove('wsPicking')
+}
+function wsPickCancel(){
+ wsPickOff();
+ if(drag?.pick)wsPickFinish()
+}
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&(pickHeld||drag?.pick)){
+  e.preventDefault();e.stopImmediatePropagation();wsPickCancel();return
+ }
+ if(e.key.toLowerCase()!=='p'){
+  if(drag?.pick){e.stopPropagation();return}
+  if(pickHeld)wsPickOff();
+  return
+ }
+ if(pickHeld){e.preventDefault();return}
+ if(e.repeat||e.isComposing||e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||
+    !wsSplit||wsLarge||nv||fx||shifting||pinDrag||gridGesture||gridPicking||runningDeck||hueTarget||join||placing||placeVia||
+    modal.open||inlineState||!$('hub').hidden||drag||wsDrag||pointers.size||
+    e.target.closest?.('input:not([type=range]),textarea,select:not(#wsUpper,#wsLower,#wsViewId),[contenteditable],.kGrid,#screenPins'))return;
+ e.preventDefault();stopFlight();pickHeld=true;wsPickLayer()
+},true);
+window.addEventListener('keyup',e=>{
+ if(e.key.toLowerCase()!=='p'||!pickHeld)return;
+ pickHeld=false;
+ if(!drag?.pick)wsPickOff()
+});
+window.addEventListener('resize',wsPickCancel,true);
+document.addEventListener('pointerdown',e=>{
+ if(pickHeld&&!drag&&!board.contains(e.target))wsPickOff()
+},true);
+board.addEventListener('lostpointercapture',e=>{if(drag?.pick&&drag.pointer===e.pointerId)wsPickCancel()});
+
+// Each destination decides what the reference means. Neither hovering nor
+// dropping elsewhere changes the source map or creates a history entry.
+function wsPickTargets(){
+ let view=wsPrefs.pane==='live'&&nvFind(wsPrefs.view);
+ return [{host:$('wsUpperPanel'),label:view?'Lisää näkymään · '+view.name:'Luo uusi näkymä',
+  drop:it=>view?wsAddToView(view,it):wsNewView(it)}]
+}
+function wsPickStart(e){
+ e.preventDefault();
+ let spot=e.target.closest('[data-pick]');
+ if(!spot||drag||!e.isPrimary||e.button!==0)return;
+ if(wsSideBusy())return tell('Viimeistele sivuruudun teksti ensin.');
+ let p=placeBy(spot.dataset.pick);
+ if(!p)return;
+ let part=spot.dataset.part,pick=nvRef(M(),p,part),{n,title}=nvSource(pick);
+ if(!n)return;
+ let ghost=document.createElement('div');
+ ghost.id='wsPickGhost';
+ ghost.textContent=(part?part==='value'?'Arvo':partName(n,part):'Koko ruutu')+' · '+(n.text||title);
+ let targets=wsPickTargets();
+ for(let t of targets){
+  t.rect=t.host.getBoundingClientRect();
+  t.host.dataset.pickTarget=t.label
+ }
+ spot.classList.add('picked');
+ document.body.append(ghost);
+ board.setPointerCapture(e.pointerId);
+ drag={pick,pointer:e.pointerId,spot,ghost,targets};
+ wsPickMove(e)
+}
+function wsPickAt(d,x,y){
+ return d.targets.find(({rect:r})=>x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom)
+}
+function wsPickMove(e){
+ let d=drag;
+ if(d.pointer!==e.pointerId)return;
+ d.x=e.clientX;d.y=e.clientY;
+ if(d.frame)return;
+ d.frame=requestAnimationFrame(()=>{
+  d.frame=0;
+  let over=wsPickAt(d,d.x,d.y);
+  if(over!==d.over){
+   d.over?.host.classList.remove('pickOver');
+   over?.host.classList.add('pickOver');
+   d.over=over
+  }
+  d.ghost.style.transform='translate3d('+(d.x+14)+'px,'+(d.y+14)+'px,0)'
+ })
+}
+function wsPickFinish(e){
+ let d=drag;
+ if(e&&e.pointerId!==d.pointer)return;
+ drag=null;
+ cancelAnimationFrame(d.frame);
+ d.ghost.remove();d.spot.classList.remove('picked');
+ if(board.hasPointerCapture(d.pointer))board.releasePointerCapture(d.pointer);
+ for(let t of d.targets){
+  t.host.classList.remove('pickOver');delete t.host.dataset.pickTarget
+ }
+ if(!pickHeld)wsPickOff();
+ // Use the actual release point even if the last animation frame hasn't run.
+ let dest=e&&wsPickAt(d,e.clientX,e.clientY);
+ if(dest&&wsSplit&&dest.host.contains(document.elementFromPoint(e.clientX,e.clientY)))dest.drop(d.pick)
+}
+
+function wsNewView(it){
+ if(!wsCanSwitch())return;
+ wsPickOff();
+ namePanel('Uusi näkymä','',name=>wsAddToView({id:uid(),name,items:[],pin:false},it,true),'Anna näkymälle nimi.',100);
+ // Holding the shortcut through the drop must not type into the new field.
+ if(it)$('label').addEventListener('keydown',e=>{if(e.repeat&&e.key.toLowerCase()==='p')e.preventDefault()})
+}
+let wsNoteTimer;
+function wsPickNote(text){
+ let note=$('wsPickNote');
+ if(!$('wsPickHint').offsetHeight)return tell(text,1800);
+ clearTimeout(wsNoteTimer);
+ note.textContent=text;
+ wsNoteTimer=setTimeout(()=>note.textContent='',1800)
+}
+function wsAddToView(view,it,create=false){
+ if(!wsCanSwitch())return;
+ let source=it&&nvSource(it);
+ if((!create&&nvFind(view.id)!==view)||(it&&(it.map!==cur||source.missing||!source.p)))return tell('Lähde tai näkymä on muuttunut. Poimi uudelleen.');
+ if(it&&view.items.some(a=>nvSame(a,it)))return wsPickNote('Tämä on jo näkymässä.');
+ function add(){
+  if(create)(db.views??=[]).push(view);
+  if(it)view.items.push(it)
+ }
+ if(it?.map==='demo'){
+  // As in the full editor, make a personal map only on a confirmed change.
+  change(m=>{it.map=m.id;add()})
+ }else{
+  // A view reference alone changes neither geometry nor calculation results.
+  keep();add();dirty=true;persist(true,{viewOnly:true});schedule();syncState();
+  $('undo').disabled=false;$('redo').disabled=true
+ }
+ if(create){
+  wsSetPane(true,'live',view.id);
+  if(nv?.mode==='home')nvShow()
+ }else if(wsDirty)wsRender();
+ else if(wsSide?.view===view)nvCards(view,wsLive,wsSide,true);
+ else wsShowLive();
+ if(it){
+  wsLive.querySelector('.nvGrid')?.lastElementChild?.scrollIntoView({block:'nearest'});
+  board.querySelector('[data-node="'+it.place+'"]')?.focus({preventScroll:true})
+ }
+ wsPickNote((create?'Näkymä luotu · ':'Lisätty näkymään · ')+view.name)
 }
 
 function wsBottomHead(){
@@ -16100,7 +16314,7 @@ function wsFollow(){
  if(wsRoot.dataset.current!==cur){
   wsRoot.dataset.current=cur;wsTrack='';wsNavMap='';wsFoldTree.clear();
   wsSelectMarks();
-  if(wsTimeline()||[wsPrefs.upper,wsPrefs.pane].includes('tree'))wsInvalidate()
+  if(wsTimeline()||wsPrefs.list==='tree')wsInvalidate()
  }
  if(wsPrefs.pane==='detail'&&wsSelected!==cur+'/'+sel+'/'+!!nv)wsShowLive()
 }
