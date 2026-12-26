@@ -41,6 +41,9 @@ assert.deepEqual(side.map(p=>[p.id,p.z]),[['hki7-yhteys-1',-130.3],['hki7-yhteys
 assert(tile.links.every(p=>!p.entry));
 TILES[tile.id]={id:'hki',box:tile.bounds,via:south.map(p=>p.id)};
 if(westTile){
+ if(westTile.id==='hki7-lansi'){
+   for(const key of 'bgx')assert.deepEqual(edge([tile],key,0),edge([westTile],key,0),'Länsireuna '+key);
+ }
  for(const p of side)assert(westTile.links.some(q=>p.id===q.id&&p.x===q.x&&p.z===q.z),p.id);
  TILES[westTile.id]={id:'hki',box:westTile.bounds,via:[]};
  parts.push(westTile);

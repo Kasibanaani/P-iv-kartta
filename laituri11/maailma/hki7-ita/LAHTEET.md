@@ -16,13 +16,13 @@ Haku 27.12.2026 Suomen aikaa. WFS 1.0.0 GetFeature, avoindata, GeoJSON, BBOX 254
 
 ## Sovitus
 
-Pelikartalla x = E − 25496520 ja z = 6673390 − N. Metrit ovat karttametrejä. Rajaus [0, −500, 1500, 0]. Pisteiden länsi- ja pohjoisreuna sisältyvät. Kuoret, pinnat ja suojatiet on leikattu rajalle. Rengasvirheet on korjattu GDALilla. Geometriat on pyöristetty desimetreiksi. Reunaa koskemattomia katupintoja on yksinkertaistettu 15 cm ja vesiä 18 cm. Eteläreunalla puistomateriaaleja ja leikkauskohtia on sovitettu vanhoihin ruutuihin. Maamerkkien havaintopisteet, aloitus ja raitiokiskojen piirtoviivat on aseteltu käsin. Liittymien paikat perustuvat katuverkon leikkauksiin. Sillat ovat pelissä yhdessä tasossa. Peli ei kuvaa ajosuuntia tai ajolupia.
+Pelikartalla x = E − 25496520 ja z = 6673390 − N. Metrit ovat karttametrejä. Rajaus [0, −500, 1500, 0]. Pisteiden länsi- ja pohjoisreuna sisältyvät. Kuoret, pinnat ja suojatiet on leikattu rajalle. Rengasvirheet on korjattu GDALilla. Geometriat on pyöristetty desimetreiksi. Reunaa koskemattomia katupintoja on yksinkertaistettu 15 cm ja vesiä 18 cm. Länsireunalla 18 puistopinnan materiaalit noudattavat lännen kartta.py-luokitusta. Kahdesta pintatietueesta poistettiin toistuvat kopiot. Eteläreunalla puistomateriaaleja ja leikkauskohtia on sovitettu vanhoihin ruutuihin. Maamerkkien havaintopisteet, aloitus ja raitiokiskojen piirtoviivat on aseteltu käsin. Liittymien paikat perustuvat katuverkon leikkauksiin. Sillat ovat pelissä yhdessä tasossa. Peli ei kuvaa ajosuuntia tai ajolupia.
 
 Piirrettyjä raitiokiskoja jatkettiin edellisistä päätepisteistä (659,9 ja 665 m). Aseman kahdeksan tyyliteltyä raidetta jatkuvat pelin vanhasta piirroksesta. Pitkittäinen pelipuomi jakaa ratapihan, jotta sen yli ei synny uutta katuyhteyttä. Raiteet ja puomi ovat pelin grafiikkaa. Mukana ei ole todellisten ratajärjestelyjen tai sisätilojen tietoja.
 
 ## Mitat ja liitokset
 
-750 000 m², 223 rakennusosaa, 1 893 pintaa, 1 290 puu- ja kalustepistettä, 162 suojatieviivaa ja 11 vesipolygonia. Vesien renkaat ovat rakennusten tapaan desimetrejä. Maamerkit ovat Makasiinipuisto, Kaisaniemenpuisto, Kaisaniemen kenttä, Pitkäsilta, Hakaniemensilta ja Liisanpuistikko. Paikallinen aloitus on Kaisaniemenpuistossa (368, −88). Kaupungin varsinainen aloitus säilyy ennallaan.
+750 000 m², 223 rakennusosaa, 1 891 pintaa, 1 290 puu- ja kalustepistettä, 162 suojatieviivaa ja 11 vesipolygonia. Vesien renkaat ovat rakennusten tapaan desimetrejä. Maamerkit ovat Makasiinipuisto, Kaisaniemenpuisto, Kaisaniemen kenttä, Pitkäsilta, Hakaniemensilta ja Liisanpuistikko. Paikallinen aloitus on Kaisaniemenpuistossa (368, −88). Kaupungin varsinainen aloitus säilyy ennallaan.
 
 | Tunnus | x (m) | z (m) | Yhteys |
 | --- | ---: | ---: | --- |
@@ -47,3 +47,5 @@ Aja `node laituri11/maailma/hki7-ita/kulku.cjs` pelirepon juuressa. Jos länsipa
 Viisi eteläsaumaa ajettiin molempiin suuntiin. Pitkänsillan koe ulottuu Kaisaniemenkadun pohjoiseen johtavalta ajoradalta (x = 676,8 kohdassa z = 0) Siltasaarenkadulle, noin 518 m. Nimetty vastakkaisen ajoradan sauma x = 654,9 testattiin erikseen. Pohjoisrannasta Hakaniemensillan kautta ajettiin noin 611 m. Ajolinjat kiertävät valaisimia ja päättyvät ennen kartan reunaa. Paluu samaa linjaa tarkistaa pelin kuljettavuuden. Ajosuunnat eivät ole liikenneohjeita.
 
 Töölönlahdenkatua ajettiin aseman puolelta länsirajan yli noin 205 m ja takaisin. Lisäksi tarkistettiin pelaajan vapaa tila kunkin länsiyhteyden molemmin puolin. Ensimmäisessä kokeessa länsipuoli tuli saman WFS:n 25 metrin levyisestä koekaistasta. Tarkistukset kattavat myös vesiesteet, maamerkit, vanhan V1-tallenteen tunnukset, 60 ovea ja autoon tallennetun tilanteen palautuksen Hakaniemensillalla.
+
+Yhteiskokeessa lännen versio 05d9698e ja itä jakoivat 84 pintapistettä. Testi vertaa myös kaikkien 79 reunavälin materiaalit.
