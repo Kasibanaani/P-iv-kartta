@@ -33,31 +33,49 @@ const base=live?'https://kasibanaani.github.io/P-iv-kartta/laituri11/':'https://
      console.error('Odote',text,'näkyy',await p.locator('#beat').textContent());throw e
     })
   };
-  const gesture=(dx,dy,end='up',pointerType='touch')=>p.evaluate(({dx,dy,end,pointerType})=>{
-    const pad=document.getElementById('pad'),x=innerWidth*.74,y=innerHeight*.63;
+  const gesture=(dx,dy,end='up',pointerType='touch',edge=false)=>p.evaluate(({dx,dy,end,pointerType,edge})=>{
+    const pad=document.getElementById('pad'),x=edge?innerWidth-32:innerWidth*.74,y=innerHeight*.52;
     const event=(type,a,b)=>pad.dispatchEvent(new PointerEvent('pointer'+type,{
      bubbles:true,pointerType,pointerId:31,button:0,clientX:x+a,clientY:y+b,cancelable:true}));
-    event('down',0,0);event('move',dx,dy);
+    event('down',0,0);
+    if(end==='loop')for(let j=1;j<=16;j++)event('move',20*(Math.cos(j*Math.PI/8)-1),20*Math.sin(j*Math.PI/8));
+    else event('move',dx,dy);
+    if(end==='lost'){pad.dispatchEvent(new PointerEvent('lostpointercapture',{pointerId:31}));return}
     if(end==='back')event('move',0,0);
     event(end==='cancel'?'cancel':'up',end==='back'?0:dx,end==='back'?0:dy)
-  },{dx,dy,end,pointerType});
+  },{dx,dy,end,pointerType,edge});
+  const inward=end=>gesture(-52,2,end,'touch',true);
   const ready=async()=>{await waitBeat('Valmis')};
   await p.goto(base);await p.waitForSelector('#train:enabled');await check('alku');
   await tap('#train');await check('tasot');await tap('.rank:last-of-type');
   await ready();await frames(3);await check('harjoitus');assert.equal(await saved(),null);
+  assert.equal(await p.locator('#spin, #bar button[aria-label*="360"]').count(),0);
+  for(const end of ['back','cancel','lost']){
+   await inward(end);await frames(3);assert.match(await p.locator('#beat').textContent(),/Pyyhkäise/)
+  }
+  await gesture(0,0,'loop','touch',true);await frames(3);assert.match(await p.locator('#beat').textContent(),/Pyyhkäise/);
   for(const end of ['back','cancel']){
    await gesture(36,0,end);await frames(3);assert.match(await p.locator('#beat').textContent(),/Pyyhkäise/)
   }
-  for(const [x,y,text] of [[0,41,'↓ Lasku'],[0,-41,'↑ Nousu'],[46,0,'→ Kaari'],[-46,0,'← Kaari']]){
-   await gesture(x,y);await waitBeat(text);
-   await waitBeat(x?'3 × 2 p':y>0?'1 × 3 p':'1 × 2 p');console.log('OK',text);await ready()
+  for(const [dx,dy] of [[-width*.36,0],[width*.36,0],[30,30],[20,0]]){
+   await gesture(dx,dy);await frames(3);assert.match(await p.locator('#beat').textContent(),/Pyyhkäise/)
   }
-  await tap('#spin');await waitBeat('360° Pyörre');await waitBeat('4 × 4 p');
-  await ready();await gesture(48,0,'up','mouse');await waitBeat('→ Kaari');await ready();
+  for(const [x,y,text,score] of [[0,41,'↓ Lasku',3],[0,-41,'↑ Nousu',2],[46,0,'360° Pyörre',4],[-46,0,'360° Pyörre',4]]){
+   await gesture(x,y);await waitBeat('Odota');await waitBeat(text);
+   await waitBeat('1 × '+score+' p');console.log('OK',x,text);await ready();
+   assert.match(await p.locator('#beat').textContent(),/1 × /)
+  }
+  await gesture(0,-46,'up','touch',true);await waitBeat('↑ Nousu');await ready();
+  await inward('up');await waitBeat('360° Pyörre');await waitBeat('1 × 4 p');await ready();
+  await gesture(48,0,'up','mouse');await waitBeat('Odota');await waitBeat('1 × 4 p');await ready();
   await p.keyboard.press('ArrowDown');await waitBeat('↓ Lasku');await ready();
-  await tap('#pad');await waitBeat('← Kaari');
+  await tap('#pad');await waitBeat('← Kaari');await waitBeat('3 × 2 p');await ready();
+  await p.keyboard.press('r');await waitBeat('360° Pyörre');await waitBeat('1 × 4 p');await ready();
+  await tap('#pause');await tap('.rank:nth-last-of-type(2)');await ready();
+  await p.keyboard.press('r');await frames(3);assert.match(await p.locator('#beat').textContent(),/Pyyhkäise/);
+  await inward('up');await frames(3);assert.match(await p.locator('#beat').textContent(),/Pyyhkäise/);
   await tap('#pause');await button('Palaa alkuun');assert.equal(await saved(),null);
-  console.log('OK',width,height,kit?'WebKit':'Chromium','· harjoitus, pyyhkäisyt, peruminen, hiiri, näppäimistö, 360°, tallennuksen esto');
+  console.log('OK',width,height,kit?'WebKit':'Chromium','· harjoitus, pyyhkäisyt, peruminen, hiiri, näppäimistö, molemmat sivuvedot, 360° ja yksi osuma, lukitus, tallennuksen esto');
   await tap('#go');await p.waitForSelector('#mini:visible');await check('pienkartta');
   const mapImage=()=>p.evaluate(()=>document.querySelector('#mini canvas').toDataURL());
   const initial=await mapImage();await frames(3);assert.equal(initial,await mapImage());

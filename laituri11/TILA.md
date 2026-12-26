@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 26.12.2026 · Laajemmat kaupunkikartat · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 26.12.2026 · Kaari ja Pyörre · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -8,15 +8,15 @@ Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, va
 
 Avaa **Harjoittele** aloituksesta tai tauolta. **Kehity alusta** aloittaa harjoituksen ilman osumia. Vaihtoehtoisesti voit lukita minkä tahansa tason heti. Tauolta voit aloittaa harjoituksen uudelleen tai palata. Harjoitus on tilapäinen. Se ei kirjoita pelitallennetta eikä siirrä harjoitusosumia matkalle. Tarina ja kukin kaupunki kehittävät hahmoa omista osumistaan.
 
-Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Alas tekee kapean Laskun, ylös nopeamman Nousun ja sivulle vasemman tai oikean Kaaren. Napautus tekee sivukaaren. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Hahmon alla oleva palkki näyttää, milloin sarjaa voi jatkaa.
+Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Pyyhkäisy alas tekee nopean, kevyen Laskun. Pyyhkäisy ylös tekee laajan yhden käden Nousun. Napautus tekee Kaaren. Sivupyyhkäisy käynnistää Pyörteen, kun taito on avautunut. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Hahmon alla oleva palkki näyttää, milloin sarjaa voi jatkaa.
 
 | Osumia | Taso | Muutos |
 | ---: | --- | --- |
-| 0 | Alku | Hahmo pysähtyy kahden käden liikkeeseen. |
+| 0 | Alku | Hahmo pysähtyy lyönnin ajaksi. |
 | 2 | Askel | Liikkuminen onnistuu hitaasti myös lyönnin aikana. |
 | 5 | Rytmi | Peräkkäiset osumat saavat sarjabonuksen. |
 | 11 | Virta | Yhden käden liikkeet täydellä kävelyvauhdilla. |
-| 22 | Pyörre | Leveä sivukaari ja erillinen 360°-painike. Pyörähdyksessä on aloitusviive. |
+| 22 | Pyörre | Pyyhkäise sivulle. Hahmo pyörähtää vedon suuntaan 360° ja tekee yhden kaaren eteen. |
 
 Näppäimistöllä WASD liikuttaa ja nuolinäppäimet valitsevat liikkeen. E toimii tai lyö, R käynnistää pyörähdyksen sen avauduttua, Q kääntää kameraa, M avaa kartan ja Esc tauon. Hiirellä voi pyyhkäistä tai napsauttaa.
 
@@ -71,6 +71,8 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
+
+- `WEBKIT=1 node laituri11/testit/ele3.cjs` tarkistaa Kaaren, Laskun, Nousun ja Pyörteen molempiin suuntiin 320 ja 820 pikselin näytöillä. `LIVE=1` käyttää julkaistua peliä. Testi etenee kuva kerrallaan ja tarkistaa osumat, piirtovirheet ja harjoituksen eristyksen.
 
 - Aja juuresta `sh laituri11/testit/aja.sh` (Node.js, Playwright ja Chromium). Anna valinnaisena argumenttina edellisen version index.html vertailuun. Hitaalla ohjelmistopiirrolla `PW_TIMEOUT=360000` kasvattaa odotusaikaa. `CHROMIUM` valitsee selaimen polun.
 - `LIVE=1 WEBKIT=1 node laituri11/testit/taidot-selain.cjs` tarkistaa harjoituksen ja pienkartan julkaistusta osoitteesta. Samoilla asetuksilla `node laituri11/testit/alueet.cjs` tarkistaa kaupungit. Molemmissa käytetään uutta selainprofiilia.

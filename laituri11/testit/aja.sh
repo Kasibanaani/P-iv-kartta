@@ -21,3 +21,4 @@ node ../maailma/jyv-lansi/kulku.cjs
 node selain.cjs
 node alueet.cjs
 node taidot-selain.cjs
+node ele3.cjs
