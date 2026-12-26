@@ -31,6 +31,15 @@ button:focus-visible{outline:2px solid #8fe8ff;outline-offset:3px}
 #say.on,#big.on{opacity:1}
 .scr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:calc(20px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px))}
 .scr[hidden],[hidden]{display:none!important}
+#tapa{position:absolute;right:calc(58px + env(safe-area-inset-right,0px));top:calc(6px + env(safe-area-inset-top,0px));height:44px;min-width:76px;padding:0 6px;color:#e9e4d6;font-size:16px;text-align:center}
+#tapa{isolation:isolate}#tapa::before{content:"";position:absolute;inset:6px 0;border:2px solid #596273;background:#141722cc;border-radius:9px;z-index:-1}
+#kam{background:#0003}#kam .w{padding:10px;max-width:350px}
+.tv{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:4px 10px;text-align:left;color:#e9e4d6;background:none;border-radius:10px}.tv b{flex:none;width:82px;font-size:16px}.tv span{font-size:13px;line-height:1.2;color:#b3bac6}
+.w .tv b{color:inherit}.tv[aria-pressed=true]{background:#e9e4d6;color:#141722}.tv[aria-pressed=true] span{color:#3a4150}
+.kr{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,40px);align-items:center;padding-left:10px;font-size:14px;color:#e9e4d6}.kr i{font-style:normal;font-size:12px;text-align:center;color:#b3bac6;line-height:22px}
+.kr button{height:44px;padding:0;background:none;display:grid;place-items:center}.kr button::before{content:"";width:24px;height:24px;border-radius:7px;box-shadow:inset 0 0 0 2px #596273}.kr button[aria-pressed=true]::before{background:#e9e4d6;box-shadow:none}
+@media(max-width:350px){#kam .kr{grid-template-columns:minmax(0,1fr) repeat(5,37px);font-size:13px}}
+@media(max-height:430px){#kam .w{display:grid;grid-template-columns:1.15fr 1fr;gap:8px;max-width:680px}}
 #title{justify-content:space-between;background:linear-gradient(#0a0b10e6 0,#0a0b1066 34%,#0a0b1000 55%,#0a0b10d9 100%)}
 h1{margin:9vh 0 0;font-weight:400;font-size:min(54px,13.6vw);line-height:1;color:#ffb35c;text-shadow:4px 4px 0 #7a1420,8px 8px 0 #07070a}
 #title p{margin:18px auto 0;max-width:330px;text-align:center;color:#d5d0c2;text-shadow:2px 2px 0 #07070a}
@@ -58,12 +67,13 @@ body:has(#menu:not([hidden])) #say{visibility:hidden}@media(max-width:350px){.w{
 <body>
 <canvas id="c" aria-label="Pelinäkymä"></canvas><div id="pad"></div><canvas id="hud" aria-hidden="true"></canvas><div id="safe"></div>
 <p id="say" role="status"></p><div id="big" role="status"></div>
-<button id="turn" aria-label="Käännä kamera katseen suuntaan" hidden></button><button id="pause" aria-label="Tauko" hidden></button>
+<button id="turn" aria-label="Käännä kamera katseen suuntaan" hidden></button><button id="tapa" hidden></button><button id="pause" aria-label="Tauko" hidden></button>
 <main id="title" class="scr"><div><h1>Tuhkajäbä</h1><p id="load">Ladataan…</p><p>Maailma loppui tiistaina. Sinulta jäi pyykit narulle.</p></div><div><button id="go" class="b p">Aloita</button><button id="fresh" class="b" hidden>Uusi peli</button></div></main>
 <section id="menu" class="scr" role="dialog" aria-label="Tauko" hidden><div class="w"><button id="resume" class="b p">Jatka peliä</button>
 <ul id="ohje"></ul>
-<button id="sty" class="b"></button><button id="cam" class="b"></button><div class="r"><button id="snd" class="b"></button><button id="shk" class="b"></button><button id="exp" class="b">Vie tallennus</button><button id="imp" class="b">Tuo tallennus</button></div>
+<button id="sty" class="b"></button><div class="r"><button id="snd" class="b"></button><button id="shk" class="b"></button><button id="exp" class="b">Vie tallennus</button><button id="imp" class="b">Tuo tallennus</button></div>
 <button id="reset" class="b">Aloita alusta</button><div id="conf" class="r" hidden><button id="no" class="b">Peru</button><button id="yes" class="b d">Tyhjennä</button></div><div id="msg" role="status"></div><input id="file" type="file" accept=".json,application/json" hidden></div></section>
+<section id="kam" class="scr" role="dialog" aria-label="Ohjaustapa" hidden><div class="w"><div id="tl"></div><div id="kn"></div></div></section>
 <section id="dead" class="scr" role="dialog" aria-label="Kuolit" hidden><h2>Kuolit</h2><p id="dq"></p><p id="dk"></p><button id="again" class="b p">Nouse tuhkasta</button></section>
 <script id="engine">
 /* Tuhkajäbä: pelimoottori. Ei DOMia, ei piirtoa. Maailma x = itä, z = etelä, y = ylös. Suunta a: (cos a, sin a) = (x, z). */
@@ -206,16 +216,17 @@ const KIND={
   kello:{hp:95,r:1.1,spd:2.1,see:14,reach:2.3,wind:.8,name:'Kellonsoittaja'}
 };
 const PSPD=4.3,FAN=.26;
-/* liuku: pelivara px, lähtöliu'un kesto s, jälkikulku s; kamera: jousen nopeus, katto rad/s ja kiihtyvyys rad/s² */
-const SLACK=2.5,START=.2,COAST=.34,CW=20,CMAX=3.8,CACC=24;
+/* Peukalo: pelivara px, ohjausvektorin mitta px, liu'un jälkikulku s. Säätöjen viisi askelta (1 rauhallisin):
+   CAP suurin kääntö rad/m, RATE jousen jyrkkyys 1/m, STEP matka ennen askelta m, LIM askeleen raja °, DZ rauha-alue °, CONE keilan puolikas °, SENS °/px */
+const SLACK=2.5,TR=44,COAST=.18,CAP=[.18,.27,.38,.55,.8],RATE=[.6,.85,1.2,1.7,2.4],STEP=[3.2,2.2,1.4,.8,.4],LIM=[60,45,32,22,14],DZ=[24,14,7,3,0],CONE=[70,52,36,22,10],SENS=[.5,.75,1.05,1.4,1.9];
 
 function create(save){
   const W=makeWorld(),rnd=rng((Date.now()&0xffffff)||1);
   const S={W,t:0,ev:[],foes:[],shots:[],orbs:[],rings:[],items:[],kills:0,deaths:0,boss:0,nid:1,spawnT:1.5,flowT:0,flow:new Int16Array(N*N),view:{w:6.5,h:14},later:[],over:false};
   const P=S.P={x:W.start.x,z:W.start.z,a:-Math.PI/2,ta:-Math.PI/2,hp:5,max:5,mana:4,mmax:4,md:0,cd:0,inv:0,ph:0,mv:0,cast:9,hand:0,aimT:0,kx:0,kz:0,dead:0,wet:false};
-  const C=S.C={c:-Math.PI/2,from:0,d:0,t:1,dur:1,ref:-Math.PI/2,held:false,w:0,back:0,x:P.x,z:P.z};
-  S.follow=false;S.aim=null;S.shotA=0;
-  const G=S.G={on:false,st:'idle',T:-Math.PI/2,m:0,b:0,k:0,fx:0,fy:0,ax:0,ay:0,base:0,tm:0,v:0,pull:0,up:0,coast:0,key:false,kv:0,used:false};
+  const C=S.C={c:-Math.PI/2,from:0,d:0,t:1,dur:1,ref:-Math.PI/2,held:false,w:0,back:0,ds:0,sw:null,need:0,go:false,x:P.x,z:P.z};
+  S.cam=0;S.knob=[2,2];S.aim=null;S.shotA=0;
+  const G=S.G={on:false,st:'idle',T:-Math.PI/2,m:-Math.PI/2,b:0,k:0,vx:0,vy:0,x:0,y:0,fx:0,fy:0,ax:0,ay:0,pull:0,up:0,coast:0,key:'',used:false};
   const emit=(e,o)=>S.ev.push({e,...o});
   const cell=(x,z)=>(z|0)*N+(x|0);
   const hAt=(x,z)=>x<0||z<0||x>=N||z>=N?9:W.H[cell(x,z)];
@@ -257,65 +268,88 @@ function create(save){
     return Math.atan2(z+bz+.5-o.z,x+bx+.5-o.x);
   }
 
-  /* Kamera. Käsin: kääntyy vain napista, S-käyrällä. Seuraa: lukossa kulkusuunnan takana. */
-  const smooth=k=>{k=clamp(k,0,1);return k*k*(3-2*k);},ease=(r,dt)=>1-Math.exp(-dt*r),upDir=()=>C.t<1?C.from+C.d:C.c;
-  function swing(d,dur){C.from=C.c;C.d=d;C.t=0;C.w=0;C.dur=dur;emit('turn',{});}
+  /* Kamera. Tapa 0 = käsin: kääntyy vain napista, S-käyrällä.
+     Tavat 1–5 kääntyvät vain KULJETUSTA MATKASTA: paikallaan kamera ei käänny koskaan, ja kääntö metriä kohti on rajattu.
+     1 Matka: kiertyy kulkusuunnan taakse. 2 Kaarre: peukalo sivulla = tasainen kaarre. 3 Liuku: peukalon sivuliike kääntää hahmoa vakiosuhteella.
+     4 Askel: pysyy paikallaan, sitten yksi selvä käännös. 5 Keila: vapaa liike keilassa, kamera korjaa vain ylimenevän. */
+  const smooth=k=>{k=clamp(k,0,1);return k*k*(3-2*k);},ease=(r,dt)=>1-Math.exp(-dt*r),RAD=Math.PI/180,rot=d=>{const c=Math.cos(d),q=Math.sin(d),x=G.vx,y=G.vy;G.vx=x*c-y*q;G.vy=x*q+y*c;};
   function align(){
-    const d=wrap(P.ta-C.c);if(Math.abs(d)<.03)return false;
-    swing(d,.42+.4*Math.abs(d)/Math.PI);return true;
+    const d=wrap(P.ta-C.c);if(Math.abs(d)<.03||P.dead)return false;
+    C.from=C.c;C.d=d;C.t=0;C.w=0;C.sw=null;C.dur=.42+.4*Math.abs(d)/Math.PI;emit('turn',{});return true;
   }
-  /* Täyskäännös: kulku vaihtuu heti, kamera kiertää perässä */
-  function flip(){
-    if(P.dead||C.t<.5)return false;G.T=wrap((G.st==='go'?G.T:upDir())+Math.PI);if(G.st==='back')G.st='go';if(P.aimT<=0)P.ta=G.T;
-    swing(wrap(G.T-C.c),.62);return true;
+  /* Käännös lasketaan kuljetusta matkasta ds (m). C.w on rad/m, joten kamera pysähtyy samalla kun hahmo. */
+  function autoTurn(ds){
+    const m=S.cam,k=S.knob,cap=CAP[k[0]];let e=wrap(G.m-C.c);
+    /* lähes taakse: pidä jo aloitettu kiertosuunta */
+    if(Math.abs(e)>2.4&&Math.abs(C.w)>.02&&Math.sign(e)!==Math.sign(C.w))e+=TAU*Math.sign(C.w);
+    if(m===3)e=wrap(G.T-C.c);
+    if(m===4){
+      const lim=LIM[k[1]]*RAD;
+      if(C.sw){C.sw.s=Math.min(1,C.sw.s+ds/C.sw.l);const c=C.sw.from+C.sw.d*sCurve(C.sw.s),d=c-C.sw.at;C.sw.at=c;if(C.sw.s>=1){C.sw=null;C.need=0;}return d;}
+      if(Math.abs(e)>lim){C.need+=ds;if(C.need>STEP[k[0]]){C.sw={from:0,at:0,d:e,s:0,l:Math.abs(e)*1.9/cap};}}else C.need=Math.max(0,C.need-ds*2);return 0;
+    }
+    if(m===2){
+      const z=DZ[k[1]]*RAD,q=Math.abs(e),f=q<z?0:Math.sin(Math.min(q-z,Math.PI/2))*(1-smooth((q-2.3)/.6));
+      C.w+=(cap*f*Math.sign(e)-C.w)*(1-Math.exp(-ds/.45));return C.w*ds;
+    }
+    if(m===5){const z=CONE[k[1]]*RAD;e=Math.sign(e)*Math.max(0,Math.abs(e)-z);}
+    if(m===1){const z=DZ[k[1]]*RAD;if(Math.abs(e)>z+.002)C.go=true;else if(Math.abs(e)<.004&&Math.abs(C.w)<.01)C.go=false;if(!C.go)e=0;}
+    const K=RATE[k[0]],n=Math.max(1,Math.ceil(ds/.04)),h=ds/n;let sum=0;
+    for(let i=0;i<n;i++){let w=C.w+(K*K*(e-sum)-2*K*C.w)*h;C.w=clamp(w,-cap,cap);sum+=C.w*h;}
+    return sum;
   }
   function camStep(dt){
-    if(C.t<1){C.t=Math.min(1,C.t+dt/C.dur);C.c=C.from+C.d*sCurve(C.t);if(C.t>=1)C.c=wrap(C.c);}
-    else if(S.follow){
-      /* Kriittisesti vaimennettu jousi: noin 0,1 s pehmennys, ei yliheilahdusta, nopeudella katto */
-      const e=wrap(G.T-C.c);let w=C.w+(CW*CW*e-2*CW*C.w)*dt;if(w*C.w>=0&&Math.abs(w)>Math.abs(C.w))w=C.w+clamp(w-C.w,-CACC*dt,CACC*dt);/* lähtö kiihtyy, pysähdys saa jarruttaa vapaasti */C.w=clamp(w,-CMAX,CMAX);const v=C.w*dt;
-      if(Math.abs(e)<.0006&&Math.abs(C.w)<.01){C.c=G.T;C.w=0;}else C.c=wrap(C.c+v);
-    }
-    /* Rinkula kääntyy kameran mukana: painalluksen ajan peukalon suunta tarkoittaa samaa maailman suuntaa.
-       Kun kamera on kääntynyt, peukalon nykyinen paikka on "ylös". Irrotus nollaa. */
+    let d=0;
+    if(C.t<1){const p=C.c;C.t=Math.min(1,C.t+dt/C.dur);C.c=C.from+C.d*sCurve(C.t);d=C.c-p;if(C.t>=1)C.c=wrap(C.c);}
+    else if(S.cam&&C.ds>0){d=autoTurn(C.ds);C.c=wrap(C.c+d);if(S.cam===2){d=0;G.m=wrap(C.c+Math.atan2(G.vx,-G.vy));}}
+    C.ds=0;
+    /* Peukalo paikallaan = suoraan: ohjausvektori kiertyy kameran mukana, joten peukalon nykyinen kohta on uusi pohjoinen */
+    if(d&&S.cam)rot(-d);
+    /* Käsin-tilan rinkula: painalluksen ajan peukalon suunta tarkoittaa samaa maailman suuntaa. Irrotus nollaa. */
     if(!C.held)C.ref=C.c;
-    const k=ease(S.follow?14:9,dt);C.x+=(P.x-C.x)*k;C.z+=(P.z-C.z)*k;
+    const k=ease(S.cam?14:9,dt);C.x+=(P.x-C.x)*k;C.z+=(P.z-C.z)*k;
     /* Taakse ammuttaessa kuva siirtyy taaksepäin, jotta kohde ei jää peukaloiden alle */
-    const sh=S.aim?S.aim.a:S.t-(S.lastShot??-9)<.9?S.shotA:null,g=S.follow&&sh!=null&&!P.dead?smooth((-Math.cos(sh-C.c)-.05)/.6):0;C.back+=(g-C.back)*ease(g>C.back?5:2.2,dt);
+    const sh=S.aim?S.aim.a:S.t-(S.lastShot??-9)<.9?S.shotA:null,g=S.cam&&sh!=null&&!P.dead?smooth((-Math.cos(sh-C.c)-.05)/.6):0;C.back+=(g-C.back)*ease(g>C.back?5:2.2,dt);
   }
 
-  /* Liukuohjaus: peukalon liike ohjaa, ei paikka. Peukalo paikallaan = suoraan. Nykyinen kohta on aina uusi pohjoinen.
-     idle: odottaa liukua, go: kulkee suuntaan T, back: peruuttaa kameran kääntymättä. */
-  function slide(dt,I){
-    const L=I.L;let thr=0;
-    if(L&&!G.on){G.on=true;G.fx=G.ax=L.x;G.fy=G.ay=L.y;G.pull=G.v=0;G.tm=1;if(G.st!=='go')G.st='idle';}
-    if(!L&&G.on){G.on=false;G.coast=COAST;if(G.st==='back')G.st='idle';}
-    if(L){
-      /* pieni pelivara: värinä ja huojunta eivät ohjaa */
-      let dx=L.x-G.fx,dy=L.y-G.fy;const m=Math.hypot(dx,dy),s=m>SLACK?1-SLACK/m:0;dx*=s;dy*=s;G.fx+=dx;G.fy+=dy;
-      const l=Math.hypot(dx,dy),side=l?clamp((Math.abs(dx)/l-.2)/.35,0,1):0,ox=L.x-G.ax,oy=G.ay-L.y,r=Math.hypot(ox,oy),a=Math.atan2(ox,oy);
-      G.v+=(Math.abs(dx)/dt-G.v)*ease(20,dt);
-      if(G.st==='idle'){const bk=Math.abs(a)>2.2;if(r>(bk?20:10)){G.used=true;G.pull=G.up=0;if(bk){G.st='back';G.b=clamp(wrap(a-Math.PI),-1,1);}else{G.st='go';G.base=upDir();G.tm=0;G.T=wrap(G.base+clamp(a,-1.92,1.92));}}}
-      else if(G.st==='go'){
-        if(G.tm<START){G.tm+=dt;if(Math.abs(a)<2.2)G.T=wrap(G.base+clamp(a,-1.92,1.92));}
-        else if(l){const add=dx*side*(.018+.014*smooth((G.v-120)/500)),e=wrap(G.T-C.c);G.T=C.t<1?wrap(G.T+add):wrap(C.c+clamp(e+add,-2.7,2.7));}
-        if(Math.abs(dy)>Math.abs(dx)*1.2)G.pull=Math.max(0,G.pull+dy);if(G.pull<14)G.pull*=Math.exp(-dt*1.5);
-        if(G.pull>34){G.st='idle';G.ax=L.x;G.ay=L.y-(G.pull-34);}/* ylimenevä osa vetoa lasketaan peruutukseen */
-      }else{G.b=clamp(G.b-dx*side*.02,-1,1);G.up=Math.max(0,G.up-dy);if(G.up>12){G.st='idle';G.ax=L.x;G.ay=L.y+(G.up-12);}}
-      thr=G.st==='go'?1-smooth((G.pull-14)/20):G.st==='back'?.8:0;
-    }else if(I.go||I.steer){
-      const n=I.go<0?'back':'go';if(G.st!==n){if(n==='go')G.T=wrap(upDir());G.b=0;G.st=n;}G.key=G.used=true;G.kv+=((I.steer||0)*2.9-G.kv)*ease(12,dt);if(n==='go')G.T=wrap(G.T+G.kv*dt);else G.b=(I.steer||0)*-.7;thr=n==='go'?1:.8;
-    }else if(G.key){G.key=false;G.kv=0;G.st='idle';}
-    else if(G.st==='go'){G.coast-=dt;if(G.coast<=0)G.st='idle';else thr=.35+.65*G.coast/COAST;}
-    const mv=G.st!=='idle',to=G.st==='back'?upDir()+Math.PI+G.b:G.T;
-    if(mv)G.m=G.k<.05?wrap(to):wrap(G.m+wrap(to-G.m)*ease(18,dt));
-    G.k+=(thr-G.k)*ease(thr>G.k?14:20,dt);if(!mv&&G.k<.04)G.k=0;
-    if(mv&&P.aimT<=0)P.ta=G.st==='back'?wrap(upDir()):G.T;
-    return G.k;
+  /* Peukalo tavoissa 1–5. Ohjausvektori v seuraa peukalon liikettä ja on enintään 1 pitkä: keskipiste kulkee mukana, joten reunaa ei ole.
+     Pieni liike kääntää vain hahmoa, pidempi lähtee kulkemaan. Tapa 3 käyttää pelkkää sivuliikettä. */
+  function thumb(dt,I){
+    const L=I.L,slide=S.cam===3;let thr=0,face=null;
+    if(L&&!G.on){G.on=true;G.x=G.fx=G.ax=L.x0??L.x;G.y=G.fy=G.ay=L.y0??L.y;if(!(slide&&G.st==='go')){G.vx=G.vy=0;G.st='idle';}G.pull=G.up=0;}
+    if(!L&&G.on){G.on=false;G.coast=slide&&G.st==='go'?COAST:0;if(!G.coast)G.st='idle';}
+    if(slide)return slideStep(dt,I);
+    if(L){G.vx+=(L.x-G.x)/TR;G.vy+=(L.y-G.y)/TR;G.x=L.x;G.y=L.y;}
+    else{const kx=I.steer||0,ky=-(I.go||0),key=kx+'/'+ky;if(key!==G.key){G.key=key;const m=Math.hypot(kx,ky)||1;G.vx=kx/m;G.vy=ky/m;}if(!kx&&!ky)G.vx=G.vy=0;}
+    let m=Math.hypot(G.vx,G.vy);if(m>1){G.vx/=m;G.vy/=m;m=1;}
+    const a=wrap(C.c+Math.atan2(G.vx,-G.vy));if(m>.2)G.used=true;
+    G.st=m>(G.st==='go'?.3:.42)?'go':'idle';
+    if(G.st==='go'){thr=clamp((m-.22)/.45,.25,1);G.m=G.k<.05?a:wrap(G.m+wrap(a-G.m)*ease(20,dt));face=a;}
+    else if(m>.18)face=a;
+    if(face!=null&&P.aimT<=0)P.ta=face;
+    G.k+=(thr-G.k)*ease(thr>G.k?14:22,dt);if(!thr&&G.k<.04)G.k=0;return G.k;
   }
-  function halt(){G.on=G.key=false;G.st='idle';G.k=0;}
-  /* Tilan vaihto kesken kulun: matka jatkuu samaan suuntaan */
-  function setFollow(on,dir){if(S.follow===on)return;S.follow=on;halt();C.w=0;G.T=wrap(upDir());if(on&&dir!=null){G.st='go';G.T=wrap(dir);G.coast=COAST;G.k=1;G.m=G.T;}}
+  /* Liuku: yksi sääntö alusta loppuun. Sivuttain kuljettu pikseli = aina sama määrä asteita. Veto alas jarruttaa ja peruuttaa. */
+  function slideStep(dt,I){
+    const L=I.L;let thr=0;
+    if(L){
+      let dx=L.x-G.fx,dy=L.y-G.fy;const l=Math.hypot(dx,dy),q=l>SLACK?1-SLACK/l:0;dx*=q;dy*=q;G.fx+=dx;G.fy+=dy;const turn=dx*SENS[S.knob[1]]*RAD;
+      if(G.st==='idle'){const ox=L.x-G.ax,oy=L.y-G.ay;if(oy>20&&oy>Math.abs(ox)){G.st='back';G.b=0;G.up=0;G.T=C.c;C.w=0;}else if(Math.hypot(ox,oy)>10&&oy<=Math.abs(ox)){G.st='go';G.pull=0;G.T=wrap(C.c+ox*SENS[S.knob[1]]*RAD);G.used=true;}}
+      else if(G.st==='go'){G.T=wrap(G.T+turn);if(Math.abs(dy)>Math.abs(dx)*1.2)G.pull=Math.max(0,G.pull+dy);if(G.pull>34){G.st='idle';G.ax=L.x;G.ay=L.y-(G.pull-34);}}
+      else{G.b=clamp(G.b-turn,-1,1);G.up=Math.max(0,G.up-dy);if(G.up>12){G.st='idle';G.ax=L.x;G.ay=L.y+(G.up-12);}}
+      thr=G.st==='go'?1-smooth((G.pull-14)/20):G.st==='back'?.8:0;
+    }else if(I.go||I.steer){const n=I.go<0?'back':'go';if(G.st!==n){G.T=C.c;G.b=0;G.st=n;}G.key='k';G.used=true;if(n==='go')G.T=wrap(G.T+(I.steer||0)*2.4*dt);thr=n==='go'?1:.8;}
+    else if(G.key==='k'){G.key='';G.st='idle';}
+    else if(G.st==='go'){G.coast-=dt;if(G.coast<=0)G.st='idle';else thr=1;}
+    if(G.st!=='idle'){const to=G.st==='back'?C.c+Math.PI+G.b:G.T;G.m=G.k<.05?wrap(to):wrap(G.m+wrap(to-G.m)*ease(20,dt));if(P.aimT<=0)P.ta=G.st==='back'?C.c:G.T;}
+    G.k+=(thr-G.k)*ease(thr>G.k?14:22,dt);if(!thr&&G.k<.04)G.k=0;return G.k;
+  }
+  function halt(){G.on=false;G.key='';G.st='idle';G.k=G.vx=G.vy=0;}
+  /* dir ja p: tilan vaihto kesken kulun, matka jatkuu samaan suuntaan */
+  function setCam(n,knob,dir,p){
+    if(knob)S.knob=knob;if(S.cam===n)return;S.cam=n;halt();C.w=0;C.sw=null;C.need=0;C.go=false;G.T=G.m=C.c;C.held=false;
+    if(n&&dir!=null&&p){const a=dir-C.c;G.on=true;G.st='go';G.k=1;G.T=G.m=wrap(dir);G.vx=Math.sin(a);G.vy=-Math.cos(a);G.x=G.fx=p.x;G.y=G.fy=p.y;G.pull=0;}
+  }
 
   function foe(t,x,z,o={}){
     const K=KIND[t],f={id:S.nid++,t,x,z,a:rnd()*TAU,hp:K.hp,r:K.r,st:'idle',tm:rnd()*2,ph:rnd()*9,kx:0,kz:0,flash:0,v:(rnd()*4)|0,armL:true,armR:true,rise:0,spd:K.spd*(.85+rnd()*.35),mv:0,seen:false,...o};
@@ -449,9 +483,9 @@ function create(save){
     P.inv=Math.max(0,P.inv-dt);P.cd-=dt;P.cast+=dt;P.aimT-=dt;P.md-=dt;
     if(P.md<=0&&P.mana<P.mmax)P.mana=Math.min(P.mmax,P.mana+dt*1.3);
     const conv=(x,y,c)=>[-Math.sin(c)*x+Math.cos(c)*y,Math.cos(c)*x+Math.sin(c)*y];
-    let sp=0;
+    let sp=0,mvx=0,mvz=0;const ox=P.x,oz=P.z;
     if(!P.dead){
-      let mv=[0,0];if(S.follow){sp=PSPD*slide(dt,I);mv=[Math.cos(G.m),Math.sin(G.m)];}else if(lm>.14){mv=conv(I.lx,I.ly,C.ref);const m=Math.hypot(...mv);sp=PSPD*Math.min(1,(lm-.1)/.75);mv[0]/=m;mv[1]/=m;if(P.aimT<=0)P.ta=Math.atan2(mv[1],mv[0]);}
+      let mv=[0,0];if(S.cam){sp=PSPD*thumb(dt,I);mv=[Math.cos(G.m),Math.sin(G.m)];}else if(lm>.14){mv=conv(I.lx,I.ly,C.ref);const m=Math.hypot(...mv);sp=PSPD*Math.min(1,(lm-.1)/.75);mv[0]/=m;mv[1]/=m;if(P.aimT<=0)P.ta=Math.atan2(mv[1],mv[0]);}
       const rm=Math.hypot(I.rx,I.ry);
       const ang=(x,y)=>{const q=conv(x,y,C.c);return aimDir(Math.atan2(q[1],q[0]));};
       S.aim=rm>.28?{a:ang(I.rx,I.ry)}:null;if(S.aim){P.ta=S.aim.a;P.aimT=.12;}
@@ -461,12 +495,14 @@ function create(save){
         if(P.cd<=0){S.want=null;if(P.mana>=1){P.a=a;strike(a);}else{P.cd=.3;emit('fizz',{x:P.x+Math.cos(a)*.5,z:P.z+Math.sin(a)*.5});}}
         else if(S.want.t<=0)S.want=null;}
       P.wet=W.G[cell(P.x,P.z)]===GR.toxic;if(P.wet)sp*=.66;if(P.aimT>0)sp*=.9;
-      P.x+=mv[0]*sp*dt;P.z+=mv[1]*sp*dt;
+      mvx=mv[0]*sp*dt;mvz=mv[1]*sp*dt;P.x+=mvx;P.z+=mvz;
     }
     P.x+=P.kx*dt;P.z+=P.kz*dt;const e=Math.exp(-dt*9);P.kx*=e;P.kz*=e;
     P.a+=wrap(P.ta-P.a)*(1-Math.exp(-dt*16));P.mv=sp;const op=P.ph;P.ph+=dt*sp*3.3;
     if(Math.floor(op/Math.PI)!==Math.floor(P.ph/Math.PI))emit('step',{x:P.x,z:P.z,a:P.a,l:Math.floor(P.ph/Math.PI)&1,wet:P.wet});
     collide(P,.32);
+    /* oikeasti kuljettu matka: seinää vasten hinkkaaminen ei käännä kameraa */
+    {const l=Math.hypot(mvx,mvz);C.ds=l>1e-5?clamp(((P.x-ox)*mvx+(P.z-oz)*mvz)/l,0,l):0;}
 
     if((S.flowT-=dt)<=0){S.flowT=.3;flow();}
     spawner(dt);
@@ -508,10 +544,10 @@ function create(save){
     if(save.boss)S.boss=2;save.lit.forEach((v,i)=>{if(v&&W.beacons[i])light(W.beacons[i],true);});S.last=save.last;S.ev.length=0;
     P.hp=clamp(save.hp|0,1,P.max);S.kills=save.kills|0;S.deaths=save.deaths|0;S.t=save.t||0;C.c=wrap(save.c);
     if(save.dead)respawn();else if(freeAt(save.x,save.z,.33)){P.x=save.x;P.z=save.z;}else respawn();
-    P.a=P.ta=C.ref=G.T=C.c;C.x=P.x;C.z=P.z;P.inv=2;
+    P.a=P.ta=C.ref=G.T=G.m=C.c;C.x=P.x;C.z=P.z;P.inv=2;
   }
   flow();
-  return Object.assign(S,{step,align,flip,halt,setFollow,autoDir,reach,foe,strike,hurtFoe,hurtMe,light,respawn,target,dump,litCount:lit,freeAt,los,ringGap,zone,pop,rnd});
+  return Object.assign(S,{step,align,halt,setCam,autoDir,reach,foe,strike,hurtFoe,hurtMe,light,respawn,target,dump,litCount:lit,freeAt,los,ringGap,zone,pop,rnd});
 }
 function okSave(s){return !!(s&&s.app==='tuhkajaba'&&s.ver===1&&Array.isArray(s.lit)&&[s.x,s.z,s.c,s.hp].every(Number.isFinite));}
 return{N,TAU,GR,WS,KIND,clamp,lerp,wrap,sCurve,rng,FAN,makeWorld,create,okSave};
@@ -1312,8 +1348,11 @@ return{dude,raato,ryomija,reset(){D={};},get state(){return D;}};
 'use strict';
 const $=i=>document.getElementById(i),KEY='tuhkajaba:v1',{clamp,lerp,wrap,TAU}=TJ,U=1/16,rnd=Math.random;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let save=null,set={snd:true,shake:!calm,kam:'f',style:'s'};
+let save=null,set={snd:true,shake:!calm,kam:1,viim:1,saa:{},style:'s'};
+/* Ohjaustavat: 0 käsin, 1–5 kokeiltavat. Kaksi säätöä (0–4) muistetaan tapaa kohti. */
+const TAVAT=[['Käsin','kääntyy vain napista'],['Matka','kiertyy tasaisesti kulun taakse'],['Kaarre','peukalo sivulla piirtää kaaren'],['Liuku','sivuliuku kääntää, paikallaan suoraan'],['Askel','pysyy, sitten yksi käännös'],['Keila','vapaa keila, korjaa vain ylimenevän']],saa=n=>{const s=set.saa[n];return Array.isArray(s)&&s.length===2&&s.every(v=>v>=0&&v<=4&&v%1===0)?s:[2,2];};
 try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){if(TJ.okSave(j.game))save=j.game;Object.assign(set,j.set||{});}}catch(e){}
+if(set.kam==='k')set.kam=0;if(![0,1,2,3,4,5].includes(set.kam))set.kam=1;if(![1,2,3,4,5].includes(set.viim))set.viim=1;if(!set.saa||typeof set.saa!=='object')set.saa={};
 let S,mode='title',view={},hud,hx,hw,hh,safe=[0,0,0,0],px=2,shx=0,shy=0,shakeV=0,hurt=0,stop=0,flashL=0,q=true,slow=0,frames=0,last=0,fade=0,T=0;
 const I={lx:0,ly:0,rx:0,ry:0,fire:false,hold:false,shot:null,L:null,go:0,steer:0};
 function store(){try{localStorage.setItem(KEY,JSON.stringify({game:S&&(mode!=='title'||save)?(mode==='title'?save:S.dump()):save,set}));}catch(e){}}
@@ -1510,7 +1549,7 @@ const st={L:{id:null,x:0,y:0,dx:0,dy:0},R:{id:null,x:0,y:0,dx:0,dy:0,out:false}}
 function keila(k){
   const s=st.L,G=S.G,on=s.id!=null;
   if(!on){if(!G.used&&!S.P.dead)for(let i=0;i<3;i++){hx.globalAlpha=.15+.55*Math.max(0,Math.sin(T*3.2-i*.8));tri(home.L.x*k,(home.L.y+12-i*17)*k,0,-1,6,1,'#dfe6ee');}hx.globalAlpha=1;return;}
-  const x=s.px*k,y=s.py*k,bk=G.st==='back',go=G.st==='go',u=bk?Math.PI-G.b*-1:go?wrap(G.T-S.C.c):0,c=-Math.PI/2+u,r0=30*k,r1=(go||bk?46+34*G.k:52)*k,w=.62;
+  const x=s.px*k,y=s.py*k,bk=G.st==='back',go=G.st==='go',u=bk?Math.PI+G.b:S.cam===3?(go?wrap(G.T-S.C.c):0):Math.hypot(G.vx,G.vy)>.18?Math.atan2(G.vx,-G.vy):0,c=-Math.PI/2+u,r0=30*k,r1=(go||bk?46+34*G.k:52)*k,w=.62;
   hx.fillStyle=bk?'#ffb35c':'#dfe6ee';hx.globalAlpha=go||bk?.2:.12;hx.beginPath();hx.arc(x,y,r1,c-w,c+w);hx.arc(x,y,r0,c+w,c-w,true);hx.closePath();hx.fill();
   hx.globalAlpha=go||bk?.75:.35;tri(x+Math.cos(c)*(r1+4*k),y+Math.sin(c)*(r1+4*k),Math.cos(c),Math.sin(c),5,.9,bk?'#ffb35c':'#dfe6ee');hx.globalAlpha=1;
 }
@@ -1528,12 +1567,12 @@ function hudDraw(){
   /* lataukset jäbän jaloissa, vain kun ne ovat vajaat */
   if(!P.dead&&P.mana<P.mmax-.01){const w=6,x0=Math.round(X-(w+1)*P.mmax/2),y0=Math.round(Y+22);hx.fillStyle='#07070a';hx.fillRect(x0-1,y0-1,(w+1)*P.mmax+1,4);for(let i=0;i<P.mmax;i++){const f=clamp(P.mana-i,0,1);hx.fillStyle='#2a3440';hx.fillRect(x0+i*(w+1),y0,w,2);hx.fillStyle=f>=1?'#8fe8ff':'#4a8496';hx.fillRect(x0+i*(w+1),y0,Math.floor(w*f),2);}}
   if(!touch){if(aim.on){const x=aim.x*k,y=aim.y*k;hx.fillStyle='#dff';for(const [i,j] of[[-4,0],[4,0],[0,-4],[0,4]])hx.fillRect(Math.round(x+i),Math.round(y+j),2,2);}return;}
-  if(S.follow)keila(k);
-  for(const n of S.follow?['R']:['L','R']){const s=st[n],on=s.id!=null,h=home[n],x=(on?s.x:h.x)*k,y=(on?s.y:h.y)*k,R=RR*k|0;
+  if(S.cam)keila(k);
+  for(const n of S.cam?['R']:['L','R']){const s=st[n],on=s.id!=null,h=home[n],x=(on?s.x:h.x)*k,y=(on?s.y:h.y)*k,R=RR*k|0;
     hx.globalAlpha=on?.8:.42;ring(x,y,R,'#0a0b10');ring(x,y,R-1,'#a9b4c2',0,1,on?2:1);if(n==='R'){hx.globalAlpha=.95;for(let i=0;i<P.mmax;i++){const a=i/P.mmax+.02,b=(i+1)/P.mmax-.02,f=clamp(P.mana-i,0,1);ring(x,y,R+4,'#2a3440',a,b,2);if(f>0)ring(x,y,R+4,f>=1?'#8fe8ff':'#4a8496',a,a+(b-a)*f,2);}if(on&&s.out)ring(x,y,R*DEAD+3|0,S.aim?'#59636f':'#ff7a6a');}
     else{/* merkki: tähän suuntaan tatilla on ylös kuvassa */const u=on?wrap(S.C.c-S.C.ref):0,ux=x+Math.sin(u)*(R+4),uy=y-Math.cos(u)*(R+4),c=Math.cos(u),q=Math.sin(u);tri(ux,uy,q,-c,5,.9,'#ffb35c');}
     hx.globalAlpha=on?.9:.5;const kx=x+(on?s.dx*R:0),ky=y+(on?s.dy*R:0),r=Math.round(R*.42);disc(kx+1,ky+1,r,'#0a0b10');const no=n==='R'&&on&&s.out&&!S.aim;disc(kx,ky,r,n==='L'?'#5b6472':no?'#7a3a36':'#3f7f96');disc(kx-1,ky-1,r-2,n==='L'?'#77818f':no?'#b0564e':'#5cb4cf');hx.globalAlpha=1;}
-  const cb=home.C,x=cb.x*k,y=cb.y*k,f=S.follow,off=!f&&Math.abs(wrap(P.ta-S.C.c))>.35&&S.C.t>=1;hx.globalAlpha=.9;disc(x+1,y+1,14,'#07070a');disc(x,y,14,S.C.t<1?'#c9742a':f?'#1f4a5c':'#2b303b');ring(x,y,14,off?'#ffb35c':f?'#8fe8ff':'#8791a0');if(f)navIcon(x,y,S.C.t<1?'#fff4dc':'#c8f4ff');else bm(TURN,x-6,y-6,S.C.t<1?'#fff4dc':off?'#ffcf94':'#c9d2de');
+  const cb=home.C,x=cb.x*k,y=cb.y*k,f=S.cam>0,off=!f&&Math.abs(wrap(P.ta-S.C.c))>.35&&S.C.t>=1;hx.globalAlpha=.9;disc(x+1,y+1,14,'#07070a');disc(x,y,14,S.C.t<1?'#c9742a':f?'#1f4a5c':'#2b303b');ring(x,y,14,off?'#ffb35c':f?'#8fe8ff':'#8791a0');if(f)navIcon(x,y,S.C.t<1?'#fff4dc':'#c8f4ff');else bm(TURN,x-6,y-6,S.C.t<1?'#fff4dc':off?'#ffcf94':'#c9d2de');
   if(btn.id!=null&&!btn.done&&T-btn.t>.14)ring(x,y,18,'#fff4dc',0,clamp((T-btn.t-.14)/(HOLD-.14),0,1),2);hx.globalAlpha=1;
 }
 
@@ -1543,7 +1582,7 @@ function setStick(s,x,y){let dx=(x-s.x)/RR,dy=(y-s.y)/RR;const m=Math.hypot(dx,d
 const pad=$('pad');
 pad.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.preventDefault();
   if(e.pointerType==='mouse'){touch=false;aim.on=true;aim.x=e.clientX;aim.y=e.clientY;if(e.button===0)aim.down=true;else align();return;}
-  touch=true;const n=e.clientX<innerWidth/2?'L':'R',s=st[n];if(s.id!=null)return;s.id=e.pointerId;s.out=false;s.px=e.clientX;s.py=e.clientY;s.x=clamp(e.clientX,RR+6,innerWidth-RR-6);s.y=clamp(e.clientY,RR+6,innerHeight-RR-6);setStick(s,e.clientX,e.clientY);try{pad.setPointerCapture(e.pointerId);}catch(_){}});
+  touch=true;const n=e.clientX<innerWidth/2?'L':'R',s=st[n];if(s.id!=null)return;s.id=e.pointerId;s.out=false;s.px=s.x0=e.clientX;s.py=s.y0=e.clientY;s.x=clamp(e.clientX,RR+6,innerWidth-RR-6);s.y=clamp(e.clientY,RR+6,innerHeight-RR-6);setStick(s,e.clientX,e.clientY);try{pad.setPointerCapture(e.pointerId);}catch(_){}});
 pad.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){aim.x=e.clientX;aim.y=e.clientY;aim.on=true;return;}for(const n in st)if(st[n].id===e.pointerId){st[n].px=e.clientX;st[n].py=e.clientY;setStick(st[n],e.clientX,e.clientY);}});
 /* Oikea tatti: venytä ja päästä = isku, napautus = lähimpään, veto takaisin keskelle = peruutus */
 const up=e=>{const ok=e.type==='pointerup'&&mode==='play';
@@ -1552,18 +1591,20 @@ const up=e=>{const ok=e.type==='pointerup'&&mode==='play';
 for(const n of['pointerup','pointercancel'])addEventListener(n,up);pad.addEventListener('lostpointercapture',up);
 for(const n of['touchstart','touchmove'])pad.addEventListener(n,e=>e.preventDefault(),{passive:false});
 for(const n of['contextmenu','gesturestart','dblclick'])document.addEventListener(n,e=>e.preventDefault());
-/* Kameranappi. Napautus: käsin = kamera katseen suuntaan, seuraa = täyskäännös. Pito vaihtaa tilan. */
+/* Kameranappi. Napautus: kamera katseen suuntaan. Pito vaihtaa käsin / viimeisin automaatti. */
 const HOLD=.45,btn={id:null,t:0,done:false};
-function align(){if(mode==='play'&&!S.P.dead)S.follow?S.flip():S.align();}
-function swapCam(){
-  const f=set.kam!=='f',s=st.L;set.kam=f?'f':'k';
-  if(S&&S.follow!==f){const C=S.C,on=s.id!=null,G=S.G;
-    if(f)S.setFollow(true,on&&Math.hypot(I.lx,I.ly)>.14?C.ref+Math.PI/2-Math.atan2(I.ly,I.lx):null);
-    else{const run=G.st==='go';S.setFollow(false);if(on){/* rinkula peukalon alle niin, että matka jatkuu */s.x=s.px;s.y=s.py+(run?RR*.95:0);setStick(s,s.px,s.py);C.ref=run?G.T:C.c;C.held=true;}}}
-  labels();store();if(mode==='play'){say(f?'Kamera seuraa kulkua':'Kamera käsin',1500);Snd.noise(.06,.16,f?700:400,f?1500:260,'bandpass',3);}
+function align(){if(mode==='play'&&!S.P.dead)S.align();}
+function setKam(n){
+  const s=st.L,on=s.id!=null,C=S.C,G=S.G,was=S.cam;set.kam=n;if(n)set.viim=n;
+  if(was!==n){
+    const dir=!on?null:was?(G.st==='go'?G.m:null):Math.hypot(I.lx,I.ly)>.14?C.ref+Math.PI/2-Math.atan2(I.ly,I.lx):null;
+    S.setCam(n,saa(n),dir,on?{x:s.px,y:s.py}:null);
+    if(!n&&on){/* rinkula peukalon alle niin, että matka jatkuu */s.x=s.px;s.y=s.py+(dir!=null?RR*.95:0);setStick(s,s.px,s.py);C.ref=dir??C.c;C.held=true;}
+  }else S.knob=saa(n);
+  labels();store();
 }
-$('turn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.pointerType!=='mouse')touch=true;if(btn.id!=null||mode!=='play')return;btn.id=e.pointerId;btn.t=T;btn.done=false;try{$('turn').setPointerCapture(e.pointerId);}catch(_){}if(!S.follow)align();});
-for(const n of['pointerup','pointercancel'])$('turn').addEventListener(n,e=>{if(btn.id!==e.pointerId)return;btn.id=null;if(n==='pointerup'&&!btn.done&&S.follow)align();});
+$('turn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(e.pointerType!=='mouse')touch=true;if(btn.id!=null||mode!=='play')return;btn.id=e.pointerId;btn.t=T;btn.done=false;try{$('turn').setPointerCapture(e.pointerId);}catch(_){}});
+for(const n of['pointerup','pointercancel'])$('turn').addEventListener(n,e=>{if(btn.id!==e.pointerId)return;btn.id=null;if(n==='pointerup'&&!btn.done)align();});
 $('turn').addEventListener('click',e=>{if(e.detail===0)align();});
 addEventListener('keydown',e=>{if(mode==='play'){if(['KeyQ','KeyE','Space','ShiftRight'].includes(e.code)&&!e.repeat){align();e.preventDefault();}if(e.code==='Escape'||e.code==='KeyP'){pause();return;}if(/^(Arrow|Key[WASD])/.test(e.code)){touch=false;e.preventDefault();}keys.add(e.code);}else if(mode==='pause'&&e.code==='Escape')resume();});
 addEventListener('keyup',e=>keys.delete(e.code));
@@ -1572,27 +1613,36 @@ function mouseAim(){const p=Gfx.project(S.P.x,.8,S.P.z),dx=aim.x/px-hw/2-p[0],dy
 function input(){
   const K=c=>keys.has(c)?1:0;I.lx=st.L.dx+K('KeyD')-K('KeyA');I.ly=-st.L.dy+K('KeyW')-K('KeyS');I.rx=st.R.dx+K('ArrowRight')-K('ArrowLeft');I.ry=-st.R.dy+K('ArrowUp')-K('ArrowDown');
   I.hold=st.L.id!=null||K('KeyW')+K('KeyA')+K('KeyS')+K('KeyD')>0;I.fire=[...keys].some(k=>k.startsWith('Arrow'));if(aim.down)mouseAim();
-  if(btn.id!=null&&!btn.done&&T-btn.t>HOLD){btn.done=true;swapCam();}
-  if(S.follow!==(set.kam==='f'))S.setFollow(set.kam==='f');
-  if(S.follow){I.L=st.L.id!=null?{x:st.L.px,y:st.L.py}:null;I.go=K('KeyW')-K('KeyS');I.steer=K('KeyD')-K('KeyA');I.lx=I.ly=0;I.hold=false;}
+  if(btn.id!=null&&!btn.done&&T-btn.t>HOLD){btn.done=true;setKam(set.kam?0:set.viim);say('Kamera: '+TAVAT[set.kam][0],1500);Snd.noise(.06,.16,set.kam?700:400,set.kam?1500:260,'bandpass',3);}
+  if(S.cam!==set.kam)S.setCam(set.kam,saa(set.kam));
+  if(S.cam){I.L=st.L.id!=null?{x:st.L.px,y:st.L.py,x0:st.L.x0,y0:st.L.y0}:null;I.go=K('KeyW')-K('KeyS');I.steer=K('KeyD')-K('KeyA');I.lx=I.ly=0;I.hold=false;}
 }
 
 /* ---------- Tilat ja valikot ---------- */
-const show=id=>{for(const n of['title','menu','dead'])$(n).hidden=n!==id;$('turn').hidden=$('pause').hidden=mode!=='play';document.body.dataset.mode=mode;};
+const show=id=>{for(const n of['title','menu','dead','kam'])$(n).hidden=n!==id;$('turn').hidden=$('pause').hidden=$('tapa').hidden=mode!=='play';document.body.dataset.mode=mode;};
 function newGame(g){S=TJ.create(g);S.view.w=view.w;S.view.h=view.h;Object.assign(Gfx.cam,{c:S.C.c,x:S.C.x,z:S.C.z});parts=[];gibs=[];pools=[];hurt=0;if(Gfx.gl)Gfx.rebuild(S.W);}
-function play(fresh){if(fresh){save=null;newGame(null);wipe=true;}mode='play';Snd.start();show(null);dropInput();S.setFollow(set.kam==='f');
-  if(fresh||!S.kills){setTimeout(()=>say(touch?(set.kam==='f'?'Liu’uta vasenta peukaloa ylös. Venytä oikeaa ja päästä.':'Vasen tatti kävelee. Venytä oikeaa ja päästä.'):'WASD kävelee. Vedä hiirellä ja päästä.',4600),900);setTimeout(()=>mode==='play'&&say(set.kam==='f'?(touch?'Liuku sivulle kääntää. Peukalo paikallaan vie suoraan.':'A ja D kääntävät. Q tekee täyskäännöksen.'):touch?'Pyöreä nappi kääntää kameran katseesi suuntaan.':'Q kääntää kameran katseesi suuntaan.',4600),6200);setTimeout(()=>mode==='play'&&say('Sytytä kolme roihua. Iske niihin.',4600),12000);}}
+function play(fresh){if(fresh){save=null;newGame(null);wipe=true;}mode='play';Snd.start();show(null);dropInput();S.setCam(set.kam,saa(set.kam));labels();
+  if(fresh||!S.kills){setTimeout(()=>say(touch?(set.kam?'Liu’uta vasenta peukaloa. Venytä oikeaa ja päästä.':'Vasen tatti kävelee. Venytä oikeaa ja päästä.'):'WASD kävelee. Vedä hiirellä ja päästä.',4600),900);setTimeout(()=>mode==='play'&&say(set.kam?'Ohjaustapa vaihtuu yläreunasta. Kokeile kaikki viisi.':touch?'Pyöreä nappi kääntää kameran katseesi suuntaan.':'Q kääntää kameran katseesi suuntaan.',4600),6200);setTimeout(()=>mode==='play'&&say('Sytytä kolme roihua. Iske niihin.',4600),12000);}}
 let wipe=false;
 function pause(){if(mode!=='play')return;mode='pause';dropInput();store();$('conf').hidden=true;$('reset').hidden=false;$('msg').textContent='';labels();show('menu');Snd.pause();$('resume').focus({preventScroll:true});}
 function resume(){mode='play';show(null);Snd.start();}
 function dead(){mode='dead';$('dq').textContent=DQ[(S.deaths-1)%DQ.length];$('dk').textContent='Raatoja kaadettu '+S.kills+' · Kuolemia '+S.deaths;dropInput();show('dead');}
-function labels(){$('snd').textContent='Äänet: '+(set.snd?'päällä':'pois');$('shk').textContent='Tärähdys: '+(set.shake?'päällä':'pois');const f=set.kam==='f';$('cam').textContent='Kamera: '+(f?'seuraa kulkua':'käsin');$('cam').setAttribute('aria-pressed',f);$('turn').setAttribute('aria-label',f?'Täyskäännös':'Käännä kamera katseen suuntaan');
-  $('ohje').innerHTML=(f?[['Vasen peukalo','liuku kääntää, paikallaan suoraan'],['Veto alas','jarruttaa, pidempi peruuttaa'],['Pyöreä nappi','täyskäännös']]:[['Vasen tatti','kävelee'],['Pyöreä nappi','kamera katseen suuntaan']]).concat([['Napin pito','vaihtaa kameran tilan'],['Oikea tatti','venytä ja päästä'],['Napautus','iskee lähimpään']]).map(([a,b])=>`<li><b>${a}</b>: ${b}</li>`).join('');$('sty').textContent='Piirto: '+(set.style==='s'?'sileä':'pikseli');$('snd').setAttribute('aria-pressed',set.snd);$('shk').setAttribute('aria-pressed',set.shake);}
+function labels(){$('snd').textContent='Äänet: '+(set.snd?'päällä':'pois');$('shk').textContent='Tärähdys: '+(set.shake?'päällä':'pois');$('tapa').textContent=(set.kam?set.kam+' ':'')+TAVAT[set.kam][0];$('tapa').setAttribute('aria-label','Ohjaustapa: '+TAVAT[set.kam][0]);
+  for(const b of $('tl').children)b.setAttribute('aria-pressed',+b.dataset.n===set.kam);
+  const k=saa(set.kam);$('kn').style.visibility=set.kam?'':'hidden';for(const b of $('kn').querySelectorAll('button'))b.setAttribute('aria-pressed',k[b.dataset.k]===+b.dataset.v);
+  $('ohje').innerHTML=(set.kam?[['Vasen peukalo','vie liu’un suuntaan']]:[['Vasen tatti','kävelee']]).concat([['Pyöreä nappi','kamera katseen suuntaan'],['Napin pito','käsin tai automaatti'],['Oikea tatti','venytä ja päästä'],['Napautus','iskee lähimpään'],['Veto keskelle','peruu iskun']]).map(([a,b])=>`<li><b>${a}</b>: ${b}</li>`).join('');$('sty').textContent='Piirto: '+(set.style==='s'?'sileä':'pikseli');$('snd').setAttribute('aria-pressed',set.snd);$('shk').setAttribute('aria-pressed',set.shake);}
 const on=(i,f)=>$(i).addEventListener('click',f);
+/* Vertailuikkuna: peli odottaa, valinta tallentuu heti, ulkopuolinen napautus palaa peliin */
+$('tl').innerHTML=TAVAT.map((t,n)=>`<button class="tv" data-n="${n}"><b>${n?n+' ':''}${t[0]}</b><span>${t[1]}</span></button>`).join('');
+$('kn').innerHTML='<div class="kr"><span></span>'+[1,2,3,4,5].map(v=>`<i>${v}</i>`).join('')+'</div>'+['Vauhti','Herkkyys'].map((t,k)=>`<div class="kr"><span>${t}</span>${[0,1,2,3,4].map(v=>`<button data-k="${k}" data-v="${v}" aria-label="${t} ${v+1}"></button>`).join('')}</div>`).join('');
+$('tl').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setKam(+b.dataset.n);});
+$('kn').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!set.kam)return;const k=[...saa(set.kam)];k[b.dataset.k]=+b.dataset.v;set.saa[set.kam]=k;setKam(set.kam);});
+on('tapa',()=>{if(mode!=='play')return;mode='pause';dropInput();labels();show('kam');Snd.pause();});
+$('kam').addEventListener('click',e=>{if(e.target===$('kam'))resume();});
 on('go',()=>play(!save));on('fresh',()=>play(true));on('pause',pause);on('resume',resume);on('again',()=>{S.respawn();Object.assign(Gfx.cam,{x:S.C.x,z:S.C.z});mode='play';fade=0;show(null);store();});
 $('menu').addEventListener('click',e=>{if(e.target===$('menu'))resume();});
 on('snd',()=>{set.snd=!set.snd;labels();store();if(!set.snd)Snd.pause();});on('shk',()=>{set.shake=!set.shake;labels();store();});
-on('sty',()=>{set.style=set.style==='s'?'p':'s';$('sty').textContent='Hetki…';setTimeout(()=>{restyle();labels();store();},40);});on('cam',swapCam);on('reset',()=>{$('reset').hidden=true;$('conf').hidden=false;});on('no',()=>{$('conf').hidden=true;$('reset').hidden=false;});on('yes',()=>play(true));
+on('sty',()=>{set.style=set.style==='s'?'p':'s';$('sty').textContent='Hetki…';setTimeout(()=>{restyle();labels();store();},40);});on('reset',()=>{$('reset').hidden=true;$('conf').hidden=false;});on('no',()=>{$('conf').hidden=true;$('reset').hidden=false;});on('yes',()=>play(true));
 on('exp',()=>{const b=new Blob([JSON.stringify(S.dump())],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='Tuhkajaba.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);});
 on('imp',()=>$('file').click());$('file').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const g=JSON.parse(await f.text());if(!TJ.okSave(g))throw 0;save=g;newGame(g);wipe=true;store();resume();}catch(_){$('msg').textContent='Tiedosto ei ole Tuhkajäbän tallennus.';}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play')pause();else if(S&&mode!=='title')store();Snd.pause();}});

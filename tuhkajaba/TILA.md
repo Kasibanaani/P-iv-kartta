@@ -1,6 +1,6 @@
 # Tuhkajäbä: tila
 
-**Vaihe:** pelattava näyte, liukuohjaus ja lukittu seurantakamera kokeiltavana · **Versio:** 1.3 · **Päivitetty:** 25.12.2026
+**Vaihe:** pelattava näyte, viisi ohjaustapaa vertailtavana · **Versio:** 1.4 · **Päivitetty:** 26.12.2026
 **Käyttölinkki:** https://kasibanaani.github.io/P-iv-kartta/tuhkajaba/
 
 ## Emilin toive (25.12.2026)
@@ -15,6 +15,7 @@ Pikselinen ja piirrosmainen, lähes suoraan ylhäältä kuvattu dystooppinen sei
 
 - **Grafiikka ja animaatiot on hyväksytty** (Emil 25.12.2026: "grafiikkahan on nyt aivan upeaa, ei unohdeta eikä hukata"). Palautuspiste: versio 1.2, commit `7f0fe1c`. Ulkoasua ei muuteta ohjaustyön sivussa.
 - **Kamera seuraa kulkusuuntaa, ei katsetta** (Emil 25.12.2026). Se ei saa vellota eikä herättää halua tasapainottaa suuntaa. Käsikamera ja sen rinkula säilyvät vaihtoehtona.
+- **Kamera ei käänny ennen kuin hahmo on kulkenut** (Emil 26.12.2026). Käännös on johdonmukainen ja suhteessa kuljettuun matkaan, paikallaan kääntyy vain hahmo. Emil vertaa viittä tapaa ja valitsee.
 
 ## Suunta (Emil 25.12.2026)
 
@@ -28,9 +29,12 @@ Jos idea saadaan tuntumaan toimivalta, pelistä tulee kunnon tarinapeli: matka k
 - Tarkkuus laskee itse portaittain, jos laite ei jaksa. Jos lasku ei auta (virransäästön 30 kuvaa sekunnissa), se perutaan.
 
 - Ampuminen: oikea tatti venytetään ja päästetään. Viiva maassa näyttää linjan ja katkeaa seinään. Napautus iskee lähimpään, veto takaisin keskelle peruu. Neljä latausta, painavammat iskut. Jäähyn aikana annettu isku jää hetkeksi jonoon.
-- **Seuraa-tila (oletus), liukuohjaus:** peukalon liike ohjaa, ei paikka. Kosketus ei tee mitään, liuku vie liu'un suuntaan, paikallaan pysyvä peukalo vie suoraan, liuku sivulle kääntää (hidas noin 1,0° ja nopea 1,8° pikseliä kohti). Veto alas jarruttaa (34 px) ja pidempi peruuttaa kameran kääntymättä. Lyhyt nosto (0,34 s) ei pysäytä. Tattia ei piirretä, peukalon edessä on haalea keila.
-- **Seurantakamera:** ei odotusviivettä. Kriittisesti vaimennettu jousi (20), katto 3,8 rad/s, lähdön kiihtyvyys 24 rad/s², ei yliheilahdusta. Taakse ammuttaessa kuva siirtyy taaksepäin, kulma ei muutu.
-- **Kameranappi:** pito 0,45 s vaihtaa tilan (sama tauolla), kuvake näyttää tilan ja yläreunassa käväisee teksti. Napautus: seuraa = täyskäännös 0,62 s, käsin = kamera katseen suuntaan. Tila voi vaihtua kesken kulun, matka jatkuu samaan suuntaan.
+- **Ohjaustavat** (yläreunan nappi avaa vertailuikkunan, oletus 1): *Käsin*, *1 Matka* (kiertyy kulun taakse), *2 Kaarre* (peukalo sivulla piirtää kaaren, veto alas peruuttaa), *3 Liuku* (sivuttain kuljettu pikseli on aina sama määrä asteita, veto alas jarruttaa ja peruuttaa), *4 Askel* (odottaa, sitten yksi käännös), *5 Keila* (vapaa keila, korjaa vain ylimenevän). Kaksi säätöä, Vauhti ja Herkkyys (1–5), muistetaan tapaa kohti (`set.kam`, `set.saa`).
+- **Yhteinen laki:** kääntö lasketaan metreistä, ei ajasta (`autoTurn(ds)`), enintään `CAP` rad/m. Seinää vasten hinkkaaminen ei ole matkaa. Oletuksella enintään noin 94°/s.
+- **Peukalo:** ohjausvektori kiertyy kameran mukana, joten paikallaan pysyvä peukalo vie suoraan. Keskipiste kulkee peukalon mukana. Pieni liike kääntää vain hahmoa.
+- **Miksi 1.3 hylättiin:** sama 40 px sivuliuku käänsi lähdössä 90–102° ja vauhdissa noin 40°, ja napautus heitti kartan 180° paikallaan. Emil: "paikallaan auto jolla on todella vinha kääntösäde, matka-ajossa volvo".
+- Taakse ammuttaessa kuva siirtyy taaksepäin tavoissa 1–5, kulma ei muutu.
+- **Kameranappi:** napautus kääntää kameran katseen suuntaan, pito 0,45 s vaihtaa käsin / viimeisin automaatti. Matka jatkuu vaihdossa samaan suuntaan.
 - **Käsin-tila:** vasen tatti kääntyy kameran mukana: painalluksen ajan peukalon suunta tarkoittaa samaa maailman suuntaa, oranssi merkki näyttää missä "ylös" on, ja irrotus nollaa.
 
 - Avoin 128 x 128 ruudun kaupunki muurin sisällä: lähiö, market ja teollisuus, kaatopaikka ja myrkkysuo, hautausmaa ja kirkko.
@@ -39,7 +43,7 @@ Jos idea saadaan tuntumaan toimivalta, pelistä tulee kunnon tarinapeli: matka k
 - Jälki: ruumiinosat, veri ja lammikot jäävät maahan istunnon ajaksi, veriset jalanjäljet. Punaiset tynnyrit räjähtävät ketjussa.
 - Käsin-tilan kääntö `sCurve`, 0,42–0,82 s.
 - Lataukset näkyvät oikean tatin kehällä ja vajaina jäbän jaloissa. Hernekeittotölkki antaa sydämen.
-- Tietokoneella WASD (seuraa-tilassa A ja D kääntävät), hiirellä veto ja päästö tai nuolet, kamera Q tai välilyönti.
+- Tietokoneella WASD (tavassa 3 A ja D kääntävät), hiirellä veto ja päästö tai nuolet, kamera Q tai välilyönti.
 - Tallennus `tuhkajaba:v1`, vienti ja tuonti tauolta. Äänet syntetisoidaan, ei kuva- tai äänitiedostoja (paitsi `ikoni.png`).
 
 ## Rakenne
@@ -48,7 +52,7 @@ Jos idea saadaan tuntumaan toimivalta, pelistä tulee kunnon tarinapeli: matka k
 
 ## Testaus
 
-- `sh tuhkajaba/testit/aja.sh`: 21 moottoritestiä (mm. liu'un tarkkuus, värinä, yliheilahdus ja mutkainen reitti 150–333 ms viiveellä) ja selaintesti kooilla 390 x 844, 320 x 568 ja 844 x 390. Lisäksi botti pelasi pelin läpi kummallakin ohjauksella. Mittaus: mitä jäykempi kamera, sitä vähemmän sahausta.
+- `sh tuhkajaba/testit/aja.sh`: 23 moottoritestiä (mm. laki: ei kääntöä ilman matkaa, sama ele kääntää saman verran, mutkarata viiveellä joka tavalla) ja selaintesti kooilla 390 x 844, 320 x 568 ja 844 x 390. Lisäksi botti pelasi pelin läpi kaikilla viidellä tavalla (0–1 kuolemaa). Mutkarata, suunnanvaihdot 150/250 ms viiveellä: tapa 1 3/8, tapa 2 2/6, tapa 3 2/2, tapa 4 2/2, tapa 5 0/0 (versio 1.3: 9/9–18).
 - Modern Web Guidance: *form-factor-adaptation*, *efficient-background-processing*.
 
 ## Ei tarkistettu
@@ -58,11 +62,11 @@ Jos idea saadaan tuntumaan toimivalta, pelistä tulee kunnon tarinapeli: matka k
 ## Avoimet kysymykset
 
 - Jääkö sileä tyyli ainoaksi? Jos jää, pikselityylin voi poistaa ja peli kevenee.
-- Tuntuuko venytys ja päästö oikealta, ja riittääkö neljä latausta? Onko liu'un kääntöherkkyys sopiva? Huimaako pyörivä kuva? Häiritseekö lyhyt jälkikulku pysähtymistä?
+- Tuntuuko venytys ja päästö oikealta, ja riittääkö neljä latausta? Mikä viidestä ohjaustavasta jää, ja millä säädöillä? Muut poistetaan valinnan jälkeen.
 - Pitäisikö veren ja ruumiiden säilyä myös pelin sulkemisen yli?
 
 ## Seuraava askel
 
-- Emil kokeilee liukuohjausta ja seurantakameraa puhelimella. Jos tuntuma on oikea, seuraavaksi tarinan runko: mistä lähdetään, mihin matkataan ja mitä matkalla oppii.
+- Emil vertaa ohjaustapoja puhelimella ja kertoo numeron ja säädöt. Valittu tapa hiotaan ja muut poistetaan. Sen jälkeen tarinan runko: mistä lähdetään, mihin matkataan ja mitä matkalla oppii.
 
 ## Emilin kommentit
