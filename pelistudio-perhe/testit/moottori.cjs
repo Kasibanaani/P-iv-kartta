@@ -4,7 +4,7 @@ const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const TJ=Function(html.split('<script id="engine">')[1].split('</script>')[0]+';return TJ;')();
 const idle=()=>({lx:0,ly:0,rx:0,ry:0,go:0,steer:0});
 let n=0;
-function test(name,run){run();console.log(++n+' · '+name);}
+function test(name,run){if(require.main!==module)return;run();console.log(++n+' · '+name);}
 function tick(S,t=1,c={}){for(let i=0;i<t;i++)S.step(1/45,{...idle(),...c});}
 test('96 kasvupaikkaa, 30 merkkiä, kuusi postireittiä',()=>{
  const S=TJ.create();assert.equal(S.W.flowers.length,96);assert.equal(S.W.marks.length,30);assert.equal(S.W.trails.length,6);
@@ -44,6 +44,14 @@ test('Väärä kellosävel nollaa vain sarjan',()=>{
  const S=TJ.create();S.D.job=2;const b=S.bellSet(0)[0];S.P.x=b.x;S.P.z=b.z+1;
  tick(S,1,{shot:{auto:true}});tick(S,20);assert.equal(S.D.note,1);
  tick(S,1,{shot:{x:0,y:1}});tick(S,20);assert.equal(S.D.note,0);assert.equal(S.D.job,2);
+});
+test('Ensimmäisen tarkistuspisteen tallennus ja etenemisen eheys',()=>{
+ const S=TJ.create();tick(S,1,{shot:{auto:true}});tick(S,18);assert(S.interact());
+ const a=S.dump();delete a.data.winds;delete a.data.pipe;
+ assert(TJ.okSave(a));const b=TJ.create(a);
+ assert(b.D.packed);assert.deepEqual(b.D.winds,[0,0,0,0,0,0]);assert.equal(b.D.pipe,null);
+ assert(!TJ.okSave({...a,data:{...a.data,job:36,won:true}}));
+ b.pipes(1);const c=b.dump();c.data.pipe.cells[0]=0;assert(!TJ.okSave(c));
 });
 /* Kuljetaan oikeilla liike- ja laukaisusyötteillä. Etsitään vapaa kiertosuunta puiden ja talojen ympäriltä. */
 function play(S,stop,max=120000){
@@ -106,4 +114,5 @@ test('Tuuliputket · kaikki 36 rataa voi ratkaista kääntämällä, myös talle
  }
  assert.equal(S.D.coins,396);assert.equal(S.pipes(1),null);
 });
-console.log(n+' moottoritestiä läpi');
+if(require.main===module)console.log(n+' moottoritestiä läpi');
+module.exports={TJ,play};
