@@ -2857,6 +2857,21 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'sketch' in sys.argv or len(sys.argv)==1:
+                from luonnos import sketch_test
+                sketch_test(browser,w,h,app)
+                print(engine,w,'Luonnokset ja suunnitelma OK',flush=True)
+                if 'sketch' in sys.argv:continue
+            if 'sketchsync' in sys.argv:
+                from luonnos import sync_sketch
+                sync_sketch(browser,w,h,app)
+                print(engine,w,'Luonnosten tallennus ja synkka OK',flush=True)
+                continue
+            if 'sketchdepth' in sys.argv:
+                from luonnos import depth_test
+                depth_test(browser,w,h,app)
+                print(engine,w,'Kiinnitykset, kopiot ja suuri kartta OK',flush=True)
+                continue
             if 'migration' in sys.argv:
                 from synkka import migration_test
                 migration_test(browser,w,h,app)

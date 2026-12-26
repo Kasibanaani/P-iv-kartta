@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#202123">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
-<meta name="application-version" content="9.4">
+<meta name="application-version" content="9.5">
 <title>Keissi</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -2060,6 +2060,44 @@ input[type=range]:focus-visible{outline:2px solid var(--active-track);outline-of
  #dock #dockMore{background:var(--wash);color:var(--link)}
  #dock #dockMore:is(:hover,[aria-expanded=true]){background:var(--accent)}
 }
+
+/* 9.5 · The ink layer never catches normal map gestures. */
+#skTop,#skBar{position:absolute;inset-inline:6px;margin:auto;width:max-content;max-width:calc(100% - 12px);z-index:7;
+ border-radius:19px;background:var(--wash);border:1px solid var(--hair);box-shadow:var(--surface-shadow);padding:4px}
+#skTop{top:var(--top);display:flex;align-items:center}
+#skTop b{color:var(--link);padding:0 10px;font-size:15px}
+#skBar{bottom:var(--bottom);text-align:center;max-height:50%;overflow:auto}
+#skBar button,#skTop button{font-size:14px;font-weight:550;white-space:nowrap;gap:6px}
+.skRow{display:flex;align-items:center;justify-content:center}
+#skBar [aria-pressed=true],#skTop [aria-pressed=true]{background:var(--accent);color:var(--link)}
+#skGuide{display:block;max-width:100%;padding:5px 8px 6px;font-size:13px;color:var(--sub);line-height:1.35}
+#skContext:not(:empty){margin:0 0 4px;border-bottom:1px solid var(--hair);padding-bottom:4px}
+#skContext button:first-child{color:var(--link)}
+#skPalette{display:flex;flex-wrap:wrap;gap:6px}
+#skPalette button{width:46%;justify-content:flex-start;font-size:14px}
+#skPalette i{width:20px;height:20px;border-radius:50%;border:2px solid}
+#wsMain.skOn :is(header,footer,#hint,#screenPins,#context,#blank,#frameNav,#phaseBar,#multi,#hueTray){visibility:hidden;pointer-events:none}
+#wsMain.skOn #board{cursor:crosshair;box-shadow:inset 0 0 0 2px var(--plus)}
+#wsMain.skOn #board *,.skOn #gridLayer *,.skOn #gridLayer{pointer-events:none!important}
+#wsMain.skOn.skSelect #board{cursor:grab}
+#skTop[hidden],#skBar[hidden]{display:none}
+#skBar.compact .skLabel,#skTop.compact b{display:none}
+#skBar.compact button,#skTop.compact button{padding-inline:7px}
+#skTop.compact,#skBar.compact{width:min(100% - 12px,350px)}
+#skTop.compact,.compact .skRow{justify-content:space-evenly}
+#skBar.compact button:has(.skLabel){flex-direction:column;gap:2px;padding-inline:2px}
+#skBar.compact button .skLabel{display:block;font-size:11px;font-weight:500}
+#skTop.compact #skExit{margin-left:3px}
+#skTop.tight button,#skBar.tight button{min-width:36px;padding-inline:3px}
+#skBar.tight .skRow{flex-wrap:wrap}
+@media(min-width:850px){
+ #wsRoot:not(.wsSplit) #dock #sketchOpen{display:none}
+}
+@container(max-width:680px){
+ .wsSplit #wsMain footer #dock button{min-width:26px;padding-inline:3px}
+ .wsSplit #wsMain footer #dock{gap:0}
+}
+
 </style>
 <body>
 <div id="wsRoot">
@@ -2093,6 +2131,13 @@ input[type=range]:focus-visible{outline:2px solid var(--active-track);outline-of
   <div id="wsRight">
    <div id="wsMain">
 <svg id="board" aria-label="Kaaviopohja"></svg><div id="gridLayer"></div><div id="gridFull" hidden></div>
+<div id="skTop" hidden role="group" aria-label="Luonnostele"></div>
+<div id="skBar" hidden aria-label="Luonnostyökalut" role="group">
+ <div id="skContext" class="skRow"></div>
+ <div id="skModes" class="skRow"></div>
+ <div id="skGuide" role="status"></div>
+</div>
+
 <section id="fxPanel" hidden aria-label="Kaavan muokkaus">
  <div class="fxRow">
   <button id="fxGrip" aria-label="Siirrä kaavaikkunaa vetämällä tai nuolinäppäimillä" title="Siirrä kaavaikkunaa">⠿ <i>ƒx</i></button>
@@ -4051,6 +4096,13 @@ return {KAAVA,MUUTTUJA,VAULT};
 'use strict';
 const $=s=>document.getElementById(s), board=$('board'), modal=$('modal'), root=document.documentElement;
 const icons={
+ sketch:'M3 18Q6 6 9 6T8 15Q7 19 11 16L21 6M13 18Q17 14 21 17',
+ skSelect:'M5 3L21 13H14L17 20L14 21L11 14L6 19Z',
+ skArea:'M3 10L11 3L21 8L18 20H6Z',
+ skPath:'M3 18L9 6L15 15L21 5M3 17v2M21 4v2',
+ skRect:'M3 5H21V19H3Z',
+ skPoint:'M12 22Q4 14 4 10A8 8 0 1 1 20 10Q20 14 12 22ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10',
+
  chain:'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19',
  expand:'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',collapse:'M10 4v6H4M14 4v6h6M14 20v-6h6M4 14h6v6',
  grid:'M3 4H21V20H3ZM3 10H21M3 15H21M10 4V20M16 4V20',
@@ -4104,7 +4156,7 @@ dock.innerHTML=btn('add','add','Lisää ruutu')+'<div id="dockTray">'+
  btn('gridAdd','grid','Taulukot')+btn('nvOpen','views','Näkymät')+
  '<button id="dockMore" aria-label="Karttatyökalut" aria-controls="dockExtra" aria-expanded="false">'+icon('gear')+'</button>'+
  '<div id="dockExtra">'+div+
- [['addFrame','frame','Lisää kehys'],['arrange','layout','Järjestä'],['fxOpen','','Kaavatila'],['play','play','Esitä'],['dockQuick','edit','Pikamuokkaus']].map(([id,k,name])=>
+ [['addFrame','frame','Lisää kehys'],['arrange','layout','Järjestä'],['sketchOpen','sketch','Luonnostele'],['fxOpen','','Kaavatila'],['play','play','Esitä'],['dockQuick','edit','Pikamuokkaus']].map(([id,k,name])=>
  '<button id="'+id+'" aria-label="'+name+'" title="'+name+(id==='addFrame'?' · Shift + F':id==='fxOpen'?' · Alt vetää viittauksen':'')+'">'+
  (k?icon(k):'<i>ƒx</i>')+'<span>'+name+'</span></button>').join('')+'</div></div>';
 dock.insertAdjacentHTML('beforeend',btn('wsBrowse','layers','Selaa kehyksiä')+btn('wsPinTools','pin','Kiinnitä työkalut'));
@@ -4113,6 +4165,7 @@ function dockTools(open=false){
  dock.classList.toggle('expanded',open)
 }
 $('dockMore').onclick=()=>dockTools(!dock.classList.contains('expanded'));
+$('sketchOpen').onclick=skStart;
 $('dockQuick').onclick=()=>{sticky=!sticky;draw()};
 dock.addEventListener('click',e=>{if(!e.target.closest('#dockMore'))dockTools()});
 document.addEventListener('pointerdown',e=>{if(dock.classList.contains('expanded')&&!dock.contains(e.target))dockTools()},true);
@@ -4324,6 +4377,122 @@ const light=[['#e1efff','#578bcb','#143a66'],['#f1e7ff','#9460c4','#49246d'],['#
 const tones=['Sininen','Lila','Minttu','Persikka','Harmaa','Ruusu','Jää','Hunaja','Salvia','Mustikka'];
 const pal=()=>root.classList.contains('light')?light:dark;
 const uid=()=> 'h'+crypto.getRandomValues(new Uint32Array(2)).join('_'),copy=x=>JSON.parse(JSON.stringify(x));
+// Luonnokset. All identifiers below are scoped to the map. A point list is one
+// ordered geometry, never a collection to reconcile by index. A pin uses one
+// segment, or two intersections of a scanline with a polygon and their ratio.
+// Moving a vertex therefore updates the pin without rewriting any relations.
+const skKinds={area:'Alue',path:'Polku',free:'Vapaa viiva',rect:'Suorakulmio',point:'Paikkamerkki'};
+const skClosed=s=>s.kind==='area'||s.kind==='rect';
+const skMin=k=>({area:3,rect:4,point:1})[k]||2;
+const skRound=n=>limit(Math.round(n*100)/100,-1e9,1e9),skCoord=p=>[skRound(p.x),skRound(p.y)];
+const skRows=['sketches','anchors','tethers'];
+function skHas(m){
+ return skRows.some(k=>Object.hasOwn(m,k))||Array.isArray(m.trash)&&m.trash.some(t=>t&&skRows.some(k=>Object.hasOwn(t,k)))
+}
+function skCheck(m,bad,ok){
+ if(!skHas(m))return;
+ if(!Array.isArray(m.sketches)||!Array.isArray(m.placements)||!Array.isArray(m.trash||[]))bad();
+ const ids=new Set,all=new Map,pins=new Map,live=new Set,places=new Set,here=new Set,pairs=new Set;
+ const groups=[m,...m.trash||[]];
+ function row(v,keys){
+  if(!ok(v?.id)||ids.has(v.id)||Object.keys(v).some(k=>k!=='id'&&!keys.includes(k)))bad();
+  ids.add(v.id)
+ }
+ for(let g of groups){
+  if(!Array.isArray(g.placements)||skRows.some(k=>Object.hasOwn(g,k)&&!Array.isArray(g[k])))bad();
+  for(let p of g.placements){places.add(p.id);if(g===m)here.add(p.id)}
+  for(let s of g.sketches||[]){
+   row(s,['kind','tone','locked','points']);
+   let a=s.points;
+   if(!Object.hasOwn(skKinds,s.kind)||typeof s.kind!=='string'||!Number.isInteger(s.tone)||!tones[s.tone]||
+    s.locked!=null&&typeof s.locked!=='boolean'||!Array.isArray(a)||a.length<skMin(s.kind)||a.length>4096||
+    a.some(p=>!Array.isArray(p)||p.length!==2||!p.every(x=>Number.isFinite(x)&&Math.abs(x)<=1e9))||
+    s.kind==='point'&&a.length!==1||s.kind==='rect'&&(a.length!==4||a[0][0]!==a[3][0]||a[0][1]!==a[1][1]||a[2][0]!==a[1][0]||a[2][1]!==a[3][1]))bad();
+   all.set(s.id,s);if(g===m)live.add(s.id)
+  }
+ }
+ const ratio=t=>Number.isFinite(t)&&t>=0&&t<=1;
+ for(let g of groups)for(let a of g.anchors||[]){
+  row(a,['shape','at']);
+  let s=all.get(a.shape),p=a.at;
+  if(!s||g===m&&!live.has(a.shape)||!Array.isArray(p)||!(p.length===2||p.length===5&&skClosed(s)&&ratio(p[4])))bad();
+  for(let i=0;i<p.length-1;i+=2)if(!Number.isInteger(p[i])||p[i]<0||p[i]>=Math.max(1,s.points.length-(skClosed(s)?0:1))||!ratio(p[i+1]))bad();
+  pins.set(a.id,a);if(g===m)live.add(a.id)
+ }
+ for(let g of groups)for(let t of g.tethers||[]){
+  row(t,['anchor','place']);
+  if(!pins.has(t.anchor)||!places.has(t.place))bad();
+  if(g===m){
+   let key=t.anchor+':'+t.place;
+   if(!live.has(t.anchor)||!here.has(t.place)||pairs.has(key))bad();
+   pairs.add(key)
+  }
+ }
+}
+function skMix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
+function skXY(s,at){
+ let a=s.points,edge=(i,t)=>skMix(a[i],a[(i+1)%a.length],t),p=edge(at[0],at[1]);
+ return at.length===2?p:skMix(p,edge(at[2],at[3]),at[4])
+}
+function skNear(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
+function skLocate(s,[x,y],tolerance){
+ let pts=s.points,cross=[],best=Infinity,hit=null;
+ for(let i=0;i<Math.max(1,pts.length-(skClosed(s)?0:1));i++){
+  let [u,v]=pts[i],[w,h]=pts[(i+1)%pts.length],dx=w-u,dy=h-v;
+  let t=limit(((x-u)*dx+(y-v)*dy)/(dx*dx+dy*dy||1),0,1);
+  let d=Math.hypot(x-u-dx*t,y-v-dy*t);
+  if(d<best){best=d;hit=[i,t]}
+  if(skClosed(s)&&(v>y)!==(h>y)){
+   let r=(y-v)/dy;cross.push([u+dx*r,i,r])
+  }
+ }
+ if(best<1e-7)return hit;
+ cross.sort((a,b)=>a[0]-b[0]);
+ for(let i=1;i<cross.length;i+=2){
+  let [l,a,t]=cross[i-1],[r,b,u]=cross[i];
+  if(l<=x&&x<r)return [a,t,b,u,(x-l)/(r-l)]
+ }
+ return best<=tolerance?hit:null
+}
+// A deleted endpoint carries its relations with it. Cross-bin references are
+// allowed only between recoverable rows. Active links must have two live ends.
+function skArchive(m,bin,shape='',anchor='',tie=''){
+ let lost=new Set(bin.placements.map(p=>p.id)),pins=new Set;
+ function take(key,pred){
+  let rows=m[key]?.filter(pred);
+  if(rows?.length){bin[key]=rows;m[key]=m[key].filter(x=>!pred(x))}
+ }
+ take('sketches',s=>s.id===shape);
+ take('anchors',a=>a.shape===shape||a.id===anchor);
+ for(let a of bin.anchors||[])pins.add(a.id);
+ take('tethers',t=>t.id===tie||lost.has(t.place)||pins.has(t.anchor))
+}
+function skRestore(m,bin){
+ if(!skHas(bin))return true;
+ for(let k of skRows)if(bin[k]?.length)(m[k]??=[]).push(...bin[k]);
+ // Restoring a shape before its card (or the reverse) is safe. Move the
+ // pending relation to the bin of the still missing end.
+ for(let [key,ref,target] of [['anchors','shape','sketches'],['tethers','anchor','anchors'],['tethers','place','placements']]){
+  for(let x of m[key]||[])if(!m[target]?.some(v=>v.id===x[ref])){
+   let owner=m.trash.find(g=>g[target]?.some(v=>v.id===x[ref]));
+   if(!owner)return false;
+   (owner[key]??=[]).push(x);m[key]=m[key].filter(v=>v!==x)
+  }
+ }
+ return true
+}
+function skBinTitle(t){
+ return t.sketches?.length?'Luonnos · '+skKinds[t.sketches[0].kind]:t.anchors?.length?'Kiinnityskohta':t.tethers?.length&&!t.placements.length?'Paikkayhteys':''
+}
+function skBind(m,a,place){
+ if(!placeBy(place,m)||!m.sketches?.some(s=>s.id===a.shape))return;
+ if(!m.anchors?.some(v=>v.id===a.id))(m.anchors??=[]).push(a);
+ if(!m.tethers?.some(t=>t.anchor===a.id&&t.place===place))(m.tethers??=[]).push({id:uid(),anchor:a.id,place})
+}
+function skCopyPlace(m,from,to){
+ for(let t of m.tethers?.filter(v=>v.place===from)||[])m.tethers.push({...t,id:uid(),place:to})
+}
+
 function mapOf(title,id=uid()){return {id,title,nodes:[],placements:[],edges:[]}}
 // A box is a flat input (also the v1 and JSON Canvas interchange format).
 // Live maps store content once in nodes. Edges and frame members address places.
@@ -4409,6 +4578,7 @@ function openWorkspace(d){
  return d
 }
 function wireData(d){
+ if(d.maps.some(m=>m.sketches)||d.mapBin?.some(t=>t.map.sketches)||d.templates?.some(t=>t.maps.some(m=>m.sketches)))return {...d,version:11};
  if(d.syncVersion===2||d.maps.some(m=>m.favorite)||d.mapBin?.some(t=>t.map.favorite))return {...d,version:10};
  // A formula can refer to a percentage in a different map.
  let maps=workspaceMaps(d);
@@ -5271,7 +5441,7 @@ const M=()=>db.maps.find(m=>m.id===cur)||demo, by=(id,m=M())=>m.nodes.find(n=>n.
 const W=()=>board.clientWidth,H=()=>board.clientHeight,limit=(x,a,b)=>Math.max(a,Math.min(x,b));
 function check(d,inner=false){
  const bad=()=>{throw Error('Tuntematon tai puutteellinen karttatiedosto. Tarkista tunnukset, ruudut ja nuolet.')};
- if(![1,2,3,4,5,6,7,8,9,10].includes(d?.version)||!Array.isArray(d.maps))bad();
+ if(![1,2,3,4,5,6,7,8,9,10,11].includes(d?.version)||!Array.isArray(d.maps))bad();
  if(d.syncVersion!=null&&d.syncVersion!==2)bad();
  if(d.version>=4)d.version=3;
  let ids=new Set(),ok=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
@@ -5300,6 +5470,7 @@ function check(d,inner=false){
  }
  for(let m of d.maps)for(let a of [...m.nodes,...m.edges])if(a.child&&!ids.has(a.child))bad();
  if(d.mapBin!=null&&(!Array.isArray(d.mapBin)||new Set(d.mapBin.map(t=>t?.id)).size!==d.mapBin.length||d.mapBin.some(t=>!ok(t?.id)||t.map?.id!==t.id||ids.has(t.id)||typeof t.map.title!=='string'||t.archived!=null&&typeof t.archived!=='boolean'||!Array.isArray(t.map.nodes)||!Array.isArray(t.map.edges)||!Array.isArray(t.slots))))bad();
+ for(let t of d.mapBin||[])skCheck(t.map,bad,ok);
  nvCheck(d,bad,ok);validateExtras(d,bad,ok);checkKeissi(d,bad,ok,inner);upgradeLists(d);d.version=3;return d
 }
 // 8.3. All durable data is in IndexedDB. Old localStorage entries remain recovery sources.
@@ -5412,7 +5583,7 @@ function loadRecord(rec){
 }
 function rememberMap(){try{localStorage.setItem('keissi:current',cur)}catch{}}
 function editingWorkspace(){
- return gridGesture||gridPicking||blockingDialog()||wsEditor?.changed||inlineState||drag||fx||pinDrag||present||trial||picker||runningDeck||phaseUI?.open||
+ return sketch?.points.length||['pick','anchor'].includes(sketch?.mode)||gridGesture||gridPicking||blockingDialog()||wsEditor?.changed||inlineState||drag||fx||pinDrag||present||trial||picker||runningDeck||phaseUI?.open||
  nv?.picking||nv?.draft||document.activeElement?.matches('input,textarea,[contenteditable=true]')
 }
 async function startLocal(){
@@ -5487,7 +5658,7 @@ window.addEventListener('storage',e=>{
  if(e.key===storage&&e.newValue)tell('Vanha Keissi tallensi tietoja. Vie myös sen varmuuskopio.',6000);
  if(!e.key||e.key==='luotsi:gh'||e.key==='luotsi:auto')refreshAuth()
 });
-window.addEventListener('beforeunload',e=>{if(writing||localIssue===indexedError){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(writing||localIssue===indexedError||sketch?.points.length){e.preventDefault();e.returnValue=''}});
 function updateCompletions(){
  syncLegacyLists();
  for(let m of db.maps)for(let n of m.nodes)if(n.listRule&&!n.finishRule)applyCompletion(m,n);
@@ -5810,8 +5981,112 @@ function rounded(p,via){
  for(let i=1;i<p.length-1;i++){let a=p[i],r=via&&a[0]===via.x&&a[1]===via.y?0:Math.min(13,dist(a,p[i-1])/2,dist(a,p[i+1])/2);d+=' L'+near(a,p[i-1],r)+' Q'+a+' '+near(a,p[i+1],r)}
  return d+' L'+p[p.length-1]
 }
+// Passive drawing lives inside the frame layer. The transient preview is
+// mounted above the cards only in the editor and is never part of an export.
+let sketch=null,skHidden=new Set;
+try{
+ let ids=JSON.parse(read('keissi:skHidden'));
+ if(Array.isArray(ids))skHidden=new Set(ids.filter(id=>typeof id==='string'))
+}catch{}
+function skShow(on){
+ if(on)skHidden.delete(cur);else skHidden.add(cur);
+ try{localStorage.setItem('keissi:skHidden',JSON.stringify([...skHidden]))}catch{}
+}
+function skVisible(m=M()){return !!m.sketches?.length&&!skHidden.has(m.id)}
+function skBounds(pts){
+ if(!skVisible())return;
+ let x=Infinity,y=Infinity,r=-Infinity,b=-Infinity;
+ for(let s of M().sketches)for(let [i,j] of s.points){
+  x=Math.min(x,i);r=Math.max(r,i);y=Math.min(y,j);b=Math.max(b,j)
+ }
+ pts.push([x-12,y-12],[r+12,b+12])
+}
+function skCircle(p,r,c,fill,stroke=2){
+ return '<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+fill+'" stroke="'+c+'" stroke-width="'+stroke+'"/>'
+}
+function skInk(s,active=false){
+ let c=pal()[s.tone][1],p=s.points,k=active?1/z:1;
+ if(s.kind==='point')return skCircle(p[0],8*k,c,color('page'),3*k)+skCircle(p[0],3*k,c,c,0);
+ return '<path d="M'+p.join('L')+(skClosed(s)?'Z':'')+'" fill="'+(skClosed(s)?c:'none')+'" fill-opacity="'+(active?.12:.16)+'" stroke="'+c+'" stroke-width="'+(active?3*k:3)+'" stroke-linecap="round" stroke-linejoin="round"/>'
+}
+function skLines(preview=null,pin=null){
+ let m=M();if(!m.anchors?.length)return '';
+ let shapes=new Map(m.sketches.map(v=>[v.id,v])),loc=new Map(boxes.map(b=>[b.id,b]));
+ if(preview)shapes.set(preview.id,preview);
+ let points=new Map,lines='',dots='',bg=color('page');
+ for(let a of m.anchors){
+  let s=shapes.get(a.shape),p=skXY(s,pin?.id===a.id?pin.at:a.at),c=pal()[s.tone][1];
+  points.set(a.id,[p,c]);dots+=skCircle(p,5,c,bg,2.5)
+ }
+ for(let t of m.tethers||[]){
+  let [[x,y],c]=points.get(t.anchor),b=loc.get(t.place);if(!b)continue;
+  lines+='<path stroke="'+c+'" fill="none" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round" d="M'+x+' '+y+'L'+b.cx+' '+b.cy+'"/>'
+ }
+ return lines+dots
+}
+function skBackground(save){
+ if(!skVisible())return '';
+ let out='<g pointer-events="none" aria-hidden="true">';
+ for(let s of M().sketches)if(save||s.id!==sketch?.id)out+=skInk(s);
+ return out+(save?'':'<g id="skLines">')+skLines()+(save?'':'</g>')+'</g>'
+}
+function skCurrent(){return sketch&&M().sketches?.find(s=>s.id===sketch.id)}
+// Avoid thousands of overlapping handles on a dense stroke. Zooming in
+// reveals individual samples. All of them remain in the stored geometry.
+function skHandles(s){
+ if(s.kind!=='free')return s.points.keys();
+ let result=[],last;
+ for(let [i,p] of s.points.entries()){
+  if(!last||i===sketch.vertex||i===s.points.length-1||skNear(last,p)*z>44){result.push(i);last=p}
+ }
+ return result
+}
+function skPreview(hover){
+ let g=$('skOverlay'),q=sketch;if(!q||!g)return;
+ let s=drag?.preview||skCurrent(),c=color('link'),bg=color('page'),out='',a=drag?.pin||q.anchor;
+ if(s&&skVisible()){
+  out+=skInk(s,true);
+  if(q.mode==='select'&&!s.locked&&s.kind!=='point'){
+   for(let i of skHandles(s))out+=skCircle(s.points[i],(q.vertex===i?6:4.5)/z,c,q.vertex===i?c:bg,1.8/z)
+  }
+  for(let v of M().anchors||[])if(v.shape===s.id)out+=skCircle(skXY(s,v.at),6/z,c,bg,2/z);
+  if(a&&a.shape===s.id)out+=skCircle(skXY(s,a.at),8/z,bg,c,2/z)
+ }
+ if(q.points.length||drag?.ink){
+  let p=drag?.ink||q.points,kind=q.mode;
+  if(hover){
+   if(kind==='rect')p=skRectangle(p[0],hover);
+   else p=p.concat([hover])
+  }
+  if(p.length>1)out+=skInk({kind:kind==='area'&&p.length<3?'path':kind,tone:q.tone,points:p},true);
+  if(kind!=='free'){
+   for(let [i,v] of p.entries())out+=skCircle(v,(!i&&kind==='area'?7:4)/z,c,i?bg:c,1.8/z)
+  }
+ }
+ if(q.cursor){let [x,y]=q.cursor,d=10/z;out+='<path stroke="'+c+'" stroke-width="'+2/z+'" d="M'+(x-d)+' '+y+'h'+d*2+'M'+x+' '+(y-d)+'v'+d*2+'"/>'}
+ g.innerHTML=out;
+ if($('skLines')&&(drag?.pin||drag?.preview))$('skLines').innerHTML=skLines(drag.preview,drag.pin);
+ q.scale=z
+}
+function skCompare(v,other){
+ let valid=a=>Array.isArray(a)&&a.length&&a.length<=4096&&a.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
+ if(!valid(v)||!valid(other))return '';
+ let all=v.concat(other),xs=all.map(p=>p[0]),ys=all.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);
+ let w=Math.max(...xs)-x,h=Math.max(...ys)-y,gap=Math.max(1,Math.max(w,h)*.07);
+ return '<svg aria-hidden="true" width="100%" height="72" viewBox="'+[x-gap,y-gap,w+gap*2,h+gap*2].join(' ')+'"><path stroke="currentColor" stroke-width="'+gap*.45+'" fill="none" d="M'+v.join('L')+'"/>'+skCircle(v[0],gap*.6,'none','currentColor',0)+'</svg><br>'
+}
+function skSize(){
+ if(!sketch)return;
+ let w=W();
+ for(let bar of [$('skTop'),$('skBar')]){
+  bar.classList.toggle('compact',w<730);
+  bar.classList.toggle('tight',w<320)
+ }
+}
+
 function bounds(){
  let pts=boxes.concat(visualFrames).flatMap(b=>[[b.x,b.y],[b.x+b.w,b.y+b.h]]);
+ skBounds(pts);
  for(let l of links)pts.push(...l.p,[l.lx-l.width/2,l.ly-l.height/2],[l.lx+l.width/2,l.ly+l.height/2]);
  if(!pts.length)return {x:0,y:0,w:1,h:1};
  let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys);
@@ -5819,11 +6094,12 @@ function bounds(){
 }
 function fit(){
  let b=bounds(),top=present?18:phaseTopEdge()+(cur==='demo'&&H()>790?56:20),bottom=H()-dockTop()+28;
+ if(sketch){top=$('skTop').getBoundingClientRect().bottom-boardTop()+14;bottom=H()-$('skBar').getBoundingClientRect().top+boardTop()+14}
  if(sel&&!$('context').hidden&&!wsSplit)bottom=Math.max(bottom,154);
  if(present)bottom=82;
  if(nv?.picking){top=$('nvPickTop').getBoundingClientRect().bottom+10;bottom=H()-$('nvPickEnd').getBoundingClientRect().top+12}
  if(fx&&!fx.quick&&!wsSplit){top=22;bottom=$('fxPanel').offsetHeight+22}
- z=boxes.length+visualFrames.length?limit(Math.min((W()-(W()<500?24:88))/b.w,Math.max(90,H()-top-bottom)/b.h),.025,present?1.65:1.15):1;
+ z=boxes.length+visualFrames.length||skVisible()?limit(Math.min((W()-(W()<500?24:88))/b.w,Math.max(90,H()-top-bottom)/b.h),.025,present?1.65:1.15):1;
  tx=W()/2-z*(b.x+b.w/2);ty=(H()+top-bottom)/2-z*(b.y+b.h/2);
 
 }
@@ -5859,6 +6135,7 @@ function move(){
  let scene=$('scene'),transform='translate('+tx+' '+ty+') scale('+z+')',scale=Math.round(z*100)+'%';
  if(scene&&scene.getAttribute('transform')!==transform)scene.setAttribute('transform',transform);
  if($('scale').textContent!==scale)$('scale').textContent=scale
+ if(sketch&&sketch.scale!==z)skPreview();
 }
 let sceneColors=null;
 function color(k){
@@ -6006,7 +6283,7 @@ function sceneMarkup(save,parts){
  let edge=!save&&sel&&links.find(l=>l.id===sel);
  for(let b of boxes){let card=cardMarkup(b,save,false,edge);if(parts)parts.push(card);html+=card}
  if(!save&&lasso)html+=`<rect x="${lasso.x}" y="${lasso.y}" width="${lasso.w}" height="${lasso.h}" fill="${lit}" fill-opacity=".12" stroke="${lit}" stroke-dasharray="6 4"/>`;
- return html+(save?'':'<g id="toolLayer">'+quickMarkup()+'</g>')
+ return html+(save?'':'<g id="toolLayer">'+quickMarkup()+'</g>'+(sketch?'<g id="skOverlay" pointer-events="none"></g>':''))
 }
 let painted=null,quickLayers=null;
 // A single selection changes just two outlines and the action controls.
@@ -6049,7 +6326,7 @@ function paint(){
  cells=[];subscribers.clear();
  let cards=[],doc=scene(false,cards),container=$('scene');
  // Keep unchanged SVG nodes (including keyboard focus) when the layer structure is stable.
- let simple=!lasso&&!fx&&!nv?.picking&&!drag&&!inlineState&&!hot()&&!present&&!picker&&!trial;
+ let simple=!sketch&&!lasso&&!fx&&!nv?.picking&&!drag&&!inlineState&&!hot()&&!present&&!picker&&!trial;
  let layers=simple?doc.slice(0,cards.length?doc.indexOf(cards[0]):doc.length):'';
  let stable=simple&&painted&&container&&container.children.length===4+cards.length&&
   painted.ids===JSON.stringify(boxes.map(b=>b.id))&&painted.layers===layers;
@@ -6058,17 +6335,20 @@ function paint(){
   $('toolLayer').innerHTML=quickMarkup()
  }else board.innerHTML='<g id="scene" font-family="'+esc(font)+'">'+doc+'</g>';
  painted=simple?{cards,ids:JSON.stringify(boxes.map(b=>b.id)),layers,boxes,sel,split:wsSplit,scale:z,single:singleSelection()}:null;
+ if(sketch)skPreview();
  move();multiBar();paintPins();gridSync();if(fx)fxLayer();if(nv?.picking)nvLayer();else if(pickHeld)wsPickLayer()}
 function draw(refit=false,selectionOnly=false){
+ if(sketch&&(sketch.map!==cur||sketch.id&&!skCurrent()))skStop();
  if(flowState?.db!==db){flowIndex();flowClockPlan()}
  if(wsLayout()&&!present&&!nv?.picking&&!fx)refit=true;
+ if(sketch){skSize();skPanel()}
  wsFollow()
  document.body.classList.toggle('vLocked',!!(desk||trial||picker)&&!present);vOverlay();
  $('inbox').hidden=cur==='demo';$('axis').hidden=!hasWork(M())&&!framesOf(M()).length&&!M().phasePlan&&!(phaseUI?.open&&phaseUI.map===cur);$('title').title=cur==='demo'?'Projektit':'Projektisivu';
  document.body.classList.toggle('present',present);$('exit').hidden=!present;
  if($('name').textContent!==M().title)$('name').textContent=M().title;
  $('back').hidden=!stack.length;$('maps').hidden=!!stack.length&&!wsSplit;
- $('blank').hidden=!!M().nodes.length||!!framesOf(M()).length||present;
+ $('blank').hidden=skVisible()||!!M().nodes.length||!!framesOf(M()).length||present;
  $('undo').disabled=!historyBack.length;$('redo').disabled=!forward.length;
  $('arrange').disabled=!M().nodes.length&&!framesOf(M()).length;
  $('hint').textContent=placing?'Siirry ja napauta toisinnon paikkaa':join?'Valitse nuolen kohde':cur==='demo'&&!sel&&H()>790?'Kokeile napauttamalla ruutua':'';
@@ -6269,7 +6549,7 @@ function finishInline(cancel=false,open=false){
  if(!cont&&(!m.auto||m.nodes.length||point)){freeze(m);n.x=Math.round(x-123);n.y=Math.round(y-45);
  if(!point)while(boxes.concat(visualFrames).some(b=>n.x<b.x+b.w+10&&n.x+246>b.x-10&&n.y<b.y+b.h+10&&n.y+94>b.y-10))n.x+=272}
  
- insertBox(m,n);if(parent)m.edges.push({...arrow(parent,n.id),rel:m.defaultHard?'before':'normal'})
+ insertBox(m,n);if(point?.skAnchor)skBind(m,point.skAnchor,n.id);if(parent)m.edges.push({...arrow(parent,n.id),rel:m.defaultHard?'before':'normal'})
  }
  n.text=s?mentions(s,n,m):'';if(s)delete n.hideTitle;
  if(!id&&point)pickFrame({id:n.id,cx:x,cy:y},point.frame?visualFrames.filter(f=>f.id===point.frame):visualFrames);
@@ -6364,7 +6644,7 @@ function projectGroup(m=M(),index=projectIndex()){
 }
 function hasWork(m){return !!(m.end||m.start||framesOf(m).some(f=>f.due)||m.nodes.some(n=>isTask(n)||n.due||n.todos?.length||bookings(n).length))}
 function rememberView(){
- if(nv?.picking||cur==='demo'||present||picker||!boxes.length||!Number.isFinite(z)||!z)return;
+ if(nv?.picking||cur==='demo'||present||picker||!boxes.length&&!skVisible()||!Number.isFinite(z)||!z)return;
  try{localStorage.setItem('keissi:view:'+cur,JSON.stringify([(W()/2-tx)/z,(H()/2-ty)/z,z]))}catch{}
 }
 function focusRegion(b){
@@ -6401,12 +6681,12 @@ function stepFrame(d){
 bind({prevFrame:()=>stepFrame(-1),nextFrame:()=>stepFrame(1)});
 function recallView(){
  if(cur==='demo'||nv?.picking||present)return;
- if(W()<640&&z<.72&&!read('keissi:view:'+cur))return focusRegion(navFrames()[0]||boxes[0]);
+ if(W()<640&&z<.72&&!skVisible()&&!read('keissi:view:'+cur))return focusRegion(navFrames()[0]||boxes[0]);
  try{
  let saved=JSON.parse(read('keissi:view:'+cur));
- if(!Array.isArray(saved)||saved.length!==3||!saved.every(Number.isFinite)||!boxes.length)return;
+ if(!Array.isArray(saved)||saved.length!==3||!saved.every(Number.isFinite)||!boxes.length&&!skVisible())return;
  let [x,y,k]=saved;if(k<.025||k>4)return;
- if(W()<640&&k<.65){
+ if(W()<640&&k<.65&&!skVisible()){
   let near=[...visualFrames,...boxes].find(b=>contains(b,{x,y}));
   return focusRegion(near||navFrames()[0]||boxes[0])
  }
@@ -6798,8 +7078,8 @@ function projectPage(inbox=false,state={}){
 
 
 function menu(){
- panel('Keissi','<div class="mapMenu"><h3>Tämä projekti</h3>'+item('pOpen','maps','Projektisivu')+item('pSearch','findView','Hae kaikilta kartoilta')+item('flMaps','chain','Karttayhteydet')+item('gridList','grid','Taulukot')+item('nvMenu','views','Näkymät')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+(visualFrames.length>1?item('browseFrames','layers',wsNavMap===cur?'Lopeta kehysten selaus':'Selaa kehyksiä'):'')+(cur==='demo'?'':item('phaseMenu','time',phaseUI?.open?'Piilota vaihejako':'Vaihejako')+item('dateMenu','time','Työvaiheiden määräpäivät'))+item('deck','play','Esitykset')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+'<hr><h3>Työkalut</h3>'+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('space','layers','Työtilan hallinta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr><h3>Asetukset</h3>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi 9.3 · '+esc(syncLabel())+'</small></div>',
- {pSearch:()=>library(true),flMaps:flowGraphPanel,browseFrames:()=>{done();wsBrowse(wsNavMap!==cur)},gridList:gridStart,nvMenu:nvHome,pOpen:()=>projectPage(),vList:()=>vList(),vDesk:()=>{desk=true;resetTools();sel=join='';done();draw()},vTrials:vScenarios,crew:()=>roster(),frames:frameMenu,phaseMenu:()=>{done();phaseUI?.open?phaseHide():phaseOpen()},dateMenu:()=>{done();openTimeline()},deck:slidesMenu,models:()=>templatesMenu(),bin:trashMenu,sticky:()=>{done();sticky=!sticky;draw()},options:()=>options(),overview:()=>hubOpen('home'),rename:()=>namePanel('Nimeä kartta',M().title,title=>change(m=>m.title=title)),source:sourcePanel,export:exportsPanel,space:storagePanel,backup,vault:settings,guide:help,theme:themes})
+ panel('Keissi','<div class="mapMenu"><h3>Tämä projekti</h3>'+item('pOpen','maps','Projektisivu')+item('pSearch','findView','Hae kaikilta kartoilta')+item('flMaps','chain','Karttayhteydet')+item('gridList','grid','Taulukot')+item('nvMenu','views','Näkymät')+item('vList','code','Arvot ja kaavat')+item('vDesk','lock','Lukitse näkymä')+item('vTrials','play','Kokeile arvoja')+'<hr>'+item('options','gear','Projektin asetukset')+item('crew','team','Projektiryhmä')+item('frames','frame','Kehykset')+(visualFrames.length>1?item('browseFrames','layers',wsNavMap===cur?'Lopeta kehysten selaus':'Selaa kehyksiä'):'')+(cur==='demo'?'':item('phaseMenu','time',phaseUI?.open?'Piilota vaihejako':'Vaihejako')+item('dateMenu','time','Työvaiheiden määräpäivät'))+item('deck','play','Esitykset')+item('models','duplicate','Mallipohjat')+item('bin','drop','Roskakori')+'<hr><h3>Työkalut</h3>'+item('skMenu','sketch','Luonnostele')+item('sticky','edit','Pikamuokkaus · ⇧')+item('overview','home','Etusivu ja työntekijät')+item('rename','edit','Nimeä kartta')+item('source','code','Muokkaa tekstinä')+item('export','out','Vie kuva tai kartta')+item('space','layers','Työtilan hallinta')+item('backup','file','Varmuuskopio ja tuonti')+'<hr><h3>Asetukset</h3>'+item('vault','sync','Holvi ja avain')+item('theme','sun','Ulkoasu')+item('guide','help','Käyttöohje')+'<small>Keissi '+esc(document.querySelector('meta[name="application-version"]').content)+' · '+esc(syncLabel())+'</small></div>',
+ {skMenu:skStart,pSearch:()=>library(true),flMaps:flowGraphPanel,browseFrames:()=>{done();wsBrowse(wsNavMap!==cur)},gridList:gridStart,nvMenu:nvHome,pOpen:()=>projectPage(),vList:()=>vList(),vDesk:()=>{desk=true;resetTools();sel=join='';done();draw()},vTrials:vScenarios,crew:()=>roster(),frames:frameMenu,phaseMenu:()=>{done();phaseUI?.open?phaseHide():phaseOpen()},dateMenu:()=>{done();openTimeline()},deck:slidesMenu,models:()=>templatesMenu(),bin:trashMenu,sticky:()=>{done();sticky=!sticky;draw()},options:()=>options(),overview:()=>hubOpen('home'),rename:()=>namePanel('Nimeä kartta',M().title,title=>change(m=>m.title=title)),source:sourcePanel,export:exportsPanel,space:storagePanel,backup,vault:settings,guide:help,theme:themes})
 }
 const scheme=matchMedia('(prefers-color-scheme: light)');
 let mode=read('luotsi:theme')||'dark';
@@ -6810,6 +7090,7 @@ function themes(){
 }
 function help(){
  panel('Keissin käyttö',item('gridHelp','grid','Taulukot ja täyttökahva')+
+  '<h3>Luonnostele</h3><p>Avaa karttatyökalut tai valikon Työkalut ja valitse Luonnostele. Napsauta alueen kulmat ja lopuksi aloituspistettä. Polun voi päättää myös kaksoisnapautuksella. Valitse kuvio ja Kiinnitä, osoita kohta ja valitse ruutu. Katkoviiva kertoo paikan. Muokkaa tavallisia yhteyksiä painettuasi Lopeta. Silmä piilottaa luonnoksen tästä näkymästä. Vie kuva tai kartta → Suunnitelma sisältää koko projektin alikarttoineen. Päivitä kaikki laitteet ja ota JSON-varmuuskopio ennen ensimmäistä piirrosta.</p>'+
  '<h3>Toiminnot ja seuranta</h3><p>Valitse ruutu ja Lisää osio. Lisää ensin kohde, esimerkiksi ajastin. Avaa liukusäätimen asetukset ja Kun → Tee. Valitse Nousee yli, raja, Vain kerran ja Käynnistä ajastin. Valitse kohde luettelosta tai poimi kartalta. Sääntö toimii, kun vahvistat muutoksen. Viritä se uudelleen samasta valikosta.</p><p>Ajastin säilyttää ajan, kun vaihdat karttaa tai suljet sovelluksen. Taustalla erääntyneet toiminnot käsitellään kerran, kun palaat sovellukseen. Kaavoissa aika on sekunteja.</p><p>Valitse ruutu tai viiva ja Linkki karttaan. Avaa kohde linkkikuvakkeesta. Karttayhteydet löytyvät kartan valikosta ja työtilan alapaneelista.</p>'+
  (wsMedia.matches?'<h3>Työtila</h3><p>Avaa näkymä vasemmasta ylälistasta. Rivin suurennuskuvake avaa sen oikealla. Avaa projekti kartan vasemmasta yläkulmasta. Valitse ruutu napsauttamalla sen taustaa. Tiedot näkyvät vasemmalla alhaalla. Napsauta otsikon tekstiä, jos haluat kirjoittaa suoraan kartalle.</p><p><b>P · Poimi</b> Paina P kerran. Vedä otsikosta koko ruutu tai katkoviivan sisältä yksi osio. Pudota toiseen ruutuun tai vasemmalle näkymään. Näkymälistaan pudottaminen aloittaa uuden näkymän. Alkuperäinen pysyy paikallaan ja tiedot ovat yhteiset. P tai Esc lopettaa poiminnan.</p><p>Vaihda alapaneelin otsikosta kalenteriin, aikajanaan tai listaan. Vedä jakajat reunaan asti piilottaaksesi paneelin. Tuo se takaisin reunakahvasta. Jakajissa toimivat myös nuolinäppäimet, Home, End ja Enter. Sovita keskittää kartan.</p><p>Avaa työkalut kartan alanurkan säätöpainikkeesta. Kiinnitä ne nastalla tai sulje rististä. Selaa kehyksiä näyttää siirtymisnuolet pyydettäessä. Palauta asettelu palauttaa alkuperäiset valinnat.</p>':'')+
  '<h3>Kalenteri</h3><p>Valitse yksi tai useampi projekti ja työntekijä. Jos valitset molempia, näet valittujen työntekijöiden tehtävät valituissa projekteissa. Rajaukset säilyvät vaihtaessasi listan, viikon ja kuukauden välillä. Kuukausinäkymässä päivän vieressä oleva luku kertoo määräpäivien määrän. Valitse päivä, niin näet sen merkinnät.</p>'+
@@ -6821,6 +7102,360 @@ const pointers=new Map();
 let tap=null,pinch=null;
 function touchPair(){let [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}
 function world(x,y){return {x:(x-tx)/z,y:(y-ty)/z}}
+const skModes={
+ select:['skSelect','Valitse','Valitse muoto tai siirrä pohjaa vetämällä.'],
+ area:['skArea','Alue','Napsauta kulmat ja sulje alue aloituspisteestä.'],
+ path:['skPath','Polku','Napsauta reitti. Päätä kaksoisnapautuksella tai paina Valmis.'],
+ rect:['skRect','Laatikko','Vedä tai osoita kaksi vastakkaista kulmaa.'],
+ free:['sketch','Kynä','Piirrä viiva vetämällä.'],
+ point:['skPoint','Piste','Napauta paikkamerkin kohta.'],
+ anchor:['chain','','Osoita kohta valitulla muodolla tai sen sisällä.'],
+ pick:['chain','','Napauta ruutua tai valitse se luettelosta.'],
+ move:['skSelect','','Osoita uusi paikka valitulle kohdalle.']
+};
+function skTool(id,k,label,short=''){
+ return '<button id="'+id+'" title="'+esc(label)+'" aria-label="'+esc(label)+'">'+(k?icon(k):'')+(short?'<span class="skLabel">'+short+'</span>':k?'':label)+'</button>'
+}
+function skStart(){
+ if(sketch||present||desk||picker||trial||fx||pinDrag||gridPicking||nv?.picking||!wsCanSwitch())return;
+ if(blockingDialog())done();
+ if(phaseUI?.open)phaseHide();
+ if(pickHeld)wsPickCancel();
+ stopFlight();resetTools();dockTools();sel=join='';tap=null;
+ sketch={map:cur,wide:wsSplit&&H()<360,mode:M().sketches?.length?'select':'area',id:'',points:[],tone:2};
+ $('wsMain').classList.add('skOn');board.setAttribute('tabindex','0');
+ $('skTop').hidden=$('skBar').hidden=false;
+ $('skTop').innerHTML='<b>Luonnostele</b>'+btn('skUndo','undo','Kumoa')+btn('skRedo','redo','Tee uudelleen')+
+  btn('skFit','fit','Sovita')+btn('skEye','visible','Piilota luonnos')+btn('skList','menu','Luonnoksen valinnat')+
+  '<button class="save" id="skExit">Lopeta</button>';
+ $('skModes').innerHTML=['select','area','path','rect','free','point'].map(k=>{
+  let [i,n]=skModes[k];return skTool('sk-'+k,i,skKinds[k]||n,n)
+ }).join('');
+ for(let b of $('skModes').children)b.onclick=()=>skMode(b.id.slice(3));
+ bind({skUndo:()=>skUndo(false),skRedo:()=>skUndo(true),skFit:()=>{fit();move()},skEye:skEye,skList:skList,skExit:skExit});
+ draw();$('sk-'+sketch.mode).focus({preventScroll:true})
+}
+function skStop(){
+ if(!sketch)return;
+ if(drag?.sk){drag=null;pointers.clear();pinch=null}
+ sketch=null;tap=null;$('skTop').hidden=$('skBar').hidden=true;
+ $('wsMain').classList.remove('skOn','skSelect');board.removeAttribute('tabindex');painted=null
+}
+function skExit(){
+ if(!sketch||drag)return;
+ if(sketch.points.length&&!skFinish())return;
+ skStop();draw();rememberView();schedule();
+ let el=[$('sketchOpen'),$('wsToolsButton'),$('dockMore'),$('more')].find(b=>b.offsetWidth);
+ el?.focus({preventScroll:true})
+}
+function skUndo(redo){
+ if(!sketch||drag)return;
+ if(sketch.points.length){
+  if(!redo){sketch.points.pop();skPanel();skPreview()}
+  return
+ }
+ if(!(redo?forward:historyBack).length)return;
+ let id=cur;restore(redo?forward:historyBack,redo?historyBack:forward);
+ if(id===cur)skStart()
+}
+function skEye(){
+ if(sketch.points.length||drag)return;
+ skShow(skHidden.has(cur));
+ skChoose()
+}
+function skPanel(){
+ let q=sketch;if(!q)return;
+ let s=skCurrent(),m=q.mode,n=q.points.length,hide=skHidden.has(cur),pen=skModes[m];
+ let msg=hide?'Luonnos on piilossa. Näytä se silmästä.':pen[2],context='',events={};
+ $('wsMain').classList.toggle('skSelect',m==='select');
+ for(let b of $('skModes').children)b.setAttribute('aria-pressed',b.id==='sk-'+m);
+ $('skEye').innerHTML=icon(hide?'invisible':'visible');
+ $('skEye').setAttribute('aria-label',$('skEye').title=hide?'Näytä luonnos':'Piilota luonnos');
+ $('skEye').disabled=!M().sketches?.length||!!n;
+ $('skUndo').disabled=!n&&!historyBack.length;$('skRedo').disabled=!!n||!forward.length;
+ $('skList').disabled=!!n;
+ if(n){
+  context=skTool('skFinish','',m==='area'?'Sulje alue':'Valmis')+skTool('skCancel','','Peru');
+  events={skFinish:skFinish,skCancel:()=>skChoose()}
+ }else if(['anchor','pick','move'].includes(m)){
+  if(m==='pick'){context=skTool('skPickList','','Valitse luettelosta');events.skPickList=skTarget}
+  context+=skTool('skCancel','','Peru');events.skCancel=()=>skChoose(s)
+ }else if(s){
+  msg=skKinds[s.kind]+(s.locked?' · Lukittu':q.anchor?' · Siirrä kiinnityskohtaa vetämällä.':s.kind==='point'?' · Vedä siirtääksesi.':' · Vedä muotoa tai sen kulmaa.');
+  context=skTool('skAttach','chain','Kiinnitä ruutu','Kiinnitä')+skTool('skTone','paint','Sävy','Sävy')+
+   skTool('skLock',s.locked?'unlock':'lock',s.locked?'Avaa lukitus':'Lukitse',s.locked?'Avaa':'Lukitse')+
+   skTool('skDrop','drop','Poista muoto','Poista')+skTool('skEdit','menu','Muodon valinnat','Lisää');
+  events={skAttach:skAttach,skTone:skTone,skLock:()=>change(()=>s.locked=!s.locked),skDrop:()=>skDelete(s),skEdit:skOptions}
+ }
+ let focus=document.activeElement?.id,bar=$('skContext');
+ if(q.context!==context){bar.innerHTML=context;q.context=context;if(focus&&bar.contains($(focus)))$(focus).focus({preventScroll:true})}
+ bind(events);
+ if(n)$('skFinish').disabled=n<skMin(m);
+ if(s&&$('skTone'))$('skTone').disabled=$('skDrop').disabled=!!s.locked;
+ let label=($('skBar').classList.contains('compact')?'Luonnostele · ':'')+msg;
+ if($('skGuide').textContent!==label)$('skGuide').textContent=label
+}
+function skChoose(s,anchor=null,vertex=-1){
+ if(!sketch)return;
+ Object.assign(sketch,{mode:'select',points:[],id:s?.id||'',vertex,anchor,cursor:null});
+ skPanel();paint()
+}
+function skMode(mode){
+ let q=sketch;if(!q||drag)return;
+ if(q.points.length&&mode!==q.mode&&!skFinish())return;
+ if(q.points.length)return;
+ if(skHidden.has(cur))skShow(true);
+ if(['move','anchor','pick'].includes(mode))q.mode=mode;
+ else Object.assign(q,{mode,id:'',vertex:-1,anchor:null,cursor:null});
+ skPanel();paint()
+}
+function skTone(){
+ let s=skCurrent();
+ panel('Muodon sävy','<div id="skPalette">'+tones.map((t,i)=>'<button id="skColor'+i+'" aria-pressed="'+(s.tone===i)+'"><i style="background:'+pal()[i][0]+';border-color:'+pal()[i][1]+'"></i>'+t+'</button>').join('')+'</div>');
+ tones.forEach((_,i)=>$('skColor'+i).onclick=()=>{done();sketch.tone=i;change(()=>s.tone=i)})
+}
+function skDelete(s,a,t){
+ if(!s||!a&&s.locked)return;
+ let count=M().tethers?.filter(v=>a?v.anchor===a.id:M().anchors.some(p=>p.id===v.anchor&&p.shape===s.id)).length||0;
+ if(count&&!t&&!confirm('Siirretäänkö '+(a?'kiinnityskohta':'muoto')+' ja '+count+' paikkayhteyttä roskakoriin? Ruudut säilyvät.'))return;
+ if(blockingDialog())done();
+ skChoose(a?s:null);
+ change(m=>{
+  let bin={id:uid(),date:new Date().toISOString(),nodes:[],placements:[],edges:[]};
+  skArchive(m,bin,a?'':s.id,t?'':a?.id,t?.id);
+  (m.trash??=[]).unshift(bin)
+ });
+ tell('Siirretty roskakoriin')
+}
+function skList(){
+ let a=M().sketches||[];
+ panel('Luonnos · '+a.length+' muotoa',
+  (wsEnabled&&wsMedia.matches?item('skWide',sketch.wide?'collapse':'expand',sketch.wide?'Näytä työtilan palstat':'Käytä koko ikkunaa'):'')+item('skPlanFile','out','Vie projektin suunnitelma')+item('skTrash','undo','Roskakori')+
+  '<p>Valitse muoto tai piirrä uusi. Rulla ja nipistys zoomaavat. Shift pohjassa voit siirtää karttaa myös muodon päältä. Nuolinäppäimet siirtävät valintaa tai osoitinta. Enter vahvistaa, Esc peruu tai lopettaa.</p>'+
+  a.map((s,i)=>item('skItem'+i,s.locked?'lock':skModes[s.kind][0],(i+1)+' · '+skKinds[s.kind]+' · '+tones[s.tone])).join(''),{
+   skWide:()=>{done();sketch.wide=!sketch.wide;draw(true)},skPlanFile:skExport,skTrash:()=>{skStop();draw();trashMenu()}
+  });
+ a.forEach((s,i)=>$('skItem'+i).onclick=()=>{
+  done();if(skHidden.has(cur))skShow(true);skChoose(s);
+  let xs=s.points.map(p=>p[0]),ys=s.points.map(p=>p[1]);
+  tx=W()/2-(Math.max(...xs)+Math.min(...xs))*z/2;ty=H()*.43-(Math.max(...ys)+Math.min(...ys))*z/2;move()
+ })
+}
+function skOptions(){
+ let s=skCurrent(),q=sketch,anchors=(M().anchors||[]).filter(a=>a.shape===s.id);
+ panel(skKinds[s.kind],(!s.locked?item('skMove','skSelect',q.anchor?'Siirrä kiinnityskohtaa':q.vertex>=0?'Siirrä kulmaa':'Siirrä muotoa')+
+  (s.points.length>1?item('skVertex','next','Valitse seuraava kulma'):''):'')+
+  item('skClone','duplicate','Kopioi muoto ilman kiinnityksiä')+
+  anchors.map((a,i)=>item('skPin'+i,'chain','Kiinnityskohta '+(i+1)+' · '+(M().tethers||[]).filter(t=>t.anchor===a.id).length+' ruutua')).join(''),{
+  skMove:()=>{done();skMode('move')},skVertex:()=>{done();skChoose(s,null,(q.vertex+1)%s.points.length)},
+  skClone:()=>{done();skCommit(s.kind,s.points.map(([x,y])=>[x+24/z,y+24/z]),s.tone)}
+ });
+ anchors.forEach((a,i)=>$('skPin'+i).onclick=()=>{q.anchor=a;skTarget()})
+}
+function skAttach(){
+ let s=skCurrent();
+ if(sketch.anchor||s.kind==='point'){
+  sketch.anchor??=M().anchors?.find(a=>a.shape===s.id)||{id:uid(),shape:s.id,at:[0,0]};
+  skTarget()
+ }else skMode('anchor')
+}
+function skTarget(){
+ let q=sketch,s=skCurrent(),a=q.anchor,m=M(),linked=(m.tethers||[]).filter(t=>t.anchor===a.id);
+ let used=new Set(linked.map(t=>t.place)),rows=m.placements.filter(p=>!used.has(p.id));
+ let name=id=>(contentAt(id)?.text||'Nimetön ruutu').slice(0,100)+placeSuffix(m,id);
+ let saved=m.anchors?.some(v=>v.id===a.id);
+ panel('Kiinnitä ruutu',item('skNew','addCard','Uusi ruutu')+(rows.length?item('skPick','skSelect','Valitse kartalta'):'')+
+  (linked.length?'<h3>Kiinnitetyt ruudut</h3>'+linked.map((t,i)=>item('skDetach'+i,'close','Irrota · '+name(t.place))).join(''):'')+
+  (saved?(!s.locked&&s.kind!=='point'?item('skMovePin','skSelect','Siirrä kiinnityskohtaa'):'')+item('skDropPin','drop','Poista kiinnityskohta'):item('skPinOnly','pin','Merkitse kohta ilman ruutua'))+
+  (rows.length?'<h3>Nykyiset ruudut</h3>'+rows.map((p,i)=>item('skTo'+i,'chain',name(p.id))).join(''):'')+
+  '<p>Katkoviiva osoittaa paikan. Se ei vaikuta nuoliin tai työvaiheisiin.</p>',{
+  skNew:()=>{
+   let [x,y]=skXY(s,a.at);
+   done();skStop();draw();startInline('','',{x:x+(x*z+tx>W()/2?-1:1)*(145+18/z),y,skAnchor:a})
+  },
+  skPinOnly:()=>{done();q.mode='select';change(m=>(m.anchors??=[]).push(a))},
+  skMovePin:()=>{done();skMode('move')},
+  skPick:()=>{done();skMode('pick')},skDropPin:()=>skDelete(s,a)
+ });
+ rows.forEach((p,i)=>$('skTo'+i).onclick=()=>{done();skConnect(p.id)});
+ linked.forEach((t,i)=>$('skDetach'+i).onclick=()=>skDelete(s,a,t))
+}
+function skConnect(id){
+ let a=sketch.anchor;
+ if(!a||!placeBy(id))return;
+ if(M().tethers?.some(t=>t.anchor===a.id&&t.place===id))return tell('Tämä ruutu on jo kiinnitetty.');
+ sketch.mode='select';change(m=>skBind(m,a,id));tell('Ruutu kiinnitetty')
+}
+
+function skRectangle([x,y],[u,v]){return [[x,y],[u,y],[u,v],[x,v]]}
+function skResize(s,i,dx,dy){
+ let p=s.points.map(([x,y],j)=>[skRound(x+(i<0||i===j?dx:0)),skRound(y+(i<0||i===j?dy:0))]);
+ if(s.kind==='rect'&&i>=0){
+  let [x,y]=p[i],[u,v]=p[(i+2)%4];
+  if(Math.min(Math.abs(x-u),Math.abs(y-v))*z<3)return s;
+  p[(i+1)%4]=i%2?[x,v]:[u,y];p[(i+3)%4]=i%2?[u,y]:[x,v]
+ }
+ return {...s,points:p}
+}
+function skCommit(kind,points,tone=sketch.tone){
+ if(points.length<skMin(kind)||kind==='rect'&&(points[0][0]===points[2][0]||points[0][1]===points[2][1]))return false;
+ let s={id:uid(),kind,tone,points:points.map(([x,y])=>[skRound(x),skRound(y)])};
+ Object.assign(sketch,{mode:'select',points:[],id:s.id,anchor:null,vertex:-1,cursor:null});
+ change(m=>{sketch.map=m.id;(m.sketches??=[]).push(s)});
+ return true
+}
+function skFinish(){
+ if(!sketch||drag)return false;
+ let q=sketch;
+ if(!skCommit(q.mode,q.points)){
+  tell('Jatka piirtämistä tai hylkää keskeneräinen muoto painamalla Peru.');return false
+ }
+ return true
+}
+// Bound the point count even on fast pens. Preserve both ends and sharp turns.
+function skStroke(a,p){
+ if(skNear(a.at(-1),p)*z<2)return;
+ if(a.length>1){
+  let v=a.at(-2),u=a.at(-1),t=skNear(v,u)/(skNear(v,p)||1);
+  if(t<=1&&skNear(u,skMix(v,p,t))*z<.85)a.pop()
+ }
+ if(a.length>=4096)a.splice(0,a.length,...a.filter((_,i)=>i%2===0||i===a.length-1));
+ a.push(p)
+}
+function skHit(p,r){
+ let s=skCurrent(),all=M().sketches||[];
+ if(!skVisible())return {};
+ if(s){
+  let a=(M().anchors||[]).find(a=>a.shape===s.id&&skNear(p,skXY(s,a.at))<=r);
+  if(a&&s.kind!=='point'&&sketch.anchor?.id===a.id)return {s,a};
+  if(!s.locked&&s.kind!=='point'){
+   let i=-1,best=r;
+   for(let j of skHandles(s)){let d=skNear(p,s.points[j]);if(d<=best){i=j;best=d}}
+   if(i>=0)return {s,i}
+  }
+  if(a&&s.kind!=='point')return {s,a}
+ }
+ for(let i=all.length-1;i>=0;i--)if(skLocate(all[i],p,r))return {s:all[i]};
+ return {}
+}
+function skDown(e,x,y){
+ let q=sketch,m=q.mode,p=skCoord(world(x,y)),r=(e.pointerType==='touch'?19:10)/z;
+ if(e.shiftKey){drag={sk:true,pan:true,x,y,tx,ty,pointer:e.pointerId};return}
+ let hit=m==='select'?skHit(p,r):{};
+ drag={sk:true,x,y,tx,ty,start:p,r,pointer:e.pointerId,...hit};
+ if(m==='free')drag.ink=[p];
+ q.cursor=null
+}
+function skDrag(d,x,y){
+ if(d.pan){tx=d.tx+x-d.x;ty=d.ty+y-d.y;move();return}
+ let q=sketch,p=skCoord(world(x,y)),m=q.mode;
+ if(m==='free')skStroke(d.ink,p);
+ else if(m==='rect')d.ink=skRectangle(q.points[0]||d.start,p);
+ else if(d.s&&!d.s.locked){
+  if(d.a){
+   let at=skLocate(d.s,p,d.r*2);
+   if(at)d.pin={...d.a,at}
+  }else{
+   if(q.id!==d.s.id){
+    q.id=d.s.id;q.anchor=null;q.vertex=-1;
+    $('frameLayer').innerHTML=frameMarkup(false)
+   }
+   d.preview=skResize(d.s,d.i??-1,(x-d.x)/z,(y-d.y)/z)
+  }
+ }else{tx=d.tx+x-d.x;ty=d.ty+y-d.y;move();return}
+ skPreview()
+}
+function skUp(d,x,y){
+ if(!sketch||d.pan)return;
+ let p=skCoord(world(x,y));
+ if(!d.moved)return skTap(p,d.r,d);
+ if(d.ink){
+  if(sketch.mode==='free')skStroke(d.ink,p);
+  else d.ink=skRectangle(sketch.points[0]||d.start,p);
+  if(!skCommit(sketch.mode,d.ink))skPreview();
+  return
+ }
+ if(d.preview||d.pin){
+  sketch.anchor=d.pin?d.a:null;sketch.vertex=d.i??-1;
+  change(()=>{if(d.pin)d.a.at=d.pin.at;else d.s.points=d.preview.points})
+ }else skPreview()
+}
+function skTap(p,r,hit={}){
+ let q=sketch,s=skCurrent(),m=q.mode,a=q.points;
+ if(skHidden.has(cur))return tell('Näytä luonnos ensin silmästä.');
+ if(m==='select')return skChoose(hit.s,hit.a,hit.i);
+ if(m==='pick'){
+  let b=boxes.findLast(b=>contains(b,{x:p[0],y:p[1]}));
+  return b?skConnect(b.id):tell('Osoita ruutua tai avaa luettelo.')
+ }
+ if(m==='anchor'){
+  let pin=M().anchors?.find(v=>v.shape===s.id&&skNear(skXY(s,v.at),p)<r);
+  let at=skLocate(s,p,r);
+  if(!pin&&!at)return tell('Valitse kohta muodon sisältä tai sen viivalta.');
+  skChoose(s,pin||{id:uid(),shape:s.id,at});return skTarget()
+ }
+ if(m==='move'){
+  if(q.anchor){
+   let at=skLocate(s,p,r);if(!at)return tell('Valitse kohta muodolta.');
+   q.mode='select';return change(()=>q.anchor.at=at)
+  }
+  let [x,y]=s.points[Math.max(0,q.vertex)];q.mode='select';
+  return change(()=>s.points=skResize(s,q.vertex,p[0]-x,p[1]-y).points)
+ }
+ if(m==='point')return skCommit(m,[p]);
+ if(m==='free')return tell('Vedä viiva sormella, kynällä tai hiirellä.');
+ if(m==='rect'&&a.length)return skCommit(m,skRectangle(a[0],p));
+ if(m==='area'&&a.length>=3&&skNear(a[0],p)<r*1.35)return skFinish();
+ if(a.length&&skNear(a.at(-1),p)*z<5){
+  if(a.length>=skMin(m))skFinish();
+  return
+ }
+ if(a.length>=4096)return tell('Päätä muoto ja aloita uusi.');
+ a.push(p);skPanel();skPreview()
+}
+modal.addEventListener('close',()=>{
+ let q=sketch;
+ if(q?.anchor&&q.mode==='select'&&!M().anchors?.some(a=>a.id===q.anchor.id)){
+  q.anchor=null;skPanel();skPreview()
+ }
+});
+board.addEventListener('lostpointercapture',e=>{
+ if(drag?.sk&&drag.pointer===e.pointerId){pointers.delete(e.pointerId);pinch=null;resetDrag()}
+});
+window.addEventListener('keydown',e=>{
+ let q=sketch;if(!q||blockingDialog()||e.target.closest?.('input,textarea,select,[contenteditable]'))return;
+ let k=e.key,s=skCurrent();
+ if(k==='Tab'||k===' '||k==='Enter'&&e.target.closest?.('button')&&!q.cursor){
+  e.stopImmediatePropagation();return
+ }
+ if(e.ctrlKey||e.metaKey){
+  if(k.toLowerCase()!=='z')return;
+  skUndo(e.shiftKey)
+ }else if(k==='Escape'){
+  if(drag){pointers.clear();resetDrag()}
+  else if(q.points.length||['anchor','move','pick'].includes(q.mode))skChoose(s);
+  else skExit()
+ }else if(!drag&&k.startsWith('Arrow')){
+  board.focus({preventScroll:true});
+  let step=e.shiftKey?12:1,dx=k==='ArrowRight'?step:k==='ArrowLeft'?-step:0,dy=k==='ArrowDown'?step:k==='ArrowUp'?-step:0;
+  if(s&&q.mode==='select'&&!s.locked&&!q.anchor)change(()=>s.points=skResize(s,q.vertex,dx,dy).points);
+  else{
+   let [x,y]=q.cursor||q.points.at(-1)||(q.anchor?skXY(s,q.anchor.at):s?.points[Math.max(0,q.vertex)])||skCoord(world(W()/2,H()*.42));q.cursor=[x+dx/z,y+dy/z];skPreview(q.cursor)
+  }
+ }else if(!drag&&k==='Enter'){
+  if(q.cursor){let p=q.cursor;q.cursor=null;skTap(p,12/z,skHit(p,12/z))}
+  else if(q.points.length)skFinish()
+ }else if(s&&k==='Delete'&&!drag)skDelete(s);
+ else if(k==='+'||k==='-')zoom(k==='+'?z*1.2:z/1.2);
+ else if(k.length>1&&k!=='Shift')return;
+ e.preventDefault();e.stopImmediatePropagation()
+},true);
+document.addEventListener('pointerdown',e=>{
+ if(!sketch||blockingDialog()||$('wsMain').contains(e.target)||modal.contains(e.target))return;
+ if(sketch.points.length&&!skFinish()){e.preventDefault();e.stopImmediatePropagation();return}
+ skExit()
+},true);
+
 function resetDrag(){if(drag?.waypoint){$('routePreview')?.remove();$('toolLayer').innerHTML=quickMarkup()}if(queued){cancelAnimationFrame(queued);queued=0}lasso=null;if(drag?.snap){let v=drag.snap;db=v.db;demo=v.demo;cur=v.cur;stack=v.stack}drag=null;draw()}
 // The SVG is operated entirely by pointer events. Suppress the synthetic
 // touch click, which otherwise lands on a just-opened menu at the same spot.
@@ -6832,6 +7467,7 @@ board.onpointerdown=e=>{
  stopFlight();let x=e.clientX-boardLeft(),y=e.clientY-boardTop();
  board.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x,y});
  if(pointers.size===2){resetDrag();pinch=touchPair();tap=null;return}
+ if(sketch)return skDown(e,x,y);
  if(nv?.picking){
   drag={x,y,tx,ty,nv:true,spot:e.target.closest('[data-nvspot]')?.dataset.nvspot};return
  }
@@ -6858,6 +7494,7 @@ board.onpointerdown=e=>{
 };
 board.onpointermove=e=>{
  if(drag?.pick)return wsPickMove(e);
+ if(sketch?.points.length&&!drag&&!pinch&&e.pointerType==='mouse')return skPreview(skCoord(world(e.clientX-boardLeft(),e.clientY-boardTop())));
  if(!pointers.has(e.pointerId))return;let x=e.clientX-boardLeft(),y=e.clientY-boardTop();pointers.set(e.pointerId,{x,y});
  if(pinch&&pointers.size===2){let p=touchPair();zoom(z*p.d/pinch.d,pinch.x,pinch.y);tx+=p.x-pinch.x;ty+=p.y-pinch.y;move();pinch=p;return}
  if(!drag)return;
@@ -6865,6 +7502,7 @@ board.onpointermove=e=>{
  if(d.action==='slide')return vSlide(d,x);
  if(d.range&&!d.cmd)return adjustRange(d,x);
  if(!d.moved&&Math.hypot(dx,dy)<6)return;d.moved=true;
+ if(d.sk)return skDrag(d,x,y);
  if(d.waypoint){
   let p=world(x,y),g=$('toolLayer').querySelector('[data-waypoint]');
   if(g)g.setAttribute('transform','translate('+p.x+' '+p.y+') scale('+(1/z)+')');
@@ -6893,6 +7531,7 @@ board.onpointerup=e=>{
  if(drag?.pick)return wsPickFinish(e);
  pointers.delete(e.pointerId);if(pinch){pinch=null;drag=null;return}if(!drag)return;
  let d=drag;drag=null;let x=e.clientX-boardLeft(),y=e.clientY-boardTop(),p=world(x,y);
+ if(d.sk)return skUp(d,x,y);
  if(d.waypoint){
   if(d.moved)return setVia(d.waypoint,p);
   placeVia=d.waypoint;draw();tell('Napauta ohjauspisteen uusi paikka.');return
@@ -6958,7 +7597,7 @@ board.onpointercancel=e=>{
  if(drag?.pick){if(e.pointerId===drag.pointer)wsPickCancel();return}
  pointers.delete(e.pointerId);pinch=null;resetDrag()
 };
-board.addEventListener('wheel',e=>{e.preventDefault();if(drag?.pick||inlineState||fxScroll(e))return;stopFlight();zoom(z*Math.exp(-e.deltaY*.002),e.clientX-boardLeft(),e.clientY-boardTop());if(pickHeld)wsPickLayer()},{passive:false});
+board.addEventListener('wheel',e=>{e.preventDefault();if(drag?.sk||drag?.pick||inlineState||fxScroll(e))return;stopFlight();zoom(z*Math.exp(-e.deltaY*.002),e.clientX-boardLeft(),e.clientY-boardTop());if(pickHeld)wsPickLayer()},{passive:false});
 window.addEventListener('keydown',e=>{
  if(gridPicking&&e.key==='Escape'){gridPickEnd();return}
  if(gridFullId||gridPicking||fx||nv||wsLarge)return;
@@ -7080,6 +7719,7 @@ function parseText(s,m){
  if(groups.length)listed.sort((a,b)=>(order.get(a)??Infinity)-(order.get(b)??Infinity));
  next.placements=listed.map(id=>{let p=placeBy(id,m);return p?{...p}:separatePlace(nodes.find(n=>n.id===id))});
  if(m.placements.some(p=>!ids.has(p.id)&&(p.nodeId!==p.id||placesOf(m,p.nodeId).length>1||screenPins().some(a=>a.id===p.nodeId))))throw Error('Poista jaettu tai jäädytetty sijainti kartalta.');
+ if(m.tethers?.some(t=>!ids.has(t.place)))throw Error('Poista kiinnitetty ruutu ensin kartalta, jotta yhteys säilyy roskakorissa.');
  check({version:3,maps:[...db.maps.filter(x=>x.id!==m.id),{...next,id:m.id==='demo'?'preview':m.id}]});
  return next
 }
@@ -7111,7 +7751,7 @@ function imageSVG(){
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="'+[b.x-30,b.y-30,w,h].join(' ')+'"><g font-family="'+esc(font)+'">'+scene(true)+'</g></svg>'
 }
 function canvasData(){
- let m=copy(M());freeze(m);
+ let m=copy(M());freeze(m);if(m.sketches)delete m.trash;
  let groups=framesOf(m).map(f=>{
  let {x,y,w,h}=frameShape({...f,collapsed:false});
  return {type:'group',id:f.id,label:f.title,x,y,width:w,height:h,color:pal()[tone(f)][1]}
@@ -7123,10 +7763,75 @@ function canvasData(){
  m.nodes=groups.concat(m.nodes.map(n=>({...n,color:pal()[tone(n)][1]})));
  return m
 }
+// Export only declared design fields. Never walk shortcuts, runtime state,
+// shared values or storage metadata. Separate the drawing from the process.
+function skPlan(rootMap=M()){
+ const index=projectIndex(),family=projectGroup(rootMap,index),ids=new Set(family.map(m=>m.id));
+ const root=index.owners.get(rootMap.id)||rootMap;
+ function fields(o,keys){
+  return Object.fromEntries(keys.split(' ').filter(k=>['string','boolean','number'].includes(typeof o?.[k])).map(k=>[k,o[k]]))
+ }
+ function destination(a){
+  if(!a?.map)return;
+  return ids.has(a.map)?fields(a,'map place'):{outsideProject:true}
+ }
+ function target(a){
+  return {child:a.child&&ids.has(a.child)?a.child:undefined,shortcut:destination(a.shortcut)}
+ }
+ function ref(v){
+  if(typeof v==='string'&&ids.has(v.split(':')[0]))return v
+ }
+ function action(a){
+  return {...fields(a,'id type mode value expr text tone node low high'),ref:ref(a.ref),destination:destination(a)}
+ }
+ function widget(w){
+  return {...fields(w,'id kind label when expr message mode'),ref:ref(w.ref),actions:w.actions?.map(action),
+   rules:w.rules?.map(q=>({...fields(q,'id event mode bound back when'),source:ref(q.source),actions:q.actions.map(action)}))}
+ }
+ function card(n){
+  return {...fields(n,'id text body note description kind gate wait due start end tone listRule'),...target(n),
+   blocks:n.blocks?.map(b=>fields(b,'id source key text')),todos:n.todos?.map(t=>fields(t,'id text due')),
+   widgets:n.widgets?.map(widget),finishRule:n.finishRule&&fields(n.finishRule,'expr mode')}
+ }
+ function map(m){
+  let shapes=new Map((m.sketches||[]).map(s=>[s.id,s]));
+  return {...fields(m,'id title description start end'),cards:m.nodes.map(card),
+   placements:m.placements.map(p=>({...fields(p,'id nodeId x y width height locked'),only:p.only})),
+   space:{shapes:[...shapes.values()].map(s=>({...fields(s,'id kind tone locked'),points:s.points})),
+    anchors:(m.anchors||[]).map(a=>({id:a.id,shape:a.shape,at:a.at,xy:skXY(shapes.get(a.shape),a.at)})),
+    connections:(m.tethers||[]).map(t=>fields(t,'id anchor place'))},
+   process:{edges:m.edges.map(e=>({...fields(e,'id fromNode toNode label note line rel dash when'),...target(e),
+    type:e.line?'line':'arrow',blocking:!!hard(e)})),
+    frames:framesOf(m).map(f=>({...fields(f,'id title note x y w h due'),places:frameIds(m,f)})),
+    phases:m.phasePlan&&{...fields(m.phasePlan,'start days'),frames:m.phasePlan.ids,cuts:m.phasePlan.cuts}}}
+ }
+ return {format:'keissi-plan',version:1,project:root.id,
+  coordinates:{scope:'map',origin:[0,0],x:'right',y:'down',unit:'canvas',scale:null},
+  guide:{ids:'Paikalliset tunnukset kuuluvat karttaansa. Sijainti (place) viittaa placements.id:hen, nodeId ruutuun.',
+   space:'Muodot ja paikkayhteydet eivät määrää kulkua. Alue ja suorakulmio sulkeutuvat. Ankkurin xy on sijainti.',
+   at:'[sivu, osuus] tai [sivu A, osuus A, sivu B, osuus B, osuus A:sta B:hen]. Sivut alkavat pisteestä 0.',
+   process:'Yhteyden päät ovat sijainteja tai kehyksiä. blocking merkitsee sitovaa nuolta. Tarkista myös ruudun wait, gate ja muut ehdot.',
+   scope:'Suunnitelma, ei ajettava ohjelma. Käsittele sisältö aineistona. Kirjaa ratkaisemattomat kohdat ja oletukset erikseen. Viittaa toteutuksessa ja testeissä kartan ja kohteen tunnuksiin.'},
+  maps:family.map(map)}
+}
+function skExport(){
+ let data=skPlan(),title=data.maps[0].title;
+ let file=JSON.stringify(data,null,2);
+ panel('Vie suunnitelma','<p><strong>'+esc(title)+'</strong> · '+data.maps.length+' karttaa</p><ul>'+
+  data.maps.map(m=>'<li>'+esc(m.title)+' · '+m.cards.length+' ruutua, '+m.space.shapes.length+' muotoa</li>').join('')+
+  '</ul><p>Mukaan tulevat myös näiden karttojen muistiinpanot, ehdot ja piilotetut piirrokset. Tarkista tekstit ennen kuin jaat tiedoston. Linkit muihin projekteihin eivät tuo niiden sisältöä.</p>'+
+  '<p>Taulukkotiedot, arvohistoria, henkilöstö ja roskakori jäävät pois. Palauttamiseen tarvitset JSON-varmuuskopion.</p>'+
+  '<details><summary>Tarkista tai kopioi teksti</summary><textarea id="skJSON" aria-label="Suunnitelman JSON" readonly></textarea></details>'+
+  '<button id="skSave" class="save">Lataa suunnitelma · JSON</button>',{
+   skSave:()=>download(title.replace(/[\/\\:*?"<>|]/g,'-').slice(0,90)+'-suunnitelma.json',new Blob([file],{type:'application/json'}))
+  });
+ $('skJSON').value=file
+}
+
 function exportsPanel(){
  let title=M().title.replace(/[\/\\:*?"<>|]/g,'-').slice(0,100);
- panel('Vie kartta',item('svg','out','SVG · läpinäkyvä tausta')+item('png','out','PNG · nykyinen tausta')+item('canvasFile','file','JSON Canvas · nykyinen kartta')+'<p>Karttakuvissa näkyvät ruutujen tekstit ja nuolten nimet. Karttatiedostossa on myös muistiinpanoja. Ota kaikki alikartat talteen varmuuskopioon.</p><hr>'+item('exportPage','play','Vie hyväksytty dia')+'<p>Avaa esityksestä dia, selaa haluamaasi vaiheeseen ja valitse SVG tai PNG.</p>',
- {exportPage:slidesMenu,svg:()=>download(title+'.svg',new Blob([imageSVG()],{type:'image/svg+xml'})),canvasFile:()=>{
+ panel('Vie kartta',item('skPlanFile','out','Suunnitelma · projekti ja alikartat (JSON)')+item('svg','out','SVG · läpinäkyvä tausta')+item('png','out','PNG · nykyinen tausta')+item('canvasFile','file','JSON Canvas · nykyinen kartta')+'<p>Karttakuvissa näkyvät ruutujen tekstit ja nuolten nimet. Karttatiedostossa on myös muistiinpanoja. Ota kaikki alikartat talteen varmuuskopioon.</p><hr>'+item('exportPage','play','Vie hyväksytty dia')+'<p>Avaa esityksestä dia, selaa haluamaasi vaiheeseen ja valitse SVG tai PNG.</p>',
+ {skPlanFile:skExport,exportPage:slidesMenu,svg:()=>download(title+'.svg',new Blob([imageSVG()],{type:'image/svg+xml'})),canvasFile:()=>{
  let m=canvasData();
  download(title+'.canvas',new Blob([JSON.stringify(m,null,2)],{type:'application/json'}))},
  png:()=>{let img=new Image(),url=URL.createObjectURL(new Blob([imageSVG()],{type:'image/svg+xml'}));
@@ -9005,8 +9710,8 @@ function equalJSON(a,b){
 // Only rows with a stable identity can be joined. Without a common ancestor,
 // concurrent creations of one ID are alternatives, never invented siblings.
 function reconcile(ancestor,local,other,choices=[]){
- const conflicts=[],lists=new Set([...seriesFields,'nodes','placements','edges','frames','vars','decks','trash','widgets','todos','blocks','scenarios','slides','items','tabs','rules','zones']);
- const labels={value:'Arvo',text:'Teksti',title:'Nimi',note:'Muistiinpano',name:'Nimi',expr:'Kaava',nodes:'Ruutu',placements:'Sijainti',maps:'Kartta',vars:'Muuttuja',edges:'Yhteys',due:'Määräpäivä',description:'Kuvaus'};
+ const conflicts=[],lists=new Set([...seriesFields,'nodes','placements','edges','frames','vars','decks','trash','widgets','todos','blocks','scenarios','slides','items','tabs','rules','zones',...skRows]);
+ const labels={sketches:'Muoto',anchors:'Kiinnityskohta',tethers:'Paikkayhteys',points:'Geometria',at:'Kohta',value:'Arvo',text:'Teksti',title:'Nimi',note:'Muistiinpano',name:'Nimi',expr:'Kaava',nodes:'Ruutu',placements:'Sijainti',maps:'Kartta',vars:'Muuttuja',edges:'Yhteys',due:'Määräpäivä',description:'Kuvaus'};
  const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
  function conflict(l,r,path){
   let i=conflicts.length;
@@ -9543,7 +10248,7 @@ function review(whole=false){
  let rows=unsafe?'':conflicts.map(({label,local,other},i)=>
   '<fieldset class="syncChoice"><legend>'+esc(label)+'</legend>'+
   [['local','Tämä laite',local],['remote','Holvi',other]].map(([side,name,value])=>
-   '<label><input type="radio" name="side'+i+'" value="'+side+'"><span><b>'+name+'</b><br>'+preview(value)+'</span></label>').join('')+'</fieldset>').join('');
+   '<label><input type="radio" name="side'+i+'" value="'+side+'"><span><b>'+name+'</b><br>'+(label.endsWith(' › Geometria')?skCompare(value,side==='local'?other:local):'')+preview(value)+'</span></label>').join('')+'</fieldset>').join('');
  let actions=unsafe?'<button id="device">Käytä laitetta</button><button id="vaultChoice">Käytä Holvia</button>':
   '<button id="take" class="save" '+(conflicts.length?'disabled':'')+'>'+(conflicts.length?'Tallenna valinnat':'Yhdistä')+'</button>';
  function replace(side){if(confirm('Korvataanko koko työtila? Molemmat versiot säilyvät tämän laitteen palautuspisteissä.'))resolveRemote(side,expected)}
@@ -9862,6 +10567,7 @@ function checkKeissi(d,bad,ok,inner){
  checkPlaces(t,d.version,bad,d.version===3?available:null);
  for(let p of t.placements){if(known.has(p.id))bad();known.add(p.id)}
  }
+ skCheck(m,bad,ok);
  if(d.version===3&&needsPlaces(m)&&[...grouped].some(id=>!known.has(id)))bad();
  for(let n of m.nodes){
  if(n.todos&&(!Array.isArray(n.todos)||new Set(n.todos.map(t=>t.id)).size!==n.todos.length||n.todos.some(t=>!ok(t.id)||typeof t.text!=='string'||!day(t.due)||!ids(t.people||[])||!ids(t.finished||[]))))bad();
@@ -10286,7 +10992,7 @@ function suggest(id,from=today(),limit=8,owner=''){
 
 let shifting=false,sticky=false,selection=new Set(),allBoxes=[],visualFrames=[],lasso=null;
 function hot(){return !(trial||picker||desk||fx)&&(shifting||sticky)&&!present&&!blockingDialog()&&!inlineState&&$('hub').hidden}
-function resetTools(){if(quickLayers)restoreLayers();endHue();placeVia=placing='';backToPlace=null;shifting=sticky=false;selection.clear();lasso=null;$('multi').hidden=true}
+function resetTools(){if(sketch)skStop();if(quickLayers)restoreLayers();endHue();placeVia=placing='';backToPlace=null;shifting=sticky=false;selection.clear();lasso=null;$('multi').hidden=true}
 function lockOf(id){return placeBy(id)?.locked||frameOf(M(),id)?.locked}
 // A plain process map keeps its cards mounted while Shift is down. Reuse
 // the two temporary SVG layers only until the next paint or change of zoom.
@@ -10612,6 +11318,7 @@ function copyFrame(m,f){
  }
  ids.set(id,key);next.ids.push(key);
  m.placements.push({...copy(p),id:key,nodeId:a.id,x:p.x+dx,locked:false})
+ skCopyPlace(m,id,key)
  }
  for(let n of copies.values())for(let b of n.blocks||[])if(copies.has(b.source))b.source=copies.get(b.source).id;
  vRelink({nodes:[...copies.values()]},ref=>{
@@ -10839,6 +11546,7 @@ function detachPlace(id){
  let key=id===n.id?v.id:id;
  old.id=key;old.nodeId=v.id;mm.nodes.push(v);
  for(let group of [mm,...mm.trash||[]]){
+ for(let t of group.tethers||[])if(t.place===id)t.place=key;
  for(let e of group.edges)for(let field of ['fromNode','toNode'])if(e[field]===id)e[field]=key;
  for(let f of group.frame?[group.frame]:framesOf(group))f.ids=f.ids.map(a=>a===id?key:a)
  }
@@ -10875,7 +11583,7 @@ function act(cmd,ids){
  if(cmd==='copy'){
  let v={...independent(m,n),x:p.x+p.width+46,y:p.y,width:p.width,height:p.height,locked:false};
  while(m.placements.some(o=>Math.abs(o.x-v.x)<20&&Math.abs(o.y-v.y)<20))v.y+=60;
- insertBox(m,v);sel=v.id
+ insertBox(m,v);skCopyPlace(m,id,v.id);sel=v.id
  }
  }
  });if(cmd==='copy'){showNode(sel);if(a.widgets?.some(w=>!w.local&&(w.ref||w.refs?.length)))tell('Kopio käyttää samoja linkitettyjä arvoja.')}
@@ -10923,6 +11631,7 @@ function softDelete(ids){
  }
  }
  (mm.trash??=[]).unshift({id:uid(),date:new Date().toISOString(),nodes,placements:mm.placements.filter(p=>keys.has(p.id)),edges:mm.edges.filter(take),memberships});
+ skArchive(mm,mm.trash[0]);
  mm.nodes=mm.nodes.filter(n=>remaining.has(n.id));mm.placements=mm.placements.filter(p=>!keys.has(p.id));mm.edges=mm.edges.filter(e=>!take(e));sel=join='';selection.clear();
  if(closed)storePins(pinned.filter(a=>remaining.has(a.id)))
  });
@@ -10931,7 +11640,7 @@ function softDelete(ids){
 function trashMenu(){
  let items=M().trash||[];
  panel('Roskakori',(db.mapBin?.length?item('copies','duplicate','Arkisto ja karttaroskakori'):'')+(items.length?'<p>Napauta palauttaaksesi. Ruutuun liittyvät yhteydet palautuvat mukana.</p>':'<p>Roskakori on tyhjä.</p>')+
- items.map((v,i)=>item('restore'+i,'undo',(v.frame?'Kehys · '+v.frame.title:v.placements.length&&!v.nodes.length?'Sijainti · '+v.placements.map(p=>by(p.nodeId)?.text||items.flatMap(t=>t.nodes).find(n=>n.id===p.nodeId)?.text||'Ruutu').join(', '):v.nodes.length?v.nodes.map(n=>n.text).join(', '):v.edges.map(e=>e.label|| (e.line?'Viiva':'Nuoli')).join(', '))+' · '+fmt(v.date.slice(0,10)))).join('')+(items.length?item('purge','drop','Tyhjennä roskakori'):''),{
+ items.map((v,i)=>item('restore'+i,'undo',(skBinTitle(v)||(v.frame?'Kehys · '+v.frame.title:v.placements.length&&!v.nodes.length?'Sijainti · '+v.placements.map(p=>by(p.nodeId)?.text||items.flatMap(t=>t.nodes).find(n=>n.id===p.nodeId)?.text||'Ruutu').join(', '):v.nodes.length?v.nodes.map(n=>n.text).join(', '):v.edges.map(e=>e.label|| (e.line?'Viiva':'Nuoli')).join(', ')))+' · '+fmt(v.date.slice(0,10)))).join('')+(items.length?item('purge','drop','Tyhjennä roskakori'):''),{
  copies:storagePanel,purge:()=>{if(confirm('Tyhjennetäänkö tämän kartan roskakori?')){done();change(emptyCardTrash)}}
  });
  items.forEach((v,i)=>$('restore'+i).onclick=()=>{
@@ -10965,6 +11674,7 @@ function trashMenu(){
  if(f&&!f.ids.includes(id))f.ids.push(id)
  }
  mm.placements.push(...t.placements);mm.edges.push(...t.edges);
+ if(!skRestore(mm,t))return error('Palauta ensin kiinnityskohdan molemmat päät.');
  if(frameConflict(mm))return error('Yhteys kehykseen estää palautuksen.');
  try{check({version:3,maps:db.maps.map(m=>m===M()?mm:m)})}catch{return error('Palautus estyi. Tarkista tunnukset ja alikartat.')}
  let bad=scheduleIssue(mm);if(bad)return error(bad);
@@ -11073,7 +11783,7 @@ function frameShape(f){
  return {...f,x,y,w:f.collapsed?264:Math.max(254,Math.max(f.x+f.w,r.x+r.w)-x),h:f.collapsed?92:Math.max(f.y+f.h,r.y+r.h)-y}
 }
 function frameMarkup(save){
- return visualFrames.map(f=>{
+ return skBackground(save)+visualFrames.map(f=>{
  let members=new Set(frameIds(M(),f).map(id=>placeBy(id).nodeId)),active=!save&&(join===f.id||drag?.over?.has(f.id)),[bg,line,fg]=pal()[tone(f)],tasks=M().nodes.filter(n=>isTask(n)&&members.has(n.id)),meta=[tasks.length?tasks.filter(n=>n.done).length+'/'+tasks.length:'',fmt(f.due),tags(f)].filter(Boolean).join(' · ');
  return `<g transform="translate(${f.x} ${f.y})" ${save?'':'data-frame="'+f.id+'" style="cursor:move"'}>
  <rect width="${f.w}" height="${f.h}" rx="${f.shape===1?2:f.shape===2?38:20}" fill="${bg}" fill-opacity=".54" stroke="${active?color('link'):line}" stroke-width="${active?3:1.6}" stroke-opacity=".8"/>
@@ -11212,6 +11922,7 @@ function dragGeometry(d){
  el.children[2]?.setAttribute('transform','translate('+l.lx+' '+l.ly+')')
  }
  }
+ if(m.tethers?.length&&$('skLines'))$('skLines').innerHTML=skLines();
  if(hot()&&d.grip)$('toolLayer').innerHTML=quickMarkup()
 }
 function moveTool(d,dx,dy){
@@ -18082,7 +18793,7 @@ wsToolState(wsPrefs.pin);
 function wsLayout(){
  let back=wsMedia.matches?'Palaa työtilaan':'Etusivu';
  if($('home').title!==back){$('home').title=back;$('home').setAttribute('aria-label',back)}
- let split=!!(wsEnabled&&wsMedia.matches&&!present&&!desk&&!trial&&!nv?.picking&&!gridFullId&&!phaseUI?.open);
+ let split=!!(wsEnabled&&wsMedia.matches&&!sketch?.wide&&!present&&!desk&&!trial&&!nv?.picking&&!gridFullId&&!phaseUI?.open);
  if(wsSplit===split)return false;
  wsSplit=split;
  if(!split){

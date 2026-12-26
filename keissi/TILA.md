@@ -1,10 +1,18 @@
-# Keissi 9.4 · 26.12.2026
+# Keissi 9.5 · 26.12.2026
 
 [Avaa Keissi](https://kasibanaani.github.io/P-iv-kartta/keissi/)
 
 Luotsin uusi nimi on Keissi. Vanha osoite ohjaa tänne. Saman selaimen tiedot ja Holvi-yhteys säilyvät. Hahmo on erillinen. Keissin harjoituskartasta syntyy oma kopio ensimmäisen muutoksen yhteydessä.
 
 ## Käyttö
+
+**9.5 · Luonnostele**
+
+- Ota JSON-varmuuskopio myös laitteilta, joilla on lähettämätöntä työtä. Sulje vanhat välilehdet ja avaa Keissi uudelleen jokaisella laitteella ennen ensimmäistä piirrosta. Keissi 9.4 ei avaa luonnoksia sisältävää työtilaa.
+- Avaa kartan työkalut ja valitse **Luonnostele**. Sama toiminto löytyy kartan valikosta kohdasta **Työkalut**. Merkitse alueen kulmat napauttamalla ja sulje se aloituspisteestä. Polku päättyy kaksoisnapautukseen tai Valmis-painikkeeseen. Vedä laatikko tai osoita kaksi kulmaa. Kynä piirtää vapaasti, piste lisää paikkamerkin.
+- Valitse muoto, vedä sitä tai sen kulmaa. **Kiinnitä** → osoita kohta → valitse uusi tai nykyinen ruutu. Voit myös merkitä kohdan ilman ruutua. Samaan kohtaan voi kiinnittää monta ruutua. Katkoviiva seuraa ruudun ja muodon liikettä. Muodon Lisää-valikossa voit valita kiinnityskohdan, siirtää sitä ja irrottaa ruudun.
+- Rulla ja nipistys muuttavat suurennusta. Shift pohjassa voit vetää pohjaa myös muodon päältä. Silmä vaihtaa piirroksen näkyvyyden tässä selaimessa. Yläreunan kolmesta pisteestä löytyvät myös muotoluettelo ja työtilassa koko ikkunan valinta. **Lopeta** palauttaa kartan tavalliset eleet. Valmiit muodot tallentuvat, keskeneräinen kulmaluonnos odottaa viimeistelyä tai perumista.
+- Paikat ja prosessin nuolet pysyvät erillään. Tarinan tai tehtävän voi yhdistää paikkaruutuun nykyisellä **Linkki karttaan** -toiminnolla. **Vie kuva tai kartta → Suunnitelma** näyttää projektiin kuuluvat kartat ja vie ne yhteen JSON-tiedostoon. Tarkista tekstit ja muistiinpanot ennen jakamista. Ulkopuolisten linkkien kohdekarttoja, arvohistoriaa, arkistoa, työntekijätietoja ja taulukoiden sisältöä ei koota mukaan. Vienti ei lähetä tietoja minnekään. Koko työtilan palauttamiseen käytetään edelleen varmuuskopiota.
 
 **9.4 · Suosikit ja yksi yhteinen projekti**
 
@@ -196,7 +204,12 @@ Ota JSON-varmuuskopio ja päivitä Keissi kaikilla laitteilla ennen kuin käytä
 
 ## Tiedot ja testaus
 
-- **9.4** · Kolmen version vertailu käyttää pysyviä tunnuksia ja yhteistä lähtötilaa. Kartan `favorite: true` vaihtaa vain listan esitysjärjestyksen. Laitteiden yhteinen `syncVersion: 2` tai suosikki edellyttää tiedostoversiota 10. Uusi Holvi-tallennus käyttää versiota 10. Selain tarkistaa myös osaluettelon, layoutin, rivien tunnukset ja taulukko-osat. Osien Git-tunnukset tarkistetaan ennen avaamista.
+- **9.5** · Kartan `sketches`, `anchors` ja `tethers` ovat tunnuksellisia rivejä. `points` on yksi järjestetty geometria. `at` sitoo kohdan sivun osuuteen tai kahden leikkauskohdan väliin. Muoto, ankkuri ja ruudun sijainti tarkistetaan myös roskakorissa, arkistossa ja mallipohjissa. Saman geometrian ristiriidassa valitaan koko pistejoukko. Katkeava viite estää automaattisen yhdistämisen. Nykyiset palautuspisteet, ositus ja Git-julkaisun tarkistukset säilyvät. Luonnos vaatii tiedostoversion 11, myös roskakorissa. Vanhan projektin avaus ei lisää luonnostietoja. Selainohjeena Modern Web Guidance, `drag`.
+- `sh keissi/testit/aja.sh sketch` kokeili piirtämistä, kulman ja muodon vetoa, saman kohdan kahta ruutua, näkyvyyttä, kumoamista, roskakoria, uudelleenavausta ja rajattua vientiä Chromiumissa ja WebKitissä 320, 390, 820, 1280 ja 1440 px. `sketchdepth` kokeili 1280 px molemmissa myös viivan vetoa, kopioita, kiinnityskohdan siirtoa ja tuontia. Kartta, jossa oli 200 ruutua, 300 muotoa, 30 000 pistettä ja 200 kiinnitystä, avautui uudelleen. Valinta säilytti piirroksen selaimessa. 9.4 → 9.5 lisäsi HTML-tiedostoon noin 37 kt. `viive.py --navigation` ja vuorottelukoe vaihtelivat kuormituksen mukana. Jälkimmäisessä Chromiumin valinnan mediaani oli 1280 px 7,9 → 10,1 ms ja 390 px 30,8 → 18,9 ms. Näistä ei voi päätellä yhtä nopeuseroa.
+- `sketchsync`, `sync` ja `migration` läpäisivät 390 px molemmissa selaimissa jäljitellyllä Gitillä. Mukana olivat 56 arkistokarttaa, tähti, erilliset ja kilpailevat muutokset, poistot, offline, 409, kadonnut vastaus, uudelleenavaus ja vanhojen asiakkaiden kirjoitussuoja (`KEISSI_94` ja `KEISSI_OLD` osoittivat 9.4:n ja 9.3:n HTML-tiedostoihin). Kehityksen aikana aiempi oletussarja läpäisi Chromiumin viidellä leveydellä. WebKitissä tarkistettiin lisäksi karttahaku, toiminnot, päivitys ja tallennus. Rinnakkaisajon aikakatkaisut eivät toistuneet erillisajoissa. Koko vanhaa WebKit-sarjaa ei ajettu loppuun.
+- Seuraavaksi tarkista oikean iPadin kynä ja nipistys, iPhonen kotinäyttö ja kahden laitteen synkka varmuuskopion jälkeen. Testit ajettiin tietokoneella. Oikeaa Holvia ja avainta ei käytetty. Avoinna on, riittävätkö käsin valitut kohdat tarkkaan tilasuunnitteluun. Mittakaava ja erilliset tasot jäivät myöhemmäksi.
+
+- **9.4** · Kolmen version vertailu käyttää pysyviä tunnuksia ja yhteistä lähtötilaa. Kartan `favorite: true` vaihtaa vain listan esitysjärjestyksen. Laitteiden yhteinen `syncVersion: 2` tai suosikki edellyttää tiedostoversiota 10. Keissi 9.4 tallentaa Holviin version 10. Selain tarkistaa myös osaluettelon, layoutin, rivien tunnukset ja taulukko-osat. Osien Git-tunnukset tarkistetaan ennen avaamista.
 - `sh keissi/testit/aja.sh sync` testasi kahden selainprofiilin yhteistä Holvia Chromiumissa ja WebKitissä 320, 390, 820 ja 1280 px. Keksitty 25 kartan perhe ja 78 muuta karttaa, samanaikaiset kentät, tähtivalinta, yhteydet, katkos, 409, kadonnut vastaus, uudelleenavaus, muuttumaton uusinta ja palautus. `migration` kokeili 390 px molemmissa selaimissa myös 9.3-asiakkaan kirjoitussuojaa (`KEISSI_OLD` on vanhan HTML:n polku), arkistointia, offline-muokkausta ja tähteä yhdessä.
 - `update`, `storage` ja `views` tarkistettiin 390 px molemmilla selaimilla. Koko vanhaa testisarjaa ei ajettu loppuun kaikilla leveyksillä. Tietokoneella ajetuissa testeissä GitHub oli paikallinen jäljitelmä. Seuraava tarkistus on oikeiden laitteiden synkka, kotinäytön päivitys ja katkoksen jälkeinen lähetys.
 
