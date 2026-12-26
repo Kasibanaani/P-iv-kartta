@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 26.12.2026 · Auto kaupungeissa ja maanteillä · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Auton peruutus ja zombit · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -40,7 +40,9 @@ Valitse kaupungissa repusta väline tai avaa **Harjoittele → Heittolinko** tai
 
 ## Aja autolla
 
-Jokaisen kokeilukaupungin aloitusaukiolla on yksi oranssi auto. Kävele lähelle ja valitse **Nouse autoon**. Vedä näytön vasemmalla puoliskolla kulkusuuntaan. Lyhyt veto antaa hitaan vauhdin, pidempi kiihdyttää enintään 100 km/h. Irrota sormi pysähtyäksesi. Käytä näppäimistöllä WASD-näppäimiä ja vaihda auton ja kävelyn välillä C:llä. Autossa näkyy nopeusmittari. Kamera näyttää hieman enemmän kulkusuuntaan ja loittonee vauhdin kasvaessa. Omat kamera-asetukset säilyvät.
+Jokaisen kokeilukaupungin aloitusaukiolla on yksi oranssi auto. Kävele lähelle ja valitse **Nouse autoon**. Vedä näytön vasemmalla puoliskolla ylöspäin ajaaksesi auton keulan suuntaan. Alaspäin veto jarruttaa ja vaihtaa pakille. Mittarin **R** kertoo peruutuksesta. Käännä sivuille myös peruuttaessa. Lyhyt veto antaa hitaan vauhdin, pidempi kiihdyttää enintään 100 km/h. Irrota sormi pysähtyäksesi. Käytä näppäimistöllä WASD-näppäimiä ja vaihda auton ja kävelyn välillä C:llä. Autossa näkyy nopeusmittari. Kamera näyttää hieman enemmän kulkusuuntaan ja loittonee vauhdin kasvaessa. Omat kamera-asetukset säilyvät.
+
+Pakin enimmäisnopeus on 14,4 km/h myös maantiellä. Kaupungissa liikkuva auto voi jatkaa zombin ohi. Zombi kaatuu ja maahan jää runsaan kahden sekunnin ajaksi punainen jälki. Kaatuminen säilyy tallenteessa. Henkilöt, pyörä, huoltokoneet ja kiinteät esteet pysäyttävät auton edelleen.
 
 Pysähdy ja valitse **Nouse autosta**. Pysäköidyn auton löydät pienkartalta tai kohdasta **Ovet ja kulku → Auto**. Tila tallentuu kaupungin oman V1-tallenteen valinnaiseen kenttään `kokeilu.auto`. Latauksen jälkeen ajossa ollut auto on pysähdyksissä. Polttoaine riittää. Reppu ja välineet ovat käytettävissä taas jalan.
 
@@ -108,7 +110,7 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
 
-- `node laituri11/auto/testi.cjs` tarkistaa ajomallin. `node laituri11/testit/auto6.cjs` tarkistaa auton yhdessä V1:n, maanteiden, pyörän, välineiden ja kulkijoiden kanssa. `WEBKIT=1 ROAD=1 WIDTH=320 HEIGHT=568 node laituri11/testit/auto6-selain.cjs` kulkee pelivalikosta kaupunkiin. Tiekoe avaa matkan suoraan reittitilan kautta. Käytä julkaistulle sivulle `LIVE=1`.
+- `node laituri11/auto/testi.cjs` tarkistaa ajomallin. `node laituri11/testit/auto6.cjs` tarkistaa auton yhdessä V1:n, maanteiden, pyörän, välineiden ja kulkijoiden kanssa. `WEBKIT=1 ROAD=1 WIDTH=320 HEIGHT=568 node laituri11/testit/auto6-selain.cjs` kulkee pelivalikosta kaupunkiin. Tiekoe avaa matkan suoraan reittitilan kautta. Vaihda `ROAD=1` tilalle `TRACK=1` tarkistaaksesi zombin ja häipyvän jäljen. Käytä julkaistulle sivulle `LIVE=1`.
 
 - `node laituri11/testit/kokeilu5.cjs` vertaa tunnukset ja vanhat tallenteet. Anna halutessasi vertailutiedosto argumenttina. `harjoitus/kaupunki5.cjs` tarkistaa noudon ja vaihdon. `botit/testi.cjs` tarkistaa kulkijoiden havainnot, kohtaamiset ja muistin.
 - `WEBKIT=1 WIDTH=320 HEIGHT=568 CITY=hki node laituri11/testit/kokeilu5-selain.cjs` avaa alueen pelivalikosta ja tarkistaa repun, merkit, harjoituksen eristyksen, keskustelun, muistin ja tallennuksen. Valitse tarvittaessa `CITY=tre` tai `CITY=jyv`, julkaistulle pelille `LIVE=1`.
@@ -125,6 +127,7 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 - Oikealla iPhonella ja iPadilla ovat varmistamatta Safari, kotinäyttö, ruudunpäivitys, peukalotuntuma ja äänet. Laitetärinä toimii vain sitä tukevissa selaimissa.
 - 26.12.2026 · Mailan yhden käden iskut uusittiin. `testit/ilme3b.cjs` tarkistaa piirretystä kärjestä huippuvauhdin osumahetkellä, ulottuvuuden, maan ja sen, että maila pysyy Pyörteessä kehon lähellä irrotukseen asti. Kokeet ajettiin tietokoneen Chromiumilla, ei WebKitillä eikä puhelimella.
 - 26.12.2026 · Puukon ja lingon ohjaus, liikkeet ja ulkoasu uusittiin. `harjoitus/testi.cjs` tarkistaa vetosuunnat, irrotuksen ilman hyppäystä, itsestään tapahtuvan noudon ja sen, että 3000 heitosta jokaisen puukon saa takaisin. `harjoitus/selain.cjs` tarkistaa tähtäyksen, peruutuksen ja neljä ruudun suuntaa. Vain tietokoneen Chromium, ei WebKit eikä puhelin. Äänet on tarkistettu vain siitä, etteivät ne kaada peliä.
+- 27.12.2026 · Peruutus, mittari ja tallennetun ajon palautus toimivat tietokoneen Chromiumilla ja WebKitillä puhelinkoossa. Jäljen häviäminen tarkistettiin myös kuvasta. Oikeaa puhelinta tai tablettia ja kokonaista maantiematkaa ei kokeiltu.
 - Seuraavaksi kokeile oikealla puhelimella ja tabletilla, miltä vedon pituus, kameran ennakointi ja nopeuden säätö tuntuvat.
 
 ## Emilin kommentit

@@ -184,19 +184,26 @@ function state(t,S,data,saved,B){
      trip.d=trip.autoPark.d;trip.side=trip.autoPark.x;
      person.a=trip.autoPark.a;trip.autoPark=null;trip.auto=true
    }else return false;
-   person.x=trip.side;person.z=-trip.d;person.mv=0;return true
+   person.x=trip.side;person.z=-trip.d;person.drive=person.mv=0;return true
  }
- function driveRoad(dt,u,v,m){
-   const a=person,gas=clamp((m-.055)/.945,0,1),goal=gas*100/3.6;
-   const last=a.mv||0,pace=last+clamp(goal-last,-18*dt,7.5*dt);
-   if(gas)a.a=atan2(-v,u);
+ function driveRoad(dt,u,v){
+   const a=person,gas=Math.sign(v)*clamp((abs(v)-.055)/.945,0,1);
+   const last=a.drive||0,goal=gas*(gas<0?4:100/3.6);
+   const rate=last*goal>=0&&abs(goal)>abs(last)?7.5:18;
+   let pace=last+clamp(goal-last,-rate*dt,rate*dt);
+   if(last*pace<0)pace=0;
+   // Tie kulkee aina kohti näkymän yläreunaa. Kori säilyttää suuntansa peruuttaessa.
+   const side=Math.sign(u)*clamp((abs(u)-.055)/.945,0,1);
+   if(gas||side)a.a=-PI/2+.68*side;
    const x=trip.side,d=trip.d;
    trip.d=clamp(d-sin(a.a)*pace*dt,0,road.length);
    trip.side=clamp(x+cos(a.a)*pace*dt,-2.35,2.35);
-   a.mv=hypot(trip.side-x,trip.d-d)/dt;a.x=trip.side;a.z=-trip.d;S.t+=dt
+   a.mv=min(100/3.6,hypot(trip.side-x,trip.d-d)/dt);
+   a.drive=a.mv<.00001?0:Math.sign(pace)*a.mv;
+   a.x=trip.side;a.z=-trip.d;S.t+=dt
  }
  function step(dt,I){
-   if(trip?.auto){const x=I.lx||0,y=I.ly||0;driveRoad(dt,x,y,hypot(x,y));return}
+   if(trip?.auto){const x=I.lx||0,y=I.ly||0;driveRoad(dt,x,y);return}
    const u=I.lx||0,v=I.ly||0,m=hypot(u,v),speed=(cycling()?B.speed({riding:true}):3.25)*clamp((m-.1)/.75,0,1);
    person.mv=0;S.t+=dt;
    if(m<=.14)return;
@@ -386,7 +393,8 @@ function paint(c,w,h,r,B,time,overview=false){
    c.drawImage(r.surface,0,0,rw,rh);
    glow(c,p.x,p.z,3.6,'#fff0bd56')
  }else{
-   c.translate(-p.x-cos(p.a)*speed*1.5,-sin(p.a)*speed*2.3);street(c,r.road,r.trip.d,hypot(w,h)/m);
+   const lead=p.drive<0?-speed:speed;
+   c.translate(-p.x-cos(p.a)*lead*1.5,-sin(p.a)*lead*2.3);street(c,r.road,r.trip.d,hypot(w,h)/m);
    const car=r.trip.autoPark;
    if(car&&abs(car.d-r.trip.d)<hypot(w,h)/m)roadCar(c,car.x,r.trip.d-car.d,car.a);
    hero={...p,z:0};

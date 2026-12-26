@@ -40,8 +40,15 @@ for(const [id,spec] of Object.entries(e.CITIES)){
  assert(Math.hypot(start.x-parked.x,start.z-parked.z)>.02);
  assert(saved.trip.find('auto'));assert(saved.car.toggle());
  const automatic=build(v1);automatic.setCam(1,[2,2]);assert(automatic.car.toggle());
- const g={seq:1,x:70,x0:70,y:244,y0:190};
- run(automatic,.35,{L:g,driveRadius:110});assert(automatic.car.speed()>0);
+ run(automatic,.35,{ly:-.5});assert(automatic.car.speed()>0&&automatic.car.reversing());
+ assert(automatic.P.x<start.x&&Math.cos(automatic.P.ta)<0);
+ const hit=build(v1);assert(hit.car.toggle());
+ const f=hit.foes.find(f=>!f.dead&&f.t==='raato');
+ Object.assign(f,{x:start.x-2.26,z:start.z});
+ run(hit,.35,{ly:-1});assert(f.dead&&hit.car.trails().length===1&&hit.car.reversing());
+ const after=hit.dump();assert(t.okSave(after)&&old.okSave(after));assert.equal(hit.hits,11);
+ const reload=build(after);assert(reload.foes[hit.foes.indexOf(f)].dead);
+ assert(!reload.car.trails().length&&!reload.car.reversing());
  run(automatic,2,{});assert(automatic.car.speed()<.01);
  for(const road of data.routes){
    const q=build(v1);assert(q.car.toggle());
@@ -52,6 +59,11 @@ for(const [id,spec] of Object.entries(e.CITIES)){
    assert(Math.abs(q.trip.person.mv-100/3.6)<1e-5);
    const d=q.trip.trip.d;assert(d>95&&d<170);assert(!q.trip.carToggle());
    const mid=build(q.dump());assert(mid.trip.trip.auto);assert.equal(mid.trip.trip.d,d);
+   run(mid,2,{ly:-1});assert(mid.trip.trip.d<d-6&&mid.trip.person.drive<0);
+   assert(Math.abs(mid.trip.person.a+Math.PI/2)<.001);
+   run(mid,.5,{ly:-.4,lx:.3});assert(mid.trip.trip.side<0&&mid.trip.person.drive<0);
+   const angled=mid.trip.person.a,restored=build(mid.dump());run(restored,.1,{});
+   assert.equal(restored.trip.person.a,angled);assert.equal(restored.trip.person.mv,0);
    run(mid,1,{ly:.28});assert(mid.trip.person.mv>0&&mid.trip.person.mv<9);
    run(mid,2,{});assert.equal(mid.trip.person.mv,0);assert(mid.trip.carToggle());assert(mid.trip.carNear());
    const park=build(mid.dump());assert(park.trip.carNear());assert(park.trip.carToggle());

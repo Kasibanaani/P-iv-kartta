@@ -136,6 +136,7 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
 #bar:has(#drive:not([hidden])) #use{bottom:max(22%,calc(56px + var(--bottom)))}
 #bar:has(#drive:not([hidden])):has(#ride:not([hidden])) #use{bottom:max(22%,calc(108px + var(--bottom)))}
 #speed{right:max(12px,env(safe-area-inset-right));width:68px;padding:5px 0;text-align:center;border-radius:14px;font-size:11px;line-height:1.1;letter-spacing:.05em}
+#speed[data-reverse] b:before{content:"R ";font-size:14px;color:#ffcd79;vertical-align:middle}
 #speed b{display:block;font-size:25px;line-height:1.15;letter-spacing:0;color:#fff7e7;font-variant-numeric:tabular-nums}
 @media(max-height:390px){#speed{right:auto;left:max(12px,env(safe-area-inset-left))}#drive{font-size:13px}}
 </style>
@@ -1016,26 +1017,12 @@ function create(save){
     const conv=(x,y,c)=>[-Math.sin(c)*x+Math.cos(c)*y,Math.cos(c)*x+Math.sin(c)*y];
     let sp=0,mvx=0,mvz=0;const ox=P.x,oz=P.z;
    if(driving){
-     // Pidempi vasen veto säätää vauhtia myös automaattikamerassa.
-     let x=I.lx||0,y=I.ly||0;
-     if(S.cam){
-       const L=I.L;
-       if(L&&(!G.on||G.gesture!==L.seq)){
-         G.gesture=L.seq;G.on=true;G.x=L.x0;G.y=L.y0;G.vx=G.vy=0
-       }
-       if(L){
-         const radius=I.driveRadius||112;
-         G.vx+=(L.x-G.x)/radius;G.vy+=(L.y-G.y)/radius;G.x=L.x;G.y=L.y;
-         const mag=max(1,hypot(G.vx,G.vy));G.vx/=mag;G.vy/=mag;
-         x=G.vx;y=-G.vy
-       }else{G.on=false;x=I.steer||0;y=I.go||0}
-     }
-     const m=hypot(x,y),gas=clamp((m-.055)/.945,0,1);
-     const [dx,dz]=conv(x,y,S.cam?C.c:C.ref),f=gas/(m||1);
-     S.car.step(dt,dx*f,dz*f);
+     const axis=v=>Math.sign(v)*clamp((abs(v)-.055)/.945,0,1);
+     // Sama auton suuntainen veto käsin käännettävässä ja automaattikamerassa.
+     const gas=axis(I.ly||0),turn=axis(I.lx||0);
+     S.car.step(dt,gas,turn);
      G.m=P.ta;G.st=gas?'go':'idle';
      C.ds=min(.12,hypot(P.x-ox,P.z-oz));P.kx=P.kz=0;
-     // Auton matkustaja ei osallistu lähitoimintoihin.
      P.inv=max(P.inv,.15);S.aim=S.want=S.attack=null;I.shot=null;
      for(const foe of S.foes)foeStep(foe,dt);
      for(const b of S.robots)machineStep(b,dt);
@@ -1758,11 +1745,11 @@ function project(x,y,z){const B=basis(),X=cam.x+B.f[0]*cam.lift,Z=cam.z+B.f[1]*c
 return{init,style,resize,driveZoom,frame,begin,wardrobe,push,base,mul,tr,sc,rx,ry,rz,cam,project,basis,get PPU(){return PPU},angle(deg,zoom){TILT=(90-deg)*Math.PI/180;ST=Math.sin(TILT);CT=Math.cos(TILT);PPU=zoom},get sm(){return sm;},get size(){return{W,H,scale};},get gl(){return gl;}};
 })();
 </script>
-<script src="./retki.js?v=6"></script>
+<script src="./retki.js?v=7"></script>
 <script src="./pyora/pyora.js"></script>
 <script src="./harjoitus/valineet.js?v=5"></script>
 <script src="./botit/botit.js"></script>
-<script src="./auto/auto.js"></script>
+<script src="./auto/auto.js?v=2"></script>
 <script id="ui">
 /* Luuranko ja liike: jalat tarttuvat maahan, vartalo elää painon mukana. Sama kaikille kaksijalkaisille. */
 const Rig=(()=>{
@@ -2492,7 +2479,7 @@ function input(){
   I.ready=st.R.id!==null||!!I.fire;I.face=null;
   if(btn.id!=null&&!btn.done&&T-btn.t>HOLD){btn.done=true;setKam(set.kam?0:1);say('Kamera: '+KAM[set.kam],1500);Snd.noise(.06,.16,set.kam?700:400,set.kam?1500:260,'bandpass',3);}
   if(S.cam!==set.kam)S.setCam(set.kam,set.saa);
-  if(S.cam&&!S.trip?.local()){I.L=st.L.id!=null?{seq:st.L.seq,x:st.L.px,y:st.L.py,x0:st.L.x0,y0:st.L.y0}:null;I.go=K('KeyW')-K('KeyS');I.steer=K('KeyD')-K('KeyA');I.lx=I.ly=0;I.hold=false;}
+  if(S.cam&&!driving()&&!S.trip?.local()){I.L=st.L.id!=null?{seq:st.L.seq,x:st.L.px,y:st.L.py,x0:st.L.x0,y0:st.L.y0}:null;I.go=K('KeyW')-K('KeyS');I.steer=K('KeyD')-K('KeyA');I.lx=I.ly=0;I.hold=false;}
 }
 const body=$('body'),panel=$('panel'),on=(id,fn)=>$(id).onclick=fn;
 const el=(tag,txt,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e};
@@ -2799,7 +2786,7 @@ function toggleCar(){
  if(held&&driving()&&!S.trip.local()){S.pack.select('maila');S.pack.select(held)}
  cancelAim();closePack();S.halt();S.P.kx=S.P.kz=0;
  S.P.inv=max(S.P.inv,1);S.C.ds=0;Rig.reset();resume();
- say(driving()?'Vedä vasemmalla pidemmälle lisätäksesi vauhtia.':'Auto jää tähän.',2350)
+ say(driving()?'Ylös eteen · alas pakki · sivuille ohjaus':'Auto jää tähän.',2350)
 }
 function dashboard(){
  const b=$('drive'),label=carAction(),inCar=driving(),speed=$('speed');
@@ -2807,6 +2794,8 @@ function dashboard(){
  if(label&&label!==b.textContent)b.textContent=label;
  if(!inCar)return;
  const num=String(clamp(Math.round(carSpeed()*3.6),0,100));
+ const reverse=S.trip.road?S.trip.person.drive<0:S.car.reversing();
+ speed.toggleAttribute('data-reverse',reverse);
  if(speed.firstElementChild.textContent!==num)speed.firstElementChild.textContent=num;
  $('ride').hidden=true;
  if(!S.trip.road&&S.trip.nearby()?.kind!=='road')$('use').hidden=true
@@ -3069,6 +3058,31 @@ function conversations(c,pos,w,h){
  }
  c.restore()
 }
+// Maahan sidottu lyhyt grafiikkatehoste. Jäljet eivät kuulu V1-tallenteeseen.
+function drawTracks(c,pos){
+ const marks=S.car?.trails?.();
+ if(!marks?.length)return;
+ const car=S.car.pose(),u=cos(car.a),v=sin(car.a);
+ c.save();c.lineCap='round';
+ for(const m of marks){
+   const fade=clamp((2.2-(S.t-m.time))/1.5,0,1);
+   const x=cos(m.a),z=sin(m.a);
+   const at=(d,t)=>[m.x+x*d-z*t,m.z+z*d+x*t];
+   const [sx,sy]=pos(m.x,m.z),[bx,by]=pos(m.x-z,m.z+x);
+   const scale=hypot(bx-sx,by-sy);
+   for(let i=0;i<18;i++){
+     const d=i*.16-.14;
+     if(d>m.len)break;
+     const t=sin(i*2.71)*.135,k=1-i/21;
+     const [a,b]=at(d,t),dx=a-car.x,dz=b-car.z;
+     if(abs(dx*u+dz*v)<2.08&&abs(dz*u-dx*v)<1.07)continue;
+     c.globalAlpha=fade*(.46+.38*k);c.strokeStyle=i%4?'#ae2637':'#ec4b43';
+     c.lineWidth=max(1,scale*(i%3===0?.20:.105)*k);
+     c.beginPath();c.moveTo(...pos(a,b));c.lineTo(...pos(...at(d+.25*k,t*.72)));c.stroke()
+   }
+ }
+ c.restore()
+}
 function hudDraw(){
  const w=innerWidth,h=innerHeight,P=S.P,c=hx;
  c.save();c.setTransform(hud.width/(hw*px),0,0,hud.height/(hh*px),0,0);
@@ -3078,6 +3092,7 @@ function hudDraw(){
    c.beginPath();c.arc(x,y,r,0,TAU);if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=b;c.stroke()}
  };
  const pos=(x,z,y=0)=>{const a=Gfx.project(x,y,z);return [px*(hw/2+a[0]),px*(hh/2+a[1])]};
+ drawTracks(c,pos);
  const [u,v]=pos(P.x,P.z);
  const line=(list,s,l=1)=>{
    c.beginPath();for(const [x,y] of list)c.lineTo(x,y);c.lineWidth=l;c.strokeStyle=s;c.stroke()

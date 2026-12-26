@@ -35,7 +35,7 @@ const name={hki:'Helsinki',tre:'Tampere',jyv:'Jyväskylä'}[CITY];
       for(const id of ['c','hud'])ctx.drawImage(document.getElementById(id),0,0,a.width,a.height);
       image=a.toDataURL().split(',')[1]
     }
-    return {image,speed:car.speed(),car:car.pose(),seat:car.riding(),bike:s.trip.cycling(),people:s.walkers.length,kind:s.pack.save().kind,cd:s.P.cd,
+    return {image,reverse:document.querySelector('#speed').hasAttribute('data-reverse'),speed:car.speed(),car:car.pose(),seat:car.riding(),bike:s.trip.cycling(),people:s.walkers.length,kind:s.pack.save().kind,cd:s.P.cd,
      label:document.querySelector('#speed b').textContent,gl:Gfx.gl.getError(),cam:[Gfx.cam.x,Gfx.cam.z,Gfx.PPU],x:s.P.x,z:s.P.z}
   },{n,capture:!!(file&&SHOTS)});
   if(result.image)fs.writeFileSync(SHOTS+'-'+file+'.png',Buffer.from(result.image,'base64'));
@@ -66,7 +66,8 @@ const name={hki:'Helsinki',tre:'Tampere',jyv:'Jyväskylä'}[CITY];
   await swipe('move',0,135);const moving=await frame(5,'auto');
   assert(moving.speed>low.speed&&moving.speed<=100/3.6+.001);
   assert.equal(+moving.label,Math.round(moving.speed*3.6));
-  assert(moving.cam[2]<start.cam[2]&&moving.cam[1]>moving.z);
+  assert(moving.reverse&&moving.x<low.x&&low.x<seat.x);
+  assert(moving.cam[2]<start.cam[2]&&moving.cam[0]<moving.x);
   assert.equal(moving.gl,0);await shot('matkalla');
   console.log(name,b.browserType().name(),width,height,'mittari',low.label,moving.label,'km/h, zoom',start.cam[2],moving.cam[2]);
   await swipe('up',0,135);await p.tap('#pause');
@@ -78,7 +79,32 @@ const name={hki:'Helsinki',tre:'Tampere',jyv:'Jyväskylä'}[CITY];
   await p.tap('#pause');await p.reload();await p.waitForSelector('#drive:visible');const again=await frame();
   assert(!again.seat);assert(Math.hypot(again.car.x-parked.car.x,again.car.z-parked.car.z)<.01);
   await p.keyboard.press('c');assert((await frame()).seat);await p.keyboard.press('c');assert(!(await frame()).seat);
-  if(process.env.ROAD){
+  if(process.env.TRACK){
+    await tap('Nouse autoon');await frame();
+    // Järjestä yksi toistettava kohtaaminen aidolla aloitusaukiolla.
+    const hit=await p.evaluate(()=>{
+      const s=playing;
+      for(let i=0;i<36;i++)s.step(Math.PI/(2*2.65*36),{lx:1});
+      const {x,z}=s.car.pose(),f=s.foes.find(f=>!f.dead&&f.t==='raato');
+      Object.assign(f,{x,z:z+2.36});
+      for(let i=0;i<57;i++)s.step(1/60,{ly:1});
+      return {down:f.dead,marks:s.car.trails().length,travel:s.P.z-z}
+    });
+    assert(hit.down&&hit.marks&&hit.travel>4,JSON.stringify(hit));
+    await swipe('down');await swipe('move',0,-120);
+    const trail=await frame(1,'vana');assert(!trail.reverse&&trail.speed>8);
+    await swipe('up',0,-120);
+    const visible=()=>p.evaluate(()=>{
+      const c=document.getElementById('hud'),a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      let n=0;
+      for(let i=0;i<a.length;i+=4)if(a[i+3]>40&&Math.abs(a[i]-174)<5&&Math.abs(a[i+1]-38)<5&&Math.abs(a[i+2]-55)<5)n++;
+      return n
+    });
+    const ink=await visible();assert(ink>0,'jälki puuttuu');
+    await p.evaluate(()=>{for(let i=0;i<110;i++)playing.step(1/60,{})});
+    await frame(1,'jalkeen');assert(!(await p.evaluate(()=>playing.car.trails().length)));assert.equal(await visible(),0);
+    console.log('OK · liike jatkui, jälki näkyi ja katosi',ink)
+  }else if(process.env.ROAD){
     // Avaa reittivalikon sama siirtymä suoraan, jotta koetta varten ei tarvitse ajaa lähtöportille.
     const route=await p.evaluate(()=>{
       const road=playing.trip.routes[0];
@@ -90,12 +116,16 @@ const name={hki:'Helsinki',tre:'Tampere',jyv:'Jyväskylä'}[CITY];
     await swipe('down');await swipe('move',0,-150);const road=await frame(2,'tie');
     assert.equal(road.label,'100');await shot('mittari');await swipe('up',0,-150);
     await p.evaluate(()=>{for(let i=0;i<130;i++)playing.step(1/60,{})});await frame();
+    const dist=()=>p.evaluate(()=>playing.trip.trip.d),before=await dist();
+    await swipe('down');await swipe('move',0,120);const rev=await frame(4,'pakki-tie');
+    assert(rev.reverse&&+rev.label>0&&(await dist())<before);await swipe('up',0,120);
+    await p.evaluate(()=>{for(let i=0;i<40;i++)playing.step(1/60,{})});await frame();
     await tap('Nouse autosta');await p.waitForSelector('#speed',{state:'hidden'});
     await tap('Nouse autoon');await p.waitForSelector('#speed:visible');await p.tap('#use');
     await tap('Palaa lähtöpaikkaan');await p.waitForSelector('#bag:visible');
     assert(!await active('speed'));
     const ret=await frame();assert(Math.hypot(ret.car.x-parked.car.x,ret.car.z-parked.car.z)<.01);
-    console.log('OK maantie',route,'100 km/h, ulos, sisään ja takaisin kaupunkiin')
+    console.log('OK maantie',route,'100 km/h, pakki, ulos, sisään ja takaisin kaupunkiin')
   }
   assert.equal(await story(),prior);assert.deepEqual(errors,[]);
   console.log('OK',p.url(),'ajo ja pysäköinti latauksen yli · kamera, vaihto, pyörä, reppu, kulkijat ja tarinan eristys')

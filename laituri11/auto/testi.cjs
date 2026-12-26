@@ -35,13 +35,38 @@ for(const hz of [30,60,120]){
 {
   const {car}=lot();
   run(car,4,1,1);near(car.speed(),top);
-  const p=car.pose();run(car,1,1,1);
+  const p=car.pose();assert(Math.abs(p.a)>.1);run(car,1,1,0);
   near(Math.hypot(car.pose().x-p.x,car.pose().z-p.z),top);
   car.step(NaN,NaN,NaN);car.step(Infinity,0,0);car.step(.1,NaN,1);
   assert(Number.isFinite(car.pose().x+car.pose().z+car.speed()))
 }
 console.log('OK · kiihdytys, kuusi vetopituutta, vinottain, enintään 100 km/h ja pysähdys 30/60/120 Hz');
-for(const obstacle of ['seinä','kulma','kulkija','pyörä','huoltokone','hirviö']){
+for(const hz of [30,60,120]){
+  const {car,S,at}=lot();
+  run(car,1,-.25,0,hz);near(car.speed(),1);assert(car.reversing());assert(S.P.x<at.x);
+  run(car,1,1,0,hz);assert(!car.reversing());assert(car.speed()>9);
+  run(car,1,-1,0,hz);assert(car.reversing());near(car.speed(),4);
+  const x=S.P.x;run(car,1,-1,0,hz);near(S.P.x,x-4);near(car.pose().a,0);
+  run(car,.25,-1,1,hz);assert(car.pose().a<-.35);assert(S.P.z>at.z)
+}
+for(const dir of [-1,1]){
+  const {S,car,at}=lot();
+  S.t=0;
+  S.foes=[1,3].map((hp,i)=>({x:at.x+dir*(2.1+i*2.3),z:at.z,t:'raato',hp}));
+  const miss={x:at.x+dir*3,z:at.z+2,t:'raato',hp:3};S.foes.push(miss);
+  car.step(.1,0,0);assert.equal(car.trails().length,0);
+  car.step(.8,dir,0);assert.equal(car.trails().length,2);
+  assert(S.foes.slice(0,2).every(f=>f.dead&&f.hp===0));assert.equal(miss.hp,3);
+  assert(car.speed()>=4);run(car,1,dir,0);assert(dir*(S.P.x-at.x)>6);
+  assert(car.trails().every(m=>m.len>0&&m.len<=3.1));S.t=2.3;assert(!car.trails().length)
+}
+{
+  const {S,car,at}=lot();
+  S.walkers.push({x:at.x+4,z:at.z});S.foes=[{x:at.x+6,z:at.z,t:'raato',hp:1}];
+  car.step(1,1);assert.equal(car.speed(),0);assert(!car.trails().length);assert.equal(S.foes[0].hp,1)
+}
+console.log('OK · pakki, suunnanvaihto, zombikontaktit, rajattu jälki ja kulkijan etusija');
+for(const obstacle of ['seinä','kulma','kulkija','pyörä','huoltokone','muu']){
   const {S,car,at}=lot();
   run(car,3,1,0);near(car.speed(),top);
   const x=S.P.x+9,z=at.z,p={x,z};
@@ -50,7 +75,7 @@ for(const obstacle of ['seinä','kulma','kulkija','pyörä','huoltokone','hirvi�
   if(obstacle==='kulkija')S.walkers.push(p);
   if(obstacle==='pyörä')S.trip={bike:p,local:()=>false,cycling:()=>false};
   if(obstacle==='huoltokone')S.robots=[p];
-  if(obstacle==='hirviö')S.foes=[p];
+  if(obstacle==='muu')S.foes=[p];
   const other=copy(p);
   car.step(.8,1,0); // Koko este jäisi yhden pitkän päivityksen sisään.
   assert(S.P.x<x-1.89&&S.P.x>x-4,obstacle);
@@ -107,8 +132,8 @@ for(const id of ['hki','tre','jyv']){
   assert(s.trip.toggle());assert(s.pack.select('puukko'));
   const r=game(old),bike=r.trip.save(),people=r.people.save();
   assert(r.pack.select('linko'));const pack=r.pack.save();
-  assert(r.car.toggle());run(r.car,3,0,1);
-  const z0=r.P.z;run(r.car,1,0,1);near(r.P.z-z0,top);
+  assert(r.car.toggle());r.car.step(Math.PI/(2*2.65),0,1);run(r.car,3,1,0);
+  const z0=r.P.z;run(r.car,1,1,0);near(r.P.z-z0,top);
   near(r.car.speed(),top);near(r.P.x,r.car.pose().x);near(r.P.z,r.car.pose().z);
   assert.deepEqual(r.trip.save(),bike);assert.deepEqual(r.people.save(),people);
   assert.deepEqual(r.pack.save(),pack);assert.equal(r.hits,11);

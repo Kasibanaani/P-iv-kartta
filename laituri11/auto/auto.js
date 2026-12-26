@@ -38,12 +38,13 @@ function create(S,cityId,saved){
     }
     return true
   }
+  function zombie(f){return f.t==='raato'&&f.hp>0}
   function occupied(x,z,c,s){
     for(const n of S.walkers||[])if(gap(n,x,z,c,s)<.51)return true;
     const b=S.trip?.bike;
     if(b&&!b.riding&&gap(b,x,z,c,s)<.43)return true;
     for(const n of S.robots||[])if(abs(n.x-x)<3&&abs(n.z-z)<3&&gap(n,x,z,c,s)<.73)return true;
-    for(const n of S.foes||[])if(!n.dead&&abs(n.x-x)<3&&abs(n.z-z)<3&&gap(n,x,z,c,s)<.40)return true;
+    for(const n of S.foes||[])if(!n.dead&&!zombie(n)&&abs(n.x-x)<3&&abs(n.z-z)<3&&gap(n,x,z,c,s)<.40)return true;
     return false
   }
   function clear(x,z,a){
@@ -112,41 +113,51 @@ function create(S,cityId,saved){
     return true
   }
 
-  // Jyrkässä suunnanvaihdossa tarkista ennen kiertoa mahtuuko auto
-  // kääntymään. Ahtaasta paikasta pääsee samalla vedolla peruuttamaan.
-  function roomToTurn(angle){
-    const n=Math.ceil(abs(angle)/.12);
-    for(let i=1;i<=n;i++)if(!clear(x,z,a+angle*i/n))return false;
-    return true
+  // Pystysuunta on kaasun etumerkki myös kameran kääntyessä.
+  // Lyhytkin vastakkainen veto jarruttaa ensin nollaan.
+  const marks=[];
+  function contact(f,dir){
+    f.hp=0;f.dead=true;f.seen=false;f.down=dir;f.fall=1;
+    f.mv=f.kx=f.kz=f.flash=0;
+    // Sama V1:n kaatunut tila kuin muilla zombeilla. Jälki on hetkellinen.
+    if(marks.length>=12)marks.shift();
+    marks.push({x:f.x,z:f.z,a:dir,time:S.t||0,len:0})
   }
-  function step(dt,dx=0,dz=0){
+  function trails(){
+    while(marks.length&&(S.t||0)-marks[0].time>=2.2)marks.shift();
+    return marks
+  }
+  function step(dt,forward=0,steer=0){
     if(!driving||!(dt>0)||!Number.isFinite(dt))return;
     if(!street()){driving=false;v=P.mv=0;return}
-    const m=hypot(dx,dz);
-    const amount=Number.isFinite(m)?min(1,m):0;
-    if(!v&&!amount)return;
-    const target=amount?atan2(dz,dx):a;
-    // Enintään noin 10 cm per tarkistus täydessä vauhdissa, myös hitaalla
-    // ruutukellolla. Askel rajoittaa myös korin kulmien kulkemaa kaarta.
+    const gas=Number.isFinite(forward)?clamp(forward,-1,1):0;
+    const turn=Number.isFinite(steer)?clamp(steer,-1,1):0;
+    if(!v&&!gas&&!turn)return;
+    const wanted=gas*(gas<0?4:TOP);
     dt=min(dt,1);
+    // Valitse mahdolliset kontaktit kerran. Tarkista sen jälkeen jokainen
+    // hyväksytty väliaskel, jotta ruutukello ei vaikuta lopputulokseen.
+    const range=TOP*dt+3,near=[];
+    for(const f of S.foes||[])if(!f.dead&&zombie(f)&&abs(x-f.x)<range&&abs(z-f.z)<range)near.push(f);
     const count=Math.ceil(dt*max(60,(min(TOP,abs(v)+ACCEL*dt)+10)/.1)),h=dt/count;
     for(let i=0;i<count;i++){
-      const angle=wrap(target-a);
-      const reverse=abs(angle)>PI*.6&&(v<0||v===0&&!roomToTurn(angle));
-      const limit=h*(4.6-2.6*abs(v)/TOP);
-      const next=reverse||v<0?a:wrap(a+clamp(angle,-limit,limit));
-      const wanted=reverse?-min(4,amount*TOP):TOP*amount*max(0,cos(angle));
       const rate=abs(wanted)>abs(v)&&wanted*v>=0?ACCEL:BRAKE;
       let speed=v+clamp(wanted-v,-rate*h,rate*h);
       if(speed*v<0)speed=0;
       const distance=(v+speed)*.5*h;
-      const tx=x+distance*cos(next),tz=z+distance*sin(next);
+      const yaw=turn*(distance<0?-1:1)*(2.65-1.35*abs(speed)/TOP);
+      const next=wrap(a+yaw*h);
+      const c=cos(next),s=sin(next),tx=x+distance*c,tz=z+distance*s;
       if(!clear(tx,tz,next)){v=0;break}
-      x=tx;z=tz;a=next;v=speed
+      x=tx;z=tz;a=next;v=speed;
+      if(!distance)continue;
+      for(const m of marks)if((S.t||0)-m.time<.85)m.len=min(3.1,m.len+abs(distance));
+      for(const f of near)if(!f.dead&&gap(f,x,z,c,s)<.30)contact(f,distance<0?wrap(a+PI):a)
     }
     sync()
   }
-  return {riding:()=>driving,canEnter,toggle,step,speed:()=>abs(v),pose,save}
+  return {riding:()=>driving,canEnter,toggle,step,speed:()=>abs(v),reversing:()=>v<0,pose,save,trails}
+
 }
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
