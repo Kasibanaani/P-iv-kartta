@@ -62,6 +62,38 @@ samasta palvelusta. Pelitilanteessa ei tarvita karttapalvelua.
   Valittu kaupunki on kokonaan muistissa. Jatkuva kaupunkien välinen
   lohkolataus ja pitkät maantiet ovat erillinen myöhempi työ.
 
+## Seuraavat yhteydet
+
+Kahden Helsingin ruudun yhteiset kulkukohdat ovat Kansalaistori
+(0 m, 51,4 m) ja Simonaukio (0 m, 401,9 m). Tarkista molemmat suunnat
+moottorilla myös pystysuuntaisten rakennusreunojen muuttuessa.
+`python3 laituri11/maailma/liitokset.py` tulostaa yhteiset koordinaatit
+ja 16 alueen reunaan päättyvää jatkosuuntaa. Nykyisessä versiossa
+reunat pysäyttävät pelaajan. Tarkkuus on 0,1 m tallennuksessa.
+Lähteen oma sijaintitarkkuus ja katujen tulkitut leveydet vaihtelevat.
+
+Seuraava rakennusjärjestys on ehdotus.
+
+1. Jatka Helsingissä Arkadiankatua länteen ja Töölönlahdenkatua pohjoiseen.
+   Mittaa Mannerheimintien suuntaan liittyvät katujaksot julkisesta
+   aineistosta. Asemalta pääsee jo kävellen Kamppiin.
+2. Jatka Tampereella Hatanpään valtatietä etelään ja Itsenäisyydenkatua
+   itään. Varmista kulkutasot erikseen ennen useamman kerroksen toteutusta.
+3. Jatka Jyväskylässä Rantaväylän kahta suuntaa ja Hannikaisenkatua.
+   Pidä ODbL-tietokanta ja muut aineistot erillisinä paketteina.
+4. Muodosta myöhemmin valtatien 3 ja 9 tai valtatien 4 suunnan osuudet
+   todellisista liittymistä. Avoin reuna ei vielä ole moottoritien ramppi.
+   Jaa pitkät jaksot pysyviin alueisiin. Testaa rajan ylitys, paluu,
+   tallennus ja muistiraja ennen kuin yhdistät kaupungit.
+
+## Aineistot
+
+- [Asema](hki-asema/LAHTEET.md) ja [Kamppi](hki-lansi/LAHTEET.md) ·
+  © Helsingin kaupunki 2026, muokattu, CC BY 4.0.
+- [Tampere](tre/LAHTEET.md) · © Tampereen kaupunki 2026, muokattu, CC BY 4.0.
+- [Jyväskylä](jyv/LAHTEET.md) · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+  [Muokattu tietokanta](jyv/alue.json) on saatavilla [ODbL 1.0 -lisenssillä](https://opendatacommons.org/licenses/odbl/1-0/).
+
 ## Tarkistus
 
 - `node laituri11/testit/maailma.cjs --pohja` kokeilee pienillä rakennetuilla koeaineistoilla.
@@ -70,3 +102,4 @@ samasta palvelusta. Pelitilanteessa ei tarvita karttapalvelua.
   Asetuksilla `WEBKIT=1`, `WIDTH=820 HEIGHT=1180` voi vaihtaa selainmoottoria ja näyttöä.
   `LIVE=1` käyttää julkaistua osoitetta. `CHROMIUM` voi osoittaa paikalliseen selaimeen.
 - `sh laituri11/testit/aja.sh` testaa vanhan luvun ja uuden sisällön ennen vientiä.
+  Hitaassa ohjelmistopiirrossa odotusaikaa voi kasvattaa, esimerkiksi `PW_TIMEOUT=360000` (ms).
