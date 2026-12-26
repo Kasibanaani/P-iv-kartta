@@ -14,7 +14,7 @@ const base=live?'https://kasibanaani.github.io/P-iv-kartta/laituri11/':'https://
   const errors=[];
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   if(!live)await p.route('https://peli.test/**',r=>r.request().resourceType()==='document'
-    ?r.fulfill({path:path.join(__dirname,'../index.html')}):r.request().url().endsWith('/retki.js')?r.fulfill({path:__dirname+'/../retki.js'}):r.request().url().endsWith('/pyora/pyora.js')?r.fulfill({path:__dirname+'/../pyora/pyora.js'}):r.fulfill({status:204}));
+    ?r.fulfill({path:path.join(__dirname,'../index.html')}):r.request().url().endsWith('/retki.js')?r.fulfill({path:__dirname+'/../retki.js'}):r.request().url().endsWith('/pyora/pyora.js')?r.fulfill({path:__dirname+'/../pyora/pyora.js'}):r.request().url().endsWith('/harjoitus/valineet.js')?r.fulfill({path:__dirname+'/../harjoitus/valineet.js'}):r.fulfill({status:204}));
   const click=l=>mobile?l.tap():l.click(),button=name=>click(p.getByRole('button',{name,exact:true}).first());
   const tap=sel=>click(p.locator(sel)),saved=()=>p.evaluate(key=>localStorage.getItem(key),key);
   const frames=n=>p.evaluate(n=>new Promise(resolve=>{
