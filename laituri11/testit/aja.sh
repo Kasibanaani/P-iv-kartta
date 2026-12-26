@@ -18,6 +18,8 @@ node kadut7.cjs
 node ../maailma/jyv7-etela/kulku.cjs
 node ../maailma/tre7-etela/kulku.cjs
 node ../maailma/tre7-ita/kulku.cjs
+node ../maailma/hki7-lansi/kulku.cjs
+node ../maailma/hki7-ita/kulku.cjs
 node laajennus.cjs
 node retki.cjs
 node ../pyora/testi.cjs
