@@ -949,7 +949,8 @@ function create(save){
       if(P.cd>0)sp*=P.rank.move;
       mvx=mv[0]*sp*dt;mvz=mv[1]*sp*dt;P.x+=mvx+P.kx*dt;P.z+=mvz+P.kz*dt;
       P.kx*=exp(-10*dt);P.kz*=exp(-10*dt);
-      P.a+=wrap(P.ta-P.a)*(1-exp(-(S.attack?24:16)*dt));
+      // Heitettävä väline kääntää hahmon tähtäykseen, vaikka jalat kulkevat muualle.
+      P.a+=wrap((I.face??P.ta)-P.a)*(1-exp(-(I.face!=null?26:S.attack?24:16)*dt));
       P.a=wrap(P.a);P.ph+=dt*sp*3.3;P.mv=sp;
     }
     collide(P,.32);
@@ -1141,6 +1142,18 @@ function props(){
     bx(0,.064,.466,.253,.022,.111,.018,0xe5dac2),
     ...[-.13,-.055,.084,.144].map(x=>bx(x,.089,.474,.018,.012,.079,.006,steel)));
   // Composite pesäpallomaila, narrow grip, flared barrel, red tape around the end.
+  // Puukko, linko, kivi ja heittotaulu. Terä ja narun pala osoittavat suuntaan +z.
+  add('knife',1/50,cap(0,0,-.18,0,0,.05,.05,.042,(x,y,z)=>sin(z*52+x*24)>.3?0xd08a48:0xa8642f),cap(0,0,-.21,0,0,-.18,.054,.052,0x4a332b),
+    bx(0,0,.085,.055,.042,.02,.014,0xf0c465),clip(bx(0,0,.3,.056,.026,.21,.012,(x,y,z)=>x>.022?0xffffff|EM:0xd3dee6|EM),(x,y,z)=>x*.75+z*.6-.276));
+  add('cord',1/40,cap(0,0,0,0,0,1,.03,.03,0xe3b878));
+  add('pouch',1/50,el(0,0,0,.105,.06,.125,0x9a5f38),tor(0,.025,0,.075,.03,.024,0x6d4028));
+  add('stone',1/46,el(0,0,0,.14,.115,.13,0xc6beb0),el(.04,.035,.035,.095,.09,.09,0xddd6c6,.03),el(-.045,-.025,-.04,.09,.08,.085,0xa39c90,.03));
+  const plank=(x,y,z)=>sin(x*26+sin(z*9))>.55?0x8a6238:0xa87a46;
+  add('taulu',1/34,cyl(0,0,0,.46,.05,.02,(x,y,z)=>{
+    const r=hypot(x,z),a=(Math.atan2(z,x)+Math.PI*2)%(Math.PI*2/3);
+    return y<.02?plank(x,y,z):r<.1?0xc4262e:r<.2?0xf0e3c4:r<.3?0xc4262e:r<.41?(a<.62?0x2d2a30:0xf0e3c4):0x7a5230}));
+  add('jalka',1/26,cap(-.3,.03,.1,-.05,.88,-.04,.045,.035,0x6d4a2b),cap(.3,.03,.1,.05,.88,-.04,.045,.035,0x6d4a2b),cap(0,.03,-.34,0,.88,-.07,.045,.035,0x5f3f25),
+    cap(-.2,.36,.06,.2,.36,.06,.03,.03,0x83592f));
   add('bat',1/50,cap(0,0,-.12,0,0,.33,.033,.039,0x211d22),cyl(0,0,-.12,.054,.04,.012,0x362a27),
     cap(0,0,.22,0,0,.88,.036,.076,0xecc17a),cap(0,0,.73,0,0,1.08,.068,.071,(x,y,z)=>z>.94&&z<1.035?0xb5311b:z<.8?0x483632:0xffdfad),
     ...[.04,.1,.16].map(z=>cap(0,0,z,0,0,z+.022,.04,.04,0xcac0a6)));
@@ -1593,7 +1606,7 @@ return{init,style,resize,frame,begin,push,base,mul,tr,sc,rx,ry,rz,cam,project,ba
 </script>
 <script src="./retki.js"></script>
 <script src="./pyora/pyora.js"></script>
-<script src="./harjoitus/valineet.js"></script>
+<script src="./harjoitus/valineet.js?v=2"></script>
 <script id="ui">
 /* Luuranko ja liike: jalat tarttuvat maahan, vartalo elää painon mukana. Sama kaikille kaksijalkaisille. */
 const Rig=(()=>{
@@ -1645,6 +1658,63 @@ function path(P,k,pose=TJ.pose(P,k)){
   const b=way(...pose.bat),l=1.08*(1+.1*pose.blow);
   return {hand:world(hand),tip:world(hand.map((q,i)=>q+l*b[i])),mid:world(hand.map((q,i)=>q+.52*l*b[i])),dir:b,len:1+.1*pose.blow}
 }
+/* Esine pisteeseen, sen +z suuntaan f. len venyttää pituutta. */
+function stick(at,f,len=1){
+  const m=bone(at,at.map((q,i)=>q+f[i]),[.02,1,.03]);
+  return [m[0],m[2],-m[1]*len,at[0],m[4],m[6],-m[5]*len,at[1],m[8],m[10],-m[9]*len,at[2]]
+}
+/* Kädessä oleva puukko tai linko. Lingon naru kiertää pyörityksessä laskettua kehää.
+   Irrotuksen jälkeen se jatkaa omalla vauhdillaan, heilahtaa ja jää roikkumaan. */
+function carry(R,g,hand,a,p,w,dt,fl){
+  const turn=q=>[q[2]*cos(a)+q[0]*sin(a),q[1],q[2]*sin(a)-q[0]*cos(a)];
+  if(g.kind==='puukko'){
+    if(!g.knife)return;
+    const [x,y,z]=g.blade,l=hypot(x,y,z)||1,f=turn([x/l,y/l+(1-g.own)*.12*sin(p)*w,z/l]);
+    const at=g.grab?[g.grab.x,g.grab.y,g.grab.z].map((q,i)=>lerp(q,hand[i],g.grab.k)+(i===1?.25*sin(PI*g.grab.k):0)):hand;
+    push('knife',stick(at,g.grab?turn([.2,sin(U2*g.grab.k),cos(U2*g.grab.k)]):f),fl,.36);return
+  }
+  const n=5;
+  if(!R.cord)R.cord=Array.from({length:n+1},(_,i)=>{const q=[hand[0],hand[1]-i*.08,hand[2]];return [...q,...q]});
+  const c=R.cord;R.len=lerp(R.len||.085,g.whirl?g.whirl.r/n:g.loaded?.075:.115,ease(g.whirl?30:5,dt));
+  if(g.whirl){
+    // Käsi johtaa kehää, naru taipuu hiukan perässä.
+    for(let i=0;i<=n;i++){
+      const u=i/n,f=g.whirl.phi-.42*(1-u),r=g.whirl.r*u,d=turn([-sin(f)*r,.1*u,cos(f)*r]),q=c[i],blend=i?ease(60,dt):1;
+      for(let j=0;j<3;j++){const v=lerp(q[j],hand[j]+d[j],blend);q[3+j]=q[j];q[j]=v}
+    }
+    R.cordDt=dt
+  }else{
+    const m=dt>.02?2:1,h=dt/m,k=clamp(h/(R.cordDt||h),.2,3);R.cordDt=h;
+    for(let s=0;s<m;s++){
+      for(let i=1;i<=n;i++){const q=c[i];for(let j=0;j<3;j++){const v=(q[j]-q[3+j])*(s?1:k)*exp(-3.4*h);q[3+j]=q[j];q[j]+=v-(j===1?11*h*h:0)}}
+      for(let it=0;it<6;it++){
+        for(let j=0;j<3;j++)c[0][j]=hand[j];
+        for(let i=1;i<=n;i++){
+          const u=c[i-1],v=c[i],d=[0,1,2].map(j=>v[j]-u[j]),l=hypot(...d)||1e-3,e=(l-R.len)/l,mu=i===1?0:.5;
+          for(let j=0;j<3;j++){u[j]+=d[j]*e*mu;v[j]-=d[j]*e*(1-mu)}
+          if(v[1]<.05)v[1]=.05
+        }
+      }
+    }
+  }
+  for(let i=0;i<n;i++){
+    const u=c[i],v=c[i+1],d=[0,1,2].map(j=>v[j]-u[j]),l=hypot(...d);
+    if(l>1e-3)push('cord',stick(u.slice(0,3),d.map(q=>q/l),l),fl,.3)
+  }
+  const e=c[n],d=[0,1,2].map(j=>e[j]-c[n-1][j]),l=hypot(...d)||1;
+  push('pouch',stick(e.slice(0,3),d.map(q=>q/l)),fl,.33);
+  if(g.loaded)push('stone',base(e[0],e[1]+.05,e[2],a),fl,.4)
+}
+/* Taulut sekä lentävä, pudonnut tai kiinni jäänyt esine. */
+function range(list,t){
+  for(const s of list.targets){
+    const f=s.f,m=mul(base(f.x,0,f.z,f.a),rx(-s.lean)),id=(60+f.id%90)/255,fl=f.flash>.6?.55:0;
+    push('jalka',m,fl,id);push('taulu',mul(mul(tr(m,0,.92,.03),rx(PI/2-.4)),ry(s.turn)),fl,id+.05)
+  }
+  const s=list.stone,k=list.knife;
+  if(s)push('stone',mul(base(s.x,s.y,s.z,list.angle),mul(rx(s.spin),rz(s.spin*.6))),0,.4);
+  if(k){const back=k.stuck?.38:.12,l=hypot(...k.dir)||1,d=k.dir.map(q=>q/l);push('knife',stick([k.x-d[0]*back,k.y-d[1]*back,k.z-d[2]*back],d),0,.36)}
+}
 /* Askel lyöntiin: johtava jalka eteen, toinen jää taakse. Pyörteessä jalat kiertävät vartalon mukana. */
 function stance(R,P,pose,a,dt){
   const spin=P.move==='spin',e=ease(55,dt);
@@ -1659,18 +1729,18 @@ function stance(R,P,pose,a,dt){
 function dude(P,t,dt,S,hurt){
   if(D.S!==S||hypot(P.x-D.x,P.z-D.z)>1.5)D={S,x:P.x,z:P.z,vx:0,vz:0,lx:0,lz:0,hy:0,look:0,lk:0,lt:0,kick:0,kv:0,bl:2,cast:9};
   dt=max(dt,.001);const R=D,id=.098,fl=P.inv>0&&P.inv<1&&(t*16|0)%2?.55:0,ix=(P.x-R.x)/dt,iz=(P.z-R.z)/dt;R.x=P.x;R.z=P.z;
-  const e=ease(15,dt),ax=ix-R.vx,az=iz-R.vz;R.vx+=ax*e;R.vz+=az*e;const pose=TJ.pose(P);
+  const e=ease(15,dt),ax=ix-R.vx,az=iz-R.vz;R.vx+=ax*e;R.vz+=az*e;const gear=S.gear&&!S.trip?.cycling()?S.gear.figure():null,pose=gear||TJ.pose(P);
   const sp=hypot(R.vx,R.vz),w=clamp(sp/4.1,0,1),a=P.a+pose.turn,p=P.ph,mv=P.mv>.25&&sp>.2;
   const l=ease(9,dt);R.lx+=(R.vx*.05+clamp(ax,-5,5)*.05-R.lx)*l;R.lz+=(R.vz*.05+clamp(az,-5,5)*.05-R.lz)*l;
   let rel=wrap(Math.atan2(R.vz,R.vx)-a);if(abs(rel)>1.75)rel=wrap(rel+PI);R.hy+=((mv?clamp(rel,-1.3,1.3)*.8*min(1,sp/1.5):0)-R.hy)*ease(12,dt);
   /* rekyyli jousena */
-  const strike=pose.own!=null&&!!S.stage&&!S.gear&&!S.trip?.cycling()&&P.cast<P.delay,own=strike?pose.own:0,hop=strike?pose.hop:0;
+  const strike=pose.own!=null&&!!S.stage&&!S.gear&&!S.trip?.cycling()&&P.cast<P.delay,own=strike||gear?pose.own:0,hop=strike?pose.hop:0;
   if(pose.own==null&&P.cast>=P.wind&&R.cast<P.wind){R.kv=6;}R.cast=P.cast;R.kv+=(-R.kick*190-R.kv*17)*dt;R.kick+=R.kv*dt;
   const fw=R.lx*cos(a)+R.lz*sin(a),sd=R.lx*sin(a)-R.lz*cos(a),br=sin(t*1.9),ah=a+R.hy+pose.twist*.24,cy=U2/max(P.mv*3.3,1);
   // Juostessa pystyiskujen askeleet jatkuvat. Pyörre on aina oma hyppykierroksensa.
   if(own>.02&&R.f&&(P.move==='spin'||!mv)){for(const f of R.f){f.x+=ix*dt;f.z+=iz*dt}stance(R,P,pose,ah,dt)}
   else if(!S.trip?.cycling())legs(R,{x:P.x,z:P.z,a:ah,ph:p,w:.105,lift:.1+.12*w,mv,cyc:cy,vx:R.vx,vz:R.vz,go:w,dt});
-  const go=strike?pose.fwd:0,py=.545+hop-(pose.dip||0)-.03*w-.035*cos(2*p-.9)*w-abs(R.kick)*.05-hurt*.07+br*.004*(1-w),sw=-sin(p)*.028*w-(1-w)*sin(t*.55)*.02,bk=R.kick*.10;
+  const go=strike||gear?pose.fwd:0,py=.545+hop-(pose.dip||0)-.03*w-.035*cos(2*p-.9)*w-abs(R.kick)*.05-hurt*.07+br*.004*(1-w),sw=-sin(p)*.028*w-(1-w)*sin(t*.55)*.02,bk=R.kick*.10;
   const H=mul(base(P.x+sin(ah)*sw+cos(a)*(go-bk),py,P.z-cos(ah)*sw+sin(a)*(go-bk),ah),mul(ry(-sin(p)*.26*w),rz(sin(p)*.10*w)));
   push('dHip',H,fl,id);
   if(S.trip?.cycling()){
@@ -1682,7 +1752,7 @@ function dude(P,t,dt,S,hurt){
     })
   }
   drawLegs(R,H,{a:ah,y0:0},N0,fl,id);
-  const aim=P.aimT>0||S.aim?1:0;R.am=lerp(R.am||0,aim,ease(16,dt));
+  const aim=P.aimT>0||S.aim||gear&&own>.3?1:0;R.am=lerp(R.am||0,aim,ease(16,dt));
   const C0=mul(mul(base(H[3],py+.035,H[11],a+(S.stage?pose.twist:0)),ry(sin(p)*.24*w*(1-R.am*.7)-R.kick*.5-R.am*.18)),mul(rx(.10+(pose.pitch||0)+fw*1.0+.05*br*.3-R.kick*.42+hurt*.35-R.am*.03),rz((pose.lean||0)-sd*.9-sin(p)*.05*w))),C=sc(C0,1+br*.010,1+br*.016,1+br*.02);
   push('dChest',C,fl,id);
   /* katse: lähin uhka, muuten satunnainen vilkaisu */
@@ -1697,6 +1767,10 @@ function dude(P,t,dt,S,hurt){
   const calm=grip?[.82,-.14]:[.97,.40+.12*sin(p)*w];R.ba=(R.ba||calm).map((q,i)=>lerp(q,calm[i],ease(14,dt)));
   const a1=ready?(strike||!grip?R.ba[0]:pose.angle):0,one=grip&&(k<2.95?(P.move==='up'||P.rank.one):TJ.rankAt(S.hits).one);
   let Rg=run(-1),Lg=run(1);
+  const local=q=>{const v=q.map((u,i)=>u-C0[i*4+3]);return [0,1,2].map(i=>C0[i]*v[0]+C0[4+i]*v[1]+C0[8+i]*v[2])},mix=(u,v)=>u.map((q,i)=>lerp(q,v[i],own));
+  // Heittovälineen kädet tulevat samasta asennosta, josta kivi ja puukko lähtevät.
+  const place=q=>[P.x+q[2]*cos(a)+q[0]*sin(a),q[1],P.z+q[2]*sin(a)-q[0]*cos(a)];
+  if(gear){Rg=mix(Rg,local(place(gear.right)));Lg=mix(Lg,local(place(gear.left)))}
   if(ready){
     if(grip){
       const reach=pose.extend||0,phi=a1*.72;
@@ -1704,7 +1778,6 @@ function dude(P,t,dt,S,hurt){
       Rg=[x-(one?.12:.045),y,z];
       Lg=one?[.35+.10*reach,.14+.08*cos(p)-(strike?0:.5*pose.lift),-.06+.19*sin(a1)]:[x+.051,y-.02,z-.06];
       if(swing){
-        const local=q=>{const v=q.map((u,i)=>u-C0[i*4+3]);return [0,1,2].map(i=>C0[i]*v[0]+C0[4+i]*v[1]+C0[8+i]*v[2])},mix=(u,v)=>u.map((q,i)=>lerp(q,v[i],own));
         const hold=local(swing.hand);Rg=mix(Rg,hold);
         // Vapaa käsi pitää kierroksessa mailasta kiinni ja heittyy irrotessa vastapainoksi.
         const spin=P.move==='spin',b=clamp(P.cast/P.wind-.4,0,1),free=spin?[.36,.24,-.17]:P.move==='up'?[.37,.3-.34*b,.2-.38*b]:[.36,.05+.2*b,.22-.36*b];
@@ -1713,16 +1786,16 @@ function dude(P,t,dt,S,hurt){
     }else Rg=[-.295,.015+.035*w*cos(p),.17]
   }
   if(S.trip?.cycling()){Rg=[-.225,.19,.32];Lg=[.225,.19,.32]}
-  const hand=arm(R,'hr',C0,-1,[-.225,.35,0],Rg,grip?68+900*own:20,dt,'dUArm','dFArm',fl,id,[-.7,-.55,-.6]);
-  arm(R,'hl',C0,1,[.225,.35,0],Lg,grip?68:20,dt,'dUArm','dFArm',fl,id,[.7,-.55,-.6]);
+  const hand=arm(R,'hr',C0,-1,[-.225,.35,0],Rg,grip||gear?68*(grip||own>.05?1:.3)+900*own:20,dt,'dUArm','dFArm',fl,id,[-.7,-.55,-.6]);
+  arm(R,'hl',C0,1,[.225,.35,0],Lg,grip||gear&&own>.05?68:20,dt,'dUArm','dFArm',fl,id,[.7,-.55,-.6]);
+  if(gear)carry(R,gear,hand,a,p,w,dt,fl);
   if(ready){
     let bat=mul(base(hand[0],hand[1],hand[2],a+a1),rx(strike||!grip?R.ba[1]:pose.tilt));
     if(swing){
       // Suunta kulkee lyhintä tietä valmiusasennosta iskuun. Kärjen vauhti venyttää mailaa hiukan.
       const from=way(...R.ba),d=from.map((q,i)=>lerp(q,swing.dir[i],own)),l=hypot(...d)||1;
       const [x,y,z]=d.map(q=>q/l),f=[z*cos(a)+x*sin(a),y,z*sin(a)-x*cos(a)];
-      bat=bone(hand,hand.map((q,i)=>q+f[i]),[.02,1,.03]);
-      bat=[bat[0],bat[2],-bat[1]*swing.len,hand[0],bat[4],bat[6],-bat[5]*swing.len,hand[1],bat[8],bat[10],-bat[9]*swing.len,hand[2]]
+      bat=stick(hand,f,swing.len)
     }
     if(!S.gear&&!S.trip?.cycling())push('bat',bat,fl,id);
     R.tip=ap(bat,0,0,1.08)
@@ -1772,7 +1845,7 @@ function collapse(f){
     limb(arm,.22,'zFArm',-.28+(.17*s)*fall,s*.35)
   }
 }
-return{dude,raato,collapse,path,get tip(){return D.tip},reset(){D={};}};
+return{dude,raato,collapse,path,range,get tip(){return D.tip},reset(){D={};}};
 })();
 (()=>{
 'use strict';
@@ -1991,6 +2064,46 @@ function events(){
  }
  S.ev.length=0
 }
+/* Lingon ja puukon äänet, sirut ja tärähdykset. Luonnolliset aineet: kivi, puu ja teräs. */
+const WOOD=[.62,.42,.22],GRIT=[.62,.59,.53],PAINT=[.72,.12,.14];
+function chips(e,n,c,pow,back=1){
+ if(!set.shake)return;
+ for(let i=0;i<n;i++){
+   const b=e.angle+PI*back+(rnd()-.5)*2.1,v=(1+rnd()*3.2)*pow,k=.7+rnd()*.5;
+   part('d',e.x,e.y+rnd()*.12,e.z,cos(b)*v,1.4+rnd()*2.8*pow,sin(b)*v,.9,c.map(q=>q*k),1+(rnd()*2.3|0))
+ }
+}
+function puff(e,n,c,v){
+ if(set.shake)for(let i=0;i<n;i++){const b=rnd()*TAU,q=v*(.3+rnd());part('k',e.x,e.y+rnd()*.1,e.z,cos(b)*q,.25+rnd()*.5,sin(b)*q,.22+rnd()*.25,c,3+(rnd()*3|0))}
+}
+function gearEvents(){
+ for(const e of S.gear.drainEvents())switch(e.type){
+   case 'whirl':Snd.noise(.05+.004*e.speed,.13,260,560+18*e.speed,'bandpass',1.7);break;
+   case 'start':if(e.move==='near')Snd.noise(.2,.15,900,3400,'bandpass',2);break;
+   case 'launch':
+     if(S.gear.item().kind==='linko'){Snd.noise(.34,.16,500,3000,'bandpass',1.4);Snd.noise(.3,.035,4200,900,'highpass');Snd.tone(.16,.07,210,80,'triangle')}
+     else{Snd.noise(.24,.2,1200,4200,'bandpass',2.4);Snd.noise(.14,.12,340,120)}
+     break;
+   case 'contact':
+     if(e.move==='near'){stop=.05;kick(2.4);Snd.noise(.3,.07,2600,500);Snd.tone(.34,.1,190,80,'triangle');chips(e,7,WOOD,.8);break}
+     if(e.move==='throw'){
+       stop=.075;kick(3.8);hitFx(.22,.1,.5);chips(e,13,WOOD,1);chips(e,6,PAINT,.9);
+       Snd.tone(.62,.13,172,62);Snd.noise(.4,.05,3400,600);Snd.tone(.13,.42,640,610,'triangle');break
+     }
+     stop=.06+.012*e.rank;kick(3+.3*e.rank);hitFx(.22,0,.5);chips(e,12,GRIT,1.1);chips(e,5,WOOD,.8);puff(e,9,GRIT,1.1);
+     Snd.tone(.55,.1,260,88);Snd.noise(.46,.045,3800,900);Snd.noise(.2,.16,700,160);break;
+   case 'miss':
+     if(e.move==='near')break;
+     chips({...e,y:max(.06,e.y)},8,GRIT,.8,0);puff({...e,y:max(.06,e.y)},6,GRIT,.7);Snd.noise(.2,.05,3000,800);Snd.tone(.2,.07,420,180,'triangle');break;
+   case 'dropped':
+     if(set.shake)sparks(e.x,.08,e.z,6,[1,.85,.55],2.2,.22);Snd.tone(.13,.2,1900,1720,'triangle');Snd.noise(.2,.04,5200,2200,'highpass');break;
+   case 'pickup':Snd.noise(.13,.12,2400,6000,'bandpass',4);Snd.tone(.07,.16,1240,1500,'triangle');break;
+   case 'level':say(TJ.ranks[e.rank].name,1700);break
+ }
+ const s=S.gear.scene().stone;
+ // Kivestä irtoaa muutama hieno muru.
+ if(s&&set.shake&&rnd()<.6)part('d',s.x,s.y,s.z,(rnd()-.5)*1.6,rnd()*.8,(rnd()-.5)*1.6,.4,GRIT,1)
+}
 const lights=[];
 const L=(x,y,z,r,c,p=1)=>{const d=Math.hypot(x-Gfx.cam.x,z-Gfx.cam.z);if(d>r+17)return;lights.push({x,y,z,r,c,k:(d-r*.5)/p});};
 function draw(dt){
@@ -2018,6 +2131,7 @@ function draw(dt){
    for(const s of [-1,1]){push('dThigh',tr(down,s*.1,0,0));push('dShinL',tr(down,s*.1,-.25,0));push('dUArm',tr(down,.26*s,.34,0))}
    if(S.stage)push('bat',base(P.x+.61,.1,P.z,P.a+1.6))
  }
+ if(S.gear)Rig.range(S.gear.scene(),t);
  for(const f of S.foes){
    if(S.gear||hypot(f.x-cx,f.z-cz)>far)continue;
    if(f.dead){
@@ -2066,6 +2180,20 @@ const batInput={
    return e.clientX>=(e.pointerType==='mouse'?0:innerWidth/2)&&e.clientX<innerWidth&&e.clientY>=0&&e.clientY<innerHeight
  }
 };
+// Heittoväline: vedä suuntaan, tähtää ja päästä irti. Veto takaisin keskelle peruu.
+// Napautus on puukon lähiliike tai lingon pikakivi katseen suuntaan.
+const throwInput={
+ keys:{ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]},
+ // Ruudun suunta maailmassa. Kallistettu kamera litistää syvyyden, joten se oikaistaan.
+ angle(dx,dy){const {r,u}=Gfx.basis(),k=hypot(u[0],u[2])||1;const up=-dy/k/k;return atan2(dx*r[1]+up*u[2],dx*r[0]+up*u[0])},
+ aim(s){return s.id!=null&&s.out&&hypot(s.dx,s.dy)>DEAD?this.angle(s.dx,s.dy):null},
+ release(s,e){
+   setStick(s,e.clientX,e.clientY);
+   if(!s.out)return e.timeStamp-s.t0<=270?{move:'left'}:null;
+   const a=this.aim(s);
+   return a==null?null:{move:'throw',a,spinDir:s.dx<0?-1:1}
+ }
+};
 const pad=$('pad');
 pad.addEventListener('pointerdown',e=>{
  if(mode!=='play')return;
@@ -2091,7 +2219,7 @@ const up=e=>{
  const ok=e.type==='pointerup'&&mode==='play';
  for(const s of [st.L,st.R])if(s.id===e.pointerId){
    if(s===st.L&&ok&&S.cam&&e.timeStamp-s.t0<TAP&&s.far<8)align();
-   if(s===st.R&&ok)I.shot=batInput.release(s,e);
+   if(s===st.R&&ok)I.shot=(S.gear?throwInput:batInput).release(s,e);
    s.id=null;s.dx=s.dy=0
  }
 };
@@ -2123,7 +2251,7 @@ addEventListener('keydown',e=>{
     if(e.code==='KeyM'&&!S.drill){chart();return;}
     if(e.code==='KeyR'&&!e.repeat)spin();
     if(e.code==='KeyE'&&!e.repeat){if(S.act()){events();return}I.shot={move:'left'}}
-    if(batInput.keys[e.code]&&!e.repeat)I.shot={move:batInput.keys[e.code]};
+    if(batInput.keys[e.code]&&!e.repeat)I.shot=S.gear?{move:'throw',a:throwInput.angle(...throwInput.keys[e.code])}:{move:batInput.keys[e.code]};
     if(/^(Arrow|Key[WASD])/.test(e.code)){e.preventDefault();}
     keys.add(e.code);
   }else if(e.code==='Escape'&&mode==='training')leavePractice();
@@ -2136,7 +2264,7 @@ function input(){
   I.lx=st.L.dx+K('KeyD')-K('KeyA');I.ly=-st.L.dy+K('KeyW')-K('KeyS');
   I.hold=st.L.id!=null||K('KeyW')+K('KeyA')+K('KeyS')+K('KeyD')>0;
   I.fire=batInput.keys[[...keys].find(k=>batInput.keys[k])];
-  I.ready=st.R.id!==null||!!I.fire;
+  I.ready=st.R.id!==null||!!I.fire;I.face=null;
   if(btn.id!=null&&!btn.done&&T-btn.t>HOLD){btn.done=true;setKam(set.kam?0:1);say('Kamera: '+KAM[set.kam],1500);Snd.noise(.06,.16,set.kam?700:400,set.kam?1500:260,'bandpass',3);}
   if(S.cam!==set.kam)S.setCam(set.kam,set.saa);
   if(S.cam&&!S.trip?.local()){I.L=st.L.id!=null?{seq:st.L.seq,x:st.L.px,y:st.L.py,x0:st.L.x0,y0:st.L.y0}:null;I.go=K('KeyW')-K('KeyS');I.steer=K('KeyD')-K('KeyA');I.lx=I.ly=0;I.hold=false;}
@@ -2416,7 +2544,7 @@ on('train',trainingMenu);
 let parked=null;
 const kitNames={maila:'Maila',linko:'Heittolinko',puukko:'Puukko'};
 function gearHelp(kind){
- return kind==='linko'?'Napauta tai paina E. Kiekko välähtää osumasta. Sivupyyhkäisy tai R tekee pidemmän kierron. Kiekon pysähdys pitenee taidon karttuessa.':'Napauta tai paina E lähiliikkeeseen. Sivupyyhkäisy tai R heittää harjoitusesineen. Siirry lähelle ja nouda se napauttamalla.'
+ return kind==='linko'?'Vedä oikealla siihen suuntaan, johon haluat heittää. Linko pyörii pään päällä niin kauan kuin pidät sormea. Päästä irti, niin kivi lähtee. Paluu aloituskohtaan peruu. Napautus heittää nopean, lyhyemmän kiven katseen suuntaan. Taulun pysähdys pitenee taidon karttuessa. Näppäimillä nuolet, R ja E.':'Vedä oikealla siihen suuntaan, johon haluat heittää, ja päästä irti. Paluu aloituskohtaan peruu. Puukko jää sinne, mihin se osuu. Kävele sen luo, niin se tulee mukaan itsestään. Napautus on lähiliike. Näppäimillä nuolet, R ja E.'
 }
 function trainingMenu(choice){
  if(typeof choice!=='string'||!Object.hasOwn(kitNames,choice))choice=S.drill?.kit||'maila';
@@ -2455,6 +2583,7 @@ function startPractice(rank,kind='maila'){
  if(!parked)parked={S,set,actions,parts,gibs,decals,pools,stop,hurt,shakeV,autoSave};
  set={...parked.set,saa:[...parked.set.saa]};
  S=TJ.practice(rank);connectTrip(true);S.drill.kit=kind;
+ if(kind!=='maila')LautturiValineet.place(S);
  if(kind!=='maila')S.gear=LautturiValineet.create(kind,S);
  S.setCam(set.kam,set.saa);
  stop=hurt=shakeV=autoSave=0;imp.fill(0);restoreFX();Rig.reset();layout();resume()
@@ -2777,13 +2906,13 @@ function tick(now){
        if(!S.gear&&I.fire&&!S.want&&!I.shot&&S.P.cd===0)I.shot={move:I.fire};
        const n=Math.ceil(dt/.017);
        if(S.gear){
-         const {shot,ready}=I;I.shot=null;I.ready=false;
+         const {shot}=I,aim=throwInput.aim(st.R);I.shot=null;I.ready=false;I.face=S.gear.face();
          for(let i=0;i<n;i++){
            S.step(dt/n,I);
-           if(!S.trip?.cycling())S.gear.step(dt/n,{shot:i===0?shot:null,ready})
+           if(!S.trip?.cycling())S.gear.step(dt/n,{shot:i===0?shot:null,aim})
          }
        }else for(let i=0;i<n;i++)S.step(dt/n,I);
-       if(!S.trip?.local()){events();fxStep(dt);if(mode==='play')ambience()}
+       if(!S.trip?.local()){events();if(S.gear)gearEvents();fxStep(dt);if(mode==='play')ambience()}
        if(S.P.dead>1.3)down();
        autoSave+=dt;if(autoSave>4){store();autoSave=0}
      }

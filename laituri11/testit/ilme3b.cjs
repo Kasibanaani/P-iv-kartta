@@ -11,7 +11,7 @@ const kit=process.env.WEBKIT==='1',shots=process.env.SHOTS,html=process.env.EDEL
   const scripts=['harjoitus/valineet.js','retki.js','pyora/pyora.js'];
   await p.route('https://peli.test/**',r=>{
    if(r.request().resourceType()==='document')return r.fulfill({path:html});
-   const file=scripts.find(f=>r.request().url().endsWith('/'+f));
+   const file=scripts.find(f=>r.request().url().split('?')[0].endsWith('/'+f));
    return file?r.fulfill({path:path.join(path.dirname(html),file)}):r.fulfill({status:204})
   });
   // Kopioi ruutu heti varsinaisen piirron jälkeen, ennen WebGL-puskurin tyhjenemistä.

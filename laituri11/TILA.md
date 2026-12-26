@@ -28,7 +28,7 @@ Pienkartta näyttää oikeassa yläkulmassa 96 × 80 metriä ympäristöä pohjo
 
 ## Harjoitusvälineet
 
-Valitse **Harjoittele → Heittolinko** tai **Puukko** ja aloita kohdasta **Kehity alusta** tai suoraan haluamaltasi tasolta. Harjoituskohteet ovat kiekkoja. Napautus tai E käynnistää tavallisen liikkeen, sivupyyhkäisy tai R vaihtoehtoisen liikkeen. Lingolla kiekon pysähdysaika kasvaa harjoituksen aikana. Puukko pysyy heiton jälkeen yhdessä paikassa tai liikkuvan kiekon mukana, kunnes menet lähelle ja noudat sen napauttamalla. Pyöräillessä välineet eivät ole käytössä. [Ohjaus, harjoitustilat ja testit](harjoitus/OHJE.md).
+Valitse **Harjoittele → Heittolinko** tai **Puukko** ja aloita kohdasta **Kehity alusta** tai suoraan haluamaltasi tasolta. Vedä oikealla siihen suuntaan, johon haluat heittää: hahmo kääntyy ja lataa, ja maahan piirtyy kaista. Irrotus on heitto, paluu aloituskohtaan peruu. Suunta on ruudun suunta, joten voit juosta toisaalle. Napautus on puukolla lähiliike ja lingolla nopea, lyhyempi kivi katseen suuntaan. Lingolla taulun pysähdysaika kasvaa harjoituksen aikana. Puukko jää sinne, mihin se osuu, ja tulee mukaan itsestään, kun kävelet sen luo. Kädet, puukko, lingon naru, kivi ja maalitaulut ovat kolmiulotteisia. Pyöräillessä välineet eivät ole käytössä. [Ohjaus, harjoitustilat ja testit](harjoitus/OHJE.md).
 
 ## Pyörä ja ovet
 
@@ -104,6 +104,7 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 - Chromium 390 × 844 ja 320 × 568, kahden kosketuksen ohjaus, peruminen, osumat, kääntö ja tallenteet. WebKit 320 × 568, harjoittelu, pyyhkäisyt, 360° ja pienkartan asetukset. WebKit 820 × 1180, kaikki kolme kaupunkia, karttavalinta, harjoittelu ja paluu tarinaan. WebKit 1180 × 820, päivitys vanhasta versiosta, harjoittelu ja paluu aiempaan tallenteeseen samassa selainprofiilissa. Kokeet ajettiin tietokoneella.
 - Oikealla iPhonella ja iPadilla ovat varmistamatta Safari, kotinäyttö, ruudunpäivitys, peukalotuntuma ja äänet. Laitetärinä toimii vain sitä tukevissa selaimissa.
 - 26.12.2026 · Mailan yhden käden iskut uusittiin. `testit/ilme3b.cjs` tarkistaa piirretystä kärjestä huippuvauhdin osumahetkellä, ulottuvuuden, maan ja sen, että maila pysyy Pyörteessä kehon lähellä irrotukseen asti. Kokeet ajettiin tietokoneen Chromiumilla, ei WebKitillä eikä puhelimella.
-- Seuraavaksi arvioi uusien iskujen tuntumaa ja ajoitusta sekä pienkartan kokoa ja kosketusalueita oikealla puhelimella. Tarina ja ihmishahmojen jatko ovat avoimia.
+- 26.12.2026 · Puukon ja lingon ohjaus, liikkeet ja ulkoasu uusittiin. `harjoitus/testi.cjs` tarkistaa vetosuunnat, irrotuksen ilman hyppäystä, itsestään tapahtuvan noudon ja sen, että 3000 heitosta jokaisen puukon saa takaisin. `harjoitus/selain.cjs` tarkistaa tähtäyksen, peruutuksen ja neljä ruudun suuntaa. Vain tietokoneen Chromium, ei WebKit eikä puhelin. Äänet on tarkistettu vain siitä, etteivät ne kaada peliä.
+- Seuraavaksi arvioi puhelimella heiton tähtäystä ja noutoetäisyyttä. Arvioi myös uusien iskujen tuntumaa ja ajoitusta sekä pienkartan kokoa ja kosketusalueita oikealla puhelimella. Tarina ja ihmishahmojen jatko ovat avoimia.
 
 ## Emilin kommentit
