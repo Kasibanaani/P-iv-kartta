@@ -1,0 +1,38 @@
+# Pilviposti · tila
+
+**Versio** 1.0 · **Päivitetty** 26.12.2026 · **Haara** studio/perhe · **Polku** pelistudio-perhe/
+**Julkaisuosoite integraation jälkeen** https://kasibanaani.github.io/P-iv-kartta/pelistudio-perhe/
+
+## Tarkoitus ja toteutussuunnitelma
+Sumu-kettu käynnistää kuuden puutarhasaaren postin. Peli sopii myös noin 10-vuotiaalle. Kaikki tarinan vaiheet voi yrittää uudelleen menettämättä edistymistä. Sovellus ei lataa kirjastoja, kuvia tai ääniä. Ei kirjautumista eikä ostoksia oikealla rahalla.
+
+1. Kopioi Tuhkajäbän 1.5:n (10c1df6577efa247dcd0c089bc3fff622ef8ac6c) liike, kamera, käsiohjaus, törmäykset, sileä piirtoputki, luuranko ja tähtäys. Tee oma maailma ja uudet hahmot.
+2. Kuusi tarinalukua päättyy yhteiseen ensilentoon. Ensimmäinen pisara kastelee kukan. Sido paketti ja anna se Pajulle. Seuraa nuolta ja seuraavan tehtävän vihjettä.
+3. Postikirja, omat postireitit ja puutarha jatkuvat voiton jälkeen. Asetuksista voi tallentaa kopion. Testaa sekä pelilogiikka että pelisivu ja vie vain omaan haaraan.
+
+## Tarkistuspisteet
+- Kartta ja säännöt, 90 kukkaa ja kuusi istutuspaikkaa, 30 postimerkkiä, 6 saarta sekä keskuslaituri.
+- Tarina, 36 tehtävää sekä lähtö. Toimituksia, leijaratoja, sävelsarjoja, valojen saattamista ja ilmalaivan kuusi osaa. Väärä sävel käynnistää vain sarjan alusta. Leijaradan aika ei estä jatkoa. Hahmo ei kuole. Viimeisen lennon keskeytys näyttää päätöskirjeen. Sen voi lukea myöhemmin postikirjasta.
+- Lisäposti, 48 vaihtuvaa tilausta kierroksessa, rataennätykset ja merkkijahdit. Pulmakirjassa 36 käännettävää putkirataa, jotka palkitsevat helmillä ja lisäsadolla. Kaupasta neljä eri parannusta. Laiturin puutarha antaa kolminkertaisen perussadon.
+- Äänet syntyvät selaimessa. Ei musiikkia. Automaattikamerassa sivuliike kääntää, etelä pysyy. Käsikamera, vauhti ja herkkyys säilyvät. Vasen liikuttaa, oikea tähtää ja vapautus kastelee, keskeen veto peruu. Napautus osuu lähelle. WASD, hiiri tai nuolet, Q/välilyönti, E, M ja P/Esc.
+- Tallennus vain avaimella `pilviposti:v1`. Sisällä peli (`app: pilviposti`, `ver: 1`) ja laiteasetukset. Vienti `pilviposti.json` tai teksti. Asetukset jäävät laitteelle. Sekä korvaus että nollaus vaativat vahvistuksen. Tarkistetaan myös osatehtävät, lajien määrät ja pulman palojen muoto. Ensimmäinen versio ilman pulmakenttiä avautuu tyhjällä pulmakirjalla.
+
+## Rakenne
+Koko sovellus on index.html. `engine` sisältää TJ-moottorin, kartan, automaatin neljä keilaa, tehtävät, putket ja tallennuksen. `models` mallintaa Sumun ja muut hahmot etäisyyskentistä. `gfx` sisältää Paintin, Inkin sekä WebGL 2 -piirron, varjot ja valot. `ui` sisältää askelluksen ja animaatiot (Rig), äänet, syötteet, postikirjan ja käyttöliittymän. Ei taistelua, vanhan pelin vihollismalleja, jälkiä eikä vaihtoehtoista pikselitilaa. Modern Web Guidance · form-factor-adaptation.
+
+## Testaus
+Aja repon juuressa `sh pelistudio-perhe/testit/aja.sh` (Node ja Playwright). `SELAIN=webkit` valitsee WebKitin, `CHROMIUM` voi osoittaa Chromium-suoritustiedostoon. Selaintesti käyttää paikallista kertakäyttöistä HTTP-palvelinta ja polkua /pelistudio-perhe/. `PILVI_URL` ohjaa testin omaan erilliseen testiympäristöön.
+- 11 moottoritestiä läpi. 25 yhdistelmää alaspäin ja pysähdyksissä, sivukierto ja käsikamera. Botti kulki tavallisilla liike- ja laukaisusyötteillä ilman sijainnin tai resurssien ohituksia tarinan alusta loppuun ja jatkoi tallennuksesta ensimmäiseen lisätilaukseen. 48 tilausta ja 30 merkkiä tarkistettu erikseen valmistelluilla tilanteilla. Ratkaistu kaikki 36 putkirataa tallennuksen kautta.
+- Chromiumin 320 × 568 kokeessa aloitus, kosketuskastelu, sitominen ja tauko toimivat. WebGL-virhekoodi 0. WebKitin aloitus ja pelikuva katsottu koossa 390 × 844.
+- WebKitin uusi kokonaisajo HTTP-osoitteesta käynnissä. Aiemman tiedostotestin aikana pulmat lisättiin ja uudelleenavaus epäonnistui. Vanhat puuttuvat pulmakentät on nyt huomioitu.
+
+## Ei tarkistettu
+Oikean iPhonen Safari, kotinäyttö, kahden peukalon fyysinen tuntuma, äänen kuuluminen, lämpö, piirtonopeus ja Tiedostot-sovelluksen siirto. Monen tunnin ihmispelitestausta ei tehty. Automaattipelaajan noin kahdeksan minuutin tehokierros ei mittaa ihmispelaajan kestoa. Ei vielä integraatiota päähaaraan eikä Pages-julkaisua.
+
+## Seuraava askel
+Varmista WebKitin kokonaisajo ja toimita haara riippumattomaan laadunvarmistukseen.
+
+## Avoimet kysymykset
+Kuinka nopeasti nuori pelaaja löytää postikirjan? Riittävätkö alkuopastus ja nuoli ensimmäiseen leijarataan asti?
+
+## Emilin kommentit
