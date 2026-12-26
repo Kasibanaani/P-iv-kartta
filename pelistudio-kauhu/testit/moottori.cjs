@@ -78,8 +78,34 @@ console.log('Ohjaus OK · 25 eteläkeilaa, sivukierto, pysähdys, täpäytys ja 
 }
 console.log('Kytkijä OK · katse, välähdys, lataus, menetys, paluu ja punainen linja');
 
+
+/* 1.1: takaa-ajo ja valinnat. Samasta kohdasta ilman palautumisbonusta. */
+{
+ const s=TJ.create(null,746221);
+ const v1=s.dump();delete v1.chase;
+ assert.ok(TJ.okSave(v1));assert.equal(TJ.create(v1).P.mana,2);
+ const phone=s.node('phone');assert.ok(s.transact(phone,0));
+ tick(s,300);assert.equal(s.P.mana,1);
+ tick(s,485);assert.equal(s.foes.length,1);
+ s.P.mana=.47;s.P.cd=.42;s.P.md=.8;s.P.inv=.72;
+ const saved=JSON.parse(JSON.stringify(s.dump())),r=TJ.create(saved);
+ assert.deepEqual(r.dump(),saved);
+ assert.notEqual(r.foes[0],saved.chase.foe);
+ tick(s,10);tick(r,10);assert.equal(s.foes[0].rise,r.foes[0].rise);
+ for(const broken of [{mana:3},{md:-1},{inv:500},{cycle:17},{foe:{...saved.chase.foe,x:-200}},{foe:null,age:'1'}])
+   assert.equal(TJ.okSave({...saved,chase:{...saved.chase,...broken}}),false);
+ const t=TJ.create(null,746221);t.P.mana=.2;t.P.md=.6;t.P.cd=.25;
+ assert.ok(t.transact(t.node('phone'),1));assert.equal(t.P.mana,2);assert.equal(t.P.cd,0);
+ t.done=3;t.P.hp=1;interact(t,t.node('lift'),t.pass());assert.equal(t.P.hp,2);
+ t.P.hp=1;t.level=3;t.heard=15;t.done=3;interact(t,t.node('lift'),1);
+ assert.equal(t.P.hp,1);assert.equal(t.P.mana,2);
+ t.cycle=12.14;assert.equal(TJ.create(t.dump()).surge(),2);
+ t.respawn();assert.equal(t.P.hp,3);assert.equal(t.P.mana,2);
+}
+console.log('Tallennus OK · vanha yö, takaa-ajo, lataus, vaaravaihe, puhelun hyöty ja osittainen toipuminen');
+
 /* Tavallinen pelireitti. Botti päättää suunnat kartasta, mutta ei muuta pelitilaa. */
-function walkCampaign(seed,ending){
+function walkCampaign(seed,ending,guard=true){
  const s=TJ.create(null,seed),p=s.P;let frames=0,flashes=0,alarms=0;
  s.setCam(0);
  function walk(o){
@@ -104,9 +130,9 @@ function walkCampaign(seed,ending){
        if(j>430)throw Error('reittijumi '+o.name+' '+JSON.stringify([p.x,p.z,t]));
        const x=t.x-p.x,z=t.z-p.z,angle=Math.atan2(z,x)-s.C.c;
        const I={...idle(),lx:Math.sin(angle),ly:Math.cos(angle),hold:true};
-       if(s.surge()===2||s.surge()===1&&s.cycle> (s.final?11.51:14.51)){I.lx=I.ly=0;alarms++}
+       if(guard&&(s.surge()===2||s.surge()===1&&s.cycle> (s.final?11.51:14.51))){I.lx=I.ly=0;alarms++}
        const f=s.foes[0];
-       if(f&&TJ.dist(f,p)<4.4&&s.visible(f)&&p.mana>=1&&p.cd<=0){
+       if(guard&&f&&TJ.dist(f,p)<4.4&&s.visible(f)&&p.mana>=1&&p.cd<=0){
           const a=Math.atan2(f.z-p.z,f.x-p.x)-s.C.c;
           I.shot={x:Math.sin(a),y:Math.cos(a)};flashes++;
        }
@@ -133,7 +159,9 @@ function walkCampaign(seed,ending){
    use(s.node('lift'),i?ending:s.pass());
  }
  use(s.node('phone'));
- assert.ok(s.won&&s.final===ending);assert.ok(alarms>0&&flashes>0);
+ assert.ok(s.won&&s.final===ending);if(guard)assert.ok(alarms>0&&flashes>0);
+ else assert.ok(s.deaths>0&&flashes===0,'Kiirehtijä juoksi läpi ilman katkoa');
  console.log('Kävelty loppuun '+ending+' · '+Math.round(s.time)+' s, torjuntoja '+flashes+', katkoksia '+s.deaths);
 }
 for(let i=1;i<=3;i++)walkCampaign(2515+i,i);
+walkCampaign(746221,1,false);

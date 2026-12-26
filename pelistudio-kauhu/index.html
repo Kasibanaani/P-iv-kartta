@@ -209,6 +209,19 @@ function addC(W,c){for(let j=Math.floor(c.z-c.r)>>2;j<=Math.floor(c.z+c.r)>>2;j+
 
 
 const full=[3,7,7,3], bits=n=>n.toString(2).split('1').length-1;
+// V1:n valinnainen lisäosa. Ensimmäinen julkaisu tallensi vain edistymisen ja paikan.
+const within=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
+function okChase(v){
+  const r=v.chase;
+  if(!r||typeof r!=='object'||!within(r.mana,0,2)||!within(r.md,0,5.25)||!within(r.cd,0,.58)||
+     !within(r.inv,0,3.1)||!within(r.next,0,13)||!within(r.noise,0,5)||!within(r.cycle,0,v.final?13:16)||
+     !within(r.age,0,1e9)||!within(r.rest,0,1e9)||!within(r.face,-1e9,1e9)||!within(r.turn,-1e9,1e9)||
+     !within(r.kx,-4,4)||!within(r.kz,-4,4))return false;
+  if(r.foe===null)return true;
+  const f=r.foe,p=coordinate(v.level);
+  return !!(v.heard&1<<v.level)&&!!f&&within(f.x,p.x+1,p.x+44)&&within(f.z,p.z+1,p.z+44)&&
+     within(f.a,-1e9,1e9)&&within(f.rise,0,1.55)&&within(f.age,0,1e9)&&within(f.breath,0,2)&&typeof f.still==='boolean';
+}
 function okSave(v){
   if(!v||v.app!=='vastaaja'||v.ver!==1)return false;
   const int=(k,m)=>Number.isInteger(v[k])&&v[k]>=0&&v[k]<=m;
@@ -219,6 +232,7 @@ function okSave(v){
     (v.heard|1<<v.level)!==(2<<v.level)-1||(!((v.heard>>v.level)&1)&&v.done)||
     (v.final&&(v.level!==3||v.done!==3))||v.won&&!v.final)return false;
   if(v.tapes>>((v.level+1)*2)||v.final===3&&(bits(v.tapes)<6||bits(v.voices)>2)||v.won&&!(v.best&1<<(v.final-1)))return false;
+  if('chase' in v&&!okChase(v))return false;
   if(v.level===2){let m=0;for(const i of permutations[v.seed%6]){if(m===v.done)break;m|=1<<i}if(m!==v.done)return false}
   return true;
 }
@@ -363,11 +377,12 @@ function create(save,seed=Math.floor(Math.random()*1e6),best=0){
 
 /* Tarkistuspiste 2. Turvakohdat, puhelut ja pakomatka. */
   function checkpoint(){
-    S.next=Math.max(S.next,6);P.inv=Math.max(P.inv,2.5);
+    // Lukeminen pysäyttää ajan. Löytö ei käynnistä takaa-ajoa uudelleen.
+    P.inv=Math.max(P.inv,.6);
     emit('save',{});
   }
   function place(o,c=-Math.PI/2){
-    halt();Object.assign(P,{x:o.x,z:o.z,a:c,ta:c,hp:3,mana:2,dead:0,mv:0,inv:3,aimT:0,cast:8,cd:0,kx:0,kz:0});
+    halt();Object.assign(P,{x:o.x,z:o.z,a:c,ta:c,hp:3,mana:2,dead:0,mv:0,inv:3,aimT:0,cast:8,md:0,cd:0,kx:0,kz:0});
     Object.assign(C,{x:P.x,z:P.z,c,ds:0,t:1,w:0,held:false,ref:c,back:0});
     G.m=c;S.aim=S.want=null;S.foes.length=0;S.age=S.noise=S.cycle=S.rest=S.pulse=S.lock=0;S.next=9;flow();
   }
@@ -378,6 +393,10 @@ function create(save,seed=Math.floor(Math.random()*1e6),best=0){
   function dump(){
     const d={app:'vastaaja',ver:1,x:P.x,z:P.z,hp:P.hp,c:C.c};
     for(const k of fields)d[k]=S[k];
+    const f=S.foes[0];
+    d.chase={mana:P.mana,md:Math.max(0,P.md),cd:Math.max(0,P.cd),inv:P.inv,face:P.a,turn:P.ta,kx:P.kx,kz:P.kz,
+      next:Math.max(0,S.next),cycle:S.cycle,age:S.age,noise:S.noise,rest:S.rest,
+      foe:f?{x:f.x,z:f.z,a:f.a,rise:f.rise,age:f.age,still:f.still,breath:f.breath}:null};
     return d;
   }
   function transact(o,value){
@@ -391,8 +410,8 @@ function create(save,seed=Math.floor(Math.random()*1e6),best=0){
       if(S.final){S.won=true;S.best|=1<<(S.final-1);emit('end',{});}
       else if(!awake()&&(value===0||value===1)){
         S.heard|=1<<S.level;if(value)S.voices|=1<<S.level;
-        S.age=S.cycle=0;S.next=S.level?7:13;
-        if(!value)P.mana=1;
+        S.age=S.cycle=0;S.next=[13,5.5,4.5,4][S.level];
+        P.mana=value?2:1;P.md=value?0:5.25;P.cd=0;
       }else return false;
     }else if(k==='tape'){if(seen(o))return false;S.tapes|=b;P.mana=2;}
     else if(!awake()||S.final)return false;
@@ -401,9 +420,12 @@ function create(save,seed=Math.floor(Math.random()*1e6),best=0){
       if(S.level===0&&value!==pass()){alarm();return false}
       if(S.level===3){
         if(![1,2,3].includes(value)||value===3&&!truth())return false;
-        S.final=value;S.foes.length=0;S.age=0;S.cycle=0;P.hp=3;P.mana=2;S.next=6;
+        S.final=value;S.foes.length=0;S.age=0;S.cycle=0;P.mana=2;P.md=P.cd=0;S.next=1.8;
         emit('run',{});
-      }else{S.level++;S.done=0;respawn();emit('floor',{})}
+      }else{
+        const health=Math.min(P.max,P.hp+1);
+        S.level++;S.done=0;place(wing().start);P.hp=health;emit('floor',{});
+      }
     }else if(k==='optic'||seen(o))return false;
     else if(k==='relay'&&o.i!==+order()[bits(S.done)]){alarm();return false}
     else {S.done|=b;emit('connect',{o})}
@@ -430,7 +452,29 @@ function create(save,seed=Math.floor(Math.random()*1e6),best=0){
 
 
   /* Yksi olento. Eri osastoilla se seuraa katsetta, askelia tai avointa linjaa. */
+  // Kytkijä ennakoi seuraavan yhteyden. Se valitsee kulkukelpoisen
+  // kohdan reitin varrelta, jotta se ei synny seinään tai aivan iholle.
+  function intercept(){
+    flow();
+    const choices=targets().filter(o=>S.flow[cell(o.x,o.z)]>=7);
+    if(!choices.length)return false;
+    const goal=nearest(choices);
+    let k=cell(goal.x,goal.z);
+    while(S.flow[k]>0){
+      const x=k%N+.5,z=(k/N|0)+.5,d=Math.hypot(P.x-x,P.z-z);
+      if(d>=5.1&&d<=7.8&&S.flow[k]<=10&&freeAt(x,z,.28)){
+        S.foes.push({x,z,a:Math.atan2(P.z-z,P.x-x),rise:1.08,still:true,breath:0,age:0});
+        emit('wake',{x,z});return true;
+      }
+      const prev=[k-1,k+1,k-N,k+N].filter(j=>S.flow[j]===S.flow[k]-1);
+      if(!prev.length)break;
+      k=prev.reduce((a,b)=>Math.hypot(a%N+.5-P.x,(a/N|0)+.5-P.z)<
+        Math.hypot(b%N+.5-P.x,(b/N|0)+.5-P.z)?a:b);
+    }
+    return false;
+  }
   function showFigure(){
+    if(S.level>=2&&intercept())return;
     const behind=P.a+Math.PI+(S.seed%11-5)*.24;
     for(let i=0;i<42;i++){
       const a=behind+i*2.39,d=(S.final?4.7:6.4)+(i%5)*.8;
@@ -468,7 +512,7 @@ function create(save,seed=Math.floor(Math.random()*1e6),best=0){
     if(f.still)return;
     if(d<1.02&&visible(f)){harm(f.a);return}
     const a=heading(f);if(a==null)return;
-    const speed=(S.final?4.35:[2.05,3.8,3.1,3.7][S.level])+bits(S.voices)*.16;
+    const speed=(S.final?4.45:[2.05,3.8,3.45,3.95][S.level])+bits(S.voices)*.18;
     f.x+=Math.cos(a)*dt*speed;f.z+=Math.sin(a)*dt*speed;
     /* Kaikua eivät tuolit pidättele. Seiniä se ei läpäise. */
     collide(f,.21,true);
@@ -516,6 +560,15 @@ function create(save,seed=Math.floor(Math.random()*1e6),best=0){
   if(save){
     if(save.hp>0&&save.x>wing().x+1&&save.z>wing().z+1&&save.x<wing().x+44&&save.z<wing().z+44&&freeAt(save.x,save.z,.31)){
       place(save,wrap(save.c));P.hp=save.hp;
+      const r=save.chase;
+      if(r){
+        Object.assign(P,{mana:r.mana,md:r.md,cd:r.cd,inv:r.inv,a:r.face,ta:r.turn,kx:r.kx,kz:r.kz});
+        Object.assign(S,{next:r.next,cycle:r.cycle,age:r.age,noise:r.noise,rest:r.rest});
+        if(r.foe){
+          const {x,z,a,rise,still,breath,age}=r.foe;
+          if(!hAt(x,z))S.foes.push({x,z,a,rise,still,breath,age});
+        }
+      }
     }
   }
   return Object.assign(S,{step,align,halt,setCam,autoDir,reach,respawn,dump,freeAt,los,
@@ -1197,7 +1250,7 @@ const tapes=[
 const calls=[
   ['Viimeinen lautta','”Tulin sinun tilallesi. Äiti ei huomannut. Sano vielä kerran hyvää yötä niin tiedän, miten suljet suusi.”','Hae linjoilta A ja B hissin numerot. Katso Kytkijää valossa, niin se pysähtyy.'],
   ['Vettä keuhkoissa','”En erota askeleitasi omistani. Pysähdy. Jos kuulet vielä yhdet, ne eivät ole sinun.”','Viritä kolme prismaa välähdyksellä. Kytkijä kuulee askeleet ja veden. Pysähdy ja odota, että sekin pysähtyy.'],
-  ['Kotilinja','”Se soitti kotiin puoli tuntia ennen kuin synnyit. Se tiesi jo silloin, kumpi meistä vastaa.”','Kytke kolme relettä muistion järjestyksessä. Punaisen merkin aikana pysy paikallasi. Pysäytä olento katsomalla sitä liikkumatta.'],
+  ['Kotilinja','”Se soitti kotiin puoli tuntia ennen kuin synnyit. Se tiesi jo silloin, kumpi meistä vastaa.”','Kytke kolme relettä muistion järjestyksessä. Punaisen merkin aikana pysy paikallasi. Kytkijä voi ilmestyä eteesi. Pysäytä se katsomalla sitä liikkumatta.'],
   ['Tyhjä pöytä','”Minä jäin sinne. Sinut vietiin saarelta minun äänelläni. Kysyn vielä kerran. Kumpi meistä jäi tänne?”','Kuuntele kumpikin kuvaputki ja etsi kytkinpöytä. Täällä pelkkä katse ei enää pysäytä sitä.']
 ];
 const solutions=[
@@ -1231,9 +1284,9 @@ function inspect(){
    if(S.final){apply();return}
    const [a,b,c]=calls[S.level];
    if(S.awake()){info(a,'<blockquote>'+b+'</blockquote><p>'+c+'</p>'+(S.level===2?'<p><b>'+sequence()+'</b></p>':''));return}
-   const choice=i=>{apply(i);resume();say(i?'Se osaa nyt yhden sanan lisää.':'Yksi valovaraus hiipui. Se latautuu pian.',3000)};
+   const choice=i=>{apply(i);resume();say(i?'Valo on täynnä. Se osaa nyt yhden sanan lisää.':'Yksi välähdys. Toinen palautuu 10 sekunnissa.',3000)};
    page('call','Puhelu 0'+(S.level+1)+' · 03.17',a,'<blockquote>'+b+'</blockquote><p>'+c+'</p>'+
-    (S.level===2?'<p><b>'+sequence()+'</b></p>':'')+'<p class="small">Vastaus nopeuttaa Kytkijää pysyvästi. Vaikeneminen kuluttaa yhden uusiutuvan valovarauksen.</p>',
+    (S.level===2?'<p><b>'+sequence()+'</b></p>':'')+'<p class="small">Vastaus täyttää valon heti, mutta nopeuttaa Kytkijää loppuyöksi. Vaietessa käytössä on yksi välähdys. Toinen latautuu noin 10 sekunnissa.</p>',
     [['silent','Vaikene',()=>choice(0),'main'],['reply','Vastaa omalla äänellä',()=>choice(1)],cancel],resume);return;
  }
  if(!S.awake()){resume();say('Palaa ensin punaiseen puhelimeen.');return}
@@ -1246,7 +1299,7 @@ function inspect(){
      const choices=[['cut','Katkaise linja ja lähde',()=>end(1)],['stay','Jää toisen Aavan tilalle',()=>end(2)]];
      if(S.truth())choices.push(['loop','Yhdistä ääni itseensä',()=>end(3),'main']);
      page('choice','Viimeinen yhteys','Kuka lähtee?','<p>Toinen sinä istuu pöydän alla. Hänen kuulokkeistaan tulee meren ääni. Jommankumman on jäätävä keskukseen.</p>'+
-      '<p><b>Valinnan jälkeen juokse takaisin alkupuhelimelle. Punaisella pysähdy. Suojavalo sammuu.</b></p>'+
+      '<p><b>Valinta täyttää vain valon. Juokse alkupuhelimelle. Punaisella pysähdy. Suojavalo sammuu.</b></p>'+
       '<p class="small">'+(S.truth()?'Kolmas linja on vapaa.':'Kolmas linja vaatii kuusi nauhaa ja enintään kaksi vastausta. Nyt '+bits(S.tapes)+' nauhaa ja '+bits(S.voices)+' vastausta.')+'</p>',[...choices,cancel],resume);return;
    }
    page('lift','Yhteys muodostettu','Seuraava osasto','<p>'+districts[S.level+1]+'. Tähän kerrokseen ei voi palata.</p><p class="small">Tämän osaston nauhoja löytyi '+bits(S.tapes>>(S.level*2)&3)+'/2.</p>',
@@ -1290,7 +1343,7 @@ function guide(back){
   page('guide','Päivystäjän ohje','Näin selviät',
   '<p><b>Liiku</b> vetämällä vasemmalla. Paikallaan pieni veto kääntää katseen. Tutki kohdetta läheltä alareunan napilla.</p>'+
   '<p><b>Suuntaa valoa</b> vetämällä oikealla. Päästä irti, niin välähdys karkottaa Kytkijän tai virittää prisman. Napautus tähtää automaattisesti. Veto takaisin keskelle peruu.</p>'+
-  '<p><b>Katso mittaria.</b> Kolme punaista pistettä kertovat voimasi. Kaksi sinistä palkkia latautuvat itsestään. Turkoosi suojavalo palauttaa voimat.</p>'+
+  '<p><b>Katso mittaria.</b> Kolme punaista pistettä kertovat voimasi. Kaksi sinistä palkkia latautuvat itsestään. Hissi palauttaa yhden voimapisteen. Turkoosi suojavalo palauttaa kaikki voimat.</p>'+
   '<p><b>Kamera</b> kääntyy sivulle kulkiessa. Alaspäin se pysyy vakaana. Napauta vasemmalla tai paina nuolinappia kääntääksesi kuvan. Pitkä painallus vaihtaa käsiohjaukseen.</p>'+
   '<p><b>Kartta</b> näyttää kohteet ja pysäyttää ajan. Jokaisessa osastossa on kaksi vapaaehtoista nauhaa. Kuusi nauhaa ja korkeintaan kaksi vastausta avaavat salaisen linjan.</p>'+
   '<p class="small">Tietokoneella WASD liikuttaa. Hiiren vasen painike tähtää, vapautus väläyttää. Myös nuolinäppäimet toimivat. E tutkii, F väläyttää, Q tai välilyönti kääntää, M avaa kartan, Esc tauon.</p>',
@@ -1541,7 +1594,8 @@ function hudDraw(){
 
 /* ---------- Ohjaus ---------- */
 const keys=new Set(),aim={x:0,y:0,on:false,down:false};
-function setStick(s,x,y){let dx=(x-s.x)/RR,dy=(y-s.y)/RR;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}s.dx=dx;s.dy=dy;if(Math.hypot(dx,dy)>DEAD)s.out=true;}
+function setStick(s,x,y){/* Rajattu rinkula on vain kuva. Oikean tatin origo on sormen todellinen aloituskohta. */
+  const right=s===st.R;let dx=(x-(right?s.x0:s.x))/RR,dy=(y-(right?s.y0:s.y))/RR;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m;}s.dx=dx;s.dy=dy;if(Math.hypot(dx,dy)>DEAD)s.out=true;}
 const pad=$('pad');
 pad.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.preventDefault();if(set.snd)sound();
   if(e.pointerType==='mouse'){touch=false;aim.on=true;aim.x=e.clientX;aim.y=e.clientY;if(e.button===0)aim.down=true;else align();return;}
@@ -1550,7 +1604,7 @@ pad.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){aim.x=e.clien
 /* Oikea tatti: venytä ja päästä = välähdys, napautus = lähimpään, veto takaisin keskelle = peruutus */
 const up=e=>{const ok=e.type==='pointerup'&&mode==='play';
   if(e.pointerType==='mouse'){if(e.button===0||!ok){if(aim.down&&ok){mouseAim();I.shot={x:I.rx,y:I.ry};}aim.down=false;}return;}
-  for(const n in st){const s=st[n];if(s.id!==e.pointerId)continue;if(n==='L'&&ok&&S.cam&&e.timeStamp-s.t0<TAP&&s.far<8)align();if(n==='R'&&ok){if(!s.out)I.shot={auto:true};else if(Math.hypot(s.dx,s.dy)>DEAD)I.shot={x:s.dx,y:-s.dy};}s.id=null;s.dx=s.dy=0;}};
+  for(const n in st){const s=st[n];if(s.id!==e.pointerId)continue;if(n==='L'&&ok&&S.cam&&e.timeStamp-s.t0<TAP&&s.far<8)align();if(n==='R'&&ok){setStick(s,e.clientX,e.clientY);if(!s.out)I.shot={auto:true};else if(Math.hypot(s.dx,s.dy)>DEAD)I.shot={x:s.dx,y:-s.dy};}s.id=null;s.dx=s.dy=0;}};
 for(const n of['pointerup','pointercancel'])addEventListener(n,up);pad.addEventListener('lostpointercapture',up);
 for(const n of['touchstart','touchmove'])pad.addEventListener(n,e=>e.preventDefault(),{passive:false});
 for(const n of['contextmenu','gesturestart','dblclick'])document.addEventListener(n,e=>e.preventDefault());

@@ -50,6 +50,23 @@ const srv=http.createServer((req,res)=>{
  });
  assert.equal(gl[0],0);assert.ok(gl[1]>.05,'Musta kuva: '+gl[1]);
  console.log('WebGL 2 OK · värillisiä kanavia',Math.round(gl[1]*100)+' %');
+ // Paluu lähtöpisteeseen ei saa kuluttaa varausta edes leikatun rinkulan reunassa.
+ const cdp=wk?null:await p.context().newCDPSession(p);
+ for(const [width,height,x,y] of [[390,844,372,760],[320,568,309,475],[320,568,240,475]]){
+   await p.setViewportSize({width,height});
+   if(cdp){
+     for(const [type,dy] of [['touchStart',0],['touchMove',-60],['touchMove',0],['touchEnd',0]]){
+       await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{id:3,x,y:y+dy}]});
+     }
+   }else await p.evaluate(([x,y])=>{
+     for(const [type,dy] of [['down',0],['move',-60],['move',0],['up',0]]){
+       document.querySelector('#pad').dispatchEvent(new PointerEvent('pointer'+type,{pointerType:'touch',pointerId:3,clientX:x,clientY:y+dy,bubbles:true,cancelable:true}));
+     }
+   },[x,y]);
+   const energy=await p.evaluate(()=>{nextFrame();return document.querySelector('#energy').innerText});
+   assert.equal(energy,'▰▰','peruutus kohdassa '+x+','+y);
+ }
+ console.log('Reunaperuutukset OK · 372,760 ja 309,475 sekä vertailu 240,475');
  await p.tap('#act');await fits('puhelu');await click('silent');
  assert.equal((await read()).game.heard,1);
  await click('chart');await fits('kartta');await click('closeMap');
@@ -78,6 +95,7 @@ const srv=http.createServer((req,res)=>{
  await click('pause');await click('transfer');
  await p.setInputFiles('#file',{name:'vastaaja.json',mimeType:'application/json',buffer:Buffer.from(copy)});await click('accept');
  assert.equal((await read()).game.heard,1);assert.equal((await read()).set.snd,false);
+ assert.deepEqual((await read()).game.chase,old.chase);
  await p.keyboard.down('s');await p.mouse.move(240,260);await p.mouse.down();await p.evaluate(()=>nextFrame());await p.mouse.up();await p.keyboard.up('s');await p.evaluate(()=>nextFrame());
  await p.keyboard.press('m');assert.equal(await mode(),'journal');await p.keyboard.press('Escape');await p.keyboard.press('p');
  assert.ok((await read()).game.z>old.z);
@@ -175,6 +193,17 @@ async function finishNight(p){
    Gfx.frame=o=>{if(ticks++%650===0){painted++;return render(o)}return {ex:0,ey:0}};
    try{
     click('#act');click('#silent');key('keydown','S');
+    // Siirrä tekstitallennus ensimmäisen ilmestymisen aikana, yksi varaus käytettynä.
+    while(ticks<243)nextFrame();
+    key('keydown','F');nextFrame();key('keyup','F');
+    while(ticks<265)nextFrame();
+    key('keyup','S');click('#pause');click('#transfer');
+    const savedGame=stage().game;
+    if(!savedGame.chase.foe||savedGame.chase.mana>=2)throw Error('Kohtaaminen puuttuu');
+    document.querySelector('#data').value=decodeURIComponent(document.querySelector('#download').href.split(',')[1]);
+    click('#read');click('#accept');
+    if(JSON.stringify(stage().game.chase)!==JSON.stringify(savedGame.chase))throw Error('Takaa-ajo muuttui');
+    key('keydown','S');
     while(document.body.dataset.mode==='play'&&ticks<1000)nextFrame();
     key('keyup','S');key('keydown','P');window.dispatchEvent(new Event('blur'));
     if(document.body.dataset.mode!=='dead'||!document.querySelector('#retry'))throw Error('Paluu puuttuu');
