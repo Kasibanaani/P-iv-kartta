@@ -1,0 +1,154 @@
+/* Lautturi · kaupunkien auto. Etäisyydet metreinä, aika sekunteina.
+ * +x itään, +z etelään. Kulma 0 osoittaa itään kuten pelaajalla.
+ * Käyttöliittymä ohjaa vain yhtä kulkutapaa kerrallaan. */
+(function(root){
+'use strict';
+const {abs,atan2,cos,hypot,min,max,sin,PI}=Math;
+const TOP=100/3.6, ACCEL=12, BRAKE=36;
+const HALF=1.90, SIDE=.85, PERSON=.32;
+const parking={hki:[365.95,207.9],tre:[236.1,290.8],jyv:[374.6,321.3]};
+const wrap=a=>atan2(sin(a),cos(a));
+const clamp=(n,lo,hi)=>max(lo,min(hi,n));
+
+// Etäisyys korin reunaan auton omassa koordinaatistossa.
+function gap(p,x,z,c,s){
+  const dx=p.x-x,dz=p.z-z;
+  return hypot(max(0,abs(dx*c+dz*s)-HALF),max(0,abs(dz*c-dx*s)-SIDE))
+}
+
+function create(S,cityId,saved){
+  if(!Object.hasOwn(parking,cityId)||S.drill)return null;
+  const {P,W}=S;
+  const street=()=>!P.dead&&!S.trip?.local?.()&&!S.trip?.cycling?.();
+  // W.free sallii aivan kartan reunan, mutta siellä V1 ei kelpuuta pelaajaa.
+  // Varmista että moottori hyväksyisi keskipisteen ja poistumispaikan sellaisinaan.
+  function standing(x,z){
+    return W.free(x,z,PERSON)&&!W.resolve?.({x,z},PERSON)
+  }
+  // W.free:n estehaku on tehty pienille säteille. Peitä koko 3,8 × 1,7 m
+  // kori 6 × 3 limittäisellä kiekolla. Puolikas lävistäjä on 0,425 m.
+  function fits(x,z,c,s){
+    if(!standing(x,z))return false;
+    for(let i=-5;i<=5;i+=2){
+      const u=i*HALF/6;
+      for(let j=-1;j<=1;j++){
+        const v=j*SIDE*2/3;
+        if(!W.free(x+c*u-s*v,z+s*u+c*v,.50))return false
+      }
+    }
+    return true
+  }
+  function occupied(x,z,c,s){
+    for(const n of S.walkers||[])if(gap(n,x,z,c,s)<.51)return true;
+    const b=S.trip?.bike;
+    if(b&&!b.riding&&gap(b,x,z,c,s)<.43)return true;
+    for(const n of S.robots||[])if(abs(n.x-x)<3&&abs(n.z-z)<3&&gap(n,x,z,c,s)<.73)return true;
+    for(const n of S.foes||[])if(!n.dead&&abs(n.x-x)<3&&abs(n.z-z)<3&&gap(n,x,z,c,s)<.40)return true;
+    return false
+  }
+  function clear(x,z,a){
+    const c=cos(a),s=sin(a);
+    return fits(x,z,c,s)&&!occupied(x,z,c,s)
+  }
+
+  // V1: hyväksy vain saman kaupungin kelvollinen paikka. Pelkkä autokenttä
+  // ei voi siirtää pelaajaa eikä ohittaa toista kulkutapaa. Paluu pysähdyksissä.
+  let [x,z]=parking[cityId],a=0,v=0,driving=false;
+  if(saved?.v===1&&saved.city===cityId&&typeof saved.riding==='boolean'&&
+     [saved.x,saved.z,saved.a].every(Number.isFinite)&&abs(saved.a)<=PI&&
+     fits(saved.x,saved.z,cos(saved.a),sin(saved.a))){
+    ({x,z,a}=saved);
+    driving=saved.riding&&street()&&hypot(x-P.x,z-P.z)<.01
+  }else if(!clear(x,z,a)){
+    // Vanha matka on voinut jättää pyörän juuri auton lähtöpaikkaan.
+    for(const [dx,dz] of [[-2,0],[2,0],[0,2.5],[-3,2.5],[3,2.5],[0,5]]){
+      if(clear(x+dx,z+dz,a)){x+=dx;z+=dz;break}
+    }
+  }
+  function sync(){
+    P.x=x;P.z=z;P.a=a;P.ta=v<0?wrap(a+PI):a;P.mv=abs(v)
+  }
+  if(driving)sync();
+  const pose=()=>({x,z,a,riding:driving});
+  const save=()=>({v:1,city:cityId,x,z,a,riding:driving&&!P.dead});
+
+  // Myös lyhyen siirtymän kaikki välipisteet tarkistetaan. Älä kulje
+  // seinän tai kulkijan läpi sisään noustessa tai autosta poistuessa.
+  function passable(tx,tz){
+    const n=max(1,Math.ceil(hypot(tx-x,tz-z)/.1));
+    for(let i=1;i<=n;i++){
+      const u=x+(tx-x)*i/n,w=z+(tz-z)*i/n;
+      if(!W.free(u,w,PERSON-1e-9))return false;
+      for(const h of S.walkers||[])if(hypot(h.x-u,h.z-w)<.72)return false;
+      const b=S.trip?.bike;
+      if(b&&hypot(b.x-u,b.z-w)<.68)return false
+    }
+    return true
+  }
+  function canEnter(){
+    return !driving&&street()&&hypot(P.x-x,P.z-z)<3.4&&
+      gap(P,x,z,cos(a),sin(a))<=1.75&&clear(x,z,a)&&passable(P.x,P.z)
+  }
+  function exit(){
+    const c=cos(a),s=sin(a);
+    for(const u of [0,-.85,.85,-1.48,1.48])for(const side of [-1,1]){
+      const tx=x+c*u-s*side*1.48,tz=z+s*u+c*side*1.48;
+      if(!standing(tx,tz)||!passable(tx,tz))continue;
+      if(S.foes?.some(f=>!f.dead&&hypot(f.x-tx,f.z-tz)<.8))continue;
+      if(S.robots?.some(r=>hypot(r.x-tx,r.z-tz)<1.08))continue;
+      P.x=tx;P.z=tz;
+      return true
+    }
+    return false
+  }
+  function toggle(){
+    if(!street())return false;
+    if(driving){if(!exit())return false}
+    else if(!canEnter())return false;
+    driving=!driving;
+    v=P.mv=P.kx=P.kz=P.cd=P.aimT=0;
+    S.want=S.attack=S.aim=null;P.cast=9;
+    if(driving)sync();else P.ta=a;
+    return true
+  }
+
+  // Jyrkässä suunnanvaihdossa tarkista ennen kiertoa mahtuuko auto
+  // kääntymään. Ahtaasta paikasta pääsee samalla vedolla peruuttamaan.
+  function roomToTurn(angle){
+    const n=Math.ceil(abs(angle)/.12);
+    for(let i=1;i<=n;i++)if(!clear(x,z,a+angle*i/n))return false;
+    return true
+  }
+  function step(dt,dx=0,dz=0){
+    if(!driving||!(dt>0)||!Number.isFinite(dt))return;
+    if(!street()){driving=false;v=P.mv=0;return}
+    const m=hypot(dx,dz);
+    const amount=Number.isFinite(m)?min(1,m):0;
+    if(!v&&!amount)return;
+    const target=amount?atan2(dz,dx):a;
+    // Enintään noin 10 cm per tarkistus täydessä vauhdissa, myös hitaalla
+    // ruutukellolla. Askel rajoittaa myös korin kulmien kulkemaa kaarta.
+    dt=min(dt,1);
+    const count=Math.ceil(dt*max(60,(min(TOP,abs(v)+ACCEL*dt)+10)/.1)),h=dt/count;
+    for(let i=0;i<count;i++){
+      const angle=wrap(target-a);
+      const reverse=abs(angle)>PI*.6&&(v<0||v===0&&!roomToTurn(angle));
+      const limit=h*(4.6-2.6*abs(v)/TOP);
+      const next=reverse||v<0?a:wrap(a+clamp(angle,-limit,limit));
+      const wanted=reverse?-min(4,amount*TOP):TOP*amount*max(0,cos(angle));
+      const rate=abs(wanted)>abs(v)&&wanted*v>=0?ACCEL:BRAKE;
+      let speed=v+clamp(wanted-v,-rate*h,rate*h);
+      if(speed*v<0)speed=0;
+      const distance=(v+speed)*.5*h;
+      const tx=x+distance*cos(next),tz=z+distance*sin(next);
+      if(!clear(tx,tz,next)){v=0;break}
+      x=tx;z=tz;a=next;v=speed
+    }
+    sync()
+  }
+  return {riding:()=>driving,canEnter,toggle,step,speed:()=>abs(v),pose,save}
+}
+const api={create};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+else root.LautturiAuto=api;
+})(globalThis);
