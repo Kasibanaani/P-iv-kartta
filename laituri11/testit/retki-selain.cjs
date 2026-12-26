@@ -15,12 +15,18 @@ const roads=sample?{schema:1,crs:3067,credit:'Koe',licenseUrl:'https://example.o
 const data=R.prepare(t,t.create().W,packs,roads,CITIES),bike=src.includes('pyora/pyora.js');
 const slot='laituri11:koe:'+id+':v1';
 (async()=>{
- const b=await (chrome?chromium:webkit).launch(chrome?{executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}:{executablePath:webkit.executablePath()});
+ const b=await (chrome?chromium:webkit).launch(chrome?{executablePath:process.env.CHROMIUM,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-zygote']}:{executablePath:webkit.executablePath()});
  try{
- const c=await b.newContext({viewport:{width,height},isMobile:true,hasTouch:true});
+ const c=await b.newContext({viewport:{width,height},isMobile:width<1000,hasTouch:true});
  const p=await c.newPage(),errors=[];p.setDefaultTimeout(230000);
  // Valinnainen kuvakello ohjelmistopiirtoon. Selain käsittelee syötteet tavallisesti.
  const frames=!!process.env.FRAMES;
+ // Sivulta poistuva peli tallentaa vielä oman sijaintinsa. Aseta koepiste vasta
+ // seuraavan latauksen alussa ja kuluta se vain kerran.
+ await p.addInitScript(()=>{
+   const v=sessionStorage.getItem('lautturi.testipaikka');
+   if(v){sessionStorage.removeItem('lautturi.testipaikka');const [k,s]=JSON.parse(v);localStorage.setItem(k,s)}
+ });
  if(frames)await p.addInitScript(()=>{
    const frame=requestAnimationFrame.bind(window);
    window.requestAnimationFrame=fn=>fn.name==='tick'?(window.drawTestFrame=fn,0):frame(fn);
@@ -58,7 +64,7 @@ const slot='laituri11:koe:'+id+':v1';
  // Aseta vain tyhjän selaimen oma koehenkilö kohteeseen, muuten valikot ja toiminnot normaalisti.
  async function approach(o){
    await tap('#pause');const v=JSON.parse(await read(slot));v.game.x=o.x;v.game.z=o.z;delete v.game.retki;
-   await p.evaluate(([key,s])=>localStorage.setItem(key,s),[slot,JSON.stringify(v)]);await p.reload();await start()
+   await p.evaluate(pair=>sessionStorage.setItem('lautturi.testipaikka',JSON.stringify(pair)),[slot,JSON.stringify(v)]);await p.reload({waitUntil:'domcontentloaded'});await start();const here=await game();assert.equal(here.x,o.x);assert.equal(here.z,o.z)
  }
  if(e){
    const room=data.rooms.find(a=>a.id.startsWith(e+'/'));assert(room);
