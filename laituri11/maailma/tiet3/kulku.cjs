@@ -35,7 +35,7 @@ function checkCities() {
         const part = parts.find(p => p.id === ref.split('/')[0]);
         if (!part) continue;
         const link = city.links.find(p => p.id === ref);
-        assert(link, 'Kaupungin reunalta puuttuu ' + ref);
+        assert(link, 'Vanha liitos puuttuu ' + ref);
         const {x,z} = link;
         if (id === 'hki') {
           assert.equal(part.crs, 3879);
@@ -46,7 +46,11 @@ function checkCities() {
           assert.equal(part.crs, 3067);
           assert.deepEqual(point, [part.origin[0]+x,part.origin[1]-z]);
         }
-        const [left,top,right,bottom] = city.bounds;
+        // Pitkän reitin liitos säilyy alkuperäisellä ruudun reunalla,
+        // vaikka laajentunut kaupunki jatkuu nyt sen toiselle puolelle.
+        const [left,top,right,bottom] = part.bounds;
+        assert(x >= city.bounds[0] && z >= city.bounds[1] &&
+               x <= city.bounds[2] && z <= city.bounds[3], ref);
         const dx = (x === left) - (x === right);
         const dz = (z === top) - (z === bottom);
         assert.equal(Math.hypot(dx,dz),1);
