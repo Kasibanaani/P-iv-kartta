@@ -1,8 +1,26 @@
 # Laituri 11
 
-Päivitetty 26.12.2026 · Kaupunkikokeet 1 · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 26.12.2026 · Mailataidot ja pienkartta · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Työnimi, Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
+
+## Kokeile taitoja
+
+Avaa **Harjoittele** aloituksesta tai tauolta. **Kehity alusta** aloittaa harjoituksen ilman osumia. Vaihtoehtoisesti voit lukita minkä tahansa tason heti. Tauolta voit aloittaa harjoituksen uudelleen tai palata. Harjoitus on tilapäinen. Se ei kirjoita pelitallennetta eikä siirrä harjoitusosumia matkalle. Tarina ja kukin kaupunki kehittävät hahmoa omista osumistaan.
+
+Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Alas tekee kapean Laskun, ylös nopeamman Nousun ja sivulle vasemman tai oikean Kaaren. Napautus tekee sivukaaren. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Hahmon alla oleva palkki näyttää, milloin sarjaa voi jatkaa.
+
+| Osumia | Taso | Muutos |
+| ---: | --- | --- |
+| 0 | Alku | Hahmo pysähtyy kahden käden liikkeeseen. |
+| 2 | Askel | Liikkuminen onnistuu hitaasti myös lyönnin aikana. |
+| 5 | Rytmi | Peräkkäiset osumat saavat sarjabonuksen. |
+| 11 | Virta | Yhden käden liikkeet täydellä kävelyvauhdilla. |
+| 22 | Pyörre | Leveä sivukaari ja erillinen 360°-painike. Pyörähdyksessä on aloitusviive. |
+
+Näppäimistöllä WASD liikuttaa ja nuolinäppäimet valitsevat liikkeen. E toimii tai lyö, R käynnistää pyörähdyksen sen avauduttua, Q kääntää kameraa, M avaa kartan ja Esc tauon. Hiirellä voi pyyhkäistä tai napsauttaa.
+
+Pienkartta näyttää oikeassa yläkulmassa 96 × 80 metriä ympäristöä pohjoinen ylhäällä. Se seuraa liikettä. Napautus avaa suuren kartan. Pienkartan voi piilottaa kohdasta **Tauko → Ohjaus ja asetukset**. Valinta tallentuu aluekohtaisesti. Harjoituksen ajaksi kartta piilotetaan.
 
 ## Valitse alue
 
@@ -29,8 +47,8 @@ ovat tulkintoja. Kaupunkien välistä maantietä ei vielä ole.
 ## Alkuperäinen peli
 
 - 18-vuotias Eeli on entinen karaten harrastaja. Hän aloittaa tyhjin käsin Aleksis Kiven patsaan eteläpuolelta. Seuraa kultaista merkkiä penkille, tutki Kaivokadun ratikkaa ja soita aseman pääovilta. Luvun kaksi vastausvaihtoehtoa jäävät talteen. Alueella voi liikkua vapaasti alusta lähtien. Kolme sivulöytöä ja seitsemän ensiapupakkausta.
-- Vasen peukalo liikuttaa. Oikea suuntaa mailan vedolla, vapautus lyö, paluu keskelle peruu. Napautus tähtää lähimmän suuntaan. Oletuskamera kääntyy nuolipainikkeella. Pitkä painallus vaihtaa automaattiin. Taukovalikosta kuvakulma 62–90°, suurennus, äänet ja osumatärinä.
-- Liike ja mailan kaari tarkistetaan metreissä. Vanha kalpea zombi hajoaa ensimmäisestä osumasta. Tuore punatakkinen kaatuu kokonaisena kolmannesta. Jäljet jäävät peliin. Palautuksessa vanhan ruumiin osien tarkat asennot ja roiskeet piirretään yksinkertaistettuina. Ensimmäiset 12 osumaa vähentävät epäröintiä ja nopeuttavat palautusta. Ei taikoja.
+- Oletuskamera kääntyy nuolipainikkeella. Pitkä painallus vaihtaa automaattiin. Taukovalikosta kuvakulma 62–90°, suurennus, äänet ja osumatärinä.
+- Liike ja mailan kaari tarkistetaan metreissä. Vanha kalpea zombi hajoaa ensimmäisestä osumasta. Tuoreella punatakkisella on kolme kestopistettä. Osumien määrä riippuu liikkeestä ja taidosta. Jäljet jäävät peliin. Palautuksessa vanhan ruumiin osien tarkat asennot ja roiskeet piirretään yksinkertaistettuina.
 - 15 päämäärätöntä huoltorobottia. Lakaisukone pyörittää harjaksiaan paikallaan, kuljetusrobotti avaa tyhjän laatikkonsa. Ensimmäinen näkyy torin aloituspaikan oikealla puolella. Koneet väistelevät ja peruuttelevat itsenäisesti. Ei hyökkäyksiä, osumia, automaattitähtäystä, törmäysesteitä eikä tehtäviä. Pelin latauksessa koneet aloittavat omista lähtöpaikoistaan. Tallennusmuoto ja zombien järjestys säilyvät.
 - Tallennus laitteen selaimessa avaimella `laituri11:v1`. Vienti ja tuonti JSON-tiedostolla tai tekstillä. Kaatuminen palauttaa torille, ratikalle tai asemalle. Luvun jälkeen tutkiminen jatkuu, seuraavaa lukua ei ole vielä rakennettu.
 
@@ -52,11 +70,11 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
 
-- Aja juuresta `sh laituri11/testit/aja.sh` (Node.js, Playwright ja Chromium). WebKit-kokeet, puhelinkoot ja julkaistun osoitteen tarkistus kuvataan [alueohjeessa](maailma/README.md).
-- 26.12.2026 · Kaikki 25 paikkaa saavutettavissa. Molemmat Helsingin saumat kumpaankin suuntaan ja palautus. Neljä aseman kävelyosuutta sekä Kampin kuusi, Tampereen 11 ja Jyväskylän seitsemän meno-paluuta. Kulkukokeissa liike ja törmäykset erotetaan taistelusta, osumat testataan omassa kokeessaan.
-- Yhdistetty peli WebKitillä 820 × 1180. Alueiden valinta, liike, kartta, oma tallenne, tarinan eristys, paluu tarinaan ja WebGL-kuva toimivat kaikissa kaupungeissa. Chromiumilla tarkistettu Helsingissä myös hiiri ja näppäimistö 1440 × 900. Kaupunkien omat puhelinkokeet tehtiin 320 × 568 ja 390 × 844 -koossa tietokoneen selaimissa.
-- Tarinaluvun V1-tallenteiden vertailu aiempaan versioon, 600 ohjausaskelta ja viisi palautusta, myös kumpikin loppu. Chromium 390 × 844, kahden peukalon syötteet, lyönti, kääntö, kartta, kamera-asetus, tiedoston vienti ja palautus. Ohjelmistopiirrossa lyhyt koeaika ylittyi, pidempi koe valmistui.
+- Aja juuresta `sh laituri11/testit/aja.sh` (Node.js, Playwright ja Chromium). Anna valinnaisena argumenttina edellisen version index.html vertailuun. Hitaalla ohjelmistopiirrolla `PW_TIMEOUT=360000` kasvattaa odotusaikaa. `CHROMIUM` valitsee selaimen polun.
+- `LIVE=1 WEBKIT=1 node laituri11/testit/taidot-selain.cjs` tarkistaa harjoituksen ja pienkartan julkaistusta osoitteesta. Samoilla asetuksilla `node laituri11/testit/alueet.cjs` tarkistaa kaupungit. Molemmissa käytetään uutta selainprofiilia.
+- 26.12.2026 · V1-vertailu edelliseen kaupunkijulkaisuun b5b07e56 kaikilla alueilla. Viisi tarinatilannetta, molemmat loput, 25 maamerkkiä sekä Helsingin molemmat saumat ja niiden tallenteet läpäisivät kokeet. Pienkartta päivittyi simuloidussa 120 Hz:n kokeessa paikallaan kerran ja liikkeessä 9 kertaa sekunnissa.
+- Chromium 390 × 844 ja 320 × 568, kahden kosketuksen ohjaus, peruminen, osumat, kääntö ja tallenteet. WebKit 320 × 568, harjoittelu, pyyhkäisyt, 360° ja pienkartan asetukset. WebKit 820 × 1180, kaikki kolme kaupunkia, karttavalinta, harjoittelu ja paluu tarinaan. WebKit 1180 × 820, päivitys vanhasta versiosta, harjoittelu ja paluu aiempaan tallenteeseen samassa selainprofiilissa. Kokeet ajettiin tietokoneella.
 - Oikealla iPhonella ja iPadilla ovat varmistamatta Safari, kotinäyttö, ruudunpäivitys, peukalotuntuma ja äänet. Laitetärinä toimii vain sitä tukevissa selaimissa.
-- Seuraavaksi vertaa kulun tuntumaa kohdelaitteella, arvioi ulosmenot ja tarkista muistinkäyttö ennen uusien alueiden avaamista. Tarinan jatko on avoin.
+- Seuraavaksi arvioi liikkeiden ajoitusta sekä pienkartan kokoa ja kosketusalueita oikealla puhelimella. Tarina ja ihmishahmojen jatko ovat avoimia.
 
 ## Emilin kommentit

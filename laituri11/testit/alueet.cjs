@@ -61,17 +61,26 @@ async function run(){
       await p.keyboard.down('w');await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(1))))));await p.keyboard.up('w');
       await p.keyboard.press('e')
     }
-    await click(p.locator('#map'));await p.waitForSelector('#mapView');await shot(id+'-kartta');await check();
+    await p.waitForSelector('#mini:visible');
+    await click(p.locator(id==='tre'?'#map':'#mini'));await p.waitForSelector('#mapView');await shot(id+'-kartta');await check();
     const after=JSON.parse(await get(slot(id))).game;
     assert(Math.hypot(after.x-before.x,after.z-before.z)>.001,id+' liike');
     assert.equal(await get(old),saved);assert(await p.locator('#body a').count()>=2);
     await click(p.locator('#body button').filter({hasText:/^2 · /}).first());await p.waitForSelector('#bar:visible');
-    await click(p.locator('#pause'));await press('Tallennus ja uusi peli');
+    await click(p.locator('#pause'));
+    const paused=await get(slot(id));
+    assert(JSON.parse(paused).game.pin,id+' valittu kohde');
+    await press('Harjoittele');await press('Kehity alusta');await p.waitForSelector('#beat:visible');
+    await p.keyboard.press('ArrowUp');
+    await p.waitForFunction(()=>document.getElementById('beat').textContent.includes('↑ Nousu'));
+    await click(p.locator('#pause'));await press('Palaa tauolle');
+    assert.equal(await get(slot(id)),paused,id+' harjoitus muutti tallennetta');
+    await press('Tallennus ja uusi peli');
     const exported=JSON.parse(await p.locator('textarea').inputValue());assert.equal(exported.game.city,id);
     await p.locator('textarea').fill(saved);await press('Tuo teksti');
     assert(await p.getByText('Tallennus ei kelpaa.').isVisible());await press('Takaisin');
     await press('Valitse alue');await check();
-    console.log('OK',kit?'WebKit':'Chromium',width,height,id,'· valinta, liike, kartta, tallenne, tarinan eristys')
+    console.log('OK',kit?'WebKit':'Chromium',width,height,id,'· valinta, liike, pienkartta, harjoitus, tallenne, tarinan eristys')
   }
   await press('Alkuperäinen peli');await p.waitForURL(base+'?alue=tarina');await p.waitForSelector('#bar:visible');
   assert.equal(JSON.parse(await get(old)).game.stage,0);await check();console.log('OK · paluu alkuperäiseen peliin',base)

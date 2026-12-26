@@ -2,7 +2,8 @@
 // Pelin oikea aloitus, koskematon HTML ja ruutukello. Kosketuspisteet PointerEvent-rajapinnalla.
 const assert=require('node:assert/strict'),pw=require('playwright'),path=require('node:path');
 const kit=process.env.WEBKIT==='1',width=+(process.env.WIDTH||390),height=+(process.env.HEIGHT||844);
-const mobile=width<1000,base='https://peli.test/laituri11/',key='laituri11:v1';
+const mobile=width<1000,live=process.env.LIVE==='1',key='laituri11:v1';
+const base=live?'https://kasibanaani.github.io/P-iv-kartta/laituri11/':'https://peli.test/laituri11/';
 (async()=>{
  const options=kit?{executablePath:pw.webkit.executablePath()}:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']};
  if(!kit&&process.env.CHROMIUM)options.executablePath=process.env.CHROMIUM;
@@ -12,7 +13,7 @@ const mobile=width<1000,base='https://peli.test/laituri11/',key='laituri11:v1';
   p.setDefaultTimeout(+(process.env.PW_TIMEOUT||120000));
   const errors=[];
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
-  await p.route('https://peli.test/**',r=>r.request().resourceType()==='document'
+  if(!live)await p.route('https://peli.test/**',r=>r.request().resourceType()==='document'
     ?r.fulfill({path:path.join(__dirname,'../index.html')}):r.fulfill({status:204}));
   const click=l=>mobile?l.tap():l.click(),button=name=>click(p.getByRole('button',{name,exact:true}).first());
   const tap=sel=>click(p.locator(sel)),saved=()=>p.evaluate(key=>localStorage.getItem(key),key);
