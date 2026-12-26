@@ -118,7 +118,7 @@ Jatkosuuntia toisen kierroksen jälkeen.
 
 ## Aineistot
 
-- [Asema](hki-asema/LAHTEET.md) ja [Kamppi](hki-lansi/LAHTEET.md) ·
+- [Asema](hki-asema/LAHTEET.md), [Kamppi](hki-lansi/LAHTEET.md), [itäosa](hki-ita/LAHTEET.md) ja [Arkadiankatu](hki-arkadia/LAHTEET.md) ·
   © Helsingin kaupunki 2026, muokattu, CC BY 4.0.
 - [Tampere](tre/LAHTEET.md) · © Tampereen kaupunki 2026, muokattu, CC BY 4.0.
 - [Jyväskylä](jyv/LAHTEET.md) · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
@@ -126,7 +126,7 @@ Jatkosuuntia toisen kierroksen jälkeen.
 
 ## Tarkistus
 
-- `node laituri11/testit/laajennus.cjs laituri11/maailma/hki-ita/alue.json` kokeilee omaa lisäruutua. Anna tarvittaessa useampi tiedosto. Puuttuviin ruutuihin testi käyttää keinotekoista aineistoa, jonka se nimeää tulosteessa. Aja lisäksi alueen oma `kulku.cjs` oikeilla aineistoilla.
+- `node laituri11/testit/laajennus.cjs laituri11/maailma/hki-arkadia/alue.json` kokeilee omaa lisäruutua. Anna tarvittaessa useampi tiedosto. Puuttuviin ruutuihin testi käyttää keinotekoista aineistoa, jonka se nimeää tulosteessa. Aja lisäksi alueen oma `kulku.cjs` oikeilla aineistoilla.
 
 - `node laituri11/testit/maailma.cjs --pohja` kokeilee pienillä rakennetuilla koeaineistoilla.
   Ilman valitsinta ajetaan lisäksi todelliset alueet.

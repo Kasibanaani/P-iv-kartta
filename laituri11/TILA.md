@@ -1,6 +1,6 @@
 # Laituri 11
 
-Päivitetty 26.12.2026 · Mailataidot ja pienkartta · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 26.12.2026 · Helsinki Etu-Töölöstä Senaatintorille · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Työnimi, Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -30,7 +30,7 @@ vastustajia ja etsittäviä paikkoja. Avaa kartta, valitse numeroitu paikka
 ja seuraa nuolta. Etäisyys on linnuntietä. Paikat merkitään käydyiksi
 lähellä kohdetta. Pääjuoni ei etene kokeilualueella.
 
-- [Helsinki](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=hki) · 1 000 × 500 m, 13 paikkaa. Asema ja Kamppi ovat samaa aluetta. Kokeile Kansalaistoria ja Simonaukiota.
+- [Helsinki](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=hki) · 2 000 × 500 m, 25 paikkaa. Jatka Kampista Arkadiankatua länteen Temppeliaukion kirkon luo. Idässä pääset asemalta Kaisaniemenkatua ja Aleksanterinkatua pitkin uudelle alueelle.
 - [Tampere](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=tre) · 600 × 600 m, 6 paikkaa. Aloitus aseman edustalla.
 - [Jyväskylä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=jyv) · 600 × 600 m, 6 paikkaa. Aloitus Matkakeskuksella.
 
@@ -44,11 +44,7 @@ Kartta on vaakasuunnassa metrinen. Maaston korkeudet ja päällekkäiset
 kulkutasot puuttuvat. Osa katujen leveyksistä sekä ympäristön ulkoasu
 ovat tulkintoja. Kaupunkien välistä maantietä ei vielä ole.
 
-## Toisen kierroksen karttarajat
-
-[Aluesopimus ja testiohje](maailma/README.md) määrittelee neljä uutta ruutua.
-Kehityshaaran lataus ja liitoskokeet tukevat niitä. Julkaistavat ruudut valitaan
-erikseen vasta oikean aineiston, kulkureittien ja tallennuksen tarkistuksen jälkeen.
+Valittu kaupunki latautuu ennen peliä alue kerrallaan. Kaikki sen avoimet ruudut ovat käveltävissä ilman aluevalikon vaihtoa. Aikaisemman V1-tallenteen karttamerkki, löydöt ja vastustajien tila kulkevat mukana.
 
 ## Alkuperäinen peli
 

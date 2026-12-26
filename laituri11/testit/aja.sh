@@ -14,6 +14,8 @@ node ../maailma/hki-asema/kulku.cjs
 node ../maailma/hki-lansi/kulku.cjs
 node ../maailma/tre/reitit.cjs
 node ../maailma/jyv/reitit.cjs
+node ../maailma/hki-ita/kulku.cjs
+node ../maailma/hki-arkadia/kulku.cjs
 node selain.cjs
 node alueet.cjs
 node taidot-selain.cjs
