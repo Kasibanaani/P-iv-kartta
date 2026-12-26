@@ -10,6 +10,7 @@ node moottori.cjs
 node ../harjoitus/testi.cjs
 node kokeilu5.cjs "$@"
 node ../harjoitus/kaupunki5.cjs
+node ../botit/testi.cjs
 node maailma.cjs
 node laajennus.cjs
 node retki.cjs

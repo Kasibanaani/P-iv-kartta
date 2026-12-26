@@ -1539,6 +1539,32 @@ layout(location=0)in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o)+s.split('\n').slice(0,3).join('|'));return o;}
 function pr(v,f){const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i),k=a.name.replace('[0]','');u[k]=gl.getUniformLocation(p,a.name);}return{p,u};}
 function tx(w,h,ifm,fm,ty,data,rep){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,ifm,w,h,0,fm,ty,data||null);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);for(const k of[gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);return t;}
+// Käytä samoja niveliä ja varjostusta kuin pelaajalla. Värjää villapinta vain kerran.
+// Normaali ja sijainti jäävät ennalleen, vaatteen ympäristön varjostus säilyy.
+let clothes;
+function wardrobe(list){
+ if(!clothes)return;
+ for(const [i,person] of list.entries()){
+   const swatch=parseInt(person.color.slice(1),16);
+   for(const part of ['dHead','dChest','dUArm','dFArm']){
+     const name='town'+i+part;
+     if(mdl[name])continue;
+     const mesh=clothes[part],buf=mesh.buf.slice(0),v=new Uint8Array(buf);
+     for(let at=16;at<v.length;at+=20){
+       const r=v[at],g=v[at+1],b=v[at+2],hat=part==='dHead';
+       if(!r)continue;
+       // Pipon punainen neulos ja takin keltainen kangas, ei iho tai silmät.
+       if(hat?g/r<.34||g/r>.48||b/r<.17||b/r>.31:g/r<.55||g/r>.79||b/r>.36)continue;
+       const light=r/(hat?191:232);
+       for(let j=0;j<3;j++){
+         const value=swatch>>(16-j*8)&255;
+         v[at+j]=Math.min(255,light*(hat?value*.76+50:value*.88))
+       }
+     }
+     mdl[name]=geo({buf,ix:mesh.ix})
+   }
+ }
+}
 function geo(m){const v=gl.createVertexArray();gl.bindVertexArray(v);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,m.buf,gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.BYTE,true,20,12);gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,20,16);
   const e=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.ix,gl.STATIC_DRAW);
@@ -1573,7 +1599,9 @@ function shadowT(n,cmp){const t=tx(n,n,gl.DEPTH_COMPONENT24,gl.DEPTH_COMPONENT,g
 function style(s){
   sm=!!s;const k=sm?'s':'p';gl.activeTexture(gl.TEXTURE0);
   if(!PS[k]){
-    const M=Mod.build(sm),G=MD[k]={};for(const n in M)G[n]=geo(M[n]);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+    const M=Mod.build(sm),G=MD[k]={};
+    if(TJ.city)clothes={dHead:M.dHead,dChest:M.dChest,dUArm:M.dUArm,dFArm:M.dFArm};
+    for(const n in M)G[n]=geo(M[n]);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
     if(sm){const I=Ink(NL,NOI);PS.s={m:pr(I.VS,I.FS),s:pr(VS,SF),g:pr(GV,I.GF),p:pr(I.PV,I.PF),d:pr(DV(),I.DF),q:pr(QV,I.QF),b:pr(QV,I.BF)};
       const g=Paint.ground(world,GS/TJ.N);tex.g2=tx(GS,GH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,g.c);lin();tex.k2=tx(GS,GH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,g.m);lin();
       const a=tex.a2=gl.createTexture(),A=gl.TEXTURE_2D_ARRAY;gl.bindTexture(A,a);gl.texImage3D(A,0,gl.RGBA8,64,64,16,0,gl.RGBA,gl.UNSIGNED_BYTE,Paint.atlas());gl.generateMipmap(A);gl.texParameteri(A,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(A,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(A,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(A,gl.TEXTURE_WRAP_T,gl.REPEAT);
@@ -1668,12 +1696,13 @@ function frame(o){
 }
 /* maailman piste ruudulle, matalan kuvan pikseleinä keskeltä */
 function project(x,y,z){const B=basis(),X=cam.x+B.f[0]*cam.lift,Z=cam.z+B.f[1]*cam.lift,dx=x-X,dz=z-Z;return[(dx*B.r[0]+dz*B.r[1])*PPU,-(dx*B.u[0]+y*B.u[1]+dz*B.u[2])*PPU];}
-return{init,style,resize,frame,begin,push,base,mul,tr,sc,rx,ry,rz,cam,project,basis,get PPU(){return PPU},angle(deg,zoom){TILT=(90-deg)*Math.PI/180;ST=Math.sin(TILT);CT=Math.cos(TILT);PPU=zoom},get sm(){return sm;},get size(){return{W,H,scale};},get gl(){return gl;}};
+return{init,style,resize,frame,begin,wardrobe,push,base,mul,tr,sc,rx,ry,rz,cam,project,basis,get PPU(){return PPU},angle(deg,zoom){TILT=(90-deg)*Math.PI/180;ST=Math.sin(TILT);CT=Math.cos(TILT);PPU=zoom},get sm(){return sm;},get size(){return{W,H,scale};},get gl(){return gl;}};
 })();
 </script>
 <script src="./retki.js"></script>
 <script src="./pyora/pyora.js"></script>
 <script src="./harjoitus/valineet.js?v=5"></script>
+<script src="./botit/botit.js"></script>
 <script id="ui">
 /* Luuranko ja liike: jalat tarttuvat maahan, vartalo elää painon mukana. Sama kaikille kaksijalkaisille. */
 const Rig=(()=>{
@@ -1773,6 +1802,34 @@ function carry(R,g,hand,a,p,w,dt,fl){
   if(g.loaded)push('stone',base(e[0],e[1]+.05,e[2],a),fl,.4)
 }
 /* Taulut sekä lentävä, pudonnut tai kiinni jäänyt esine. */
+// Hahmon sijainti ja ajatukset kuuluvat simulaatiolle. Askel ja katse vain piirrolle.
+const strides=new Map();
+function walkers(list,P,cx,cz,far,t,dt){
+ for(const [i,n] of list.entries()){
+   if(hypot(n.x-cx,n.z-cz)>far)continue;
+   const R=strides.get(n.id)||{x:n.x,z:n.z,a:n.a,w:0,p:i*2,f:[]};
+   strides.set(n.id,R);
+   const dx=n.x-R.x,dz=n.z-R.z,travel=min(.14,hypot(dx,dz));
+   R.x=n.x;R.z=n.z;R.p+=travel*6.1;
+   R.w=lerp(R.w,clamp(travel/max(dt,.001)/1.3,0,1),ease(16,dt));
+   const a=R.a=wrap(R.a+wrap(n.a-R.a)*ease(12,dt)),w=R.w;
+   const id=(171+i*3)/255,baseKey='town'+i,h=.56+abs(cos(R.p))*.033*w;
+   const H=base(n.x,h,n.z,a);
+   push('dHip',H,0,id);
+   const C=mul(tr(H,0,.025,0),ry(.1*sin(R.p)*w));
+   const coat=sc(C,1+.055*(i%3),.95+.05*i,1);
+   push(baseKey+'dChest',coat,0,id);
+   push(baseKey+'dHead',mul(tr(coat,0,.43,0),ry(.12*sin(t*1.6+i))),0,id);
+   for(const side of [-1,1]){
+     const wave=side*sin(R.p)*w,lift=max(0,side*cos(R.p))*w;
+     const x=side*.113,z=wave*.18;
+     R.f[side<0?0:1]={s:side,x:n.x+cos(a)*z+sin(a)*x,z:n.z+sin(a)*z-cos(a)*x,y:lift*.08,p:0,a};
+     const gesture=n.line&&side>0?.11*(1+sin(t*6)):0;
+     arm(R,'hand'+side,C,side,[.225*side,.35,0],[.32*side,.015+gesture,.09-wave*.14+gesture*.65],22,dt,baseKey+'dUArm',baseKey+'dFArm',0,id,[side,-.3,-.8])
+   }
+   drawLegs(R,H,{a,y0:0},N0,0,id)
+ }
+}
 function range(list,t){
   for(const s of list.targets){
     const f=s.f,m=mul(base(f.x,0,f.z,f.a),rx(-s.lean)),id=(60+f.id%90)/255,fl=f.flash>.6?.55:0;
@@ -1912,7 +1969,7 @@ function collapse(f){
     limb(arm,.22,'zFArm',-.28+(.17*s)*fall,s*.35)
   }
 }
-return{dude,raato,collapse,path,range,get tip(){return D.tip},reset(){D={};}};
+return{dude,raato,collapse,path,range,walkers,get tip(){return D.tip},reset(){D={};}};
 })();
 (()=>{
 'use strict';
@@ -1963,6 +2020,10 @@ function connectTrip(practice=false){
    S.priorDemo=save?.kokeilu&&typeof save.kokeilu==='object'?save.kokeilu:{};
    if(globalThis.LautturiValineet?.city){
      S.pack=LautturiValineet.city(S,S.priorDemo.pack);S.gear=S.pack.gear()
+   }
+   if(globalThis.LautturiBotit){
+     S.people=LautturiBotit.create(S,areaId,S.priorDemo.people);
+     S.walkers=S.people.list();Gfx.wardrobe(S.walkers)
    }
  }
  if(!globalThis.LautturiRetki)return;
@@ -2205,6 +2266,7 @@ function draw(dt){
    for(const s of [-1,1]){push('dThigh',tr(down,s*.1,0,0));push('dShinL',tr(down,s*.1,-.25,0));push('dUArm',tr(down,.26*s,.34,0))}
    if(S.stage&&!S.gear)push('bat',base(P.x+.61,.1,P.z,P.a+1.6))
  }
+ if(S.people)Rig.walkers(S.walkers,P,cx,cz,far,t,dt);
  if((S.gear||S.pack)&&!S.trip?.cycling())Rig.range((S.gear||S.pack).scene(),t);
  for(const f of S.foes){
    if((S.drill&&S.gear)||hypot(f.x-cx,f.z-cz)>far)continue;
@@ -2503,7 +2565,7 @@ function updateMini(){
  if(S.t>=miniTime&&S.t-miniTime<1/12&&miniKey)return;
  miniTime=S.t;
  const p=S.P,target=S.target(),x=Math.round(p.x*2),z=Math.round(p.z*2);
- const key=[x,z,Math.round(p.ta*50),S.stage,S.pin,S.seen.size,S.notes.length,S.used.length].join('/');
+ const key=[x,z,Math.round(p.ta*50),S.stage,S.pin,S.seen.size,S.notes.length,S.used.length,S.people?S.walkers.map(p=>Math.round(2*p.x)+","+Math.round(2*p.z)).join(";"):""].join('/');
  if(key===miniKey)return;
  miniKey=key;
  mc.fillStyle='#091119';mc.fillRect(0,0,192,160);
@@ -2518,6 +2580,7 @@ function updateMini(){
    for(const o of S.trip.rooms)if(abs(2*o.x-x)<98&&abs(2*o.z-z)<82)mark(o,'#87dce8',3);
    const bike=S.trip.bicycle();if(bike)mark(bike,'#a3eab9',4)
  }
+ if(S.people)for(const n of S.walkers)if(TJ.DIST(p,n)<20&&S.W.sight(p,n))mark(n,n.color,3.5);
  if(TJ.city)for(const o of TJ.city.landmarks)mark(o,S.seen.has(o.id)?'#aae2b4':'#f8cb80',5);
  TJ.records.forEach((v,i)=>{if(!S.notes.includes(i))mark(v,'#79daed',4)});
  TJ.clinics.forEach((v,i)=>{if(!S.used.includes(i))mark(v,'#b4e8a4',4)});
@@ -2656,7 +2719,7 @@ function take(kind){
 function chat(){
  if(!onStreet()||!S.people?.near())return;
  closePack();const reply=S.people.talk();
- if(reply)say(reply,3400);store()
+ if(reply)store()
 }
 function quickStatus(){
  const open=onStreet(),near=open&&S.people?.near();
@@ -2857,6 +2920,38 @@ function ambience(){
    visited.add(name);say(name,2100);break
  }
 }
+// Nimet ja puhe näkyvät vain lähietäisyydellä näköyhteydessä.
+function conversations(c,pos,w,h){
+ if(!S.people)return;
+ c.save();const occupied=[];
+ const people=S.walkers.filter(n=>TJ.DIST(n,S.P)<14&&S.W.sight(S.P,n)).sort((a,b)=>Number(!!b.line)-Number(!!a.line)||TJ.DIST(a,S.P)-TJ.DIST(b,S.P));
+ for(const n of people){
+   const [x,y]=pos(n.x,n.z,1.78);
+   if(x<6||x>w-6||y<67||y>h-24)continue;
+   const speaking=!!n.line,lines=[];
+   c.font='600 12px system-ui';let line='';
+   if(speaking)for(const word of n.line.split(/\s+/)){
+     const next=line?line+' '+word:word;
+     if(line&&c.measureText(next).width>Math.min(w*.57,195)){lines.push(line);line=word}
+     else line=next
+   }
+   if(line)lines.push(line);
+   const name=n.name;
+   const width=min(w-16,20+Math.max(...[name,...lines].map(str=>c.measureText(str).width)));
+   const height=22+16*lines.length,left=clamp(x-width/2,8,w-width-8);
+   let top=y-height-13;
+   for(const b of occupied)if(left<b[2]+5&&left+width>b[0]-5&&top<b[3]+4&&top+height>b[1]-4)top=b[1]-height-6;
+   if(top<62||top+height<y-130)continue;
+   occupied.push([left,top,left+width,top+height]);
+   c.fillStyle='#0a141fed';c.strokeStyle=n.color;c.lineWidth=1;
+   c.beginPath();if(c.roundRect)c.roundRect(left,top,width,height,7);else c.rect(left,top,width,height);
+   c.fill();c.stroke();
+   c.beginPath();c.moveTo(left+width/2,top+height);c.lineTo(x,y-4);c.stroke();
+   c.textAlign='center';c.fillStyle=n.color;c.fillText(name,left+width/2,top+15,width-10);
+   c.fillStyle='#fff6e4';lines.forEach((l,i)=>c.fillText(l,left+width/2,top+31+i*16,width-10))
+ }
+ c.restore()
+}
 function hudDraw(){
  const w=innerWidth,h=innerHeight,P=S.P,c=hx;
  c.save();c.setTransform(hud.width/(hw*px),0,0,hud.height/(hh*px),0,0);
@@ -2981,6 +3076,7 @@ function hudDraw(){
  }
  if(dest)marker(dest,'#ffc460');
  if(S.gear&&!S.trip?.cycling())S.gear.draw(c,pos,T);
+ conversations(c,pos,w,h);
  if(S.trip)actions.streetView(c,pos,T);
  if(!S.drill)for(const [j,l] of TJ.records.entries())if(!S.notes.includes(j))marker(l,'#abdcdf',true);
  for(const [j,l] of TJ.clinics.entries())if(P.hp<5&&!S.used.includes(j))marker(l,'#e1f4cb',true);
@@ -2995,7 +3091,7 @@ on('go',()=>{
  if(!S)return;
  if(save){S=TJ.create(save);restoreFX()}
  connectTrip();played=true;fromTitle=false;$('title').hidden=true;S.setCam(set.kam,set.saa);Rig.reset();resume();
- if(TJ.city&&!S.trip?.local())say(S.pack?'Reppu oikealla · kaikki taidot käytössä':'Kartta · Ovet ja kulku',3000);
+ if(TJ.city&&!S.trip?.local())say(S.pack?'Reppu oikealla · juttele kulkijoille läheltä':'Kartta · Ovet ja kulku',3000);
  else if(!save)say(matchMedia('(pointer:coarse)').matches?'Liiku vasemmalla peukalolla kohti kultaista merkkiä.':'Liiku WASD-näppäimillä. Poimi maila E:llä.',4300)
 });
 function restoreFX(){

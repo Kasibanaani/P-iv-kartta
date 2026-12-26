@@ -59,6 +59,20 @@ const city={hki:'Helsinki',tre:'Tampere',jyv:'Jyväskylä'}[CITY];
   }else await p.goto(src+'?alue='+CITY);
   await p.waitForSelector('#bag:visible');
   const base=await frame(1,'alku');assert.equal(base.kind,'maila');assert.equal(base.skill,22);
+  if(!process.env.ONLYGEAR){
+    assert.equal(base.bots,3);
+    await p.tap('#talk');const response=await p.evaluate(()=>playing.people.near().line);
+    assert(response);await frame(1,'keskustelu');await shot('juttele');
+    const prior=await p.evaluate(()=>playing.people.save().actors[0].trust[3]);
+    const memory=await p.evaluate(()=>{
+      const s=playing;
+      for(let i=0;i<200;i++)s.people.step(1/60);
+      return s.people.save().actors[0]
+    });
+    await frame(1,'vastaus');
+    assert(memory.met);assert(memory.trust[3]>=prior);
+    console.log('OK',city,'kulkijat',response,memory.trust[3]);
+  }
   await p.tap('#bag');await p.locator('#pack').evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished)));await frame();await shot('reppu');
   assert(await p.locator('#pack').isVisible());
   assert(await p.evaluate(()=>[...document.querySelectorAll('#bar button')].filter(e=>e.offsetWidth).every(e=>{const r=e.getBoundingClientRect();return r.right<=innerWidth+1&&r.left>=0&&r.top>=0&&r.bottom<=innerHeight+1})));
@@ -95,7 +109,9 @@ const city={hki:'Helsinki',tre:'Tampere',jyv:'Jyväskylä'}[CITY];
   await choose('linko');await p.tap('#pause');await btn('Harjoittele');await btn('Kehity alusta');
   assert(!(await p.locator('#bag').isVisible()));
   await p.tap('#pause');await btn('Palaa tauolle');await btn('Jatka matkaa');
-  await p.reload();await p.waitForSelector('#bag:visible');const restored=await frame();
+  const memory=await p.evaluate(()=>playing.people.save());
+  await p.reload();await p.waitForSelector('#bag:visible');assert.deepEqual(await p.evaluate(()=>playing.people.save().actors.map(a=>a.trust)),memory.actors.map(a=>a.trust));
+  const restored=await frame();
   assert.equal(restored.kind,'linko');assert.equal(restored.knife,knife.knife);assert.equal(await story(),first);
   console.log('OK',b.browserType().name(),p.url(),'heitot, vaihto, pyörä, vapaaehtoinen harjoitus ja V1');
   assert.deepEqual(errors,[])

@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 26.12.2026 · Reppu ja vapaa kaupunkikokeilu · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 26.12.2026 · Reppu ja kohtaamiset kaupungeissa · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -9,6 +9,8 @@ Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, va
 Valitse aloituksesta tai tauolta **Valitse alue** ja avaa Helsinki, Tampere tai Jyväskylä. Käytössä ovat suoraan kaikki liikkeet ja välineet. Avaa kadulla jalan kulkiessa oikean alakulman **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
 
 Asemien lähellä on kolme uutta zombia. Lisäys koko Helsingissä on 87, Tampereella ja Jyväskylässä kummassakin 63. Vanhat tunnisteet ja osumat säilyvät. Valittu väline ja puukon paikka tallentuvat kaupungin omaan tallenteeseen.
+
+Lähtöaukiolla on kolme kulkijaa. Kävele lähelle ja napauta **Juttele** tai paina F. Jää seuraksi tai anna toiselle tilaa. Kulkijat reagoivat myös toisiinsa ja muistavat kohtaamisia. Kokeiluhahmoihin ei kohdistu välineiden vaikutuksia. Tarinaroolit ovat avoimia.
 
 ## Harjoittele halutessasi
 
@@ -98,8 +100,8 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
 
-- `node laituri11/testit/kokeilu5.cjs` vertaa tunnukset ja vanhat tallenteet. Anna halutessasi vertailutiedosto argumenttina. `harjoitus/kaupunki5.cjs` tarkistaa noudon ja vaihdon.
-- `WEBKIT=1 WIDTH=320 HEIGHT=568 CITY=hki node laituri11/testit/kokeilu5-selain.cjs` avaa alueen pelivalikosta ja tarkistaa repun, merkit, harjoituksen eristyksen ja tallennuksen. Valitse tarvittaessa `CITY=tre` tai `CITY=jyv`, julkaistulle pelille `LIVE=1`.
+- `node laituri11/testit/kokeilu5.cjs` vertaa tunnukset ja vanhat tallenteet. Anna halutessasi vertailutiedosto argumenttina. `harjoitus/kaupunki5.cjs` tarkistaa noudon ja vaihdon. `botit/testi.cjs` tarkistaa kulkijoiden havainnot, kohtaamiset ja muistin.
+- `WEBKIT=1 WIDTH=320 HEIGHT=568 CITY=hki node laituri11/testit/kokeilu5-selain.cjs` avaa alueen pelivalikosta ja tarkistaa repun, merkit, harjoituksen eristyksen, keskustelun, muistin ja tallennuksen. Valitse tarvittaessa `CITY=tre` tai `CITY=jyv`, julkaistulle pelille `LIVE=1`.
 - `WEBKIT=1 node laituri11/testit/kamera3.cjs` tarkistaa kuvakulman ja suurennuksen sekä niiden tallentumisen.
 
 - `node laituri11/testit/retki.cjs` tarkistaa yhdistetyt kaupunkialueet, aiemmat tallenteet, ovet ja paluun. `node laituri11/testit/retki-selain.cjs` kokeilee harjoituspyörää, karttaa, sisätilaa ja tallenteen palautusta WebKitissä. Valinnat `PACK=hki3-lansi`, `CHROME=1`, `FRAMES=1` ja `LIVE=1` vaihtavat aluetta, selainta, kuvakelloa ja julkaisukohdetta.
@@ -113,6 +115,6 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 - Oikealla iPhonella ja iPadilla ovat varmistamatta Safari, kotinäyttö, ruudunpäivitys, peukalotuntuma ja äänet. Laitetärinä toimii vain sitä tukevissa selaimissa.
 - 26.12.2026 · Mailan yhden käden iskut uusittiin. `testit/ilme3b.cjs` tarkistaa piirretystä kärjestä huippuvauhdin osumahetkellä, ulottuvuuden, maan ja sen, että maila pysyy Pyörteessä kehon lähellä irrotukseen asti. Kokeet ajettiin tietokoneen Chromiumilla, ei WebKitillä eikä puhelimella.
 - 26.12.2026 · Puukon ja lingon ohjaus, liikkeet ja ulkoasu uusittiin. `harjoitus/testi.cjs` tarkistaa vetosuunnat, irrotuksen ilman hyppäystä, itsestään tapahtuvan noudon ja sen, että 3000 heitosta jokaisen puukon saa takaisin. `harjoitus/selain.cjs` tarkistaa tähtäyksen, peruutuksen ja neljä ruudun suuntaa. Vain tietokoneen Chromium, ei WebKit eikä puhelin. Äänet on tarkistettu vain siitä, etteivät ne kaada peliä.
-- Seuraavaksi arvioi puhelimella, onko reppu helposti peukalon ulottuvilla ja miltä liikkeet tuntuvat ilman mailan apumerkkejä.
+- Seuraavaksi arvioi puhelimella, onko reppu helposti peukalon ulottuvilla ja erottuvatko puhekuplat toisistaan.
 
 ## Emilin kommentit
