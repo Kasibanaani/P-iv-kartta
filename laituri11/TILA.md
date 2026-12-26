@@ -61,7 +61,7 @@ Valittu kaupunki latautuu ennen peliä alue kerrallaan. Kaikki sen avoimet ruudu
 ## Alkuperäinen peli
 
 - 18-vuotias Eeli on entinen karaten harrastaja. Hän aloittaa tyhjin käsin Aleksis Kiven patsaan eteläpuolelta. Seuraa kultaista merkkiä penkille, tutki Kaivokadun ratikkaa ja soita aseman pääovilta. Luvun kaksi vastausvaihtoehtoa jäävät talteen. Alueella voi liikkua vapaasti alusta lähtien. Kolme sivulöytöä ja seitsemän ensiapupakkausta.
-- Oletuskamera kääntyy nuolipainikkeella. Pitkä painallus vaihtaa automaattiin. Taukovalikosta kuvakulma 62–90°, suurennus, äänet ja osumatärinä.
+- Oletuskamera kääntyy nuolipainikkeella. Pitkä painallus vaihtaa automaattiin. Kohdasta **Tauko → Ohjaus ja asetukset** voi säätää kuvakulman välille 45–90°. Oletus on 62°. Hyvin kapealla näytöllä matala kuvakulma voi rajoittaa näkymän laajuutta, jotta kartan kulmiin ei jää tyhjää. Valittu suurennus säilyy.
 - Liike ja mailan kaari tarkistetaan metreissä. Vanha kalpea zombi hajoaa ensimmäisestä osumasta. Tuoreella punatakkisella on kolme kestopistettä. Osumien määrä riippuu liikkeestä ja taidosta. Jäljet jäävät peliin. Palautuksessa vanhan ruumiin osien tarkat asennot ja roiskeet piirretään yksinkertaistettuina.
 - 15 päämäärätöntä huoltorobottia. Lakaisukone pyörittää harjaksiaan paikallaan, kuljetusrobotti avaa tyhjän laatikkonsa. Ensimmäinen näkyy torin aloituspaikan oikealla puolella. Koneet väistelevät ja peruuttelevat itsenäisesti. Ei hyökkäyksiä, osumia, automaattitähtäystä, törmäysesteitä eikä tehtäviä. Pelin latauksessa koneet aloittavat omista lähtöpaikoistaan. Tallennusmuoto ja zombien järjestys säilyvät.
 - Tallennus laitteen selaimessa avaimella `laituri11:v1`. Vienti ja tuonti JSON-tiedostolla tai tekstillä. Kaatuminen palauttaa torille, ratikalle tai asemalle. Luvun jälkeen tutkiminen jatkuu, seuraavaa lukua ei ole vielä rakennettu.
@@ -83,6 +83,8 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
+
+- `WEBKIT=1 node laituri11/testit/kamera3.cjs` tarkistaa kuvakulman ja suurennuksen sekä niiden tallentumisen.
 
 - `node laituri11/testit/retki.cjs` tarkistaa yhdistetyt kaupunkialueet, aiemmat tallenteet, ovet ja paluun. `node laituri11/testit/retki-selain.cjs` kokeilee harjoituspyörää, karttaa, sisätilaa ja tallenteen palautusta WebKitissä. Valinnat `PACK=hki3-lansi`, `CHROME=1`, `FRAMES=1` ja `LIVE=1` vaihtavat aluetta, selainta, kuvakelloa ja julkaisukohdetta.
 

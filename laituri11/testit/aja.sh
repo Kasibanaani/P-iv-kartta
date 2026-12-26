@@ -30,3 +30,4 @@ node alueet.cjs
 node taidot-selain.cjs
 node ele3.cjs
 CHROME=1 node retki-selain.cjs
+node kamera3.cjs
