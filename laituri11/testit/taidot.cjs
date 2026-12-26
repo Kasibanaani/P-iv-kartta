@@ -41,18 +41,25 @@ const top=E.ranks[4],low=E.ranks[0];
 const up=play(low,'up'),down=play(low,'down'),left=play(low,'left'),right=play(low,'right');
 assert(down.P.delay<left.P.delay&&left.P.delay<up.P.delay);
 assert(down.P.wind<up.P.wind);
-for(const s of [up,down]){
- const start=E.pose(s.P,.63),end=E.pose(s.P,1.37);
- assert(s===up?start.angle-end.angle>Math.PI:start.angle-end.angle<.4);
- assert(s===up?start.lift<end.lift:start.lift>end.lift)
+// Nousu kulkee takaa alhaalta eteen ja ylös, Lasku pään takaa eteen ja alas. Kumpikin
+// on leveä kaari, jonka vauhti kasvaa osumaan (k=1, suoraan eteen) ja hidastuu sen jälkeen.
+for(const [s,dir] of [[up,-1],[down,1]]){
+ const at=k=>E.pose(s.P,k),start=at(.42),end=at(1.75),v=k=>(at(k+.001).angle-at(k-.001).angle)*dir;
+ assert((end.angle-start.angle)*dir>Math.PI);eq(at(1).angle,0);
+ assert(s===up?start.lift<end.lift&&start.tilt>0&&end.tilt<-.5:start.lift>end.lift&&start.tilt<-.5&&end.tilt>0);
+ for(let k=.45;k<1;k+=.05)assert(v(k+.04)>v(k));
+ for(let k=1.02;k<1.6;k+=.05)assert(v(k+.04)<v(k));
+ assert(Math.abs(at(s.P.delay/s.P.wind).angle-.82)<1e-6)
 }
 for(const dir of [-1,1]){
  const move=E.batGesture(42*dir,2,200,true,true);
  assert.deepEqual(move,{move:'spin',spinDir:dir});
  assert.equal(E.batGesture(42*dir,2,200,true,false),null);
- const s=E.practice(top);s.step(1/60,{shot:move});run(s,48);
- eq(E.pose(s.P).turn,dir*E.TAU);assert.equal(impacts(s).length,0);
- assert(E.pose(s.P).angle*dir<0);run(s,14);assert(E.pose(s.P).angle*dir>0);
+ const s=E.practice(top);s.step(1/60,{shot:move});run(s,28);
+ // Kierroksen aikana maila on pystyssä kehoa vasten. Se irtoaa vasta lopussa.
+ let pose=E.pose(s.P);assert.equal(pose.tuck,1);assert(pose.tilt<-1);assert(pose.turn*dir>2);
+ run(s,11);pose=E.pose(s.P);assert(pose.angle*dir<0&&pose.tuck<1);assert.equal(impacts(s).length,0);
+ run(s,2);eq(E.pose(s.P).angle,0);eq(E.pose(s.P).turn,dir*E.TAU);run(s,8);assert(E.pose(s.P).angle*dir>1);
  assert.deepEqual(impacts(s).map(e=>e.f.id),[0]);assert.equal(s.foes[0].spinDir,dir);
  assert(s.foes[0].spinAt>=E.styles.spin.contact);assert(s.foes.slice(1).every(f=>f.spinAt==null))
 }
@@ -63,7 +70,6 @@ for(const wide of [false,true]){
  }
  assert.equal(E.batGesture(0,0,400,false,wide),null)
 }
-assert(E.pose(up.P,.7).tilt>0&&E.pose(down.P,.7).tilt<0);
 assert(E.pose(left.P,.8).angle>0&&E.pose(right.P,.8).angle<0);
 for(const [s,k,id,power] of [[up,'up',0,1],[down,'down',0,2],[left,'left',2,1],[right,'right',1,1]]){
  assert.equal(impacts(s).length,1);const [event]=impacts(s);
@@ -92,11 +98,10 @@ assert.equal(impacts(behind).length,0);eq(behind.P.ta,-Math.PI/2);
 for(const move of ['right','left'])assert.deepEqual(impacts(play(top,move)).map(e=>e.f.id).sort(),[0,1,2]);
 const spin=play(top,'spin',30);
 assert(E.pose(spin.P).turn>0&&E.pose(spin.P).turn<E.TAU);
-run(spin,25);eq(E.pose(spin.P).turn,E.TAU);assert.equal(impacts(spin).length,0);
-assert(E.pose(spin.P).angle<0);run(spin,3);assert(E.pose(spin.P).angle>0);
+assert.equal(impacts(spin).length,0);run(spin,11);
 assert.deepEqual(impacts(spin).map(e=>e.f.id),[0]);assert.equal(impacts(spin)[0].power,4);
 run(spin,42);assert.equal(impacts(spin).length,1);eq(spin.C.c,-Math.PI/2);
-const turn=play(top,'spin',46);
+const turn=play(top,'spin',26);
 turn.step(1/60,{ly:-1});run(turn,40);
 assert.deepEqual(impacts(turn).map(e=>e.f.id),[3]);eq(turn.C.c,-Math.PI/2);
 const empty=E.practice(top);empty.foes.shift();

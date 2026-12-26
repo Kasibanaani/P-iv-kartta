@@ -26,20 +26,23 @@ const kit=process.env.WEBKIT==='1',shots=process.env.SHOTS,html=process.env.EDEL
    window.fire=(id,type,x,y)=>document.getElementById(id).dispatchEvent(new PointerEvent('pointer'+type,
      {pointerType:'touch',pointerId:13,button:0,bubbles:true,cancelable:true,clientX:x,clientY:y}));
   });
-  // Kummassakaan suunnassa ei saa olla taukoa kierroksen ja loppukaaren välissä.
+  // Piirretty kärki: huippuvauhti osumahetkellä, sama ulottuvuus kuin osumalla, ei maan läpi.
+  // Pyörteessä maila pysyy kehon lähellä irrotukseen asti.
   if(!process.env.EDELLINEN)await p.evaluate(()=>{
-   const {start,turnEnd,contact,cycle}=TJ.styles.spin;
-   for(const spinDir of [-1,1]){
-    const player={move:'spin',spinDir,wind:cycle/3};
-    const angle=t=>{const a=TJ.pose(player,t/player.wind);return (a.turn+a.angle)*spinDir};
-    for(let i=1;i<=200;i++){
-     const dt=(contact-start)/200,t=start+i*dt;
-     if(!(angle(t)>angle(t-dt)))throw Error('Pysähtynyt kaari '+spinDir+' @ '+t)
+   for(const [move,spinDir] of [['up'],['down'],['spin',-1],['spin',1]])for(const r of TJ.ranks){
+    const spin=move==='spin',style=TJ.styles[move];if(spin&&!r.wide)continue;
+    const P={x:0,z:0,a:0,move,spinDir,wind:spin?style.cycle/3:r.wind*style.wind,delay:spin?style.cycle:r.delay+style.delay};
+    const hit=spin?style.contact:P.wind,at=t=>Rig.path(P,t/P.wind).tip,name=[move,spinDir,r.name].join(' ');
+    let best=0,when=0;
+    const [from,to]=TJ.pose(P,1).trail;
+    for(let t=from;t<to;t+=.001){
+     const a=at(t),b=at(t+.001),v=Math.hypot(...a.map((q,i)=>q-b[i]));if(v>best){best=v;when=t}
+     if(a[1]<0)throw Error('Kärki maan alla '+name+' @ '+t)
     }
-    for(const t of [turnEnd,contact]){
-     const before=angle(t)-angle(t-.001),after=angle(t+.001)-angle(t);
-     if(Math.abs(after/before-1)>.02)throw Error('Kulmanopeuden hyppy '+spinDir+' @ '+t)
-    }
+    if(Math.abs(when-hit)>.02)throw Error('Huippuvauhti ei osumassa '+name+' '+when+' / '+hit);
+    const [x,,z]=at(hit),d=Math.hypot(x,z);
+    if(Math.abs(d-style.reach)>.07||Math.abs(z)>.35)throw Error('Ulottuvuus '+name+' '+d+' / '+style.reach);
+    if(spin)for(let t=style.start;t<style.release;t+=.01){const [u,,v]=at(t);if(Math.hypot(u,v)>.85)throw Error('Maila irti kehosta '+name+' @ '+t)}
    }
   });
   const rounds=process.env.EDELLINEN?[[4,0]]:[[4,0],[0,1],[4,1]];
@@ -56,7 +59,7 @@ const kit=process.env.WEBKIT==='1',shots=process.env.SHOTS,html=process.env.EDEL
      const g=game,P=g.P,before=g.drill.contacts;
      const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d'),samples=[];
      sheet.width=168*6;sheet.height=172*2;
-     const marks=move==='spin'?[.08,.22,.35,.47,.59,.70,.78,.85,.93,1.01,1.11,1.27]:
+     const marks=move==='spin'?[.05,.14,.25,.36,.45,.52,.58,.63,.67,.75,.88,1.1]:
         [.18,.43,.65,.85,1,1.22,1.45,1.7,1.95,2.18,2.46,2.75];
      let n=0,frames=0;
      window.capture=()=>{

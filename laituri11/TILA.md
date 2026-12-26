@@ -8,9 +8,11 @@ Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, va
 
 Avaa **Harjoittele** aloituksesta tai tauolta. **Kehity alusta** aloittaa harjoituksen ilman osumia. Vaihtoehtoisesti voit lukita minkä tahansa tason heti. Tauolta voit aloittaa harjoituksen uudelleen tai palata. Harjoitus on tilapäinen. Se ei kirjoita pelitallennetta eikä siirrä harjoitusosumia matkalle. Tarina ja kukin kaupunki kehittävät hahmoa omista osumistaan.
 
-Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Pyyhkäisy alas tekee nopean, kevyen Laskun. Pyyhkäisy ylös tekee laajan yhden käden Nousun. Napautus tekee Kaaren. Sivupyyhkäisy käynnistää Pyörteen, kun taito on avautunut. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Hahmon alla oleva palkki näyttää, milloin sarjaa voi jatkaa.
+Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Pyyhkäisy alas tekee Laskun pään yltä alas. Pyyhkäisy ylös tekee Nousun takaa alhaalta ylös. Molemmat viedään perille yhdellä kädellä. Napautus tekee Kaaren. Sivupyyhkäisy käynnistää Pyörteen, kun taito on avautunut. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Hahmon alla oleva palkki näyttää, milloin sarjaa voi jatkaa.
 
-Pyörteessä hahmon kierros jatkuu suoraan isoon turkoosiin kaareen. Vain etusuunnan osuma lasketaan. Laskun lyhyt välähdys, Nousun kultainen kaari ja Kaaren vaakasuora vana erottuvat myös harjoituksessa. Kuvajonot saa ajamalla `SHOTS=/tmp/ilme WEBKIT=1 node testit/ilme3b.cjs` pelihakemistosta.
+Pyörteessä hahmo pitää mailan pystyssä kehoa vasten, pyörähtää pienellä hypyllä ympäri ja heittää mailan kierroksen vauhdilla sivulta eteen. Vain etusuunnan osuma lasketaan. Vana näkyy vain siellä, missä kärki kulkee kovaa.
+
+Nousussa, Laskussa ja Pyörteessä vauhti on suurimmillaan osumahetkellä, jolloin maila on suoraan edessä. Osuma pysäyttää kuvan hetkeksi ja tärähtää myös harjoituksessa. Ulottuvuus on mitattu piirretyn mailan kärjestä (`styles.reach`): Kaari 1,47 m, Nousu 1,75 m, Lasku 1,85 m ja Pyörre 1,95 m. Yhden kohteen isku valitsee lähimmän. Pyörre osuu 0,68 sekunnissa (ennen 0,93) ja kestää 1,2 s (ennen 1,34). Radat laskee moottorin `pose`, piirron `Rig.path`. Kaaren liike on ennallaan. Kuvajonot saa ajamalla `SHOTS=/tmp/ilme WEBKIT=1 node testit/ilme3b.cjs` pelihakemistosta.
 
 | Osumia | Taso | Muutos |
 | ---: | --- | --- |
@@ -101,6 +103,7 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 - 26.12.2026 · V1-vertailu edelliseen kaupunkijulkaisuun b5b07e56 kaikilla alueilla. Viisi tarinatilannetta, molemmat loput, 25 maamerkkiä sekä Helsingin molemmat saumat ja niiden tallenteet läpäisivät kokeet. Pienkartta päivittyi simuloidussa 120 Hz:n kokeessa paikallaan kerran ja liikkeessä 9 kertaa sekunnissa.
 - Chromium 390 × 844 ja 320 × 568, kahden kosketuksen ohjaus, peruminen, osumat, kääntö ja tallenteet. WebKit 320 × 568, harjoittelu, pyyhkäisyt, 360° ja pienkartan asetukset. WebKit 820 × 1180, kaikki kolme kaupunkia, karttavalinta, harjoittelu ja paluu tarinaan. WebKit 1180 × 820, päivitys vanhasta versiosta, harjoittelu ja paluu aiempaan tallenteeseen samassa selainprofiilissa. Kokeet ajettiin tietokoneella.
 - Oikealla iPhonella ja iPadilla ovat varmistamatta Safari, kotinäyttö, ruudunpäivitys, peukalotuntuma ja äänet. Laitetärinä toimii vain sitä tukevissa selaimissa.
-- Seuraavaksi arvioi liikkeiden ajoitusta sekä pienkartan kokoa ja kosketusalueita oikealla puhelimella. Tarina ja ihmishahmojen jatko ovat avoimia.
+- 26.12.2026 · Mailan yhden käden iskut uusittiin. `testit/ilme3b.cjs` tarkistaa piirretystä kärjestä huippuvauhdin osumahetkellä, ulottuvuuden, maan ja sen, että maila pysyy Pyörteessä kehon lähellä irrotukseen asti. Kokeet ajettiin tietokoneen Chromiumilla, ei WebKitillä eikä puhelimella.
+- Seuraavaksi arvioi uusien iskujen tuntumaa ja ajoitusta sekä pienkartan kokoa ja kosketusalueita oikealla puhelimella. Tarina ja ihmishahmojen jatko ovat avoimia.
 
 ## Emilin kommentit

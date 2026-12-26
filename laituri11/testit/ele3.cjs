@@ -30,10 +30,11 @@ const webkit=process.env.WEBKIT==='1',shots=process.env.SHOTS;
   console.log('OK',b.browserType().name(),'Harjoittele → Pyörre');
   for(const [width,height] of [[320,568],[820,1180]]){
    await p.setViewportSize({width,height});
-   for(const [name,dx,dy,at,count] of [['up',0,-44,.17,1],['down',0,44,.12,1],['left',0,0,.16,3],['spin',-42,0,.94,1],['spin',42,0,.94,1]]){
+   for(const [name,dx,dy,at,count] of [['up',0,-44,.23,1],['down',0,44,.18,1],['left',0,0,.16,3],['spin',-42,0,.72,1],['spin',42,0,.72,1]]){
     const read=await p.evaluate(({dx,dy,at})=>{
      const x=innerWidth*.75,y=innerHeight*.6,pad=document.querySelector('#pad'),s=session,before=s.drill.contacts;
      const fire=(type,u,v)=>pad.dispatchEvent(new PointerEvent('pointer'+type,{bubbles:true,pointerType:'touch',pointerId:8,button:0,clientX:x+u,clientY:y+v}));
+     for(let i=0;i<9;i++)frame(); // edellisen osuman pysäytys ohi
      fire('down',0,0);fire('move',dx,dy);fire('up',dx,dy);frame();
      advance(at-s.P.cast);frame();
      const pose=TJ.pose(s.P),move=s.P.move,turn=pose.turn,moment=s.t;

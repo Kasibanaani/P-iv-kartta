@@ -44,7 +44,7 @@ async function phone(browser,width,height){
    Object.assign(foes[1],{x:P.x,z:P.z+1.25,a:-Math.PI/2});tst.frame()
  });
  await touch('touchStart',[r]);await touch('touchMove',[{...r,y:r.y-43}]);await touch('touchEnd');
- await test(()=>{for(let k=0;k<5;k++)tst.frame(52)});
+ await test(()=>{for(let k=0;k<6;k++)tst.frame(52)});
  assert(await test(()=>tst.s.foes[0].dead&&tst.gibs>=10&&tst.stop>0&&!tst.s.foes[1].dead));
  // Käänny kohti toista vastusta. Napautus ei enää käännä pelaajaa.
  await test(()=>tst.s.step(1/60,{ly:-1}));
