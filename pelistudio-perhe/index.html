@@ -1180,7 +1180,7 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let save=null,set={snd:true,shake:!calm,kam:1,saa:[2,2],style:'s'};
 /* Kamera: 0 käsin, 1 automaatti. saa = Vauhti ja Herkkyys (0–4). */
 const KAM=['Käsin','Automaatti'],okSaa=s=>Array.isArray(s)&&s.length===2&&s.every(v=>[0,1,2,3,4].includes(v));
-let S,mode='title',view={},hud,hx,hw,hh,safe=[0,0,0,0],px=2,shx=0,shy=0,shakeV=0,hurt=0,stop=0,flashL=0,q=true,slow=0,frames=0,last=0,fade=1,T=0;
+let S,mode='title',view={},hud,hx,hw,hh,safe=[0,0,0,0],px=2,shx=0,shy=0,shakeV=0,hurt=0,stop=0,flashL=0,q=true,slow=0,frames=0,last=null,T=0;
 const I={lx:0,ly:0,rx:0,ry:0,fire:false,hold:false,shot:null,L:null,go:0,steer:0};
 
 const {ISLES:O,dist,hub,perks,costs}=TJ,{push,base,mul,tr,sc,rx,ry,rz}=Gfx;
@@ -1361,7 +1361,7 @@ function draw(dt){
   lights.sort((a,b)=>a.k-b.k);
   shakeV=Math.max(0,shakeV-dt*22);const sv=Math.min(shakeV,7)/16,sm=Gfx.sm,wob=(a,b)=>sm?(Math.sin(T*a)+Math.sin(T*b+1.3))*.32:rnd()-.5;for(let i=0;i<3;i++)imp[i]*=Math.exp(-dt*(i?7.5:13));
 
-  Gfx.frame({lights,parts:pbuf,pn,decals,hurt:0,low:0,t:S.t,fade,dark:mode==='pause'?.16:0,px:P.x,pz:P.z,q,shx:wob(83,131)*sv,shy:wob(97,71)*sv,hit:imp,zoom:1+imp[2]*.012});
+  Gfx.frame({lights,parts:pbuf,pn,decals,hurt:0,low:0,t:S.t,fade:1,dark:mode==='pause'?.16:0,px:P.x,pz:P.z,q,shx:wob(83,131)*sv,shy:wob(97,71)*sv,hit:imp,zoom:1+imp[2]*.012});
 }
 
 /* Kohdeohje ja viitta käyttävät samaa tavoitetta kuin kartta. */
@@ -1618,7 +1618,7 @@ function panel(which,arg){
         b('assist','Kelloapu '+(set.assist?'päällä':'pois'))+
         b('backup','Vienti ja tuonti','gold')+
         (storageOK?intro('Peli tallentuu tähän selaimeen automaattisesti.'):note('Tallennus ei onnistu. Vie varmuuskopio ennen sulkemista.'))+
-        (save?b('reset','Aloita alusta'):'')+intro('Pilviposti 1.0.1 · WebGL 2');break;
+        (save?b('reset','Aloita alusta'):'')+intro('Pilviposti 1.0.2 · WebGL 2');break;
     case 'reset':
       title='Aloitetaanko alusta?';back='settings';
       html=intro('Nykyinen peli, puutarha ja kokoelma poistuvat tästä selaimesta. Asetuksesi säilyvät.')+b('backup','Vie ensin varmuuskopio')+b('erase','Poista peli ja aloita alusta','danger');break;
@@ -1675,7 +1675,7 @@ function title(){
 function resume(){
   if(!started){title();return;}
   mode='play';page='';$('sheet').hidden=$('intro').hidden=true;$('play').hidden=false;
-  $('say').classList.remove('on');Snd.start();dropInput();last=performance.now();hudDraw();
+  $('say').classList.remove('on');Snd.start();dropInput();last=null;hudDraw();
   if(!storageOK)say('Tallennus ei onnistu. Vie varmuuskopio asetuksista.');
 }
 function begin(data){
@@ -1754,10 +1754,13 @@ function layout(){
 let nextSave=0;
 function loop(now){
   if(interrupted||Gfx.gl.isContextLost()){interrupt();return;}
-  frameId=requestAnimationFrame(loop);const raw=(now-last)/1000||.016,dt=Math.min(.05,raw);last=now;
+  frameId=requestAnimationFrame(loop);
+  /* Ensimmäinen ruutuleima voi edeltää alustuksen loppua. Vertaa vain peräkkäisiä ruutuja. */
+  const raw=last!==null&&now>last?(now-last)/1000:1/60,dt=Math.min(.05,raw);
+  last=now;
   if(document.hidden)return;
   if(mode==='pause'){hx.clearRect(0,0,hw+2,hh+2);return;}
-  T+=dt;frames++;fade=Math.min(1,fade+dt*1.76);
+  T+=dt;frames++;
   /* Hidas laite: tarkkuus laskee portaittain. Jos se ei nopeuta (esim. virransäästön 30 kuvaa sekunnissa), porras perutaan. */
   if(mode==='play'&&frames>50&&raw<.5){slow=lerp(slow,dt>.024?1:0,.04);av=lerp(av||raw,raw,.06);
     if(slow>.8&&Gfx.sm&&adapt){if(av0&&av>av0*.9){lvl--;adapt=false;layout();}else if(lvl<3){av0=av;lvl++;layout();}else{adapt=false;q=false;}slow=av=0;frames=20;}
@@ -1782,7 +1785,7 @@ try{
   hud=$('hud');hx=hud.getContext('2d');S=TJ.create(save);
   Gfx.init($('c'),S.W,true);layout();loadGame(save);title();
   addEventListener('resize',layout);window.visualViewport?.addEventListener('resize',layout);
-  $('load').hidden=true;last=performance.now();frameId=requestAnimationFrame(loop);
+  $('load').hidden=true;frameId=requestAnimationFrame(loop);
   $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();interrupt();});
   $('c').addEventListener('webglcontextrestored',()=>location.reload());
 }catch(e){console.error(e);$('load').textContent='Tämä peli tarvitsee WebGL 2 -piirtoa tukevan selaimen.';}
