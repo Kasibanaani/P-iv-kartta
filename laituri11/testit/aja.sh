@@ -9,6 +9,7 @@ cd "$(dirname "$0")"
 node moottori.cjs
 node maailma.cjs
 node laajennus.cjs
+node retki.cjs
 node taidot.cjs "$@"
 node ../maailma/hki-asema/kulku.cjs
 node ../maailma/hki-lansi/kulku.cjs

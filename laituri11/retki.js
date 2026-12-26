@@ -1,0 +1,502 @@
+/* Lautturi. Vain vapaan tutkimisen alueet. Kaikki etäisyydet metrejä. */
+(function(root){
+'use strict';
+const {min,max,cos,sin,atan2,hypot,abs,PI}=Math,clamp=(x,a,b)=>max(a,min(b,x));
+const pair=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
+const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z);
+const walkable=new Set(['rug','mat','paper','book','cup','poster','window']);
+const models=new Set([...walkable,'table','chair','sofa','bed','shelf','counter','desk','cabinet','crate','plant','sink','stove','lamp']);
+const color=s=>typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s);
+function free(room,x,z,r=.32){
+ const [w,h]=room.size;
+ if(!Number.isFinite(x+z)||x<r||z<r||x>w-r||z>h-r)return false;
+ for(const [x1,z1,x2,z2] of room.walls){
+   const u=x2-x1,v=z2-z1,t=clamp(((x-x1)*u+(z-z1)*v)/(u*u+v*v||1),0,1);
+   if((x-x1-u*t)**2+(z-z1-v*t)**2<(r+.08)**2)return false
+ }
+ for(const [type,a,b,width,depth] of room.items)if(!walkable.has(type)){
+   const dx=max(0,abs(x-a)-width/2),dz=max(0,abs(z-b)-depth/2);
+   if(dx*dx+dz*dz<r*r)return false
+ }
+ return true
+}
+function roomsOf(data,id,city){
+ if(data.schema!==1||data.city!==city||data.id!==id||!Array.isArray(data.rooms))throw Error('Sisätilat '+id);
+ const keys=new Set();
+ return data.rooms.map(r=>{
+   if(!r.id||keys.has(r.id)||typeof r.name!=='string'||!pair(r.size)||!pair(r.door)||!pair(r.entry)||
+      !r.size.every(v=>v>0&&v<=40)||!['wood','tile','concrete','carpet'].includes(r.floor)||
+      !r.walls.every(row=>row.length===4&&row.every(Number.isFinite))||
+      !r.items.every(([type,x,z,w,h,tint])=>models.has(type)&&[x,z,w,h].every(Number.isFinite)&&w>0&&h>0&&color(tint))||
+      !free(r,...r.entry))throw Error('Sisätila '+id+'/'+r.id);
+   keys.add(r.id);
+   return {...r,x:r.door[0],z:r.door[1],id:id+'/'+r.id,kind:'door'}
+ })
+}
+const ends={
+ 'hki-tre':[['hki','hki-asema/toolonlahdenkatu'],['tre','tre/hatanpaa-etela']],
+ 'tre-jyv':[['tre','tre-ita/teiskontie-ita'],['jyv','jyv/rantavayla-etela']]
+};
+function routeOf(row,city){
+ const pairEnds=ends[row.id];
+ if(!pairEnds||row.from!==pairEnds[0][1]||row.to!==pairEnds[1][1]||!Array.isArray(row.points)||row.points.length<2||!row.points.every(pair))throw Error('Reitti '+row.id);
+ const reverse=city===pairEnds[1][0],points=reverse?[...row.points].reverse():row.points;
+ const cumulative=new Float64Array(points.length);
+ for(let i=1;i<points.length;i++)cumulative[i]=cumulative[i-1]+hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
+ const length=cumulative.at(-1);
+ if(!length)throw Error('Tyhjä reitti');
+ function at(s){
+   s=clamp(s,0,length);
+   let i=0,j=points.length-1;
+   while(i+1<j){const k=(i+j)>>1;if(cumulative[k]<=s)i=k;else j=k}
+   const f=(s-cumulative[i])/(cumulative[j]-cumulative[i]||1);
+   return [points[i][0]+f*(points[j][0]-points[i][0]),points[i][1]+f*(points[j][1]-points[i][1])]
+ }
+ return {id:row.id,points,length,at,link:pairEnds[+reverse][1],to:pairEnds[+!reverse][0]}
+}
+function openPoint(world,t,x,z,margin=1.7){
+ x=clamp(x,t.left+margin,t.right-margin);z=clamp(z,t.top+margin,t.bottom-margin);
+ for(let i=0;i<=36;i++)for(let j=0;j<=i*6;j++){
+   const a=j/(i*6+1)*PI*2,q=x+.35*i*cos(a),b=z+.35*i*sin(a);
+   if(q>t.left+1&&q<t.right-1&&b>t.top+1&&b<t.bottom-1&&world.free(q,b,.47))return [q,b]
+ }
+ return null
+}
+function prepare(t,world,packs,roadData,cities){
+ const id=t.city.id,rooms=packs.flatMap(p=>roomsOf(p,p.id,id)),routes=[];
+ for(const r of rooms)if(!world.free(r.x,r.z,.32))throw Error('Ovi esteessä '+r.id);
+ if(roadData){
+   if(roadData.schema!==1||roadData.crs!==3067)throw Error('Tien koordinaatit');
+   for(const row of roadData.routes){
+     if(!ends[row.id]?.some(([city])=>id===city))continue;
+     const r=routeOf(row,id),link=t.city.links.find(a=>a.id===r.link);
+     if(!link)throw Error('Liitos '+r.link);
+     const p=openPoint(world,t,link.x,link.z,3);
+     if(!p)throw Error('Liitos tukossa '+r.link);
+     routes.push({...r,kind:'road',x:p[0],z:p[1],name:cities[r.to].name,source:link.name})
+   }
+ }
+ return {rooms,routes,credit:roadData?.credit,license:roadData?.licenseUrl}
+}
+const km=d=>(d/1000).toLocaleString('fi-FI',{minimumFractionDigits:1,maximumFractionDigits:1})+' km';
+const metres=d=>d>=1000?km(d):Math.round(d)+' m';
+function state(t,S,data,saved,B){
+ const {rooms,routes}=data,{P,W}=S;
+ const found=new Set(Array.isArray(saved?.found)?saved.found.filter(id=>rooms.some(r=>r.id===id)):[]);
+ const access=(x,z,r)=>x>t.left+1&&x<t.right-1&&z>t.top+1&&z<t.bottom-1&&W.free(x,z,r);
+ const spawn=openPoint(W,t,t.start.x+1.57,t.start.z+.48)||[t.start.x,t.start.z];
+ let old=saved?.bike;
+ if(!old||!Number.isFinite(old.x+old.z+old.a)||!access(old.x,old.z,.25))old=null;
+ const bike=B?B.create(old,spawn):null;
+ if(bike?.riding)B.sync(bike,P);
+ let inside,road,person,trip,surface;
+ const bicycle=()=>bike&&!bike.riding?{...bike,id:'pyora',kind:'bike',name:'Polkupyörä'}:null;
+ const find=id=>id==='pyora'?bicycle():rooms.find(o=>o.id===id)||routes.find(o=>o.id===id);
+ const local=()=>!!(inside||road);
+ function enter(r,s){
+   inside=r;person={x:r.entry[0],z:r.entry[1],a:-PI/2};
+   if(s&&Number.isFinite(s.a)&&free(r,s.x,s.z))Object.assign(person,{x:s.x,z:s.z,a:s.a});
+   found.add(r.id);surface=null;S.pin=''
+ }
+ function depart(r,s){
+   road=r;trip={d:0,side:0,riding:!!bike?.riding,park:null};
+   if(s&&Number.isFinite(s.d+s.side)){
+     trip.d=clamp(s.d,0,r.length);trip.side=clamp(s.side,-3.2,3.2);
+     trip.riding=!!(bike&&s.riding);
+     if(!trip.riding&&Number.isFinite(s.park))trip.park=clamp(s.park,0,r.length)
+   }
+   person={x:trip.side,z:-trip.d,a:-PI/2};S.pin=''
+ }
+ const prior=saved?.inside,journey=saved?.trip;
+ const room=rooms.find(r=>r.id===prior?.id),way=routes.find(r=>r.id===journey?.id);
+ if(room&&!bike?.riding)enter(room,prior);else if(way)depart(way,journey);
+ function leave(){
+   if(road&&bike)bike.riding=trip.riding;
+   inside=road=trip=surface=person=null;
+   P.inv=max(P.inv,1.5);P.kx=P.kz=P.mv=0
+ }
+ function arrive(id,cycling){
+   const target=routes.find(r=>r.id===id);
+   if(!target)return false;
+   leave();S.pin='';Object.assign(P,{x:target.x,z:target.z,inv:3});
+   Object.assign(S.C,{x:P.x,z:P.z});
+   if(bike){
+     bike.riding=!!cycling;
+     if(bike.riding)B.sync(bike,P)
+   }
+   return true
+ }
+ function save(){
+   const out={found:[...found]};
+   if(bike)out.bike={x:bike.x,z:bike.z,a:bike.a,riding:bike.riding&&!P.dead};
+   if(inside)out.inside={id:inside.id,x:person.x,z:person.z,a:person.a};
+   if(road)out.trip={id:road.id,...trip};
+   return out
+ }
+ const cycling=()=>road?trip.riding:!!bike?.riding;
+ function bikeAction(){
+   if(!bike||inside||P.dead)return '';
+   if(cycling())return 'Jätä pyörä';
+   if(road?trip.park!=null&&abs(trip.d-trip.park)<=2:dist(P,bike)<=2)return 'Nouse pyörälle';
+   return ''
+ }
+ function toggle(){
+   if(!bikeAction())return false;
+   if(road){trip.riding=!trip.riding;trip.park=trip.riding?null:trip.d;return true}
+   if(!B.toggle(bike,P,access))return false;
+   if(S.pin==='pyora')S.pin='';
+   S.want=S.attack=null;P.cd=0;return true
+ }
+ function nearby(){
+   if(P.dead)return null;
+   if(inside)return hypot(person.x-inside.entry[0],person.z-inside.entry[1])<1.6?{kind:'out',label:'Takaisin kadulle'}:null;
+   if(road)return {kind:'travel',label:'Matka · '+road.name};
+   let match=null,d=Infinity;
+   for(const o of [...routes,...rooms]){
+     const a=dist(P,o);
+     if(a<d&&a<=(o.kind==='door'?1.75:4.5)&&W.sight(P,o)){match=o;d=a}
+   }
+   if(!match)return null;
+   return {kind:match.kind,o:match,label:match.kind==='road'?'Tie · '+match.name:'Sisään · '+match.name}
+ }
+ function step(dt,I){
+   const u=I.lx||0,v=I.ly||0,m=hypot(u,v),speed=(cycling()?B.speed({riding:true}):3.25)*clamp((m-.1)/.75,0,1);
+   person.mv=0;S.t+=dt;
+   if(m<=.14)return;
+   const dx=u/m*dt*speed,dz=-v/m*dt*speed;
+   if(inside){
+     if(free(inside,person.x+dx,person.z))person.x+=dx;
+     if(free(inside,person.x,person.z+dz))person.z+=dz
+   }else{
+     trip.d=clamp(trip.d-dz,0,road.length);trip.side=clamp(trip.side+dx,-3.2,3.2);
+     person.x=trip.side;person.z=-trip.d
+   }
+   person.a=atan2(dz,dx);person.mv=speed;person.ph=(person.ph||0)+speed*dt*3.5
+ }
+ function after(){
+   if(bike?.riding){
+     if(P.dead)bike.riding=false;
+     else B.sync(bike,P)
+   }
+ }
+ return {rooms,routes,found,find,bike,bicycle,enter,leave,depart,arrive,bikeAction,toggle,cycling,after,step,local,save,nearby,
+   get inside(){return inside},get road(){return road},get trip(){return trip},get person(){return person},
+   get surface(){return surface},set surface(v){surface=v},
+   get speed(){return bike?.riding?B.speed(bike):null}}
+}
+// A single off-screen floor at a time. Wall outlines and furniture use the collision dimensions.
+function box(c,x,z,w,h,fill){
+ c.fillStyle=fill;c.fillRect(x,z,w,h)
+}
+function dot(c,x,z,r,color){
+ c.beginPath();c.arc(x,z,r,0,2*PI);c.fillStyle=color;c.fill()
+}
+function line(c,points,width,color){
+ c.strokeStyle=color;c.lineWidth=width;c.beginPath();
+ for(const p of points)c.lineTo(...p);c.stroke()
+}
+function glow(c,x,z,r,fill){
+ const g=c.createRadialGradient(x,z,0,x,z,r);g.addColorStop(0,fill);g.addColorStop(1,'#ffeab000');box(c,x-r,z-r,r*2,r*2,g)
+}
+function furniture(c,[model,x,z,w,d,tint]){
+ c.save();c.translate(x,z);
+ if(w<d&&model!=='bed'){c.rotate(PI/2);[w,d]=[d,w]}
+ const left=-w/2,top=-d/2;
+ const rect=(l,t,a,b,fill)=>box(c,left+w*l,top+d*t,w*a,d*b,fill);
+ const dark='#09121b88',light='#f9f2d344';
+ if(!walkable.has(model)){
+   c.shadowColor='#040b12c0';c.shadowBlur=8;c.shadowOffsetY=6;c.shadowOffsetX=4;
+   rect(0,0,1,1,'#101822');c.shadowColor='transparent';
+   rect(0,0,1,.94,tint);rect(0,.87,1,.13,dark);rect(0,0,1,.06,light)
+ }else if(!['cup','window'].includes(model))rect(0,0,1,1,tint);
+ switch(model){
+   case 'rug':case 'mat':
+     rect(.03,.06,.94,.88,dark);rect(.055,.1,.89,.8,tint);
+     for(let i=0;i<7;i++)rect(.08+i*.135,.14,.036,.72,light);
+     break;
+   case 'sofa':case 'chair':
+     rect(.03,.04,.94,.28,dark);rect(.06,.06,.88,.16,light);
+     rect(.04,.24,.11,.62,light);rect(.85,.24,.11,.62,light);
+     if(model==='sofa'){rect(.38,.32,.018,.55,dark);rect(.62,.32,.018,.55,dark)}
+     break;
+   case 'bed':
+     rect(.06,.04,.88,.87,'#d9cfb8');rect(.09,.09,.6,.16,'#f4e8d6');
+     rect(.06,.31,.88,.6,tint);rect(.06,.3,.88,.07,light);rect(.06,.83,.88,.02,dark);break;
+   case 'shelf':case 'cabinet':
+     rect(.04,.13,.92,.66,dark);
+     if(model==='shelf')for(let j=0;j<10;j++)rect(.06+j*.09,.2+(j%3)*.04,.074,.5-(j%3)*.04,['#a6614d','#aa935e','#53737e','#aab2a0','#677669'][j%5]);
+     else for(let j=0;j<2;j++){rect(.05+.46*j,.15,.44,.6,tint);rect(.21+.46*j,.44,.12,.035,light)}
+     break;
+   case 'crate':
+     line(c,[[left,top],[-left,-top]],.07,dark);line(c,[[-left,top],[left,-top]],.07,light);break;
+   case 'counter':case 'table':case 'desk':
+     for(let j=1;j<5;j++)rect(.02,.16*j,.96,.012,dark);
+     rect(.04,.1,.012,.7,light);
+     if(model==='desk'){rect(.2,.1,.4,.25,dark);rect(.23,.46,.35,.18,'#475058');rect(.26,.51,.28,.04,light)}
+     break;
+   case 'stove':
+     for(const a of [-1,1])for(const b of [-1,1]){dot(c,a*w*.23,b*d*.21,min(w,d)*.16,dark);dot(c,a*w*.23,b*d*.21,min(w,d)*.11,'#242c34')}break;
+   case 'sink':
+     rect(.15,.2,.7,.6,'#293444');rect(.2,.26,.6,.43,'#758489');dot(c,0,0,.05,dark);rect(.46,.08,.09,.3,'#d9e6dc');break;
+   case 'lamp':
+     dot(c,0,0,min(w,d)*.46,'#ffd38a');dot(c,0,0,min(w,d)*.23,'#fff2ba');break;
+   case 'plant':
+     dot(c,0,0,min(w,d)*.38,'#684632');
+     for(let i=0;i<10;i++){c.rotate(2.4);c.beginPath();c.ellipse(w*.19,0,w*.25,d*.11,.3,0,2*PI);c.fillStyle=['#45533e','#709061','#364d40'][i%3];c.fill()}break;
+   case 'cup':dot(c,0,0,min(w,d)*.5,tint);dot(c,0,0,min(w,d)*.31,dark);break;
+   case 'book':rect(.06,.1,.06,.8,dark);rect(.23,.36,.52,.08,light);break;
+   case 'paper':case 'poster':for(let i=0;i<4;i++)rect(.12,.18+.16*i,.68-.09*(i%3),.055,dark);break;
+   case 'window':
+     rect(0,0,1,1,'#5c8da1');rect(.04,.17,.92,.68,'#a6d9dc');rect(.48,0,.04,1,dark);break
+ }
+ c.restore()
+}
+function roomImage(room){
+ const [w,h]=room.size,m=min(48,Math.floor(1400/max(w,h))),cv=document.createElement('canvas');
+ cv.width=Math.ceil(m*w);cv.height=Math.ceil(m*h);
+ const c=cv.getContext('2d');c.scale(m,m);
+ const timber=room.floor==='wood',step=timber?.22:room.floor==='tile'?.5:1.4;
+ box(c,0,0,w,h,({tile:'#687982',wood:'#856954',concrete:'#697076',carpet:'#585569'})[room.floor]);
+ for(let j=0;j*step<h;j++){
+   const z=j*step;
+   box(c,0,z,w,.022,'#0e181f66');
+   for(let i=timber?j%4*.45:0;i<w;i+=timber?2:step){
+     box(c,i,z,.021,step,'#13182055');box(c,i+.02,z+.02,(timber?2:step)-.02,step-.02,'rgba(0,0,0,'+abs(.09*sin(i*47+j*33))+')')
+   }
+ }
+ for(const o of room.items)if(o[0]==='rug'||o[0]==='mat')furniture(c,o);
+ for(const [a,b,x,y] of [...room.walls,[0,0,w,0],[w,0,w,h],[w,h,0,h],[0,h,0,0]]){
+   c.lineCap='square';
+   line(c,[[a+.05,b+.15],[x+.05,y+.15]],.28,'#09142388');
+   line(c,[[a,b],[x,y]],.25,'#0b151c');line(c,[[a,b],[x,y]],.16,'#9d9082');
+   line(c,[[a,b-.04],[x,y-.04]],.035,'#f2d6a8')
+ }
+ for(const o of room.items)if(!walkable.has(o[0]))furniture(c,o);
+ for(const o of room.items)if(walkable.has(o[0])&&!['rug','mat'].includes(o[0]))furniture(c,o);
+ box(c,0,0,w,h,'#05142953');
+ for(const [kind,x,z] of room.items){
+   if(kind==='lamp')glow(c,x,z,4,'#ffc4668a');
+   if(kind==='window')glow(c,x,z,3.7,'#b2e9fa77')
+ }
+ const [x,z]=room.entry;
+ glow(c,x,z,2,'#ffc16e77');dot(c,x,z,.49,'#141f29');c.strokeStyle='#ffd18a';c.lineWidth=.055;c.stroke();
+ line(c,[[x,z-.26],[x,z+.24],[x+.17,z+.05],[x,z+.24],[x-.17,z+.05]],.056,'#ffc979');
+ return cv
+}
+function walker(c,p,bike,time){
+ c.save();c.translate(p.x,p.z);c.rotate(p.a+PI/2);
+ const step=bike?.1:p.mv?.18*sin(p.ph||0):0;
+ c.lineCap='round';
+ for(const s of [-1,1]){
+   line(c,[[.12*s,.02],[.13*s,.2+s*step]],.16,'#151d27');
+   line(c,[[.2*s,0],[.3*s,bike?-.32:-s*step-.06]],.15,'#46556a');
+   dot(c,.3*s,bike?-.32:-s*step-.06,.073,'#ae7953')
+ }
+ box(c,-.23,-.12,.46,.35,'#324561');box(c,-.21,.07,.42,.07,'#c8904a');
+ dot(c,0,-.07,.195,'#1d1717');dot(c,0,-.135,.156,'#b6815d');dot(c,0,-.05,.159,'#4e362a');
+ dot(c,-.04,-.05,.113,'#684737');c.restore()
+}
+function street(c,road,d,half){
+ const [e,n]=road.at(d),a=road.at(d-6),b=road.at(d+6);
+ const angle=atan2(b[1]-a[1],b[0]-a[0]);
+ const proj=s=>{const [x,y]=road.at(s);return [(x-e)*sin(angle)-(y-n)*cos(angle),-(x-e)*cos(angle)-(y-n)*sin(angle)]};
+ const u=min(road.length,d+half*2),l=max(0,d-half*2),p=[proj(l)];
+ for(let s=Math.ceil(l/2)*2;s<u;s+=2)p.push(proj(s));p.push(proj(u));
+ c.lineJoin='round';c.lineCap='round';
+ line(c,p,8.6,'#716855');line(c,p,8,'#2f373d');line(c,p,7.66,'#a9a18a');line(c,p,7.51,'#424c56');
+ for(let s=Math.ceil(l/8)*8;s<=u;s+=8){
+   line(c,[proj(s),proj(min(u,s+3))],.095,'#cfcaab');
+   const [x,z]=proj(s),[x2,z2]=proj(s<road.length?s+1:s-1),len=hypot(x-x2,z-z2)||1;
+   for(const side of [-1,1]){
+     const seed=sin(s*27+side*111);
+     for(let i=0;i<4;i++){
+       const o=side*(6+i*3+1.3*sin(i+seed));
+       const X=x+(z2-z)/len*o,Z=z-(x2-x)/len*o;
+       if(i===0&&s%32===0){box(c,X,Z,.16,.44,'#d4d6c6');dot(c,X,Z,.09,'#fabc63');continue}
+       dot(c,X+.62,Z+.72,1.8,'#0d192378');
+       for(let j=0;j<7;j++)dot(c,X+.86*cos(2.4*j+seed),Z+.86*sin(2.4*j+seed),.87+.16*seed,j%2?'#243e34':'#33493d');
+       dot(c,X-.28,Z-.1,1,'#455a44')
+     }
+   }
+ }
+ for(const s of [0,road.length])if(abs(s-d)<half){const [x,z]=proj(s);dot(c,x,z,.7,'#ffc665');dot(c,x,z,.43,'#2d3c43')}
+}
+function paint(c,w,h,r,B,time,overview=false){
+ const p=r.person,room=r.inside;
+ box(c,0,0,w,h,room?'#101c25':'#364438');
+ const m=overview?min((w-14)/room.size[0],(h-14)/room.size[1]):clamp(min(w,h)/10.5,23,67);
+ c.save();c.translate(w/2,h/2);c.scale(m,m);
+ let hero=p;
+ if(room){
+   const [rw,rh]=room.size;
+   c.translate(overview?-rw/2:-p.x,overview?-rh/2:-p.z);
+   if(!r.surface)r.surface=roomImage(room);
+   c.drawImage(r.surface,0,0,rw,rh);
+   glow(c,p.x,p.z,3.6,'#fff0bd56')
+ }else{
+   c.translate(-p.x,0);street(c,r.road,r.trip.d,hypot(w,h)/m);
+   hero={...p,z:0};
+   if(B&&r.trip.park!=null)B.draw(c,{x:0,z:r.trip.d-r.trip.park,a:-PI/2,riding:false},time);
+   if(r.cycling())B.draw(c,{...hero,riding:true},time)
+ }
+ dot(c,hero.x+.06,hero.z+.08,.36,'#0007');walker(c,hero,r.cycling(),time);
+ c.restore();
+ if(!overview){
+   const g=c.createRadialGradient(w/2,h/2,min(w,h)*.22,w/2,h/2,hypot(w,h)*.52);
+   g.addColorStop(0,'#08132100');g.addColorStop(1,'#030c1bbd');box(c,0,0,w,h,g)
+ }
+}
+function controller({t,area,S,data,B,ui}){
+ const {$,button,para,menu,row,resume,say,el,body,store}=ui;
+ const cur=()=>S().trip;
+ const key='laituri11:saapuminen:v1';
+ function attach(saved){
+   const s=S(),r=s.trip=state(t,s,data,saved,B);
+   try{
+     const token=new URL(location.href).searchParams.get('matka');
+     if(token){
+       const j=JSON.parse(sessionStorage.getItem(key));
+       if(j&&j.token===token&&j.to===area&&r.arrive(j.id,j.ride)){
+         sessionStorage.removeItem(key);
+         history.replaceState(null,'','?alue='+area)
+       }
+     }
+   }catch{}
+ }
+ function transfer(road){
+   const r=cur(),ride=r.cycling();
+   if(r.local())r.leave();
+   S().pin='';
+   if(!store()){say('Tallenna ensin matkasi.');return}
+   const token=Date.now().toString(36);
+   try{sessionStorage.setItem(key,JSON.stringify({token,to:road.to,id:road.id,ride}))}
+   catch{para('Siirtyminen edellyttää selaimen tallennusoikeutta.');return}
+   location.assign('?alue='+road.to+'&matka='+token)
+ }
+ function routeMenu(road){
+   const r=cur(),trip=r.trip;
+   menu('Maantie   /   '+km(road.length),t.city.name+' – '+road.name,'map');
+   const m=el('canvas','Reitti · pohjoinen ylhäällä');m.width=680;m.height=406;m.style.width='100%';m.style.borderRadius='10px';body.append(m);
+   const c=m.getContext('2d');
+   let l=Infinity,u=Infinity,h=-Infinity,b=-Infinity;
+   for(const [x,y] of road.points){l=min(l,x);h=max(h,x);u=min(u,y);b=max(b,y)}
+   const k=min(605/(h-l||1),337/(b-u||1)),xy=([x,y])=>[340+(x-(l+h)/2)*k,203-(y-(u+b)/2)*k];
+   box(c,0,0,680,406,'#10252e');
+   for(let i=0;i<680;i+=48)for(let j=0;j<406;j+=48)dot(c,i,j,1.6,'#50777e');
+   const pts=road.points.map(xy),at=xy(road.at(trip?.d||0));
+   line(c,pts,10,'#07151f');line(c,pts,5,'#eeb76c');
+   dot(c,...pts[0],8,'#7adcce');dot(c,...pts.at(-1),9,'#eeae53');dot(c,...at,14,'#182535');dot(c,...at,9,'#fff5cc');
+   c.fillStyle='#bcd4d7';c.font='bold 24px system-ui';c.fillText('↑ P',22,38);
+   const scale=10000*k;
+   if(scale<230){line(c,[[25,365],[25+scale,365]],4,'#bcd4d7');c.fillText('10 km',25,350)}
+   if(trip){
+     para('Kuljettu '+metres(trip.d)+' · jäljellä '+metres(road.length-trip.d));
+     button('Jatka tiellä',resume,'primary');
+     button('Palaa lähtöpaikkaan',()=>{r.leave();resume()})
+   }else{
+     para('Lähtö · '+road.source);
+     button('Lähde tielle',()=>{r.depart(road);resume();say('Eteenpäin ylös, takaisin alas.',3000)},'primary');
+     button('Takaisin kadulle',resume)
+   }
+   button('Siirry perille · '+road.name,()=>transfer(road));
+   para('Voit taittaa matkan itse tai siirtyä suoraan toisen kaupungin rajalle. Siirtyminen jatkaa kohdekaupungin omaa peliä tulokohdasta.','muted');
+   para('Reittiviiva on karttamitassa. Tien ympäristö on kuvitteellinen.','muted');
+   const p=el('p',data.credit+' · ','muted'),a=el('a','Lisenssi'),src=el('a','Lähteet');
+   a.href=data.license;src.href='https://github.com/Kasibanaani/P-iv-kartta/blob/main/laituri11/maailma/tiet3/LAHTEET.md';
+   for(const link of [a,src]){link.target='_blank';link.rel='noopener';link.style.color='#a9d6dc'}
+   p.append(a,' · ',src);body.append(p)
+ }
+ function insideMap(){
+   const r=cur();
+   if(r.road){routeMenu(r.road);return}
+   menu('Sisällä   /   '+r.inside.size.join(' × ')+' m',r.inside.name,'map');
+   const m=el('canvas','Pohjakuva');m.width=680;m.height=510;m.style.width='100%';body.append(m);
+   paint(m.getContext('2d'),680,510,r,B,0,true);
+   para('Kultainen nuoli osoittaa ovelle.','muted');
+   button('Takaisin peliin',resume,'primary');
+   button('Palaa kadulle',()=>{r.leave();resume()})
+ }
+ function places(){
+   const r=cur(),s=S(),distance=o=>dist(o,s.P);
+   menu(t.city.name+'   /   Tutki','Ovet ja kulku');
+   button('Takaisin peliin',resume,'primary');
+   para('Valitse kohde karttamerkiksi ja seuraa nuolta. Ovet avautuvat jalan.','muted');
+   function target(p){
+     const active=p.id===s.pin;
+     button(p.name+(r.found.has(p.id)?' ✓':'')+' · '+(active?'Poista merkki':metres(distance(p))),()=>{
+       s.pin=active?'':p.id;resume()
+     },active?'primary':'')
+   }
+   if(r.bicycle())target(r.bicycle());
+   if(r.routes.length)para('Maanteiden lähtöpisteet','muted');
+   for(const p of r.routes)target({...p,name:p.name+' · '+km(p.length)});
+   if(r.rooms.length){
+     para('Sisätilat · '+r.found.size+' / '+r.rooms.length+' löydetty. Tilat ovat kuvitteellisia.','muted');
+     for(const p of [...r.rooms].sort((a,b)=>distance(a)-distance(b)))target(p)
+   }
+ }
+ function actions(){
+   const r=cur(),s=S(),btn=$('ride');
+   $('turn').hidden=!!r?.local();
+   const label=r?.bikeAction()||'';
+   btn.hidden=!label;
+   if(label&&btn.textContent!==label)btn.textContent=label;
+   if(!r)return;
+   if(r.local()||r.cycling())$('spin').hidden=true;
+   if(r.local()){
+     $('mini').hidden=true;
+     const status=r.inside?r.inside.name:r.road.name+' · '+metres(r.road.length-r.trip.d);
+     if($('goal').textContent!==status)$('goal').textContent=status
+   }
+   const opt=r.nearby();
+   if(opt){
+     const u=$('use');u.hidden=false;
+     if(u.textContent!==opt.label)u.textContent=opt.label
+   }
+ }
+ function toggle(){
+   const r=cur();if(!r?.bikeAction())return;
+   if(!r.toggle()){say('Tarvitset lisää tilaa.',1800);return}
+   resume();say(r.cycling()?'Polkupyörä · 20 km/h':'Pyörä jää tähän.',1700)
+ }
+ function act(){
+   const r=cur(),a=r?.nearby();if(!a)return false;
+   if(a.kind==='door'){
+     if(r.cycling()){say('Jätä pyörä ennen sisäänmenoa.',1800);return true}
+     r.enter(a.o);resume();say(a.o.name,1800)
+   }else if(a.kind==='out'){r.leave();resume()}
+   else routeMenu(r.road||a.o);
+   return true
+ }
+ function pins(c,unit){
+   const r=cur();if(!r)return;
+   for(const o of [...r.rooms,...r.routes,r.bicycle()]){
+     if(!o)continue;
+     const size=unit*(o.kind==='door'?2.4:4);
+     const tint=o.kind==='door'?(r.found.has(o.id)?'#8cb7ab':'#88dded'):o.kind==='road'?'#f9c075':'#92eead';
+     box(c,o.x-size,o.z-size,size*2,size*2,'#0a161c');
+     box(c,o.x-size*.7,o.z-size*.7,size*1.4,size*1.4,tint);
+     if(o.id===S().pin){c.beginPath();c.arc(o.x,o.z,unit*7,0,2*PI);c.strokeStyle='#ffba57';c.lineWidth=unit*1.5;c.stroke()}
+   }
+ }
+ function streetView(c,pos,time){
+   const r=cur(),p=S().P;
+   if(r.bike&&dist(p,r.bike)<55){
+     const b=r.bike,[x,z]=pos(b.x,b.z),[x1,z1]=pos(b.x+1,b.z),[x2,z2]=pos(b.x,b.z+1);
+     c.save();c.transform(x1-x,z1-z,x2-x,z2-z,x,z);
+     c.translate(-b.x,-b.z);B.draw(c,b,time);c.restore()
+   }
+   for(const o of [...r.rooms,...r.routes]){
+     if(dist(o,p)>18)continue;
+     const [a,b]=pos(o.x,o.z,.08),col=o.kind==='road'?'#ffc36b':'#91deeb';
+     dot(c,a,b,8,'#0d2028dd');c.strokeStyle=col;c.lineWidth=1.6;c.stroke();
+     line(c,[[a-2.8,b+4],[a-2.8,b-4],[a+2.8,b-4],[a+2.8,b+4]],1.65,col)
+   }
+ }
+ return {attach,act,actions,toggle,places,insideMap,streetView,pins,
+   paint:(c,w,h,time)=>paint(c,w,h,cur(),B,time)}
+}
+const api={free,prepare,roomsOf,routeOf,state,controller};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;
+root.LautturiRetki=api
+})(globalThis);

@@ -15,7 +15,7 @@ const fake=(key,core)=>{
 async function check(){
  const read=[];
  for(const [id,spec] of Object.entries(CITIES)){
-  const core=spec.core.map(pack),extras=Object.keys(TILES).filter(k=>TILES[k].id===id&&TILES[k].via);
+  const core=spec.core.map(pack),extras=Object.keys(TILES).filter(k=>TILES[k].id===id&&TILES[k].via&&!TILES[k].base);
   const engine=parts=>makeEngine(joinCity(id,parts));
   const base=engine(core).create();
   base.hits=14;base.foes[0].hp=0;base.foes[0].dead=true;

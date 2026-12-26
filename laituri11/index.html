@@ -109,6 +109,10 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
 .rank b{min-width:32px;text-align:center;color:#ffcc7c;font:700 18px ui-monospace,monospace}
 .rank span{display:block;color:#cedadf;font-size:13px;font-weight:500}
 .rank[aria-current]{border-color:#ffc177;background:#352d24}
+#ride{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);background:#14292bdb;color:#a5ecce;border:1px solid #71b7ab;padding:10px 14px;white-space:nowrap;min-height:43px;font-size:14px}
+#use{max-width:75%;overflow:hidden;text-overflow:ellipsis}
+#ride:not([hidden])~#use{bottom:max(calc(22% + var(--bottom)),calc(52px + var(--bottom)))}
+#body .routes{color:#92e5e8;border-color:#639399}
 </style>
 </head>
 <body>
@@ -123,6 +127,7 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
   <button id="pause" aria-label="Tauko ja asetukset"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
  </div>
  <button id="turn" aria-label="Käännä kamera hahmon taakse"></button>
+ <button id="ride" hidden></button>
  <button id="use" class="primary" hidden></button>
  <div id="say" role="status"><span></span></div>
 </div>
@@ -160,7 +165,12 @@ const CITIES={
 // Vain erikseen hyväksytyt ruudut avataan valikossa. Moottoritesti voi antaa
 // myös vielä julkaisemattoman naapurin joinCitylle suoraan.
 const OPEN_AREAS=["hki-ita","hki-arkadia","tre-ita","jyv-lansi"];
+const INDOORS=[],HAS_ROADS=false;
 const TILES={
+ "hki3-ita":{"id":"hki","box":[1000,0,1500,500],"via":["hallituskatu-ita","aleksanterinkatu-ita"],"name":"Kruununhaka","base":"hki-ita"},
+ "hki3-lansi":{"id":"hki","box":[-1500,0,-1000,500],"via":["arkadiankatu-lansi","hietaniemenkatu-lansi"],"name":"Hietaniemi","base":"hki-arkadia"},
+ "tre3-lansi":{"id":"tre","box":[-600,0,0,600],"via":["hameenkatu-lansi"],"name":"Hämeenkatu","base":"tre"},
+ "jyv3-ita":{"id":"jyv","box":[600,0,1200,600],"via":["rantavayla-ita"],"name":"Rantaväylä","base":"jyv"},
  'hki-asema':{id:'hki',box:[0,0,500,500]},'hki-lansi':{id:'hki',box:[-500,0,0,500]},
  tre:{id:'tre',box:[0,0,600,600]},jyv:{id:'jyv',box:[0,0,600,600]},
  'hki-ita':{id:'hki',box:[500,0,1000,500],via:['kaisaniemenkatu','aleksanterinkatu'],name:'Kaisaniemenkatu'},
@@ -179,6 +189,7 @@ for(const spec of Object.values(CITIES)){
 // Kolmen RGBA-tekstuurin yhteinen pikselimäärä rajataan ennen allokointia.
 function densityFor(t,maxSize=4096){
  const {N,H}=t;
+ if(maxSize<Math.max(N,H))return .5;
  return Math.min(t.city?3:4,Math.floor(Math.min(maxSize,4096)/Math.max(N,H)),Math.floor(Math.sqrt(4500000/(N*H))))
 }
 async function loadAreas(spec,get,progress){
@@ -211,7 +222,7 @@ function joinCity(id,parts){
       !Array.isArray(part.spawn)||!part.spawn.every(Number.isFinite)||part.spawn.length!==2||
       !part.credit||!/^https:\/\//.test(part.licenseUrl))throw Error('Kartta-aineisto '+key);
    if(via)for(const name of via){
-     const prev=city.links.find(p=>p.id.endsWith('/'+name)),next=part.links.find(p=>p.id===name);
+     const prev=city.links.find(p=>p.id.endsWith('/'+name)&&(!TILES[key].base||p.id.startsWith(TILES[key].base+'/'))),next=part.links.find(p=>p.id===name);
      if(!prev||!next||prev.x!==next.x||prev.z!==next.z)throw Error('Liitos '+name)
    }
    city.parts.push(part);
@@ -257,6 +268,7 @@ const PI=Math.PI, TAU=2*PI;
 const {sin,cos,hypot,min,max,abs,atan2,floor}=Math;
 const DIST=(p,q)=>hypot(q.x-p.x,q.z-p.z), dir=(p,q)=>atan2(q.z-p.z,q.x-p.x);
 const map=city||HELSINKI, unpack=r=>r.map(k=>k/10);
+const water=city?city.parts.flatMap(p=>(p.water||[]).map(poly=>poly.map(unpack))):[];
 const blocks=map.b.map(b=>b.map(unpack)),ground=map.g.map(([m,...c])=>[m,c.map(unpack)]),zebras=map.x.map(unpack);
 const bat={x:364.3,z:201.85},tram={x:373,z:318.7},station={x:232.7,z:295},start=city?{x:city.spawn[0],z:city.spawn[1]}:{x:367.35,z:205.6};
 const records=city?[]:[
@@ -283,7 +295,23 @@ function makeWorld(){
    for(let j=floor((min(z,v)-w)/4);j<=floor((max(z,v)+w)/4);j++)
     for(let i=floor((min(x,u)-w)/4);i<=floor((max(x,u)+w)/4);i++)bucket(W.buck,j*4096+i,o);
  }
+ // Vesi on lisäksi pistealue, jotta myös sen keskelle arvotut kohteet hylätään.
+ const wet=water.length?new Uint8Array(N*H):null;
+ for(const poly of water){
+   const edges=[];
+   for(const ring of poly)for(let j=2;j<ring.length;j+=2){
+     const x=ring[j-2],z=ring[j-1],a=ring[j],b=ring[j+1];
+     edges.push([x,z,a,b]);hull(x,z,.025,a,b)
+   }
+   for(let j=top;j<bottom;j++){
+     const y=j+.5,xs=[];
+     for(const [x,z,a,b] of edges)if((z<=y)!==(b<=y))xs.push(x+(y-z)/(b-z)*(a-x));
+     xs.sort((a,b)=>a-b);
+     for(let q=1;q<xs.length;q+=2)for(let x=max(left,Math.ceil(xs[q-1]-.5));x<min(right,xs[q]-.5);x++)wet[index(x,j)]=1
+   }
+ }
  W.touch=(x,z,R)=>{
+   if(wet&&wet[index(x,z)])return true;
    if(x<left+R||z<top+R||x>right-R||z>bottom-R)return true;
    for(const o of W.buck.get(bin(x,z))||[]){
      const [a,b]=segDist(o,x,z);
@@ -666,7 +694,7 @@ function create(save){
  }
  S.seen=new Set(city&&D?D.seen:[]);
  S.pin=city&&D?D.pin:'';
- function target(){return S.drill?null:city?city.landmarks.find(p=>p.id===S.pin)||null:route[S.stage]||null}
+ function target(){return S.drill?null:city?S.trip?.find(S.pin)||city.landmarks.find(p=>p.id===S.pin)||null:route[S.stage]||null}
  function nearby(){
    if(S.drill)return null;
    const dest=target();
@@ -834,6 +862,9 @@ function create(save){
    collide(f,f.r)
  }
  function step(dt,I){
+   if(S.trip?.local()){S.trip.step(dt,I);I.shot=null;return}
+   const riding=S.trip?.cycling(),pace=riding?S.trip.speed:PSPD;
+   if(riding){I.shot=null;I.ready=false;S.want=null}
    if(P.dead){P.dead+=dt;return}
    S.t+=dt;
    const lm=min(1,hypot(I.lx||0,I.ly||0)),held=I.hold??lm>.14;
@@ -845,12 +876,12 @@ function create(save){
     if(!P.dead){
       let mv=[0,0];
       if(S.cam){
-        sp=PSPD*thumb(dt,I);mv=[cos(G.m),sin(G.m)];
+        sp=pace*thumb(dt,I);mv=[cos(G.m),sin(G.m)];
         if(G.st==='go')P.ta=G.m
       }else if(lm>.14){
         mv=conv(I.lx||0,I.ly||0,C.ref);const m=hypot(...mv);
         mv[0]/=m;mv[1]/=m;
-        P.ta=atan2(mv[1],mv[0]);sp=PSPD*min(1,(lm-.1)/.75)
+        P.ta=atan2(mv[1],mv[0]);sp=pace*min(1,(lm-.1)/.75)
       }
       // Maila käyttää aina tämänhetkistä kulkusuuntaa, pysähdyksissä viimeistä.
       // Puskuri tallettaa vain liikkeen. Suunta voi vielä vaihtua ennen vuoroa.
@@ -877,6 +908,7 @@ function create(save){
     sweep();
     for(const f of S.foes)foeStep(f,dt);
     for(const b of S.robots)machineStep(b,dt);
+    S.trip?.after()
  }
  function resumeAt(){
    if(city)return start;
@@ -892,7 +924,7 @@ function create(save){
  }
  function dump(){
    const {x,z}=P.dead?resumeAt():P;
-   return {app:'laituri11',ver:1,...(city?{city:city.id,foeIds:S.foes.map(f=>f.uid),seen:[...S.seen],pin:S.pin}:{}),x,z,a:P.a,c:C.c,hp:P.dead?5:P.hp,stage:S.stage,hits:S.hits,deaths:S.deaths,notes:S.notes,used:S.used,ending:S.ending,foes:S.foes.map(f=>[f.x,f.z,wrap(f.a),f.hp,!f.dead&&f.seen?1:0])}
+   return {app:'laituri11',ver:1,...(city?{city:city.id,...(S.trip&&!S.drill?{retki:S.trip.save()}:{}),foeIds:S.foes.map(f=>f.uid),seen:[...S.seen],pin:S.pin}:{}),x,z,a:P.a,c:C.c,hp:P.dead?5:P.hp,stage:S.stage,hits:S.hits,deaths:S.deaths,notes:S.notes,used:S.used,ending:S.ending,foes:S.foes.map(f=>[f.x,f.z,wrap(f.a),f.hp,!f.dead&&f.seen?1:0])}
  }
  return Object.assign(S,{step,align,halt,setCam,act,choose,nearby,target,respawn,dump})
 }
@@ -918,7 +950,7 @@ function practice(rank){
  });
  return s
 }
-return {N,H,left,top,right,bottom,index,city,helsinki,map,TAU,rng,wrap,clamp,sCurve,lerp,create,okSave,blocks,ground,records,clinics,route,start,rails,zebras,reach,swingAt,DIST,practice,ranks,rankAt,moves,swipe,pose,styles};
+return {N,H,left,top,right,bottom,index,city,helsinki,map,water,TAU,rng,wrap,clamp,sCurve,lerp,create,okSave,blocks,ground,records,clinics,route,start,rails,zebras,reach,swingAt,DIST,practice,ranks,rankAt,moves,swipe,pose,styles};
 }
 let TJ=makeEngine();
 </script>
@@ -1176,6 +1208,16 @@ function ground(W,m){
    }
    g.lineWidth=.21;g.strokeStyle='#161b29aa';g.stroke()
  }
+ for(const poly of TJ.water){
+   g.save();g.beginPath();for(const p of poly){path(g,p);g.closePath()}
+   g.clip('evenodd');g.fillStyle='#254359';g.fillRect(TJ.left,TJ.top,TJ.N,TJ.H);
+   g.fillStyle='#86c2c92b';
+   for(const ring of poly)for(let j=0;j<ring.length;j+=2){
+     const X=ring[j],Z=ring[j+1];
+     for(let n=0;n<21;n++)g.fillRect(X+Math.sin(n*134.4+Z)*35,Z+Math.cos(n*33+X)*35,1.5+n%3,.35)
+   }
+   g.restore()
+ }
  function ln(p,col,w){g.beginPath();path(g,p);g.strokeStyle=col;g.lineWidth=w;g.stroke()}
  for(const p of TJ.zebras){
    g.setLineDash([.48,.54]);ln(p,'#c7c6b5aa',2.55);g.setLineDash([])
@@ -1258,7 +1300,7 @@ return{ground,atlas};
 const Ink=(NL,NOI)=>{
 const LIT=`uniform vec4 L[${NL}];uniform vec3 LC[${NL}];uniform int nL;uniform int nS;uniform sampler2D uHm;uniform highp sampler2DShadow uSh;uniform mat4 uSM;uniform vec3 uSun;uniform vec3 uV0;uniform float uT;
 ${NOI}
-float occ(vec3 a,vec3 b){vec3 d=b-a;vec2 c=floor(a.xz),s=sign(d.xz),q=1./max(abs(d.xz),1e-4),t=(max(s,0.)+s*(c-a.xz))*q;for(int i=0;i<13;i++){float e;if(t.x<t.y){e=t.x;c.x+=s.x;t.x+=q.x;}else{e=t.y;c.y+=s.y;t.y+=q.y;}if(e>=1.)return 1.;if(texelFetch(uHm,ivec2(c)-ivec2(${TJ.left},${TJ.top}),0).r*8.>a.y+d.y*e+.04)return .1;}return 1.;}
+float occ(vec3 a,vec3 b){vec3 d=b-a;vec2 c=floor(a.xz),s=sign(d.xz),q=1./max(abs(d.xz),1e-4),t=(max(s,0.)+s*(c-a.xz))*q;for(int i=0;i<13;i++){float e;if(t.x<t.y){e=t.x;c.x+=s.x;t.x+=q.x;}else{e=t.y;c.y+=s.y;t.y+=q.y;}if(e>=1.)return 1.;if(texelFetch(uHm,(ivec2(c)-ivec2(${TJ.left},${TJ.top}))/(int(${TJ.N})/textureSize(uHm,0).x),0).r*8.>a.y+d.y*e+.04)return .1;}return 1.;}
 float moon(vec3 w,vec3 n){vec3 q=(uSM*vec4(w+n*.06,1.)).xyz*.5+.5;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return 1.;q.z-=.0012;float v=0.,o=.55/2048.;v+=texture(uSh,q+vec3(o,o,0));v+=texture(uSh,q+vec3(-o,o,0));v+=texture(uSh,q+vec3(o,-o,0));v+=texture(uSh,q+vec3(-o,-o,0));return smoothstep(.3,.7,v*.25);}
 float band(float a){float s=a*5.,f=fract(s);return mix(a,(floor(s)+smoothstep(.3,.7,f))*.2,.75);}
 vec3 lit(vec3 w,vec3 n,float wet,out vec3 sp){sp=vec3(0);
@@ -1387,7 +1429,9 @@ function init(canvas,wd,smooth){world=wd;
   });
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
   tex.b=tx(GS,GH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);fbo.b=fb([tex.b]);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-  tex.h=tx(TJ.N,TJ.H,gl.R8,gl.RED,gl.UNSIGNED_BYTE,hmap(world));tex.hl=tx(TJ.N,TJ.H,gl.R8,gl.RED,gl.UNSIGNED_BYTE,hmap(world));lin();
+  const stride=density<1?2:1,heights=hmap(world,stride);
+  tex.h=tx(TJ.N/stride,TJ.H/stride,gl.R8,gl.RED,gl.UNSIGNED_BYTE,heights);
+  tex.hl=tx(TJ.N/stride,TJ.H/stride,gl.R8,gl.RED,gl.UNSIGNED_BYTE,heights);lin();
   quadV=gl.createVertexArray();gl.bindVertexArray(quadV);quadB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quadB);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   partV=gl.createVertexArray();gl.bindVertexArray(partV);partB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,partB);[[0,3,0],[1,4,12],[2,1,28]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,32,o);});
   decV=gl.createVertexArray();gl.bindVertexArray(decV);decB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,decB);[[0,2,0],[1,2,8],[2,4,16],[3,1,32]].forEach(([l,n,o])=>{gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,36,o);});
@@ -1407,7 +1451,15 @@ function style(s){
   }
   prog=PS[k];mdl=MD[k];gl.bindTexture(gl.TEXTURE_2D,tex.b);const f=sm?gl.LINEAR:gl.NEAREST;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);
 }
-function hmap(w){const d=new Uint8Array(TJ.N*TJ.H);for(let i=0;i<d.length;i++)d[i]=Math.min(255,w.H[i]/8*255);return d;}
+function hmap(w,k){
+ const d=new Uint8Array(TJ.N*TJ.H/(k*k));
+ for(let i=0;i<w.H.length;i++){
+   if(!w.H[i])continue;
+   const j=k===1?i:Math.floor(i/(TJ.N*k))*(TJ.N/k)+Math.floor(i%TJ.N/k);
+   d[j]=Math.max(d[j],Math.min(255,w.H[i]/8*255))
+ }
+ return d
+}
 function fb(ts){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);ts.forEach((t,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0));gl.drawBuffers(ts.map((_,i)=>gl.COLOR_ATTACHMENT0+i));return f;}
 function resize(cw,ch,dpr,res){
   const dw=Math.round(cw*dpr),dh=Math.round(ch*dpr);scale=Math.max(1,Math.round(Math.min(dw,dh)/(cw>ch?176:160)));
@@ -1481,6 +1533,7 @@ function project(x,y,z){const B=basis(),X=cam.x+B.f[0]*cam.lift,Z=cam.z+B.f[1]*c
 return{init,style,resize,frame,begin,push,base,mul,tr,sc,rx,ry,rz,cam,project,basis,get PPU(){return PPU},angle(deg,zoom){TILT=(90-deg)*Math.PI/180;ST=Math.sin(TILT);CT=Math.cos(TILT);PPU=zoom},get sm(){return sm;},get size(){return{W,H,scale};},get gl(){return gl;}};
 })();
 </script>
+<script src="./retki.js"></script>
 <script id="ui">
 /* Luuranko ja liike: jalat tarttuvat maahan, vartalo elää painon mukana. Sama kaikille kaksijalkaisille. */
 const Rig=(()=>{
@@ -1629,6 +1682,35 @@ function readGame(j){
  if(opts.kam===1||opts.kam===0)set.kam=opts.kam;
  if(Array.isArray(opts.saa)&&opts.saa.length===2&&opts.saa.every(x=>Number.isInteger(x)&&x>=0&&x<=4))set.saa=opts.saa;
  return j.game
+}
+// V1-tilassa säilytetään aina myös ulkopelin paluupaikka.
+let extra={rooms:[],routes:[]},actions;
+async function excursions(){
+ if(entry){
+   const packs=[];
+   for(const key of INDOORS){
+     if(TILES[key].id!==areaId)continue;
+     const res=await fetch('./maailma/'+key+'/sisat.json',{cache:'no-cache'});
+     if(!res.ok)throw Error('Sisätilat '+key);
+     const pack=await res.json();if(pack.id!==key)throw Error('Tilatunnus '+key);
+     packs.push(pack)
+   }
+   let roads=null;
+   if(HAS_ROADS){
+     const res=await fetch('./maailma/tiet3/reitit.json',{cache:'no-cache'});
+     if(!res.ok)throw Error('Tieaineisto');
+     roads=await res.json()
+   }
+   extra=LautturiRetki.prepare(TJ,TJ.create().W,packs,roads,CITIES)
+ }
+}
+function connectTrip(practice=false){
+ if(!globalThis.LautturiRetki)return;
+ const B=globalThis.LautturiPyora;
+ if(practice&&!B||!practice&&!TJ.city)return;
+ const data=practice?{rooms:[],routes:[]}:extra;
+ actions=LautturiRetki.controller({t:TJ,area:areaId,S:()=>S,data,B,ui:{$,button,para,menu,row,resume,say,el,body,store:()=>{store();return canSave}}});
+ actions.attach(practice?null:save?.retki)
 }
 function restore(){try{save=readGame(JSON.parse(localStorage.getItem(KEY)))}catch(e){canSave=false}}
 let S,mode='title',view={},hud,hx,hw,hh,safe=[0,0,0,0],px=2,shx=0,shy=0,shakeV=0,hurt=0,stop=0,flashL=0,q=true,slow=0,frames=0,last=0,fade=0,T=0;
@@ -1905,6 +1987,8 @@ addEventListener('keydown',e=>{
   if($('districts').open)return;
   if(mode==='play'){
     if(['KeyQ','Space','ShiftRight'].includes(e.code)&&!e.repeat){align();e.preventDefault();}
+    if(e.code==='KeyB'&&!e.repeat&&S.trip){actions.toggle();return}
+    if(e.code==='KeyE'&&!e.repeat&&S.trip&&actions.act())return;
     if(e.code==='Escape'||e.code==='KeyP'){pause();return;}
     if(e.code==='KeyM'&&!S.drill){chart();return;}
     if(e.code==='KeyR'&&!e.repeat)spin();
@@ -1925,7 +2009,7 @@ function input(){
   I.ready=st.R.id!==null||!!I.fire;
   if(btn.id!=null&&!btn.done&&T-btn.t>HOLD){btn.done=true;setKam(set.kam?0:1);say('Kamera: '+KAM[set.kam],1500);Snd.noise(.06,.16,set.kam?700:400,set.kam?1500:260,'bandpass',3);}
   if(S.cam!==set.kam)S.setCam(set.kam,set.saa);
-  if(S.cam){I.L=st.L.id!=null?{seq:st.L.seq,x:st.L.px,y:st.L.py,x0:st.L.x0,y0:st.L.y0}:null;I.go=K('KeyW')-K('KeyS');I.steer=K('KeyD')-K('KeyA');I.lx=I.ly=0;I.hold=false;}
+  if(S.cam&&!S.trip?.local()){I.L=st.L.id!=null?{seq:st.L.seq,x:st.L.px,y:st.L.py,x0:st.L.x0,y0:st.L.y0}:null;I.go=K('KeyW')-K('KeyS');I.steer=K('KeyD')-K('KeyA');I.lx=I.ly=0;I.hold=false;}
 }
 const body=$('body'),panel=$('panel'),on=(id,fn)=>$(id).onclick=fn;
 const el=(tag,txt,cls='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=txt;return e};
@@ -1998,13 +2082,15 @@ function down(){
  button('Nouse jaloillesi',()=>{S.respawn();Rig.reset();resume()},'primary')
 }
 function stat(){
+ $('ride').hidden=true;$('turn').hidden=false;
  const P=S.P,rank=TJ.rankAt(S.hits);
- updateMini();
+ if(!S.trip?.local())updateMini();
  $('spin').hidden=!S.stage||!rank.wide||!!P.dead;
  $('map').hidden=$('hearts').hidden=!!S.drill;
  $('beat').hidden=!S.drill;
  if(S.drill){
    $('use').hidden=true;
+   if(S.trip)actions.actions();
    const label='Harjoitus · '+rank.name+(S.drill.fixed?'':' · '+S.hits);
    if($('goal').textContent!==label)$('goal').textContent=label;
    const state=P.cd>.18?'Odota':S.want?'Jonossa':S.t<=S.nextBeat+.26&&P.move!=='spin'?'Jatka nyt':'Valmis';
@@ -2019,7 +2105,8 @@ function stat(){
  const n=S.nearby(),dest=S.target(),dist=dest?Math.round(TJ.DIST(P,dest)):0;
  $('use').hidden=!n||!!P.dead;if(n&&$('use').textContent!==n.label)$('use').textContent=n.label;
  const label=task()+(dest?' · '+dist+' m':'');
- if($('goal').textContent!==label)$('goal').textContent=label
+ if($('goal').textContent!==label)$('goal').textContent=label;
+ if(S.trip)actions.actions()
 }
 
 const row=()=>{const r=el('div','','row');body.append(r);return r};
@@ -2046,6 +2133,7 @@ function terrain(c){
    c.fillStyle=f;c.fill('evenodd');if(s){c.lineWidth=.85;c.strokeStyle=s;c.stroke()}
  };
  for(const [k,b] of TJ.ground)area(b,['#34424e','#526572','#34424e','#384e5c','#3d515b','#26413f'][k]||'#324650');
+ for(const b of TJ.water)area(b,"#244d66","#60819a");
  for(const b of TJ.blocks)area(b,'#0e1821','#667e86');
  for(const r of TJ.rails){c.beginPath();for(const [a,b] of r)c.lineTo(a,b);c.lineWidth=.97;c.strokeStyle='#c59765';c.stroke()}
 }
@@ -2076,6 +2164,10 @@ function updateMini(){
    mc.beginPath();mc.arc(96+dx*scale,80+dz*scale,r,0,TAU);
    mc.fillStyle=color;mc.fill();mc.strokeStyle='#071825';mc.lineWidth=2;mc.stroke()
  }
+ if(S.trip){
+   for(const o of S.trip.rooms)if(abs(2*o.x-x)<98&&abs(2*o.z-z)<82)mark(o,'#87dce8',3);
+   const bike=S.trip.bicycle();if(bike)mark(bike,'#a3eab9',4)
+ }
  if(TJ.city)for(const o of TJ.city.landmarks)mark(o,S.seen.has(o.id)?'#aae2b4':'#f8cb80',5);
  TJ.records.forEach((v,i)=>{if(!S.notes.includes(i))mark(v,'#79daed',4)});
  TJ.clinics.forEach((v,i)=>{if(!S.used.includes(i))mark(v,'#b4e8a4',4)});
@@ -2088,6 +2180,7 @@ function updateMini(){
 on('mini',chart);
 function chart(){
  if(S.P.dead||S.drill)return;
+ if(S.trip?.local()){actions.insideMap();return}
  const P=S.P;
  const {N,H,left,top,right,bottom,city}=TJ;
  menu((city?.name||'Keskusta')+'  /  '+N+' × '+H+' m',task(),'map');
@@ -2103,6 +2196,7 @@ function chart(){
      c.textAlign='center';c.font='bold '+k/zoom+'px system-ui';c.fillStyle=col;c.lineWidth=4/zoom;c.strokeStyle='#101922';c.strokeText(s,a,b);c.fillText(s,a,b)
    };
    if(city){
+     if(S.trip)actions.pins(c,unit/zoom);
      c.strokeStyle='#7fa09a';c.lineWidth=1.5;c.strokeRect(left,top,N,H);
      for(const p of city.links)if(!p.id.includes('/sauma')){c.fillStyle='#87b5ba';c.fillRect(p.x-4,p.z-4,8,8)}
    }else for(const [s,a,b] of [['Kansallisteatteri',367,108],['Rautatientori',368,254],['Päärautatieasema',232,265],['Ateneum',372,375],['Elielinaukio',111,184],['Kaivokatu',234,337]])text(s,a,b,15);
@@ -2168,6 +2262,7 @@ function chart(){
  button('−',()=>adjust(.5),'',r).ariaLabel='Loitonna';
  button('+',()=>adjust(2),'',r).ariaLabel='Lähennä';
  if(city){
+   if(S.trip)button('Ovet ja kulku',actions.places,'routes');
    para('Valitse paikka suunnaksi. Nuoli näyttää linnuntien, etsi kuljettava katu itse. Vihreät paikat on jo löydetty.','muted');
    for(const [i,p] of city.landmarks.entries()){
      const active=p.id===S.pin;
@@ -2209,14 +2304,14 @@ function trainingMenu(){
 }
 function startPractice(rank){
  // Pelin olio, tehosteet ja asetukset jäävät talteen. Harjoituksella ei ole tallennusavainta.
- if(!parked)parked={S,set,parts,gibs,decals,pools,stop,hurt,shakeV,autoSave};
+ if(!parked)parked={S,set,actions,parts,gibs,decals,pools,stop,hurt,shakeV,autoSave};
  set={...parked.set,saa:[...parked.set.saa]};
- S=TJ.practice(rank);S.setCam(set.kam,set.saa);
+ S=TJ.practice(rank);connectTrip(true);S.setCam(set.kam,set.saa);
  stop=hurt=shakeV=autoSave=0;imp.fill(0);restoreFX();Rig.reset();layout();resume()
 }
 function leavePractice(){
  if(parked){
-   ({S,set,parts,gibs,decals,pools,stop,hurt,shakeV,autoSave}=parked);
+   ({S,set,actions,parts,gibs,decals,pools,stop,hurt,shakeV,autoSave}=parked);
    parked=null;imp.fill(0);Rig.reset();layout()
  }
  if(played){pause();return}
@@ -2237,6 +2332,7 @@ function pause(){
  else para(task()+'   ·   Löytöjä '+S.notes.length+' / 3','muted');
  button('Jatka matkaa',resume,'primary');
  const r=row();button('Kartta',chart,'',r);if(!TJ.city)button('Muistot',journal,'',r);
+ if(S.trip&&!S.trip.local())button('Ovet ja kulku',actions.places,'routes');
  button('Valitse alue',chooseArea);
  button('Harjoittele',trainingMenu);
  button('Ohjaus ja asetukset',settings);
@@ -2421,6 +2517,7 @@ function hudDraw(){
    c.restore()
  }
  if(dest)marker(dest,'#ffc460');
+ if(S.trip)actions.streetView(c,pos,T);
  if(!S.drill)for(const [j,l] of TJ.records.entries())if(!S.notes.includes(j))marker(l,'#abdcdf',true);
  for(const [j,l] of TJ.clinics.entries())if(P.hp<5&&!S.used.includes(j))marker(l,'#e1f4cb',true);
  if(P.cd>0){
@@ -2438,8 +2535,8 @@ function labels(){}
 on('go',()=>{
  if(!S)return;
  if(save){S=TJ.create(save);restoreFX()}
- played=true;fromTitle=false;$('title').hidden=true;S.setCam(set.kam,set.saa);Rig.reset();resume();
- if(TJ.city)say('Kartta · valitse maamerkki suunnaksi',3500);
+ connectTrip();played=true;fromTitle=false;$('title').hidden=true;S.setCam(set.kam,set.saa);Rig.reset();resume();
+ if(TJ.city&&!S.trip?.local())say('Kartta · Ovet ja kulku',3000);
  else if(!save)say(matchMedia('(pointer:coarse)').matches?'Liiku vasemmalla peukalolla kohti kultaista merkkiä.':'Liiku WASD-näppäimillä. Poimi maila E:llä.',4300)
 });
 function restoreFX(){
@@ -2447,7 +2544,8 @@ function restoreFX(){
  for(const o of S.foes)if(o.dead)stamp(o.x,o.z,.89,blood(o));
 }
 on('pause',()=>pause());on('map',()=>chart());
-on('use',()=>{if(mode==='play'){S.act();events()}});
+on('ride',()=>{if(mode==='play'&&S.trip)actions.toggle()});
+on('use',()=>{if(mode==='play'&&!(S.trip&&actions.act())){S.act();events()}});
 let lift0=1.6;const cwide=()=>innerWidth>innerHeight;let lvl=0,adapt=true,av=0,av0=0;const LV=[1,.8,.64,.5];
 function layout(){
   Gfx.angle(set.pitch,set.zoom);
@@ -2469,7 +2567,7 @@ function tick(now){
        if(I.fire&&!S.want&&!I.shot&&S.P.cd===0)I.shot={move:I.fire};
        const n=Math.ceil(dt/.017);
        for(let i=0;i<n;i++)S.step(dt/n,I);
-       events();fxStep(dt);if(mode==='play')ambience();
+       if(!S.trip?.local()){events();fxStep(dt);if(mode==='play')ambience()}
        if(S.P.dead>1.3)down();
        autoSave+=dt;if(autoSave>4){store();autoSave=0}
      }
@@ -2481,7 +2579,12 @@ function tick(now){
    }
    if(mode==='play'||mode==='title')T+=dt;
    Gfx.cam.x=S.C.x;Gfx.cam.z=S.C.z;Gfx.cam.c=S.C.c;Gfx.cam.lift=lift0-S.C.back*view.h*.17;
-   hurt=max(0,hurt-dt*1.65);fade=1;draw(dt);hudDraw();dirty=false
+   hurt=max(0,hurt-dt*1.65);fade=1;
+   if(S.trip?.local()){
+     hx.save();hx.setTransform(hud.width/innerWidth,0,0,hud.height/innerHeight,0,0);
+     actions.paint(hx,innerWidth,innerHeight,T);hx.restore()
+   }else{draw(dt);hudDraw()}
+   dirty=false
  }
  requestAnimationFrame(tick)
 }
@@ -2500,7 +2603,7 @@ async function init(){
    $('go').textContent='Ladataan aluetta…';
    try{
      const parts=await loadAreas(entry,fetch,(i,n)=>{$('go').textContent='Ladataan aluetta '+i+' / '+n+'…'});
-     TJ=makeEngine(joinCity(areaId,parts));TJ.create()
+     TJ=makeEngine(joinCity(areaId,parts));await excursions()
    }catch(e){
      $('prologue').textContent='Aluetta ei voitu avata. Tarkista yhteys tai valitse toinen alue.';
      $('go').textContent='Yritä uudelleen';$('go').disabled=false;$('go').onclick=()=>location.reload();
