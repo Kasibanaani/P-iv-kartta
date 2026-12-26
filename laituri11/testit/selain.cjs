@@ -63,6 +63,7 @@ async function phone(browser,width,height){
  assert(await test(()=>tst.opts.pitch===90));await press('Takaisin');
  await press('Tallennus ja uusi peli');assert(await screen());
  const data=await page.locator('textarea').inputValue();assert.equal(JSON.parse(data).game.hits,4);
+ assert(await page.evaluate(data=>TJ.okSave(JSON.parse(data).game),data),'Viedyn tiedoston pitää kelvata takaisin tuotavaksi');
  await page.locator('textarea').fill('{}');await press('Tuo teksti');
  assert(await page.getByText('Tallennus ei kelpaa.').isVisible());
  assert.equal(await test(()=>tst.error),0);

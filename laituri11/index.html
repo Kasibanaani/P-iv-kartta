@@ -93,6 +93,7 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
 #title .tag{line-height:1.35}
 @media(max-height:460px){#title>div{width:42%}#title{gap:4vw}#areas::after{content:'↗'}}
 @media(max-width:350px){#areas::after{font-size:10px}#districts{padding:14px}}
+@media(max-height:650px){#districts .place{padding:6px 10px;gap:0 6px;margin-bottom:6px}#districts p{margin:8px 0;font-size:13px}#districts h1{font-size:22px;margin:4px 0 10px}#districts .place span{font-size:12px}}
 </style>
 </head>
 <body>
@@ -265,7 +266,7 @@ function makeWorld(){
    return p
  };
  W.each=(x,z,d,fn)=>{
-   for(let i=(x-d)>>4;i<=(x+d)>>4;i++)for(let j=(z-d)>>4;j<=(z+d)>>4;j++){
+   for(let i=floor((x-d)/16);i<=floor((x+d)/16);i++)for(let j=floor((z-d)/16);j<=floor((z+d)/16);j++){
      const os=W.bins.get(j*4096+i);if(os)for(const o of os)if((o.x-x)**2+(o.z-z)**2<d*d)fn(o)
    }
  };
@@ -969,7 +970,17 @@ function city(W){
      band(h-.27,h,2,0x535363)
    }
  }
- return pack(Q)
+ const cells=new Map();
+ for(const face of Q){
+   const xs=face.q.map(p=>p[0]),zs=face.q.map(p=>p[2]);
+   const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+   const id=Math.floor((x0+x1)/96)+':'+Math.floor((z0+z1)/96);
+   if(!cells.has(id))cells.set(id,{q:[],x0,x1,z0,z1});
+   const cell=cells.get(id);
+   cell.q.push(face);cell.x0=Math.min(cell.x0,x0);cell.x1=Math.max(cell.x1,x1);
+   cell.z0=Math.min(cell.z0,z0);cell.z1=Math.max(cell.z1,z1)
+ }
+ return Array.from(cells.values(),({q,...bounds})=>({...pack(q),bounds}))
 }
 function pack(quads){
   const n=quads.length,buf=new ArrayBuffer(n*4*20),f=new Float32Array(buf),b=new Int8Array(buf),ub=new Uint8Array(buf),ix=new Uint32Array(n*6);
@@ -1199,7 +1210,10 @@ function init(canvas,wd,smooth){world=wd;
   const density=TJ.city?3:4;GS=TJ.N*density;GH=TJ.H*density;
   cv=canvas;gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl)throw new Error('webgl2');
   const dbg=gl.getExtension("WEBGL_debug_renderer_info");soft=!!dbg&&/swiftshader|llvmpipe/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
-  cityM=geo(Mod.city(wd));cityM.a.set([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,.02,0,1]);cityM.c=1;
+  cityM=Mod.city(wd).map(part=>{
+    const mesh=geo(part);mesh.a.set([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,.02,0,1]);mesh.c=1;
+    return Object.assign(mesh,part.bounds)
+  });
   gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
   tex.b=tx(GS,GH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);fbo.b=fb([tex.b]);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
   tex.h=tx(TJ.N,TJ.H,gl.R8,gl.RED,gl.UNSIGNED_BYTE,hmap(world));tex.hl=tx(TJ.N,TJ.H,gl.R8,gl.RED,gl.UNSIGNED_BYTE,hmap(world));lin();
@@ -1256,7 +1270,13 @@ function shadowM(tx0,tz0){const l=SUN,a=[l[2],0,-l[0]],n=Math.hypot(a[0],a[2]);a
   return new Float32Array([a[0]/R,b[0]/R,-l[0]/40,0, 0,b[1]/R,-l[1]/40,0, a[2]/R,b[2]/R,-l[2]/40,0, -da/R,-db/R,dl/40,1]);}
 function drawAll(P,city=true){
   const one=(g,up)=>{if(!g.c)return;gl.bindVertexArray(g.v);if(up){gl.bindBuffer(gl.ARRAY_BUFFER,g.ib);gl.bufferData(gl.ARRAY_BUFFER,g.a.subarray(0,g.c*16),gl.DYNAMIC_DRAW);}gl.drawElementsInstanced(gl.TRIANGLES,g.n,gl.UNSIGNED_INT,0,g.c);};
-  const f=P.u.uFade;if(city){if(f)gl.uniform1f(f,1);if(P.u.uCity)gl.uniform1f(P.u.uCity,1);one(cityM,!cityM.up);cityM.up=true;if(P.u.uCity)gl.uniform1f(P.u.uCity,0);}
+  const f=P.u.uFade;if(city){if(f)gl.uniform1f(f,1);if(P.u.uCity)gl.uniform1f(P.u.uCity,1);
+    const extent=Math.max(45,Math.hypot(W,H/CT)/pp*.5+14);
+    for(const g of cityM){
+      if(g.x1<cam.x-extent||g.x0>cam.x+extent||g.z1<cam.z-extent||g.z0>cam.z+extent)continue;
+      one(g,!g.up);g.up=true
+    }
+    if(P.u.uCity)gl.uniform1f(P.u.uCity,0);}
   for(const k in mdl){if(f)gl.uniform1f(f,/^(tree|bus|lamp|shelter|tram|bearer|column|kivi|door|plinth)/.test(k)?1:0);one(mdl[k],P===prog.s);}
 }
 const MP=new Float32Array(16),la=new Float32Array(NL*4),lc=new Float32Array(NL*3);
@@ -1694,7 +1714,7 @@ function chooseArea(){
  for(const id of ['',...Object.keys(CITIES)]){
    const spec=CITIES[id],label=spec?.name||'Alkuperäinen peli';
    const b=button(label,()=>{
-     if(id===areaId&&S){dialog.close();if(played)resume();else $('go').click();return}
+     if(id===areaId&&S&&!$('go').disabled){dialog.close();if(played)resume();else $('go').click();return}
      store();
      if(played&&!canSave&&!confirm('Matka ei tallentunut. Vaihdetaanko silti aluetta?'))return;
      const url=new URL(location.href);url.search='';url.hash='';
@@ -1788,13 +1808,13 @@ function chart(){
  const P=S.P;
  const {N,H,left,top,right,bottom,city}=TJ;
  menu((city?.name||'Keskusta')+'  /  '+N+' × '+H+' m',task(),'map');
- const m=el('canvas',(city?.name||'Helsinki')+', pohjoinen ylhäällä');m.id='mapView';m.width=m.height=1000;body.append(m);
+ const m=el('canvas',(city?.name||'Helsinki')+', pohjoinen ylhäällä');m.id='mapView';m.width=1000;m.height=1000*H/N;m.style.aspectRatio=N+"/"+H;body.append(m);
  const c=m.getContext('2d');let zoom=1,x=left+N/2,z=top+H/2,drag=null;
  function paint(){
-   const span=N/2/zoom;
-   x=clamp(x,left+span,right-span);z=2*span>=H?top+H/2:clamp(z,top+span,bottom-span);
+   const span=N/2/zoom,vertical=H/2/zoom,unit=city?N/385:1;
+   x=clamp(x,left+span,right-span);z=clamp(z,top+vertical,bottom-vertical);
    c.setTransform(1,0,0,1,0,0);c.fillStyle='#13222b';c.fillRect(0,0,1000,1000);
-   c.scale(1000/N*zoom,1000/N*zoom);c.translate(span-x,span-z);
+   c.scale(1000/N*zoom,1000/N*zoom);c.translate(span-x,vertical-z);
    const area=(b,f,s)=>{
      c.beginPath();for(const line of b){c.moveTo(line[0],line[1]);for(let k=2;k<line.length;k+=2)c.lineTo(line[k],line[k+1]);c.closePath()}
      c.fillStyle=f;c.fill('evenodd');if(s){c.lineWidth=.85;c.strokeStyle=s;c.stroke()}
@@ -1810,7 +1830,7 @@ function chart(){
      for(const p of city.links)if(!p.id.includes('/sauma')){c.fillStyle='#87b5ba';c.fillRect(p.x-4,p.z-4,8,8)}
    }else for(const [s,a,b] of [['Kansallisteatteri',367,108],['Rautatientori',368,254],['Päärautatieasema',232,265],['Ateneum',372,375],['Elielinaukio',111,184],['Kaivokatu',234,337]])text(s,a,b,15);
    const mark=(o,color,kind)=>{
-     c.save();c.translate(o.x,o.z);c.scale(1/zoom,1/zoom);c.fillStyle=color;c.strokeStyle='#0c1520';c.lineWidth=3;c.beginPath();
+     c.save();c.translate(o.x,o.z);c.scale(unit/zoom,unit/zoom);c.fillStyle=color;c.strokeStyle='#0c1520';c.lineWidth=3;c.beginPath();
      if(kind==='e'){c.rotate(P.a);c.moveTo(16,0);c.lineTo(-10,11);c.lineTo(-6,0);c.lineTo(-10,-11)}
      else if(kind==='+'){c.rect(-7,-2.4,14,4.8);c.rect(-2.4,-7,4.8,14)}
      else{c.rotate(PI/4);const d=kind==='g'?8:5;c.rect(-d,-d,d*2,d*2)}
@@ -1820,16 +1840,17 @@ function chart(){
      for(const [i,p] of city.landmarks.entries()){
        const col=S.seen.has(p.id)?'#aae2b4':'#f8cb80';
        mark(p,col,'g');
-       text(String(i+1),p.x,p.z-13*N/500/zoom,15*N/500,col)
+       text(String(i+1),p.x,p.z-11*unit/zoom,16*unit,col)
      }
    }
    TJ.clinics.forEach((v,i)=>{if(!S.used.includes(i))mark(v,'#b4e8a4','+')});
    TJ.records.forEach((v,i)=>{if(!S.notes.includes(i))mark(v,'#79daed','n')});
    if(S.target())mark(S.target(),'#ffb13c','g');
    mark(P,'#fffff0','e');
-   text('↑ P',x+span-24/zoom,z-span+25/zoom,16,'#ffcb71');
-   c.lineWidth=2/zoom;c.strokeStyle='#d3d8cd';c.beginPath();c.moveTo(x-span+14/zoom,z+span-15/zoom);c.lineTo(x-span+64/zoom,z+span-15/zoom);c.stroke();
-   text(50/zoom+' m',x-span+39/zoom,z+span-22/zoom,14);
+   text('↑ P',x+span-24*unit/zoom,z-vertical+25*unit/zoom,16*unit,'#ffcb71');
+   const bar=(N>700?100:50)/zoom,bx=x-span+14*unit/zoom,bz=z+vertical-15*unit/zoom;
+   c.lineWidth=2*unit/zoom;c.strokeStyle='#d3d8cd';c.beginPath();c.moveTo(bx,bz);c.lineTo(bx+bar,bz);c.stroke();
+   text(bar+' m',bx+bar/2,bz-7*unit/zoom,14*unit);
  }
  m.onpointerdown=e=>{m.setPointerCapture(e.pointerId);drag=[e.pointerId,e.clientX,e.clientY,x,z]};
  m.onpointermove=e=>{if(!drag||drag[0]!==e.pointerId)return;const d=N/zoom/m.clientWidth;x=drag[3]-(e.clientX-drag[1])*d;z=drag[4]-(e.clientY-drag[2])*d;paint()};
@@ -2122,6 +2143,7 @@ addEventListener('blur',()=>{if(mode==='play'&&!S.P.dead)pause();else dropInput(
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play'&&!S.P.dead)pause();Snd.pause();store()}});
 async function init(){
  if(entry){
+   document.title='Laituri 11 · '+entry.name;
    document.querySelector('.kicker').textContent=entry.name;
    document.querySelector('#title .tag').textContent='Kokeilualue  /  '+entry.area;
    $('c').setAttribute('aria-label',entry.name+' · pelimaailma');

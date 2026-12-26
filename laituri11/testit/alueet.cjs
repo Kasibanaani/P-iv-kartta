@@ -15,7 +15,7 @@ async function run(){
  try{
   const c=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch,ignoreHTTPSErrors:false});
   const p=await c.newPage(),errors=[];
-  p.setDefaultTimeout(120000);
+  p.setDefaultTimeout(Number(process.env.PW_TIMEOUT)||120000);
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   p.on('console',e=>{if(e.type()==='error')console.error(e.text().slice(0,200))});
   if(!live)await p.route('https://peli.test/**',async r=>{
@@ -25,21 +25,32 @@ async function run(){
   });
   const click=async l=>touch?l.tap():l.click(),press=name=>click(p.getByRole('button',{name,exact:true}));
   const shot=async label=>{if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'-'+label+'.png'})};
+  async function checkView(label){
+    const sample=await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
+      const canvas=document.getElementById('c'),gl=canvas.getContext('webgl2');
+      const w=Math.min(80,canvas.width),h=Math.min(80,canvas.height),pixels=new Uint8Array(w*h*4);
+      gl.readPixels((canvas.width-w)>>1,(canvas.height-h)>>1,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      const values=new Set();let light=0;
+      for(let i=0;i<pixels.length;i+=4){values.add(pixels[i]);light+=pixels[i]+pixels[i+1]+pixels[i+2]}
+      resolve({error:gl.getError(),shades:values.size,mean:Math.round(light/w/h/3)})
+    })));
+    console.log('WebGL',label,sample);assert.equal(sample.error,0);assert(sample.shades>4&&sample.mean>2,label+' kuva puuttuu')
+  }
   const get=key=>p.evaluate(k=>localStorage.getItem(k),key);
   const old='laituri11:v1',slot=id=>'laituri11:koe:'+id+':v1';
   const check=async()=>{assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&Array.from(document.querySelectorAll('button')).filter(b=>b.offsetWidth).every(b=>b.getBoundingClientRect().right<=innerWidth+1&&b.getBoundingClientRect().left>=-1)));assert.deepEqual(errors,[])};
   await p.goto(base,{waitUntil:'domcontentloaded'});
-  await p.waitForSelector('#go:enabled');await shot('aloitus');await check();
+  await p.waitForSelector('#go:enabled');await checkView('aloitus');await shot('aloitus');await check();
   await click(p.locator('#go'));await p.waitForSelector('#bar:visible');
   await click(p.locator('#pause'));await press('Valitse alue');await check();await shot('alueet');
-  const saved=await get(old);assert.equal(JSON.parse(saved).game.stage,0);
+  const saved=await get(old);assert.equal(JSON.parse(saved).game.stage,0);console.log('OK · päävalikko ja tarina',width,height);
   await p.keyboard.press('Escape');await p.waitForSelector('#districts',{state:'hidden'});await press('Valitse alue');
   const ids=(process.env.CITIES||'hki,tre,jyv').split(',');
   for(const id of ids){
     await press(names[id]);await p.waitForURL(base+'?alue='+id);await p.waitForSelector('#bar:visible');await check();
     const before=JSON.parse(await get(slot(id))).game;
     assert.equal(before.city,id);assert.equal(before.stage,3);
-    await shot(id);
+    await checkView(id);await shot(id);
     if(!kit&&touch){
       const cd=await c.newCDPSession(p),fire=(type,touchPoints=[])=>cd.send('Input.dispatchTouchEvent',{type,touchPoints});
       const a={x:72,y:height-90,id:0},b={x:width-72,y:height-90,id:1};

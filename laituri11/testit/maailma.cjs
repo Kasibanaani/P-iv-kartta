@@ -50,6 +50,40 @@ function verify(id,parts){
  console.log('OK',id,t.N+' × '+t.H,'m · rakennuksia',t.blocks.length,'pintoja',t.ground.length,'paikkoja',city.landmarks.length,'· reuna, ohjaus, pysyvyys, tallenteet');
  return t
 }
+// The metre grid is a conservative walkability check. At 0.5 m intervals
+// a 0.42 m clearance covers a 0.32 m player along the complete segment.
+function routes(t){
+ const s=t.create(),w=s.W,city=t.city,queue=new Int32Array(t.N*t.H);
+ const distance=new Int32Array(queue.length).fill(-1);
+ const near=city.landmarks.map(p=>({p,range:Infinity,steps:0}));
+ const x0=t.left+.5,z0=t.top+.5,cell=(x,z)=>Math.floor(x-t.left)+Math.floor(z-t.top)*t.N;
+ let n=0;const at=cell(s.P.x,s.P.z);
+ for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
+   const k=at+j*t.N+i,x=x0+k%t.N,z=z0+Math.floor(k/t.N);
+   if(w.free(x,z,.43)&&Math.hypot(x-s.P.x,z-s.P.z)<1.55&&w.sight(s.P,{x,z})){
+     queue[n++]=k;distance[k]=0
+   }
+ }
+ assert(n,city.id+' aloitus');
+ for(let i=0;i<n;i++){
+   const k=queue[i],x=x0+k%t.N,z=z0+Math.floor(k/t.N);
+   for(const a of near){
+     const d=(x-a.p.x)**2+(z-a.p.z)**2;
+     if(d<a.range){a.range=d;a.steps=distance[k]}
+   }
+   for(const offset of [-1,1,-t.N,t.N]){
+     const j=k+offset;
+     if(distance[j]!==-1)continue;
+     const a=x0+j%t.N,b=z0+Math.floor(j/t.N);
+     if(a<t.left+1.32||b<t.top+1.32||a>t.right-1.32||b>t.bottom-1.32)continue;
+     if(!w.free(a,b,.42)||w.touch((x+a)/2,(z+b)/2,.42))continue;
+     distance[j]=distance[k]+1;queue[n++]=j
+   }
+ }
+ console.log(city.name,n,'m² · ruudukossa saavutetut pisteet',near.map(a=>[a.p.name,Math.sqrt(a.range).toFixed(1),a.steps]));
+ for(const a of near)assert(Math.sqrt(a.range)<=(a.p.radius||18),city.id+' '+a.p.name+' ei saavutettavissa');
+ return distance
+}
 const packs={};
 for(const [id,spec] of Object.entries(CITIES)){
  const parts=spec.parts.map(k=>sample(k,spec)),t=verify(id,parts);
@@ -62,7 +96,7 @@ for(const [id,spec] of Object.entries(CITIES)){
 }
 if(require.main===module&&!process.argv.includes('--pohja')){
  for(const [id,spec] of Object.entries(CITIES)){
-  const parts=spec.parts.map(k=>require('../maailma/'+k+'/alue.json'));verify(id,parts)
+  const parts=spec.parts.map(k=>require('../maailma/'+k+'/alue.json'));routes(verify(id,parts))
  }
 }
 module.exports={packs,makeEngine,joinCity,CITIES,TJ};
