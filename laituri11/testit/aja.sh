@@ -8,6 +8,8 @@ esac
 cd "$(dirname "$0")"
 node moottori.cjs
 node ../harjoitus/testi.cjs
+node kokeilu5.cjs "$@"
+node ../harjoitus/kaupunki5.cjs
 node maailma.cjs
 node laajennus.cjs
 node retki.cjs
@@ -34,3 +36,4 @@ CHROME=1 node retki-selain.cjs
 node kamera3.cjs
 node ../harjoitus/selain.cjs
 node ilme3b.cjs
+node kokeilu5-selain.cjs

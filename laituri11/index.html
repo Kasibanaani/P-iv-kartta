@@ -111,6 +111,24 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
 #use{max-width:75%;overflow:hidden;text-overflow:ellipsis}
 #ride:not([hidden])~#use{bottom:max(calc(22% + var(--bottom)),calc(52px + var(--bottom)))}
 #body .routes{color:#92e5e8;border-color:#639399}
+/* Kaupungin pikanäppäimet pysyvät turva-alueiden sisällä. */
+#bag,#talk,#pack{position:absolute;background:#0b161ff5;border:1px solid #a0c2bc75;border-radius:14px;box-shadow:0 4px 15px #03090e55}
+#bag,#talk{bottom:var(--bottom);padding:5px 6px;min-height:56px;width:72px;display:grid;justify-items:center;align-content:center;gap:3px;font-size:11px;line-height:1.1}
+#bag,#pack{right:max(12px,env(safe-area-inset-right))}
+#talk{left:max(12px,env(safe-area-inset-left));color:#94e5ce}
+#bag svg,#pack svg,#talk svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#bag svg,#bag[aria-expanded=true]{color:var(--amber)}
+#pack{z-index:2;bottom:calc(var(--bottom) + 65px);width:min(224px,75vw);padding:10px;pointer-events:auto;transform-origin:right bottom}
+#pack small{padding:1px 6px 7px;display:block}
+#pack button{border:1px solid transparent;display:flex;gap:10px;align-items:center;font-size:15px;width:100%;padding:6px 10px;background:transparent;border-radius:8px}
+#pack button[aria-pressed=true]{background:#443823;border-color:#c89443;color:#ffe2a4}
+#pack button[aria-pressed=true]:after{content:'✓';margin-left:auto}
+#bag:active,#pack button:active,#talk:active{background:#395362;transform:scale(.97)}
+@media(hover:hover){#pack button:hover,#bag:hover,#talk:hover{border-color:#ffe2a4}}
+@media(prefers-reduced-motion:no-preference){#pack{animation:avaa .13s ease-out}@keyframes avaa{from{opacity:0;transform:translateY(4px) scale(.94)}}}
+#bar:has(#bag:not([hidden])) #ride{max-width:calc(100% - 174px);white-space:normal;line-height:1.15}
+@media(max-width:360px){#bag,#talk{width:65px}#ride{font-size:14px;padding-inline:8px}}
+@media(max-height:390px){#pack{bottom:calc(var(--bottom) + 60px);padding:6px}#pack small{display:none}}
 </style>
 </head>
 <body>
@@ -124,6 +142,14 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
   <button id="pause" aria-label="Tauko ja asetukset"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
  </div>
  <button id="turn" aria-label="Käännä kamera hahmon taakse"></button>
+ <button id="talk" hidden aria-label="Juttele"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 18H5q-3 0-3-3V6q0-3 3-3h14q3 0 3 3v9q0 3-3 3h-6l-5 4Z M7 9h10M7 13h6"/></svg>Juttele</button>
+ <button id="bag" hidden aria-expanded="false" aria-controls="pack" aria-label="Reppu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5V3q3-2 6 0v2M5 10q0-5 7-5t7 5v9q0 3-3 3H8q-3 0-3-3ZM8 17v-2q0-1 1-1h6q1 0 1 1v2M5 11h14M12 10v2M3 12v5m18-5v5"/></svg><span>Maila</span></button>
+ <div id="pack" hidden role="group" aria-label="Valitse väline">
+  <small>Reppu</small>
+  <button data-kit="maila"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 18 4-4 8-10q2-2 4 0t0 4l-10 8-4 4M3 18l3 3"/></svg>Maila</button>
+  <button data-kit="linko"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4c0 8 1 11 5 12m-4-12c7 9 14 14 10 16M8 14c6 0 8 1 8 7q-7 0-8-7Z"/><circle cx="17" cy="6" r="3"/></svg>Heittolinko</button>
+  <button data-kit="puukko"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13 20 2q0 9-8 15ZM7 12l6 6m-5-4-6 6 2 2 6-6"/></svg>Puukko</button>
+ </div>
  <button id="ride" hidden></button>
  <button id="use" class="primary" hidden></button>
  <div id="say" role="status"><span></span></div>
@@ -621,6 +647,47 @@ function create(save){
    if(snap&&(!city||W.free(snap[0],snap[1],.28))){[f.x,f.z,f.a,f.hp]=snap;f.seen=!!snap[4];if(!f.hp){f.dead=true;f.fall=1;f.down=f.a+PI}}
    S.foes.push(f)
  }
+ // Kokeilun lisäväki syntyy vasta vanhojen tunnusten jälkeen omasta siemenestä.
+ // Vanhan tallenteen pelaajan kohdalle ei lisätä uutta hahmoa.
+ function explore(){
+   if(!city||S.drill||S.exploring)return;
+   S.exploring=true;
+   const old=rnd,baseCount=S.foes.length;
+   const home=S.foes.map(f=>({x:f.hx,z:f.hz}));
+   function extra(x,z,key){
+     if(!W.free(x,z,.62)||home.some(p=>DIST(p,{x,z})<7))return false;
+     const uid='k5/'+key;
+     home.push({x,z});
+     rnd=rng(tileSeed(uid));
+     spawn(x,z,false,uid);
+     const f=S.foes.at(-1);
+     if(!prior.has(uid)&&DIST(f,P)<10){
+       for(let j=0;j<32;j++){
+         const a=j*TAU/32,u=x+16*cos(a),v=z+16*sin(a);
+         if(DIST({x:u,z:v},P)>12&&W.free(u,v,.65)){f.x=u;f.z=v;break}
+       }
+       if(DIST(f,P)<10)S.foes.pop()
+     }
+     return true
+   }
+   const dice=rng(tileSeed(city.id+'/tori'));
+   let count=0;
+   for(let i=0;i<60&&count<3;i++){
+     const a=-PI/2+(i%2?1:-1)*dice()*PI,d=12+dice()*9,x=start.x+cos(a)*d,z=start.z+sin(a)*d;
+     if(W.sight(start,{x,z})&&extra(x,z,'tori/'+i))count++
+   }
+   for(const part of city.parts){
+     const [a,b,c,d]=part.bounds,roll=rng(tileSeed(part.id+'/k5'));
+     const limit=Math.ceil((c-a)*(d-b)/18500);
+     let made=0;
+     for(let i=0;i<limit*7&&made<limit&&S.foes.length<baseCount+90;i++){
+       const x=a+5+roll()*(c-a-10),z=b+5+roll()*(d-b-10);
+       if(DIST({x,z},start)>26&&extra(x,z,part.id+'/'+i))made++
+     }
+   }
+   rnd=old
+ }
+ const skill=()=>S.exploring?ranks[ranks.length-1]:rankAt(S.hits);
  const machines=[];
  if(city){
    // Each candidate belongs to one fixed cell. A new area does not renumber old saves.
@@ -765,7 +832,7 @@ function create(save){
  function choose(k){if(S.stage!==2||!nearby()||nearby().type!=='main'||!['vastaa','kuuntele'].includes(k))return;S.ending=k;S.stage=3;emit('end',{k})}
  function strike(a,move,spinDir){
    if(!S.stage||P.dead||P.cd>0)return;
-   const rank=rankAt(S.hits),spin=move==='spin';
+   const rank=skill(),spin=move==='spin';
    if(!Object.hasOwn(styles,move)||spin&&!rank.wide)return;
    const chain=!spin&&P.move!=='spin'&&S.t<=S.nextBeat+.26;
    S.combo=chain?S.combo+1:1;
@@ -813,7 +880,7 @@ function create(save){
      f.kx=cos(push)*atk.style.shove;f.kz=sin(push)*atk.style.shove;
      if(!f.hp){f.dead=true;f.down=a;f.a=wrap(a+PI);f.fall=0}
      emit('impact',{f,a,move:atk.move,power:atk.power,first:S.hits===1});
-     if(old!==rankAt(S.hits))emit('level',{rank:rankAt(S.hits)});
+     if(!S.exploring&&old!==rankAt(S.hits))emit('level',{rank:rankAt(S.hits)});
      if(!P.wide){S.attack=null;return}
    }
    atk.last=edge;if(end)S.attack=null
@@ -938,7 +1005,7 @@ function create(save){
       S.aim=!S.gear&&S.stage&&I.ready?{a:P.ta}:null;
       if(I.shot&&S.stage){
         const {move='left'}=I.shot;
-        if(move!=='spin'||rankAt(S.hits).wide){
+        if(move!=='spin'||skill().wide){
           if(P.cd>.18){if(S.drill)emit('early',{})}
           else S.want={move,spinDir:I.shot.spinDir}
         }
@@ -975,9 +1042,9 @@ function create(save){
  }
  function dump(){
    const {x,z}=P.dead?resumeAt():P;
-   return {app:'laituri11',ver:1,...(city?{city:city.id,...(S.trip&&!S.drill?{retki:S.trip.save()}:{}),foeIds:S.foes.map(f=>f.uid),seen:[...S.seen],pin:S.pin}:{}),x,z,a:P.a,c:C.c,hp:P.dead?5:P.hp,stage:S.stage,hits:S.hits,deaths:S.deaths,notes:S.notes,used:S.used,ending:S.ending,foes:S.foes.map(f=>[f.x,f.z,wrap(f.a),f.hp,!f.dead&&f.seen?1:0])}
+   return {app:'laituri11',ver:1,...(city?{city:city.id,...(S.exploring?{kokeilu:{...S.priorDemo,...(S.pack?{pack:S.pack.save()}:{}),...(S.people?{people:S.people.save()}:{})}}:{}),...(S.trip&&!S.drill?{retki:S.trip.save()}:{}),foeIds:S.foes.map(f=>f.uid),seen:[...S.seen],pin:S.pin}:{}),x,z,a:P.a,c:C.c,hp:P.dead?5:P.hp,stage:S.stage,hits:S.hits,deaths:S.deaths,notes:S.notes,used:S.used,ending:S.ending,foes:S.foes.map(f=>[f.x,f.z,wrap(f.a),f.hp,!f.dead&&f.seen?1:0])}
  }
- return Object.assign(S,{step,align,halt,setCam,act,choose,nearby,target,respawn,dump})
+ return Object.assign(S,{explore,skill,step,align,halt,setCam,act,choose,nearby,target,respawn,dump})
 }
 function okSave(d){
   const int=(k,m)=>Number.isInteger(k)&&k>=0&&k<=m, good=(x,z)=>Number.isFinite(x)&&Number.isFinite(z)&&x>=left+1&&z>=top+1&&x<right-1&&z<bottom-1;
@@ -1606,7 +1673,7 @@ return{init,style,resize,frame,begin,push,base,mul,tr,sc,rx,ry,rz,cam,project,ba
 </script>
 <script src="./retki.js"></script>
 <script src="./pyora/pyora.js"></script>
-<script src="./harjoitus/valineet.js?v=2"></script>
+<script src="./harjoitus/valineet.js?v=5"></script>
 <script id="ui">
 /* Luuranko ja liike: jalat tarttuvat maahan, vartalo elää painon mukana. Sama kaikille kaksijalkaisille. */
 const Rig=(()=>{
@@ -1765,7 +1832,7 @@ function dude(P,t,dt,S,hurt){
   const grip=ready&&(k<2.95||aim);
   // Valmiusasennon kulma liukuu paikalleen, joten iskun alku ja loppu eivät nykäise.
   const calm=grip?[.82,-.14]:[.97,.40+.12*sin(p)*w];R.ba=(R.ba||calm).map((q,i)=>lerp(q,calm[i],ease(14,dt)));
-  const a1=ready?(strike||!grip?R.ba[0]:pose.angle):0,one=grip&&(k<2.95?(P.move==='up'||P.rank.one):TJ.rankAt(S.hits).one);
+  const a1=ready?(strike||!grip?R.ba[0]:pose.angle):0,one=grip&&(k<2.95?(P.move==='up'||P.rank.one):S.skill().one);
   let Rg=run(-1),Lg=run(1);
   const local=q=>{const v=q.map((u,i)=>u-C0[i*4+3]);return [0,1,2].map(i=>C0[i]*v[0]+C0[4+i]*v[1]+C0[8+i]*v[2])},mix=(u,v)=>u.map((q,i)=>lerp(q,v[i],own));
   // Heittovälineen kädet tulevat samasta asennosta, josta kivi ja puukko lähtevät.
@@ -1891,6 +1958,13 @@ async function excursions(){
  }
 }
 function connectTrip(practice=false){
+ if(!practice&&TJ.city){
+   S.explore();
+   S.priorDemo=save?.kokeilu&&typeof save.kokeilu==='object'?save.kokeilu:{};
+   if(globalThis.LautturiValineet?.city){
+     S.pack=LautturiValineet.city(S,S.priorDemo.pack);S.gear=S.pack.gear()
+   }
+ }
  if(!globalThis.LautturiRetki)return;
  const B=globalThis.LautturiPyora;
  if(practice&&!B||!practice&&!TJ.city)return;
@@ -2076,12 +2150,12 @@ function chips(e,n,c,pow,back=1){
 function puff(e,n,c,v){
  if(set.shake)for(let i=0;i<n;i++){const b=rnd()*TAU,q=v*(.3+rnd());part('k',e.x,e.y+rnd()*.1,e.z,cos(b)*q,.25+rnd()*.5,sin(b)*q,.22+rnd()*.25,c,3+(rnd()*3|0))}
 }
-function gearEvents(){
- for(const e of S.gear.drainEvents())switch(e.type){
+function gearEvents(batch=S.gear.drainEvents()){
+ for(const e of batch)switch(e.type){
    case 'whirl':Snd.noise(.05+.004*e.speed,.13,260,560+18*e.speed,'bandpass',1.7);break;
    case 'start':if(e.move==='near')Snd.noise(.2,.15,900,3400,'bandpass',2);break;
    case 'launch':
-     if(S.gear.item().kind==='linko'){Snd.noise(.34,.16,500,3000,'bandpass',1.4);Snd.noise(.3,.035,4200,900,'highpass');Snd.tone(.16,.07,210,80,'triangle')}
+     if(S.gear?.item().kind==='linko'){Snd.noise(.34,.16,500,3000,'bandpass',1.4);Snd.noise(.3,.035,4200,900,'highpass');Snd.tone(.16,.07,210,80,'triangle')}
      else{Snd.noise(.24,.2,1200,4200,'bandpass',2.4);Snd.noise(.14,.12,340,120)}
      break;
    case 'contact':
@@ -2100,7 +2174,7 @@ function gearEvents(){
    case 'pickup':Snd.noise(.13,.12,2400,6000,'bandpass',4);Snd.tone(.07,.16,1240,1500,'triangle');break;
    case 'level':say(TJ.ranks[e.rank].name,1700);break
  }
- const s=S.gear.scene().stone;
+ const s=(S.gear||S.pack).scene().stone;
  // Kivestä irtoaa muutama hieno muru.
  if(s&&set.shake&&rnd()<.6)part('d',s.x,s.y,s.z,(rnd()-.5)*1.6,rnd()*.8,(rnd()-.5)*1.6,.4,GRIT,1)
 }
@@ -2129,11 +2203,11 @@ function draw(dt){
    const down=base(P.x,.2,P.z,P.a,1,-1.47);
    push('dChest',down);push('dHead',tr(down,0,.49,0));
    for(const s of [-1,1]){push('dThigh',tr(down,s*.1,0,0));push('dShinL',tr(down,s*.1,-.25,0));push('dUArm',tr(down,.26*s,.34,0))}
-   if(S.stage)push('bat',base(P.x+.61,.1,P.z,P.a+1.6))
+   if(S.stage&&!S.gear)push('bat',base(P.x+.61,.1,P.z,P.a+1.6))
  }
- if(S.gear)Rig.range(S.gear.scene(),t);
+ if((S.gear||S.pack)&&!S.trip?.cycling())Rig.range((S.gear||S.pack).scene(),t);
  for(const f of S.foes){
-   if(S.gear||hypot(f.x-cx,f.z-cz)>far)continue;
+   if((S.drill&&S.gear)||hypot(f.x-cx,f.z-cz)>far)continue;
    if(f.dead){
      if(f.fresh)Rig.collapse(f);
      else if(!f.scattered){
@@ -2174,7 +2248,7 @@ const batInput={
  release(s,e){
    setStick(s,e.clientX,e.clientY);
    if(!s.inside||!this.inside(e)||s.out&&hypot(s.dx,s.dy)<=DEAD)return null;
-   return TJ.batGesture(e.clientX-s.x0,e.clientY-s.y0,e.timeStamp-s.t0,s.out,!!S.gear||TJ.rankAt(S.hits).wide)
+   return TJ.batGesture(e.clientX-s.x0,e.clientY-s.y0,e.timeStamp-s.t0,s.out,!!S.gear||S.skill().wide)
  },
  inside(e){
    return e.clientX>=(e.pointerType==='mouse'?0:innerWidth/2)&&e.clientX<innerWidth&&e.clientY>=0&&e.clientY<innerHeight
@@ -2244,6 +2318,13 @@ $('turn').addEventListener('click',e=>{if(e.detail===0)align();});
 addEventListener('keydown',e=>{
   if($('districts').open)return;
   if(mode==='play'){
+    if(!pack.hidden&&e.code==='Escape'){closePack();bag.focus({preventScroll:true});return}
+    if(!e.repeat&&onStreet()){
+      if(e.code==='KeyI'){togglePack();return}
+      if(e.code==='KeyF'){chat();return}
+      if(/^Digit[123]$/.test(e.code)){take(['maila','linko','puukko'][Number(e.key)-1]);return}
+    }
+    if((e.code==='Space'||e.code==='Enter')&&e.target.closest?.('#pack,#bag,#talk'))return;
     if(['KeyQ','Space','ShiftRight'].includes(e.code)&&!e.repeat){align();e.preventDefault();}
     if(e.code==='KeyB'&&!e.repeat&&S.trip){actions.toggle();return}
     if(e.code==='KeyE'&&!e.repeat&&S.trip&&actions.act())return;
@@ -2299,6 +2380,7 @@ function chooseArea(){
 on('areas',chooseArea);
 const task=()=>TJ.city?(S.target()?.name||TJ.city.name+' · '+S.seen.size+'/'+TJ.city.landmarks.length):['Maila penkin vieressä','Ratikka Kaivokadulla','Aseman pääovet','Vapaa tutkiminen'][S.stage];
 function menu(kicker,title,kind='menu'){
+ closePack();
  mode=kind;dropInput();S.aim=null;$('bar').hidden=true;$('veil').hidden=false;
  $('section').textContent=kicker;$('heading').textContent=title;
  $('say').classList.remove('on');body.replaceChildren();panel.className=kind==='map'?'chart':'';panel.scrollTop=0;dirty=true;store()
@@ -2340,8 +2422,9 @@ function down(){
  button('Nouse jaloillesi',()=>{S.respawn();Rig.reset();resume()},'primary')
 }
 function stat(){
+ quickStatus();
  $('ride').hidden=true;$('turn').hidden=false;
- const P=S.P,rank=TJ.rankAt(S.hits);
+ const P=S.P,rank=S.skill();
  if(!S.trip?.local())updateMini();
  $('map').hidden=$('hearts').hidden=!!S.drill;
  $('beat').hidden=!S.drill;
@@ -2369,7 +2452,11 @@ function stat(){
  $('use').hidden=!n||!!P.dead;if(n&&$('use').textContent!==n.label)$('use').textContent=n.label;
  const label=task()+(dest?' · '+dist+' m':'');
  if($('goal').textContent!==label)$('goal').textContent=label;
- if(S.trip)actions.actions()
+ if(S.trip)actions.actions();
+ if(onStreet()&&S.gear){
+   const hint=S.gear.status();$('beat').hidden=!hint;
+   if(hint&&$('beat').textContent!==hint)$('beat').textContent=hint
+ }
 }
 
 const row=()=>{const r=el('div','','row');body.append(r);return r};
@@ -2538,11 +2625,59 @@ function chart(){
  mapCredit()
 }
 function spin(){
- if(mode==='play'&&S.stage&&(S.gear||TJ.rankAt(S.hits).wide))I.shot={move:'spin'}
+ if(mode==='play'&&S.stage&&(S.gear||S.skill().wide))I.shot={move:'spin'}
 }
 on('train',trainingMenu);
 let parked=null;
 const kitNames={maila:'Maila',linko:'Heittolinko',puukko:'Puukko'};
+// Kaupunkikokeilussa valinta on osa peliä. Vaihto ei muuta matkustajan tarinatallennetta.
+const bag=$('bag'),pack=$('pack'),options=[...pack.querySelectorAll('[data-kit]')];
+function onStreet(){return mode==='play'&&S?.exploring&&!S.P.dead&&!S.trip?.local()&&!S.trip?.cycling()}
+function closePack(){
+ if(pack.hidden)return;
+ pack.hidden=true;bag.setAttribute('aria-expanded','false')
+}
+function cancelAim(){
+ const r=st.R;r.id=null;r.dx=r.dy=0;
+ I.shot=I.fire=I.face=null;I.ready=false;S.want=S.aim=null
+}
+function togglePack(){
+ if(!onStreet()||!S.pack)return;
+ if(!pack.hidden){closePack();return}
+ cancelAim();pack.hidden=false;bag.setAttribute('aria-expanded','true')
+}
+function take(kind){
+ if(!onStreet()||!S.pack)return;
+ cancelAim();
+ if(S.P.cd>0||S.attack||!S.pack.select(kind)){say('Odota liikkeen loppuun.',1050);return}
+ S.gear=S.pack.gear();closePack();quickStatus();store();
+ say(kind==='maila'?'Maila · kaikki liikkeet käytössä':kitNames[kind]+' · vedä, tähtää ja päästä irti',1800)
+}
+function chat(){
+ if(!onStreet()||!S.people?.near())return;
+ closePack();const reply=S.people.talk();
+ if(reply)say(reply,3400);store()
+}
+function quickStatus(){
+ const open=onStreet(),near=open&&S.people?.near();
+ $('talk').hidden=!near;
+ bag.hidden=!open||!S.pack;
+ if(bag.hidden){closePack();return}
+ const kind=S.gear?.item().kind||'maila';
+ if(bag.dataset.kind!==kind){
+   bag.dataset.kind=kind;
+   bag.lastElementChild.textContent=kind==='linko'?'Linko':kitNames[kind];
+   bag.setAttribute('aria-label','Reppu · '+kitNames[kind]);
+   for(const o of options)o.setAttribute('aria-pressed',String(o.dataset.kit===kind))
+ }
+}
+on('bag',togglePack);on('talk',chat);
+for(const o of options)o.onclick=()=>{take(o.dataset.kit);if(pack.hidden)bag.focus({preventScroll:true})};
+document.addEventListener('pointerdown',e=>{
+ if(pack.hidden||bag.contains(e.target)||pack.contains(e.target))return;
+ closePack();
+ if(e.target===pad){e.stopPropagation();e.preventDefault()}
+},true);
 function gearHelp(kind){
  return kind==='linko'?'Vedä oikealla siihen suuntaan, johon haluat heittää. Linko pyörii pään päällä niin kauan kuin pidät sormea. Päästä irti, niin kivi lähtee. Paluu aloituskohtaan peruu. Napautus heittää nopean, lyhyemmän kiven katseen suuntaan. Taulun pysähdys pitenee taidon karttuessa. Näppäimillä nuolet, R ja E.':'Vedä oikealla siihen suuntaan, johon haluat heittää, ja päästä irti. Paluu aloituskohtaan peruu. Puukko jää sinne, mihin se osuu. Kävele sen luo, niin se tulee mukaan itsestään. Napautus on lähiliike. Näppäimillä nuolet, R ja E.'
 }
@@ -2600,7 +2735,7 @@ function leavePractice(){
 function explainMoves(){
  para('Liiku vasemmalla peukalolla. Maila seuraa kulkusuuntaa. Pysähdyttyäsi lyöt viimeiseen katsesuuntaan.');
  para('Napauta oikealla tehdäksesi Kaaren. Paluu aloituskohtaan peruu vedon.');
- para('Pyyhkäise alas Laskuun, joka iskee pään yltä alas, tai ylös Nousuun, joka kaartaa alhaalta ylös. Molemmat viedään perille yhdellä kädellä. Jatka sarjaa, kun palkki täyttyy.');
+ para('Pyyhkäise alas Laskuun, joka iskee pään yltä alas, tai ylös Nousuun, joka kaartaa alhaalta ylös. Molemmat viedään perille yhdellä kädellä.');
  para('Pyörre · 22 osumaa. Pyyhkäise oikealla nopeasti ← tai →. Hahmo pyörähtää vedon suuntaan maila kehoa vasten ja lyö kierroksen vauhdilla eteen. Pisin ulottuvuus.');
  para('WASD liikuttaa. Nuolinäppäin tai hiiren pyyhkäisy valitsee liikkeen. Napsautus tekee sivukaaren, R pyöräyttää.','muted')
 }
@@ -2618,7 +2753,7 @@ function pause(){
  button('Ohjaus ja asetukset',settings);
  button('Tallennus ja uusi peli',backups);
  if(S.stage){
-   const rank=TJ.rankAt(S.hits),next=TJ.ranks.find(r=>r.at>S.hits);
+   const rank=S.skill(),next=!S.exploring&&TJ.ranks.find(r=>r.at>S.hits);
    para('Taito · '+rank.name+' · '+rank.info+(next?' · '+(next.at-S.hits)+' osumaa tasoon '+next.name:''),'muted')
  }
  para(canSave?'Tallennettu tähän selaimeen.':'Tallennus ei onnistunut. Ota kopio ennen sulkemista.','muted')
@@ -2628,7 +2763,7 @@ function journal(){
  para(['Joku sanoi nimeni kaiuttimissa. Se oli äidin ääni.','Veeran maila. Läpimärät räpylät. Kaukaa kuuluu taas se ääni.','Tänään täytän kahdeksantoista. Tänään äiti odottaa minua asemalla.',S.ending==='vastaa'?'Äiti tunsi ääneni. Hän tuo minut laiturille yksitoista.':'En sanonut sanaakaan. Taustalta kuului junan lähtökuulutus.'][S.stage]);
  if(!S.notes.length)para('Kolme sinisellä merkittyä löytöä on vielä jossain keskustassa.','muted');
  for(const j of S.notes){const r=TJ.records[j];body.append(el('h3',r.line));para(r.text)}
- para((S.stage?('Osuneita lyöntejä '+S.hits+'  ·  '+TJ.rankAt(S.hits).name):'Tyhjät kädet')+'  ·  Kaatumisia '+S.deaths,'muted');
+ para((S.stage?('Osuneita lyöntejä '+S.hits+'  ·  '+S.skill().name):'Tyhjät kädet')+'  ·  Kaatumisia '+S.deaths,'muted');
  button('Takaisin',pause,'primary')
 }
 function settings(){
@@ -2771,16 +2906,6 @@ function hudDraw(){
      c.fillStyle=j<f.hp?'#fd7a67':'#090b10';c.fillRect(x-9+6*j,y-17*px,5,3)
    }
  }
- const arc=(a,half,r,fade,col)=>{
-   const pts=[[u,v]];
-   for(let j=0;j<23;j++){
-     const theta=a-half+j*half/11;let reach=r;
-     for(let q=.2;q<r;q+=.12)if(S.W.touch(P.x+cos(theta)*q,P.z+sin(theta)*q,.03)){reach=q;break}
-     pts.push(pos(P.x+cos(theta)*reach,P.z+sin(theta)*reach))
-   }
-   c.save();c.globalAlpha=fade;line(pts.concat([pts[0]]),col,1.3);c.globalAlpha=fade*.2;c.fillStyle=col;c.fill();c.restore()
- };
- if(S.aim)arc(S.aim.a,TJ.rankAt(S.hits).wide?1.48:1.05,TJ.reach,.89,P.cd>.22?'#df7052':'#ffe1a3');
  // Nousun, Laskun ja Pyörteen vana on ilmavirta mailan perässä. Se näkyy vain siellä,
  // missä kärki oikeasti kulkee kovaa: Pyörteessä vasta, kun maila irtoaa kehosta.
  const swing=P.cast/P.wind,own=P.move!=='left'&&P.move!=='right'&&S.stage&&P.cast<P.delay&&TJ.pose(P);
@@ -2859,11 +2984,6 @@ function hudDraw(){
  if(S.trip)actions.streetView(c,pos,T);
  if(!S.drill)for(const [j,l] of TJ.records.entries())if(!S.notes.includes(j))marker(l,'#abdcdf',true);
  for(const [j,l] of TJ.clinics.entries())if(P.hp<5&&!S.used.includes(j))marker(l,'#e1f4cb',true);
- if(P.cd>0){
-   const y=v+17;
-   line([[u-18,y],[u+18,y]],'#0c1823',5);
-   line([[u-18,y],[u-18+36*(1-P.cd/P.delay),y]],P.cd>.18?'#f6c973':'#86fceb',3)
- }
  const q=home.C;c.save();c.translate(q.x,q.y);
  disc(0,0,25,'#101d27cc',S.cam?'#81c2d1':'#d6ccacba',1.5);
  c.rotate(S.P.ta-S.C.c);
@@ -2875,7 +2995,7 @@ on('go',()=>{
  if(!S)return;
  if(save){S=TJ.create(save);restoreFX()}
  connectTrip();played=true;fromTitle=false;$('title').hidden=true;S.setCam(set.kam,set.saa);Rig.reset();resume();
- if(TJ.city&&!S.trip?.local())say('Kartta · Ovet ja kulku',3000);
+ if(TJ.city&&!S.trip?.local())say(S.pack?'Reppu oikealla · kaikki taidot käytössä':'Kartta · Ovet ja kulku',3000);
  else if(!save)say(matchMedia('(pointer:coarse)').matches?'Liiku vasemmalla peukalolla kohti kultaista merkkiä.':'Liiku WASD-näppäimillä. Poimi maila E:llä.',4300)
 });
 function restoreFX(){
@@ -2906,13 +3026,16 @@ function tick(now){
        if(!S.gear&&I.fire&&!S.want&&!I.shot&&S.P.cd===0)I.shot={move:I.fire};
        const n=Math.ceil(dt/.017);
        if(S.gear){
-         const {shot}=I,aim=throwInput.aim(st.R);I.shot=null;I.ready=false;I.face=S.gear.face();
+         const {shot}=I,aim=throwInput.aim(st.R);I.shot=null;I.ready=false;I.face=S.trip?.cycling()?null:S.gear.face();
          for(let i=0;i<n;i++){
            S.step(dt/n,I);
-           if(!S.trip?.cycling())S.gear.step(dt/n,{shot:i===0?shot:null,aim})
+           if(!S.P.dead&&!S.trip?.local()&&!S.trip?.cycling())S.gear.step(dt/n,{shot:i===0?shot:null,aim})
          }
-       }else for(let i=0;i<n;i++)S.step(dt/n,I);
-       if(!S.trip?.local()){events();if(S.gear)gearEvents();fxStep(dt);if(mode==='play')ambience()}
+       }else for(let i=0;i<n;i++){
+         S.step(dt/n,I);
+         if(S.pack){const fired=S.pack.idle(dt/n);if(fired.length)gearEvents(fired)}
+       }
+       if(!S.trip?.local()){if(!S.P.dead)S.people?.step(dt);events();if(S.gear)gearEvents();fxStep(dt);if(mode==='play')ambience()}
        if(S.P.dead>1.3)down();
        autoSave+=dt;if(autoSave>4){store();autoSave=0}
      }
@@ -2944,7 +3067,7 @@ async function init(){
    document.querySelector('#title .tag').textContent='Kokeilualue  /  '+entry.area;
    $('c').setAttribute('aria-label',entry.name+' · pelimaailma');
    $('introTag').textContent='Oma tallennus';
-   $('prologue').textContent='Kulje katuja ja etsi kartan maamerkit. Sinulla on maila valmiina.';
+   $('prologue').textContent='Kulje katuja ja etsi kartan maamerkit. Kaikki taidot ovat heti käytössä.';
    $('go').textContent='Ladataan aluetta…';
    try{
      const parts=await loadAreas(entry,fetch,(i,n)=>{$('go').textContent='Ladataan aluetta '+i+' / '+n+'…'});

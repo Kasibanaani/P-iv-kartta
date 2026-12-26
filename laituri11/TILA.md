@@ -1,14 +1,20 @@
 # Lautturi
 
-Päivitetty 26.12.2026 · Kolme kaupunkia ja kaksi tietä · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 26.12.2026 · Reppu ja vapaa kaupunkikokeilu · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
-## Kokeile taitoja
+## Kokeile kaupungissa
 
-Avaa **Harjoittele** aloituksesta tai tauolta. **Kehity alusta** aloittaa harjoituksen ilman osumia. Vaihtoehtoisesti voit lukita minkä tahansa tason heti. Tauolta voit aloittaa harjoituksen uudelleen tai palata. Harjoitus on tilapäinen. Se ei kirjoita pelitallennetta eikä siirrä harjoitusosumia matkalle. Tarina ja kukin kaupunki kehittävät hahmoa omista osumistaan.
+Valitse aloituksesta tai tauolta **Valitse alue** ja avaa Helsinki, Tampere tai Jyväskylä. Käytössä ovat suoraan kaikki liikkeet ja välineet. Avaa kadulla jalan kulkiessa oikean alakulman **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
 
-Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Pyyhkäisy alas tekee Laskun pään yltä alas. Pyyhkäisy ylös tekee Nousun takaa alhaalta ylös. Molemmat viedään perille yhdellä kädellä. Napautus tekee Kaaren. Sivupyyhkäisy käynnistää Pyörteen, kun taito on avautunut. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Hahmon alla oleva palkki näyttää, milloin sarjaa voi jatkaa.
+Asemien lähellä on kolme uutta zombia. Lisäys koko Helsingissä on 87, Tampereella ja Jyväskylässä kummassakin 63. Vanhat tunnisteet ja osumat säilyvät. Valittu väline ja puukon paikka tallentuvat kaupungin omaan tallenteeseen.
+
+## Harjoittele halutessasi
+
+Avaa **Harjoittele** aloituksesta tai tauolta. **Kehity alusta** aloittaa harjoituksen ilman osumia. Vaihtoehtoisesti voit lukita minkä tahansa tason heti. Tauolta voit aloittaa harjoituksen uudelleen tai palata. Harjoitus on tilapäinen. Se ei kirjoita pelitallennetta eikä siirrä harjoitusosumia matkalle. Alkuperäisessä pelissä taidot avautuvat edelleen osumista.
+
+Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Pyyhkäisy alas tekee Laskun pään yltä alas. Pyyhkäisy ylös tekee Nousun takaa alhaalta ylös. Molemmat viedään perille yhdellä kädellä. Napautus tekee Kaaren. Sivupyyhkäisy käynnistää Pyörteen, kun taito on avautunut. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Mailan ennakkokeila ja latauspalkki on poistettu kaikista tiloista.
 
 Pyörteessä hahmo pitää mailan pystyssä kehoa vasten, pyörähtää pienellä hypyllä ympäri ja heittää mailan kierroksen vauhdilla sivulta eteen. Vain etusuunnan osuma lasketaan. Vana näkyy vain siellä, missä kärki kulkee kovaa.
 
@@ -28,7 +34,7 @@ Pienkartta näyttää oikeassa yläkulmassa 96 × 80 metriä ympäristöä pohjo
 
 ## Harjoitusvälineet
 
-Valitse **Harjoittele → Heittolinko** tai **Puukko** ja aloita kohdasta **Kehity alusta** tai suoraan haluamaltasi tasolta. Vedä oikealla siihen suuntaan, johon haluat heittää: hahmo kääntyy ja lataa, ja maahan piirtyy kaista. Irrotus on heitto, paluu aloituskohtaan peruu. Suunta on ruudun suunta, joten voit juosta toisaalle. Napautus on puukolla lähiliike ja lingolla nopea, lyhyempi kivi katseen suuntaan. Lingolla taulun pysähdysaika kasvaa harjoituksen aikana. Puukko jää sinne, mihin se osuu, ja tulee mukaan itsestään, kun kävelet sen luo. Kädet, puukko, lingon naru, kivi ja maalitaulut ovat kolmiulotteisia. Pyöräillessä välineet eivät ole käytössä. [Ohjaus, harjoitustilat ja testit](harjoitus/OHJE.md).
+Valitse kaupungissa repusta väline tai avaa **Harjoittele → Heittolinko** tai **Puukko** ja aloita kohdasta **Kehity alusta** tai suoraan haluamaltasi tasolta. Vedä oikealla siihen suuntaan, johon haluat heittää: hahmo kääntyy ja lataa, ja maahan piirtyy kaista. Irrotus on heitto, paluu aloituskohtaan peruu. Suunta on ruudun suunta, joten voit juosta toisaalle. Napautus on puukolla lähiliike ja lingolla nopea, lyhyempi kivi katseen suuntaan. Lingolla taulun pysähdysaika kasvaa harjoituksen aikana. Puukko jää sinne, mihin se osuu, ja tulee mukaan itsestään, kun kävelet sen luo. Kädet, puukko, lingon naru, kivi ja maalitaulut ovat kolmiulotteisia. Pyöräillessä välineet eivät ole käytössä. [Ohjaus, harjoitustilat ja testit](harjoitus/OHJE.md).
 
 ## Pyörä ja ovet
 
@@ -39,7 +45,7 @@ Jokaisessa kokeilukaupungissa on oma pyörä lähtöpaikan vieressä. Kartan **O
 ## Valitse alue
 
 Aloituksessa ja tauolla on **Valitse alue**. Alkuperäinen peli jatkuu samasta
-tallenteesta kuin ennen. Kaupunkikokeessa on heti maila, huoltokoneita,
+tallenteesta kuin ennen. Kaupunkikokeessa on heti kolme välinettä, huoltokoneita,
 vastustajia ja etsittäviä paikkoja. Avaa kartta, valitse numeroitu paikka
 ja seuraa nuolta. Etäisyys on linnuntietä. Paikat merkitään käydyiksi
 lähellä kohdetta. Pääjuoni ei etene kokeilualueella.
@@ -92,6 +98,8 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
 
+- `node laituri11/testit/kokeilu5.cjs` vertaa tunnukset ja vanhat tallenteet. Anna halutessasi vertailutiedosto argumenttina. `harjoitus/kaupunki5.cjs` tarkistaa noudon ja vaihdon.
+- `WEBKIT=1 WIDTH=320 HEIGHT=568 CITY=hki node laituri11/testit/kokeilu5-selain.cjs` avaa alueen pelivalikosta ja tarkistaa repun, merkit, harjoituksen eristyksen ja tallennuksen. Valitse tarvittaessa `CITY=tre` tai `CITY=jyv`, julkaistulle pelille `LIVE=1`.
 - `WEBKIT=1 node laituri11/testit/kamera3.cjs` tarkistaa kuvakulman ja suurennuksen sekä niiden tallentumisen.
 
 - `node laituri11/testit/retki.cjs` tarkistaa yhdistetyt kaupunkialueet, aiemmat tallenteet, ovet ja paluun. `node laituri11/testit/retki-selain.cjs` kokeilee harjoituspyörää, karttaa, sisätilaa ja tallenteen palautusta WebKitissä. Valinnat `PACK=hki3-lansi`, `CHROME=1`, `FRAMES=1` ja `LIVE=1` vaihtavat aluetta, selainta, kuvakelloa ja julkaisukohdetta.
@@ -105,6 +113,6 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 - Oikealla iPhonella ja iPadilla ovat varmistamatta Safari, kotinäyttö, ruudunpäivitys, peukalotuntuma ja äänet. Laitetärinä toimii vain sitä tukevissa selaimissa.
 - 26.12.2026 · Mailan yhden käden iskut uusittiin. `testit/ilme3b.cjs` tarkistaa piirretystä kärjestä huippuvauhdin osumahetkellä, ulottuvuuden, maan ja sen, että maila pysyy Pyörteessä kehon lähellä irrotukseen asti. Kokeet ajettiin tietokoneen Chromiumilla, ei WebKitillä eikä puhelimella.
 - 26.12.2026 · Puukon ja lingon ohjaus, liikkeet ja ulkoasu uusittiin. `harjoitus/testi.cjs` tarkistaa vetosuunnat, irrotuksen ilman hyppäystä, itsestään tapahtuvan noudon ja sen, että 3000 heitosta jokaisen puukon saa takaisin. `harjoitus/selain.cjs` tarkistaa tähtäyksen, peruutuksen ja neljä ruudun suuntaa. Vain tietokoneen Chromium, ei WebKit eikä puhelin. Äänet on tarkistettu vain siitä, etteivät ne kaada peliä.
-- Seuraavaksi arvioi puhelimella heiton tähtäystä ja noutoetäisyyttä. Arvioi myös uusien iskujen tuntumaa ja ajoitusta sekä pienkartan kokoa ja kosketusalueita oikealla puhelimella. Tarina ja ihmishahmojen jatko ovat avoimia.
+- Seuraavaksi arvioi puhelimella, onko reppu helposti peukalon ulottuvilla ja miltä liikkeet tuntuvat ilman mailan apumerkkejä.
 
 ## Emilin kommentit
