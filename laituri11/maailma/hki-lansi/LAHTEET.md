@@ -19,9 +19,9 @@ Karttapohja © [Helsingin kaupunki](https://kartta.hel.fi/avoindata/), kaupunkiy
 
 Pelin yhteinen Helsingin origo on E 25496520, N 6673390. X kasvaa itään ja z etelään. Kampin alue ulottuu x −500…0 m ja z 0…500 m. Yksi metri maastossa on yksi metri pelissä. Alueen sisällä ei ole omaa siirtoa. Tasan kohdassa x = 0 olevat pisteet kuuluvat aseman puolelle.
 
-Muunnos noudattaa `kartta.py`-tiedoston luokittelua. Koordinaatit on pyöristetty desimetreihin ja saman suuntaiset peräkkäiset suorat yhdistetty. Kaksiosaisen rakennuskohteen osat on erotettu. Rakennukset on pidetty kokonaisina myös reunalla. Peli yhdistää identtiset rivit alueiden välillä. Asemalle jäi yksi yhteinen pintarivi, jonka rengas risteää pyöristyksen jälkeen itsensä kanssa. Lännen omat vastaavat renkaat on korjattu GDALin MakeValid-toiminnolla. Pisteet on rajattu alueeseen ja samassa desimetripaikassa olevat samanlajiset kaksoiskappaleet poistettu.
+Muunnos noudattaa `kartta.py`-tiedoston luokittelua. Koordinaatit on pyöristetty desimetreihin ja peräkkäiset samansuuntaiset suorat yhdistetty. Kaksiosaisen rakennuskohteen osat on erotettu. Rakennukset, alueet ja suojatieviivat on leikattu samaan rajaan kuin asemalla. Renkaat sulkeutuvat rajalla vain rakennuksen sisällä. Pyöristyksessä syntyneet renkaiden leikkaukset on korjattu GDALin MakeValid-toiminnolla. Pisteet on rajattu alueeseen ja samassa desimetripaikassa olevat samanlajiset kaksoiskappaleet poistettu.
 
-Tuloksena on 80 rakennusosaa, 1 602 pintaa, 1 027 pistekohdetta ja 132 suojatieviivaa. Peli ei tarvitse karttapalvelua ajon aikana. Julkisivut, korkeudet, kalusteiden suunnat ja pylväsrivin mitat ovat tulkintoja. Ajoneuvot ja irtoesineet ovat fiktiivisiä. Aineisto ei mallinna sisätiloja, maanalaisia yhteyksiä eikä eri korkeuksilla risteäviä väyliä erillisinä kulkutasoina.
+Tuloksena on 81 rakennusosaa, 1 587 pintaa, 1 027 pistekohdetta ja 132 suojatieviivaa. Peli ei tarvitse karttapalvelua ajon aikana. Julkisivut, korkeudet, kalusteiden suunnat ja pylväsrivin mitat ovat tulkintoja. Ajoneuvot ja irtoesineet ovat fiktiivisiä. Aineisto ei mallinna sisätiloja, maanalaisia yhteyksiä eikä eri korkeuksilla risteäviä väyliä erillisinä kulkutasoina.
 
 ## Maamerkit ja aloitus
 
@@ -48,4 +48,4 @@ Muut reitit kuljetaan ohjaussyötteillä 60 askelta sekunnissa, 0,32 m:n törmä
 | Kansalaistori, lähtö idästä → länteen z 32 m → itään z 51,4 m | 27,5 / 47,4 | 420 m |
 | Arkadiankatu → Eduskuntatalo | −192 / 87,5 | 416 m |
 
-Kokeessa käytettiin pohjaa `7e8ebeb` ja alkuperäisestä Helsingin aineistosta muodostettua aseman koekopiota. Molemmat saumat ja kaikki kuusi reittiä toimivat kumpaankin suuntaan.
+Kokeessa käytettiin pohjaa `7e8ebeb` ja aseman haaraa `86de9f4`. Rakennusten ja suojateiden leikkauspisteet x = 0 täsmäsivät desimetrin tarkkuudella. Molemmat saumat ja kaikki kuusi reittiä toimivat kumpaankin suuntaan. Hahmo pääsi metrin päähän jokaisesta kuudesta maamerkistä.

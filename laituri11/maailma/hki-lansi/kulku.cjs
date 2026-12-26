@@ -27,6 +27,29 @@ for (const row of [...west.b, ...west.g.map(g => g.slice(1))]) {
     assert.deepEqual(ring.slice(0, 2), ring.slice(-2));
   }
 }
+// Reunalla pitää olla sama desimetripaikka kummallakin puolella.
+function border(part, key) {
+  const values = new Set();
+  for (const shape of part[key]) {
+    for (const line of key === 'b' ? shape : [shape]) {
+      for (let i = 0; i < line.length; i += 2) {
+        if (line[i] === 0) values.add(line[i + 1]);
+      }
+    }
+  }
+  return values;
+}
+for (const k of ['b','x']) assert.deepEqual(border(west, k), border(east, k), k);
+for (const part of [west,east]) {
+  const [left, top, right, bottom] = part.bounds.map(v => v * 10);
+  for (const group of [...part.b, ...part.g.map(g => g.slice(1)), part.x]) {
+    for (const line of group) {
+      for (let i = 0; i < line.length; i += 2) {
+        assert(line[i] >= left && line[i] <= right && line[i+1] >= top && line[i+1] <= bottom, part.id);
+      }
+    }
+  }
+}
 assert(world.free(...west.spawn, .55));
 for (const p of west.landmarks) assert(world.free(p.x, p.z, .43), p.name);
 assert.equal(new Set(west.landmarks.map(p => p.id)).size, west.landmarks.length);
@@ -75,4 +98,3 @@ for (const [name, pts] of Object.entries(paths)) {
 }
 assert.equal(reached.size, west.landmarks.length);
 console.log('OK · kaikki Kampin maamerkit saavutettu');
-
