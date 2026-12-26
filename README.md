@@ -35,6 +35,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 | `laakso/` | Laakso (uudisasukkaiden sijoituspeli: botit, alkutuotanto, tuotantoketjut, vuodenajat ja yritysten rahoittaminen; tila `laakso/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/laakso/ |
 | `minigo/` | Mini-Go (Go lasten kanssa samalla laitteella: Kaappaus-Go ja oikea Go laskentoineen, laudat 5/7/9, viisi ulkoasua; tila `minigo/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/minigo/ |
 | `katve/` | Katve (ylhäältä kuvattu zombipako, kaksi tattia, kolme tehtävää ja vapaa tutkiminen; tila `katve/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/katve/ |
+| `laituri11/` | Laituri 11 (selviytymisseikkailu vuoden 2044 Helsingissä, Rautatientori oikealla karttapohjalla, pesäpallomaila ja zombit, tila `laituri11/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/laituri11/ |
 | `koodi/` | Koodi (yksin pelattava koodinmurtopeli Mastermindin logiikalla, litteä ilme; klassinen 4/6/10 ja Super 5/8/12; tila `koodi/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/koodi/ |
 | `kaikki/` | Kaikki: Juuren kopio, jonka muistiinpanot ovat Emilin yksityisessä GitHub-vaultissa (yksi .md-tiedosto per muistiinpano; tekoälyt lukevat ja kirjoittavat samaa vaultia; tila `kaikki/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/kaikki/ |
 | `sivut/` | Sivut: koko näytön laskennalliset sivut, datamuistiinpanot ja havaintotietokanta (tila `sivut/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/sivut/ |
