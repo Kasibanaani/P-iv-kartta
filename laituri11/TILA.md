@@ -1,6 +1,6 @@
 # Laituri 11
 
-Päivitetty 26.12.2026 · Helsinki Etu-Töölöstä Senaatintorille · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 26.12.2026 · Laajemmat kaupunkikartat · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Työnimi, Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -31,15 +31,15 @@ ja seuraa nuolta. Etäisyys on linnuntietä. Paikat merkitään käydyiksi
 lähellä kohdetta. Pääjuoni ei etene kokeilualueella.
 
 - [Helsinki](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=hki) · 2 000 × 500 m, 25 paikkaa. Jatka Kampista Arkadiankatua länteen Temppeliaukion kirkon luo. Idässä pääset asemalta Kaisaniemenkatua ja Aleksanterinkatua pitkin uudelle alueelle.
-- [Tampere](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=tre) · 600 × 600 m, 6 paikkaa. Aloitus aseman edustalla.
-- [Jyväskylä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=jyv) · 600 × 600 m, 6 paikkaa. Aloitus Matkakeskuksella.
+- [Tampere](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=tre) · 1 200 × 600 m, 11 paikkaa. Asemalta pääset Itsenäisyydenkatua Tammelaan, Sorsapuistoon ja Tampere-talolle.
+- [Jyväskylä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=jyv) · 1 200 × 600 m, 11 paikkaa. Matkakeskukselta pääset Kirkkopuistoon ja Harjulle. Portaat ja korkeuserot on kuvattu tasossa.
 
 Tallennukset ovat selain- ja aluekohtaisia. Tiedostot ja teksti siirtyvät
 vain saman alueen peliin. Ennen laitteen vaihtoa vie tärkeät tallenteet.
 [Aluerajat, karttatieto ja laajennussuunnat](maailma/README.md).
 Helsingin ja Tampereen lähteinä ovat kaupunkien muokatut avoimet
 aineistot (CC BY 4.0). Jyväskylän tiedot © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright),
-[muokattu karttatietokanta](maailma/jyv/alue.json) ODbL 1.0.
+[Matkakeskuksen](maailma/jyv/alue.json) ja [länsiosan](maailma/jyv-lansi/alue.json) muokatut tietokannat ODbL 1.0.
 Kartta on vaakasuunnassa metrinen. Maaston korkeudet ja päällekkäiset
 kulkutasot puuttuvat. Osa katujen leveyksistä sekä ympäristön ulkoasu
 ovat tulkintoja. Kaupunkien välistä maantietä ei vielä ole.

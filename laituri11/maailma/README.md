@@ -120,9 +120,9 @@ Jatkosuuntia toisen kierroksen jälkeen.
 
 - [Asema](hki-asema/LAHTEET.md), [Kamppi](hki-lansi/LAHTEET.md), [itäosa](hki-ita/LAHTEET.md) ja [Arkadiankatu](hki-arkadia/LAHTEET.md) ·
   © Helsingin kaupunki 2026, muokattu, CC BY 4.0.
-- [Tampere](tre/LAHTEET.md) · © Tampereen kaupunki 2026, muokattu, CC BY 4.0.
-- [Jyväskylä](jyv/LAHTEET.md) · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
-  [Muokattu tietokanta](jyv/alue.json) on saatavilla [ODbL 1.0 -lisenssillä](https://opendatacommons.org/licenses/odbl/1-0/).
+- [Tampereen asema](tre/LAHTEET.md) ja [Tammela](tre-ita/LAHTEET.md) · © Tampereen kaupunki 2026, muokattu, CC BY 4.0.
+- [Matkakeskus](jyv/LAHTEET.md) ja [Harju](jyv-lansi/LAHTEET.md) · © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+  Muokatut tietokannat [Matkakeskus](jyv/alue.json) ja [Harju](jyv-lansi/alue.json) ovat saatavilla [ODbL 1.0 -lisenssillä](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Tarkistus
 
