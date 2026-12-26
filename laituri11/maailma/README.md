@@ -1,4 +1,4 @@
-# Laituri 11 · Kaupunkipaketit · formaatti 1
+# Lautturi · Kaupunkipaketit · formaatti 1
 
 Pelin juuriosoite ja tallenne `laituri11:v1` kuuluvat ensimmäiselle luvulle.
 Etusivun ja taukovalikon **Valitse alue** avaa valitun kierroksen suoraan peliin.

@@ -1,8 +1,8 @@
-# Laituri 11
+# Lautturi
 
 Päivitetty 26.12.2026 · Laajemmat kaupunkikartat · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
-Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Työnimi, Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
+Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
 ## Kokeile taitoja
 
