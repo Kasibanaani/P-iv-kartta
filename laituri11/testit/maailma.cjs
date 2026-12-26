@@ -7,7 +7,7 @@ function sample(id,spec){
  const links=[{id:'sauma1',name:'A',x:0,z:100},{id:'sauma2',name:'B',x:0,z:112}];
  for(const k of spec.parts){
   const tile=TILES[k],edge=tile.box[0]<spec.bounds[0]+1?tile.box[2]:tile.box[0];
-  for(const name of tile.via||[])if(id===k||spec.core.includes(id))links.push({id:name,name,x:edge,z:200})
+  for(const name of tile.via||[])if(id===k||id===tile.base||spec.core.includes(id))links.push({id:name,name,x:edge,z:200})
  }
  const x=bounds[0]+300;
  return {schema:1,id,bounds,origin:spec.origin,crs:spec.crs,spawn:[x,100],

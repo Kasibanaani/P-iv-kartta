@@ -10,7 +10,7 @@ async function phone(browser,width,height){
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  page.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
- await page.route('https://peli.test/**',r=>r.request().resourceType()==='document'?r.fulfill({contentType:'text/html',body:adapted}):r.fulfill({status:204}));
+ await page.route('https://peli.test/**',r=>r.request().resourceType()==='document'?r.fulfill({contentType:'text/html',body:adapted}):r.request().url().endsWith('/retki.js')?r.fulfill({path:__dirname+'/../retki.js'}):r.request().url().endsWith('/pyora/pyora.js')?r.fulfill({path:__dirname+'/../pyora/pyora.js'}):r.fulfill({status:204}));
  await page.goto('https://peli.test/');const client=await page.context().newCDPSession(page);
  const touch=(type,touchPoints=[])=>client.send('Input.dispatchTouchEvent',{type,touchPoints});
  const press=text=>page.getByRole('button',{name:text,exact:true}).first().tap();

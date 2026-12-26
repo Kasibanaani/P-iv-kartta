@@ -9,7 +9,7 @@ const webkit=process.env.WEBKIT==='1',shots=process.env.SHOTS;
   p.setDefaultTimeout(240000);
   p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   if(!process.env.LIVE)await p.route('https://peli.test/**',r=>r.request().resourceType()==='document'
-    ?r.fulfill({path:path.join(__dirname,'../index.html')}):r.fulfill({status:204}));
+    ?r.fulfill({path:path.join(__dirname,'../index.html')}):r.request().url().endsWith('/retki.js')?r.fulfill({path:__dirname+'/../retki.js'}):r.request().url().endsWith('/pyora/pyora.js')?r.fulfill({path:__dirname+'/../pyora/pyora.js'}):r.fulfill({status:204}));
   await p.addInitScript(()=>{
    const raf=requestAnimationFrame.bind(window);
    window.requestAnimationFrame=f=>f.name==='tick'?(window.nextFrame=f,0):raf(f)

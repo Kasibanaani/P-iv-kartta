@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 26.12.2026 · Kaari ja Pyörre · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 26.12.2026 · Helsingin ovet ja polkupyörä · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -22,6 +22,12 @@ Näppäimistöllä WASD liikuttaa ja nuolinäppäimet valitsevat liikkeen. E toi
 
 Pienkartta näyttää oikeassa yläkulmassa 96 × 80 metriä ympäristöä pohjoinen ylhäällä. Se seuraa liikettä. Napautus avaa suuren kartan. Pienkartan voi piilottaa kohdasta **Tauko → Ohjaus ja asetukset**. Valinta tallentuu aluekohtaisesti. Harjoituksen ajaksi kartta piilotetaan.
 
+## Pyörä ja ovet
+
+Aloita **Harjoittele → Kehity alusta** ja napauta **Nouse pyörälle**. Pyörää voi kokeilla myös jokaisella lukitulla tasolla. Liiku vasemmalla peukalolla tai WASD-näppäimillä. Täydellä ohjauksella vauhti on 20 km/h. **Jätä pyörä** pysäköi sen paikoilleen. Näppäimistöllä B vaihtaa kävelyn ja pyöräilyn välillä, kun pyörä on vieressä. Ajaessa maila on poissa käytöstä.
+
+Jokaisessa kokeilukaupungissa on oma pyörä lähtöpaikan vieressä. Kartan **Ovet ja kulku** näyttää sen pysäköintipaikan ja tutkittavat tilat. Valitse kohde, seuraa nuolta ja astu ovesta jalan toimintopainikkeella tai E-näppäimellä. Palaa eteisen ovelle tai valitse sisäkartasta **Palaa kadulle**. Pohjat ja kalusteet ovat kuvitteellisia. Pelin voi tallentaa myös sisällä tai pyöräillessä. Tarinaluku käyttää edelleen aiempaa tallennusavainta ja alkuperäisiä sääntöjä.
+
 ## Valitse alue
 
 Aloituksessa ja tauolla on **Valitse alue**. Alkuperäinen peli jatkuu samasta
@@ -30,7 +36,7 @@ vastustajia ja etsittäviä paikkoja. Avaa kartta, valitse numeroitu paikka
 ja seuraa nuolta. Etäisyys on linnuntietä. Paikat merkitään käydyiksi
 lähellä kohdetta. Pääjuoni ei etene kokeilualueella.
 
-- [Helsinki](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=hki) · 2 000 × 500 m, 25 paikkaa. Jatka Kampista Arkadiankatua länteen Temppeliaukion kirkon luo. Idässä pääset asemalta Kaisaniemenkatua ja Aleksanterinkatua pitkin uudelle alueelle.
+- [Helsinki](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=hki) · 3 000 × 500 m, 34 paikkaa ja 60 ovea. [Hietaniemi](maailma/hki3-lansi/LAHTEET.md) ja [Kruununhaka](maailma/hki3-ita/LAHTEET.md) laajentavat molempia päätyjä. Jatka Kampista Arkadiankatua länteen Temppeliaukion kirkon luo. Idässä pääset asemalta Kaisaniemenkatua ja Aleksanterinkatua pitkin uudelle alueelle.
 - [Tampere](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=tre) · 1 200 × 600 m, 11 paikkaa. Asemalta pääset Itsenäisyydenkatua Tammelaan, Sorsapuistoon ja Tampere-talolle.
 - [Jyväskylä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=jyv) · 1 200 × 600 m, 11 paikkaa. Matkakeskukselta pääset Kirkkopuistoon ja Harjulle. Portaat ja korkeuserot on kuvattu tasossa.
 
@@ -71,6 +77,8 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
+
+- `node laituri11/testit/retki.cjs` tarkistaa yhdistetyt kaupunkialueet, aiemmat tallenteet, ovet ja paluun. `node laituri11/testit/retki-selain.cjs` kokeilee harjoituspyörää, karttaa, sisätilaa ja tallenteen palautusta WebKitissä. Valinnat `PACK=hki3-lansi`, `CHROME=1`, `FRAMES=1` ja `LIVE=1` vaihtavat aluetta, selainta, kuvakelloa ja julkaisukohdetta.
 
 - `WEBKIT=1 node laituri11/testit/ele3.cjs` tarkistaa Kaaren, Laskun, Nousun ja Pyörteen molempiin suuntiin 320 ja 820 pikselin näytöillä. `LIVE=1` käyttää julkaistua peliä. Testi etenee kuva kerrallaan ja tarkistaa osumat, piirtovirheet ja harjoituksen eristyksen.
 
