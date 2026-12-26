@@ -9,6 +9,7 @@ Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, va
 - 18-vuotias Eeli on entinen karaten harrastaja. Hän aloittaa tyhjin käsin Aleksis Kiven patsaan eteläpuolelta. Seuraa kultaista merkkiä penkille, tutki Kaivokadun ratikkaa ja soita aseman pääovilta. Luvun kaksi vastausvaihtoehtoa jäävät talteen. Alueella voi liikkua vapaasti alusta lähtien. Kolme sivulöytöä ja seitsemän ensiapupakkausta.
 - Vasen peukalo liikuttaa. Oikea suuntaa mailan vedolla, vapautus lyö, paluu keskelle peruu. Napautus tähtää lähimmän suuntaan. Oletuskamera kääntyy nuolipainikkeella. Pitkä painallus vaihtaa automaattiin. Taukovalikosta kuvakulma 62–90°, suurennus, äänet ja osumatärinä.
 - Liike ja mailan kaari tarkistetaan metreissä. Vanha kalpea zombi hajoaa ensimmäisestä osumasta. Tuore punatakkinen kaatuu kokonaisena kolmannesta. Jäljet jäävät peliin. Palautuksessa vanhan ruumiin osien tarkat asennot ja roiskeet piirretään yksinkertaistettuina. Ensimmäiset 12 osumaa vähentävät epäröintiä ja nopeuttavat palautusta. Ei taikoja.
+- 15 päämäärätöntä huoltorobottia. Lakaisukone pyörittää harjaksiaan paikallaan, kuljetusrobotti avaa tyhjän laatikkonsa. Ensimmäinen näkyy torin aloituspaikan oikealla puolella. Koneet väistelevät ja peruuttelevat itsenäisesti. Ei hyökkäyksiä, osumia, automaattitähtäystä, törmäysesteitä eikä tehtäviä. Pelin latauksessa koneet aloittavat omista lähtöpaikoistaan. Tallennusmuoto ja zombien järjestys säilyvät.
 - Tallennus laitteen selaimessa avaimella `laituri11:v1`. Vienti ja tuonti JSON-tiedostolla tai tekstillä. Kaatuminen palauttaa torille, ratikalle tai asemalle. Luvun jälkeen tutkiminen jatkuu, seuraavaa lukua ei ole vielä rakennettu.
 
 ## Kartta
@@ -21,14 +22,14 @@ Pohja © [Helsingin kaupunki](https://kartta.hel.fi/), kaupunkimittauspalvelut, 
 
 ## Rakenne ja tarkistus
 
-`index.html` sisältää tyylit, aloituksen ja kosketuspainikkeet. Skripteistä engine (108) sisältää kartan, maailman, tekoälyn ja pelitilat. Piirto on osioissa Toon (570), Mod (735) ja gfx (769). Osio ui (1078) sisältää luurangot, äänet, osumatehosteet, ohjauksen, tarinan, kartan, asetukset ja ruutukellon. Kotinäytön tiedostot ovat `ikoni.png` ja `manifest.webmanifest`.
+`index.html` sisältää tyylit, aloituksen ja kosketuspainikkeet. Skripteistä engine (108) sisältää kartan, maailman, tekoälyn ja pelitilat. Piirto on osioissa Toon (653), Mod (844) ja gfx (878). Osio ui (1187) sisältää luurangot, äänet, osumatehosteet, ohjauksen, tarinan, kartan, asetukset ja ruutukellon. Robottien liike on funktiossa machineStep ja piirto funktiossa drawMachines. Kotinäytön tiedostot ovat `ikoni.png` ja `manifest.webmanifest`.
 
-Modern Web Guidance -paketin ajo estyi automaattisessa tarkistuksessa. Puhelinkoon ohje luettiin paketin staattisista tiedostoista.
+Modern Web Guidance -paketin ajo estyi automaattisessa tarkistuksessa. Puhelinkoon ja liikkeen ohjeet luettiin paketin staattisista tiedostoista.
 
 ## Testit ja jatko
 
 - Aja pääkansiosta `sh laituri11/testit/aja.sh` (Node.js, Playwright ja Chromium). Testi käyttää pelin omaa simulaatiota. Reittikokeessa Eeliä suojataan vahingoilta, taistelut testataan erikseen. Selainkokeessa pysäytetään ruutukello, ohjataan sitä askelittain ja asetellaan kaksi vihollista osumia varten.
-- 26.12.2026 testisarja läpi. Reitit, valinnat, lyöntisuunnat, osumavaikutukset, kuolema ja palautus. Chromium 390 × 844 sekä 320 × 568, kosketukset, kartta, näkymä ja tallennus. Tiedostovienti ja -tuonti testattu leveämmällä.
+- 26.12.2026 testisarja läpi. Huoltokoneiden liike 90 sekunnin simulaatiossa sekä iskujen ja napautustähtäyksen rajaus zombeihin. Reitit, valinnat, lyöntisuunnat, osumavaikutukset, kuolema ja palautus. Chromium 390 × 844 sekä 320 × 568, kosketukset, kartta, näkymä ja tallennus. Tiedostovienti ja -tuonti testattu leveämmällä.
 - Oikealla iPhonella ovat varmistamatta Safari, kotinäyttö, ruudunpäivitys, peukalotuntuma ja äänet. Laitetärinä toimii vain sitä tukevissa selaimissa.
 - Seuraavaksi testataan lyönnin ajoitus ja vastusten erottuminen puhelimella. Avoinna ovat työotsikon, päähenkilön ja ensimmäisen tarinahaaran jatko sekä laajennussuunta.
 

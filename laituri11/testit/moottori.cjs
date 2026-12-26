@@ -99,3 +99,33 @@ function walk(s,goal){
  s.P.hp=3;walk(s,T.clinics[0]);assert(s.act());assert.equal(s.P.hp,5);assert(!s.act());
  console.log('OK  käveltävät pää- ja sivureitit, molemmat loppuvalinnat ja ensiapu')
 }
+{
+ // Tyhjät toimitukset ja päämäärätön lakaisu. Kontrollissa poistetaan vain koneet.
+ const s=T.create(),control=T.create();control.robots=[];
+ assert.equal(s.robots.length,15);assert(s.robots.some(b=>T.DIST(b,s.P)<4));
+ const seen=s.robots.map(()=>new Set()),action=s.robots.map(()=>0);
+ for(let i=0;i<60*90;i++){
+   step(s,1);step(control,1);
+   for(const b of s.robots){
+     seen[b.id].add(b.mode);action[b.id]=Math.max(action[b.id],b.courier?b.lid:b.work);
+     assert(!s.W.touch(b.x,b.z,.65));
+     assert(b.wheels.every(Number.isFinite));
+     if(i%20===0)assert(!s.foes.some(f=>Math.abs(f.x-b.x)<1&&T.DIST(f,b)<1))
+   }
+ }
+ assert(seen.every(m=>['wait','drive','turn','reverse'].every(k=>m.has(k))));
+ assert(action.every(a=>a>.9));assert.deepEqual(s.dump(),control.dump());
+ assert.equal(s.P.hp,5);assert(!s.ev.some(e=>['notice','impact','ouch'].includes(e.e)));
+ // Mailan vedot osuvat robotin kohdalle vahingoittamatta mitään.
+ const r=T.create();r.stage=1;
+ const b=r.robots[0];Object.assign(b,{x:r.P.x+1,z:r.P.z,time:4,mode:'wait'});
+ step(r,23,{shot:{x:1,y:0}});assert.equal(r.hits,0);assert(!r.ev.some(e=>e.e==='impact'));
+ assert(r.robots.includes(b)&&!b.dead);assert.equal(r.P.hp,5);assert.equal(b.mode,'wait');
+ // Lähin esine on robotti, mutta napautus kohdistuu kauempana olevaan zombiin.
+ const [fightState,f]=fight();
+ Object.assign(fightState.robots[0],{x:fightState.P.x+.86,z:fightState.P.z,mode:'wait',time:4});
+ step(fightState,1,{shot:{auto:true}});check(fightState.attack.a,-Math.PI/2);
+ step(fightState,22);assert(f.dead);assert.equal(fightState.hits,1);
+ assert.equal(fightState.robots.length,15);assert(!Object.hasOwn(fightState.dump(),'robots'));
+ console.log('OK  15 huoltokonetta, esteet, molemmat työliikkeet, ei vahinkoa eikä automaattitähtäystä')
+}

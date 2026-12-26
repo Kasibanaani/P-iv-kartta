@@ -369,6 +369,88 @@ function create(save){
    if(!W.free(x,z,.6)||DIST({x,z},start)<24||S.foes.some(o=>DIST(o,{x,z})<10)||DIST({x,z},station)<9)continue;
    spawn(x,z,rnd()>.57)
  }
+ // Huoltokoneet elävät omassa simulaatiossaan. Ne eivät ole kohteita,
+ // törmäysesteitä eivätkä osa vihollisten satunnaissarjaa tai tallennusta.
+ const depots=[
+   [370.78,204.65,3.54],[374,165,1.8],[351,241,.3],[384,273,3.1],
+   [315,304,-1.2],[366,312,1.4],[260,314,3.6],[226,302,.2],
+   [129,232,-.6],[126,189,2.1],[380,341,3.0],[418,266,2.9],
+   [298,98,.1],[85,133,2.7],[447,153,-.62]
+ ];
+ S.robots=depots.map(([x,z,a],id)=>{
+   const roll=rng(731+id*131),courier=!!(id%2);
+   return {id,x,z,a,home:{x,z},roll,courier,mode:'drive',time:id?1+roll()*3:3.1,
+     speed:0,turn:0,wheels:[0,0],lid:0,brush:roll()*TAU,work:0,trips:0,
+     cruise:courier?.89+roll()*.24:.65+roll()*.19}
+ });
+ // Kone reagoi vain edessään olevaan tilaan. Kukaan muu ei joudu väistämään.
+ function occupied(b,u,v){
+   for(const f of S.foes){
+     const x=f.x-b.x;
+     if(abs(x)>1.21||f.dead&&!f.fresh)continue;
+     const z=f.z-b.z;
+     if(x*x+z*z<1.21**2&&x*u+z*v>0)return true
+   }
+   for(const o of S.robots){
+     if(o===b)continue;
+     const x=o.x-b.x,z=o.z-b.z;
+     if(x*x+z*z<1.48**2&&x*u+z*v>0)return true
+   }
+   return false
+ }
+ function machineStep(b,dt){
+   const {roll}=b;
+   // Akselin eri puolilla renkaat kulkevat eri matkan käännöksessä.
+   let da=0,ds=0;
+   b.time-=dt;
+   const near=DIST(P,b);
+   const idle=()=>{
+     b.mode='wait';b.trips++;b.time=(b.courier?2.9:1.75)+roll()*2.2;
+     if(near<5.5)emit('servo',{level:(1-near/5.5)**2})
+   };
+   if(b.mode==='drive'||b.mode==='reverse'){
+     const rev=b.mode==='reverse',sign=rev?-1:1;
+     const goal=(rev?.45:b.cruise)*clamp(b.time*2.7,0,1);
+     b.speed=lerp(b.speed,goal,1-exp(-6*dt));
+     const u=cos(b.a)*sign,v=sin(b.a)*sign,dist=dt*b.speed;
+     const ahead=near<1.38&&(P.x-b.x)*u+(P.z-b.z)*v>0;
+     const obstacle=W.touch(b.x+u*dist,b.z+v*dist,.675)||occupied(b,u,v);
+     if(ahead||obstacle||b.time<=0){
+       b.speed=0;
+       if(!rev&&(ahead||obstacle||b.trips%3===1)){
+         b.mode='reverse';b.time=.75+roll()*.67
+       }else idle()
+     }else{
+       ds=dist*sign;b.x+=u*dist;b.z+=v*dist
+     }
+   }else if(b.mode==='wait'){
+     if(b.time<=0){
+       // Epäröi, kääntyy välillä takaisin omille jäljilleen.
+       const home=DIST(b,b.home)>(b.id===0?4.7:9);
+       const raw=home?dir(b,b.home):b.a+(roll()<.5?-1:1)*(b.trips%3===2?3.05:.68+roll()*1.84);
+       let a=raw;
+       for(let j=0;j<12;j++){
+         a=raw+Math.ceil(j/2)*(j%2?1:-1)*PI/6;
+         const x=cos(a),z=sin(a);
+         if(!occupied(b,x,z)&&[.28,.6,1,1.45].every(q=>!W.touch(b.x+x*q,b.z+z*q,.675)))break
+       }
+       b.turn=wrap(a-b.a);b.duration=.53+abs(b.turn)*.56;b.time=b.duration;b.mode='turn'
+     }
+   }else{
+     da=b.turn*(sCurve(1-b.time/b.duration)-sCurve(1-(b.time+dt)/b.duration));
+     b.a=wrap(b.a+da);
+     if(b.time<=0){b.mode='drive';b.time=1.65+roll()*4.6}
+   }
+   b.wheels[0]=wrap(b.wheels[0]+(ds-.373*da)/.174);
+   b.wheels[1]=wrap(b.wheels[1]+(ds+.373*da)/.174);
+   const waiting=b.mode==='wait';
+   if(b.courier){
+     b.lid=lerp(b.lid,waiting&&b.time>.55?1:0,1-exp(-6*dt))
+   }else{
+     b.work=lerp(b.work,waiting?1:b.speed*.54,1-exp(-4*dt));
+     b.brush=wrap(b.brush+dt*6.4*b.work)
+   }
+ }
  function target(){return route[S.stage]||null}
  function nearby(){
    const dest=target();
@@ -541,6 +623,7 @@ function create(save){
     {const l=Math.hypot(mvx,mvz);C.ds=l>1e-5?clamp(((P.x-ox)*mvx+(P.z-oz)*mvz)/l,0,l):0;}
     sweep();
     for(const f of S.foes)foeStep(f,dt);
+    for(const b of S.robots)machineStep(b,dt);
  }
  function resumeAt(){
    if(S.stage>=3)return {x:233,z:300};
@@ -675,6 +758,32 @@ function props(){
   add('bones',1/36,el(-.33,.13,0,.16,.14,.15,BONE),el(-.45,.08,0,.08,.07,.1,BONE,.04),el(-.44,.16,.07,.04,.05,.04,INK),el(-.44,.16,-.07,.04,.05,.04,INK),cap(-.16,.05,0,.42,.05,.02,.035,.03,BONE),...[0,1,2].flatMap(i=>[1,-1].map(s=>cap(-.02+i*.13,.06,0,.0+i*.13,.05,s*(.21-i*.03),.028,.022,BONE))),cap(.3,.04,-.3,.52,.04,-.2,.03,.03,BONE),el(.3,.04,-.31,.045,.04,.045,BONE),el(.53,.04,-.19,.045,.04,.045,BONE));
   add('bench',1/20,mir(bx(.78,.2,0,.06,.2,.26,.05,0x3a3d46)),...[-.2,0,.2].map(z=>bx(0,.42,z,1,.05,.085,.045,0x755440)),bx(-.35,.72,-.3,.65,.1,.05,.045,0x755440));
   add('chunk',1/24,bx(0,.13,0,.13,.12,.12,.04,0x6f7278));add('bag',1/22,el(0,.26,0,.34,.29,.33,0x2a2e38),cap(0,.5,0,.05,.62,0,.06,.09,0x3a3f4a,.05));
+  // Matalat kunnallistekniikan koneet. Renkaiden kumi ja maalatut navat pyörivät.
+  const steel=0x30414a,rubber=0x181b24,amber=0xf6b04d|EM,service=0x84e8eb|EM;
+  const patina=(paint,rust)=>(x,y,z)=>sin(x*28-z*17)*sin(13*z+y*32)+.28*sin(67*x+y*36)>.86?rust:paint;
+  const axle=(x,r,h,col)=>rot(cyl(x,0,0,r,h,.018,col),'z',x,0,0,Math.PI/2);
+  add('rWheel',1/35,axle(0,.174,.098,(x,y,z)=>sin(Math.atan2(z,y)*10)>.18?rubber:0x36393b),
+    mir(axle(.097,.096,.014,0x948671)),mir(bx(.116,.024,0,.013,.055,.022,.008,steel)));
+  add('rBase',1/27,bx(0,.253,0,.31,.141,.477,.076,steel),
+    bx(0,.365,0,.34,.056,.497,.048,rubber),
+    bx(0,.388,.497,.208,.046,.023,.02,service),
+    mir(bx(.23,.365,-.495,.056,.02,.02,.015,0x8c4123)));
+  add('rSweep',1/27,bx(0,.539,-.052,.318,.185,.39,.09,patina(0x397a80,0x5c4c42)),
+    bx(0,.716,-.074,.304,.065,.336,.063,patina(0xc5c2ad,0x776a57)),
+    ...[-.2,-.12,-.04,.04].map(z=>bx(0,.78,z,.172,.022,.018,.012,steel)),
+    bx(0,.514,.374,.274,.093,.091,.032,(x,y)=>sin(25*x+17*y)>0?0xd89a38:0x322c27),
+    cyl(.19,.807,-.263,.08,.04,.019,steel),cyl(.19,.886,-.263,.067,.048,.02,amber),
+    mir(cap(.14,.28,.215,.265,.123,.451,.05,.058,steel)));
+  add('rBroom',1/29,cyl(0,.062,0,.226,.06,.024,(x,y,z)=>sin(7*Math.atan2(x,z))>.43?0x95745b:0x362e30),
+    cyl(0,.124,0,.14,.026,.014,0x746e5a),bx(0,.155,0,.028,.018,.142,.012,steel));
+  add('rBox',1/27,bx(0,.487,0,.321,.103,.42,.045,0x713e2d),
+    mir(bx(.288,.638,0,.034,.183,.42,.025,patina(0xc58a41,0x623c28))),
+    ...[-.38,.38].map(z=>bx(0,.646,z,.286,.179,.033,.021,0xc58a41)),
+    bx(0,.586,0,.257,.008,.342,.006,0x241e23),
+    bx(0,.7,.423,.216,.054,.021,.015,steel),bx(.09,.702,.445,.07,.022,.011,.01,amber));
+  add('rLid',1/26,bx(0,.015,.405,.337,.043,.436,.034,patina(0xd9ae63,0x876f56)),
+    bx(0,.064,.466,.253,.022,.111,.018,0xe5dac2),
+    ...[-.13,-.055,.084,.144].map(x=>bx(x,.089,.474,.018,.012,.079,.006,steel)));
   // Composite pesäpallomaila, narrow grip, flared barrel, red tape around the end.
   add('bat',1/50,cap(0,0,-.12,0,0,.33,.033,.039,0x211d22),cyl(0,0,-.12,.054,.04,.012,0x362a27),
     cap(0,0,.22,0,0,.88,.036,.076,0xecc17a),cap(0,0,.73,0,0,1.08,.068,.071,(x,y,z)=>z>.94&&z<1.035?0xb5311b:z<.8?0x483632:0xffdfad),
@@ -1296,9 +1405,32 @@ const kick=v=>{if(set.shake)shakeV=Math.max(shakeV,v);};
 
 /* ---------- Hahmojen piirto ---------- */
 const {push,base,tr,rx,ry,rz,mul,sc}=Gfx;
+function drawMachines(cx,cz,far){
+ for(const b of S.robots){
+   if(hypot(b.x-cx,b.z-cz)>far)continue;
+   const body=base(b.x,0,b.z,b.a),id=(166+b.id)/255;
+   const glow=set.shake?.64+.21*sin(S.t*2+b.id):.64;
+   push('rBase',body,0,id,0,glow);
+   for(let j=0;j<2;j++){
+     const side=j?1:-1;
+     for(let k=-1;k<=1;k++){
+       if(!k&&!b.courier)continue;
+       push('rWheel',mul(tr(body,side*.373,.174,k*(b.courier?.354:.3)),rx(b.wheels[j])),0,id)
+     }
+     if(!b.courier)push('rBroom',mul(tr(body,side*.265,0,.451),ry(side*b.brush)),0,id)
+   }
+   if(b.courier){
+     push('rBox',body,0,id,0,glow);
+     push('rLid',mul(tr(body,0,.84,-.403),rx(-1.68*b.lid)),0,id)
+   }else push('rSweep',body,0,id,0,glow);
+   L(b.x+.6*cos(b.a),.4,b.z+.6*sin(b.a),1.85,[.05,.42*glow,.48*glow])
+ }
+}
 function events(){
  for(const e of S.ev){
    switch(e.e){
+    case 'servo':
+     Snd.noise(.103*e.level,.35,1550,270,'bandpass',4);Snd.tone(.046*e.level,.4,348,109,'triangle',.034);break;
     case 'turn':Snd.noise(.045,.15,540,160);break;
     case 'swing':
      Snd.noise(.18,.22,390,1930,'bandpass',1.8);
@@ -1351,6 +1483,7 @@ function draw(dt){
    }
    if(o.m==='barrel'&&rnd()<dt*33)part('f',o.x+rnd()*.44-.22,1.03,o.z+rnd()*.44-.22,.24,1.85+rnd(),.18,.3+rnd()*.45,[1,.59,.18],3)
  });
+ drawMachines(cx,cz,far);
  if(!P.dead){
    Rig.dude(P,t,dt,S,clamp(hurt,0,1));
    L(P.x+cos(P.a)*.5,1.65,P.z+sin(P.a)*.5,7,[.84,.93,.97],99)

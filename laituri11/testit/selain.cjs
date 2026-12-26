@@ -25,8 +25,10 @@ async function phone(browser,width,height){
  await test(()=>{for(let k=0;k<16;k++)tst.frame(56)});
  await touch('touchEnd');await frame();
  assert(await page.locator('#use').isVisible());assert(await screen());
+ assert(await test(()=>{const b=tst.s.robots[0];return !b.courier&&TJ.DIST(b,b.home)>.25&&b.wheels[0]!==0}));
  await page.tap('#use');
  assert.equal(await test(()=>tst.mode),'story');assert(await screen());
+ assert(await test(()=>{const b=tst.s.robots[0],x=b.x;tst.frame();return x===b.x}));
  await press('Ota kahdella kädellä kiinni');await frame();
  // Sormet samanaikaisesti, palautus keskelle peruu vedon.
  const l={x:70,y:height-85,id:0},r={x:width-70,y:height-85,id:1};
