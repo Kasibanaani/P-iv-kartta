@@ -1424,7 +1424,15 @@ function fb(ts){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER
 function resize(cw,ch,dpr,res){
   const dw=Math.round(cw*dpr),dh=Math.round(ch*dpr);scale=Math.max(1,Math.round(Math.min(dw,dh)/(cw>ch?176:160)));
   const s=scale/dpr;if(res)rs=soft?Math.min(res,Math.sqrt(176000/(dw*dh))):res;
-  if(sm){W=Math.round(dw*rs);H=Math.round(dh*rs);pp=PPU*W/dw*scale;K=pp/PPU;cv.width=W;cv.height=H;cv.style.width=cw+'px';cv.style.height=ch+'px';cv.style.left=cv.style.top='0px';}
+  if(sm){
+    W=Math.round(dw*rs);H=Math.round(dh*rs);
+    // Maapinta ulottuu 34 m keskeltä. Jätä kulmiin 0,5 m tärähdysvaraa myös vinossa.
+    // Muuta vain tämän näkymän mittakaavaa, jotta tallennettu suurennus säilyy.
+    if(TILT>28*Math.PI/180){
+      const halfDiagonal=Math.hypot(W,H/CT)*dw/(2*W*scale);
+      PPU=Math.max(PPU,halfDiagonal/33.5)
+    }
+    pp=PPU*W/dw*scale;K=pp/PPU;cv.width=W;cv.height=H;cv.style.width=cw+'px';cv.style.height=ch+'px';cv.style.left=cv.style.top='0px';}
   else{pp=PPU;K=1;W=Math.ceil(dw/scale)+2;H=Math.ceil(dh/scale)+2;W+=W&1;H+=H&1;cv.width=W;cv.height=H;
   cv.style.width=W*s+'px';cv.style.height=H*s+'px';cv.style.left=(cw-W*s)/2+'px';cv.style.top=(ch-H*s)/2+'px';}cv.style.imageRendering=sm?'auto':'';
   if(tex.c){gl.deleteTexture(tex.c);gl.deleteTexture(tex.i);gl.deleteFramebuffer(fbo.c);gl.deleteRenderbuffer(tex.d);}
@@ -1635,7 +1643,7 @@ const KAM=['Käsin','Automaatti'];
 function readGame(j){
  if(!j||!TJ.okSave(j.game))return null;
  const opts=j.set||{};
- if(Number.isInteger(opts.pitch))set.pitch=clamp(opts.pitch,62,90);
+ if(Number.isInteger(opts.pitch))set.pitch=clamp(opts.pitch,45,90);
  if(Number.isInteger(opts.zoom))set.zoom=clamp(opts.zoom,9,18);
  if(typeof opts.mini==='boolean')set.mini=opts.mini;
  if(typeof opts.snd==='boolean')set.snd=opts.snd;
@@ -2280,7 +2288,7 @@ function settings(){
  const motion=button('',()=>{set.shake=!set.shake;update()},'',r);
  const mapToggle=button('',()=>{set.mini=!set.mini;update()});
  const camera=button('',()=>{setKam(1-set.kam);update()});
- for(const [name,prop,lo,hi,unit] of [['Kuvakulma','pitch',62,90,'°'],['Suurennus','zoom',9,18,' %']]){
+ for(const [name,prop,lo,hi,unit] of [['Kuvakulma','pitch',45,90,'°'],['Suurennus','zoom',9,18,' %']]){
    const l=el('label',''),value=el('span',''),i=el('input','');i.type='range';i.min=lo;i.max=hi;i.step=1;i.value=set[prop];
    const updateValue=()=>{value.textContent=name+'  '+(prop==='zoom'?Math.round(100*i.value/14):i.value)+unit};
    updateValue();l.append(value,i);body.append(l);
