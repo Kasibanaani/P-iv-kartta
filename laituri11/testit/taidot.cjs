@@ -88,8 +88,14 @@ for(const id of ['', 'hki','tre','jyv']){
  for(const hits of [0,1,2,5,11,12,22,93]){
    const d={...save,hits};
    assert(t.okSave(d));const restored=t.create(d);
-   assert.deepEqual(restored.dump(),base.create(d).dump());
-   assert(base.okSave(restored.dump()))
+   const next=restored.dump(),expected=base.create(d).dump();
+   assert(t.okSave(next));
+   if(id&&next.foeIds.length>expected.foeIds.length){
+     // Lisäalueen tunnukset saavat tulla vanhojen rinnalle. Kaikkien vanhojen on säilyttävä.
+     const byId=new Map(next.foeIds.map((key,i)=>[key,next.foes[i]]));
+     next.foes=expected.foeIds.map(key=>byId.get(key));next.foeIds=expected.foeIds
+   }
+   assert.deepEqual(next,expected);assert(base.okSave(next))
  }
  if(!id){
    for(const [stage,ending] of [[0,''],[1,''],[2,''],[3,'vastaa'],[3,'kuuntele']]){
@@ -120,8 +126,8 @@ const t=current('hki'),s=t.create(),update=miniTest(()=>mini,()=>({getContext:()
 update();assert(mini.hidden);assert.equal(calls.length,0);assert.equal(sheets,0);
 settings.mini=true;s.P.x=-1;s.P.z=300;
 for(let i=0;i<120;i++){s.t+=1/120;update()}
-assert.equal(calls.length,1);assert.deepEqual(calls[0],[-902,-520]);
+assert.equal(calls.length,1);const offset=98+2*t.left;assert.deepEqual(calls[0],[offset,-520]);
 for(let i=0;i<120;i++){s.t+=1/120;s.P.x+=.04;update()}
-assert(calls.length>6&&calls.length<=13);assert(calls.at(-1)[0]<-904);assert.equal(sheets,1);
+assert(calls.length>6&&calls.length<=13);assert(calls.at(-1)[0]<offset-2);assert.equal(sheets,1);
 settings.mini=false;update();assert(mini.hidden);
 console.log('OK · pienkartan piirrot 120 Hz:n kokeessa, paikallaan 1, liikkeessä',calls.length-1,'/ s, yksi pohja');

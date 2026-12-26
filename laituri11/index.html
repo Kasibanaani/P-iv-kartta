@@ -157,16 +157,63 @@ const CITIES={
  tre:{name:'Tampere',parts:['tre'],origin:[328000,6822850],crs:3067,area:'Asema ja Hämeenkatu',bounds:[0,0,600,600]},
  jyv:{name:'Jyväskylä',parts:['jyv'],origin:[434900,6902050],crs:3067,area:'Matkakeskus ja keskusta',bounds:[0,0,600,600]}
 };
+// Vain erikseen hyväksytyt ruudut avataan valikossa. Moottoritesti voi antaa
+// myös vielä julkaisemattoman naapurin joinCitylle suoraan.
+const OPEN_AREAS=[];
+const TILES={
+ 'hki-asema':{id:'hki',box:[0,0,500,500]},'hki-lansi':{id:'hki',box:[-500,0,0,500]},
+ tre:{id:'tre',box:[0,0,600,600]},jyv:{id:'jyv',box:[0,0,600,600]},
+ 'hki-ita':{id:'hki',box:[500,0,1000,500],via:['kaisaniemenkatu','aleksanterinkatu'],name:'Kaisaniemenkatu'},
+ 'hki-arkadia':{id:'hki',box:[-1000,0,-500,500],via:['arkadiankatu'],name:'Arkadiankatu'},
+ 'tre-ita':{id:'tre',box:[600,0,1200,600],via:['itsenaisyys-ita'],name:'Itsenäisyydenkatu'},
+ 'jyv-lansi':{id:'jyv',box:[-600,0,0,600],via:['vapaudenkatu-lansi'],name:'Vapaudenkatu'}
+};
+const extent=keys=>[0,1,2,3].map(i=>(i<2?Math.min:Math.max)(...keys.map(k=>TILES[k].box[i])));
+for(const spec of Object.values(CITIES)){
+ spec.core=spec.parts.slice();
+ for(const k of OPEN_AREAS)if(CITIES[TILES[k].id]===spec){
+   spec.parts.push(k);spec.area+=' · '+TILES[k].name
+ }
+ spec.bounds=extent(spec.parts)
+}
+// Kolmen RGBA-tekstuurin yhteinen pikselimäärä rajataan ennen allokointia.
+function densityFor(t,maxSize=4096){
+ const {N,H}=t;
+ return Math.min(t.city?3:4,Math.floor(Math.min(maxSize,4096)/Math.max(N,H)),Math.floor(Math.sqrt(4500000/(N*H))))
+}
+async function loadAreas(spec,get,progress){
+ const out=[];
+ for(const [i,id] of spec.parts.entries()){
+   progress(i+1,spec.parts.length);
+   const response=await get('./maailma/'+id+'/alue.json',{cache:'no-cache'});
+   if(!response.ok)throw Error(id+' '+response.status);
+   const bytes=await response.arrayBuffer();
+   if(bytes.byteLength>524288)throw Error('Liian suuri alue '+id);
+   const part=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+   if(part.id!==id)throw Error('Väärä aluetunnus '+id);
+   out.push(part)
+ }
+ return out
+}
 function joinCity(id,parts){
  const spec=CITIES[id],same=(a,b)=>Array.isArray(a)&&a.length===b.length&&a.every((v,i)=>v===b[i]);
- const city={id,...spec,parts:[],b:[],g:[],x:[],t:[],props:[],rails:[],landmarks:[],links:[]};
+ const keys=[...spec.core,...Object.keys(TILES).filter(k=>TILES[k].via&&TILES[k].id===id&&parts.some(p=>p.id===k))];
+ if(parts.length!==keys.length)throw Error('Karttaruudut '+id);
+ const groups=[{bounds:extent(spec.core),seed:1831,first:0,t:[],props:[]}];
+ const city={id,...spec,groups,bounds:extent(keys),parts:[],b:[],g:[],x:[],t:[],props:[],rails:[],landmarks:[],links:[]};
  const seen=new Set(),located=p=>p&&p.id&&p.name&&Number.isFinite(p.x)&&Number.isFinite(p.z);
- for(const key of spec.parts){
+ for(const key of keys){
    const part=parts.find(p=>p.id===key);
-   const bounds=id==='hki'?(key==='hki-asema'?[0,0,500,500]:[-500,0,0,500]):spec.bounds;
+   const {box:bounds,via}=TILES[key];
+   if(via)groups.push({bounds,seed:tileSeed(key),first:city.b.length,t:[],props:[]});
+   const group=groups[groups.length-1];
    if(!part||part.schema!==1||part.crs!==spec.crs||!same(part.origin,spec.origin)||!same(part.bounds,bounds)||
       !Array.isArray(part.spawn)||!part.spawn.every(Number.isFinite)||part.spawn.length!==2||
       !part.credit||!/^https:\/\//.test(part.licenseUrl))throw Error('Kartta-aineisto '+key);
+   if(via)for(const name of via){
+     const prev=city.links.find(p=>p.id.endsWith('/'+name)),next=part.links.find(p=>p.id===name);
+     if(!prev||!next||prev.x!==next.x||prev.z!==next.z)throw Error('Liitos '+name)
+   }
    city.parts.push(part);
    for(const k of ['b','g','t','x','rails','props']){
      for(const row of part[k]||[]){
@@ -176,17 +223,23 @@ function joinCity(id,parts){
          if(seen.has(fingerprint))continue;
          seen.add(fingerprint)
        }
+       if(k==='t'||k==='props')group[k].push(row);
        city[k].push(row)
      }
    }
+   group.end=city.b.length;
    for(const k of ['landmarks','links'])for(const p of part[k]){
      if(!located(p))throw Error('Virheellinen paikka '+key);
      city[k].push({...p,id:key+'/'+p.id})
    }
  }
+ // Jo rakennettu yhteys ei enää ole kartan ulosmeno.
+ const [l,t,r,b]=city.bounds;
+ city.links=city.links.filter(p=>p.x===l||p.x===r||p.z===t||p.z===b||p.id.includes('/sauma'));
  city.spawn=city.parts[0].spawn;
  return city
 }
+function tileSeed(id){return [...id].reduce((x,ch)=>Math.imul(x^ch.charCodeAt(0),16777619),867)}
 function makeEngine(city){
 'use strict';
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t;
@@ -222,7 +275,7 @@ function segDist(o,x,z){
  return [x-o.x-o.dx*t,z-o.z-o.dz*t]
 }
 function makeWorld(){
- const r=rng(1831),W={H:new Float32Array(N*H),props:[],buck:new Map(),bins:new Map(),walls:[],lamps:[]};
+ const W={H:new Float32Array(N*H),props:[],buck:new Map(),bins:new Map(),walls:[],lamps:[]};
  const bucket=(m,k,p)=>{if(!m.has(k))m.set(k,[]);m.get(k).push(p)};
  function hull(x,z,R,u=x,v=z){
    const o={x,z,r:R,dx:u-x,dz:v-z,d2:(u-x)**2+(v-z)**2||1};
@@ -260,7 +313,12 @@ function makeWorld(){
    for(let i=1;i<n;i++)if(W.touch(lerp(p.x,f.x,i/n),lerp(p.z,f.z,i/n),.035))return false;
    return true
  };
- for(const [id,b] of blocks.entries()){
+ // Ensimmäisen julkaisun aloitusalue käyttää vanhaa satunnaissarjaansa.
+ // Naapurit eivät siirrä sen esineitä tai vaikuta toistensa siemeneen.
+ for(const group of city?.groups||[{seed:1831,first:0,end:blocks.length,t:map.t,bounds:[left,top,right,bottom]}]){
+ const r=rng(group.seed),core=group.seed===1831;
+ for(let id=group.first;id<group.end;id++){
+   const b=blocks[id];
    const h=b[0].length<15?2.45:3.85+r()*1.8,edges=[];
    for(const line of b)for(let i=2;i<line.length;i+=2){
      const x=line[i-2],z=line[i-1],u=line[i],v=line[i+1];
@@ -289,7 +347,7 @@ function makeWorld(){
    }
  };
  const sodium=[1.78,.96,.35],ice=[.26,.69,.8];
- for(const [m,X,Z] of map.t){
+ for(const [m,X,Z] of group.t){
    const x=X/10,z=Z/10;
    if(m==='tree'){prop('tree'+abs(X%2),x,z,r()*TAU,.82+r()*.42,.23);continue}
    if(m==='light'){const lit=r()<.53;prop(lit?'lampOn':'lampOff',x,z,r()*TAU,1,.12,0,lit?sodium:null);continue}
@@ -306,7 +364,7 @@ function makeWorld(){
    if(m==='drain')continue;
    prop(m,x,z,.03,1,m==='post'?.1:m==='sign'?.09:.26)
  }
- if(helsinki){
+ if(helsinki&&core){
  // Main entrance of the central station (Kaivokatu 1), four lantern bearers.
  for(const d of [-10.45,-8.25,8.25,10.45]){
    const x=232.75+d,z=293.5-d*.052;
@@ -334,23 +392,26 @@ function makeWorld(){
  prop('paper',364,198,1.7);
  }
  if(city){
-   for(const [m,x,z,a=0] of city.props){
+   for(const [m,x,z,a=0] of group.props){
      const [rad,len]=m.startsWith('car')?[.89,1.32]:m==='tram'?[1.16,4.52]:m==='bus'?[1.23,3.35]:
        m==='railEnd'?[.56,1.25]:[({column:.41,bearer:.76,barrel:.44,case:.27})[m]||0,0];
      prop(m,x,z,a,1,rad,len,['door','bearer','barrel'].includes(m)?sodium:m==='tram'?ice:null)
    }
    if(!W.free(start.x,start.z,.5))throw Error('Aloitus esteessä · '+city.name);
  }
- for(let i=0;i<1950;i++){
-   const x=left+r()*N,z=top+r()*H;if(!W.free(x,z,.5))continue;
+ const [x0,z0,x1,z1]=group.bounds;
+ for(let i=0;i<(core?1950:975);i++){
+   const x=x0+r()*(x1-x0),z=z0+r()*(z1-z0);
+   if(x<x0+.5||x>x1-.5||z<z0+.5||z>z1-.5||!W.free(x,z,.5))continue;
    const m=i%19===0?'bag':i%8===0?'case':i%4===0?'chunk':'paper';
    prop(m,x,z,r()*TAU,.72+r()*.56)
  }
- if(helsinki)for(let i=0;i<74;i++){
+ if(helsinki&&core)for(let i=0;i<74;i++){
    const x=343+r()*50,z=181+r()*124;
    if(!W.free(x,z,.51)||DIST(start,{x,z})<6)continue;
    if(i%11===0)prop('barrel',x,z,0,1,.44,0,sodium);
    else prop(['paper','bag','chunk','case'][i%4],x,z,r()*TAU)
+ }
  }
  return W
 }
@@ -406,7 +467,8 @@ function pose(p,k=p.cast/p.wind){
 }
 const swingAt=p=>pose(p).angle;
 function create(save){
- const W=world(),rnd=rng(297),D=okSave(save)?save:null;
+ const W=world(),D=okSave(save)?save:null;
+ let rnd=rng(297);
  const S={W,t:0,ev:[],foes:[],view:{w:7,h:16},stage:city?3:D?.stage||0,ending:D?.ending||'',hits:D?.hits||0,deaths:D?.deaths||0,notes:D?.notes||[],used:D?.used||[],fear:0};
  const P=S.P={...start,a:-PI/2,ta:-PI/2,hp:5,max:5,cd:0,inv:0,ph:0,mv:0,cast:9,wind:.225,aimT:0,kx:0,kz:0,dead:0};
  if(D&&(!city||W.free(D.x,D.z,.30)))Object.assign(P,{x:D.x,z:D.z,a:D.a,ta:D.a,hp:D.hp});
@@ -492,7 +554,8 @@ function create(save){
    // Each candidate belongs to one fixed cell. A new area does not renumber old saves.
    for(const part of city.parts){
      const [a,b,c,d]=part.bounds;
-     const seed=[...part.id].reduce((x,ch)=>Math.imul(x^ch.charCodeAt(0),16777619),867);
+     const seed=tileSeed(part.id);
+     if(TILES[part.id].via)rnd=rng(seed);
      for(let j=b;j<d;j+=40)for(let i=a;i<c;i+=40){
        const dice=rng(seed^Math.imul(i,131071)^Math.imul(j,8191));
        const x=i+6+dice()*Math.min(28,c-i-7),z=j+6+dice()*Math.min(28,d-j-7);
@@ -1101,8 +1164,8 @@ const Paint=(()=>{
 'use strict';
 const css=c=>'#'+(c&0xffffff).toString(16).padStart(6,'0');
 const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d',{willReadFrequently:true});};
-function ground(W){
- const m=TJ.city?3:4,n=m*TJ.N,h=m*TJ.H,g=canvas(n,h),ink=canvas(n,h),rnd=TJ.rng(617);
+function ground(W,m){
+ const n=m*TJ.N,h=m*TJ.H,g=canvas(n,h),ink=canvas(n,h),rnd=TJ.rng(617);
  const path=(c,p)=>{c.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1])};
  for(const c of [g,ink]){c.scale(m,m);c.translate(-TJ.left,-TJ.top);c.fillStyle=c===g?'#454750':'#000';c.fillRect(TJ.left,TJ.top,TJ.N,TJ.H)}
  const fc=['#40444f','#414859','#676970','#4e5160','#64636c','#494e43','#897f76','#737479','#723d3b'];
@@ -1312,8 +1375,11 @@ function geo(m){const v=gl.createVertexArray();gl.bindVertexArray(v);const b=gl.
 
 let soft=false;
 function init(canvas,wd,smooth){world=wd;
-  const density=TJ.city?3:4;GS=TJ.N*density;GH=TJ.H*density;
+
   cv=canvas;gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl)throw new Error('webgl2');
+  const density=densityFor(TJ,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+  if(!density)throw Error('Kartta ei mahdu tekstuuriin');
+  GS=TJ.N*density;GH=TJ.H*density;
   const dbg=gl.getExtension("WEBGL_debug_renderer_info");soft=!!dbg&&/swiftshader|llvmpipe/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
   cityM=Mod.city(wd).map(part=>{
     const mesh=geo(part);mesh.a.set([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,.02,0,1]);mesh.c=1;
@@ -1335,7 +1401,7 @@ function style(s){
   if(!PS[k]){
     const M=Mod.build(sm),G=MD[k]={};for(const n in M)G[n]=geo(M[n]);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
     if(sm){const I=Ink(NL,NOI);PS.s={m:pr(I.VS,I.FS),s:pr(VS,SF),g:pr(GV,I.GF),p:pr(I.PV,I.PF),d:pr(DV(),I.DF),q:pr(QV,I.QF),b:pr(QV,I.BF)};
-      const g=Paint.ground(world);tex.g2=tx(GS,GH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,g.c);lin();tex.k2=tx(GS,GH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,g.m);lin();
+      const g=Paint.ground(world,GS/TJ.N);tex.g2=tx(GS,GH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,g.c);lin();tex.k2=tx(GS,GH,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,g.m);lin();
       const a=tex.a2=gl.createTexture(),A=gl.TEXTURE_2D_ARRAY;gl.bindTexture(A,a);gl.texImage3D(A,0,gl.RGBA8,64,64,16,0,gl.RGBA,gl.UNSIGNED_BYTE,Paint.atlas());gl.generateMipmap(A);gl.texParameteri(A,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(A,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(A,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(A,gl.TEXTURE_WRAP_T,gl.REPEAT);
       tex.s2=shadowT(soft?512:1280,true);}
   }
@@ -2410,11 +2476,7 @@ async function init(){
    $('prologue').textContent='Kulje katuja ja etsi kartan maamerkit. Sinulla on maila valmiina.';
    $('go').textContent='Ladataan aluetta…';
    try{
-     const parts=await Promise.all(entry.parts.map(async id=>{
-       const response=await fetch('./maailma/'+id+'/alue.json',{cache:'no-cache'});
-       if(!response.ok)throw Error(id+' '+response.status);
-       return response.json()
-     }));
+     const parts=await loadAreas(entry,fetch,(i,n)=>{$('go').textContent='Ladataan aluetta '+i+' / '+n+'…'});
      TJ=makeEngine(joinCity(areaId,parts));TJ.create()
    }catch(e){
      $('prologue').textContent='Aluetta ei voitu avata. Tarkista yhteys tai valitse toinen alue.';

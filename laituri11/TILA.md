@@ -44,6 +44,12 @@ Kartta on vaakasuunnassa metrinen. Maaston korkeudet ja päällekkäiset
 kulkutasot puuttuvat. Osa katujen leveyksistä sekä ympäristön ulkoasu
 ovat tulkintoja. Kaupunkien välistä maantietä ei vielä ole.
 
+## Toisen kierroksen karttarajat
+
+[Aluesopimus ja testiohje](maailma/README.md) määrittelee neljä uutta ruutua.
+Kehityshaaran lataus ja liitoskokeet tukevat niitä. Julkaistavat ruudut valitaan
+erikseen vasta oikean aineiston, kulkureittien ja tallennuksen tarkistuksen jälkeen.
+
 ## Alkuperäinen peli
 
 - 18-vuotias Eeli on entinen karaten harrastaja. Hän aloittaa tyhjin käsin Aleksis Kiven patsaan eteläpuolelta. Seuraa kultaista merkkiä penkille, tutki Kaivokadun ratikkaa ja soita aseman pääovilta. Luvun kaksi vastausvaihtoehtoa jäävät talteen. Alueella voi liikkua vapaasti alusta lähtien. Kolme sivulöytöä ja seitsemän ensiapupakkausta.

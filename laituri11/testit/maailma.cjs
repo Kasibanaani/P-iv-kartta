@@ -1,14 +1,19 @@
 // Run from the repository root with node laituri11/testit/maailma.cjs
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
-const {makeEngine,joinCity,CITIES,TJ}=new Function(src.match(/<script id="engine">([\s\S]*?)<\/script>/)[1]+';return {makeEngine,joinCity,CITIES,TJ}')();
+const {makeEngine,joinCity,CITIES,TJ,TILES}=new Function(src.match(/<script id="engine">([\s\S]*?)<\/script>/)[1]+';return {makeEngine,joinCity,CITIES,TJ,TILES}')();
 function sample(id,spec){
- const bounds=id==='hki-asema'?[0,0,500,500]:id==='hki-lansi'?[-500,0,0,500]:spec.bounds;
+ const bounds=TILES[id].box;
+ const links=[{id:'sauma1',name:'A',x:0,z:100},{id:'sauma2',name:'B',x:0,z:112}];
+ for(const k of spec.parts){
+  const tile=TILES[k],edge=tile.box[0]<spec.bounds[0]+1?tile.box[2]:tile.box[0];
+  for(const name of tile.via||[])if(id===k||spec.core.includes(id))links.push({id:name,name,x:edge,z:200})
+ }
  const x=bounds[0]+300;
  return {schema:1,id,bounds,origin:spec.origin,crs:spec.crs,spawn:[x,100],
   b:[[[x*10,1200,x*10+150,1200,x*10+150,1400,x*10,1400,x*10,1200]]],
   g:[[1,[x*10,600,x*10+50,600,x*10+50,800,x*10,800,x*10,600]]],t:[['tree',x*10+44,1000]],x:[],
-  links:[{id:'sauma1',name:'A',x:0,z:100},{id:'sauma2',name:'B',x:0,z:112}],
+  links,
   landmarks:[1,2,3].map(i=>({id:'m'+i,name:'A'+i,x:x+i*2,z:102})),rails:[],props:[],
   credit:'Koeruutu',licenseUrl:'https://example.org/'}
 }
@@ -99,4 +104,4 @@ if(require.main===module&&!process.argv.includes('--pohja')){
   const parts=spec.parts.map(k=>require('../maailma/'+k+'/alue.json'));routes(verify(id,parts))
  }
 }
-module.exports={packs,makeEngine,joinCity,CITIES,TJ};
+module.exports={packs,makeEngine,joinCity,CITIES,TJ,TILES};

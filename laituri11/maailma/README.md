@@ -1,4 +1,4 @@
-# Laituri 11 · Kaupunkipaketit 1
+# Laituri 11 · Kaupunkipaketit · formaatti 1
 
 Pelin juuriosoite ja tallenne `laituri11:v1` kuuluvat ensimmäiselle luvulle.
 Etusivun ja taukovalikon **Valitse alue** avaa valitun kierroksen suoraan peliin.
@@ -62,6 +62,37 @@ samasta palvelusta. Pelitilanteessa ei tarvita karttapalvelua.
   Valittu kaupunki on kokonaan muistissa. Jatkuva kaupunkien välinen
   lohkolataus ja pitkät maantiet ovat erillinen myöhempi työ.
 
+## Toinen kierros
+
+Kadut, mittasuhteet ja alueiden keskinäiset sijainnit perustuvat oikeaan karttaan.
+Mallinna tunnistettavia julkisia maamerkkejä, vähintään kolme uudessa ruudussa.
+Koristeet voivat olla generoituja tai keksittyjä. Kerro lähdetiedostossa
+mittausten ja tulkintojen ero. Jätä vähintään kaksi reittiä tuleviin laajennuksiin.
+Origo ja EPSG säilyvät yllä olevan lähtöruudun mukaisina. Sauma on sama piste
+molemmissa paketeissa. Pistetunnus on paikallinen, karttamerkin viite on aluekohtainen.
+
+| Lisäruutu | Lähtöruutu | x m | z m | Liitos ja sijainti (x, z) m |
+| --- | --- | --- | --- | --- |
+| hki-ita | hki-asema | 500…1000 | 0…500 | `kaisaniemenkatu` (500, 263.9) ja `aleksanterinkatu` (500, 496.1) |
+| hki-arkadia | hki-lansi | −1000…−500 | 0…500 | `arkadiankatu` (−500, 248.2) |
+| tre-ita | tre | 600…1200 | 0…600 | `itsenaisyys-ita` (600, 245.3) |
+| jyv-lansi | jyv | −600…0 | 0…600 | `vapaudenkatu-lansi` (0, 452.9) |
+
+`TILES` varaa rajat. Vasta `OPEN_AREAS` avaa hyväksytyn ruudun pelaajalle.
+Kaupunki latautuu paketti kerrallaan valinnan jälkeen, lähtöalue ensin.
+Raja on 512 KiB purettua JSONia pakettia kohti. Koko kaupunki valmistellaan ennen
+pelin käynnistymistä. Latausvirheessä ei käynnistetä vajaata kaupunkia.
+Kaikkien ruutujen kanssa Helsinki on 2 000 × 500 m, muut 1 200 × 600 m.
+Pohjan kukin tekstuuri on enintään 4,5 miljoonaa pikseliä ja sivu enintään
+4 096 pikseliä tai laitteen pienempi raja. Kolmen RGBA8-pinnan raakadata on
+enintään 54 MB. Lisäksi muistia käyttävät muun muassa selaimen piirtoalustat,
+pienkartta, geometria ja pelitila.
+
+Lähtöruutujen ryhmä säilyttää vanhan siemenen ja sijoitusalueen. Lisäruutu saa
+oman siemenen pysyvästä tunnuksesta. Yhdistäminen järjestää osat samalla tavalla
+latausjärjestyksestä riippumatta. Säilytä kaupungin V1-avain sekä alkuperäiset
+kohteiden ja tallennetun tilan tunnukset.
+
 ## Seuraavat yhteydet
 
 Kahden Helsingin ruudun yhteiset kulkukohdat ovat Kansalaistori
@@ -72,13 +103,12 @@ ja 16 alueen reunaan päättyvää jatkosuuntaa. Nykyisessä versiossa
 reunat pysäyttävät pelaajan. Tarkkuus on 0,1 m tallennuksessa.
 Lähteen oma sijaintitarkkuus ja katujen tulkitut leveydet vaihtelevat.
 
-Seuraava rakennusjärjestys on ehdotus.
+Jatkosuuntia toisen kierroksen jälkeen.
 
-1. Jatka Helsingissä Arkadiankatua länteen ja Töölönlahdenkatua pohjoiseen.
+1. Jatka Helsingissä Töölönlahdenkatua pohjoiseen.
    Mittaa Mannerheimintien suuntaan liittyvät katujaksot julkisesta
    aineistosta. Asemalta pääsee jo kävellen Kamppiin.
-2. Jatka Tampereella Hatanpään valtatietä etelään ja Itsenäisyydenkatua
-   itään. Varmista kulkutasot erikseen ennen useamman kerroksen toteutusta.
+2. Jatka Tampereella Hatanpään valtatietä etelään. Varmista kulkutasot erikseen ennen useamman kerroksen toteutusta.
 3. Jatka Jyväskylässä Rantaväylän kahta suuntaa ja Hannikaisenkatua.
    Pidä ODbL-tietokanta ja muut aineistot erillisinä paketteina.
 4. Muodosta myöhemmin valtatien 3 ja 9 tai valtatien 4 suunnan osuudet
@@ -95,6 +125,8 @@ Seuraava rakennusjärjestys on ehdotus.
   [Muokattu tietokanta](jyv/alue.json) on saatavilla [ODbL 1.0 -lisenssillä](https://opendatacommons.org/licenses/odbl/1-0/).
 
 ## Tarkistus
+
+- `node laituri11/testit/laajennus.cjs laituri11/maailma/hki-ita/alue.json` kokeilee omaa lisäruutua. Anna tarvittaessa useampi tiedosto. Puuttuviin ruutuihin testi käyttää keinotekoista aineistoa, jonka se nimeää tulosteessa. Aja lisäksi alueen oma `kulku.cjs` oikeilla aineistoilla.
 
 - `node laituri11/testit/maailma.cjs --pohja` kokeilee pienillä rakennetuilla koeaineistoilla.
   Ilman valitsinta ajetaan lisäksi todelliset alueet.
