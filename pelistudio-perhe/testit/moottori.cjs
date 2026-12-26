@@ -36,7 +36,7 @@ test('Virheellinen tuonti ja vieras peli hylätään',()=>{
 });
 test('Ostaminen ja istutus veloittavat täsmälleen kerran',()=>{
  const S=TJ.create();assert(!S.buy(2));assert(!S.plant(1,2));
- S.D.coins=12;S.D.bag[2]=1;assert(S.buy(0));assert.equal(S.P.mmax,5);
+ S.D.coins=12;S.D.harvest=1;S.D.bag[2]=1;assert(S.buy(0));assert.equal(S.P.mmax,5);
  assert(S.plant(1,2));assert.equal(S.D.coins,0);assert(!S.plant(1,2));
  const n=TJ.create(S.dump());assert.equal(n.W.beds[1].i,2);assert.equal(n.P.mmax,5);
 });
@@ -52,6 +52,44 @@ test('Ensimmäisen tarkistuspisteen tallennus ja etenemisen eheys',()=>{
  assert(b.D.packed);assert.deepEqual(b.D.winds,[0,0,0,0,0,0]);assert.equal(b.D.pipe,null);
  assert(!TJ.okSave({...a,data:{...a.data,job:36,won:true}}));
  b.pipes(1);const c=b.dump();c.data.pipe.cells[0]=0;assert(!TJ.okSave(c));
+});
+test('Nopea uusi ote säilyttää suunnan myös ilman tyhjää kuvaa',()=>{
+ for(const gap of [0,1])for(const grip of [undefined,2]){
+   const s=TJ.create();s.setCam(1,[2,2]);
+   const step=L=>s.step(.025,{...idle(),L});
+   for(let n=0;n<8;n++)step({x:65,y:380,x0:65,y0:424,grip:grip&&1});
+   if(gap)step(null);
+   const z=s.P.z;
+   for(let n=0;n<12;n++)step({x:65,y:482,x0:65,y0:526,grip});
+   assert(s.P.z<z-1,'ylöspäin');
+ }
+});
+test('Sidotun paketin tuonti, toimitus ja seuraava avaus',()=>{
+ const s=TJ.create();tick(s,1,{shot:{auto:true}});tick(s,18);assert(s.interact());
+ const v=s.dump();assert(TJ.okSave(v));v.data.harvest=0;assert(!TJ.okSave(v));
+ v.data.harvest=1;const a=TJ.create(v);play(a,()=>a.D.job===1);
+ assert(TJ.okSave(a.dump()));assert.equal(TJ.create(a.dump()).D.job,1);
+ v.data.job=36;v.data.packed=false;v.data.won=true;v.data.best.fill(.01);
+ assert(!TJ.okSave(v));v.time=240;v.data.best.fill(20);assert(!TJ.okSave(v));
+ v.data.harvest=114;assert(TJ.okSave(v));v.data.best.fill(.01);assert(!TJ.okSave(v));
+});
+test('Sato joka viidennellä tai kolmannella, sade lisää yhden myös ruukussa',()=>{
+ const s=TJ.create(),d=s.D;
+ function grow(level,n,bed=false,rain=false){
+  d.up[3]=level;d.harvest=n-1;d.boost=rain?s.t+12:0;
+  const f=bed?s.W.beds[0]:s.W.flowers[0];f.i=0;f.ready=0;
+  s.P.x=f.x;s.P.z=f.z+1;s.P.mana=4;s.P.cd=0;
+  const before=d.bag[0];tick(s,1,{shot:{auto:true}});tick(s,12);
+  assert.equal(d.harvest,n);return d.bag[0]-before;
+ }
+ for(const n of [1,4,5,6,9,10,115,116,120])assert.equal(grow(1,n),1+Number(n%5===0));
+ for(const n of [1,2,3,4,5,6,117,118,120])assert.equal(grow(2,n),1+Number(n%3===0));
+ assert.equal(grow(0,13,true),3);assert.equal(grow(0,15,true,true),4);
+});
+test('Ruusurinteen pohjaväri on oma sorapinta',()=>{
+ const W=TJ.makeWorld(),o=TJ.ISLES[4];let count=0;
+ for(let x=o.x-8;x<o.x+8;x++)for(let z=o.z-8;z<o.z+8;z++)if(W.G[z*TJ.N+x]===TJ.GR.gravel)count++;
+ assert.equal(TJ.GR.gravel,8);assert(count>50);
 });
 /* Kuljetaan oikeilla liike- ja laukaisusyötteillä. Etsitään vapaa kiertosuunta puiden ja talojen ympäriltä. */
 function play(S,stop,max=120000){
@@ -88,9 +126,9 @@ test('Koko tarina ilman oikaisuja, 36 tehtävää sekä lento',()=>{
  const A=TJ.create(S.dump());assert(A.D.won);assert(A.extra(0));play(A,()=>A.D.extra<0);assert.equal(A.D.orders[0],1);
 });
 test('48 eri lisätilausta, uusi kierros, puutarha ja lisärata',()=>{
- const S=TJ.create();S.D.job=36;S.D.won=true;S.D.harvest=100;S.D.best.fill(20);
+ const S=TJ.create();S.D.job=36;S.D.won=true;S.D.harvest=114;S.t=480;S.D.best.fill(20);
  for(let k=0;k<8;k++)for(let i=0;i<6;i++){
-   assert(S.extra(i));const d=S.details();S.D.bag=d.need.slice();assert(S.interact());assert(S.D.packed);
+   assert(S.extra(i));const d=S.details();S.D.bag=d.need.slice();S.D.harvest+=d.need.reduce((a,b)=>a+b,0);assert(S.interact());assert(S.D.packed);
    Object.assign(S.P,S.goal());assert(S.interact());assert.equal(S.D.orders[i],k+1);assert(TJ.okSave(S.dump()));
  }
  assert.equal(S.D.lap,1);assert(S.extra(6));assert.equal(S.details().kind,'race');assert(S.extra(-1));
