@@ -897,7 +897,7 @@ function create(save){
       }
       // Maila käyttää aina tämänhetkistä kulkusuuntaa, pysähdyksissä viimeistä.
       // Puskuri tallettaa vain liikkeen. Suunta voi vielä vaihtua ennen vuoroa.
-      S.aim=S.stage&&I.ready?{a:P.ta}:null;
+      S.aim=!S.gear&&S.stage&&I.ready?{a:P.ta}:null;
       if(I.shot&&S.stage){
         const {move='left'}=I.shot;
         if(move!=='spin'||rankAt(S.hits).wide){
@@ -1555,6 +1555,7 @@ return{init,style,resize,frame,begin,push,base,mul,tr,sc,rx,ry,rz,cam,project,ba
 </script>
 <script src="./retki.js"></script>
 <script src="./pyora/pyora.js"></script>
+<script src="./harjoitus/valineet.js"></script>
 <script id="ui">
 /* Luuranko ja liike: jalat tarttuvat maahan, vartalo elää painon mukana. Sama kaikille kaksijalkaisille. */
 const Rig=(()=>{
@@ -1628,7 +1629,7 @@ function dude(P,t,dt,S,hurt){
   const n=ap(C,0,.42,.01),Hd=mul(mul(base(n[0],n[1]+cos(2*p-1.6)*.012*w,n[2],a-R.look),rx(.03+up(a-R.look,.50)+fw*.35-R.kick*.2+hurt*.3+(w<.1?sin(t*.7)*.03:0))),rz(-sd*.45+sin(p)*.045*w+sin(t*.43)*.03*(1-w)));push('dHead',Hd,fl,id);
   R.bl-=dt;if(R.bl<0||hurt>.4){push('dLid',sc(tr(Hd,0,0,.004),1),fl,id);if(R.bl<-.11)R.bl=1.2+Math.random()*3.6;}
   // The axis of the bat and both wrists use the same sweep as the hit test.
-  const c=P.cast,k=clamp(c/P.wind,0,3),ready=!!S.stage,run=(s)=>[s*.3,.03+.09*s*cos(p),.08+.24*s*cos(p)];
+  const c=P.cast,k=clamp(c/P.wind,0,3),ready=!!S.stage&&!S.gear&&!S.trip?.cycling(),run=(s)=>[s*.3,.03+.09*s*cos(p),.08+.24*s*cos(p)];
   const grip=ready&&(k<2.95||aim);
   const a1=ready?(grip?pose.angle:.97):0,one=grip&&(k<2.95?(P.move==='up'||P.rank.one):TJ.rankAt(S.hits).one);
   let Rg=run(-1),Lg=run(1);
@@ -1645,7 +1646,7 @@ function dude(P,t,dt,S,hurt){
   arm(R,'hl',C0,1,[.225,.35,0],Lg,grip?68:20,dt,'dUArm','dFArm',fl,id,[.7,-.55,-.6]);
   if(ready){
     const tilt=grip?pose.tilt:.40+.12*sin(p)*w;
-    if(!S.trip?.cycling())push('bat',mul(base(hand[0],hand[1],hand[2],a+a1),rx(tilt)),fl,id)
+    if(!S.gear&&!S.trip?.cycling())push('bat',mul(base(hand[0],hand[1],hand[2],a+a1),rx(tilt)),fl,id)
   }
   /* tupsu ja huivi elävät omaa elämäänsä */
   const st=dt>.025?2:1,h=dt/st,A=ap(Hd,0,.735,-.175),B=ap(C,-.11,.40,-.16);
@@ -1926,7 +1927,7 @@ function draw(dt){
    if(S.stage)push('bat',base(P.x+.61,.1,P.z,P.a+1.6))
  }
  for(const f of S.foes){
-   if(hypot(f.x-cx,f.z-cz)>far)continue;
+   if(S.gear||hypot(f.x-cx,f.z-cz)>far)continue;
    if(f.dead){
      if(f.fresh)Rig.collapse(f);
      else if(!f.scattered){
@@ -1967,7 +1968,7 @@ const batInput={
  release(s,e){
    setStick(s,e.clientX,e.clientY);
    if(!s.inside||!this.inside(e)||s.out&&hypot(s.dx,s.dy)<=DEAD)return null;
-   return TJ.batGesture(e.clientX-s.x0,e.clientY-s.y0,e.timeStamp-s.t0,s.out,TJ.rankAt(S.hits).wide)
+   return TJ.batGesture(e.clientX-s.x0,e.clientY-s.y0,e.timeStamp-s.t0,s.out,!!S.gear||TJ.rankAt(S.hits).wide)
  },
  inside(e){
    return e.clientX>=(e.pointerType==='mouse'?0:innerWidth/2)&&e.clientX<innerWidth&&e.clientY>=0&&e.clientY<innerHeight
@@ -2127,10 +2128,16 @@ function stat(){
  if(S.drill){
    $('use').hidden=true;
    if(S.trip)actions.actions();
+   if(S.gear&&!S.trip?.cycling()){
+     $('goal').textContent=S.gear.status();
+     const n=S.drill.contacts;
+     $('beat').textContent=n+(n===1?' osuma':' osumaa')+' · '+(S.drill.result||kitNames[S.drill.kit]);
+     return
+   }
    const label='Harjoitus · '+rank.name+(S.drill.fixed?'':' · '+S.hits);
    if($('goal').textContent!==label)$('goal').textContent=label;
    const state=P.cd>.18?'Odota':S.want?'Jonossa':S.t<=S.nextBeat+.26&&P.move!=='spin'?'Jatka nyt':'Valmis';
-   const beat=state+' · '+(S.drill.result||'Pyyhkäise');
+   const beat=S.trip?.cycling()?'Aja · 20 km/h':state+' · '+(S.drill.result||'Pyyhkäise');
    if($('beat').textContent!==beat)$('beat').textContent=beat;
    return
  }
@@ -2311,11 +2318,16 @@ function chart(){
  mapCredit()
 }
 function spin(){
- if(mode==='play'&&S.stage&&TJ.rankAt(S.hits).wide)I.shot={move:'spin'}
+ if(mode==='play'&&S.stage&&(S.gear||TJ.rankAt(S.hits).wide))I.shot={move:'spin'}
 }
 on('train',trainingMenu);
 let parked=null;
-function trainingMenu(){
+const kitNames={maila:'Maila',linko:'Heittolinko',puukko:'Puukko'};
+function gearHelp(kind){
+ return kind==='linko'?'Napauta tai paina E. Kiekko välähtää osumasta. Sivupyyhkäisy tai R tekee pidemmän kierron. Kiekon pysähdys pitenee taidon karttuessa.':'Napauta tai paina E lähiliikkeeseen. Sivupyyhkäisy tai R heittää harjoitusesineen. Siirry lähelle ja nouda se napauttamalla.'
+}
+function trainingMenu(choice){
+ if(typeof choice!=='string'||!Object.hasOwn(kitNames,choice))choice=S.drill?.kit||'maila';
  const d=S.drill;
  $('title').hidden=true;
  menu('Harjoitus   /   Ei tallennusta','Kokeile taitoja','training');
@@ -2324,24 +2336,35 @@ function trainingMenu(){
    button('Jatka harjoitusta',resume,'primary')
  }else para('Voit kokeilla vieressä olevaa pyörää. Kokeile samaa tilannetta eri tasoilla. Matkasi ja hahmosi taito säilyvät ennallaan.');
  button(played?'Palaa tauolle':'Palaa alkuun',leavePractice);
- button('Kehity alusta',()=>startPractice(null),d?'':'primary');
+ if(globalThis.LautturiValineet){
+   const controls=row();
+   controls.setAttribute('role','group');controls.setAttribute('aria-label','Harjoitusväline');
+   for(const [key,name] of Object.entries(kitNames)){
+     const b=button(name,()=>trainingMenu(key),choice===key?'primary':'',controls);
+     b.setAttribute('aria-pressed',String(choice===key))
+   }
+   if(choice!=='maila')para(gearHelp(choice),'muted')
+ }
+ button('Kehity alusta',()=>startPractice(null,choice),d?'':'primary');
  para('Tai lukitse taso. Luku kertoo, montako osumaa hahmo tarvitsee.','muted');
  for(const rank of TJ.ranks){
-   const b=button('',()=>startPractice(rank),'rank');
+   const b=button('',()=>startPractice(rank,choice),'rank');
    const label=el('div',rank.name);
-   label.append(el('span',rank.info));
+   label.append(el('span',choice==='maila'?rank.info:kitNames[choice]));
    b.append(el('b',String(rank.at)),label);
-   if(d?.fixed&&S.hits===rank.at)b.setAttribute('aria-current','true')
+   if(d?.fixed&&d.kit===choice&&S.hits===rank.at)b.setAttribute('aria-current','true')
  }
- explainMoves();
+ if(choice==='maila')explainMoves();
  para('Napauta taukoa vaihtaaksesi tasoa tai palauttaaksesi vastukset paikoilleen.','muted');
  panel.scrollTop=0;body.querySelector('button').focus()
 }
-function startPractice(rank){
+function startPractice(rank,kind='maila'){
  // Pelin olio, tehosteet ja asetukset jäävät talteen. Harjoituksella ei ole tallennusavainta.
  if(!parked)parked={S,set,actions,parts,gibs,decals,pools,stop,hurt,shakeV,autoSave};
  set={...parked.set,saa:[...parked.set.saa]};
- S=TJ.practice(rank);connectTrip(true);S.setCam(set.kam,set.saa);
+ S=TJ.practice(rank);connectTrip(true);S.drill.kit=kind;
+ if(kind!=='maila')S.gear=LautturiValineet.create(kind,S);
+ S.setCam(set.kam,set.saa);
  stop=hurt=shakeV=autoSave=0;imp.fill(0);restoreFX();Rig.reset();layout();resume()
 }
 function leavePractice(){
@@ -2577,6 +2600,7 @@ function hudDraw(){
    c.restore()
  }
  if(dest)marker(dest,'#ffc460');
+ if(S.gear&&!S.trip?.cycling())S.gear.draw(c,pos,T);
  if(S.trip)actions.streetView(c,pos,T);
  if(!S.drill)for(const [j,l] of TJ.records.entries())if(!S.notes.includes(j))marker(l,'#abdcdf',true);
  for(const [j,l] of TJ.clinics.entries())if(P.hp<5&&!S.used.includes(j))marker(l,'#e1f4cb',true);
@@ -2624,9 +2648,15 @@ function tick(now){
      if(stop>0)stop-=dt;
      else{
        input();
-       if(I.fire&&!S.want&&!I.shot&&S.P.cd===0)I.shot={move:I.fire};
+       if(!S.gear&&I.fire&&!S.want&&!I.shot&&S.P.cd===0)I.shot={move:I.fire};
        const n=Math.ceil(dt/.017);
-       for(let i=0;i<n;i++)S.step(dt/n,I);
+       if(S.gear){
+         const {shot,ready}=I;I.shot=null;I.ready=false;
+         for(let i=0;i<n;i++){
+           S.step(dt/n,I);
+           if(!S.trip?.cycling())S.gear.step(dt/n,{shot:i===0?shot:null,ready})
+         }
+       }else for(let i=0;i<n;i++)S.step(dt/n,I);
        if(!S.trip?.local()){events();fxStep(dt);if(mode==='play')ambience()}
        if(S.P.dead>1.3)down();
        autoSave+=dt;if(autoSave>4){store();autoSave=0}

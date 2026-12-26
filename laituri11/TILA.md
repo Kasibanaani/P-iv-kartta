@@ -22,6 +22,10 @@ Näppäimistöllä WASD liikuttaa ja nuolinäppäimet valitsevat liikkeen. E toi
 
 Pienkartta näyttää oikeassa yläkulmassa 96 × 80 metriä ympäristöä pohjoinen ylhäällä. Se seuraa liikettä. Napautus avaa suuren kartan. Pienkartan voi piilottaa kohdasta **Tauko → Ohjaus ja asetukset**. Valinta tallentuu aluekohtaisesti. Harjoituksen ajaksi kartta piilotetaan.
 
+## Harjoitusvälineet
+
+Valitse **Harjoittele → Heittolinko** tai **Puukko** ja aloita kohdasta **Kehity alusta** tai suoraan haluamaltasi tasolta. Harjoituskohteet ovat kiekkoja. Napautus tai E käynnistää tavallisen liikkeen, sivupyyhkäisy tai R vaihtoehtoisen liikkeen. Lingolla kiekon pysähdysaika kasvaa harjoituksen aikana. Puukko pysyy heiton jälkeen yhdessä paikassa tai liikkuvan kiekon mukana, kunnes menet lähelle ja noudat sen napauttamalla. Pyöräillessä välineet eivät ole käytössä. [Ohjaus, harjoitustilat ja testit](harjoitus/OHJE.md).
+
 ## Pyörä ja ovet
 
 Aloita **Harjoittele → Kehity alusta** ja napauta **Nouse pyörälle**. Pyörää voi kokeilla myös jokaisella lukitulla tasolla. Liiku vasemmalla peukalolla tai WASD-näppäimillä. Täydellä ohjauksella vauhti on 20 km/h. **Jätä pyörä** pysäköi sen paikoilleen. Näppäimistöllä B vaihtaa kävelyn ja pyöräilyn välillä, kun pyörä on vieressä. Ajaessa maila on poissa käytöstä.

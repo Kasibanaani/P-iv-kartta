@@ -7,6 +7,7 @@ case "${1-}" in
 esac
 cd "$(dirname "$0")"
 node moottori.cjs
+node ../harjoitus/testi.cjs
 node maailma.cjs
 node laajennus.cjs
 node retki.cjs
@@ -31,3 +32,4 @@ node taidot-selain.cjs
 node ele3.cjs
 CHROME=1 node retki-selain.cjs
 node kamera3.cjs
+node ../harjoitus/selain.cjs
