@@ -94,11 +94,50 @@ appearance = """async()=>{
  return result
 }"""
 
+# --navigation times the layout algorithm separately from SVG work. Exercise
+# switching and opening an editor without browser/network or storage delays.
+navigation = """()=>{
+ function bench(work,count=25){
+  let times=[];
+  for(let i=0;i<count+4;i++){
+   let start=performance.now();
+   work(i);document.body.offsetHeight;
+   if(i>=4)times.push(performance.now()-start)
+  }
+  return +times.sort((a,b)=>a-b)[count>>1].toFixed(2)
+ }
+ let chain=mapOf('Ketju');
+ for(let i=0;i<1000;i++){
+  insertBox(chain,box('Vaihe '+i,i%4,'step'+i));
+  if(i)chain.edges.push(arrow('step'+(i-1),'step'+i))
+ }
+ let arrange=bench(()=>layout(chain),9);
+ if(chain.placements.some((p,i)=>i&&p.y<=chain.placements[i-1].y))throw Error('Rivijärjestys');
+ let units=chain.placements.slice(0,200).map(p=>({id:p.id,x:0,y:0,w:240,h:80,nodes:[{x:0,y:0}]}));
+ let arrows=chain.edges.slice(0,199).map(e=>[e.fromNode,e.toNode]);
+ let reorder=bench(()=>placeUnits(units,arrows,'horiz'),9);
+ if(units.some((u,i)=>i&&u.x<=units[i-1].x))throw Error('Vaakajärjestys');
+ let m=M();
+ m.frames=[];m.nodes=[];m.placements=[];m.edges=[];
+ for(let i=0;i<200;i++){
+  insertBox(m,{...box('Ruutu '+i,i%5,'card'+i),x:i%10*320,y:Math.floor(i/10)*230});
+  if(i%10)m.edges.push(arrow('card'+(i-1),'card'+i))
+ }
+ draw(true);
+ let select=bench(i=>choose('card'+i));
+ let edit=bench(i=>{startInline('card'+i);document.body.offsetHeight;finishInline(true)},13);
+ if(sel!=='card16'||inlineState||boxes.length!==200)throw Error('Valinta');
+ return {arrange,reorder,select,edit}
+}"""
+
 if __name__ == '__main__':
     args = sys.argv[1:]
     if '--map' in args:
         args.remove('--map')
         measure = appearance
+    if '--navigation' in args:
+        args.remove('--navigation')
+        measure = navigation
     with sync_playwright() as pw:
         for engine in os.getenv("BROWSERS", "chromium webkit").split():
             opts = {}

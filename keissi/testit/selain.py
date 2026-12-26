@@ -2853,6 +2853,11 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'navigation' in sys.argv or len(sys.argv)==1:
+                from karttahaku import navigation_test
+                navigation_test(browser,w,h,app)
+                print(engine,w,'Karttahaku ja pikatoiminnot OK',flush=True)
+                if 'navigation' in sys.argv:continue
             if 'actions' in sys.argv or len(sys.argv)==1 and w in [320,390,1280,1440]:
                 from toiminnot import actions_test
                 actions_test(browser,w,h,app)

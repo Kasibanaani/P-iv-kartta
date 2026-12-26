@@ -1,10 +1,17 @@
-# Keissi 9.2.1 · 25.12.2026
+# Keissi 9.3 · 26.12.2026
 
 [Avaa Keissi](https://kasibanaani.github.io/P-iv-kartta/keissi/)
 
 Luotsin uusi nimi on Keissi. Vanha osoite ohjaa tänne. Saman selaimen tiedot ja Holvi-yhteys säilyvät. Hahmo on erillinen. Keissin harjoituskartasta syntyy oma kopio ensimmäisen muutoksen yhteydessä.
 
 ## Käyttö
+
+**9.3 · Ruudusta seuraavaan**
+
+- Kirjoita uuteen ruutuun ja paina **Jatka** tai ⌘/Ctrl + Enter. Ruutu tallentuu ja seuraava aukeaa valmiiksi nuolella yhdistettynä. Päätä ketju painamalla ✓ tai Enter. Tyhjän jatkon voi perua.
+- Avaa **Projektit** tai valitse valikosta **Hae kaikilta kartoilta**. Näppäimistöllä toimii myös **/** tai **⌘/Ctrl + K**. Hae kartan, ruudun, tehtävärivin, säätimen, kehyksen tai näkymän nimellä. Napauta osumaa tai valitse nuolilla ja Enterillä. Hakua voi tarkentaa, jos osumia on yli 48. Toiselta kartalta löytyneestä ruudusta pääsee takaisin paluunuolella.
+- Tietokoneella löydät komennot **Lisää ruutu**, **Kumoa**, **Tee uudelleen** ja **Sovita** kartan alakulmasta. Kun vasemman palstan tiedot on piilotettu, ruudun komennot siirtyvät kartalle. Valitun ruudun oma väri näkyy myös muokkauksessa ja jatkopainikkeessa.
+- Leveän harjoituskartan ensimmäinen muutos säilyttää ruutujen paikat omassa kopiossa käsin aseteltuina. Järjestystä voi vaihtaa karttatyökalujen **Järjestä kartta** -valikosta.
 
 **9.2 · Kaavojen tekeminen peräkkäin**
 
@@ -180,8 +187,10 @@ Ota JSON-varmuuskopio ja päivitä Keissi kaikilla laitteilla ennen kuin käytä
 
 ## Tiedot ja testaus
 
-- **9.2.1** · 25.12.2026. Näkymän liukusäädin säilyttää paikkansa vedon ja tallennuksen aikana. Sivunäkymä palauttaa vierityksen myös WebKitin päivittäessä kortit. `views` ja uusi vierityskoe läpäisivät työpöydän Chromiumin ja WebKitin leveydet 320, 390, 820, 1280 ja 1440 px. Tarkistettu pitkän näkymän keskikohta ja loppu, ehdolliset rivit säätimen ylä- ja alapuolella sekä tuloksen päivittyminen. Chromiumissa myös kosketusveto, WebKitin puhelinkoossa napautus. Oikeaa iPhonea ei kokeiltu.
-- Keissi **9.2** läpäisi 25.12.2026 selainkokeet osissa työpöydän Chromiumissa ja WebKitissä leveyksillä 320, 390, 820, 1280 ja 1440 px. Viimeisen korjauksen jälkeen kohteenvaihto ja vieritys testattiin uudelleen molemmilla selaimilla leveyksillä 1280 ja 1440 px. Oikeat laitteet ja Holvi odottavat kokeilua.
+- **9.3** · 26.12.2026. Ruudun vaihto päivittää tavallisesti vain valintareunan, kahvan ja komennot. Valikon sulkeminen palauttaa sivupalstan. Automaattinen asettelu seuraa nuolia myös silloin, kun aloittava ruutu on lisätty viimeisenä. Puhelimessa riviväli ja ruutujen paikat lasketaan sisällön mitoista. Kapean näytön poistopainike mahtuu nyt riviin.
+- `sh keissi/testit/aja.sh` läpäisi työpöydän Chromiumin ja WebKitin leveydet 320, 390, 820, 1280 ja 1440 px. Uusi `navigation` kokeilee hakua, paluuta, valintaa, piilotettuja palstoja, ketjun luontia, kumoamista ja asettelua. Viimeisen asettelumuutoksen jälkeen `navigation` ja `frames` läpäisivät samat leveydet sekä `map` leveydet 390 ja 1280 px molemmissa selaimissa.
+- Tallennusmuoto säilyi. Vanha projekti, uudet jatkoruudut ja nuolet säilyivät uudelleenavauksessa versioilla 9.2.1 ja 9.3 molemmissa selaimissa leveyksillä 390 ja 1280 px.
+- Näkymän liukusäädin säilyttää paikkansa vedon ja tallennuksen aikana. `views` tarkistaa myös pitkän näkymän lopun, ehdolliset rivit säätimen ylä- ja alapuolella sekä tuloksen päivittymisen.
 - `workspace` mittaa ruudun otsikon ja muokattavan kohdan sijainnin myös vierityksen lopussa, lähdettä poimittaessa sekä tallennettaessa sama arvo uudelleen. Mukana ovat arvon, linkin ja kaavan vaihto, kohteen vaihto ruudusta toiseen, virheellisen kaavan säilyminen uudelleenavauksessa sekä luonnoksen korjaus ja hylkäys. `formulamap` tarkistaa kaavakentän sijainnin lähteen poiminnassa ja perumisen vaikutuksen aikaisempaan kohteeseen.
 - Sadan ruudun kartalla (1280 × 800) palstojen vedossa säilyivät kartan piirros, sijainti ja suurennus. Kun mitat siirrettiin suoraan palstoille, yhden kokopäivityksen mediaani vasemmalla ja alhaalla oli Chromiumissa 4,1 ja 2,2 ms, WebKitissä 15 ja 7 ms. Yksi paikallinen mittaus, mukana JavaScript ja asettelu. Näyttöön piirtämistä ei mitattu.
 
@@ -212,21 +221,21 @@ Ota JSON-varmuuskopio ja päivitä Keissi kaikilla laitteilla ennen kuin käytä
 - Rajaus `update` testaa kahta välilehteä, yhteyskatkoa, avaimen säilymistä, hylättyä avainta, ehdollista hakua, kadonnutta vastausta, ristiriitoja, roskakoria, tekstikaavioita, laskentaa, ajanvarausta ja karttaa. Reittikokeissa ovat mukana kimppu, pisteen veto ja napautus, 16 reunaparia, taitto, kehyskopio, kumoaminen, uudelleenavaus, Holvin tiedostomuoto, JSON ja SVG.
 - Mittaus 390 pikselin työpöytä-Chromiumissa 17 synteettisellä kartalla antoi Holvin tiedostokooksi 101 492 merkkiä (sisennettynä 206 166). 31 ruutua ja 40 nuolta karttaa kohti. 12 samanmittaista otsikkomuutosta, 0 uutta estehakua. 50 kumoamisaskelta lisäsi JavaScriptin käyttämää muistia noin 4,2 MiB. Kumoamistapaa ei uusittu ennen laitemittausta.
 - Yleisödokumentin ja SVG-kuvan sisältö tarkistettiin keksityillä yksityisillä testisanoilla. PNG-kuvasta varmistettiin onnistunut lataus ja koko 1920 × 1080. Kokeiluarvo pysyi seuraavalla dialla, muuttunut laskettu teksti piilotettiin ja kartan arvo säilyi ennallaan. Holvi-kokeet käyttivät jäljiteltyä palvelua.
-- Seuraavaksi kokeile oikealla iPhonella pitkän näkymän alinta liukusäädintä ja pystypyyhkäisyä sen päältä. Kokeile MacBookilla myös sivunäkymän säätimiä. Tarkista myös ajastimen paluu taustalta. Tarkista oikealla iPhonella ja iPadilla kotinäytön käynnistys, näppäimistö, näytön kääntö ja kahden laitteen synkronointi. Oikeaa Holvia, avaimen vanhenemista ja GitHubin pyyntörajoja ei kokeiltu tuotannossa. iOS voi poistaa selaintiedot. Käsin asetellut ruudut voivat edelleen mennä päällekkäin ja tiheillä kartoilla viivat ristetä.
+- Seuraavaksi kokeile oikealla iPhonella Jatka-painiketta ja hakutuloksen avaamista näppäimistön ollessa esillä. Tarkista myös pitkän näkymän alin liukusäädin ja pystypyyhkäisy sen päältä. Kokeile MacBookilla myös sivunäkymän säätimiä. Tarkista myös ajastimen paluu taustalta. Tarkista oikealla iPhonella ja iPadilla kotinäytön käynnistys, näppäimistö, näytön kääntö ja kahden laitteen synkronointi. Oikeaa Holvia, avaimen vanhenemista ja GitHubin pyyntörajoja ei kokeiltu tuotannossa. iOS voi poistaa selaintiedot. Käsin asetellut ruudut voivat edelleen mennä päällekkäin ja tiheillä kartoilla viivat ristetä.
 - Alapalstan jakaminen kahteen osaan jätettiin pyynnöstä myöhemmäksi. Kokeile ensin, riittääkö sisällön vaihto yhdellä alapalstalla. Kahden kartan rinnakkaiskäyttö ja taulukoiden esitystapa kuvaviennissä ja dioilla ovat avoinna.
 
-**Nopeusvertailu 8.5 → 8.6**
+**Nopeusvertailu 9.2.1 → 9.3**
 
-`python3 keissi/testit/viive.py --map vanha.html keissi/index.html` mittaa selaimen käsittelyä ja asettelua millisekunteina. Alla on kolmen ajon mediaanien mediaani. Piirtoa näytölle ja taustatallennuksen valmistumista ei mitattu.
+`python3 keissi/testit/viive.py --navigation vanha.html keissi/index.html` mittaa selaimen käsittelyä ja asettelua millisekunteina. Tulokset ovat kolmen ajon mediaanien mediaaneja. Piirto näytölle ja taustatallennuksen valmistuminen jäivät mittauksen ulkopuolelle.
 
-| Selain ja leveys | Valinta | Shift ensin | Shift uudelleen | Ruutu | Suosikin vaihto | Sama näkymä | Säätö | Säätö ja rengas 8.6 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Chromium 390 | 4 → 4,2 | 36,3 → 27,4 | 35,7 → 12 | 12,3 → 11,2 | 4,5 → 5,8 | 4,9 → 0,2 | 0,6 → 1,1 | 3,4 |
-| Chromium 1280 | 3,2 → 3,5 | 42,6 → 25,4 | 33,5 → 14,1 | 13,2 → 11,3 | 4,9 → 5,7 | 5,5 → 0,2 | 0,7 → 1,2 | 2,4 |
-| WebKit 390 | 7 → 6 | 59 → 41 | 65 → 23 | 39 → 32 | 7 → 8 | 9 → <1 | 1 → 1 | 3 |
-| WebKit 1280 | 6 → 7 | 50 → 38 | 58 → 24 | 38 → 35 | 8 → 9 | 8 → 1 | 1 → 1 | 2 |
+| Selain ja leveys | Automaattinen asettelu | Järjestä vaakaan | Valinta | Otsikon muokkaus ja peruminen |
+|---|---:|---:|---:|---:|
+| Chromium 390 | 15 → 1,1 | 20,5 → 0,5 | 6,4 → 2,6 | 16,3 → 6,4 |
+| Chromium 1280 | 14,8 → 1,3 | 19 → 0,3 | 4,7 → 1,3 | 12,7 → 3,9 |
+| WebKit 390 | 102 → 2 | 29 → <1 | 18 → 2 | 53 → 26 |
+| WebKit 1280 | 35 → 2 | 27 → 1 | 15 → 1 | 51 → 23 |
 
-Kartalla oli 42 perusruutua ja 36 nuolta. Shift ja ruudun avaus sisältävät myös sulkemisen. Näkymätestissä oli kaksi vuorotellen avattua suosikkia, kummassakin 20 liukusäädintä. Sama näkymä tarkoittaa päivitystä sisällön pysyessä ennallaan. Nämä ajat eivät kuvaa kaikkia karttoja tai oikean puhelimen kosketusviivettä.
+Asettelu mittaa pelkkää paikkojen laskentaa, automaattisesti 1 000 ruudun ketjussa ja vaakasuunnassa 200 ruudun ketjussa. WebKitin vanhan version automaattinen asettelu vaihteli 390 pikselin leveydellä 37–110 ms. Valinta ja muokkaus mitattiin karttanäkymässä ilman palstoja, 200 tekstiruutua ja 180 nuolta. Kokeessa 500 satunnaisen kartan paikat vastasivat aiempaa kaikissa neljässä laskentatavassa. Ruudut piirretään nyt nuolten mukaisessa rivijärjestyksessä myös silloin, kun ne on luotu takaperin.
 
 ## Suunnitelmat
 
