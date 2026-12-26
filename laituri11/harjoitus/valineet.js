@@ -1,4 +1,4 @@
-// Harjoitus elää vain niin kauan kuin kutsuja pitää siitä kiinni.
+// Harjoituksella ja kaupunkikokeella on erillinen tila. Vain kaupungissa on reppu.
 // Tämä tiedosto laskee säännöt, asennot ja HUD-tehosteet. Hahmon ja esineet piirtää index.html.
 (function () {
   'use strict';
@@ -75,14 +75,25 @@
     if (!S?.drill || !['linko', 'puukko'].includes(kind)) {
       throw new TypeError('Valitse harjoituksessa linko tai puukko.');
     }
-    const sling = kind === 'linko', {P, drill} = S;
+    return build(kind, S);
+  }
+
+  function build(kind, S, town = false) {
+    const sling = kind === 'linko', {P} = S;
+    const drill = town ? {contacts: 0, fixed: true} : S.drill;
+    const active = () => town ? !S.drill : S.drill === drill;
+    // Kaupungissa osumatarkistukseen riittävät lähistön elävät zombit.
+    // Kiinnittynyt esine löytää kohteensa koko alueelta myös pelaajan siirtyessä.
+    const zombie = f => f.t === 'raato' && !f.dead && f.hp > 0;
+    const nearby = () => town ? S.foes.filter(f => zombie(f) &&
+      Math.abs(P.x - f.x) < 12 && Math.abs(P.z - f.z) < 12) : S.foes;
     const token = {id: kind + '-1', kind, state: 'held', targetId: null};
     const reactions = new Map(), turns = new Map(), events = [];
-    let now = 0, skill = S.hits || 0, action = null, cooldown = 0, cycle = 1, want = null;
+    let now = 0, skill = town ? levels[levels.length - 1] : S.hits || 0, action = null, cooldown = 0, cycle = 1, want = null;
     // aim on vedon suunta tai null. phi on lingon kulma: 0 eteen, + oikealle, kiertää pienenevään suuntaan.
     let aim = null, held = 0, phi = 1.2, omega = 0, body = rest.slice(), landed = -9, grab = null, drop = .06;
     const level = () => levels.filter(n => n <= skill).length - 1;
-    const target = id => S.foes.find(f => f.id === id);
+    const target = id => S.foes.find(f => f.id === id && (!town || zombie(f)));
     const clear = (a, b) => !S.W?.sight || S.W.sight(a, b);
     function emit(type, targetId = null, data = {}) {
       if (events.length === 64) events.shift();
@@ -135,7 +146,8 @@
     function item() {
       if (token.state === 'attached') {
         const at = targetState(token.targetId);
-        return at ? {...token, ...at.slot} : {...token, state: 'lost', targetId: null};
+        return at ? {...token, ...at.slot} :
+          {...token, state: town ? 'ground' : 'lost', targetId: null, y: .06};
       }
       if (token.state === 'held') return {...token, ...world(hand(current()))};
       if (token.state === 'ground') {
@@ -149,20 +161,25 @@
       const rank = level(), stop = stops[rank];
       const thrown = a.move === 'throw';
       const phases = sling ? [['flinch', .14], ['stopped', stop]] :
+        town ? [['stagger', thrown ? .64 : .36]] :
         thrown ? [['stagger', .17], ['fall', .3], ['down', .64], ['rise', .4]] :
           [['stagger', .36]];
       const from = thrown || sling ? {...a.point} : {...targetState(f.id).slot};
       reactions.set(f.id, {start: now, phases, from, force: sling ? .34 : thrown ? .4 : .22, dir: a.dir});
-      f.flash = 1; // TJ.practice laskee välähdyksen takaisin nollaan.
+      if (town) {
+        const duration = phases.reduce((sum, phase) => sum + phase[1], 0);
+        f.tm = max(f.st === 'stagger' ? f.tm : 0, duration);
+        f.st = 'stagger';
+      } else f.flash = 1; // TJ.practice häivyttää välähdyksen.
       drill.contacts++;
-      drill.result = sling ? (stop ? 'Pysäytys' : 'Hipaisu') : thrown ? 'Kiinni maalissa' : 'Horjahdus';
+      drill.result = sling ? (stop ? 'Pysäytys' : 'Hipaisu') : thrown ? (town ? 'Puukko kiinni' : 'Kiinni maalissa') : 'Horjahdus';
       emit('contact', f.id, {move: a.move, rank, stop: sling ? stop : 0, angle: a.angle, ...from});
       if (thrown) {
         token.state = 'attached';
         token.targetId = f.id;
         landed = now;
         emit('attached', f.id);
-        emit('shout', f.id);
+        if (!town) emit('shout', f.id);
       }
       if (!drill.fixed) {
         skill++;
@@ -185,7 +202,7 @@
     }
 
     // Heiton suora rata: ensimmäinen taulu, seinä tai kantaman pää.
-    function trace(angle, limit, foes = S.foes) {
+    function trace(angle, limit, foes = nearby()) {
       for (let d = 0; d < limit; d += .05) {
         const q = stepFrom(P, angle, d);
         if (S.W?.touch?.(q.x, q.z, .05)) return {d, f: null, wall: true};
@@ -250,7 +267,7 @@
       now += dt;
       cooldown = max(0, cooldown - dt);
       if (grab && now - grab.start > .2) grab = null;
-      for (const f of S.foes) if (!targetState(f.id).stopped) turns.set(f.id, (turns.get(f.id) || f.id) + dt * 1.15);
+      if (!town) for (const f of S.foes) if (!targetState(f.id).stopped) turns.set(f.id, (turns.get(f.id) || f.id) + dt * 1.15);
       if (want && !action && !grab && cooldown === 0) {
         const {shot, until} = want;
         want = null;
@@ -278,7 +295,7 @@
       }
       if (a.age >= a.wind && !a.done) {
         if (a.move === 'near') {
-          const candidates = S.foes.filter(f => {
+          const candidates = nearby().filter(f => {
             const d = distance(P, f);
             return d <= near && (f.x - P.x) * cos(a.angle) + (f.z - P.z) * sin(a.angle) >= .7 * d && clear(P, f);
           });
@@ -289,8 +306,8 @@
           const d = min(a.stop, max(a.start, .1) + (a.age - a.wind) * a.speed);
           const point = stepFrom(a.origin, a.angle, d);
           // Lähellä seisova taulu osuu heti, vaikka esine lähtee ojennetusta kädestä.
-          const f = S.foes.find(f => clear(a.origin, f) && (distance(point, f) <= .38 ||
-            !a.checked && distance(a.origin, f) < d && distance(stepFrom(a.origin, a.angle, distance(a.origin, f)), f) <= .38));
+          const f = nearby().find(f => (distance(point, f) <= .38 ||
+            !a.checked && distance(a.origin, f) < d && distance(stepFrom(a.origin, a.angle, distance(a.origin, f)), f) <= .38) && clear(a.origin, f));
           a.checked = true;
           a.distance = d;
           a.point = along(a, d);
@@ -317,8 +334,8 @@
     }
 
     function step(dt, I = {}) {
-      if (!S.drill || S.drill !== drill || !Number.isFinite(dt) || dt < 0) return;
-      if (token.state === 'attached' && !target(token.targetId)) {
+      if (!active() || !Number.isFinite(dt) || dt < 0) return;
+      if (!town && token.state === 'attached' && !target(token.targetId)) {
         emit('lost', token.targetId);
         Object.assign(token, {state: 'lost', targetId: null});
         drill.result = 'Menetetty';
@@ -331,6 +348,7 @@
         advance(part);
         dt -= part;
       }
+      if (town) follow();
       // Puukko tulee mukaan itsestään, kun sen luo kävelee.
       if ((token.state === 'ground' || token.state === 'attached') && now - landed > .55) {
         const point = item();
@@ -350,7 +368,7 @@
     function status() {
       if (token.state === 'lost') return 'Menetetty · aloita uudelleen';
       if (token.state === 'ground' || token.state === 'attached') {
-        return 'Puukko ' + (token.state === 'ground' ? 'maassa' : 'taulussa') + ' · kävele sen luo';
+        return 'Puukko ' + (token.state === 'ground' ? 'maassa' : town ? 'kiinni' : 'taulussa') + ' · kävele sen luo';
       }
       const cue = action ? drill.result : aim != null ? 'Päästä irti' : cooldown > 0 ? 'Odota' : 'Vedä ja päästä irti';
       return names[level()] + ' · ' + cue;
@@ -367,7 +385,7 @@
     }
     // Lentävät ja irralliset esineet sekä taulut kolmiulotteista piirtoa varten.
     function scene() {
-      const a = action, out = {targets: S.foes.map(f => ({f, ...targetState(f.id)})), stone: null, knife: null};
+      const a = action, out = {targets: town ? [] : S.foes.map(f => ({f, ...targetState(f.id)})), stone: null, knife: null};
       if (a?.point && !a.done) {
         if (sling) out.stone = {...a.point, spin: a.distance * 5};
         else {
@@ -379,7 +397,7 @@
         out.angle = a.angle;
       } else if (token.state === 'ground' || token.state === 'attached') {
         const at = item(), shake = .3 * exp(-7 * (now - landed)) * sin(58 * (now - landed));
-        if (token.state === 'attached') {
+        if (at.state === 'attached') {
           const s = targetState(token.targetId), n = target(token.targetId).a + PI, l = s.lean + .4;
           out.knife = {...at, dir: [cos(n) * cos(l) - shake * sin(n), -sin(l) + shake * .4, sin(n) * cos(l) + shake * cos(n)], stuck: true};
         } else out.knife = {...at, dir: [.5 + shake, -.8, .3], stuck: true};
@@ -388,7 +406,7 @@
     }
 
     function draw(c, pos, t = now) {
-      if (S.drill !== drill) return;
+      if (!active()) return;
       const xy = p => pos(p.x, p.z, p.y || 0);
       const [u, v] = xy(P);
       const span = ([x, y]) => hypot(x - u, y - v);
@@ -574,7 +592,7 @@
       c.save();
       c.lineCap = c.lineJoin = 'round';
       if (aim != null && canThrow() && !action) lane();
-      for (const f of S.foes) halt(f);
+      if (sling && reactions.size) for (const f of nearby()) halt(f);
       air();
       for (const r of reactions.values()) splash(r);
       lost();
@@ -585,10 +603,111 @@
       c.restore();
     }
 
-    return {step, draw, status, item, targetState, face, figure, scene, drainEvents: () => events.splice(0)};
+    // Pidä myös viimeinen paikka. Jos kohde poistuu, esine jää noudettavaksi.
+    function follow() {
+      if (token.state !== 'attached') return;
+      const f = target(token.targetId);
+      if (f) {
+        token.x = f.x;
+        token.z = f.z;
+      } else {
+        Object.assign(token, {state: 'ground', targetId: null, y: .06});
+        drop = .06;
+        emit('dropped', null, {x: token.x, z: token.z, y: .06});
+      }
+    }
+
+    function stow() {
+      // Vedon ja jonoon jääneen komennon voi perua. Ilmassa oleva esine jatkaa.
+      aim = want = grab = null;
+      if (!action?.origin || action.done) {
+        action = null;
+        body = rest.slice();
+        held = omega = 0;
+        phi = 1.2;
+      }
+    }
+
+    // Älä tallenna animaatiota tai kopioi koko kohdetta. Keskeneräinen lento
+    // tallentuu maahan senhetkiseen paikkaan. Käynnissä oleva lento jatkuu.
+    function pack() {
+      const {id, state, x, z} = token;
+      if (state === 'held') return {id, state};
+      const f = state === 'attached' && target(token.targetId);
+      const wait = state === 'flight' ? .55 : max(0, .55 - (now - landed));
+      return f ? {id, state, x: f.x, z: f.z, uid: f.uid, wait} :
+        {id, state: 'ground', x, z, wait};
+    }
+    function restore(data) {
+      if (!data || data.id !== token.id || !['attached', 'ground'].includes(data.state)) return;
+      const f = data.state === 'attached' && typeof data.uid === 'string' &&
+        S.foes.find(q => q.uid === data.uid && zombie(q));
+      if (f) {
+        Object.assign(token, {state: 'attached', targetId: f.id, x: f.x, z: f.z});
+      } else {
+        const {x, z} = data;
+        if (!Number.isFinite(x) || !Number.isFinite(z) || S.W.touch(x, z, .01)) return;
+        Object.assign(token, {state: 'ground', x, z, y: .06});
+      }
+      landed = Number.isFinite(data.wait) ? min(.55, max(0, data.wait)) - .55 : -.55;
+    }
+
+    const gear = {step, draw, status, item, targetState, face, figure, scene, drainEvents: () => events.splice(0)};
+    return town ? {gear, pack, restore, stow} : gear;
   }
 
-  const api = {create, place, flight};
+  function city(S, saved) {
+    // V1:n aluetta käytetään vain luonnissa. Tämä moduuli ei kutsu tallennusta.
+    const id = !S?.drill && S?.dump?.()?.city;
+    if (!['hki', 'tre', 'jyv'].includes(id)) throw new TypeError('Valitse kokeilukaupunki.');
+    const tools = {linko: build('linko', S, true), puukko: build('puukko', S, true)};
+    let kind = 'maila';
+    const usable = () => !S.drill && !S.P.dead && !S.trip?.cycling() && !S.trip?.local();
+    const valid = name => name === 'maila' || name === 'puukko' || name === 'linko';
+    if (saved && (saved.city == null || saved.city === id)) {
+      if (valid(saved.kind)) kind = saved.kind;
+      tools.puukko.restore(saved.knife);
+    }
+    function select(name) {
+      if (!valid(name) || !usable()) return false;
+      if (name !== kind) {
+        tools[kind]?.stow();
+        kind = name;
+      }
+      return true;
+    }
+
+    // Yksi väline kerrallaan ottaa syötteen. Myös jo irronneet esineet
+    // liikkuvat ja puukon voi noutaa linko kädessä.
+    const knife = tools.puukko.gear, sling = tools.linko.gear;
+    function step(dt, I) {
+      if (!usable()) return;
+      knife.step(dt, kind === 'puukko' ? I : undefined);
+      sling.step(dt, kind === 'linko' ? I : undefined);
+    }
+    function scene() {
+      const a = sling.scene(), b = knife.scene();
+      return {targets: [], stone: a.stone, angle: a.angle ?? b.angle, knife: b.knife};
+    }
+    const drainEvents = () => [...knife.drainEvents(), ...sling.drainEvents()];
+    const handles = {};
+    for (const name of ['puukko', 'linko']) {
+      handles[name] = {...tools[name].gear, scene, drainEvents,
+        step(dt, input) { if (kind === name) step(dt, input); }};
+    }
+    return {
+      select, gear: () => handles[kind] || null,
+      save: () => ({city: id, kind, knife: tools.puukko.pack()}),
+      // Mailalla ei ole gear-oliota. Isäntä voi silti piirtää ja askeltaa irralliset esineet.
+      scene, idle(dt) {
+        if (kind !== 'maila') return [];
+        step(dt);
+        return drainEvents();
+      }
+    };
+  }
+
+  const api = {create, place, flight, city};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else globalThis.LautturiValineet = api;
 })();
