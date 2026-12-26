@@ -2114,15 +2114,38 @@ function chart(){
      c.closePath();c.stroke();c.fill();c.restore()
    };
    if(city){
-     for(const [i,p] of city.landmarks.entries()){
-       const col=S.seen.has(p.id)?'#aae2b4':'#f8cb80';
-       mark(p,col,'g');
-       text(String(i+1),p.x,p.z-11*unit/zoom,16*unit,col)
+     // Numero saa väistää reunaa ja naapurimerkkiä. Vinoneliö jää karttapisteeseen.
+     const u=unit/zoom,w=2*span/u,h=2*vertical/u;
+     const pos=o=>[(o.x-x+span)/u,(o.z-z+vertical)/u];
+     const taken=[[...pos(P),13,13],[w-24,19,16,10],[16,h-22,23,12]];
+     const points=city.landmarks.map((p,i)=>({p,n:String(i+1),at:pos(p)}))
+       .filter(({at:[a,b]})=>a>=0&&b>=0&&a<=w&&b<=h);
+     for(const {at} of points)taken.push([...at,4,4]);
+     c.save();c.translate(x-span,z-vertical);c.scale(u,u);
+     c.textAlign='center';c.textBaseline='middle';c.font='bold 13px system-ui';
+     for(const item of points){
+       const [a,b]=item.at,r=item.n.length===1?6:10;
+       let best=Infinity;
+       for(const [dx,dy] of [[0,-12],[0,12],[r+5,0],[-r-5,0],[12,-12],[-12,-12],[12,12],[-12,12],[0,-21],[0,21],[23,0],[-23,0],[22,-16],[-22,-16],[22,16],[-22,16]]){
+         const X=clamp(a+dx,r+1,w-r-1),Y=clamp(b+dy,9,h-9);
+         let cost=(X-a)**2+(Y-b)**2;
+         for(const [l,t,L,T] of taken)cost+=max(0,r+L-abs(l-X))*max(0,8+T-abs(t-Y))*50;
+         if(cost<best){best=cost;item.atText=[X,Y]}
+       }
+       taken.push([...item.atText,r,8]);
+       item.col=item.p.id===S.pin?'#ffad38':S.seen.has(item.p.id)?'#aae2b4':'#f8cb80';
+       c.strokeStyle=item.col;c.lineWidth=1;c.beginPath();c.moveTo(a,b);c.lineTo(...item.atText);c.stroke()
      }
+     for(const {at:[a,b],atText,n,col} of points){
+       c.fillStyle=col;c.strokeStyle='#101922';c.lineWidth=3;
+       c.save();c.translate(a,b);c.rotate(PI/4);c.strokeRect(-2.7,-2.7,5.4,5.4);c.fillRect(-2.7,-2.7,5.4,5.4);c.restore();
+       c.strokeText(n,...atText);c.fillText(n,...atText)
+     }
+     c.restore()
    }
    TJ.clinics.forEach((v,i)=>{if(!S.used.includes(i))mark(v,'#b4e8a4','+')});
    TJ.records.forEach((v,i)=>{if(!S.notes.includes(i))mark(v,'#79daed','n')});
-   if(S.target())mark(S.target(),'#ffb13c','g');
+   if(!city&&S.target())mark(S.target(),'#ffb13c','g');
    mark(P,'#fffff0','e');
    text('↑ P',x+span-24*unit/zoom,z-vertical+25*unit/zoom,16*unit,'#ffcb71');
    const bar=(N>700?100:50)/zoom,bx=x-span+14*unit/zoom,bz=z+vertical-15*unit/zoom;
