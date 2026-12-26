@@ -4,6 +4,12 @@ Päivitetty 26.12.2026 · Ensimmäinen pelattava luku · [Peli](https://kasibana
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Työnimi, Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
+## Maailman kokeilu · työhaara
+
+- `l11/pohja` lisää aloitukseen ja taukoon **Valitse alue** -valikon sekä kaupungin oman tallennuksen, maamerkit ja suunnan. Alkuperäinen tarina, tiedostomuoto ja selainavain säilyvät. Aineistojen yhdistäminen ja julkaisu odottavat erillisiä karttapaketteja ja testejä.
+- [Aluerajat, mittayksiköt ja tallenteet](maailma/README.md). Moottori ja WebGL 2 käyttävät suorakulmaista aluetta ja paikallista metriavaruutta. Koordinaatiston länsireuna voi olla negatiivinen. Käyttöliittymässä on natiivi aluevalintaikkuna.
+- Pienillä koeaineistoilla tarkistettu kaikki kaupungit, aluejärjestys, pysyvät tunnisteet, molemmat saumat edestakaisin ja tallenteiden eristys. Alkuperäisen luvun moottoritestit läpi. Selainkokeet kesken. Modern Web Guidance · dialog.
+
 ## Pelaaminen
 
 - 18-vuotias Eeli on entinen karaten harrastaja. Hän aloittaa tyhjin käsin Aleksis Kiven patsaan eteläpuolelta. Seuraa kultaista merkkiä penkille, tutki Kaivokadun ratikkaa ja soita aseman pääovilta. Luvun kaksi vastausvaihtoehtoa jäävät talteen. Alueella voi liikkua vapaasti alusta lähtien. Kolme sivulöytöä ja seitsemän ensiapupakkausta.

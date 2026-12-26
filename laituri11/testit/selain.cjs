@@ -6,7 +6,7 @@ const adapted=src.replaceAll('requestAnimationFrame(tick)','window.testTick=tick
  'window.tst={get s(){return S},get mode(){return mode},get gibs(){return gibs.length},get stop(){return stop},get cam(){return Gfx.cam},get opts(){return set},get error(){return Gfx.gl.getError()},frame(dt=34){window.testTick(last+dt)}, input,events,fxStep,stat};init()');
 async function phone(browser,width,height){
  const page=await browser.newPage({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:width===320?1:2});
- page.setDefaultTimeout(40000);
+ page.setDefaultTimeout(Number(process.env.PW_TIMEOUT)||40000);
  const errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  page.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
