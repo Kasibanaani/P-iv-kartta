@@ -19,27 +19,33 @@ Karttapohja © [Helsingin kaupunki](https://kartta.hel.fi/avoindata/), kaupunkiy
 
 Pelin yhteinen Helsingin origo on E 25496520, N 6673390. X kasvaa itään ja z etelään. Kampin alue ulottuu x −500…0 m ja z 0…500 m. Yksi metri maastossa on yksi metri pelissä. Alueen sisällä ei ole omaa siirtoa. Tasan kohdassa x = 0 olevat pisteet kuuluvat aseman puolelle.
 
-Muunnos noudattaa `kartta.py`-tiedoston luokittelua. Koordinaatit on pyöristetty desimetreihin, suorat osuudet yhdistetty ja moniosainen rakennus jaettu osiin. Alueet ja suojatieviivat on leikattu ruutuun, renkaat suljettu ja pyöristyksessä syntyneet leikkaukset korjattu. Samanlajinen piste samassa desimetripaikassa on mukana vain kerran. Tuloksena on 81 rakennusosaa, 1 587 pintaa, 1 027 pistekohdetta ja 132 suojatieviivaa. Peli ei tarvitse karttapalvelua ajon aikana.
+Muunnos noudattaa `kartta.py`-tiedoston luokittelua. Koordinaatit on pyöristetty desimetreihin ja saman suuntaiset peräkkäiset suorat yhdistetty. Kaksiosaisen rakennuskohteen osat on erotettu. Rakennukset on pidetty kokonaisina myös reunalla. Peli yhdistää identtiset rivit alueiden välillä. Asemalle jäi yksi yhteinen pintarivi, jonka rengas risteää pyöristyksen jälkeen itsensä kanssa. Lännen omat vastaavat renkaat on korjattu GDALin MakeValid-toiminnolla. Pisteet on rajattu alueeseen ja samassa desimetripaikassa olevat samanlajiset kaksoiskappaleet poistettu.
 
-Pelissä näkyvät rakennusten muodot ja katujen pinnat. Julkisivut, korkeudet ja kalusteiden suunnat ovat tyyliteltyjä. Aineisto ei mallinna sisätiloja, maanalaisia yhteyksiä eikä eri korkeuksilla risteäviä väyliä erillisinä kulkutasoina.
+Tuloksena on 80 rakennusosaa, 1 602 pintaa, 1 027 pistekohdetta ja 132 suojatieviivaa. Peli ei tarvitse karttapalvelua ajon aikana. Julkisivut, korkeudet, kalusteiden suunnat ja pylväsrivin mitat ovat tulkintoja. Ajoneuvot ja irtoesineet ovat fiktiivisiä. Aineisto ei mallinna sisätiloja, maanalaisia yhteyksiä eikä eri korkeuksilla risteäviä väyliä erillisinä kulkutasoina.
 
 ## Maamerkit ja aloitus
 
-- Narinkka, x −136,5 m ja z 411,3 m, on avoin kohta kokeilun aloitukselle. Pelihahmon törmäyssäde on 0,32 m. Alueen esteitä ei osunut 8 m:n säteelle tehdyssä ympyränäytteistyksessä.
-- [Kiasma](https://kiasma.fi/en/about-kiasma/contact-information/) ja Mannerheiminaukio ovat pohjoisessa. Aukiolla testattu kohta on x −34,3 m ja z 221,1 m.
-- [Lasipalatsi](https://amosrex.fi/en/visit-us/) jää Simonaukion pohjoispuolelle ja ulottuu sauman molemmille puolille. Narinkalta länteen kulkeva Salomonkatu vie [Tennispalatsin](https://www.hamhelsinki.fi/kavijalle/saapuminen/) suuntaan.
-- Arkadiankatu johtaa länsireunalle. Sen pohjoispuolella erottuvat puistot ja Eduskuntatalon kaareva länsiosa.
+- Narinkka, x −136,5 m ja z 411,3 m, on Kampin avoin aloituskohta. Yhteinen Helsinki alkaa aseman puolelta.
+- [Lasipalatsi](https://amosrex.fi/en/visit-us/) näkyy Simonaukion pohjoispuolella ja ulottuu sauman molemmille puolille. Narinkalta länteen kulkeva Salomonkatu vie [Tennispalatsin](https://www.hamhelsinki.fi/kavijalle/saapuminen/) suuntaan.
+- [Kiasma](https://kiasma.fi/en/about-kiasma/contact-information/) ja Mannerheiminaukio sijaitsevat Lasipalatsista pohjoiseen. Kansalaistori on alueen koillisosassa.
+- [Eduskuntatalon](https://eduskunta.fi/fi/vieraile-ja-osallistu/eduskuntatalo) julkisivun 14 pylvästä on tehty pelin valmiilla pylväsmallilla.
+- Läntinen jatko on Arkadiankadun eteläinen jalkakäytävä, x −500 m ja z 248,2 m. Jatko on merkitty kartalle. Pelialue päättyy kaupungin nykyiseen reunaan.
 
 ## Kulkukokeet
 
-Ensimmäinen koe käytti alkuperäisen pelin `bc5ef96d` liike- ja törmäyslaskentaa erillisessä Node-testissä. Kaksi ruutua sijoitettiin yhteiseen testialueeseen siirtämällä koko aineistoa 500 m itään. Idässä oli rajattu kopio alkuperäisestä kartasta. Tarinaesineet, vastustajat ja robotit jätettiin kokeesta pois. Hahmo kulki ohjaussyötteillä 60 askelta sekunnissa, 0,32 m:n törmäyssäteellä. Matkat on mitattu kuljetusta edestakaisesta reitistä. Ne kuvaavat peliä.
+Aja yhteisessä pelipohjassa `node laituri11/maailma/hki-lansi/kulku.cjs`. Erillisessä työhaarassa anna argumentiksi yhteisen pelin `laituri11`-hakemisto, jossa on myös `maailma/hki-asema/alue.json`. Testi käyttää Kampin karttaa omasta kansiostaan ja lukee yhteisen pelimoottorin muuttamatta sitä.
 
-| Lähtö ja reitti | Päätepiste metreinä (x, z) | Edestakaisin |
+Mitatut saumat x = 0 ovat Kansalaistori (`sauma1`, z 51,4 m) ja Simonaukio (`sauma2`, z 401,9 m). Kummallakin testataan suora ylitys molempiin suuntiin, tallennus ja palautus. Mannerheiminaukiolla z 235,8 m kulku onnistuu kaartamalla pollareiden välistä.
+
+Muut reitit kuljetaan ohjaussyötteillä 60 askelta sekunnissa, 0,32 m:n törmäyssäteellä. Kulkukoe jättää vastustajat ja robotit pois, jotta sama reitti on toistettavissa. Taulukossa on edestakainen matka pelissä.
+
+| Lähtö ja reitti | Päätepiste metreinä (x / z) | Edestakaisin |
 | --- | --- | ---: |
-| Narinkka → Simonaukio → sauman yli, z 401,9 m | 30, 382 | 357 m |
-| Narinkka → Salomonkatu länteen | −379, 478 | 604 m |
-| Narinkka → Arkadiankatu länteen | −485, 242 | 961 m |
-| Narinkka → Mannerheiminaukio → sauman yli, z 235,8 m | 8,9, 268,5 | 723 m |
-| Kansalaistori, lähtö idästä (21,1 ja 26,3 m) → länteen z 32 m → itään z 51,4 m | 27,5, 47,4 | 420 m |
+| Narinkka → Simonaukio → sauman yli | 30 / 382 | 357 m |
+| Narinkka → Salomonkatu länteen | −379 / 478 | 604 m |
+| Narinkka → Arkadiankatu länteen | −497 / 248 | 991 m |
+| Narinkka → Mannerheiminaukio → sauman yli | 8,9 / 268,5 | 723 m |
+| Kansalaistori, lähtö idästä → länteen z 32 m → itään z 51,4 m | 27,5 / 47,4 | 420 m |
+| Arkadiankatu → Eduskuntatalo | −192 / 87,5 | 416 m |
 
-Kaikki viisi reittiä onnistuivat kumpaankin suuntaan. Tarkistuksessa jokainen rakennus- ja pintarengas oli suljettu ja geometrialtaan kelvollinen. Rakennusten ja suojatieviivojen leikkauskohdat x = 0 täsmäsivät rajattuun itäiseen koekopioon. Saumalla oleva puu kohdassa z 246,3 m on jätetty asemalle.
+Kokeessa käytettiin pohjaa `7e8ebeb` ja alkuperäisestä Helsingin aineistosta muodostettua aseman koekopiota. Molemmat saumat ja kaikki kuusi reittiä toimivat kumpaankin suuntaan.
