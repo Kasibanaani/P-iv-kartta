@@ -21,7 +21,9 @@ Alla olevat paikat on annettu **metreinä**. Aloitus on nykyisen pelin vapaa koh
 | Kohde | x | z |
 | --- | ---: | ---: |
 | Aloitus | 367,35 | 205,60 |
+| Rautatientori | 368,0 | 254,0 |
 | Aleksis Kiven patsas | 366,8 | 188,3 |
+| Patsaan kävelypiste | 367,0 | 191,0 |
 | Penkin vierusta | 364,3 | 201,85 |
 | Ratikka | 373,0 | 318,7 |
 | Päärautatieaseman pääovien edusta | 232,7 | 295,0 |
@@ -33,8 +35,10 @@ Alla olevat paikat on annettu **metreinä**. Aloitus on nykyisen pelin vapaa koh
 
 Aloitus, penkki, ratikka, aseman edusta, kolme sivukohdetta ja seitsemän ensiapupaikkaa olivat vapaita alkuperäisen pelin törmäyskokeessa. Paikallinen koe käytti karttavakion paikalla rajattua geometriaa. Moottorin testeissä pelaaja pääsi penkiltä Kaivokadulle ja aseman oville, ja molempien valintojen tallennus toimi.
 
-Pohjan `7e8ebeb` ja lännen geometrian `8d0f23f` yhteiskokeessa kaikki seitsemän merkittävää paikkaa olivat vapaita 0,43 m:n säteellä. Lännen tunnisteet lisättiin tätä alustavaa koetta varten vain testin muistiin. Kansalaistorin `sauma1` (0 m, 51,4 m) ja Simonaukion `sauma2` (0 m, 401,9 m) ylitettiin molempiin suuntiin `maailma.cjs`-kokeen 68 ohjausaskeleella. Palautettu tallenne säilytti sijainnin. Rakennus- ja pintarenkaiden kelvollisuus sekä lännen rajapisteet tarkistettiin erikseen.
+Yhteiskokeessa käytettiin pohjaa `7e8ebeb`, asemaa `86de9f4` ja Kamppia `ebb7531`. Kaikki seitsemän maamerkin kävelypistettä olivat vapaita 0,43 m:n säteellä. Kansalaistorin `sauma1` (0 m, 51,4 m) ja Simonaukion `sauma2` (0 m, 401,9 m) ylitettiin molempiin suuntiin 68 ohjausaskeleella. Palautettu tallenne säilytti sijainnin. Rakennus- ja pintarenkaiden kelvollisuus sekä lännen rajapisteet tarkistettiin erikseen.
 
 Suojatulla pelihahmolla tehty reittikoe kulki torilta Ateneumin ja ratikan kautta pääoville (330 m), Elielinaukion yli Kansalaistorin sauman länsipuolelle (407 m), takaisin itään ja Simonaukiolle (529 m) sekä lopulta aseman ja teatterin kautta torille (547 m). Matkat ovat tämän pelissä kuljetun kokeen reittipituuksia. Ohjaussyötteitä annettiin 60 kertaa sekunnissa.
+
+Kokeen voi toistaa yhdistetyssä versiossa komennolla `node laituri11/maailma/hki-asema/kulku.cjs`. Erillisessä haarassa anna lisäargumenttina yhdistetyn pelin `laituri11`-hakemiston polku. Koe lukee aseman omasta kansiostaan ja lännen aineiston yhteisen pelin kansiosta. Myös lännen `node laituri11/maailma/hki-lansi/kulku.cjs` läpäisi kuusi edestakaista reittiä.
 
 Lännen x = 0 m saumaa lähestyvät esimerkiksi Eero Erkon katu (z = 58,6 m), Mannerheimintie (279,7 ja 281,8 sekä 318,9 m) ja Simonkatu (435,4 m). Makasiinipuiston suunnasta lähestyvät jalankulkuyhteydet kohdissa 12,3, 32,0 ja 51,4 m. Nämä ovat karttaviivojen leikkauspisteitä. Katuverkkoa testattiin maanpinnassa ilman tunneleita tai sisätiloja.
