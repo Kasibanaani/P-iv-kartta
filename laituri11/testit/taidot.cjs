@@ -161,7 +161,7 @@ const t=current('hki'),s=t.create(),update=miniTest(()=>mini,()=>({getContext:()
 update();assert(mini.hidden);assert.equal(calls.length,0);assert.equal(sheets,0);
 settings.mini=true;s.P.x=-1;s.P.z=300;
 for(let i=0;i<120;i++){s.t+=1/120;update()}
-assert.equal(calls.length,1);const offset=98+2*t.left;assert.deepEqual(calls[0],[offset,-520]);
+assert.equal(calls.length,1);const offset=98+2*t.left;assert.deepEqual(calls[0],[offset,80+2*(t.top-s.P.z)]);
 for(let i=0;i<120;i++){s.t+=1/120;s.P.x+=.04;update()}
 assert(calls.length>6&&calls.length<=13);assert(calls.at(-1)[0]<offset-2);assert.equal(sheets,1);
 settings.mini=false;update();assert(mini.hidden);

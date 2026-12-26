@@ -34,6 +34,17 @@ for(const [from,to] of [['hki','tre'],['tre','hki'],['tre','jyv'],['jyv','tre']]
    step(z,100);const saved=z.dump();assert(dst.t.okSave(saved));
    const w=dst.open(JSON.parse(JSON.stringify(saved)));
    assert(w.trip.trip.inbound);close(w.trip.trip.d,z.trip.trip.d);assert(w.trip.trip.d>0);
+
+   // Sama kulkuneuvo pitää voida jättää tulotielle, ladata uudelleen ja noutaa.
+   if(car||bike){
+     const parking=dst.open(saved);
+     assert(car?parking.trip.carToggle():parking.trip.toggle());
+     const again=dst.open(JSON.parse(JSON.stringify(parking.dump())));
+     assert(again.trip.trip.inbound&&!again.trip.cycling()&&!again.trip.trip.auto);
+     if(car){assert(again.trip.carNear());assert(again.trip.carToggle());assert(again.trip.trip.auto)}
+     else{assert(again.trip.toggle());assert(again.trip.cycling())}
+     close(again.trip.trip.d,w.trip.trip.d)
+   }
    step(w,Math.ceil(w.trip.road.length/3*30));close(w.trip.trip.d,w.trip.road.length);
    const [x,y,a]=w.trip.road.entry;assert(w.trip.finish(A));
    assert(!w.trip.local());assert.equal(w.car.riding(),car);assert.equal(w.trip.cycling(),bike);
@@ -45,3 +56,26 @@ for(const [from,to] of [['hki','tre'],['tre','hki'],['tre','jyv'],['jyv','tre']]
    console.log('OK',from,to,mode,'lähtö, tulo, V1 ja jatkaminen')
  }
 }
+
+// Väärä tai vanha lippu ei ohita tallennetta. Tallennustilan loppuessa lippu säilyy.
+globalThis.LautturiSiirtyma=L;
+const map=new Map(),key="laituri11:siirtyma:v1";let consumed=0;
+globalThis.sessionStorage={getItem:k=>map.get(k)??null,removeItem:k=>{map.delete(k);consumed++}};
+globalThis.location={href:'https://peli.test/?alue=tre&matka=koe'};
+globalThis.history={replaceState(a,b,u){assert.equal(u,'?alue=tre')}};
+const g=games.tre;
+function visit(ticket,can=true){
+ if(ticket)map.set(key,JSON.stringify(ticket));
+ const s=g.open();let ok=can;
+ const ctrl=R.controller({t:g.t,area:'tre',S:()=>s,data:g.data,B,ui:{store:()=>ok,say:()=>{}}});
+ ctrl.attach();return {s,ctrl,retry(){ok=true;return ctrl.confirmArrival()}}
+}
+const pass=L.plan({from:'jyv',to:'tre',mode:'auto',token:'koe'});
+for(const t of [{...pass,entry:'tre7-hki'},{...pass,token:'väärä'},{...pass,v:2},{...pass,mode:'bad'},L.plan({from:'tre',to:'hki',mode:'jalka',token:'koe'})]){
+ const a=visit(t);assert(!a.s.trip.road&&!a.ctrl.confirmArrival());assert.equal(consumed,0);
+}
+const ready=visit(pass,false);assert(ready.s.trip.trip.auto&&ready.s.trip.trip.inbound);
+assert(ready.ctrl.confirmArrival());assert(map.has(key));assert.equal(consumed,0);
+assert(ready.retry());assert(!map.has(key));assert.equal(consumed,1);
+assert(!ready.retry());const replay=visit();assert(!replay.s.trip.road&&!replay.ctrl.confirmArrival());assert.equal(consumed,1);
+console.log('OK · väärä kohde/portti/tunnus/versio/kulkutapa, tallennusvirhe, kuittaus kerran, paluulinkki');
