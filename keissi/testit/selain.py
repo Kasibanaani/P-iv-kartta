@@ -128,7 +128,7 @@ def test(browser,w,h):
     click('sync');p.locator('#sync:enabled').wait_for()
     assert len(state['doc']['maps'])==4
     state['sha']='xyz';state['doc']['maps'][0]['nodes'][0]['text']='Muutos'
-    click('sync');click('take');p.locator('#take').wait_for(state='hidden');assert ev('by("a").text==="Muutos"')
+    click('sync');wait_js(p,'!busy&&!remote&&by("a").text==="Muutos"')
     click('more');click('backup')
     assert 'dummy-dev-key' not in p.input_value('#code')
     p.select_option('#importMode','copy');click('paste');assert ev('db.maps.length===8')
@@ -2256,7 +2256,7 @@ def views_test(browser,w,h):
     }""")
     # Same manual exchange, with a stubbed Holvi. No credential or network access.
     ev("""()=>{
-        key='test';base='old';auto=false;dirty=true;request=async body=>{
+        key='test';base='old';common=copy(db);auto=false;dirty=true;request=async body=>{
           if(!body)return {sha:base};
           return {content:{sha:'new'}}
         };syncState()
@@ -2570,7 +2570,7 @@ def devices_test(browser,w,h):
         assert p.evaluate("!problem&&!localIssue"),p.evaluate('[problem,localIssue]')
     def pull(p):
         exchange(p)
-        p.evaluate("async()=>{await resolveRemote('both',copy(db))}")
+        assert not p.evaluate('!!remote')
         assert p.evaluate('!remote&&!dirty&&!modal.open')
     a.evaluate("change(m=>m.title='Uusi nimi')")
     b.evaluate("change(()=>db.maps[1].title='Toinen nimi')")
@@ -2589,12 +2589,15 @@ def devices_test(browser,w,h):
     a.evaluate("change(m=>m.nodes[0].text='X')")
     b.evaluate("change(m=>m.nodes[0].text='Y')")
     exchange(a);exchange(b)
-    assert b.evaluate("!!remote&&modal.open&&$('take').innerText==='Säilytä molemmat'")
-    b.evaluate("async()=>{await resolveRemote('both',copy(db))}")
+    assert b.evaluate("!!remote&&modal.open&&$('take').disabled")
+    b.check('.syncChoice input[value=local]')
+    b.click('#take')
+    wait_js(b,'!busy&&!remote&&!dirty')
     exchange(b)
     doc=vault['doc']['maps']
-    assert len(doc)==18 and doc[-1]['title'].endswith(' · laite')
-    assert [doc[i]['nodes'][0]['text'] for i in [0,-1]]==['X','Y']
+    assert len(doc)==17 and doc[0]['nodes'][0]['text']=='Y' and not any('copyOf' in m for m in doc)
+    pull(a)
+    assert a.evaluate("M().nodes[0].text==='Y'")
     assert vault['writes']==6 and 'dummy-device' not in json.dumps(doc)
     assert not errors,errors
     a.close();b.close()
@@ -2641,8 +2644,8 @@ def update_test(browser,w,h):
         let res=reconcile(orig,l,r);
         if(res.conflicts.length||res.data.maps.length!==3||res.data.maps[0].nodes[1].text!=='r')return false;
         r.maps[0].nodes[0].text='r2';res=reconcile(orig,l,r);
-        let full=includeForks(res,l);
-        return full.maps.length===4&&full.maps.at(-1).title==='A1 · laite'&&full.maps[0].nodes[0].text==='r2'
+        let full=reconcile(orig,l,r,['local']).data;
+        return res.conflicts.length===1&&full.maps.length===3&&full.maps[0].nodes[0].text==='l'&&full.maps[0].nodes[1].text==='r'
     }""")
     ev("localStorage.setItem('luotsi:auto','off');localStorage.setItem('luotsi:gh','dummy-test')")
     reload_app(p)
@@ -2702,12 +2705,13 @@ def update_test(browser,w,h):
         let r=copy(db);r.maps[0].title='Etä';let snap=copy(db);change(m=>m.title='Oma');
         remote={data:r,sha:'a'};review();$('later').click();
         r.maps[0].title='Tuore';request=async()=>({sha:'b',content:utf64(await vPack(r))});
-        review();await resolveRemote('both',copy(db));if(remote?.sha!=='b'||db.maps.length!==3)return false;
-        await resolveRemote('both',copy(db));return db.maps.length===4&&db.maps[0].title==='Tuore'
+        review();await resolveRemote(['remote'],copy(db));if(remote?.sha!=='b'||db.maps.length!==3)return false;
+        await resolveRemote(['remote'],copy(db));return db.maps.length===3&&db.maps[0].title==='Tuore'
     }""")
     p.on('dialog',lambda d:d.accept())
-    ev("deviceCopies();$('archiveMap0').click()")
-    assert ev("db.mapBin.length===1&&db.maps.length===3&&wireData(db).version===7")
+    # Only a pre-existing, synthetic legacy copy should be offered in this menu.
+    ev("change(()=>db.maps.push({...copy(M()),id:'legacy',copyOf:cur,title:M().title+' · laite'}));deviceCopies();$('archiveMap0').click()")
+    assert ev("db.mapBin.length===1&&db.maps.length===3&&wireData(db).version===10")
     ev("$('recoverMap0').click()")
     assert ev("!db.mapBin.length&&db.maps.length===4")
     assert ev("""()=>{
@@ -2853,6 +2857,16 @@ with sync_playwright() as pw:
         browser=getattr(pw,engine).launch(**opts)
         for w,h in [(390,844),(320,580),(820,1180),(1280,800),(1440,900)]:
             if os.getenv("WIDTHS") and str(w) not in os.environ["WIDTHS"].split():continue
+            if 'migration' in sys.argv:
+                from synkka import migration_test
+                migration_test(browser,w,h,app)
+                print(engine,w,'Laitekopioiden siirto OK',flush=True)
+                continue
+            if 'sync' in sys.argv:
+                from synkka import sync_test
+                sync_test(browser,w,h,app)
+                print(engine,w,'Yhteinen työtila ja suosikit OK',flush=True)
+                if 'sync' in sys.argv:continue
             if 'navigation' in sys.argv or len(sys.argv)==1:
                 from karttahaku import navigation_test
                 navigation_test(browser,w,h,app)

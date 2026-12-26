@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#202123">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="application-version" content="9.4">
 <title>Keissi</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -363,6 +364,20 @@ dialog::backdrop{background:#12192561}
  dialog[open].projectPage,dialog[open].drawer{animation:openSheet .14s ease-out}
 }
 dialog.drawer{position:fixed;inset:var(--top) auto var(--bottom) var(--left);margin:0;width:min(338px,calc(100% - 33px));height:calc(100dvh - var(--top) - var(--bottom))}
+.projectChoice{display:flex;align-items:center;min-width:0}
+.projectChoice>button:first-child{min-width:0;flex:1}
+.projectChoice .item span{overflow-wrap:anywhere;min-width:0}
+button.projectStar{flex:none;display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border-radius:12px;color:var(--sub)}
+button.projectStar .ico{width:20px;height:20px}
+button.projectStar[aria-pressed=true]{color:var(--link)}
+button.projectStar[aria-pressed=true] path{fill:currentColor}
+button.projectStar:focus-visible{outline:2px solid var(--link);outline-offset:-3px}
+.syncChoice{min-width:0;border:1px solid var(--hair);border-radius:14px;margin:12px 0;padding:8px;overflow-wrap:anywhere}
+.syncChoice legend{font-weight:600;max-width:100%}
+.syncChoice label{display:flex;gap:12px;min-height:48px;align-items:center;padding:8px;margin:0}
+.syncChoice input{flex:none;width:20px;height:20px;accent-color:var(--link)}
+.syncChoice label:has(:checked){background:var(--accent);border-radius:10px}
+.syncChoice span{min-width:0;white-space:pre-wrap}
 .pLibrary{margin:12px 0}
 #maps span{display:none}
 .wsSplit #maps span{display:inline;font-size:13px;font-weight:550}
@@ -4394,6 +4409,7 @@ function openWorkspace(d){
  return d
 }
 function wireData(d){
+ if(d.syncVersion===2||d.maps.some(m=>m.favorite)||d.mapBin?.some(t=>t.map.favorite))return {...d,version:10};
  // A formula can refer to a percentage in a different map.
  let maps=workspaceMaps(d);
  if([...maps,...(d.mapBin||[]).map(t=>t.map)].some(m=>[m,...m.trash||[]].some(g=>
@@ -5255,10 +5271,12 @@ const M=()=>db.maps.find(m=>m.id===cur)||demo, by=(id,m=M())=>m.nodes.find(n=>n.
 const W=()=>board.clientWidth,H=()=>board.clientHeight,limit=(x,a,b)=>Math.max(a,Math.min(x,b));
 function check(d,inner=false){
  const bad=()=>{throw Error('Tuntematon tai puutteellinen karttatiedosto. Tarkista tunnukset, ruudut ja nuolet.')};
- if(![1,2,3,4,5,6,7,8,9].includes(d?.version)||!Array.isArray(d.maps))bad();
+ if(![1,2,3,4,5,6,7,8,9,10].includes(d?.version)||!Array.isArray(d.maps))bad();
+ if(d.syncVersion!=null&&d.syncVersion!==2)bad();
  if(d.version>=4)d.version=3;
  let ids=new Set(),ok=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
  for(let m of d.maps){
+ if(m.favorite!=null&&typeof m.favorite!=='boolean')bad();
  if(!ok(m.id)||m.id==='demo'||ids.has(m.id)||typeof m.title!=='string'||!Array.isArray(m.nodes)||!Array.isArray(m.edges))bad();ids.add(m.id);
  let all=new Set(),nodes=new Set();
  for(let a of [...m.nodes,...m.edges]){
@@ -5311,7 +5329,7 @@ function eqFrame(a,b){
  for(let [k,v] of a)if(b.get(k)!==v)return false;
  return true
 }
-let recoveryKey=storage,localIssue='',draftId='',common=null,pendingUpload=null;
+let recoveryKey=storage,localIssue='',draftId='',common=null,pendingUpload=null,legacyChecked=false;
 let indexDB=null,localState=null,localQueue=Promise.resolve(),writing=0,localReady=false,commonData=null,commonMemo=null;
 const revisionKey='keissi:idb:revision';
 const indexedError='Tallennus laitteelle estyi. Vie varmuuskopio ennen sulkemista.';
@@ -5380,7 +5398,7 @@ function currentRecord(){
  if(!dirty||!common){commonMemo=commonData=null}
  else if(commonMemo!==common){commonMemo=common;commonData=freezeData(common,localState?.body)}
  return localRecord(freezeData(wireData(db),localState?.body),dirty&&base&&commonData||new Map,
-  {cur:nv?.picking?.cur||cur,base,dirty,pendingUpload,legacy:localState?.head.legacy||''})
+  {cur:nv?.picking?.cur||cur,base,dirty,pendingUpload,legacyChecked,legacy:localState?.head.legacy||''})
 }
 function readBody(rec){return openWorkspace(thawData(rec.body))}
 function loadRecord(rec){
@@ -5388,7 +5406,7 @@ function loadRecord(rec){
  let v=rec.head,next=readBody(rec);
  let previous=originalRows(rec);
  let original=v.dirty?(previous.size?thawData(previous):null):v.base?cloneWorkspace(next):null;
- db=next;base=v.base||'';dirty=!!v.dirty;common=original;pendingUpload=v.pendingUpload||null;localState=rec;
+ db=next;base=v.base||'';dirty=!!v.dirty;common=original;pendingUpload=v.pendingUpload||null;legacyChecked=!!v.legacyChecked;localState=rec;
  remote=null;historyBack=[];forward=[];stack=[];
  if(!db.maps.some(m=>m.id===cur))cur=db.maps.find(m=>m.id===v.cur)?.id||db.maps[0]?.id||'demo'
 }
@@ -5451,7 +5469,7 @@ async function commitLocal(rec){
   const old=localState?readBody(localState):{version:3,maps:[],people:[],slots:[],templates:[]};
   const source=readBody(latest),ours=readBody(rec);
   const merged=reconcile(old,ours,source);
-  if(merged.conflicts.length)return storeDraft(rec);
+  if(merged.unsafe||merged.conflicts.length)return storeDraft(rec);
   let ancestor=latest.head.dirty?originalRows(latest):latest.head.base?freezeData(source):new Map;
   let joint=localRecord(freezeData(wireData(merged.data)),ancestor,{...latest.head,cur:rec.head.cur,dirty:true});
   if(!await writeLocal('active',joint,latest))return storeDraft(rec);
@@ -6305,6 +6323,22 @@ function choose(id){
 
 // A project and its submaps share an overview. Visit each map once, including
 // imported graphs with repeated references, or even a cycle.
+// Sort only the projection. Map order, graph ownership and stable IDs stay intact.
+function favoritesFirst(list){
+ return list.filter(m=>m.favorite).concat(list.filter(m=>!m.favorite))
+}
+function favoriteButton(m){
+ return '<button type="button" class="projectStar" data-favorite="'+esc(m.id)+'" aria-label="Suosikki · '+esc(m.title)+'" aria-pressed="'+!!m.favorite+'" title="'+(m.favorite?'Poista suosikeista':'Lisää suosikkeihin')+'">'+icon('star')+'</button>'
+}
+function toggleFavorite(button,redraw){
+ let id=button.dataset.favorite,m=project(id),host=button.closest('.pLibrary,#view,#wsList,#wsMaps');
+ if(!m||!host)return;
+ change(()=>{if(m.favorite)delete m.favorite;else m.favorite=true},false,false);
+ redraw?.();
+ let next=$(host.id||'pDefault')?.querySelector('[data-favorite="'+id+'"]');
+ next?.focus({preventScroll:true});next?.scrollIntoView({block:'nearest'});
+ tell(m.favorite?'Lisätty suosikkeihin':'Poistettu suosikeista')
+}
 function projectIndex(){
  const byId=new Map(db.maps.map(m=>[m.id,m])),children=new Map(),nested=new Set(),owners=new Map(),groups=new Map(),list=[];
  for(let m of db.maps){
@@ -6320,7 +6354,10 @@ function projectIndex(){
  for(let id of children.get(m).slice().reverse())todo.push([byId.get(id),depth+1])
  }
  }
- return {list,groups,owners}
+ // Keep each family together without changing which root owns a shared submap.
+ let first=[],rest=[];
+ for(let row of list)(owners.get(row.m.id).favorite?first:rest).push(row);
+ return {list:first.concat(rest),groups,owners}
 }
 function projectGroup(m=M(),index=projectIndex()){
  return index.groups.get(index.owners.get(m.id))||[m]
@@ -6379,20 +6416,25 @@ function recallView(){
 window.addEventListener('pagehide',rememberView);
 function library(search=false){
  if(!wsCanSwitch())return;
- const {list}=projectIndex();
+ let {list}=projectIndex();
+ const libraryRows=()=>list.map(({m,depth},i)=>`<div class="projectChoice"><button class="item" id="map${i}" style="padding-left:${10+Math.min(depth,5)*14}px" ${m.id===cur?'aria-current="page"':''}>${icon(depth?'branch':'maps')}<span>${esc(m.title)}</span></button>${depth?'':favoriteButton(m)}</div>`).join('');
  panel('Projektit',`<div class="pActions">${item('project','add','Uusi projekti')}${btn('useModel','duplicate','Mallipohjat')}</div>
  <div class="pSearch">${icon('findView')}<input id="pFilter" type="search" enterkeyhint="search" autocomplete="off" placeholder="Hae karttaa tai ruutua…" aria-label="Hae karttaa, ruutua, kehystä tai näkymää" aria-controls="pHits"></div>
  <div id="pHits" hidden></div>
- <div id="pDefault"><div class="pLibrary">${list.map(({m,depth},i)=>`<button class="item" id="map${i}" style="padding-left:${10+Math.min(depth,5)*14}px" ${m.id===cur?'aria-current="page"':''}>${icon(depth?'branch':'maps')}<span>${esc(m.title)}</span></button>`).join('')}</div>
+ <div id="pDefault"><div class="pLibrary">${libraryRows()}</div>
  <hr>${item('overview','home','Etusivu')+item('importMap','maps','Tuo Hahmosta')+item('example','branch','Esimerkkikartta')+item('vault','sync','Holvi ja avain')}</div>`,
  {useModel:()=>templatesMenu(),project:()=>newMap(),importMap:importHahmo,overview:wsHome,example:()=>go('demo'),vault:settings},'',false,'drawer');
  modal.querySelector('.pLibrary').onclick=e=>{
   let b=e.target.closest('button');
+  if(b?.dataset.favorite)return toggleFavorite(b,()=>{
+   list=projectIndex().list;
+   modal.querySelector('.pLibrary').innerHTML=libraryRows()
+  });
   if(b)go(list[+b.id.slice(3)].m.id)
  };
  let input=$('pFilter'),hits=$('pHits'),results=[],active=0;
  if(search===true||matchMedia('(pointer:fine)').matches)input.focus({preventScroll:true});
- modal.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
+ if(!list[0]?.m.favorite)modal.querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});
  // Only index text as it is needed, and only for the lifetime of this drawer.
  let keys=new Map(),maps=[M(),...list.map(row=>row.m).filter(m=>m.id!==cur)];
  function find(){
@@ -7093,7 +7135,7 @@ function exportsPanel(){
 }
 function duplicates(maps,suffix=''){
  let ids=new Map(maps.map(m=>[m.id,uid()]));
- return copy(maps).map(m=>{m.id=ids.get(m.id);if(ids.has(m.copyOf))m.copyOf=ids.get(m.copyOf);m.title+=suffix;vRemap(m,ids);for(let a of [...m.nodes,...m.edges,...(m.trash||[]).flatMap(t=>t.nodes.concat(t.edges))])if(a.child)a.child=ids.get(a.child)||'';return m})
+ return copy(maps).map(m=>{m.id=ids.get(m.id);delete m.favorite;if(ids.has(m.copyOf))m.copyOf=ids.get(m.copyOf);m.title+=suffix;vRemap(m,ids);for(let a of [...m.nodes,...m.edges,...(m.trash||[]).flatMap(t=>t.nodes.concat(t.edges))])if(a.child)a.child=ids.get(a.child)||'';return m})
 }
 // Compare the entire map, including hidden fields, positions and trash. Free text is never rewritten.
 function sameMapKey(m,relative=false){
@@ -7117,8 +7159,8 @@ function mapUses(data){
  let ids=new Set(data.maps.map(m=>m.id)),used=new Set();
  function find(v,own){
   if(typeof v==='string'){
-   let id=v.split(':',1)[0];if(id!==own&&ids.has(id))used.add(id)
-  }else if(v&&typeof v==='object')for(let item of Object.values(v))find(item,own)
+   for(let id of v.split(/[:/]/))if(id!==own&&ids.has(id))used.add(id)
+  }else if(v&&typeof v==='object')for(let [k,item] of Object.entries(v)){if(!Array.isArray(v)&&k.includes('/'))find(k,own);find(item,own)}
  }
  for(let [k,v] of Object.entries(data))if(k!=='maps')find(v);
  for(let m of data.maps){
@@ -7127,6 +7169,21 @@ function mapUses(data){
   if(pins&&pins!=='[]')used.add(m.id)
  }
  return used
+}
+// The only ignorable provenance is a verified pointer to this exact original.
+function archiveCandidates(data,known){
+ let used=mapUses(data);
+ let byId=new Map(data.maps.map(m=>[m.id,m])),plans=[];
+ for(let m of data.maps){
+  // A single title suffix without provenance may be an intentional duplicate.
+  if(!m.copyOf&&!m.title.endsWith(' · laite · laite'))continue;
+  if(!isDeviceMap(m)||m.favorite||known.has(m.id)||used.has(m.id)||m.trash?.length||[...m.nodes,...m.edges].some(a=>a.child))continue;
+  let from=m.copyOf?byId.get(m.copyOf):null;
+  if(m.copyOf&&!from)continue;
+  let {copyOf,...content}=m;
+  if((from?[from]:data.maps).some(o=>!isDeviceMap(o)&&o.title===originalTitle(m)&&sameMapKey(content,true)===sameMapKey({...o,favorite:undefined},true)))plans.push(m.id)
+ }
+ return new Set(plans)
 }
 function cleanupPlan(data){
  let used=mapUses(data),keys=new Map,groups=new Map,peers=new Map,candidates=[],copies=[];
@@ -7142,7 +7199,7 @@ function cleanupPlan(data){
  for(let g of groups.values()){
   if(g.length<2)continue;
   let keep=g.find(x=>!isDeviceMap(x))||g.find(x=>used.has(x.id))||g[0],exact=sameMapKey(keep);
-  for(let m of g)if(m!==keep&&isDeviceMap(m)&&!used.has(m.id))candidates.push({m,keep,relative:sameMapKey(m)!==exact})
+  for(let m of g)if(m!==keep&&isDeviceMap(m)&&!m.favorite&&!used.has(m.id)&&![m,...m.trash||[]].some(g=>[...g.nodes,...g.edges].some(a=>a.child)))candidates.push({m,keep,relative:sameMapKey(m)!==exact})
  }
  return {used,peers,candidates,copies}
 }
@@ -7170,10 +7227,10 @@ function fileBackup(data,name='keissi.json'){
  }
  parts.push('}');download(name,new Blob(parts,{type:'application/json'}))
 }
-async function checkpoint(label){
+async function checkpoint(label,source=db){
  if(!indexDB||corrupt||!localReady)throw Error('Palautuspiste ei onnistu. Vie varmuuskopio.');
  await localQueue;
- const name='point-'+uid(),body=freezeData(wireData(db),localState?.body);
+ const name='point-'+uid(),body=freezeData(wireData(source),localState?.body);
  const point=localRecord(body,new Map,{cur,date:new Date().toISOString(),label});
  if(!await writeLocal(name,point,null)||!eqFrame(body,(await readLocal(name)).body))throw Error('Palautuspisteen tarkistus epäonnistui.');
  return name
@@ -7355,14 +7412,11 @@ async function pointsPanel(){
  panel('Palautuspisteet ja luonnokset',html,actions)
 }
 function combineBackup(incoming){
- // Only merge independent items. Preserve an edited duplicate as a separate map when safe.
  let joined=reconcile(null,db,incoming);
- if(joined.unsafe||joined.global||joined.conflicts.length&&!joined.forks.size)return error('Tietoja ei voitu yhdistää turvallisesti. Tarkista erot tai palauta tiedosto kokonaisena.');
- let next;
- try{next=includeForks(joined,db)}catch{return error('Viittaukset estävät yhdistämisen.')}
- if(sameData(db,next))return error('Tiedot ovat jo työtilassa.');
- if(!confirm('Yhdistetäänkö tiedot? Karttoja muutoksen jälkeen '+next.maps.length+'. Ristiriitaisia karttoja '+joined.forks.size+'. Ennen muutosta tehdään palautuspiste.'))return;
- protectedChange('Ennen tiedostojen yhdistämistä',()=>{db=next})
+ if(joined.unsafe||joined.conflicts.length)return error('Sama tunnus sisältää eri tietoja tai viittaukset muuttuisivat. Alkuperäinen tiedosto ja työtila säilyvät. Tarkista erot ennen palautusta.');
+ if(equalJSON(db,joined.data))return error('Tiedot ovat jo työtilassa.');
+ if(!confirm('Yhdistetäänkö tiedot? Karttoja muutoksen jälkeen '+joined.data.maps.length+'. Ennen muutosta tehdään palautuspiste.'))return;
+ protectedChange('Ennen tiedostojen yhdistämistä',()=>{db=joined.data})
 }
 function deviceCopies(){
  let rows=[],events={space:storagePanel},lazy=[];
@@ -7694,11 +7748,11 @@ function rows(list,tag='rows'){
 function bindRows(list,tag='rows'){
  list.forEach(({m,n},i)=>n.todo?bindTodo(m,n,tag+i):bind({[tag+'r'+i]:()=>{if(n.boundary){go(m.id);if(n.frame)frameEdit(n.frame);else options()}else if(hubPage==='team')openFromHub(m,n);else jump(m,n)},[tag+'c'+i]:()=>n.done?toggleTask(m,n):openFromHub(m,n)}))
 }
-function summary(m,i,maps){
+function summary(m,i,maps,root){
  let t=counts(maps?{nodes:maps.flatMap(a=>a.nodes)}:m);
  let progress=t.vaiheet&&has(m,'tasks')?t.valmiit+' / '+t.vaiheet:'';
  let info=[progress,t.myohassa?t.myohassa+' myöhässä':'',fmt(m.end)].filter(Boolean).join(' · ');
- return `<button class="project compactProject" id="pj${i}" title="${esc(m.title)}"><i class="dot" style="background:${pal()[i%4][1]}"></i><span>${esc(m.title)}</span><small>${esc(info)}</small></button>`
+ return `<div class="projectChoice"><button class="project compactProject" id="pj${i}" title="${esc(m.title)}"><i class="dot" style="background:${pal()[i%4][1]}"></i><span>${esc(m.title)}</span><small>${esc(info)}</small></button>${root?favoriteButton(m):''}</div>`
 }
 function hubRender(){
  let hub=$('hub');if(hub.hidden)return;
@@ -7713,7 +7767,7 @@ function hubRender(){
  else if(hubPage==='team')team();
  else if(hubPage==='axis')timeline();
  else{
- let index=projectIndex(),home=hubPage==='home',maps=home?[...index.groups.keys()].filter(m=>index.groups.get(m).some(hasWork)):db.maps;
+ let index=projectIndex(),home=hubPage==='home',maps=favoritesFirst(home?[...index.groups.keys()].filter(m=>index.groups.get(m).some(hasWork)):db.maps);
  if(hubFilter&&!maps.some(m=>m.id===hubFilter))hubFilter='';
  let included=hubFilter?projectGroup(project(hubFilter),index):db.maps;
  let work=agenda(included,hubTime).filter(a=>!!a.done===showFinished).map(a=>{
@@ -7729,10 +7783,11 @@ function hubRender(){
  ${vButtons('hubOrder',{due:'Määräajat',work:'Työskentely'},hubTime?'work':'due')}
  <select ${maps.length===1&&!hubFilter?'hidden':''} aria-label="Rajaa projektiin" id="filter">${opts({'':'Kaikki projektit',...Object.fromEntries(maps.map(m=>[m.id,m.title]))},hubFilter)}</select>
  ${rows(upcoming,'up')}${pending.length?'<h3>Ilman aikaa</h3>'+rows(pending,'laterRow'):''}</div>`:''}
- <div>${maps.length&&home?'<h3>Projektien tilanne</h3>':''}${maps.map((m,i)=>summary(m,i,home?index.groups.get(m):null)).join('')}${!home&&maps.length?item('himport','maps','Tuo Hahmosta'):''}</div></div>`;
+ <div>${maps.length&&home?'<h3>Projektien tilanne</h3>':''}${maps.map((m,i)=>summary(m,i,home?index.groups.get(m):null,index.groups.has(m))).join('')}${!home&&maps.length?item('himport','maps','Tuo Hahmosta'):''}</div></div>`;
  bind({begin:()=>newMap(home),guideDemo:()=>go('demo'),himport:importHahmo,openWork:()=>{showFinished=false;hubRender()},finished:()=>{showFinished=true;hubRender()}});
  if($('hubOrder'))$('hubOrder').onclick=ev=>{let b=ev.target.closest('button');if(b){hubTime=b.dataset.k==='work';hubRender()}};
  if($('filter'))$('filter').onchange=e=>{hubFilter=e.target.value;hubRender()};
+ for(let b of $('view').querySelectorAll('[data-favorite]'))b.onclick=()=>toggleFavorite(b);
  maps.forEach((m,i)=>$('pj'+i).onclick=()=>go(m.id));bindRows(upcoming,'up');bindRows(pending,'laterRow')
  }
  hub.scrollTop=prev
@@ -8939,71 +8994,132 @@ function conversation(id,shared=!!by(id)?.issue){
 
 
 const endpoint='https://api.github.com/repos/Kasibanaani/vault123/contents/data/luotsi.json';
-// Merge ID-addressed collections independently. A row is atomic, so deleting and
-// editing the same row cannot silently create a partial or resurrected object.
-function reconcile(ancestor,local,other){
- let global=false;const conflicts=[],forks=new Set(),lists=new Set(['maps','nodes','placements','edges','frames','vars','views','people','slots','templates','decks','trash','mapBin']);
- function conflict(l,r,map,key){
-  conflicts.push(map?.title||l?.title||r?.title||l?.name||r?.name||key);
-  if(map)forks.add(map.id);else global=true;
-  return r
+// Compare JSON by content. Key order can vary between a backup and a split vault.
+function equalJSON(a,b){
+ if(a===b)return true;
+ if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+ if(Array.isArray(a))return a.length===b.length&&a.every((v,i)=>equalJSON(v,b[i]));
+ let keys=Object.keys(a).filter(k=>a[k]!==undefined);
+ return keys.length===Object.keys(b).filter(k=>b[k]!==undefined).length&&keys.every(k=>Object.hasOwn(b,k)&&equalJSON(a[k],b[k]))
+}
+// Only rows with a stable identity can be joined. Without a common ancestor,
+// concurrent creations of one ID are alternatives, never invented siblings.
+function reconcile(ancestor,local,other,choices=[]){
+ const conflicts=[],lists=new Set([...seriesFields,'nodes','placements','edges','frames','vars','decks','trash','widgets','todos','blocks','scenarios','slides','items','tabs','rules','zones']);
+ const labels={value:'Arvo',text:'Teksti',title:'Nimi',note:'Muistiinpano',name:'Nimi',expr:'Kaava',nodes:'Ruutu',placements:'Sijainti',maps:'Kartta',vars:'Muuttuja',edges:'Yhteys',due:'Määräpäivä',description:'Kuvaus'};
+ const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
+ function conflict(l,r,path){
+  let i=conflicts.length;
+  conflicts.push({label:path.join(' › '),local:l,other:r});
+  return choices[i]==='local'?l:r
  }
- function field(b,l,r,key,map){
-  if(sameData(l,r)||sameData(b,l))return r;
-  if(sameData(b,r))return l;
-  if(lists.has(key)&&[b,l,r].every(a=>a===undefined||Array.isArray(a)&&a.every(x=>x?.id))){
+ function field(b,l,r,key,path){
+  if(equalJSON(l,r)||equalJSON(b,l))return r;
+  if(equalJSON(b,r))return l;
+  if(lists.has(key)&&[b,l,r].every(a=>a===undefined||Array.isArray(a)&&a.every(x=>typeof x?.id==='string')&&new Set(a.map(x=>x.id)).size===a.length)){
    let [bi,li,ri]=[b,l,r].map(a=>new Map((a||[]).map(x=>[x.id,x])));
    let shared=a=>[...a.keys()].filter(k=>bi.has(k)&&li.has(k)&&ri.has(k));
    let left=shared(li),right=shared(ri),prior=shared(bi);
    let ordered=ri,extra=li;
-   if(!sameData(left,prior)){
-    if(sameData(right,prior)){ordered=li;extra=ri}
-    else if(!sameData(left,right))conflict(l,r,map,key)
+   if(!equalJSON(left,prior)&&(equalJSON(right,prior)||!equalJSON(left,right)&&conflict(left,right,[...path,'Järjestys'])===left)){
+    ordered=li;extra=ri
+   }
+   // Place new rows next to their preceding neighbour, even after a reorder.
+   let order=[...ordered.keys()],at=prior.length?0:ordered.size;
+   for(let id of extra.keys()){
+    if(ordered.has(id))at=order.indexOf(id)+1;
+    else if(!bi.has(id))order.splice(at++,0,id)
    }
    let out=[];
-   for(let id of new Set([...ordered.keys(),...extra.keys()])){
+   for(let id of new Set([...order,...extra.keys()])){
     let a=bi.get(id),x=li.get(id),y=ri.get(id),v;
-    if(sameData(a,x)||sameData(x,y))v=y;
-    else if(sameData(a,y))v=x;
-    else if(key==='maps'&&x&&y&&a)v=fields(a,x,y,x);
-    else v=conflict(x,y,key==='maps'?x||y:map,key);
+    let item=x||y,where=[...path,item.title||item.name||String(item.text||'').slice(0,55)||id];
+    if(equalJSON(a,x)||equalJSON(x,y))v=y;
+    else if(equalJSON(a,y))v=x;
+    else if(x&&y&&a)v=fields(a,x,y,where);
+    else v=conflict(x,y,where);
     if(v!==undefined)out.push(v)
    }
    return out
   }
-  return conflict(l,r,map,key)
+  // An observation log is append-only only when both sides retain the entire prefix.
+  if(['log','messages'].includes(key)&&[l,r].every(a=>Array.isArray(a)&&equalJSON(a.slice(0,b?.length||0),b||[]))){
+   let tail=r.slice(b?.length||0);
+   return [...r,...l.slice(b?.length||0).filter(v=>{
+    let i=tail.findIndex(w=>equalJSON(w,v));if(i<0)return true;tail.splice(i,1);return false
+   })]
+  }
+  if(object(b)&&object(l)&&object(r)&&b.id===l.id&&b.id===r.id)return fields(b,l,r,path);
+  return conflict(l,r,path)
  }
- function fields(b,l,r,map){
-  let out={};
-  for(let k of new Set([...Object.keys(r),...Object.keys(l),...Object.keys(b)])){
-   if(k==='__proto__')continue;
-   let v=field(b[k],l[k],r[k],k,map);if(v!==undefined)out[k]=v
+ function fields(b,l,r,path){
+  const out=Object.create(null),keys=new Set([...Object.keys(r),...Object.keys(l),...Object.keys(b)]);
+  // Keep formula text and its stable references together when both were edited.
+  const formula=['expr','links','formula','fx','when','gate'].filter(k=>keys.has(k));
+  if(formula.length>1){
+   const parts=o=>Object.fromEntries(formula.map(k=>[k,o[k]]));
+   const [a,x,y]=[b,l,r].map(parts);
+   if(!equalJSON(x,y)&&!equalJSON(a,x)&&!equalJSON(a,y)){
+    Object.assign(out,conflict(x,y,[...path,'Kaava ja viitteet']));
+    for(let k of formula)keys.delete(k)
+   }
+  }
+  for(let k of keys){
+   let v=field(b[k],l[k],r[k],k,[...path,labels[k]||k]);if(v!==undefined)out[k]=v
   }
   return out
  }
- let data=fields(ancestor||{},local,other,null);
+ let data=fields(ancestor||{},local,other,[]);
+ // Moving a map to the archive and editing it elsewhere is one decision.
+ // If the edited map wins, its old archive row cannot also be active.
+ if(ancestor&&data.mapBin?.length&&conflicts.length){
+  data.mapBin=data.mapBin.filter(t=>!data.maps.some(m=>m.id===t.id)||
+   !ancestor.maps.some(m=>m.id===t.id)||local.maps.some(m=>m.id===t.id)===other.maps.some(m=>m.id===t.id))
+ }
  try{
   data=check(copy(data));
   for(let m of data.maps){
    let prev=other.maps.find(v=>v.id===m.id);
-   if(!prev||sameData(m,prev))continue;
+   if(!prev||equalJSON(m,prev))continue;
    if(frameConflict(m)||scheduleIssue(m)&&scheduleIssue(m)!==scheduleIssue(prev))throw Error()
   }
+  checkMergedLinks(data,local,other)
  }catch{
-  conflicts.push('Tarkista sidokset, viittaukset ja varaukset');
-  return {data:other,conflicts,forks:new Set(),unsafe:true}
+  return {data:other,conflicts,unsafe:true}
  }
- return {data,conflicts,forks,global}
+ return {data,conflicts}
 }
-function includeForks(result,local){
- let ids=new Map([...result.forks].map(id=>[id,uid()]));
- for(let m of local.maps.filter(m=>ids.has(m.id))){
-  let d=copy(m);d.id=ids.get(m.id);d.copyOf=m.id;d.title+=' · laite';vRemap(d,ids);
-  for(let a of [...d.nodes,...d.edges])if(ids.has(a.child))a.child=ids.get(a.child);
-  result.data.maps.push(d);
-  for(let s of local.slots.filter(s=>s.mapId===m.id))result.data.slots.push({...copy(s),mapId:d.id,id:uid()})
+// A move or deletion on one device must not strand a new reference on another.
+function checkMergedLinks(data,...sources){
+ const live=new Map(data.maps.map(m=>[m.id,m]));
+ function refs(m){
+  let out=new Set;
+  function scan(v,key){
+   if(typeof v==='string'&&['ref','refs','links','listRef','from','entries','pins'].includes(key)&&v.includes(':'))out.add(v);
+   else if(Array.isArray(v))v.forEach(x=>scan(x,key));
+   else if(v&&typeof v==='object')for(let [k,x] of Object.entries(v))scan(x,k)
+  }
+  scan(m);return out
  }
- return check(copy(result.data))
+ for(let source of sources){
+  let old=new Map(source.maps.map(m=>[m.id,m]));
+  for(let m of data.maps){
+   let before=old.get(m.id);if(!before)continue;
+   let family,prior,now;
+   for(let id of refs(before)){
+    let [map,key]=id.split(':'),owner=old.get(map);
+    if(!owner||!(now??=refs(m)).has(id))continue;
+    let next=live.get(map);
+    if(!next)throw Error();
+    let v=owner.vars?.find(x=>x.id===key),n=next.vars?.find(x=>x.id===key);
+    if(v&&!n)throw Error();
+    if(map===m.id)continue;
+    prior??=vFamily(before,source.maps);family??=vFamily(m,data.maps);
+    let allowed=(f,x)=>f.has(map)||x?.global||x?.shared?.some(k=>f.has(k));
+    if(allowed(prior,v)&&!allowed(family,n))throw Error()
+   }
+  }
+ }
 }
 let waitSync,checked=0,retryCount=0,retryTimer,transient=false,etag='',cachedVault=null;
 function syncLabel(){
@@ -9046,7 +9162,7 @@ function settings(replaceKey=false){
  if(remote)return review();
  let blocked=!refreshAuth(),ask=!key||replaceKey===true;
  let help=blocked?'Selain ei salli tallennustilan käyttöä. Tarkista selaimen asetukset.':key?'Avain on tallessa tässä selaimessa. Synkronoi käyttää sitä.':'Avainta ei löytynyt tästä selaintilasta. Safari, kotinäyttö ja yksityinen ikkuna voivat käyttää eri tallennustiloja. Avaa Keissi ensin tavallisesta paikastasi.';
- panel('Holvi ja avain','<p>'+esc(help)+'</p><p>Yksityinen vault123 · data/luotsi.json</p><p>Anna vain tähän repoon rajattu GitHub-avain, jolla on Contents-luku- ja kirjoitusoikeus. Avain jää tämän selaimen tallennustilaan. Käytä vain omaa laitetta.</p>'+(ask?'<label for="token">GitHub-avain</label><input id="token" autocomplete="off" autocapitalize="none" spellcheck="false" type="password" placeholder="Liitä avain">':'<button id="replaceKey">Vaihda avain</button>')+'<label><input type="checkbox" id="auto" '+(auto?'checked':'')+'>Automaattinen synkronointi</label><p>Näkyvissä oleva appi tarkistaa muutokset noin 45 sekunnin välein ja lähettää muokkaukset kirjoitustauon jälkeen. Holvista tulevat muutokset voi tarkistaa ensin.</p><p>Älä tallenna potilas- tai asiakastietoja.</p><div class="toolbar">'+(key?'<button id="forget">Unohda avain</button>':'')+'<button id="saveKey" class="save">Synkronoi</button></div>',
+ panel('Holvi ja avain','<p>'+esc(help)+'</p><p>Yksityinen vault123 · data/luotsi.json</p><p>Anna vain tähän repoon rajattu GitHub-avain, jolla on Contents-luku- ja kirjoitusoikeus. Avain jää tämän selaimen tallennustilaan. Käytä vain omaa laitetta.</p>'+(ask?'<label for="token">GitHub-avain</label><input id="token" autocomplete="off" autocapitalize="none" spellcheck="false" type="password" placeholder="Liitä avain">':'<button id="replaceKey">Vaihda avain</button>')+'<label><input type="checkbox" id="auto" '+(auto?'checked':'')+'>Automaattinen synkronointi</label><p>Näkyvissä oleva appi tarkistaa muutokset noin 45 sekunnin välein ja lähettää muokkaukset kirjoitustauon jälkeen. Erilliset muutokset yhdistyvät automaattisesti. Saman tiedon muutoksista voit valita käytettävän version.</p><p>Älä tallenna potilas- tai asiakastietoja.</p><div class="toolbar">'+(key?'<button id="forget">Unohda avain</button>':'')+'<button id="saveKey" class="save">Synkronoi</button></div>',
  {replaceKey:()=>settings(true),forget:()=>{if(!confirm('Unohdetaanko Holvin avain tästä selaimesta?'))return;try{localStorage.removeItem('luotsi:gh');refreshAuth();done()}catch{error('Selaimen tallennustila ei ole käytettävissä.')}},saveKey:()=>{
  let k=$('token')?.value.trim()||key;if(!k)return error('Anna ensin avain.');
  try{auto=$('auto').checked;localStorage.setItem('luotsi:auto',auto?'on':'off');localStorage.setItem('luotsi:gh',k);if(localStorage.getItem('luotsi:gh')!==k)throw Error();
@@ -9173,6 +9289,42 @@ function partProgress(label,n,total){
  lastProgress=Date.now();transferLabel=label+' · '+n+' / '+total;
  syncState();if(!editingWorkspace())tell(transferLabel,1300)
 }
+// A directory is a complete index, including sheet chunks. Never accept a
+// missing or unlisted row as a deletion, or bind one map's data to another ID.
+function validateRows(rows){
+ const seen=new Set(['layout']),fields=new Set,layout=JSON.parse(rows.get('layout'));
+ if(!Array.isArray(layout))throw vaultError();
+ for(let pair of layout){
+  if(!Array.isArray(pair)||pair.length<1||pair.length>2)throw vaultError();
+  let [field,ids]=pair;
+  if(typeof field!=='string'||fields.has(field))throw vaultError();
+  fields.add(field);
+  if(pair.length===1){
+   if(seriesFields.includes(field)||!rows.has('field/'+field))throw vaultError();
+   seen.add('field/'+field);continue
+  }
+  if(!seriesFields.includes(field)||!Array.isArray(ids))throw vaultError();
+  for(let [i,k] of ids.entries()){
+   if(seen.has(k)||!rows.has(k))throw vaultError();
+   let item=JSON.parse(rows.get(k));
+   if(k!==field+'/'+(item?.id||i))throw vaultError();
+   seen.add(k);
+   if(field==='maps')for(let n of item.nodes||[])for(let tab of n.book?.tabs||[])if(tab.cellChunks){
+    if(!Array.isArray(tab.cellChunks)||!tab.cellChunks.length||Object.keys(tab.cells||{}).length)throw vaultError();
+    let cells=new Set;
+    for(let [j,name] of tab.cellChunks.entries()){
+     if(name!==k+'/sheets/'+n.id+'/'+tab.id+'/'+j||seen.has(name)||!rows.has(name))throw vaultError();
+     seen.add(name);
+     for(let id of Object.keys(JSON.parse(rows.get(name)))){
+      if(cells.has(id))throw vaultError();
+      cells.add(id)
+     }
+    }
+   }
+  }
+ }
+ if(seen.size!==rows.size||!fields.has('maps')||!fields.has('version'))throw vaultError()
+}
 async function unpackParts(index,auth,cache=new Map){
  const entries=await readDirectory(index,auth),rows=new Map;
  let old=localState?.body,completed=0;
@@ -9190,11 +9342,14 @@ async function unpackParts(index,auth,cache=new Map){
   }
   rows.set(k,pieces.join(''));partProgress('Tarkistetaan Holvin tietoja',++completed,entries.length)
  });
+ validateRows(rows);
  return thawData(rows)
 }
 async function unpackRemote(v){
- const auth=key,doc=JSON.parse(decoded(v));
+ const auth=key,body=decoded(v),doc=JSON.parse(body);
+ if(blobPattern.test(v.sha)&&await blobName(body)!==v.sha)throw vaultError();
  if(partialRead?.sha!==v.sha)partialRead=null;
+ if(doc.format&&doc.format!==partFormat)throw Error('Holvin muoto on uudempi. Päivitä Keissi.');
  if(doc.format!==partFormat)return openWorkspace(await vUnpack(doc));
  partialRead??={sha:v.sha,cache:new Map};
  try{
@@ -9254,12 +9409,12 @@ async function publishParts(plan,expected,auth){
  return plan.sha
 }
 function acceptWorkspace(data,source,sha,first=false){
- let before={db,cur,stack,demo};db=cloneWorkspace(data);base=sha;common=source;pendingUpload=null;
- dirty=!sameData(db,source);remote=null;stack=[];historyBack=[];forward=[];
+ db=cloneWorkspace(data);base=sha;common=source;pendingUpload=null;
+ dirty=!equalJSON(db,source);remote=null;stack=[];historyBack=[];forward=[];
  if(first||!db.maps.some(m=>m.id===cur))cur=db.maps[0]?.id||'demo';
- if(!dirty)keep(before);
+ // A background pull must not turn Undo into a whole-workspace rollback.
  sel=join='';resetTools();problem='';transient=false;checked=Date.now();
- let saved=persist();draw(true);recallView();if(nv)nvShow();if(saved&&dirty)schedule();
+ let saved=persist(true);draw(true);recallView();if(nv)nvShow();if(saved&&dirty)schedule();
  return saved
 }
 function syncFailure(e){
@@ -9268,6 +9423,33 @@ function syncFailure(e){
  tell(transient?'Muutokset odottavat lähetystä. '+problem:problem,6000);
  if(transient)retrySync()
 }
+function pendingMerge(source,choices){
+ if(!dirty&&(base||!seriesFields.some(k=>db[k]?.length)))return {data:source,conflicts:[]};
+ // With no baseline, an archived map may still be active on a legacy device.
+ // Only collapse an exact, unreferenced match. A real edit requires a decision.
+ let local=db;
+ if(!common&&source.mapBin?.length){
+  let used=mapUses(db);
+  local={...db,maps:db.maps.filter(m=>used.has(m.id)||!source.mapBin.some(t=>t.archived&&t.id===m.id&&equalJSON(t.map,m)))}
+ }
+ let result=reconcile(common,local,source,choices);
+ result.unbased=!common&&seriesFields.some(k=>local[k]?.length)&&seriesFields.some(k=>source[k]?.length);
+ return result
+}
+async function archiveLegacyCopies(source){
+ if(legacyChecked)return true;
+ const known=new Set([...source.maps,...source.mapBin||[]].map(m=>m.id));
+ const ids=archiveCandidates(db,known);
+ if(!ids.size){legacyChecked=true;return true}
+ let original=cloneWorkspace(db);
+ await checkpoint('Ennen vanhojen laitekopioiden arkistointia');
+ if(!await localStable()||!equalJSON(db,original)||editingWorkspace())return false;
+ moveToBin(db,ids,true);legacyChecked=true;
+ if(ids.has(cur)){cur=db.maps[0]?.id||'demo';sel=join='';stack=[]}
+ draw(true);
+ tell('Arkistoon siirrettiin '+ids.size+' identtistä laitekopiota. Palautuspiste on tallessa.',6000);
+ return true
+}
 async function sync(manual){
  if(!localReady||!key||busy||remote||corrupt||inlineState||trial||picker||pinDrag||runningDeck||fx||nv?.picking||localIssue)return;
  if(!manual&&(!auto||problem&&!transient||blockingDialog()||wsEditor?.changed||drag||present||document.hidden))return;
@@ -9275,97 +9457,103 @@ async function sync(manual){
  try{
   if(!await localStable()||k!==key)return;
   let v=await request();if(k!==key)return;
-  let data=v.sha===base?null:await unpackRemote(v);if(k!==key||!await localStable())return;
+  if(!v?.sha)throw vaultError();
+  let data=v.sha===base&&(!dirty||common)?null:await unpackRemote(v);
+  if(k!==key||!await localStable())return;
   transient=false;problem='';
   if(v.sha!==base){
    if(!data)throw Error('Versio vaihtui. Tarkista Holvi uudelleen.');
    let ownWrite=pendingUpload&&(pendingUpload==='parts-'+v.sha||!pendingUpload.startsWith('parts-')&&await vPageName(JSON.stringify(vaultData(data)))===pendingUpload);
-   if(ownWrite||sameData(vaultData(data),vaultData(db))||!base&&!['maps','people','slots','templates','views','mapBin'].some(f=>data[f]?.length)){
-    base=v.sha;common=data;dirty=!sameData(vaultData(data),vaultData(db));pendingUpload=null;if(!persist())return
+   if(k!==key||!await localStable())return;
+   if(ownWrite||equalJSON(data,db)){
+    base=v.sha;common=data;dirty=!equalJSON(data,db);pendingUpload=null;if(!persist(true))return
    }else{
-    let result=dirty&&common?reconcile(common,db,data):null;
-    if(result&&!result.conflicts.length&&!editingWorkspace()){
-     if(!acceptWorkspace(result.data,data,v.sha))return
-    }else{
-     remote={data,sha:v.sha};if(manual&&!blockingDialog()&&!drag&&!inlineState)review();else tell('Holvi odottaa valintaasi. Avaa nuolikehä.',6000);return
+    if(editingWorkspace()){checked=0;schedule();if(manual)tell('Viimeistele muokkaus. Holvissa odottaa muutoksia.');return}
+    let result=pendingMerge(data);
+    if(result.unsafe||result.conflicts.length||result.unbased){
+     remote={data,sha:v.sha};if(manual)review();else tell('Tarkista ristiriita nuolikehästä. Työ on tallessa laitteella.',6000);return
     }
+    if(!acceptWorkspace(result.data,data,v.sha,!base))return
    }
-  }else if(!common&&!dirty)common=cloneWorkspace(db);
-  if(dirty&&!editingWorkspace()){
+  }else if(!common)common=data||cloneWorkspace(db);
+  if(dirty&&editingWorkspace()){checked=0;schedule();if(manual)tell('Viimeistele muokkaus ennen lähetystä.');return}
+  if(dirty){
+   if(!await archiveLegacyCopies(common)||k!==key||!await localStable()||editingWorkspace()){schedule();return}
+   // A v10 vault refuses writes from clients that still create device forks.
+   db.syncVersion=2;
    const initial=cloneWorkspace(db),expected=base,plan=await prepareVault(initial,v,k);
    if(k!==key||!await localStable())return;
    pendingUpload=plan.proof;
-   if(!persist()||!await localStable()||k!==key)return;
+   if(!persist(true)||!await localStable()||k!==key)return;
    const uploaded=plan.value?(await request({branch:'main',message:'keissi: päivitä kartat',content:utf64(plan.value),sha:expected})).content.sha:
     await publishParts(plan,expected,k);
    if(k!==key)return;
-   base=uploaded;common=initial;pendingUpload=null;dirty=!sameData(db,initial);if(!persist())return;if(dirty)schedule()
+   if(!uploaded)throw vaultError();
+   base=uploaded;common=initial;pendingUpload=null;dirty=!equalJSON(db,initial);if(!persist(true))return;if(dirty)schedule()
   }
   retryCount=0;clearTimeout(retryTimer);checked=Date.now();problem='';if(manual)tell(dirty?'Muutos odottaa lähetystä':'Holvi on ajan tasalla')
  }catch(e){if(k===key)syncFailure(e)}
  finally{await localQueue;transferLabel='';busy=false;syncState();receiveTab()}
 }
-async function resolveRemote(choice,expected){
+async function resolveRemote(choices,expected){
  if(busy||!remote)return;
  busy=true;syncState();
- let k=key;
+ let k=key,current=remote,upload=false,dialog=$('content').firstChild;
  try{
-  let v=await request(null,endpoint,true);if(k!==key||!remote)return;
+  let v=await request(null,endpoint,true);if(k!==key||current!==remote)return;
   if(v.sha!==remote.sha){
-   let data=await unpackRemote(v);if(k!==key)return;
-   remote={data,sha:v.sha};review();error('Holvi muuttui. Tarkista uusin versio ennen hyväksyntää.');return
+   let data=await unpackRemote(v);if(k!==key||current!==remote)return;
+   remote={data,sha:v.sha};if(!modal.open||dialog!==$('content').firstChild)return;review();error('Holvi muuttui. Tarkista uusin versio ennen hyväksyntää.');return
   }
-  if(!await localStable()){done();receiveTab();tell('Toinen välilehti muuttui. Avaa nuolikehä uudelleen.');return}
-  if(!sameData(db,expected)){review();error('Paikalliset tiedot muuttuivat. Tarkista valinta.');return}
-  let source=remote.data,data=source;
-  if(choice==='device')data=db;
-  else if(dirty&&choice==='both'){
-   let result=reconcile(common,db,source);
-   if(result.unsafe)throw Error('Yhdistäminen ei onnistu turvallisesti. Vie ensin varmuuskopio.');
-   data=includeForks(result,db)
+  if(!await localStable()){done();tell('Toinen välilehti muuttui. Avaa nuolikehä uudelleen.');return}
+  if(!equalJSON(db,expected)){review();error('Paikalliset tiedot muuttuivat. Tarkista valinta.');return}
+  let source=remote.data,result=pendingMerge(source,choices),data=result.data;
+  if(choices==='vault')data=source;
+  else if(choices==='device')data=db;
+  else if(result.unsafe){review(true);return error('Valinnat katkaisisivat yhteyksiä. Tarkista työtila ennen jatkamista.')}
+  else if(result.conflicts.some((_,i)=>!['local','remote'].includes(choices[i])))return error('Tarkista valinnat.');
+  if(!modal.open||dialog!==$('content').firstChild)return;
+  await checkpoint('Ennen yhdistämistä · tämä laite',expected);
+  await checkpoint('Ennen yhdistämistä · Holvi',source);
+  if(!modal.open||dialog!==$('content').firstChild)return;
+  if(k!==key||current!==remote||!await localStable()||!equalJSON(db,expected))throw Error('Työtila muuttui. Tarkista tiedot uudelleen.');
+  done();
+  if(acceptWorkspace(data,source,v.sha,!base)){
+   await localQueue;upload=dirty&&!localIssue;
+   if(!localIssue)tell('Molemmat versiot ovat tämän laitteen palautuspisteissä.',5000)
   }
-  if(data!==db&&dirty&&db.maps.length){
-   await checkpoint('Ennen Holvin muutosten hyväksymistä');
-   if(k!==key||!remote||!await localStable()||!sameData(db,expected))throw Error('Työtila muuttui. Tarkista tiedot uudelleen.')
-  }
-  done();if(acceptWorkspace(data,source,v.sha,!base))tell('Kartat päivitetty')
- }catch(e){syncFailure(e);error(problem)}
- finally{await localQueue;transferLabel='';busy=false;syncState()}
+ }catch(e){
+  if(k===key){syncFailure(e);error(problem);if([401,403,404].includes(e.status))remote=null}
+ }
+ finally{await localQueue;transferLabel='';busy=false;syncState();receiveTab()}
+ if(upload)await sync(true)
 }
-function review(){
+function review(whole=false){
  if(!remote)return;
- let maps=remote.data.maps,changes=[],highlight=new Set();if(JSON.stringify(db.templates)!==JSON.stringify(remote.data.templates))changes.push('Mallipohjat muuttuivat');if(JSON.stringify([db.slots,db.people])!==JSON.stringify([remote.data.slots,remote.data.people]))changes.push('Työntekijät tai slotit muuttuneet');
- if(JSON.stringify(db.views||[])!==JSON.stringify(remote.data.views||[]))changes.push('Näkymät muuttuivat');
- for(let m of maps){
- let old=db.maps.find(x=>x.id===m.id);
- if(!old){changes.push('Uusi kartta · '+m.title);continue}
- if(JSON.stringify([m.slides,m.decks])!==JSON.stringify([old.slides,old.decks]))changes.push(m.title+' · Esitykset muuttuivat');
- if(JSON.stringify(m.phasePlan)!==JSON.stringify(old.phasePlan))changes.push(m.title+' · Vaihejako muuttui');
- if(m.end!==old.end||m.start!==old.start)changes.push(m.title+' · Projektin aikarajat muuttuivat');
- if(JSON.stringify(m.frames)!==JSON.stringify(old.frames))changes.push(m.title+' · Kehykset muuttuivat');
- if(JSON.stringify(m.vars)!==JSON.stringify(old.vars))changes.push(m.title+' · Arvot tai historia muuttuivat');
- if((m.inbox||'')!==(old.inbox||''))changes.push(m.title+' · Inbox muuttui');
- if((m.description||'')!==(old.description||'')||JSON.stringify(m.pins||[])!==JSON.stringify(old.pins||[]))changes.push(m.title+' · Projektisivu muuttui');
- if(m.title!==old.title)changes.push(old.title+' → '+m.title);
- for(let a of [...m.nodes,...m.edges]){
- let o=by(a.id,old);if(JSON.stringify(o)!==JSON.stringify(a)||JSON.stringify(placesOf(m,a.id))!==JSON.stringify(placesOf(old,a.id))){highlight.add(a.id);changes.push(m.title+' · '+(o?'Muuttunut':'Uusi')+' · '+(a.text||a.label||'nuoli')+(a.note?' – '+a.note.slice(0,180)+(a.note.length>180?'…':''):''))}
+ let result=pendingMerge(remote.data),expected=cloneWorkspace(db);
+ let {conflicts,unsafe}=result;
+ if(whole===true)unsafe=true;
+ let intro=unsafe?'Viittaukset tai varaukset estävät turvallisen yhdistämisen. Valinta koskee koko työtilaa.':
+  result.unbased?'Yhteinen lähtöversio puuttuu. Yhdistäminen tuo mukaan myös vain tällä laitteella olevat kartat.':
+  'Muut muutokset yhdistetään automaattisesti. Valitse, kumpi muutos jää käyttöön.';
+ function preview(v){
+  let s=v===undefined?'Poistettu':typeof v==='string'?v||'Tyhjä':JSON.stringify(v);
+  return esc(s.length>250?s.slice(0,250)+'…':s)
  }
- for(let a of [...old.nodes,...old.edges])if(!by(a.id,m))changes.push('Poistettu · '+(a.text||a.label||'nuoli'))
- }
- for(let m of db.maps)if(!maps.some(n=>n.id===m.id))changes.push('Vain laitteella · '+m.title);
- if(!sameData(db.mapBin||[],remote.data.mapBin||[]))changes.push('Arkisto tai karttaroskakori muuttui');
- let result=dirty?reconcile(common,db,remote.data):null,expected=cloneWorkspace(db);
- let unresolved=result&&(result.unsafe||result.conflicts.length>0&&(!result.forks.size||result.global));
- let message=dirty?(result.conflicts.length?'Ristiriita · '+unique(result.conflicts).join(', ')+'. ':'')+
- (unresolved?'Vie varmuuskopio ennen koko työtilan valintaa.':result.forks.size?'Säilytä molemmat kopioi vain ristiriitaiset kartat.':'Erilliset muutokset yhdistetään.'):
- 'Voit palata aiempaan versioon Kumoa-painikkeesta.';
- panel('Muutokset Holvissa','<p>'+esc(message)+'</p><p>'+esc(changes.join('\n')||'Kartan asetuksia muutettu.').replaceAll('\n','<br>')+'</p>'+
- '<div class="toolbar"><button id="later">Myöhemmin</button>'+
- (unresolved?'<button id="safeBackup">Vie kopio</button><button id="device">Käytä laitetta</button>':'')+
- '<button id="take" class="save">'+(dirty&&!unresolved?'Säilytä molemmat':'Avaa Holvista')+'</button></div>',{
-  later:done,safeBackup:backup,device:()=>{if(confirm('Korvataanko Holvin versio tämän laitteen tiedoilla?'))resolveRemote('device',expected)},
-  take:()=>{if(!unresolved||confirm('Korvataanko laitteen muutokset Holvin tiedoilla?'))resolveRemote(unresolved?'remote':'both',expected)}
- })
+ let rows=unsafe?'':conflicts.map(({label,local,other},i)=>
+  '<fieldset class="syncChoice"><legend>'+esc(label)+'</legend>'+
+  [['local','Tämä laite',local],['remote','Holvi',other]].map(([side,name,value])=>
+   '<label><input type="radio" name="side'+i+'" value="'+side+'"><span><b>'+name+'</b><br>'+preview(value)+'</span></label>').join('')+'</fieldset>').join('');
+ let actions=unsafe?'<button id="device">Käytä laitetta</button><button id="vaultChoice">Käytä Holvia</button>':
+  '<button id="take" class="save" '+(conflicts.length?'disabled':'')+'>'+(conflicts.length?'Tallenna valinnat':'Yhdistä')+'</button>';
+ function replace(side){if(confirm('Korvataanko koko työtila? Molemmat versiot säilyvät tämän laitteen palautuspisteissä.'))resolveRemote(side,expected)}
+ const picks=()=>conflicts.map((_,i)=>$('content').querySelector('input[name="side'+i+'"]:checked')?.value);
+ panel(unsafe?'Tarkista työtila':conflicts.length?'Samaa tietoa muutettiin':'Yhdistä laitteet',
+  '<p>'+intro+'</p>'+rows+'<p>Molemmat versiot tallennetaan tälle laitteelle. Löydät ne Työtilan hallinnasta kohdasta Palautuspisteet ja luonnokset.</p>'+
+  '<div class="toolbar"><button id="later">Myöhemmin</button>'+actions+'</div>',{
+   later:done,device:()=>replace('device'),vaultChoice:()=>replace('vault'),take:()=>resolveRemote(picks(),expected)
+  });
+ for(let b of $('content').querySelectorAll('.syncChoice input'))b.onchange=()=>$('take').disabled=!picks().every(Boolean)
 }
 setInterval(()=>{if(Date.now()-checked>40000)sync(false)},45000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshAuth();receiveTab();if(transient||Date.now()-checked>15000)sync(false)}});
@@ -18057,6 +18245,7 @@ function wsLists(index=projectIndex(),deadlines=agenda(db.maps)){
   let before=branch?`<button class="wsBranch" data-branch="${esc(id)}" aria-expanded="${open}" aria-label="${open?'Sulje':'Avaa'} alikartat · ${esc(name)}">${icon(open?'down':'next')}</button>`:'';
   let action=side?'Avaa oikealla':'Avaa vasemmassa yläruudussa';
   let after=view?`<button class="wsHere" data-${side?'right':'here'}="${esc(id)}" title="${action}" aria-label="${action} · ${esc(name)}">${icon(side?'expand':'sidebar')}</button>`:'';
+  if(kind==='maps'&&!depth&&index.groups.has(project(id)))after=favoriteButton(project(id));
   return `<div class="wsRow" style="padding-left:${Math.min(5,depth)*14}px">${before}<button class="wsLink" data-open="${kind}" data-id="${esc(id)}" draggable="${kind==='maps'||view}" title="${esc(name)}">${icon(k)}<span>${esc(name)}</span>${meta}</button>${after}</div>`
  }
  function rows(pane,side){
@@ -18190,6 +18379,7 @@ wsLive.onkeydown=e=>{
  if(e.key==='Enter'&&e.target.matches('input')&&nvField(e.target,wsSide)?.w)e.target.blur()
 };
 wsRoot.onclick=e=>{
+ let star=e.target.closest('[data-favorite]');if(star)return toggleFavorite(star);
  let b=e.target.closest('[data-open],[data-here],[data-right],[data-branch]');if(!b)return;
  if(b.dataset.right)return wsSelect('views',b.dataset.right);
  if(b.dataset.here||(b.dataset.open==='views'&&$('wsList').contains(b)))return wsSetPane(true,'live',b.dataset.here||b.dataset.id);

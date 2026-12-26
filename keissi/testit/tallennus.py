@@ -200,6 +200,7 @@ class MockVault:
         def send(obj,status=200):r.fulfill(json=obj,status=status,headers=headers)
         def file(text):
             return {'content':base64.b64encode(text.encode()).decode(),'sha':blob_sha(text)}
+        if self.fault=='offline':return r.abort()
         if method=='GET':
             if path=='contents/data/luotsi.json':return send(file(self.doc))
             if path=='git/ref/heads/main':return send({'object':{'sha':self.main}})
@@ -238,6 +239,7 @@ class MockVault:
             return send({'sha':sha},201)
         if method=='PATCH' and path=='git/refs/heads/main':
             assert body['force'] is False
+            if self.fault=='409':return send({},409)
             if self.fault=='race':return send({},422)
             self.main=body['sha']
             if self.fault=='lost':return r.abort()
@@ -286,8 +288,7 @@ def parts_test(browser,w,h,app):
     vault.fetches=0
     q.evaluate("sync(true)")
     assert vault.fetches+cached==len(vault.tree)-2
-    assert q.evaluate('!!remote'),q.evaluate('problem')
-    q.evaluate("resolveRemote('take',copy(db))")
+    assert q.evaluate('!remote&&!dirty'),q.evaluate('problem')
     assert q.evaluate("db.maps.length===2&&db.maps[1].nodes[0].note==='ä😀'.repeat(210000)+'loppu'&&!dirty")
     vault.writes.clear()
     ev("async()=>{change(m=>m.title='Uusi');await localQueue;await sync(true)}")
@@ -295,7 +296,7 @@ def parts_test(browser,w,h,app):
     assert len(vault.writes)==2 and len(vault.tree)==count
     vault.fetches=0
     q.evaluate("sync(true)")
-    assert vault.fetches==1 and q.evaluate('remote.data.maps[0].title')=='Uusi'
+    assert vault.fetches==1 and q.evaluate('db.maps[0].title')=='Uusi' and q.evaluate('!remote&&!dirty')
     vault.fault='lost'
     ev("async()=>{change(m=>m.title='Vielä');await localQueue;await sync(true)}")
     assert ev("!!pendingUpload&&dirty&&transient")
