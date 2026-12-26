@@ -148,49 +148,48 @@ const prefix=[
  [...toSquare,[1005,270],[1040,270],[1066.2,268.7],[1077.2,273.6],[1090.7,288],[1102.8,304],[1129.6,323.6]]
 ];
 function run(){
-for(const key of ['tre7-hki','tre7-jyv']){
- const gate=T.city.links.find(p=>p.id.endsWith('/'+key));
- const [x,z,a]=gate.entry;
- const margin=Math.hypot(x-gate.x,z-gate.z);
- assert(margin>=6&&margin<=25&&(x-gate.x)*Math.cos(a)+(z-gate.z)*Math.sin(a)>margin*.99);
- Object.assign(s.P,{x,z});
- s.car=Auto.create(s,'tre',{v:1,city:'tre',x,z,a,riding:true});
- assert(s.car.riding()&&s.car.toggle()&&!s.car.riding()&&s.car.toggle()&&s.car.riding(),key);
- assert(T.okSave(s.dump()));
- console.log('Saapuminen, poistuminen ja paluu',gate.id,gate.entry);
-}
-for(const [i,r] of routes.entries()){
- const route=[[236.1,290.8],...prefix[i],...r.slice(!i?1:0)];
- drive(route);
- drive(route.slice().reverse());
-}
-s.car=null;
-for(const [i,r] of hikes.entries())walk([old[0].spawn,...prefix[[0,0,1,2,3,3,3,4][i]],...r]);
+ for(const key of ['tre7-hki','tre7-jyv']){
+  const gate=T.city.links.find(p=>p.id.endsWith('/'+key));
+  const [x,z,a]=gate.entry;
+  const margin=Math.hypot(x-gate.x,z-gate.z);
+  assert(margin>=6&&margin<=25&&(x-gate.x)*Math.cos(a)+(z-gate.z)*Math.sin(a)>margin*.99);
+  Object.assign(s.P,{x,z});
+  s.car=Auto.create(s,'tre',{v:1,city:'tre',x,z,a,riding:true});
+  assert(s.car.riding()&&s.car.toggle()&&!s.car.riding()&&s.car.toggle()&&s.car.riding(),key);
+  assert(T.okSave(s.dump()));
+  console.log('Saapuminen, poistuminen ja paluu',gate.id,gate.entry);
+ }
+ for(const [i,r] of routes.entries()){
+  const route=[[236.1,290.8],...prefix[i],...r.slice(!i?1:0)];
+  drive(route);
+  drive(route.slice().reverse());
+ }
+ s.car=null;
+ for(const [i,r] of hikes.entries())walk([old[0].spawn,...prefix[[0,0,1,2,3,3,3,4][i]],...r]);
 
-const crossings=[
- [[-392.8,597.8],[-403.5,600],[-409.2,601.1]],
- [[606.2,586.6],[606.1,600],[606.1,616]],
- [[855,587.7],[845.8,600],[840.3,607.4]],
- [[1188.5,642.2],[1200,646.2],[1206.9,648.6]],
- [[1189.8,701.6],[1200,702.6],[1213.2,703.8]],
- [[1195.3,1101.3],[1200,1101.7],[1208.9,1102.4]],
- [[1191,1154.5],[1200,1158.3],[1214,1164.3]]
-];
-for(const road of crossings){
- drive(road);
- drive(road.slice().reverse());
-}
+ const crossings=[
+  [[-392.8,597.8],[-403.5,600],[-409.2,601.1]],
+  [[606.2,586.6],[606.1,600],[606.1,616]],
+  [[855,587.7],[845.8,600],[840.3,607.4]],
+  [[1188.5,642.2],[1200,646.2],[1206.9,648.6]],
+  [[1189.8,701.6],[1200,702.6],[1213.2,703.8]],
+  [[1195.3,1101.3],[1200,1101.7],[1208.9,1102.4]],
+  [[1191,1154.5],[1200,1158.3],[1214,1164.3]]
+ ];
+ for(const road of crossings){
+  drive(road);
+  drive(road.slice().reverse());
+ }
 
-s.car=null;
-const quay=[old[0].spawn,[198,278],[185,278.7],[101.5,287.3],[0,297.5],[-67.2,303.3],[-135,310.4],[-205.5,317.7],[-240,321],[-354,332.5],[-405,337.6],[-366,334],[-368,373],[-372,387],[-386,392],[-385,421],[-382.6,451.4],[-433.5,457.8],[-421.9,558.7],[-418,592],[-403.3,597.8]];
-const west=[
- [...quay,[-404,610],[-360,618],[-303,613],[-281,617],[-245,612.6]],
- [...quay,[-439,686],[-443,703],[-441,732],[-427,836],[-444,900]]
-];
-for(const hike of west)walk(hike);
+ s.car=null;
+ const quay=[old[0].spawn,[198,278],[185,278.7],[101.5,287.3],[0,297.5],[-67.2,303.3],[-135,310.4],[-205.5,317.7],[-240,321],[-354,332.5],[-405,337.6],[-366,334],[-368,373],[-372,387],[-386,392],[-385,421],[-382.6,451.4],[-433.5,457.8],[-421.9,558.7],[-418,592],[-403.3,597.8]];
+ const west=[
+  [...quay,[-404,610],[-360,618],[-303,613],[-281,617],[-245,612.6]],
+  [...quay,[-439,686],[-443,703],[-441,732],[-427,836],[-444,900]]
+ ];
+ for(const hike of west)walk(hike);
 
-assert(extra.flatMap(d=>d.landmarks.map(p=>d.id+'/'+p.id)).every(k=>s.seen.has(k)));
+ assert(extra.flatMap(d=>d.landmarks.map(p=>d.id+'/'+p.id)).every(k=>s.seen.has(k)));
 }
 if(require.main===module)run();
 module.exports={drive};
-
