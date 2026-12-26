@@ -41,6 +41,9 @@ function routeOf(row,city){
  const pairEnds=ends[row.id];
  if(!pairEnds||row.from!==pairEnds[0][1]||row.to!==pairEnds[1][1]||!Array.isArray(row.points)||row.points.length<2||!row.points.every(pair))throw Error('Reitti '+row.id);
  const reverse=city===pairEnds[1][0],points=reverse?[...row.points].reverse():row.points;
+ return {id:row.id,link:pairEnds[+reverse][1],to:pairEnds[+!reverse][0],...pathOf(points)}
+}
+function pathOf(points){
  const cumulative=new Float64Array(points.length);
  for(let i=1;i<points.length;i++)cumulative[i]=cumulative[i-1]+hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]);
  const length=cumulative.at(-1);
@@ -52,7 +55,7 @@ function routeOf(row,city){
    const f=(s-cumulative[i])/(cumulative[j]-cumulative[i]||1);
    return [points[i][0]+f*(points[j][0]-points[i][0]),points[i][1]+f*(points[j][1]-points[i][1])]
  }
- return {id:row.id,points,length,at,link:pairEnds[+reverse][1],to:pairEnds[+!reverse][0]}
+ return {points,length,at}
 }
 function openPoint(world,t,x,z,margin=1.7){
  x=clamp(x,t.left+margin,t.right-margin);z=clamp(z,t.top+margin,t.bottom-margin);
@@ -62,7 +65,24 @@ function openPoint(world,t,x,z,margin=1.7){
  }
  return null
 }
-function prepare(t,world,packs,roadData,cities){
+function gatesFor(city,points,world,t,cities){
+ if(!points)return [];
+ if(points.schema!==1||points.crs!==3067||!points.credit||!points.licenseUrl)throw Error('Liittymien lähteet');
+ const out=[];
+ for(const [id,pairEnds] of Object.entries(ends)){
+   const other=pairEnds.find(([key])=>key!==city);
+   if(!other||!pairEnds.some(([key])=>key===city))continue;
+   const to=other[0],key=city+'7-'+to;
+   const gate=t.city.links.find(l=>l.id.endsWith('/'+key)),row=points.links.find(x=>x.id===key);
+   if(!gate||!row)continue;
+   const entry=gate.entry,p=openPoint(world,t,gate.x,gate.z,3.5);
+   if(!p||!Array.isArray(entry)||entry.length!==3||!entry.every(Number.isFinite)||!world.free(entry[0],entry[1],.32)||
+      !Array.isArray(row.points)||row.points.length<2||!row.points.every(pair))throw Error('Liittymä '+key);
+   out.push({id:key,pair:id,kind:'road',short:true,to,x:p[0],z:p[1],entry,name:cities[to].name,source:gate.name,...pathOf(row.points)})
+ }
+ return out
+}
+function prepare(t,world,packs,roadData,cities,gates){
  const id=t.city.id,rooms=packs.flatMap(p=>roomsOf(p,p.id,id)),routes=[];
  for(const r of rooms)if(!world.free(r.x,r.z,.32))throw Error('Ovi esteessä '+r.id);
  if(roadData){
@@ -76,7 +96,8 @@ function prepare(t,world,packs,roadData,cities){
      routes.push({...r,kind:'road',x:p[0],z:p[1],name:cities[r.to].name,source:link.name})
    }
  }
- return {rooms,routes,credit:roadData?.credit,license:roadData?.licenseUrl}
+ routes.push(...gatesFor(id,gates,world,t,cities));
+ return {rooms,routes,gates,credit:roadData?.credit,license:roadData?.licenseUrl}
 }
 const km=d=>(d/1000).toLocaleString('fi-FI',{minimumFractionDigits:1,maximumFractionDigits:1})+' km';
 const metres=d=>d>=1000?km(d):Math.round(d)+' m';
@@ -103,6 +124,10 @@ function state(t,S,data,saved,B){
    const driving=!!S.car?.riding();
    if(driving&&!S.car.toggle())return false;
    road=r;trip={d:0,side:0,riding:!!bike?.riding,park:null};
+   if(r.short&&s?.inbound===true){
+     trip.inbound=true;
+     road={...r,...pathOf([...r.points].reverse()),name:t.city.name}
+   }
    if(driving)trip.auto=true;
    if(s&&Number.isFinite(s.d+s.side)){
      trip.d=clamp(s.d,0,r.length);trip.side=clamp(s.side,-3.2,3.2);
@@ -123,6 +148,40 @@ function state(t,S,data,saved,B){
    if(road&&bike)bike.riding=trip.riding;
    inside=road=trip=surface=person=null;
    P.inv=max(P.inv,1.5);P.kx=P.kz=P.mv=0
+ }
+ // Tulo-osuus kuljetaan toisin päin. Vanhat pitkät matkat säilyttävät kilometrinsä.
+ function approach(ticket){
+   const gate=routes.find(o=>o.short&&o.id===ticket.entry);
+   if(!gate||ticket.mode==='pyora'&&!bike)return false;
+   leave();arrived=true;S.pin='';
+   const [x,z,a]=gate.entry;
+   Object.assign(P,{x,z,a,ta:a,inv:3});Object.assign(S.C,{x,z});
+   if(bike){bike.riding=ticket.mode==='pyora';if(bike.riding)B.sync(bike,P)}
+   return depart(gate,{inbound:true,d:0,side:0,auto:ticket.mode==='auto',riding:ticket.mode==='pyora'})
+ }
+ function finish(Auto){
+   if(!road?.short||!trip.inbound)return false;
+   const [x,z,a]=road.entry,c=cos(a),s=sin(a);
+   const riding=!!trip.auto,cycle=!!trip.riding;
+   let spot;
+   for(const d of [0,3,-3,6,-6,9,12])for(const side of [0,-1.8,1.8]){
+     if(spot)break;
+     const u=x+d*c-side*s,v=z+d*s+side*c;
+     if(!access(u,v,.38))continue;
+     if(riding){
+       if(!Auto)return false;
+       const check={...S,P:{...P,x:u,z:v},trip:{bike,local:()=>false,cycling:()=>false}};
+       const car=Auto.create(check,t.city.id,{v:1,city:t.city.id,x:u,z:v,a,riding:false});
+       if(!car||!car.canEnter()||car.pose().x!==u||car.pose().z!==v)continue
+     }else if(S.car&&dist({x:u,z:v},S.car.pose())<2.7)continue;
+     spot={x:u,z:v}
+   }
+   if(!spot)return false;
+   leave();arrived=true;S.pin='';
+   Object.assign(P,spot,{a,ta:a,inv:3,mv:0});Object.assign(S.C,spot);
+   if(bike){bike.riding=cycle;if(cycle)B.sync(bike,P)}
+   if(riding)S.car=Auto.create(S,t.city.id,{v:1,city:t.city.id,...spot,a,riding:true});
+   return true
  }
  function arrive(id,cycling){
    const target=routes.find(r=>r.id===id);
@@ -159,11 +218,11 @@ function state(t,S,data,saved,B){
  function nearby(){
    if(P.dead)return null;
    if(inside)return hypot(person.x-inside.entry[0],person.z-inside.entry[1])<1.6?{kind:'out',label:'Takaisin kadulle'}:null;
-   if(road)return {kind:'travel',label:'Matka · '+road.name};
+   if(road)return {kind:'travel',label:road.short?(trip.inbound?'Kaupunki · ':'Aikahyppy · ')+road.name:'Matka · '+road.name};
    let match=null,d=Infinity;
    for(const o of [...routes,...rooms]){
      const a=dist(P,o);
-     if(a<d&&a<=(o.kind==='door'?1.75:4.5)&&W.sight(P,o)){match=o;d=a}
+     if(a<d&&a<=(o.kind==='door'?1.75:o.short?14:4.5)&&W.sight(P,o)){match=o;d=a}
    }
    if(!match)return null;
    return {kind:match.kind,o:match,label:match.kind==='road'?'Tie · '+match.name:'Sisään · '+match.name}
@@ -223,7 +282,7 @@ function state(t,S,data,saved,B){
      else B.sync(bike,P)
    }
  }
- return {rooms,routes,found,find,bike,bicycle,parkedCar,carNear,carToggle,get arrived(){return arrived},enter,leave,depart,arrive,bikeAction,toggle,cycling,after,step,local,save,nearby,
+ return {rooms,routes,found,find,bike,bicycle,parkedCar,carNear,carToggle,get arrived(){return arrived},enter,leave,depart,arrive,approach,finish,bikeAction,toggle,cycling,after,step,local,save,nearby,
    get inside(){return inside},get road(){return road},get trip(){return trip},get person(){return person},
    get surface(){return surface},set surface(v){surface=v},
    get speed(){return bike?.riding?B.speed(bike):null}}
@@ -413,10 +472,19 @@ function controller({t,area,S,data,B,ui}){
  const {$,button,para,menu,row,resume,say,el,body,store}=ui;
  const cur=()=>S().trip;
  const key='laituri11:saapuminen:v1';
+ const gateKey='laituri11:siirtyma:v1';
+ let pending=null,going=false;
  function attach(saved){
-   const s=S(),r=s.trip=state(t,s,data,saved,B);
+   const s=S(),token=root.location&&new URL(root.location.href).searchParams.get('matka');
+   let ticket;
+   if(token&&area&&root.LautturiSiirtyma)try{
+     ticket=root.LautturiSiirtyma.accept(JSON.parse(sessionStorage.getItem(gateKey)),area,token);
+     if(!data.routes.some(o=>o.short&&o.id===ticket?.entry))ticket=null
+   }catch{ticket=null}
+   const snapshot=ticket?{found:saved?.found,bike:saved?.bike&&{...saved.bike,riding:false}}:saved;
+   const r=s.trip=state(t,s,data,snapshot,B);
+   if(ticket&&r.approach(ticket)){pending=ticket;return}
    try{
-     const token=new URL(location.href).searchParams.get('matka');
      if(token){
        const j=JSON.parse(sessionStorage.getItem(key));
        if(j&&j.token===token&&j.to===area&&r.arrive(j.id,j.ride)){
@@ -426,8 +494,42 @@ function controller({t,area,S,data,B,ui}){
      }
    }catch{}
  }
+ // Kuluta lippu vasta kun tulokaupungin matka on tallennettu.
+ function confirmArrival(){
+   if(!pending)return false;
+   if(!store()){say('Saapuminen odottaa tallennustilaa.',3600);return true}
+   try{
+     const raw=JSON.parse(sessionStorage.getItem(gateKey));
+     if(raw?.token===pending.token)sessionStorage.removeItem(gateKey);
+     history.replaceState(null,'','?alue='+area)
+   }catch{}
+   pending=null;
+   say('Aikaa kului · '+t.city.name+' lähestyy. Jatka eteenpäin.',3500);
+   return true
+ }
+ function jump(road){
+   if(going)return;
+   const r=cur(),mode=r.trip?.auto||S().car?.riding()?'auto':r.cycling()?'pyora':'jalka';
+   const token=root.crypto.randomUUID?.()||Date.now().toString(36)+'-'+performance.now().toString(36);
+   const ticket=root.LautturiSiirtyma.plan({from:area,to:road.to,mode,token});
+   if(!ticket||!r.routes.some(o=>o.short&&o.id===ticket.exit))return;
+   try{
+     sessionStorage.setItem(gateKey,JSON.stringify(ticket));
+     if(!store()){sessionStorage.removeItem(gateKey);para('Matkaa ei voitu tallentaa. Jatka lähtökaupungissa.');return}
+     going=true;
+     location.assign('?alue='+road.to+'&matka='+encodeURIComponent(token))
+   }catch{
+     going=false;try{sessionStorage.removeItem(gateKey)}catch{}
+     para('Tarkista selaimen tallennusoikeus. Voit jatkaa tästä paikasta.')
+   }
+ }
+ function enterCity(){
+   if(!cur().finish(root.LautturiAuto)){say('Tulokaista on varattu. Kokeile hetken päästä.',2400);return}
+   resume();say(t.city.name+' · Jatka keskustaan',2300)
+ }
  function transfer(road){
    const r=cur(),ride=r.cycling();
+   if((r.trip?.auto||S().car?.riding())&&r.routes.some(o=>o.short&&o.pair===road.id))return jump(road);
    if(S().car?.riding()&&!S().car.toggle()){say('Pysähdy ensin vapaaseen kohtaan.');return}
    if(r.local())r.leave();
    S().pin='';
@@ -439,7 +541,7 @@ function controller({t,area,S,data,B,ui}){
  }
  function routeMenu(road){
    const r=cur(),trip=r.trip;
-   menu('Maantie   /   '+km(road.length),t.city.name+' – '+road.name,'map');
+   menu((road.short?'Liittymä   /   '+metres(road.length):'Maantie   /   '+km(road.length)),trip?.inbound?'Tulo · '+t.city.name:t.city.name+' – '+road.name,'map');
    const m=el('canvas','Reitti · pohjoinen ylhäällä');m.width=680;m.height=406;m.style.width='100%';m.style.borderRadius='10px';body.append(m);
    const c=m.getContext('2d');
    let l=Infinity,u=Infinity,h=-Infinity,b=-Infinity;
@@ -451,8 +553,36 @@ function controller({t,area,S,data,B,ui}){
    line(c,pts,10,'#07151f');line(c,pts,5,'#eeb76c');
    dot(c,...pts[0],8,'#7adcce');dot(c,...pts.at(-1),9,'#eeae53');dot(c,...at,14,'#182535');dot(c,...at,9,'#fff5cc');
    c.fillStyle='#bcd4d7';c.font='bold 24px system-ui';c.fillText('↑ P',22,38);
-   const scale=10000*k;
-   if(scale<230){line(c,[[25,365],[25+scale,365]],4,'#bcd4d7');c.fillText('10 km',25,350)}
+   const scale=(road.short?100:10000)*k;
+   if(scale<230){line(c,[[25,365],[25+scale,365]],4,'#bcd4d7');c.fillText(road.short?'100 m':'10 km',25,350)}
+   if(road.short){
+     const inbound=trip?.inbound;
+     const heading=inbound?t.city.name:road.name;
+     para((inbound?'Tuloväylä · '+t.city.name:'Lähtö · '+road.source)+' · '+metres(road.length-(trip?.d||0))+' jäljellä');
+     if(inbound){
+       button('Jatka kaupunkiin · '+heading,enterCity,'primary');
+       button('Jatka tulotiellä',resume)
+     }else{
+       button('Aikahyppy · '+heading,()=>jump(road),'primary');
+       if(trip){
+         button('Jatka lähtötiellä',resume);
+         button('Palaa lähtöpaikkaan',()=>{r.leave();resume()})
+       }else{
+         button('Lähde liittymälle',()=>{if(!r.depart(road)){say('Tarvitset tilaa lähtöön.',1800);return}resume()});
+         button('Takaisin kadulle',resume)
+       }
+       para('Aikahyppy vie tulotielle samalla kulkutavalla. Kullakin kaupungilla on oma auto, pyörä ja tallenne. Saapuessa käytössä oleva ajoneuvo siirtyy tulokaistalle.','muted');
+       if(!trip){
+         const long=r.routes.find(o=>o.id===road.pair);
+         if(long)button('Pitkä reitti · '+km(long.length),()=>routeMenu(long))
+       }
+     }
+     const p=el('p',data.gates.credit+' · ','muted');
+     for(const [label,url] of [['Lisenssi',data.gates.licenseUrl],['Karttatiedot','./maailma/tiet7/liittymat.json'],['Lähteet','https://github.com/Kasibanaani/P-iv-kartta/blob/main/laituri11/maailma/tiet7/LAHTEET.md']]){
+       const a=el('a',label);a.href=url;a.rel='noopener';a.target='_blank';a.style.color='#a9d6dc';p.append(a,' ')
+     }
+     body.append(p);return
+   }
    if(trip){
      para('Kuljettu '+metres(trip.d)+' · jäljellä '+metres(road.length-trip.d));
      button('Jatka tiellä',resume,'primary');
@@ -462,7 +592,8 @@ function controller({t,area,S,data,B,ui}){
      button('Lähde tielle',()=>{if(!r.depart(road)){say('Pysähdy ensin vapaaseen kohtaan.');return}resume();say('Eteenpäin ylös, takaisin alas.',3000)},'primary');
      button('Takaisin kadulle',resume)
    }
-   if(S().car?.riding()||trip?.auto||trip?.autoPark)para('Auto jää lähtökaupungin tienpäähän, kun palaat kadulle tai siirryt perille. Kohdekaupungissa on oma auto.','muted');
+   if(S().car?.riding()||trip?.auto)para('Jatkat autolla kohdekaupungin tulotielle. Kullakin kaupungilla on yksi auto.','muted');
+   if(trip?.autoPark)para('Jos haluat jatkaa autolla, nouse takaisin kyytiin ennen siirtymistä.','muted');
    button('Siirry perille · '+road.name,()=>transfer(road));
    para('Voit taittaa matkan itse tai siirtyä suoraan toisen kaupungin rajalle. Siirtyminen jatkaa kohdekaupungin omaa peliä tulokohdasta.','muted');
    para('Reittiviiva on karttamitassa. Tien ympäristö on kuvitteellinen.','muted');
@@ -494,8 +625,10 @@ function controller({t,area,S,data,B,ui}){
    }
    if(r.bicycle())target(r.bicycle());
    if(r.parkedCar())target(r.parkedCar());
-   if(r.routes.length)para('Maanteiden lähtöpisteet','muted');
-   for(const p of r.routes)target({...p,name:p.name+' · '+km(p.length)});
+   if(r.routes.some(p=>p.short))para('Lähtöväylät · valitse karttamerkki. Aikahyppy on vapaaehtoinen.','muted');
+   for(const p of r.routes)if(p.short)target({...p,name:p.name+' · '+p.source});
+   if(r.routes.length)para('Pitkät maantiereitit','muted');
+   for(const p of r.routes)if(!p.short)target({...p,name:p.name+' · '+km(p.length)});
    if(r.rooms.length){
      para('Sisätilat · '+r.found.size+' / '+r.rooms.length+' löydetty. Tilat ovat kuvitteellisia.','muted');
      for(const p of [...r.rooms].sort((a,b)=>distance(a)-distance(b)))target(p)
@@ -561,7 +694,7 @@ function controller({t,area,S,data,B,ui}){
      line(c,[[a-2.8,b+4],[a-2.8,b-4],[a+2.8,b-4],[a+2.8,b+4]],1.65,col)
    }
  }
- return {attach,act,actions,toggle,places,insideMap,streetView,pins,
+ return {attach,confirmArrival,act,actions,toggle,places,insideMap,streetView,pins,
    paint:(c,w,h,time)=>paint(c,w,h,cur(),B,time)}
 }
 const api={free,prepare,roomsOf,routeOf,state,controller};

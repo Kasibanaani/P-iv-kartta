@@ -1751,7 +1751,8 @@ function project(x,y,z){const B=basis(),X=cam.x+B.f[0]*cam.lift,Z=cam.z+B.f[1]*c
 return{init,style,resize,driveZoom,frame,begin,wardrobe,push,base,mul,tr,sc,rx,ry,rz,cam,project,basis,get PPU(){return PPU},angle(deg,zoom){TILT=(90-deg)*Math.PI/180;ST=Math.sin(TILT);CT=Math.cos(TILT);PPU=zoom},get sm(){return sm;},get size(){return{W,H,scale};},get gl(){return gl;}};
 })();
 </script>
-<script src="./retki.js?v=7"></script>
+<script src="./maailma/tiet7/siirtyma.js"></script>
+<script src="./retki.js?v=8"></script>
 <script src="./pyora/pyora.js"></script>
 <script src="./harjoitus/valineet.js?v=5"></script>
 <script src="./botit/botit.js"></script>
@@ -2064,7 +2065,13 @@ async function excursions(){
      if(!res.ok)throw Error('Tieaineisto');
      roads=await res.json()
    }
-   extra=LautturiRetki.prepare(TJ,TJ.create().W,packs,roads,CITIES)
+   let gates=null;
+   if(roads&&globalThis.LautturiSiirtyma){
+     const res=await fetch('./maailma/tiet7/liittymat.json',{cache:'no-cache'});
+     if(!res.ok)throw Error('Liittymien lataus');
+     gates=await res.json()
+   }
+   extra=LautturiRetki.prepare(TJ,TJ.create().W,packs,roads,CITIES,gates)
  }
 }
 function connectTrip(practice=false){
@@ -3229,6 +3236,7 @@ on('go',()=>{
  if(!S)return;
  if(save){S=TJ.create(save);restoreFX()}
  connectTrip();played=true;fromTitle=false;$('title').hidden=true;S.setCam(set.kam,set.saa);Rig.reset();resume();
+ if(actions?.confirmArrival())return;
  if(TJ.city&&!S.trip?.local())say(S.pack?'Reppu oikealla · juttele kulkijoille läheltä':'Kartta · Ovet ja kulku',3000);
  else if(!save)say(matchMedia('(pointer:coarse)').matches?'Liiku vasemmalla peukalolla kohti kultaista merkkiä.':'Liiku WASD-näppäimillä. Poimi maila E:llä.',4300)
 });

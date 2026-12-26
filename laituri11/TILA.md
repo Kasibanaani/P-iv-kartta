@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Kaupunkien päätiet · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Kaupunkien päätiet ja aikahyppy · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -76,9 +76,13 @@ ovat tulkintoja. [Lutakon kartta](maailma/jyv3-ita/alue.json) ja [tilat ovipiste
 
 ## Kaupungista toiseen
 
-Valitse **Ovet ja kulku** ja merkitse tie. Mene lähtöpisteeseen, avaa tien kartta ja valitse **Lähde tielle** tai **Siirry perille**. Tie seuraa pyöräilyreitin metristä viivaa, eteenpäin ohjataan ylös. Ympäristö on kuvitteellinen. Tieosuudella voit tallentaa tai jatkaa suoraan kohdekaupungin rajalle. Siirtyminen asettaa kohdekaupungin pelaajan tulopisteeseen. Kaupunkien löydöt ja ajoneuvot säilyvät aluekohtaisina.
+Valitse **Tauko → Ovet ja kulku → Lähtöväylät** ja merkitse kohdekaupunki kartalle. Seuraa nuolta lähtöväylälle. Avaa **Tie** ja valitse **Lähde liittymälle** tai **Aikahyppy**. Voit käyttää aikahyppyä myös kesken lähtöosuuden. Aikahypyn jälkeen kulkutapa pysyy samana. Jatka tulotietä ja valitse **Kaupunki → Jatka kaupunkiin**. Siirryttyäsi voit myös ohittaa lopun tulotien samalla painikkeella.
 
-Autolla voi jatkaa myös pelin maantielle. Matkan eteneminen, autossa olo ja tielle pysäköinti tallentuvat reitin mukana. Kun palaat lähtöpaikkaan tai käytät kaupunkisiirtymää, auto jää lähtökaupungin tienpäähän. Perillä jatkat jalan ja kohdekaupungin auto on omalla paikallaan. Pelin reittiviiva on sama kaikille kulkutavoille.
+Helsingissä lähtö on Mannerheimintiellä, Tampereella Hatanpään valtatiellä ja Teiskontiellä, Jyväskylässä Rantaväylällä. [Liittymien keskilinjat](maailma/tiet7/liittymat.json) ovat noin 430–600 m kaupungin rajalta. © Väylävirasto, Digiroad, muokattu, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Mittaukset ja lähde-erot](maailma/tiet7/LAHTEET.md). Teiskontien keskilinjojen ero rajaa pitkin on 9,34 m. Kaupunki ja maantie yhdistyvät tunnuksella. Tulokaistan sijainti tulee kaupungin omasta kartasta. Tieympäristön yksityiskohdat ovat kuvitteellisia.
+
+Alueet säilyttävät omat löytönsä ja tallenteensa. Kussakin on yksi auto ja yksi pyörä. Kun saavut ajoneuvolla, samanlainen ajoneuvo siirtyy kohdekaupungin tulokaistalle. Nouse tielle pysäköidyn ajoneuvon kyytiin ennen siirtymistä, jos haluat jatkaa sillä. Lataus palauttaa matkan ja pysäköinnin, nopeus alkaa nollasta. Varsinaiseen tarinatallenteeseen ei kirjoiteta.
+
+**Pitkät maantiereitit** säilyttää vanhat lähtöpisteet, myös uuden kaupungin sisällä. Valitse **Lähde tielle** tai **Siirry perille**. Vanhat matkat jatkuvat aiemmasta paikasta. Autolla perille siirryttäessä saavut tulotielle. Pitkien osuuksien viivat on laskettu pyöräilyprofiililla.
 
 Helsinki–Tampere on 196,187 km ja Tampere–Jyväskylä 184,614 km. Reitit © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), BRouter. [Muokattu tietokanta](maailma/tiet3/reitit.json) on saatavilla [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) -ehdoin. [Lähteet ja rajaukset](maailma/tiet3/LAHTEET.md).
 
@@ -109,6 +113,8 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
+
+- `node laituri11/testit/matka7.cjs` tarkistaa neljä matkasuuntaa jalan, pyörällä ja autolla. `WEBKIT=1 node laituri11/testit/matka7-selain.cjs` käy läpi aikahypyn pelivalikosta koetallenteella. Suunnan ja kulkutavan voi valita muuttujilla FROM, TO ja MODE.
 
 - 27.12.2026 · Uudet kaupunkiruudut latautuvat vain valitun kaupungin mukana. Pitkän matkan aiemmat lähtöpisteet toimivat myös kartan sisällä. Testaa liittymät, V1 ja vanhojen matkojen jatkaminen komennolla `node laituri11/testit/kadut7.cjs`. Oikean puhelimen muistinkäyttö ja kokonaiset maantiematkat ovat vielä tarkistamatta.
 

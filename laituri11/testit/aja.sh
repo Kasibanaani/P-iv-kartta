@@ -15,6 +15,9 @@ node ../harjoitus/kaupunki5.cjs
 node ../botit/testi.cjs
 node maailma.cjs
 node kadut7.cjs
+node ../maailma/tiet7/testi.cjs --kaupungit
+node matka7.cjs
+node matka7-selain.cjs
 node ../maailma/jyv7-etela/kulku.cjs
 node ../maailma/tre7-etela/kulku.cjs
 node ../maailma/tre7-ita/kulku.cjs
