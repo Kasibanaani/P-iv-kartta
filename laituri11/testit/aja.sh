@@ -22,6 +22,9 @@ node ../maailma/tre-ita/kulku.cjs
 node ../maailma/jyv-lansi/kulku.cjs
 node ../maailma/hki3-ita/kulku.cjs
 node ../maailma/hki3-lansi/kulku.cjs
+node ../maailma/tre3-lansi/kulku.cjs
+node ../maailma/jyv3-ita/kulku.cjs
+node ../maailma/tiet3/kulku.cjs
 node selain.cjs
 node alueet.cjs
 node taidot-selain.cjs

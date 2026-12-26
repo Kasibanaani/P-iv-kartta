@@ -82,7 +82,7 @@ molemmissa paketeissa. Pistetunnus on paikallinen, karttamerkin viite on aluekoh
 Kaupunki latautuu paketti kerrallaan valinnan jälkeen, lähtöalue ensin.
 Raja on 512 KiB purettua JSONia pakettia kohti. Koko kaupunki valmistellaan ennen
 pelin käynnistymistä. Latausvirheessä ei käynnistetä vajaata kaupunkia.
-Kaikkien ruutujen kanssa Helsinki on 2 000 × 500 m, muut 1 200 × 600 m.
+Toisen kierroksen ruuduilla Helsinki on 2 000 × 500 m, muut 1 200 × 600 m.
 Pohjan kukin tekstuuri on enintään 4,5 miljoonaa pikseliä ja sivu enintään
 4 096 pikseliä tai laitteen pienempi raja. Kolmen RGBA8-pinnan raakadata on
 enintään 54 MB. Lisäksi muistia käyttävät muun muassa selaimen piirtoalustat,
@@ -93,17 +93,35 @@ oman siemenen pysyvästä tunnuksesta. Yhdistäminen järjestää osat samalla t
 latausjärjestyksestä riippumatta. Säilytä kaupungin V1-avain sekä alkuperäiset
 kohteiden ja tallennetun tilan tunnukset.
 
-## Seuraavat yhteydet
+## Kolmas kierros
+
+Vanhempi naapuriruutu liitetään ennen jatkoruutua. Reunojen vastinpisteet ovat samassa kaupungin paikallisessa metristössä kuin aiemmin.
+
+| Ruutu | Naapuri | x | z | Yhteiset pisteet (x, z) |
+|---|---|---|---|---|
+| [Hietaniemi](hki3-lansi/LAHTEET.md) | hki-arkadia | −1500…−1000 | 0…500 | Arkadiankatu (−1000, 197.6) ja Hietaniemenkatu (−1000, 334.6) |
+| [Kruununhaka](hki3-ita/LAHTEET.md) | hki-ita | 1000…1500 | 0…500 | Hallituskatu (1000, 371.3) ja Aleksanterinkatu (1000, 471.8) |
+| [Keskustori](tre3-lansi/LAHTEET.md) | tre | −600…0 | 0…600 | Hämeenkatu (0, 297.5) |
+| [Lutakko](jyv3-ita/LAHTEET.md) | jyv | 600…1200 | 0…600 | Rantaväylä (600, 262.5) |
+
+Helsinki kattaa 3 000 × 500 m. Tampere ja Jyväskylä kattavat kumpikin 1 800 × 600 m. Pienellä tekstuurirajalla pohjan pikselitiheys voi laskea puoleen. Törmäysten, liikkeen ja tallenteiden metrit pysyvät samoina.
+
+Kussakin uudessa paketissa on `sisat.json`, jonka 30 ovea voivat olla koko kaupunkialueella. Ovipiste kuuluu kadun koordinaatistoon. Jokaisen fiktiivisen sisätilan koko, sisääntulo, väliseinät ja kalusteet ovat metrejä huoneen omasta vasemmasta yläkulmasta. Kaluste määritellään lajilla, keskipisteellä, leveydellä, syvyydellä ja värillä. Huoneen pysyvä tunnus on paketin ja huoneen tunnuksen yhdistelmä. Selaimessa piirretään yksi pohja kerrallaan.
+
+Helsingin ja Tampereen uudet kaupunginosat perustuvat kaupunkien avoimeen aineistoon (CC BY 4.0). © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [Lutakko](jyv3-ita/alue.json), [ovet ja tilat](jyv3-ita/sisat.json) sekä [maantiereitit](tiet3/reitit.json) ovat erillisiä muokattuja tietokantoja [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) -ehdoin.
+
+[Kaksi pyöräilyreittiä](tiet3/LAHTEET.md) yhdistää kaupungit. EPSG:3067-viivan kumulatiivinen pituus määrittää sijainnin ja matkan. Tie on erillinen pelinäkymä. Tulosuunta määrää, kummasta päästä viivaa matka lasketaan. Pelaaja voi kulkea matkan tai valita suoran siirtymän. Reitin pituus on 196,187 km Helsingistä Tampereelle ja 184,614 km Tampereelta Jyväskylään. Maisema on kuvitteellinen.
+
+## Muut yhteydet
 
 Kahden Helsingin ruudun yhteiset kulkukohdat ovat Kansalaistori
 (0 m, 51,4 m) ja Simonaukio (0 m, 401,9 m). Tarkista molemmat suunnat
 moottorilla myös pystysuuntaisten rakennusreunojen muuttuessa.
 `python3 laituri11/maailma/liitokset.py` tulostaa yhteiset koordinaatit
-ja 16 alueen reunaan päättyvää jatkosuuntaa. Nykyisessä versiossa
-reunat pysäyttävät pelaajan. Tarkkuus on 0,1 m tallennuksessa.
+ja alkuperäisten alueiden jatkosuunnat. Rajanylitykset tielle avataan erikseen pelin valikosta. Tarkkuus on 0,1 m tallennuksessa.
 Lähteen oma sijaintitarkkuus ja katujen tulkitut leveydet vaihtelevat.
 
-Jatkosuuntia toisen kierroksen jälkeen.
+Myöhempiä laajennusmahdollisuuksia.
 
 1. Jatka Helsingissä Töölönlahdenkatua pohjoiseen.
    Mittaa Mannerheimintien suuntaan liittyvät katujaksot julkisesta
@@ -114,7 +132,7 @@ Jatkosuuntia toisen kierroksen jälkeen.
 4. Muodosta myöhemmin valtatien 3 ja 9 tai valtatien 4 suunnan osuudet
    todellisista liittymistä. Avoin reuna ei vielä ole moottoritien ramppi.
    Jaa pitkät jaksot pysyviin alueisiin. Testaa rajan ylitys, paluu,
-   tallennus ja muistiraja ennen kuin yhdistät kaupungit.
+   tallennus ja muistiraja ennen avaamista.
 
 ## Aineistot
 

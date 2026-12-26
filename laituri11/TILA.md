@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 26.12.2026 · Helsingin ovet ja polkupyörä · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 26.12.2026 · Kolme kaupunkia ja kaksi tietä · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -37,8 +37,8 @@ ja seuraa nuolta. Etäisyys on linnuntietä. Paikat merkitään käydyiksi
 lähellä kohdetta. Pääjuoni ei etene kokeilualueella.
 
 - [Helsinki](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=hki) · 3 000 × 500 m, 34 paikkaa ja 60 ovea. [Hietaniemi](maailma/hki3-lansi/LAHTEET.md) ja [Kruununhaka](maailma/hki3-ita/LAHTEET.md) laajentavat molempia päätyjä. Jatka Kampista Arkadiankatua länteen Temppeliaukion kirkon luo. Idässä pääset asemalta Kaisaniemenkatua ja Aleksanterinkatua pitkin uudelle alueelle.
-- [Tampere](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=tre) · 1 200 × 600 m, 11 paikkaa. Asemalta pääset Itsenäisyydenkatua Tammelaan, Sorsapuistoon ja Tampere-talolle.
-- [Jyväskylä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=jyv) · 1 200 × 600 m, 11 paikkaa. Matkakeskukselta pääset Kirkkopuistoon ja Harjulle. Portaat ja korkeuserot on kuvattu tasossa.
+- [Tampere](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=tre) · 1 800 × 600 m, 17 paikkaa ja 30 ovea. Lännessä ovat [Keskustori ja Tammerkoski](maailma/tre3-lansi/LAHTEET.md). Asemalta pääset Itsenäisyydenkatua Tammelaan, Sorsapuistoon ja Tampere-talolle.
+- [Jyväskylä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=jyv) · 1 800 × 600 m, 14 paikkaa ja 30 ovea. Idässä on [Lutakko](maailma/jyv3-ita/LAHTEET.md). Matkakeskukselta pääset Kirkkopuistoon ja Harjulle. Portaat ja korkeuserot on kuvattu tasossa.
 
 Tallennukset ovat selain- ja aluekohtaisia. Tiedostot ja teksti siirtyvät
 vain saman alueen peliin. Ennen laitteen vaihtoa vie tärkeät tallenteet.
@@ -48,7 +48,13 @@ aineistot (CC BY 4.0). Jyväskylän tiedot © [OpenStreetMap contributors](https
 [Matkakeskuksen](maailma/jyv/alue.json) ja [länsiosan](maailma/jyv-lansi/alue.json) muokatut tietokannat ODbL 1.0.
 Kartta on vaakasuunnassa metrinen. Maaston korkeudet ja päällekkäiset
 kulkutasot puuttuvat. Osa katujen leveyksistä sekä ympäristön ulkoasu
-ovat tulkintoja. Kaupunkien välistä maantietä ei vielä ole.
+ovat tulkintoja. [Lutakon kartta](maailma/jyv3-ita/alue.json) ja [tilat ovipisteineen](maailma/jyv3-ita/sisat.json) ovat saatavilla ODbL 1.0 -ehdoin.
+
+## Kaupungista toiseen
+
+Valitse **Ovet ja kulku** ja merkitse tie. Mene lähtöpisteeseen, avaa tien kartta ja valitse **Lähde tielle** tai **Siirry perille**. Tie seuraa pyöräilyreitin metristä viivaa, eteenpäin ohjataan ylös. Ympäristö on kuvitteellinen. Tieosuudella voit tallentaa tai jatkaa suoraan kohdekaupungin rajalle. Siirtyminen asettaa kohdekaupungin pelaajan tulopisteeseen. Kaupunkien löydöt ja pyörät säilyvät aluekohtaisina.
+
+Helsinki–Tampere on 196,187 km ja Tampere–Jyväskylä 184,614 km. Reitit © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), BRouter. [Muokattu tietokanta](maailma/tiet3/reitit.json) on saatavilla [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) -ehdoin. [Lähteet ja rajaukset](maailma/tiet3/LAHTEET.md).
 
 Valittu kaupunki latautuu ennen peliä alue kerrallaan. Kaikki sen avoimet ruudut ovat käveltävissä ilman aluevalikon vaihtoa. Aikaisemman V1-tallenteen karttamerkki, löydöt ja vastustajien tila kulkevat mukana.
 
