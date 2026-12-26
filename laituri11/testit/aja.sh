@@ -33,3 +33,4 @@ node ele3.cjs
 CHROME=1 node retki-selain.cjs
 node kamera3.cjs
 node ../harjoitus/selain.cjs
+node ilme3b.cjs

@@ -10,6 +10,8 @@ Avaa **Harjoittele** aloituksesta tai tauolta. **Kehity alusta** aloittaa harjoi
 
 Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Pyyhkäisy alas tekee nopean, kevyen Laskun. Pyyhkäisy ylös tekee laajan yhden käden Nousun. Napautus tekee Kaaren. Sivupyyhkäisy käynnistää Pyörteen, kun taito on avautunut. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Hahmon alla oleva palkki näyttää, milloin sarjaa voi jatkaa.
 
+Pyörteessä hahmon kierros jatkuu suoraan isoon turkoosiin kaareen. Vain etusuunnan osuma lasketaan. Laskun lyhyt välähdys, Nousun kultainen kaari ja Kaaren vaakasuora vana erottuvat myös harjoituksessa. Kuvajonot saa ajamalla `SHOTS=/tmp/ilme WEBKIT=1 node testit/ilme3b.cjs` pelihakemistosta.
+
 | Osumia | Taso | Muutos |
 | ---: | --- | --- |
 | 0 | Alku | Hahmo pysähtyy lyönnin ajaksi. |

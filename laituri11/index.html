@@ -485,25 +485,42 @@ const reach=1.47;
 function pose(p,k=p.cast/p.wind){
  const sign=p.move==='right'?-1:1;
  if(p.move==='spin'){
-   const {start,turnEnd,contact}=styles.spin,t=k*p.wind;
-   const dir=p.spinDir||1,prep=sCurve(t/start),turn=dir*TAU*sCurve((t-start)/(turnEnd-start));
-   const span=2*(contact-turnEnd),cut=sCurve((t-turnEnd)/span),rest=sCurve((t-turnEnd-span)/.23);
-   const tuck=prep*(1-sCurve((t-turnEnd+.18)/.18));
-   const angle=lerp(lerp(.82,-dir*1.08,prep)+dir*2.16*cut,.82,rest);
-   return {turn,angle,tilt:-.14-.93*tuck,lift:.12*tuck,twist:.27*(angle-.82)-dir*.32*sin(PI*prep)}
+   const {start,turnEnd,contact,cycle}=styles.spin,t=k*p.wind,dir=p.spinDir||1;
+   // Koko mailan kulma etenee yhdellä käyrällä. Hahmon täysi kierros
+   // päättyy kesken sen, joten kärki jatkaa etukaareen hidastumatta.
+   const prep=sCurve(t/start),u=clamp((t-start)/(turnEnd-start),0,1);
+   const turn=dir*TAU*u*u*u*(4-3*u),s=clamp((t-start)/(contact-start),0,1);
+   const coast=.23,over=clamp((t-contact)/coast,0,1),rest=sCurve((t-contact-coast)/(cycle-contact-coast));
+   const span=TAU+.68,speed=1.55*span/(contact-start);
+   const arc=span*s**1.55-.68*prep+speed*coast*over*(1-over*.5);
+   const angle=lerp(.82*(1-prep)+dir*arc-turn,.82,rest);
+   const extend=prep*(1-rest),flow=sin(PI*s),roll=sin(PI*over);
+   return {turn,angle,extend,tilt:-.14+extend*(.24*flow-.31*roll),
+     lift:extend*(.14*roll-.12*flow),twist:(angle-.82)*.36-.21*dir*sin(PI*prep),
+     dip:.07*sin(PI*prep)+.045*flow-.04*roll,lean:dir*(.18*flow-.11*roll)}
  }
  if(p.move==='up'){
    // Kellonviisarin tapaan kaartuva Nousu kulkee alhaalta eteen ja ylös.
-   const load=sCurve(k/.35),arc=clamp((k-.35)/1.16,0,1),rest=sCurve((k-1.51)/1.25);
-   const angle=lerp(lerp(.82,2.4,load)-4.05*(.5-.5*cos(PI*arc)),.82,rest);
+   const load=sCurve(k/.36),arc=clamp((k-.36)/1.22,0,1),rest=sCurve((k-1.58)/1.24);
+   const angle=lerp(lerp(.82,2.52,load)-4.62*(.5-.5*cos(PI*arc)),.82,rest);
    const extend=load*(1-rest),height=-sin(angle)*extend;
-   return {turn:0,angle,tilt:-.18-.59*height,lift:.17*height,twist:(angle-.82)*.36,extend}
+   return {turn:0,angle,tilt:-.11-.61*height,lift:.185*height,twist:(angle-.82)*.39,
+     extend,dip:-.07*height,lean:.18*height}
  }
  const load=sCurve(k/.63),sweep=sCurve((k-.63)/.74),rest=sCurve((k-1.37)/1.53);
- const off=p.move==='down'?.15:sign*(p.wide?1.83:1.48);
+ const off=p.move==='down'?.19:sign*(p.wide?1.83:1.48);
  const angle=lerp(lerp(.82,off,load)-2*off*sweep,.82,rest);
- const rise=p.move==='down'?(2*sweep-load)*(1-rest):0;
- return {turn:0,angle,tilt:rise*.56-.12-.34*abs(sin(angle)),lift:-rise*.12,twist:(angle-.82)*.32}
+ // Talteen jäävä sivukaaren kulma määrää edelleen moottorin pyyhkäisyn.
+ const extend=load*(1-rest);
+ if(p.move==='down'){
+   const snap=sCurve((k-.66)/.66),returning=sCurve((k-1.32)/1.28);
+   const rise=(2*snap-load)*(1-returning);
+   return {turn:0,angle,tilt:-.16+.92*rise,lift:-.23*rise,twist:(angle-.82)*.23,
+     extend:.65*extend,dip:.064*rise,lean:-.14*rise,shift:.16*rise}
+ }
+ const rock=sign*(load-2*sweep)*(1-rest);
+ return {turn:0,angle,tilt:-.12-.25*rock,lift:.10*rock,twist:(angle-.82)*.39,
+   extend:.83*extend,dip:.045*extend,lean:-.13*rock}
 }
 const swingAt=p=>pose(p).angle;
 function create(save){
@@ -1606,9 +1623,9 @@ function dude(P,t,dt,S,hurt){
   /* rekyyli jousena */
   const beat=P.move==='spin'?TJ.styles.spin.contact:P.wind;
   if(P.cast>=beat&&R.cast<beat){R.kv=6;}R.cast=P.cast;R.kv+=(-R.kick*190-R.kv*17)*dt;R.kick+=R.kv*dt;
-  const fw=R.lx*cos(a)+R.lz*sin(a),sd=R.lx*sin(a)-R.lz*cos(a),br=sin(t*1.9),ah=a+R.hy,cy=U2/max(P.mv*3.3,1);
+  const fw=R.lx*cos(a)+R.lz*sin(a),sd=R.lx*sin(a)-R.lz*cos(a),br=sin(t*1.9),ah=a+R.hy+pose.twist*.24,cy=U2/max(P.mv*3.3,1);
   if(!S.trip?.cycling())legs(R,{x:P.x,z:P.z,a:ah,ph:p,w:.105,lift:.1+.12*w,mv,cyc:cy,vx:R.vx,vz:R.vz,go:w,dt});
-  const py=.545-.03*w-.035*cos(2*p-.9)*w-abs(R.kick)*.05-hurt*.07+br*.004*(1-w),sw=-sin(p)*.028*w-(1-w)*sin(t*.55)*.02,bk=R.kick*.10;
+  const py=.545-(pose.dip||0)-.03*w-.035*cos(2*p-.9)*w-abs(R.kick)*.05-hurt*.07+br*.004*(1-w),sw=-sin(p)*.028*w-(1-w)*sin(t*.55)*.02,bk=R.kick*.10;
   const H=mul(base(P.x+sin(ah)*sw-cos(a)*bk,py,P.z-cos(ah)*sw-sin(a)*bk,ah),mul(ry(-sin(p)*.26*w),rz(sin(p)*.10*w)));
   push('dHip',H,fl,id);
   if(S.trip?.cycling()){
@@ -1621,24 +1638,24 @@ function dude(P,t,dt,S,hurt){
   }
   drawLegs(R,H,{a:ah,y0:0},N0,fl,id);
   const aim=P.aimT>0||S.aim?1:0;R.am=lerp(R.am||0,aim,ease(16,dt));
-  const C0=mul(mul(base(H[3],py+.035,H[11],a+(S.stage?pose.twist:0)),ry(sin(p)*.24*w*(1-R.am*.7)-R.kick*.5-R.am*.18)),mul(rx(.10+fw*1.0+.05*br*.3-R.kick*.42+hurt*.35-R.am*.03),rz(-sd*.9-sin(p)*.05*w))),C=sc(C0,1+br*.010,1+br*.016,1+br*.02);
+  const C0=mul(mul(base(H[3],py+.035,H[11],a+(S.stage?pose.twist:0)),ry(sin(p)*.24*w*(1-R.am*.7)-R.kick*.5-R.am*.18)),mul(rx(.10+fw*1.0+.05*br*.3-R.kick*.42+hurt*.35-R.am*.03),rz((pose.lean||0)-sd*.9-sin(p)*.05*w))),C=sc(C0,1+br*.010,1+br*.016,1+br*.02);
   push('dChest',C,fl,id);
   /* katse: lähin uhka, muuten satunnainen vilkaisu */
   R.lt-=dt;let lk=null,nd=9;for(const f of S.foes){if(f.dead||f.rise>.5)continue;const d=hypot(f.x-P.x,f.z-P.z);if(d<nd){nd=d;lk=clamp(wrap(Math.atan2(f.z-P.z,f.x-P.x)-a),-1.05,1.05);}}
   if(R.lt<0){R.lt=1.1+Math.random()*2.6;R.lk=Math.random()<.35?0:(Math.random()-.5)*(w>.4?.7:1.9);}R.look+=((aim?0:lk??R.lk)-R.look)*ease(aim?16:7,dt);
   const n=ap(C,0,.42,.01),Hd=mul(mul(base(n[0],n[1]+cos(2*p-1.6)*.012*w,n[2],a-R.look),rx(.03+up(a-R.look,.50)+fw*.35-R.kick*.2+hurt*.3+(w<.1?sin(t*.7)*.03:0))),rz(-sd*.45+sin(p)*.045*w+sin(t*.43)*.03*(1-w)));push('dHead',Hd,fl,id);
   R.bl-=dt;if(R.bl<0||hurt>.4){push('dLid',sc(tr(Hd,0,0,.004),1),fl,id);if(R.bl<-.11)R.bl=1.2+Math.random()*3.6;}
-  // The axis of the bat and both wrists use the same sweep as the hit test.
+  // Ranne ja maila seuraavat samaa kaarta, vapaa käsi tasapainottaa liikettä.
   const c=P.cast,k=clamp(c/P.wind,0,3),ready=!!S.stage&&!S.gear&&!S.trip?.cycling(),run=(s)=>[s*.3,.03+.09*s*cos(p),.08+.24*s*cos(p)];
   const grip=ready&&(k<2.95||aim);
   const a1=ready?(grip?pose.angle:.97):0,one=grip&&(k<2.95?(P.move==='up'||P.rank.one):TJ.rankAt(S.hits).one);
   let Rg=run(-1),Lg=run(1);
   if(ready){
     if(grip){
-      const ext=.24+.113*cos(a1),x=-sin(a1)*.134,y=.34+.04*sin(a1)+pose.lift;
-      const reach=pose.extend||0;
-      Rg=[x-(one?.12:.045)-.10*reach*sin(a1),y,ext+.015+.14*reach*cos(a1)];
-      Lg=one?[.35+.09*reach,.14+.08*cos(p),-.06+.12*sin(a1)]:[x+.051,y-.02,ext-.05];
+      const reach=pose.extend||0,phi=a1*.72;
+      const x=(pose.shift||0)-sin(phi)*(.13+.15*reach),y=.34+.04*sin(a1)+pose.lift,z=.21+(.13+.11*reach)*cos(phi);
+      Rg=[x-(one?.12:.045),y,z];
+      Lg=one?[.35+.10*reach,.14+.08*cos(p)-.5*pose.lift,-.06+.19*sin(a1)]:[x+.051,y-.02,z-.06];
     }else Rg=[-.295,.015+.035*w*cos(p),.17]
   }
   if(S.trip?.cycling()){Rg=[-.225,.19,.32];Lg=[.225,.19,.32]}
@@ -1646,7 +1663,9 @@ function dude(P,t,dt,S,hurt){
   arm(R,'hl',C0,1,[.225,.35,0],Lg,grip?68:20,dt,'dUArm','dFArm',fl,id,[.7,-.55,-.6]);
   if(ready){
     const tilt=grip?pose.tilt:.40+.12*sin(p)*w;
-    if(!S.gear&&!S.trip?.cycling())push('bat',mul(base(hand[0],hand[1],hand[2],a+a1),rx(tilt)),fl,id)
+    const bat=mul(base(hand[0],hand[1],hand[2],a+a1),rx(tilt));
+    if(!S.gear&&!S.trip?.cycling())push('bat',bat,fl,id);
+    R.tip=ap(bat,0,0,1.08)
   }
   /* tupsu ja huivi elävät omaa elämäänsä */
   const st=dt>.025?2:1,h=dt/st,A=ap(Hd,0,.735,-.175),B=ap(C,-.11,.40,-.16);
@@ -1693,7 +1712,7 @@ function collapse(f){
     limb(arm,.22,'zFArm',-.28+(.17*s)*fall,s*.35)
   }
 }
-return{dude,raato,collapse,reset(){D={};}};
+return{dude,raato,collapse,get tip(){return D.tip},reset(){D={};}};
 })();
 (()=>{
 'use strict';
@@ -1869,6 +1888,7 @@ function events(){
     case 'notice':Snd.groan(.25*Snd.vol(e.x,e.z),e.fresh?91:65);break;
     case 'impact':{
       const f=e.f;
+      f.sparkAt=S.t;
       if(S.drill){
         S.drill.group++;
         S.drill.result=TJ.moves[e.move]+' · sarja '+S.combo+'\n'+S.drill.group+' × '+e.power+' p';
@@ -2523,17 +2543,23 @@ function hudDraw(){
  c.strokeStyle='#c2dfef33';c.lineWidth=.85;c.stroke();
  if(mode!=='play'||P.dead){c.restore();return}
  for(const f of S.foes){
-   // Pyörteen turkoosi kipinäviuhka kuuluu vain osuneelle kohteelle.
-   if(set.shake&&f.spinAt!=null&&S.t-f.spinAt<.4){
-     const u=(S.t-f.spinAt)/.4,k=1-(1-u)**3,[x,y]=pos(f.x,f.z,.95);
-     c.save();c.globalAlpha=(1-u)**2;
-     disc(x,y,(12+11*k)*px,'#4bdcf03d','#adffff',1.4*px);
-     for(let i=-3;i<=3;i++){
-       const a=f.spinDir*(1.1+.25*k)+i*.35,r=(15+20*k)*(1-.13*(i&1))*px;
-       const ray=t=>[x+sin(a)*t,y-cos(a)*t];
-       line([ray(r*.54),ray(r)],i%2?'#80efff':'#fff4c4',2.4*px)
+   // Kipinät ankkuroidaan vain kohteeseen. Etuviuhkan väri jatkaa mailan vanaa.
+   if(set.shake&&f.sparkAt!=null&&S.t-f.sparkAt<.36){
+     const spin=f.reaction==='spin',drop=f.reaction==='down',up=f.reaction==='up';
+     const age=(S.t-f.sparkAt)/(spin?.36:drop?.19:.23);
+     if(age<1){
+       const k=1-(1-age)**3,[x,y]=pos(f.x,f.z,.95),ink=spin?'#7cfaff':drop?'#fff5ce':up?'#ffcd68':'#ffaf72';
+       const dir=spin?f.spinDir:f.reaction==='left'?-1:1,center=drop?PI:up?0:dir*1.12;
+       c.save();c.globalAlpha=(1-age)**1.5;
+       if(spin)disc(x,y,(6+11*k)*px,'#4bdcf025','#adffff',1.25*px);
+       const n=spin?4:drop?2:3;
+       for(let i=-n;i<=n;i++){
+         const a=center+1.23*i/n+.21*k*dir,r=(spin?21:drop?13:12)*(.46+.95*k)*(i%2?.72:1)*px;
+         const ray=t=>[x+sin(a)*t,y-cos(a)*t+3*k*k*px];
+         line([ray(r*(.32+.54*k)),ray(r)],i%2?ink:'#fff5cc',(spin?2:drop?1.35:1.04)*px*(1-.5*k))
+       }
+       c.restore()
      }
-     c.restore()
    }
    if(f.dead||TJ.DIST(P,f)>12)continue;
    const [x,y]=pos(f.x,f.z);
@@ -2554,32 +2580,36 @@ function hudDraw(){
    c.save();c.globalAlpha=fade;line(pts.concat([pts[0]]),col,1.3);c.globalAlpha=fade*.2;c.fillStyle=col;c.fill();c.restore()
  };
  if(S.aim)arc(S.aim.a,TJ.rankAt(S.hits).wide?1.48:1.05,TJ.reach,.89,P.cd>.22?'#df7052':'#ffe1a3');
- // Liikevana seuraa samaa kolmiulotteista rataa kuin maila.
- const swing=P.cast/P.wind,spin=P.move==='spin',up=P.move==='up',down=P.move==='down';
- const begin=spin?TJ.styles.spin.turnEnd/P.wind:up?.35:.63;
- const end=spin?begin+2*(TJ.styles.spin.contact-TJ.styles.spin.turnEnd)/P.wind:up?1.51:1.37;
- const tail=spin?.52:up?.72:down?.22:.25;
- if(S.stage&&swing>begin&&swing<end+tail&&set.shake){
-   // Pyörteen vana syttyy vasta etukaareen.
-   const at=phase=>{
-     const {angle,turn,tilt,lift,extend=0,twist}=TJ.pose(P,phase),a=P.a+turn,tip=a+angle;
-     const hand=a+twist+.18,x=(up||spin||P.rank.one?.12:.045)+sin(angle)*(.134+.1*extend),z=.255+(.113+.14*extend)*cos(angle);
-     const r=1.08*cos(tilt);
-     return pos(P.x+z*cos(hand)-x*sin(hand)+r*cos(tip),P.z+z*sin(hand)+x*cos(hand)+r*sin(tip),.92+lift-1.08*sin(tilt))
+ // Kevyt, kärkeä kohti kirkastuva nauha. Myös Pyörteen kierros ja
+ // loppukaari piirretään samasta ajasta, eikä vanaa katkaista niiden välissä.
+ const spin=P.move==='spin',up=P.move==='up',down=P.move==='down',swing=P.cast/P.wind;
+ const begin=spin?.18/P.wind:up?.36:down?.48:.60,end=spin?(TJ.styles.spin.contact+.23)/P.wind:up?1.58:down?1.32:1.37;
+ const tail=spin?.39:up?.78:down?.78:.52;
+ if(S.stage&&swing>begin&&swing<end+tail&&set.shake&&Rig.tip){
+   const count=down?10:20,head=min(end,swing),back=max(begin,swing-tail);
+   const ink=spin?'#69f4ff':down?'#fff5ce':up?'#ffcd68':'#ffaf72';
+   const power=(spin?.28+.72*TJ.sCurve((P.cast-.53)/.38):1)*clamp((end+tail-swing)/tail,0,1);
+   const at=k=>{
+     const {angle,turn,tilt,lift,twist,extend,dip,shift=0}=TJ.pose(P,k),a=P.a+turn,tip=a+angle;
+     const hand=a+twist+.18,x=(up||spin||P.rank.one?.12:.045)+sin(angle*.72)*(.13+.15*extend)-shift;
+     const z=.21+(.13+.11*extend)*cos(angle*.72),r=1.08*cos(tilt);
+     return pos(P.x+z*cos(hand)-x*sin(hand)+r*cos(tip),P.z+z*sin(hand)+x*cos(hand)+r*sin(tip),.92+lift-dip-1.08*sin(tilt))
    };
+   const lead=at(head),[tx,ty,tz]=Rig.tip,actual=pos(tx,tz,ty);
+   const anchor=pos(P.x,P.z,.9),inset=([x,y],q)=>[lerp(x,anchor[0],q),lerp(y,anchor[1],q)];
+   let prev=swing<end?actual:lead,inner=inset(prev,.1);
    c.save();
-   const n=up||spin?20:10,ink=spin?'#7eecf1':'#ffd699';
-   let b=at(min(end,swing));
-   for(let j=1;j<=n;j++){
-     const phase=swing-tail*j/n,t=1-j/(n+1);
-     if(phase<end){
-       const a=at(max(begin,phase));
-       c.globalAlpha=.35*t;line([b,a],ink,(up||spin?6:3)*px*t);
-       c.globalAlpha=.86*t;line([b,a],'#fff4d9',1.45*px*t);
-       b=a
-     }
-     if(phase<=begin)break
+   for(let j=1;j<=count;j++){
+     const u=j/count,w=1-u,point=at(lerp(head,back,u));
+     if(swing<end)for(let i=0;i<2;i++)point[i]+=(actual[i]-lead[i])*w*w;
+     const next=inset(point,.10+.16*u);
+     c.globalAlpha=power*w*.25;line([prev,point,next,inner],ink,.45*px);c.fillStyle=ink;c.fill();
+     c.globalAlpha=power*w*.93;line([prev,point],ink,(spin?2.45:down?2.9:1.85)*px*w);
+     c.globalAlpha=power*w;line([prev,point],'#fff9e2',.76*px);
+     if(!down&&j>3&&j<17){c.globalAlpha=.55*power*w;line([inner,next],ink,.75*px)}
+     prev=point;inner=next
    }
+   if(swing<end){c.globalAlpha=.91*power;disc(...actual,1.35*px,'#fffbe4',ink,.65*px)}
    c.restore()
  }
  const dest=S.target();
