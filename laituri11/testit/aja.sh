@@ -14,6 +14,10 @@ node kokeilu5.cjs "$@"
 node ../harjoitus/kaupunki5.cjs
 node ../botit/testi.cjs
 node maailma.cjs
+node kadut7.cjs
+node ../maailma/jyv7-etela/kulku.cjs
+node ../maailma/tre7-etela/kulku.cjs
+node ../maailma/tre7-ita/kulku.cjs
 node laajennus.cjs
 node retki.cjs
 node ../pyora/testi.cjs

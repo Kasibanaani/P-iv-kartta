@@ -12,14 +12,14 @@ const story=current.TJ.create();story.explore();assert.equal(story.skill().at,0)
 assert.equal(story.foes.length,178);
 for(const id of ['hki','tre','jyv']){
  const parts=current.CITIES[id].parts.map(k=>require('../maailma/'+k+'/alue.json'));
- const t=game(current,id,parts),prev=game(old,id,parts).create();
+ const t=game(current,id,parts),prev=game(old,id,parts.filter(p=>old.CITIES[id].parts.includes(p.id))).create();
  prev.hits=5;prev.foes[2].hp=0;prev.foes[2].dead=true;
  const saved=prev.dump(),s=t.create(saved);
- s.explore();const n=prev.foes.length,added=s.foes.slice(n);
+ const n=prev.foes.length,base=s.foes.length;s.explore();const added=s.foes.slice(base);
  assert.equal(s.hits,5);assert.equal(s.skill().at,22);assert(!s.drill);
  const d=s.dump();
  assert(t.okSave(d));assert.deepEqual(d.foeIds.slice(0,n),saved.foeIds);
- assert.deepEqual(d.foes.slice(0,n),t.create(saved).dump().foes);
+ assert.deepEqual(d.foes.slice(0,n),t.create(saved).dump().foes.slice(0,n));
  assert(added.length>0&&added.length<=90&&added.length<=n*.35);
  assert.equal(new Set(d.foeIds).size,d.foeIds.length);
  assert(added.every(f=>s.W.free(f.x,f.z,.33)&&t.DIST(s.P,f)>9.99));
@@ -34,5 +34,5 @@ for(const id of ['hki','tre','jyv']){
  const after=t.create(s.dump());after.explore();assert(after.foes.find(f=>f.uid===hit.uid).dead);
  s.step(1/60,{shot:{move:'spin',spinDir:-1}});assert.equal(s.P.move,'spin');
  const training=t.practice();training.explore();assert.equal(training.skill().at,0);assert.equal(training.foes.length,4);
- console.log('OK',id,n,'+',added.length,'=',s.foes.length,'lähellä',near.map(f=>t.DIST(s.P,f).toFixed(1)).join(', '),'m · V1, taito, Pyörre ja harjoittelun eristys')
+ console.log('OK',id,base,'+',added.length,'=',s.foes.length,'lähellä',near.map(f=>t.DIST(s.P,f).toFixed(1)).join(', '),'m · V1, taito, Pyörre ja harjoittelun eristys')
 }

@@ -199,7 +199,7 @@ const CITIES={
 };
 // Vain erikseen hyväksytyt ruudut avataan valikossa. Moottoritesti voi antaa
 // myös vielä julkaisemattoman naapurin joinCitylle suoraan.
-const OPEN_AREAS=["hki-ita","hki-arkadia","tre-ita","jyv-lansi","hki3-ita","hki3-lansi","tre3-lansi","jyv3-ita"];
+const OPEN_AREAS=["hki-ita","hki-arkadia","tre-ita","jyv-lansi","hki3-ita","hki3-lansi","tre3-lansi","jyv3-ita","jyv7-etela","tre7-etela","tre7-ita"];
 const INDOORS=["hki3-ita","hki3-lansi","tre3-lansi","jyv3-ita"],HAS_ROADS=true;
 const TILES={
  'hki-asema':{id:'hki',box:[0,0,500,500]},'hki-lansi':{id:'hki',box:[-500,0,0,500]},
@@ -211,7 +211,10 @@ const TILES={
  "hki3-ita":{"id":"hki","box":[1000,0,1500,500],"via":["hallituskatu-ita","aleksanterinkatu-ita"],"name":"Kruununhaka","base":"hki-ita"},
  "hki3-lansi":{"id":"hki","box":[-1500,0,-1000,500],"via":["arkadiankatu-lansi","hietaniemenkatu-lansi"],"name":"Hietaniemi","base":"hki-arkadia"},
  "tre3-lansi":{"id":"tre","box":[-600,0,0,600],"via":["hameenkatu-lansi"],"name":"Hämeenkatu","base":"tre"},
- "jyv3-ita":{"id":"jyv","box":[600,0,1200,600],"via":["rantavayla-ita"],"name":"Rantaväylä","base":"jyv"}
+ "jyv3-ita":{"id":"jyv","box":[600,0,1200,600],"via":["rantavayla-ita"],"name":"Rantaväylä","base":"jyv"},
+ "jyv7-etela":{"id":"jyv","name":"Lutakon satama","box":[-600,600,1200,1200],"via":["vapaudenkatu-etela","hannikaisenkatu-etela","rantavayla-etela","schaumanin-puistotie-etela"],"round":7},
+ "tre7-etela":{"id":"tre","name":"Ratina","box":[-600,600,1200,1200],"via":["rautatie-etela","ratapiha-etela","hatanpaa-etela","laukontori-etela","yliopisto-etela","viinikka-etela"],"round":7},
+ "tre7-ita":{"id":"tre","name":"Kaleva","box":[1200,0,1800,1200],"via":["teiskontie-ita","sammonkatu-ita","oravanpolku","kalevantie","jarvensivuntie","iidesranta"],"round":7}
 };
 const extent=keys=>[0,1,2,3].map(i=>(i<2?Math.min:Math.max)(...keys.map(k=>TILES[k].box[i])));
 for(const spec of Object.values(CITIES)){
@@ -279,9 +282,10 @@ function joinCity(id,parts){
      city[k].push({...p,id:key+'/'+p.id})
    }
  }
- // Jo rakennettu yhteys ei enää ole kartan ulosmeno.
+ // Säilytä pitkien reittien lähtöpaikat myös uusien rajojen sisällä.
  const [l,t,r,b]=city.bounds;
- city.links=city.links.filter(p=>p.x===l||p.x===r||p.z===t||p.z===b||p.id.includes('/sauma'));
+ const legacy=new Set(['hki-asema/toolonlahdenkatu','tre/hatanpaa-etela','tre-ita/teiskontie-ita','jyv/rantavayla-etela']);
+ city.links=city.links.filter(p=>legacy.has(p.id)||p.x===l||p.x===r||p.z===t||p.z===b||p.id.includes('/sauma'));
  city.spawn=city.parts[0].spawn;
  return city
 }
@@ -2502,7 +2506,7 @@ function chooseArea(){
    },'place',list);
    b.setAttribute('aria-label',label);
    let exists=false;try{exists=!!localStorage.getItem(slot(id))}catch{}
-   b.append(el('span',spec?spec.area+' · '+(spec.bounds[2]-spec.bounds[0])+' × '+spec.bounds[3]+' m':'Ensimmäinen luku · Rautatientori'));
+   b.append(el('span',spec?spec.area+' · '+(spec.bounds[2]-spec.bounds[0])+' × '+(spec.bounds[3]-spec.bounds[1])+' m':'Ensimmäinen luku · Rautatientori'));
    b.append(el('b',exists?'Jatka ›':'Pelaa ›'));
    if(id===areaId){b.setAttribute('aria-current','true');b.autofocus=true}
  }
@@ -2987,7 +2991,7 @@ function backups(){
    }catch(e){status.textContent='Tarkista selaimen tallennusoikeus.'}
  }
  function load(s){try{const d=JSON.parse(s);if(!d)throw Error();replace(d)}catch{status.textContent='Tallennus ei kelpaa.'}}
- file.onchange=async()=>{try{const f=file.files[0];if(!f)return;if(f.size>150000)throw Error();load(await f.text())}catch{status.textContent='Tiedoston luku ei onnistunut.'}file.value=''};
+ file.onchange=async()=>{try{const f=file.files[0];if(!f)return;if(f.size>(TJ.city?524288:150000))throw Error();load(await f.text())}catch{status.textContent='Tiedoston luku ei onnistunut.'}file.value=''};
  button('Vie tiedosto',()=>{
    const a=el('a','');a.href=URL.createObjectURL(new Blob([v],{type:'application/json'}));a.download=areaId?'laituri11-'+areaId+'.json':'laituri11.json';body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  },'',r);

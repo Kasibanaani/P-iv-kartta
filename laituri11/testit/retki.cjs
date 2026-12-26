@@ -21,7 +21,7 @@ for(const [id,spec] of Object.entries(CITIES)){
  const data=api.prepare(t,W,packs,routeData,CITIES);
  assert.equal(data.rooms.length,packs.length*30);
  assert.equal(new Set(data.rooms.map(r=>r.id)).size,data.rooms.length);
- const old=makeEngine(joinCity(id,parts.filter(k=>!TILES[k.id].base)));
+ const old=makeEngine(joinCity(id,parts.filter(k=>!TILES[k.id].base&&!TILES[k.id].round)));
  const prior=old.create(),uid=prior.dump().foeIds,mark=t.city.landmarks[1].id;
  prior.pin=mark;prior.seen.add(mark);prior.hits=5;
  const restored=t.create(prior.dump());

@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Auton peruutus ja zombit · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Kaupunkien päätiet · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -61,8 +61,8 @@ ja seuraa nuolta. Etäisyys on linnuntietä. Paikat merkitään käydyiksi
 lähellä kohdetta. Pääjuoni ei etene kokeilualueella.
 
 - [Helsinki](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=hki) · 3 000 × 500 m, 34 paikkaa ja 60 ovea. [Hietaniemi](maailma/hki3-lansi/LAHTEET.md) ja [Kruununhaka](maailma/hki3-ita/LAHTEET.md) laajentavat molempia päätyjä. Jatka Kampista Arkadiankatua länteen Temppeliaukion kirkon luo. Idässä pääset asemalta Kaisaniemenkatua ja Aleksanterinkatua pitkin uudelle alueelle.
-- [Tampere](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=tre) · 1 800 × 600 m, 17 paikkaa ja 30 ovea. Lännessä ovat [Keskustori ja Tammerkoski](maailma/tre3-lansi/LAHTEET.md). Asemalta pääset Itsenäisyydenkatua Tammelaan, Sorsapuistoon ja Tampere-talolle.
-- [Jyväskylä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=jyv) · 1 800 × 600 m, 14 paikkaa ja 30 ovea. Idässä on [Lutakko](maailma/jyv3-ita/LAHTEET.md). Matkakeskukselta pääset Kirkkopuistoon ja Harjulle. Portaat ja korkeuserot on kuvattu tasossa.
+- [Tampere](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=tre) · 2 400 × 1 200 m, 27 paikkaa ja 30 ovea. [Etelässä](maailma/tre7-etela/LAHTEET.md) voit ajaa Hatanpään valtatietä ja tutkia Ratinaa. [Idässä](maailma/tre7-ita/LAHTEET.md) Teiskontie kulkee Kalevan kirkon ohi. Lännessä ovat [Keskustori ja Tammerkoski](maailma/tre3-lansi/LAHTEET.md). Asemalta pääset Itsenäisyydenkatua Tammelaan, Sorsapuistoon ja Tampere-talolle.
+- [Jyväskylä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?alue=jyv) · 1 800 × 1 200 m, 19 paikkaa ja 30 ovea. [Etelässä](maailma/jyv7-etela/LAHTEET.md) Rantaväylä jatkuu Tampereen suuntaan. Etsi Lutakon satama ja Kuokkalan silta. [Lataa eteläosan ODbL-karttatiedot](maailma/jyv7-etela/alue.json). Idässä on [Lutakko](maailma/jyv3-ita/LAHTEET.md). Matkakeskukselta pääset Kirkkopuistoon ja Harjulle. Portaat ja korkeuserot on kuvattu tasossa.
 
 Tallennukset ovat selain- ja aluekohtaisia. Tiedostot ja teksti siirtyvät
 vain saman alueen peliin. Ennen laitteen vaihtoa vie tärkeät tallenteet.
@@ -109,6 +109,8 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
+
+- 27.12.2026 · Uudet kaupunkiruudut latautuvat vain valitun kaupungin mukana. Pitkän matkan aiemmat lähtöpisteet toimivat myös kartan sisällä. Testaa liittymät, V1 ja vanhojen matkojen jatkaminen komennolla `node laituri11/testit/kadut7.cjs`. Oikean puhelimen muistinkäyttö ja kokonaiset maantiematkat ovat vielä tarkistamatta.
 
 - `node laituri11/auto/testi.cjs` tarkistaa ajomallin. `node laituri11/testit/auto6.cjs` tarkistaa auton yhdessä V1:n, maanteiden, pyörän, välineiden ja kulkijoiden kanssa. `WEBKIT=1 ROAD=1 WIDTH=320 HEIGHT=568 node laituri11/testit/auto6-selain.cjs` kulkee pelivalikosta kaupunkiin. Tiekoe avaa matkan suoraan reittitilan kautta. Vaihda `ROAD=1` tilalle `TRACK=1` tarkistaaksesi zombin ja häipyvän jäljen. Käytä julkaistulle sivulle `LIVE=1`.
 
