@@ -33,19 +33,21 @@ async function phone(browser,width,height){
  // Sormet samanaikaisesti, palautus keskelle peruu vedon.
  const l={x:70,y:height-85,id:0},r={x:width-70,y:height-85,id:1};
  await touch('touchStart',[l,r]);await touch('touchMove',[l,{...r,y:r.y-45}]);await frame();
- assert(await test(()=>Math.abs(tst.s.aim.a+Math.PI/2)<.01));
+ assert(await test(()=>Math.abs(tst.s.aim.a-tst.s.P.ta)<.01));
  await touch('touchMove',[l,r]);await touch('touchEnd');await frame();
  assert(await test(()=>tst.s.P.cd===0));
  // Sijoita vastustajat torin avoimeen kohtaan. Osuma, ehjä kaatuminen ja osat
  // piirretään oikean käyttöliittymän, WebGL:n ja äänien kautta.
  await test(()=>{
-   const {P,C,foes}=tst.s;Object.assign(P,{x:368,z:212,inv:0});Object.assign(C,{x:P.x,z:P.z});
+   const {P,C,foes}=tst.s;Object.assign(P,{x:368,z:212,a:-Math.PI/2,ta:-Math.PI/2,inv:0});Object.assign(C,{x:P.x,z:P.z});
    Object.assign(foes[0],{x:P.x,z:P.z-1.25,a:Math.PI/2});
    Object.assign(foes[1],{x:P.x,z:P.z+1.25,a:-Math.PI/2});tst.frame()
  });
  await touch('touchStart',[r]);await touch('touchMove',[{...r,y:r.y-43}]);await touch('touchEnd');
  await test(()=>{for(let k=0;k<5;k++)tst.frame(52)});
  assert(await test(()=>tst.s.foes[0].dead&&tst.gibs>=10&&tst.stop>0&&!tst.s.foes[1].dead));
+ // Käänny kohti toista vastusta. Napautus ei enää käännä pelaajaa.
+ await test(()=>tst.s.step(1/60,{ly:-1}));
  for(let k=0;k<3;k++){
    await test(()=>{const s=tst.s;for(let j=0;j<52;j++)s.step(1/60,{});tst.events();tst.fxStep(.03);tst.frame()});
    await page.touchscreen.tap(r.x,r.y);

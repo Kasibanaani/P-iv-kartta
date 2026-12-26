@@ -1,0 +1,110 @@
+// node laituri11/testit/taidot.cjs [polku aiempaan index.html:ään]
+const fs=require('node:fs'),assert=require('node:assert/strict');
+function load(path){
+ const src=fs.readFileSync(path,'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
+ return new Function('pack',src+';return id=>id?makeEngine(joinCity(id,CITIES[id].parts.map(pack))):TJ')
+   .call(null,pack)
+}
+// Lue samat paikalliset karttapaketit sekä vertailuversiolle että uudelle moottorille.
+const pack=p=>require('../maailma/'+p+'/alue.json');
+const current=load(__dirname+'/../index.html'),old=process.argv[2]?load(process.argv[2]):null;
+const E=current(),run=(s,n,input={})=>{for(let i=0;i<n;i++)s.step(1/60,{...input})};
+function play(rank,move,frames=55){
+ const s=E.practice(rank);s.step(1/60,{shot:{move}});run(s,frames);
+ return s
+}
+const impacts=s=>s.ev.filter(e=>e.e==='impact');
+const eq=(a,b)=>assert(Math.abs(a-b)<1e-6,[a,b].join(' ≠ '));
+assert.deepEqual(E.ranks.map(r=>r.at),[0,2,5,11,22]);
+for(const [x,y,t,move] of [[0,27,269,'down'],[1,-30,180,'up'],[-40,3,118,'left'],[35,0,180,'right'],[25,0,120,null],[44,0,271,null],[30,30,125,null]]){
+ assert.equal(E.swipe(x,y,t),move)
+}
+for(const cam of [0,1])for(const move of ['left','right','up','down']){
+ const s=E.practice(E.ranks[3]);s.setCam(cam,[2,2]);
+ const east=cam?{steer:1}:{lx:1,ly:0};
+ s.step(1/60,{...east,shot:{move}});
+ eq(s.attack.a,0);eq(s.P.ta,0);assert.equal(s.P.move,move);
+ run(s,60);s.step(1/60,{shot:{move}});
+ eq(s.attack.a,0);eq(s.P.ta,0)
+}
+console.log('OK · neljä elettä, nopeus, molemmat kamerat, liikkeessä ja pysähdyksissä');
+for(const [i,r] of E.ranks.entries()){
+ const s=E.practice(r),x=s.P.x;
+ s.step(1/60,{lx:1,shot:{move:'left'}});
+ eq(s.P.x-x,4.3*r.move/60);assert.equal(!!s.P.rank.one,i>=3);
+ assert.equal(s.P.delay,r.delay);
+ if(i)assert(r.delay<E.ranks[i-1].delay);
+ assert.equal(E.rankAt(r.at),r);
+ if(i)assert.equal(E.rankAt(r.at-1),E.ranks[i-1])
+}
+const top=E.ranks[4],low=E.ranks[0];
+const up=play(low,'up'),down=play(low,'down'),left=play(low,'left'),right=play(low,'right');
+assert(up.P.delay<left.P.delay&&left.P.delay<down.P.delay);
+assert(E.pose(up.P,.7).tilt>0&&E.pose(down.P,.7).tilt<0);
+assert(E.pose(left.P,.8).angle>0&&E.pose(right.P,.8).angle<0);
+for(const [s,k,id,power] of [[up,'up',0,1],[down,'down',0,2],[left,'left',2,1],[right,'right',1,1]]){
+ assert.equal(impacts(s).length,1);const [event]=impacts(s);
+ assert.equal(event.f.id,id);assert.equal(event.power,power);assert.equal(event.f.reaction,k);
+ assert.equal(s.hits,0);assert.equal(s.drill.contacts,1);assert(!s.act())
+}
+const flow=play(E.ranks[2],'left',24);
+flow.step(1/60,{shot:{move:'right'}});assert(flow.want);run(flow,13);
+assert.equal(flow.combo,2);assert.equal(flow.attack.power,2);assert(flow.P.delay<E.ranks[2].delay);
+run(flow,57);flow.step(1/60,{shot:{move:'left'}});assert.equal(flow.combo,1);
+const learn=E.practice();
+for(let i=0;i<22;i++){
+ learn.step(1/60,{shot:{move:'up'}});run(learn,53);assert.equal(learn.hits,i+1)
+}
+assert.deepEqual(learn.ev.filter(e=>e.e==='level').map(e=>e.rank.at),[2,5,11,22]);
+console.log('OK · kehityskäyrä, lukitut tasot, liike, rytmi, eri radat, pisteet ja reaktiot');
+assert.equal(impacts(play(E.ranks[3],'spin')).length,0);
+for(const move of ['right','left'])assert.deepEqual(impacts(play(top,move)).map(e=>e.f.id).sort(),[0,1,2]);
+const spin=play(top,'spin',26);
+assert.equal(impacts(spin).length,0);run(spin,35);
+assert.deepEqual(impacts(spin).map(e=>e.f.id).sort(),[0,1,2,3]);
+assert(impacts(spin).every(e=>e.power===4));eq(E.pose(spin.P).turn,Math.PI*2);
+assert.equal(spin.hits,22);assert.equal(spin.P.hp,5);
+const blocked=E.practice(top);
+Object.assign(blocked.P,{x:364.1,z:201.65});
+Object.assign(blocked.foes[0],{x:364.1,z:200.1});
+assert(!blocked.W.sight(blocked.P,blocked.foes[0]));
+blocked.step(1/60,{shot:{move:'spin'}});run(blocked,65);assert.equal(impacts(blocked).length,0);
+const real=E.create();real.stage=1;real.hits=22;
+for(const d of spin.foes)Object.assign(real.foes[d.id],{x:d.x,z:d.z,hp:3,st:'rest',tm:2});
+real.step(1/60,{shot:{move:'spin'}});run(real,70);
+assert.equal(real.hits,26);assert(real.foes.slice(0,4).every(f=>f.dead&&f.hp===0));
+assert(E.okSave(real.dump()));assert.equal(E.create(real.dump()).hits,26);
+console.log('OK · 360° käynnistys, neljä osumaa kerran, sivukaari kolme, este, V1-palautus');
+for(const id of ['', 'hki','tre','jyv']){
+ const t=id?current(id):E,base=old?old(id):t,save=base.create().dump();
+ for(const hits of [0,1,2,5,11,12,22,93]){
+   const d={...save,hits};
+   assert(t.okSave(d));const restored=t.create(d);
+   assert.deepEqual(restored.dump(),base.create(d).dump());
+   assert(base.okSave(restored.dump()))
+ }
+ assert(!t.okSave({...save,hits:-1}));
+ const prac=t.practice(top);
+ assert(prac.foes.every(f=>prac.W.free(f.x,f.z,f.r)&&prac.W.sight(prac.P,f)));
+ prac.step(1/60,{shot:{move:'spin'}});run(prac,70);
+ assert.equal(impacts(prac).length,4);
+ console.log('OK ·',id||'tarina','V1, harjoituskohteet',old?'ja aiempi versio':'')
+}
+
+// Elementin sisällön lisäksi varmista, ettei paikallaanolo tai 120 Hz:n ruutukello
+// kasvata karttapohjan piirtojen määrää. Tarkista molemmat karttasuunnat Helsingin saumalla.
+const html=fs.readFileSync(__dirname+'/../index.html','utf8');
+const miniSource=html.slice(html.indexOf("const mini=$('mini')"),html.indexOf("on('mini',chart)"));
+const miniTest=new Function('$','el','TJ','S','set','terrain','TAU','abs','min',miniSource+';return updateMini');
+const calls=[],mock=new Proxy({drawImage:(sheet,x,y)=>calls.push([x,y])},{get:(target,key)=>target[key]||(()=>{})});
+const mini={firstElementChild:{getContext:()=>mock}},settings={mini:false};
+let sheets=0;
+const t=current('hki'),s=t.create(),update=miniTest(()=>mini,()=>({getContext:()=>mock}),t,s,settings,()=>sheets++,2*Math.PI,Math.abs,Math.min);
+update();assert(mini.hidden);assert.equal(calls.length,0);assert.equal(sheets,0);
+settings.mini=true;s.P.x=-1;s.P.z=300;
+for(let i=0;i<120;i++){s.t+=1/120;update()}
+assert.equal(calls.length,1);assert.deepEqual(calls[0],[-902,-520]);
+for(let i=0;i<120;i++){s.t+=1/120;s.P.x+=.04;update()}
+assert(calls.length>6&&calls.length<=13);assert(calls.at(-1)[0]<-904);assert.equal(sheets,1);
+settings.mini=false;update();assert(mini.hidden);
+console.log('OK · pienkartan piirrot 120 Hz:n kokeessa, paikallaan 1, liikkeessä',calls.length-1,'/ s, yksi pohja');

@@ -17,14 +17,14 @@ function fight(fresh=false){
  assert.deepEqual([k.x,k.z],[366.8,188.3]);
  assert.equal(s.W.props.filter(o=>o.m==='bearer').length,4);
  for(const o of [T.start,...T.route,...T.records,...T.clinics])assert(s.W.free(o.x,o.z,.32));
- step(s,30,{shot:{auto:true}});assert.equal(s.hits,0);assert.equal(s.P.cd,0);assert(!s.act());
+ step(s,30,{shot:{move:"left"}});assert.equal(s.hits,0);assert.equal(s.P.cd,0);assert(!s.act());
  step(s,76,{lx:-.61,ly:.78});assert(s.act());assert.equal(s.stage,1);assert(!s.act());
  assert.equal(s.C.c,-Math.PI/2);
  // Penkin takaa pitää päästä kiertämään. Isku ei saa läpäistä penkkiä.
  const f=s.foes[0];
  step(s,540);assert(s.P.hp<5);assert(s.W.sight(s.P,f));
  const [b,o]=fight();Object.assign(b.P,{x:364.1,z:201.65});Object.assign(o,{x:364.1,z:200.1});
- assert(!b.W.sight(b.P,o));step(b,19,{shot:{x:0,y:1}});assert(!o.dead);
+ assert(!b.W.sight(b.P,o));step(b,19,{shot:{move:"left"}});assert(!o.dead);
  console.log('OK  kartta, poiminta, esteet ja takaa-ajo')
 }
 {
@@ -32,27 +32,27 @@ function fight(fresh=false){
  assert(T.DIST(fast.P,T.start)>2*T.DIST(slow.P,T.start));
  check(fast.C.c,-Math.PI/2);fast.align();step(fast,12);assert(fast.C.c<0&&fast.C.c>-Math.PI/2);step(fast,55);check(fast.C.c,0);
  for(const c of [-Math.PI/2,0,Math.PI,1.9])for(const [x,y,a] of [[0,1,0],[1,0,Math.PI/2],[0,-1,Math.PI],[-1,0,-Math.PI/2]]){
-   const s=T.create();s.stage=1;s.C.c=c;step(s,1,{shot:{x,y}});check(s.attack.a,c+a)
+   const s=T.create();s.stage=1;s.C.c=c;step(s,1);step(s,1,{lx:x,ly:y,shot:{move:"down"}});check(s.attack.a,c+a)
  }
- const [s,f]=fight();step(s,27,{shot:{x:0,y:-1}});assert(!f.dead);
- const [b,bf]=fight();bf.z-=1.9;step(b,25,{shot:{x:0,y:1}});assert(!bf.dead);
- console.log('OK  tatin nopeus, kameran kääntö, 16 lyöntisuuntaa ja ohi lyöminen')
+ const [s,f]=fight();step(s,27,{ly:-1,shot:{move:"up"}});assert(!f.dead);
+ const [b,bf]=fight();bf.z-=1.9;step(b,25,{shot:{move:"left"}});assert(!bf.dead);
+ console.log('OK  kävelyn nopeus, kameran kääntö, 16 lyöntisuuntaa ja ohi lyöminen')
 }
 {
  const [s,f]=fight();
- step(s,5,{shot:{x:0,y:1}});assert(!f.dead);step(s,13);assert(f.dead);assert.equal(s.hits,1);
+ step(s,5,{shot:{move:"left"}});assert(!f.dead);step(s,13);assert(f.dead);assert.equal(s.hits,1);
  assert.equal(s.ev.filter(e=>e.e==='impact').length,1);step(s,60);assert.equal(f.fall,1);
  assert(T.create(s.dump()).foes[0].dead);
  const [b,o]=fight(true);
  for(let i=1;i<=3;i++){
-   step(b,55,{shot:{auto:true}});assert.equal(o.hp,3-i);assert.equal(o.dead,i===3)
+   step(b,55,{shot:{move:"left"}});assert.equal(o.hp,3-i);assert.equal(o.dead,i===3)
  }
  step(b,58);assert.equal(o.fall,1);assert.equal(b.hits,3);
  const j=b.dump();const restored=T.create(JSON.parse(JSON.stringify(j)));
  assert(restored.foes[1].fresh&&restored.foes[1].dead);
  assert.equal(restored.foes[1].fall,1);assert.equal(restored.hits,3);
  assert(!T.okSave({...j,x:NaN}));assert(!T.okSave({...j,foes:[]}));
- b.hits=12;step(b,1,{shot:{auto:true}});assert(b.P.wind<s.P.wind);
+ b.hits=12;step(b,1,{shot:{move:"left"}});assert(b.P.wind<s.P.wind);
  const [d]=fight(true);step(d,1000);assert(d.P.dead);assert.equal(d.deaths,1);d.respawn();assert.equal(d.P.hp,5);assert(d.P.inv>0);assert.equal(d.stage,1);
  console.log('OK  hajoaminen, kolmen osuman kaatuminen, taito, tallennus ja paluupiste')
 }
@@ -119,12 +119,12 @@ function walk(s,goal){
  // Mailan vedot osuvat robotin kohdalle vahingoittamatta mitään.
  const r=T.create();r.stage=1;
  const b=r.robots[0];Object.assign(b,{x:r.P.x+1,z:r.P.z,time:4,mode:'wait'});
- step(r,23,{shot:{x:1,y:0}});assert.equal(r.hits,0);assert(!r.ev.some(e=>e.e==='impact'));
+ step(r,23,{lx:1,shot:{move:"left"}});assert.equal(r.hits,0);assert(!r.ev.some(e=>e.e==='impact'));
  assert(r.robots.includes(b)&&!b.dead);assert.equal(r.P.hp,5);assert.equal(b.mode,'wait');
- // Lähin esine on robotti, mutta napautus kohdistuu kauempana olevaan zombiin.
+ // Lähin esine on robotti, mutta napautus säilyttää katsesuunnan kohti kauempana olevaa zombia.
  const [fightState,f]=fight();
  Object.assign(fightState.robots[0],{x:fightState.P.x+.86,z:fightState.P.z,mode:'wait',time:4});
- step(fightState,1,{shot:{auto:true}});check(fightState.attack.a,-Math.PI/2);
+ step(fightState,1,{shot:{move:"left"}});check(fightState.attack.a,-Math.PI/2);
  step(fightState,22);assert(f.dead);assert.equal(fightState.hits,1);
  assert.equal(fightState.robots.length,15);assert(!Object.hasOwn(fightState.dump(),'robots'));
  console.log('OK  15 huoltokonetta, esteet, molemmat työliikkeet, ei vahinkoa eikä automaattitähtäystä')
