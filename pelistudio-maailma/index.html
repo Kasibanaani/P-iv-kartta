@@ -91,6 +91,7 @@ button.primary{box-shadow:inset 0 0 0 2px #e6b975,0 3px #081e2f}
 .pipeArea .start{border-left:4px solid #87f0da}
 .pipeArea .end{border-right:4px solid #f2b566}
 @media(max-height:500px){#title h1{font-size:clamp(28px,6vw,52px)}.ribbon{letter-spacing:.07em}.pipeArea{width:196px}}
+.tabs{gap:4px}.tabs button{padding:7px 3px;font-size:clamp(12px,3.45vw,14px)}.gauges button{flex-direction:column;gap:6px;padding:10px 3px}.gauges strong{white-space:nowrap}
 </style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="wing" viewBox="0 0 192 76">
@@ -197,6 +198,63 @@ const at=(x,z)=>Math.floor(z)*N+Math.floor(x);
 const bk=(x,z)=>(z>>2)*128+(x>>2);
 function addC(W,c){for(let j=Math.floor(c.z-c.r)>>2;j<=Math.floor(c.z+c.r)>>2;j++)for(let i=Math.floor(c.x-c.r)>>2;i<=Math.floor(c.x+c.r)>>2;i++){const k=j*128+i;if(!W.buck.has(k))W.buck.set(k,[]);W.buck.get(k).push(c);}}
 
+// F. Syvänteet • kiinteät maamerkit, käyntijärjestys ja piilevän kaiun suunta vaihtuvat.
+// Sulkujen tilasta riippumaton läpikulku. Jokaisen merkin ympärillä on avovettä.
+const basins=[
+  ['Suolasilmä','Pohjoisen kierteet','Rusetti|Lehvä|Kita|Kruunu','Kiteen sisällä on toinen, millimetreittäin kasvava kide. Sen vuosirenkaat liikkuvat.'],
+  ['Kylmäsauma','Jään muisti','Silta|Särö|Puikko|Lähde','Jää kantaa vanhan koneiston kulumisääntä. Se loppuu joka kierroksella yhtä hammasta aikaisemmin.'],
+  ['Savutornit','Mustan veden laitteet','Kaasukello|Piippu|Kuilu|Puomi','Kuplissa ei ole savua. Ne ovat pieniä lämpimiä hengenvetoja, jotka sulkeutuvat öljykalvoon.'],
+  ['Kiertopohja','Hidas akseli','Laakeri|Vauhtipyörä|Napa|Ketju','Neljän eri akselin ura osoittaa samaa keskusta. Koko allas on kerran kääntynyt kyljelleen.'],
+  ['Kuparihylly','Johtimien puutarha','Viiksi|Kela|Lanka|Haara','Pohjan kasvusto punoo kuparista verkkoja. Johdin katkeaa aina siellä, missä syke muuttaa suuntaa.'],
+  ['Hiljainen rinne','Kaikujen raja','Torvi|Kaarre|Seinä|Tasku','Saven taskussa kaiku vaimenee kokonaan. Hetken Ruu kuulee vain oman hengityksensä.'],
+  ['Kaivosvyö','Paineen jäljet','Hissi|Vaunu|Tuki|Kisko','Viimeisen vaunun pohja on auki. Louhittu malmi päätettiin sittenkin palauttaa syvyyteen.']
+];
+const marks=[[[102,26],[148,45],[136,83],[85,111]],[[247,36],[284,22],[270,74],[230,105]],[[361,114],[336,136],[287,132],[358,163]],[[362,219],[333,249],[278,235],[275,293]],[[273,344],[226,367],[242,298],[244,265]],[[133,353],[107,303],[129,275],[156,251]],[[23,228],[77,254],[119,203],[116,148]]].flatMap((v,b)=>v.map(([x,z],k)=>({
+  x,z,b,k,id:4*b+k,type:'mark',name:basins[b][2].split('|')[k]
+})));
+const blankDeep=()=>({guide:-1,known:Array(28).fill(0),piers:Array(7).fill(0),jobs:[0,0],steps:[0,0],turns:[0,0,0],moves:0,lens:0,spent:0});
+const sum=a=>a.reduce((x,y)=>x+y,0);
+function survey(kind,n){
+  const b=(n*3+kind*2)%7,cycle=Math.floor(n/7),order=[0,1,2,3];
+  // Kaikki 24 järjestystä ennen toistoa kullakin tutkimusalueella.
+  let code=(cycle*5+b*7+kind*3)%24;
+  const route=Array.from({length:3},(_,j)=>{
+    const k=order.splice(code%order.length,1)[0];code=Math.floor(code/(4-j));
+    return marks[4*b+k];
+  });
+  if(kind)return [route[0],marks[((b+(cycle%2?6:1))%7)*4+(route[1].k+cycle)%4]];
+  const anchor=route[2],angle=TAU*((n*7+3)%19)/19;
+  route[2]={...anchor,type:'echo',x:anchor.x+7*Math.cos(angle),z:anchor.z+7*Math.sin(angle)};
+  return route;
+}
+// Kolme painekammiota. Yksi napsaus siirtää painetta viereiseen kammioon.
+// Sama määrä kierroksia kaikissa kolmessa ei muuta painetta.
+function pressure(f){
+  const code=1+(f.jobs[1]*7+f.steps[1]*4)%15;
+  const a=[code%4,code>>2,0].map((x,k)=>(x+4-f.turns[k])%4);
+  const gaps=a.map((x,k)=>(a[(k+2)%3]-x+4)%4);
+  const options=a.map(x=>a.map(y=>(y-x+4)%4)).sort((u,v)=>sum(u)-sum(v));
+  return {gaps,ready:!gaps.some(Boolean),hint:options[0].findIndex(Boolean)};
+}
+const deepBalance=f=>2*f.jobs[0]+3*f.jobs[1]-7*sum(f.piers)-2*f.spent;
+function validDeep(s,int){
+  const f=s.deep;
+  if(f===undefined)return true; // alkuperäinen Vajoama 1.0
+  const list=(k,n,max)=>Array.isArray(f[k])&&f[k].length===n&&f[k].every(v=>int(v,max));
+  if(!f||!int(f.guide,29,-1)||!list('known',28,1)||!list('piers',7,1)||!list('jobs',2,1e10)||
+     !list('steps',2,2)||f.steps[1]>1||!list('turns',3,3)||!int(f.lens,1)||!int(f.spent,Math.min(1e10,f.jobs[0]+f.lens))||
+     f.spent<f.lens||!int(f.moves,1e9)||f.moves<sum(f.turns)||(f.moves-sum(f.turns))%4||pressure(f).ready)return false;
+  if(f.guide>=0&&s.pin!==-1||f.piers.some((d,b)=>d&&!f.known.slice(4*b,4*b+4).some(Boolean)))return false;
+  if(!s.done[0]&&(f.guide!==-1||sum(f.known)+sum(f.jobs)+sum(f.steps)+f.moves+f.spent))return false;
+  if(sum(f.jobs)>3*s.t+1||f.moves&&!f.known[survey(1,f.jobs[1])[f.steps[1]].id])return false;
+  for(let kind=0;kind<2;kind++){
+    const n=f.jobs[kind];
+    const complete=target=>!!f.known[target.id];
+    if(!survey(kind,n).slice(0,f.steps[kind]).every(complete))return false;
+    for(let j=Math.max(0,n-7);j<n;j++)if(!survey(kind,j).every(complete))return false;
+  }
+  return true;
+}
 function makeWorld(){
   const W={G:new Uint8Array(N*N),H:new Float32Array(N*N),M:new Uint8Array(N*N),buck:new Map(),bins:new Map(),nodes:[],sites:[],ore:[],relic:[],currents:[]};
   const r=rng(1826),{G,H,M}=W;
@@ -424,7 +482,7 @@ function create(save){
   /* dir ja p: tilan vaihto kesken kulun, matka jatkuu samaan suuntaan */
   function setCam(n,knob,dir,p){
     if(knob)S.knob=knob;if(S.cam===n)return;S.cam=n;halt();C.w=0;G.m=C.c;C.held=false;
-    if(n&&dir!=null&&p){const a=dir-C.c;G.on=true;G.st='go';G.k=1;G.m=wrap(dir);G.vx=Math.sin(a);G.vy=-Math.cos(a);G.x=p.x;G.y=p.y;}
+    if(n&&dir!=null&&p){const a=dir-C.c;G.on=true;G.st='go';G.k=1;G.m=wrap(dir);G.vx=Math.sin(a);G.vy=-Math.cos(a);G.x=p.x;G.y=p.y;G.gesture=p.seq;}
   }
 
 
@@ -435,15 +493,70 @@ function create(save){
     app:'vajoama',ver:1,t:0,x:P.x,z:P.z,c:C.c,goal:0,visit:array(9),done:array(9),progress:array(9),
     gear:array(4),ore:array(45),relic:array(9),elapsed:array(9),best:array(9),race:-1,lights:5,final:0,won:false,
     pin:-1,help:0,log:array(6),ending:0,scan:array(9),ram:[0,0,0],pipes:{2:array(9),7:array(16)}};
+  const F=D.deep=D.deep??blankDeep();
   D.visit[0]=1;
   if(freeAt(D.x,D.z,.319)){P.x=D.x;P.z=D.z;}
   P.a=P.ta=C.ref=G.m=C.c=wrap(D.c);C.x=P.x;C.z=P.z;S.t=D.t;
   const count=()=>D.done.slice(1).reduce((a,b)=>a+b,0);
-  const coins=()=>D.ore.reduce((a,b)=>a+b,0)+D.relic.filter(v=>v===1).length*2-equipment.reduce((n,e,i)=>n+D.gear[i]*e[1],0);
-  const track=i=>{D.goal=i;D.pin=-1;};
-  const focus=o=>{D.pin=o.type==='memory'?54+o.j:o.type==='relic'?45+o.id:o.id;};
+  const coins=()=>deepBalance(F)+D.ore.reduce((a,b)=>a+b,0)+D.relic.filter(v=>v===1).length*2-equipment.reduce((n,e,i)=>n+D.gear[i]*e[1],0);
+  const track=i=>{F.guide=-1;D.goal=i;D.pin=-1;};
+  const focus=o=>{F.guide=-1;D.pin=o.type==='memory'?54+o.j:o.type==='relic'?45+o.id:o.id;};
   const buy=i=>{if(!equipment[i]||D.gear[i]||coins()<equipment[i][1])return false;D.gear[i]=1;emit('reward',{o:P,msg:equipment[i][0]+' asennettu'});return true;};
   const active=i=>D.visit[i]&&(!D.done[i]||D.race===i);
+  // G. Tutkimus ja huolto säilyvät rinnakkain. Seuranta voi vaihtua milloin vain.
+  const routesAtSea=[survey(0,F.jobs[0]),survey(1,F.jobs[1])];
+  const point=kind=>routesAtSea[kind][F.steps[kind]];
+  const seaGoal=()=>F.guide<0?null:F.guide<28?marks[F.guide]:point(F.guide-28);
+  const hiddenEcho=o=>o?.type==='echo'&&!F.lens;
+  const goalRadius=o=>o.type==='echo'?(F.lens?8:3):F.guide===28&&F.lens?10:5;
+  function guide(id){
+    if(!D.done[0]||!Number.isInteger(id)||id< -1||id>29)return false;
+    D.pin=-1;F.guide=id;return true;
+  }
+  function buildPier(b){
+    if(!Number.isInteger(b)||!basins[b]||F.piers[b]||coins()<7||!F.known.slice(4*b,b*4+4).some(Boolean))return false;
+    F.piers[b]=1;emit('reward',{o:P,msg:'Poiju ankkuroitu • pikamatka käytössä'});return true;
+  }
+  function warp(id){
+    const o=marks[id];
+    if(!o||D.race!==-1||!F.piers[o.b]||!F.known[id])return false;
+    arrive(o);P.wet=true;return true;
+  }
+  function lens(){
+    if(!D.done[0]||F.lens||coins()<2)return false;
+    F.lens=1;F.spent=Math.min(1e10,F.spent+1);guide(28);emit('reward',{o:P,msg:'Tarkennus käytössä'});return true;
+  }
+  function advance(kind){
+    if(++F.steps[kind]<routesAtSea[kind].length){
+      emit('reward',{o:P,msg:kind?'Venttiili toimii • seuraava vuoto':'Kaiku tallessa • seuraa mittaria'});return;
+    }
+    if(kind===0)F.lens=0;
+    const b=routesAtSea[kind][0].b;
+    F.steps[kind]=0;F.guide=-1;F.jobs[kind]=Math.min(1e10,F.jobs[kind]+1);
+    routesAtSea[kind]=survey(kind,F.jobs[kind]);
+    emit('report',{i:kind,id:b,o:P});
+  }
+  function adjust(k){
+    if(!Number.isInteger(k)||k<0||k>2||F.guide!==29||dist(P,point(1))>5||!F.known[point(1).id])return false;
+    F.moves=F.moves===1e9?F.moves-3:F.moves+1;
+    F.turns[k]=(F.turns[k]+1)%4;
+    if(pressure(F).ready){F.turns=[0,0,0];F.moves=0;advance(1);}
+    return true;
+  }
+  function soundDepth(){
+    if(!D.done[0])return;
+    const g=seaGoal();
+    const o=g&&dist(g,P)<=goalRadius(g)?g:marks.find(m=>!F.known[m.id]&&dist(m,P)<=5);
+    if(!o)return;
+    if(!F.known[o.id]){
+      F.known[o.id]=1;
+      emit('reward',{o,msg:o.name+' • kartoitettu '+sum(F.known)+'/28'});
+    }
+    if(g!==o)return;
+    if(F.guide===28)advance(0);
+    else if(F.guide===29)emit('valve',{o});
+    else F.guide=-1;
+  }
   // B. Löytö kerrostumasta vaatii paikannuksen ja paikallaan tehdyn noston.
   let dig=null;
   S.sweep=null;S.dig=0;
@@ -489,6 +602,7 @@ function create(save){
   }
   function target(){
     if(!D.done[0])return W.nodes[0];
+    if(F.guide>=0)return seaGoal();
     if(D.pin>=0){
       if(D.pin>=54)return memories[D.pin-54];
       if(D.pin<45)return W.ore[D.pin];
@@ -502,6 +616,13 @@ function create(save){
   }
   function task(){
     if(!D.done[0])return 'Aktivoi ydin';
+    if(F.guide>=0){
+      const o=seaGoal(),d=dist(P,o);
+      if(d<=goalRadius(o))return F.guide===29?'Avaa pulssilla':'Lähetä pulssi';
+      if(F.guide<28)return o.name;
+      if(o.type==='echo')return 'Piilokaiku';
+      return F.guide===28?'Luota '+(F.steps[0]+1)+'/3':'Huolla '+(F.steps[1]+1)+'/2';
+    }
     if(D.pin>=54)return memories[D.pin-54].name;
     if(D.pin>=0)return D.pin<45?'Malmi':'Arkistolevy';
     const i=D.goal,p=W.sites[i],v=D.progress[i];
@@ -523,7 +644,10 @@ function create(save){
   }
   function travel(i){
     if(!D.done[i]||D.race>=0||!D.done[0])return false;
-    const o=ports[i];P.x=C.x=o.x;P.z=C.z=o.z+2;P.kx=P.kz=0;C.c=C.ref=P.ta=P.a=G.m=-Math.PI/2;
+    return arrive(ports[i]);
+  }
+  function arrive(o){
+    P.x=C.x=o.x;P.z=C.z=o.z+2;P.kx=P.kz=0;C.c=C.ref=P.ta=P.a=G.m=-Math.PI/2;
     C.t=1;C.back=C.ds=C.w=0;halt();P.wet=false;S.shots=[];S.want=null;S.aim=null;
     return true;
   }
@@ -577,7 +701,7 @@ function create(save){
         msg='Mäntä lukittu';
       }else msg='Pykälä '+D.ram[j]+' / 3';
     }else if(type==='lamp'){
-      D.lights^=lightMask(j);D.help++;
+      D.lights^=lightMask(j);D.help=D.help>=999999999?D.help-1:D.help+1;
       if(D.lights===15)return finish(i);
       if(D.help===4)msg='Kultanuoli näyttää ratkaisun';
     }else{
@@ -603,7 +727,7 @@ function create(save){
   function reach(a){for(let d=.4;d<shotRange();d+=.12)if(hAt(P.x+Math.cos(a)*d,P.z+Math.sin(a)*d)>.9)return d;return shotRange();}
   function strike(a){
     P.cast=0;P.hand^=1;P.cd=.24;P.mana-=1;P.md=.3;S.lastShot=S.t;S.shotA=a;
-    S.sweep={x:P.x,z:P.z,t:S.t};
+    S.sweep={x:P.x,z:P.z,t:S.t};soundDepth();
     for(const i of [1,8])if(active(i))for(const o of W.sites[i].targets){
       if(dist(P,o)<=12&&!revealed(o)){D.scan[i]|=1<<o.j;emit('reward',{o,msg:'Kaiku lukittu • pysähdy kehään'});}
     }
@@ -615,12 +739,12 @@ function create(save){
       const d=dist(P,p),{i,kind,targets}=p;
       if(d<5&&!D.visit[i]){
         D.visit[i]=1;
-        if(D.race===-1&&D.pin===-1)track(i);
+        if(D.race===-1&&D.pin===-1&&F.guide<0)track(i);
         emit('visit',{i,o:p});
       }
       if(!active(i))continue;
       if(kind==='rata'){
-        if(D.progress[i])D.elapsed[i]+=dt;
+        if(D.progress[i])D.elapsed[i]=Math.min(1e10-1,D.elapsed[i]+dt);
         const o=targets[D.progress[i]];
         if(o&&dist(P,o)<2.05){
           if(++D.progress[i]===targets.length)finish(i);else emit('reward',{o,n:o.j});
@@ -655,6 +779,10 @@ function create(save){
   /* I: lx, ly (ylös +), hold (peukalo tatilla), rx, ry (tähtäys), shot ({x,y} tai {auto}), fire (näppäimistön jatkuva isku) */
   function step(dt,I){
     S.t+=dt;const lm=Math.min(1,Math.hypot(I.lx||0,I.ly||0));const held=I.hold??lm>.14;if(held&&!C.held)C.ref=C.c;C.held=held;
+    // Saman piirron välissä vapautunut ja uusi peukalo voivat saada saman pointerId:n.
+    if(S.cam&&I.L&&(!G.on||G.gesture!==I.L.seq)){
+      halt();G.gesture=I.L.seq;C.ds=C.w=0;
+    }
     camStep(dt);
     P.inv=Math.max(0,P.inv-dt);P.cd-=dt;P.cast+=dt;P.aimT-=dt;P.md-=dt;
     if(P.md<=0&&P.mana<P.mmax)P.mana=Math.min(P.mmax,P.mana+dt*(D.gear[2]?2:1.3));
@@ -701,27 +829,59 @@ function create(save){
     S.shots=S.shots.filter(o=>o.left>0);
     routes(dt);
   }
-  const dump=()=>JSON.parse(JSON.stringify({...D,t:S.t,x:P.x,z:P.z,c:C.c}));
-  return Object.assign(S,{step,align,halt,setCam,autoDir,reach,shootable,target,dump,freeAt,los,count,coins,buy,track,focus,travel,race,next,task,active,stand,revealed,circuit,rotate,decide});
+  const dump=()=>JSON.parse(JSON.stringify({...D,t:Math.min(1e10-1,S.t),x:P.x,z:P.z,c:C.c}));
+  return Object.assign(S,{step,align,halt,setCam,autoDir,reach,shootable,target,dump,freeAt,los,count,coins,buy,track,focus,travel,race,next,task,active,stand,revealed,circuit,rotate,decide,guide,point,adjust,buildPier,warp,lens,seaGoal,hiddenEcho,goalRadius});
 }
 function bits(v){let n=0;while(v){n+=v&1;v>>>=1;}return n;}
+// Jokainen osuma vaihtaa kolmea bittiä. Lyhin reitti kuhunkin tilaan
+// päättyy viimeistään neljänteen painallukseen. Lisäparit voi kumota.
+const lampCost=Array(16).fill(Infinity);
+for(let set=0;set<16;set++){
+  let l=5;
+  for(let k=0;k<4;k++)if(set&(1<<k))l^=15^(1<<((k+2)%4));
+  lampCost[l]=Math.min(lampCost[l],bits(set));
+}
+function validRace(s){
+  const i=5,p=s.progress[i],b=s.best[i],e=s.elapsed[i],run=!s.done[i]||s.race===i;
+  if(s.best.some((v,j)=>j!==i&&v)||s.elapsed.some((v,j)=>j!==i&&v))return false;
+  if(Math.max(b,e)>s.t+.001||!p&&e||!!b!==!!s.done[i])return false;
+  // Porttien välisen linnuntien alaraja. Portin säde 2,05 ja nopeus alle 26 m/s.
+  let min=0;
+  for(let j=1;j<8;j++){
+    const [x,z]=paths[0][j-1],[u,v]=paths[0][j];
+    min+=(Math.hypot(u-x,v-z)-4.1)/26;
+    if(run&&p>j&&e<min)return false;
+  }
+  return (!b||b>=min)&&(run||e>=b);
+}
+// V1:n keskeytetty uusinta jätti lyhyen ajan ruutuun. Säilytetään
+// oikea ennätys sekä kaikki muu edistyminen, kun vanha peli avataan.
+function migrate(s){
+  if(s?.app==='vajoama'&&s.ver===1&&s.deep===undefined&&s.race===-1&&s.done?.[5]===1&&
+     Array.isArray(s.elapsed)&&Number.isFinite(s.elapsed[5])&&s.elapsed[5]>=0&&s.elapsed[5]<s.best?.[5]){
+    const elapsed=s.elapsed.slice();elapsed[5]=s.best[5];return {...s,elapsed};
+  }
+  return s;
+}
 function okSave(s){
   const int=(v,n,m=0)=>Number.isInteger(v)&&v>=m&&v<=n;
   const arr=(k,n,test)=>Array.isArray(s[k])&&s[k].length===n&&s[k].every(test);
-  const time=t=>Number.isFinite(t)&&t>=0&&t<1e10;
+  const time=t=>Number.isFinite(t)&&t>=0&&t<=1e10-1;
   if(!s||s.app!=='vajoama'||s.ver!==1||!time(s.t)||![s.x,s.z,s.c].every(Number.isFinite)||
     ![s.x,s.z].every(v=>v>=5&&v<N-5)||!int(s.goal,8)||!int(s.pin,59,-1)||![-1,5].includes(s.race)||
-    !int(s.lights,15)||!int(s.help,1e9)||!int(s.final,3)||typeof s.won!=='boolean'||!int(s.ending,3)||s.won!==!!s.ending||s.won&&s.final!==3)return false;
+    !int(s.lights,15)||!int(s.help,999999999)||!int(s.final,3)||typeof s.won!=='boolean'||!int(s.ending,3)||s.won!==!!s.ending||s.won&&s.final!==3)return false;
   if(!arr('log',6,v=>int(v,1))||!arr('gear',4,v=>int(v,1))||!arr('ore',45,v=>int(v,1))||!arr('relic',9,v=>int(v,1))||
      !arr('done',9,v=>int(v,1))||!arr('visit',9,v=>int(v,1))||!arr('best',9,time)||!arr('elapsed',9,time)||
      !arr('progress',9,(v,i)=>int(v,[0,7,1,7,31,8,0,1,15][i])))return false;
-  const credit=s.ore.reduce((a,b)=>a+b,0)+s.relic.filter(v=>v===1).length*2;
+  if(!validDeep(s,int))return false;
+  const credit=(s.deep?deepBalance(s.deep):0)+s.ore.reduce((a,b)=>a+b,0)+s.relic.filter(v=>v===1).length*2;
   if(equipment.reduce((a,b,i)=>a+s.gear[i]*b[1],0)>credit)return false;
   if(!s.done[0]&&(s.visit.slice(1).some(Boolean)||s.relic.some(Boolean)||s.ore.some(Boolean)||s.log.some(Boolean)))return false;
   if(s.pin>=0&&(s.pin<45?s.ore[s.pin]:s.pin<54?s.relic[s.pin-45]:s.log[s.pin-54]))return false;
   if(s.done[6]!==+(s.lights===15)||(!s.visit[6]&&(s.lights!==5||s.help)))return false;
 
-  if(!!s.done[5]!==!!s.best[5]||s.ending===3&&!s.relic.every(Boolean))return false;
+  if(s.help<lampCost[s.lights]||(s.help-lampCost[s.lights])%2||s.help>5*s.t+1)return false;
+  if(!validRace(s)||s.ending===3&&!s.relic.every(Boolean))return false;
   if(!arr('scan',9,(v,i)=>int(v,i===1?7:i===8?15:0))||!arr('ram',3,v=>int(v,3))||!s.pipes)return false;
   if(!s.visit[3]&&s.ram.some(Boolean)||s.ram.some((v,j)=>(v===3)!==!!(s.progress[3]&(1<<j))))return false;
   for(const i of [1,8])if(!s.visit[i]&&s.scan[i]||(s.progress[i]&s.scan[i])!==s.progress[i])return false;
@@ -737,7 +897,7 @@ function okSave(s){
   return s.visit[0]===1&&s.done.every((d,i)=>!d||s.visit[i])&&(s.race<0||s.done[s.race]===1)&&
     (!s.final||s.done.every(Boolean));
 }
-return{N,TAU,GR,WS,clamp,lerp,wrap,sCurve,rng,makeWorld,create,okSave,ports,memories,equipment,records,dist,bits,pipeGrid,at};
+return{N,TAU,GR,WS,clamp,lerp,wrap,sCurve,rng,makeWorld,create,okSave,migrate,ports,memories,equipment,records,dist,bits,pipeGrid,at,marks,basins,survey,pressure};
 })();
 </script>
 <script id="models">
@@ -1272,10 +1432,17 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let save=null,set={snd:true,shake:!calm,kam:1,saa:[2,2],style:'s'};
 /* Kamera: 0 käsin, 1 automaatti. saa = Vauhti ja Herkkyys (0–4). */
 const KAM=['Käsin','Automaatti'],okSaa=s=>Array.isArray(s)&&s.length===2&&s.every(v=>[0,1,2,3,4].includes(v));
-try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){if(TJ.okSave(j.game))save=j.game;if(j.set){for(const k of ['snd','shake'])if(typeof j.set[k]==='boolean')set[k]=j.set[k];set.kam=j.set.kam===0?0:1;if(okSaa(j.set.saa))set.saa=j.set.saa;}}}catch(e){}
+try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j){const game=TJ.migrate(j.game);if(TJ.okSave(game))save=game;if(j.set){for(const k of ['snd','shake'])if(typeof j.set[k]==='boolean')set[k]=j.set[k];set.kam=j.set.kam===0?0:1;if(okSaa(j.set.saa))set.saa=j.set.saa;}}}catch(e){}
 let S,mode='title',view={},hud,hx,hw,hh,safe=[0,0,0,0],px=2,shx=0,shy=0,shakeV=0,hurt=0,stop=0,flashL=0,q=true,slow=0,frames=0,last=0,fade=0,T=0;
 const I={lx:0,ly:0,rx:0,ry:0,fire:false,hold:false,shot:null,L:null,go:0,steer:0};
-function store(){try{localStorage.setItem(KEY,JSON.stringify({game:S&&(mode!=='title'||save)?(mode==='title'?save:S.dump()):save,set}));}catch(e){$('warning').hidden=false;}}
+function store(){
+  try{
+    const game=atTitle?save:S?.dump();
+    // Älä korvaa toimivaa tallennusta, jos edistyminen ei kelpaisi uudelleen avattavaksi.
+    if(!TJ.okSave(game)){if(!atTitle)$('warning').hidden=false;return false;}
+    localStorage.setItem(KEY,JSON.stringify({game,set}));return true;
+  }catch(e){$('warning').hidden=false;return false;}
+}
 const Snd=(()=>{
   let ac,out,nb,amb;
   function start(){
@@ -1315,7 +1482,7 @@ function events(){
     sparks(o.x,1,o.z,big?90:24,gold,big?5:3,.72);Snd.tone(.16,.46,390+(a.n||0)*95,520+(a.n||0)*95);
     if(big){Snd.tone(.11,1.2,775,1040);if(set.shake){imp[0]=1;imp[2]=.75;shakeV=2.4;}}
     if(a.msg)say(a.msg);
-    if(['visit','finish','win','memory','record','network','choice'].includes(a.e))pages.push(a);
+    if(['visit','finish','win','memory','record','network','choice','valve','report'].includes(a.e))pages.push(a);
     store();
   }
   S.ev.length=0;
@@ -1363,6 +1530,24 @@ function draw(dt){
   for(const o of W.sites)if(near(o)&&o.i!==0){
     push('eye',base(o.x,1.19+.14*sin(t*2+o.x),o.z,t*.37),0,.093,0,D.done[o.i]?1:.43);
     if(D.done[o.i])L(o.x,1.6,o.z,4.3,ice);
+  }
+  // I. Sileät vedenalaiset löydöt ja ankkuroidut poijut. Ei uusia tekstuureja.
+  for(const o of TJ.marks){
+    if(!near(o,4))continue;
+    const f=D.deep,seen=f.known[o.id],pier=f.piers[o.b]&&seen;
+    const phase=t*.74+o.id,c=seen?ice:gold;
+    const shape=['reef','pipes','tower','rotor','drill','gate','crate'][o.b];
+    push(shape,base(o.x,-.32+.08*sin(phase),o.z,o.id*.77,o.b===0?1.75:.59),0,.14);
+    for(let j=0;j<3;j++){
+      const a=j*TAU/3+o.id,r=2.7+.4*sin(a+o.k);
+      push((j+o.k)%2?'reef':'rock',base(o.x+r*cos(a),-.09,o.z+r*sin(a),a,1.22),0,.08);
+    }
+    if(pier)push('column',base(o.x+2,.11+.09*sin(phase),o.z,phase,.93),0,.16);
+    if(seen||goal===o)L(o.x,1,o.z,4.4,c);
+    for(let j=0;j<24;j++){
+      const a=j*TAU/24+phase,r=1.5+.28*sin(phase*3);
+      pt(o.x+r*cos(a),.14,o.z+r*sin(a),c,1,2);
+    }
   }
   for(const o of TJ.memories)if(near(o)&&!D.log[o.j]){
     push('relic',base(o.x,1.3+.16*sin(t*3),o.z,t,.98),0,.085);
@@ -1424,7 +1609,7 @@ function draw(dt){
       L(x,1,z,3,D.ending===1?gold:ice);
     }
   }
-  if(goal&&near(goal)&&!(goal.type==='buried'&&!S.revealed(goal))){
+  if(goal&&near(goal)&&!S.hiddenEcho(goal)&&!(goal.type==='buried'&&!S.revealed(goal))){
     const x=goal.x,z=goal.z;
     for(let i=0;i<24;i++){
       const a=i/24*TAU+t*1.2,r=goal.type==='ring'?2:1+.08*sin(t*4);
@@ -1471,12 +1656,21 @@ function hudDraw(){
   if(g&&g.type==='buried'&&!S.revealed(g)&&d<=12)label(P,3,'Pulssi','#9af8f6');
   if(g&&g.type==='hatch'&&d<7)label(g,3,'Pulssi','#9af8f6');
   if(g){
-    const p=Gfx.project(g.x,0,g.z),a=Math.atan2(p[1]-pr[1],p[0]-pr[0]),c=cos(a),s=sin(a);
+    const dest=S.hiddenEcho(g)?TJ.marks[g.id]:g;
+    if(g.type==='mark'||g.type==='echo'){
+      if(d<=S.goalRadius(g))label(P,3,'Pulssi','#9af8f6');
+      else if(S.hiddenEcho(g)&&d<=14)label(P,3,d.toFixed(1)+' m','#ffdf67');
+    }
+    const p=Gfx.project(dest.x,0,dest.z),a=Math.atan2(p[1]-pr[1],p[0]-pr[0]),c=cos(a),s=sin(a);
     const rx=hw*.34,ry=hh*.27,r=Math.min(d*Gfx.PPU-16,1/hypot(c/rx,s/ry)),x=X+c*r,y=Y+s*r;
-    if(d>2.7&&!(g.type==='buried'&&d<=12&&!S.revealed(g))&&!(g.type==='lamp'&&D.help<4))tri(x,y,c,s,Math.max(4,13*k),.77,'#ffcb49');
+    if(d>2.7&&!(S.hiddenEcho(g)&&d<=14)&&!(g.type==='buried'&&d<=12&&!S.revealed(g))&&!(g.type==='lamp'&&D.help<4))tri(x,y,c,s,Math.max(4,13*k),.77,'#ffcb49');
 
     if(g.type==='core'&&S.count()===8&&!D.won&&d<10)label(g,4,D.final===3?'Valitse':cos(S.t*2.7)>=-.12?'Nyt!':'Odota','#ffdb5c');
     if(g.type==='ring')label(g,2.4,String(g.j+1),'#ffdf67');
+  }
+  if(D.done[0]&&D.deep.guide<0){
+    const mark=TJ.marks.find(o=>!D.deep.known[o.id]&&dist(o,P)<6);
+    if(mark)label(mark,2.6,'Luotaa • '+mark.name,'#ffdf67');
   }
   const task=S.task()+(g?'  ·  '+Math.round(d)+' m':'');
   if($('task').textContent!==task)$('task').textContent=task;
@@ -1499,12 +1693,12 @@ function setStick(s,x,y){let dx=(x-s.x)/RR,dy=(y-s.y)/RR;const m=Math.hypot(dx,d
 const pad=$('pad');
 pad.addEventListener('pointerdown',e=>{if(mode!=='play')return;e.preventDefault();
   if(e.pointerType==='mouse'){touch=false;aim.on=true;aim.x=e.clientX;aim.y=e.clientY;if(e.button===0){aim.down=true;try{pad.setPointerCapture(e.pointerId);}catch(_){}}else align();return;}
-  touch=true;const n=e.clientX<innerWidth/2?'L':'R',s=st[n];if(s.id!=null)return;s.id=e.pointerId;s.out=false;s.t0=e.timeStamp;s.far=0;s.px=s.x0=e.clientX;s.py=s.y0=e.clientY;s.x=e.clientX;s.y=e.clientY;setStick(s,e.clientX,e.clientY);try{pad.setPointerCapture(e.pointerId);}catch(_){}});
+  touch=true;const n=e.clientX<innerWidth/2?'L':'R',s=st[n];if(s.id!=null)return;s.id=e.pointerId;s.seq=(s.seq||0)+1;s.out=false;s.t0=e.timeStamp;s.far=0;s.px=s.x0=e.clientX;s.py=s.y0=e.clientY;s.x=e.clientX;s.y=e.clientY;setStick(s,e.clientX,e.clientY);try{pad.setPointerCapture(e.pointerId);}catch(_){}});
 pad.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){aim.x=e.clientX;aim.y=e.clientY;aim.on=true;return;}for(const n in st)if(st[n].id===e.pointerId){st[n].px=e.clientX;st[n].py=e.clientY;st[n].far=Math.max(st[n].far,Math.hypot(e.clientX-st[n].x0,e.clientY-st[n].y0));setStick(st[n],e.clientX,e.clientY);}});
 /* Oikea tatti: venytä ja päästä = isku, napautus = lähimpään, veto takaisin keskelle = peruutus */
 const up=e=>{const ok=e.type==='pointerup'&&mode==='play';
   if(e.pointerType==='mouse'){if(e.button===0||!ok){if(aim.down&&ok){mouseAim();I.shot={x:I.rx,y:I.ry};}aim.down=false;}return;}
-  for(const n in st){const s=st[n];if(s.id!==e.pointerId)continue;if(n==='L'&&ok&&S.cam&&e.timeStamp-s.t0<TAP&&s.far<8)align();if(n==='R'&&ok){if(!s.out)I.shot={auto:true};else if(Math.hypot(s.dx,s.dy)>DEAD)I.shot={x:s.dx,y:-s.dy};}s.id=null;s.dx=s.dy=0;}};
+  for(const n in st){const s=st[n];if(s.id!==e.pointerId)continue;if(n==='L'&&ok&&S.cam&&e.timeStamp-s.t0<TAP&&s.far<8)align();if(n==='R'&&ok){setStick(s,e.clientX,e.clientY);if(!s.out)I.shot={auto:true};else if(Math.hypot(s.dx,s.dy)>DEAD)I.shot={x:s.dx,y:-s.dy};}s.id=null;s.dx=s.dy=0;}};
 for(const n of['pointerup','pointercancel'])addEventListener(n,up);pad.addEventListener('lostpointercapture',up);
 for(const n of['touchstart','touchmove'])pad.addEventListener(n,e=>e.preventDefault(),{passive:false});
 for(const n of['contextmenu','gesturestart','dblclick'])document.addEventListener(n,e=>e.preventDefault());
@@ -1515,7 +1709,7 @@ function setKam(n){
   const s=st.L,on=s.id!=null,C=S.C,G=S.G,was=S.cam;set.kam=n;
   if(was!==n){
     const dir=!on?null:was?(G.st==='go'?G.m:null):Math.hypot(I.lx,I.ly)>.14?C.ref+Math.PI/2-Math.atan2(I.ly,I.lx):null;
-    S.setCam(n,set.saa,dir,on?{x:s.px,y:s.py}:null);
+    S.setCam(n,set.saa,dir,on?{seq:s.seq,x:s.px,y:s.py}:null);
     if(!n&&on){/* rinkula peukalon alle niin, että matka jatkuu */s.x=s.px;s.y=s.py+(dir!=null?RR*.95:0);setStick(s,s.px,s.py);C.ref=dir??C.c;C.held=true;}
   }else S.knob=set.saa;
   labels();store();
@@ -1541,7 +1735,7 @@ function input(){
   I.hold=st.L.id!=null||K('KeyW')+K('KeyA')+K('KeyS')+K('KeyD')>0;I.fire=[...keys].some(k=>k.startsWith('Arrow'));if(aim.down)mouseAim();
   if(btn.id!=null&&!btn.done&&T-btn.t>HOLD){btn.done=true;setKam(set.kam?0:1);say('Kamera: '+KAM[set.kam],1500);Snd.noise(.06,.16,set.kam?700:400,set.kam?1500:260,'bandpass',3);}
   if(S.cam!==set.kam)S.setCam(set.kam,set.saa);
-  if(S.cam){I.L=st.L.id!=null?{x:st.L.px,y:st.L.py,x0:st.L.x0,y0:st.L.y0}:null;I.go=K('KeyW')-K('KeyS');I.steer=K('KeyD')-K('KeyA');I.lx=I.ly=0;I.hold=false;}
+  if(S.cam){I.L=st.L.id!=null?{seq:st.L.seq,x:st.L.px,y:st.L.py,x0:st.L.x0,y0:st.L.y0}:null;I.go=K('KeyW')-K('KeyS');I.steer=K('KeyD')-K('KeyA');I.lx=I.ly=0;I.hold=false;}
 }
 
 /* D. Sama tallennus toimii valikossa, tiedostona ja tekstinä. */
@@ -1599,6 +1793,7 @@ function help(){
 
   sub('Tutkimus');
   para('Asemalla saat työohjeen. Kartta näyttää sen uudelleen. Käynnistetylle asemalle voi siirtyä pikamatkalla. Arkistolevyt kertovat, mitä kaupungille tapahtui. Myös laitteiden osia voi valmistaa kartan kautta.');
+  para('Kartan Retket-välilehdeltä löytyvät vaihtuvat avovesityöt. Valkoinen lukema kertoo etäisyyden. Kun piilokaiun nuoli häviää, etsi pienenevää lukemaa. Luodattu kohde avaa mahdollisuuden poijun rakentamiseen.');
   button('Jatka matkaa',resume,'primary block');
 }
 function network(i){
@@ -1632,6 +1827,15 @@ function choice(){
 }
 function showEvent(){
   const {e,i,id,again}=pages.shift(),p=ports[i],D=S.D,n=S.count();
+  if(e==='valve'){valves();return;}
+  if(e==='report'){
+    const f=D.deep;
+    menu(i?'Paine vakaa':'Linja mitattu',TJ.basins[id][0]+' • '+(i?'Vuotovahti ':'Kaikulinja ')+f.jobs[i]);
+    para(i?'Molemmat vuotavat venttiilit sulkeutuivat. Varastoon palasi kolme yksikköä malmia.':'Kolme kaikua on nyt päällekkäin. Mittaus paljasti kaksi yksikköä malmia.','note');
+    para('Seuraava työ alkaa alueelta '+TJ.basins[S.point(i).b][0]+'. Malmia on nyt '+S.coins()+'.');
+    button('Seuraava retki',()=>{S.guide(28+i);resume();},'primary block');
+    button('Syvänteet',depths,'block');button('Jatka tutkimista',resume,'block');return;
+  }
   if(e==='network'){network(i);return;}
   if(e==='choice'){choice();return;}
   if(e==='visit'){
@@ -1643,7 +1847,7 @@ function showEvent(){
       menu('Sulut avattiin sisältä','Allas 0 • tutkimus alkaa');
       para('Ei sortumaa. Ei hyökyaaltoa. Joku päästi veden kaupunkiin. Palauta kahdeksan asemaa käyttöön, niin pääset pääsululle.','note');
       para('Aloita Louhoksesta tai valitse kartasta toinen asema. Lauta avautuu itsestään vedessä. Turkoosit kanavat vievät nopeimmin perille.');
-      para('Oranssit kiteet ovat malmia. Kartan pajassa voit parantaa varusteita.','minor');
+      para('Oranssit kiteet ovat malmia. Kartan pajassa voit parantaa varusteita. Retket-välilehti avaa avoveden tutkimukset.','minor');
     }else{
       menu(again?'Uusi mittaus':p.name+' toimii',n+' / 8 asemaa');
       para(['','Ensimmäinen anturi näyttää veden syvyyttä. Toinen ja kolmas mittaavat sykettä.','Jään läpi näkyy suomuja, kukin ikkunan kokoinen. Putkissa virtaa jälleen kylmää vettä.','Paineistettu mäntä kääntää pohjalevyn. Sen alla valurauta on kasvanut kiinni luuhun.','Viimeinen purkaus jättää ilmaan metallin hajun. Turbiinin akseli pyörii nyt ilman sähköä.','Kaksi peräkkäistä syvyyskäyrää eroaa metrillä. Pohja kohoaa ja laskee säännöllisesti.','Yksi virtapiiri kulkee suljetun kuilun taakse. Seinään on raaputettu varoitus. Älä herätä sitä.','Varapoiston takana on piirros yhdeksännestä venttiilistä. Arkistolevyissä on puuttuvia viivoja.','Suola paljastaa viimeisen työvuoron jalanjäljet. Kaikki johtavat samaan suuntaan, kohti pääsulkua.'][i],'note');
@@ -1664,13 +1868,79 @@ function showEvent(){
   }else{
     menu(['','Kuiva kaupunki','Hiljainen allas','Kaksi hengitystä'][D.ending],'Vajoama • päätös '+D.ending+'/3');
     para(['','Pumput jyrähtävät. Ohjaamon pilarit nousevat, ja vanhan kaupungin kattoraja puhkaisee pinnan. Syke vaimenee. Ruu kirjaa viimeisen lukeman.','Ruu katkaisee virran. Tarkkailijat irtoavat ankkureistaan ja kiertävät kehää. Rauniot saavat pitää salaisuutensa. Nyt koko kaupunki hengittää.','Ruu sovittaa levyt yhteen ja avaa ohituksen. Puolet kaupungista nousee. Tarkkailijat piirtävät veteen kaksi tasaista käyrää. Pohja ja pumput hengittävät samaan tahtiin.'][D.ending],'note');
-    para('Voit jatkaa etsintöjä ja kokeilla toista ratkaisua lähettämällä pulssin ytimeen. Murroksen mittausradalla odottaa oma ennätyksesi.');
+    para('Voit jatkaa etsintöjä ja kokeilla toista ratkaisua lähettämällä pulssin ytimeen. Kartan Retket-välilehdellä voit jatkaa vaihtuvia tutkimuksia ja venttiilien korjauksia. Murroksessa voit parantaa ennätystäsi.');
     button('Jatka tutkimista',resume,'primary block');
   }
 }
+// H. Retket ovat käytettävissä ytimen avaamisesta lähtien.
+function depths(){
+  const f=S.D.deep;
+  menu('Syvänteet',f.known.filter(Boolean).length+' / 28 havaintoa • '+S.coins()+' malmia');
+  tabs(3);
+  if(!S.D.done[0]){para('Käynnistä ensin ohjaamon ydin.');return;}
+  para('Valitse retki. Työ säilyy, vaikka vaihtaisit välillä tehtävää.','minor');
+  for(const kind of [0,1]){
+    const o=S.point(kind),b=TJ.basins[o.b],g=kind+28;
+    const launch=button((kind?'Vuotovahti':'Kaikulinja')+' '+(f.jobs[kind]+1)+' • '+(kind?3:2)+' malmia',()=>{S.guide(g);resume();},'route'+(f.guide===g?' chosen':''));
+    launch.id=kind?'repair':'research';
+    launch.append(el('small',b[0]+'  /  '+o.name+'   ·   '+(f.steps[kind]+1)+'/'+(kind?2:3)));
+    launch.append(el('small',kind?'Avaa kaksi vuotavaa venttiiliä pulssilla 5 m päästä. Tasaa paineet.':'Luotaa kaksi merkkiä 5 m päästä. Kolmas kaiku on 7 m viimeisestä merkistä. Etsi se etäisyysmittarilla ja lähetä pulssi 3 m päästä.'));
+  }
+  const l=button(f.lens?'Tarkennus käytössä':'Tarkennus • 2 malmia',()=>{if(S.lens()){events();depths();}},'block');
+  l.disabled=!!f.lens||S.coins()<2;
+  para('Tarkennus näyttää piilokaiun ja laajentaa luotausaluetta yhden Kaikulinjan ajan.','minor');
+  if(f.guide>=0)button('Palaa asematehtävään',()=>{S.guide(-1);resume();},'block');
+  sub('Poijut   ·   '+f.piers.filter(Boolean).length+' / 7');
+  para('Lähetä pulssi merkin vieressä. Rakenna alueelle poiju, niin voit palata jokaiseen siellä luotaamaasi kohteeseen pikamatkalla.','minor');
+  TJ.basins.forEach(([name,tag],b)=>{
+    const n=f.known.slice(b*4,b*4+4).filter(Boolean).length;
+    const v=button(name+'   ·   '+n+'/4'+(f.piers[b]?'   ◈':''),()=>sector(b),'route'+(n===4?' chosen':''));
+    v.dataset.sector=b;v.append(el('small',tag));
+  });
+  if(f.known.every(Boolean))para('Koko pohja näkyy nyt yhtenä kuvana. Syke liikkuu kaivokselta toiselle, kuin altaan alla jokin kääntäisi kylkeä. Ruu jättää mittarit käyntiin.','note');
+}
+function sector(b){
+  const f=S.D.deep,group=TJ.marks.slice(4*b,4*b+4),n=group.filter(o=>f.known[o.id]).length;
+  const [name,tag,,story]=TJ.basins[b];
+  menu(name,n+' / 4 • '+S.coins()+' malmia');sub(tag);
+  if(n===4)para(story,'note');
+  else para('Luotaa kaikki neljä merkkiä avataksesi kenttämuistiinpanon. Lähetä pulssi enintään viiden metrin päästä.','minor');
+  for(const o of group){
+    const r=row(),known=f.known[o.id];
+    const v=button((known?'✓ ':'')+o.name+' · '+Math.round(dist(S.P,o))+' m',()=>{S.guide(o.id);resume();},known?'chosen':'',r);v.dataset.mark=o.id;
+    if(f.piers[b]&&known&&S.D.race<0)button('Siirry',()=>{if(S.warp(o.id))resume();},'',r).dataset.warp=o.id;
+  }
+  if(!f.piers[b]){
+    const build=button('Ankkuroi poiju • 7 malmia',()=>{if(S.buildPier(b)){events();sector(b);}},'primary block');
+    build.id='build';build.disabled=!n||S.coins()<7;
+    if(!n)para('Luotaa ensin yksi kohde.','minor');
+  }else para(S.D.race<0?'Poiju toimii. Voit siirtyä merkittyihin kohteisiin.':'Pikamatkat palaavat mittausradan uusinnan jälkeen.','minor');
+  button('Kaikki syvänteet',depths,'block');
+}
+function valves(){
+  const f=S.D.deep,p=TJ.pressure(f),o=S.point(1);
+  menu('Paineentasaus',o.name+'   •   vuoto '+(f.steps[1]+1)+'/2');
+  para('Säädä kaikki kolme mittaria nollaan. Napautus nostaa omaa lukemaa ja laskee seuraavaa. Kolmosesta palataan nollaan. C vaikuttaa A:han.','minor');
+  const bar=row('row gauges');
+  p.gaps.forEach((value,k)=>{
+    const b=button('',()=>{
+      const stage=f.steps[1];
+      if(!S.adjust(k))return;
+      if(stage!==f.steps[1]){events();resume();}
+      else{store();valves();body.querySelectorAll('.gauges button')[k].focus({preventScroll:true});}
+    },value?'':'chosen',bar);
+    b.dataset.level=value;
+    const title='ABC'[k]+'  ·  '+value;
+    b.setAttribute('aria-label',title+' lisää yksi');
+    b.innerHTML='<svg width="50" height="52" viewBox="0 0 50 52" aria-hidden="true"><rect x="15" y="2" width="20" height="46" rx="9" fill="#102631"/><rect x="19" y="'+(38-value*10)+'" width="12" height="'+(6+value*10)+'" rx="3" fill="'+(value?'#f7ae62':'#78eedf')+'"/><path d="M6 41h7M6 31h7M6 21h7M6 11h7" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    b.append(el('strong',title));
+  });
+  para(f.moves>=5?'Kokeile seuraavaksi mittaria '+'ABC'[p.hint]+'.':'Säätöjä '+f.moves,'minor');
+  button('Jätä kesken ja palaa',resume,'block');
+}
 function tabs(n){
   const a=row('tabs');
-  ['Kartta','Paja','Arkisto'].forEach((v,i)=>button(v,[()=>chart(),shop,archive][i],n===i?'chosen':'',a));
+  ['Kartta','Paja','Arkisto','Retket'].forEach((v,i)=>button(v,[()=>chart(),shop,archive,depths][i],n===i?'chosen':'',a));
 }
 function chart(selected=S.D.goal){
   menu('Allaskartta',S.count()+' / 8 asemaa • '+S.coins()+' malmia');
@@ -1686,7 +1956,10 @@ function chart(selected=S.D.goal){
   for(const o of S.W.ore)if(!D.ore[o.id]&&(D.gear[3]||dist(S.P,o)<26))dot(o,4,'#ffd64b');
   for(const o of S.W.relic)if(!D.relic[o.id]&&(D.gear[3]||D.visit[o.i]))dot(o,6,'#fff');
   for(const o of TJ.memories)if(D.log[o.j]||D.gear[3])dot(o,6,D.log[o.j]?'#83ffd0':'#f0a2d3');
-  const g=S.target();
+  for(const o of TJ.marks)if(D.deep.known[o.id]||D.gear[3]||D.deep.guide>=0||dist(S.P,o)<22){
+    const known=D.deep.known[o.id];dot(o,known?5:3,known?(D.deep.piers[o.b]?'#ffe993':'#79ead9'):'#eab3ff');
+  }
+  const dest=S.target(),g=S.hiddenEcho(dest)?TJ.marks[dest.id]:dest;
   if(g){h.beginPath();h.moveTo(S.P.x,S.P.z);h.lineTo(g.x,g.z);h.setLineDash([6,6]);h.strokeStyle='#ffdc61';h.lineWidth=3;h.stroke();h.setLineDash([]);}
   dot(S.P,9,'white');dot(S.P,6,'#ff5532');
   h.fillStyle='#ffedcd';h.font='bold 14px system-ui';h.fillText('N ↑',172,21);
@@ -1703,7 +1976,7 @@ function chart(selected=S.D.goal){
     button('Seuraa',()=>{S.track(i);resume();},'primary',r);
     if(D.done[i]&&D.race===-1)button('Pikamatka',()=>{S.travel(i);resume();},'',r);
     if(D.done[i]&&p.kind==='rata'&&D.race===-1)button('Uusi mittaus • '+D.best[i].toFixed(1)+' s',()=>{S.race(i);resume();},'block',sel);
-    if(D.race!==-1)button('Keskeytä uusinta',()=>{D.progress[D.race]=S.W.sites[D.race].targets.length;D.race=-1;S.next();resume();},'block',sel);
+    if(D.race!==-1)button('Keskeytä uusinta',()=>{D.progress[D.race]=S.W.sites[D.race].targets.length;D.elapsed[D.race]=D.best[D.race];D.race=-1;S.next();resume();},'block',sel);
   };
   ports.forEach(p=>{
     const b=button('',()=>choose(p.i),'pin'+(D.done[p.i]?' open':''),a);b.value=p.i;b.append(el('span',p.i+1));
@@ -1711,7 +1984,7 @@ function chart(selected=S.D.goal){
   });
   choose(selected);
 
-  para('Punainen piste olet sinä. Valkoinen on arkistolevy, keltainen malmi. Vihreä rengas avaa pikamatkan.','minor');
+  para('Punainen piste olet sinä. Valkoinen on arkistolevy, keltainen malmi. Vihreä rengas avaa pikamatkan. Retket-välilehdellä voit luodata syvänteitä ja rakentaa poijuja.','minor');
   button('Seuraa lähintä avointa tehtävää',()=>{S.next();resume();},'block');
 }
 function shop(){
@@ -1789,7 +2062,7 @@ function backup(){
 function read(str){
   if(!$('msg'))return;
   try{
-    const j=JSON.parse(str);if(!TJ.okSave(j))throw Error();
+    const j=TJ.migrate(JSON.parse(str));if(!TJ.okSave(j))throw Error();
     menu('Korvataanko peli?');para('Tiedostossa on '+j.done.slice(1).reduce((a,b)=>a+b,0)+' asemaa auki. Tuonti korvaa nykyisen edistymisen.');
     button('Peruuta',backup,'block');button('Tuo tallennus',()=>{newGame(j);play();},'primary block');
   }catch(e){$('msg').textContent='Tämä ei ole kelvollinen Vajoaman tallennus.';}
@@ -1800,7 +2073,7 @@ $('file').onchange=async e=>{
 };
 on('close',resume);on('pause',pause);on('map',()=>chart());on('chart',()=>chart());on('go',()=>play());on('backup',backup);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play')pause();else if(S&&!atTitle)store();Snd.pause();}});
-addEventListener('pagehide',()=>{if(!atTitle)store();});addEventListener('blur',dropInput);
+addEventListener('pagehide',()=>{if(!atTitle)store();});addEventListener('blur',()=>{if(mode==='play')pause();else dropInput();});
 let lift0=1.6;const cwide=()=>innerWidth>innerHeight;let lvl=0,adapt=true,av=0,av0=0;const LV=[1,.8,.64,.5];
 function layout(){
   const cw=innerWidth,ch=innerHeight,cs=getComputedStyle($('safe'));safe=['Top','Right','Bottom','Left'].map(k=>parseFloat(cs['padding'+k])||0);

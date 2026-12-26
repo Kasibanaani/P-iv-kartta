@@ -87,6 +87,12 @@ with sync_playwright() as pw:
         print("kartta",w,h)
     page.set_viewport_size({"width":320,"height":568})
     wait("window.innerWidth===320")
+    button("Retket")
+    assert not fits(), fits()
+    snap("retket")
+    click('[data-sector="0"]')
+    assert not fits(), fits()
+    button("Kaikki syvänteet")
     button("Paja")
     assert ev("document.querySelectorAll('button.route').length") == 4
     button("Arkisto")
@@ -107,6 +113,10 @@ with sync_playwright() as pw:
     raw=ev("document.getElementById('code').value")
     v=json.loads(raw)
     assert v["done"][0] and v["z"]<before["z"]+1
+    for changes in [{"help":1000000000},{"done":[1,0,0,0,0,0,1,0,0],"visit":[1,0,0,0,0,0,1,0,0],"lights":15,"help":0},{"elapsed":[0,0,0,0,0,1,0,0,0]}]:
+        ev("r=>document.getElementById('code').value=r",json.dumps({**v,**changes}))
+        button("Tuo tekstistä")
+        assert ev("document.getElementById('msg').textContent") and game()==v
     ev("document.getElementById('code').value='{}'")
     button("Tuo tekstistä")
     assert ev("document.getElementById('msg').textContent") and game()==v
@@ -176,6 +186,34 @@ with sync_playwright() as pw:
         button("Jatka tutkimista")
         assert game()["won"]
         print("botin oikea tallennus → loppu → vapaa jatko")
+        click("#pause")
+        button("Vie tai tuo tallennus")
+        page.set_input_files("#file", sys.argv[1]+".paine")
+        wait("document.getElementById('heading').textContent==='Korvataanko peli?'")
+        button("Tuo tallennus")
+        assert game()["deep"]["guide"]==29
+        page.keyboard.press("e")
+        wait("document.getElementById('heading').textContent==='Paineentasaus'")
+        assert not fits(), fits()
+        snap("venttiili")
+        click(".gauges button:nth-child(2)")
+        partial_save=game()["deep"]
+        assert partial_save["moves"]==1
+        page.reload()
+        wait("!document.getElementById('title').hidden")
+        click("#go")
+        assert game()["deep"]==partial_save
+        page.keyboard.press("e")
+        wait("document.getElementById('heading').textContent==='Paineentasaus'")
+        for j in [2,2,2,1]:
+            click(f".gauges button:nth-child({j})")
+        assert game()["deep"]["steps"][1]==1 and game()["deep"]["moves"]==0
+        print("painepaneelin tuonti, jatkaminen ja ratkaisu ok")
+    # Varmista, ettei epäonnistuva tarkistus korvaa jo toimivaa kopiota.
+    assert ev("""()=>{const v=localStorage.getItem('vajoama:v1'),check=TJ.okSave;
+         try{TJ.okSave=()=>false;document.getElementById('pause').click();
+         return !document.getElementById('warning').hidden&&v===localStorage.getItem('vajoama:v1');}
+         finally{TJ.okSave=check;}}""")
     assert ev("localStorage.otherGame")== "check-1"
     assert not errors,errors
     print("ok",engine)

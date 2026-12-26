@@ -28,7 +28,8 @@ with sync_playwright() as pw:
       const read=()=>JSON.parse(localStorage.getItem('vajoama:v1')).game;
       check(!localStorage.getItem('vajoama:v1'),'Peli ei alkanut tyhjänä');
       click('go');btn('Käynnistä luotain').click();
-      click('pause');click('snd');click('cam');check($('cam').textContent.includes('Käsin'),'Kamera');btn('Jatka').click();
+      click('pause');click('snd');btn('Jatka').click();
+      const manual=()=>{click('pause');click('cam');check($('cam').textContent.includes('Käsin'),'Kamera');btn('Jatka').click();};
       const gl=WebGL2RenderingContext.prototype,restore={};
       for(const k of ['drawElementsInstanced','drawArrays','clear','generateMipmap','bufferData']){
         restore[k]=gl[k];gl[k]=()=>{};
@@ -37,7 +38,13 @@ with sync_playwright() as pw:
       const menus=()=>{
         for(let loop=0;menu()&&loop<10;loop++){
           const g=document.querySelectorAll('.pipeArea button');
-          if(g.length){
+          if(document.querySelector('.gauges')){
+            for(let k=0;k<10&&menu()&&document.querySelector('.gauges');k++){
+              const hint=TJ.pressure(read().deep).hint;
+              document.querySelectorAll('.gauges button')[hint].click();
+            }
+            check(!menu()||!document.querySelector('.gauges'),'Mittarit');
+          }else if(g.length){
             const i=g.length===9?2:7;
             for(let j=0;j<g.length;j++)for(let m=3-(j*7+i+j%3+1)%3;m>0;m--){
               document.querySelectorAll('.pipeArea button')[j]?.click();
@@ -55,10 +62,23 @@ with sync_playwright() as pw:
       }
       const touch=(kind,id,x,y)=>$('pad').dispatchEvent(new PointerEvent('pointer'+kind,
         {pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true}));
+      touch('down',1,66,620);touch('move',1,66,566);for(let i=0;i<4;i++)frame();
+      touch('up',1,66,566);touch('down',1,170,666);
+      for(let i=0;i<20;i++)frame();
+      touch('cancel',1,170,666);
+      const after=state();
+      check(after.z>194.1&&after.z<195&&Math.abs(after.x-192)<.01&&Math.abs(after.c+Math.PI/2)<.001,'Uusi kosketus');
+      touch('down',2,300,666);touch('move',2,300,606);touch('up',2,300,666);
+      for(let i=0;i<10;i++)frame();
+      check(!menu()&&!state().done[0],'Vapautus keskellä');
+      dispatchEvent(new Event('blur'));check(menu()&&$('heading').textContent==='Tauko','Tarkennuksen menetys');
+      const frozen=read();for(let i=0;i<20;i++)frame();btn('Jatka').click();
+      check(state().t===frozen.t,'Kello kävi tauolla');
+      manual();
       const pulse=a=>{
         touch('down',2,300,666);
         if(a!=null)touch('move',2,300+55*Math.cos(a),666+55*Math.sin(a));
-        touch('up',2,300,666);
+        touch('up',2,a==null?300:300+55*Math.cos(a),a==null?666:666+55*Math.sin(a));
         for(let n=0;n<16;n++){frame();menus();}
       };
       // Reittisuunnittelija laskee vapaat ruudut omassa kopiossa.
@@ -104,7 +124,15 @@ with sync_playwright() as pw:
         check(state().visit[i],'Ei saapunut');
         for(let k=0;k<25&&!state().done[i];k++){
           const s=TJ.create(state()),t=s.target();
-          if(t.type==='ring')walk(t,1.3);
+          if(t.type==='ring'){
+            walk(t,1.3);
+            if(k===1){
+              dispatchEvent(new Event('blur'));const start=read();
+              check(menu()&&start.elapsed[5]>0,'Mittaus ei pysähtynyt');
+              for(let j=0;j<40;j++)frame();btn('Jatka').click();
+              check(state().elapsed[5]===start.elapsed[5],'Kilpailukello');
+            }
+          }
           else if(t.type==='buried'){walk(t,1.1);pulse();for(let n=0;n<30;n++){frame();menus();}}
           else if(t.type==='ram'||t.type==='lamp'){
             if(t.type==='ram')walk(s.stand(t),.91);
@@ -118,9 +146,24 @@ with sync_playwright() as pw:
       }
       choose(0,'Pikamatka');
       for(let k=0;k<24&&!victory;k++)pulse();
-      Object.assign(gl,restore);frame();
       check(victory&&state().ending===1,'Loppu puuttuu');
-      return {aika:clock/1000,asemat:state().done,loppu:state().ending};
+      const win=clock/1000;
+      for(const kind of [0,1,0,1]){
+        const before=state().deep.jobs[kind];
+        click('map');btn('Retket').click();click(kind?'repair':'research');
+        for(let k=0;k<3-kind;k++){
+          const plan=TJ.create(state()),o=plan.target();
+          check(o.id===plan.point(kind).id,'Väärä luotauskohde');
+          walk(o,1.5);pulse();
+        }
+        check(state().deep.jobs[kind]===before+1,'Kesken '+JSON.stringify(state().deep));
+        console.log(kind?'Vuotovahti':'Kaikulinja',before+1);
+      }
+      click('map');btn('Retket').click();document.querySelector('[data-sector="0"]').click();
+      click('build');document.querySelector('[data-warp="0"]').click();
+      check(state().deep.piers[0]&&dist(state(),TJ.marks[0])<3,'Poiju');
+      Object.assign(gl,restore);frame();
+      return {voitto:win,aika:clock/1000,asemat:state().done,loppu:state().ending,tyot:state().deep.jobs};
     }""")
     print('Selainreitti',engine,result)
     assert not errors,errors
