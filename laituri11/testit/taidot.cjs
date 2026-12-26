@@ -58,6 +58,14 @@ for(let i=0;i<22;i++){
 assert.deepEqual(learn.ev.filter(e=>e.e==='level').map(e=>e.rank.at),[2,5,11,22]);
 console.log('OK · kehityskäyrä, lukitut tasot, liike, rytmi, eri radat, pisteet ja reaktiot');
 assert.equal(impacts(play(E.ranks[3],'spin')).length,0);
+const buffered=play(top,'left',18);
+buffered.step(1/60,{shot:{move:'down'}});assert(buffered.want);
+run(buffered,8,{lx:-1});
+assert.equal(buffered.P.move,'down');eq(Math.abs(buffered.attack.a),Math.PI);
+const behind=E.practice(low);
+behind.foes=[behind.foes[3]];
+behind.step(1/60,{shot:{move:'left'}});run(behind,42);
+assert.equal(impacts(behind).length,0);eq(behind.P.ta,-Math.PI/2);
 for(const move of ['right','left'])assert.deepEqual(impacts(play(top,move)).map(e=>e.f.id).sort(),[0,1,2]);
 const spin=play(top,'spin',26);
 assert.equal(impacts(spin).length,0);run(spin,35);
@@ -82,6 +90,15 @@ for(const id of ['', 'hki','tre','jyv']){
    assert(t.okSave(d));const restored=t.create(d);
    assert.deepEqual(restored.dump(),base.create(d).dump());
    assert(base.okSave(restored.dump()))
+ }
+ if(!id){
+   for(const [stage,ending] of [[0,''],[1,''],[2,''],[3,'vastaa'],[3,'kuuntele']]){
+     const d={...save,stage,ending,hits:7,deaths:3,notes:[0,1],used:[1,3]};
+     assert(t.okSave(d));const restored=t.create(JSON.parse(JSON.stringify(d)));
+     assert.deepEqual(restored.dump(),base.create(d).dump());
+     assert.equal(t.rankAt(restored.hits).name,'Rytmi');assert(base.okSave(restored.dump()))
+   }
+   console.log('OK · viisi aiemman tallenteen vaihetta ja molemmat loppuvalinnat')
  }
  assert(!t.okSave({...save,hits:-1}));
  const prac=t.practice(top);

@@ -83,4 +83,3 @@ const mobile=width<1000,base='https://peli.test/laituri11/',key='laituri11:v1';
   console.log('OK',width,height,kit?'WebKit':'Chromium','· pienkartta, liike, avaus, paluu, poiskytkentä ja palautus, tarinan eristys')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
-
