@@ -129,6 +129,15 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
 #bar:has(#bag:not([hidden])) #ride{max-width:calc(100% - 174px);white-space:normal;line-height:1.15}
 @media(max-width:360px){#bag,#talk{width:65px}#ride{font-size:14px;padding-inline:8px}}
 @media(max-height:390px){#pack{bottom:calc(var(--bottom) + 60px);padding:6px}#pack small{display:none}}
+#drive,#speed{position:absolute;bottom:var(--bottom);border:1px solid #d9ac63;background:#171e23f5;color:#ffda90;box-shadow:0 3px 12px #040b1470}
+#drive{left:50%;transform:translateX(-50%);min-height:46px;font-size:14px;line-height:1.12;padding:8px 10px;max-width:calc(100% - 172px);white-space:normal}
+#drive:active{background:#553918}
+#bar:has(#ride:not([hidden])) #drive{bottom:calc(54px + var(--bottom))}
+#bar:has(#drive:not([hidden])) #use{bottom:max(22%,calc(56px + var(--bottom)))}
+#bar:has(#drive:not([hidden])):has(#ride:not([hidden])) #use{bottom:max(22%,calc(108px + var(--bottom)))}
+#speed{right:max(12px,env(safe-area-inset-right));width:68px;padding:5px 0;text-align:center;border-radius:14px;font-size:11px;line-height:1.1;letter-spacing:.05em}
+#speed b{display:block;font-size:25px;line-height:1.15;letter-spacing:0;color:#fff7e7;font-variant-numeric:tabular-nums}
+@media(max-height:390px){#speed{right:auto;left:max(12px,env(safe-area-inset-left))}#drive{font-size:13px}}
 </style>
 </head>
 <body>
@@ -150,6 +159,8 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
   <button data-kit="linko"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4c0 8 1 11 5 12m-4-12c7 9 14 14 10 16M8 14c6 0 8 1 8 7q-7 0-8-7Z"/><circle cx="17" cy="6" r="3"/></svg>Heittolinko</button>
   <button data-kit="puukko"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13 20 2q0 9-8 15ZM7 12l6 6m-5-4-6 6 2 2 6-6"/></svg>Puukko</button>
  </div>
+ <button id="drive" hidden></button>
+ <div id="speed" hidden><b>0</b>km/h</div>
  <button id="ride" hidden></button>
  <button id="use" class="primary" hidden></button>
  <div id="say" role="status"><span></span></div>
@@ -941,6 +952,7 @@ function create(save){
    }
    const d=DIST(P,f);
    if(d>25)return;
+   if(S.car?.riding()&&d<2.35){f.mv=0;return}
    const a=dir(f,P),tr=f.fresh?8.3:6.7;
    f.tm-=dt;f.flash=max(0,f.flash-5.8*dt);f.mv=0;
    f.x+=f.kx*dt;f.z+=f.kz*dt;f.kx*=exp(-10*dt);f.kz*=exp(-10*dt);
@@ -978,9 +990,22 @@ function create(save){
    }
    collide(f,f.r)
  }
+ // Jätä pysäköidyn auton kori myös kävellen ja pyörällä kierrettäväksi.
+ function aroundCar(x,z){
+   if(!S.car)return;
+   const car=S.car.pose();
+   if(abs(P.x-car.x)>2.4||abs(P.z-car.z)>2.4)return;
+   const c=cos(car.a),s=sin(car.a);
+   function distance(u,v){
+     u-=car.x;v-=car.z;
+     return hypot(max(0,abs(c*u+s*v)-1.82),max(0,abs(c*v-s*u)-.79))
+   }
+   // Vanhasta tallenteesta auton vierelle joutuneen on päästävä poispäin.
+   if(distance(P.x,P.z)<min(.35,distance(x,z))){P.x=x;P.z=z}
+ }
  function step(dt,I){
    if(S.trip?.local()){S.trip.step(dt,I);I.shot=null;return}
-   const riding=S.trip?.cycling(),pace=riding?S.trip.speed:PSPD;
+   const driving=S.car?.riding(),riding=S.trip?.cycling()||driving,pace=riding?S.trip.speed:PSPD;
    if(riding){I.shot=null;I.ready=false;S.want=null}
    if(P.dead){P.dead+=dt;return}
    S.t+=dt;
@@ -990,6 +1015,32 @@ function create(save){
    P.inv=max(0,P.inv-dt);P.cd=max(0,P.cd-dt);P.cast+=dt;P.aimT-=dt;
     const conv=(x,y,c)=>[-Math.sin(c)*x+Math.cos(c)*y,Math.cos(c)*x+Math.sin(c)*y];
     let sp=0,mvx=0,mvz=0;const ox=P.x,oz=P.z;
+   if(driving){
+     // Pidempi vasen veto säätää vauhtia myös automaattikamerassa.
+     let x=I.lx||0,y=I.ly||0;
+     if(S.cam){
+       const L=I.L;
+       if(L&&(!G.on||G.gesture!==L.seq)){
+         G.gesture=L.seq;G.on=true;G.x=L.x0;G.y=L.y0;G.vx=G.vy=0
+       }
+       if(L){
+         const radius=I.driveRadius||112;
+         G.vx+=(L.x-G.x)/radius;G.vy+=(L.y-G.y)/radius;G.x=L.x;G.y=L.y;
+         const mag=max(1,hypot(G.vx,G.vy));G.vx/=mag;G.vy/=mag;
+         x=G.vx;y=-G.vy
+       }else{G.on=false;x=I.steer||0;y=I.go||0}
+     }
+     const m=hypot(x,y),gas=clamp((m-.055)/.945,0,1);
+     const [dx,dz]=conv(x,y,S.cam?C.c:C.ref),f=gas/(m||1);
+     S.car.step(dt,dx*f,dz*f);
+     G.m=P.ta;G.st=gas?'go':'idle';
+     C.ds=min(.12,hypot(P.x-ox,P.z-oz));P.kx=P.kz=0;
+     // Auton matkustaja ei osallistu lähitoimintoihin.
+     P.inv=max(P.inv,.15);S.aim=S.want=S.attack=null;I.shot=null;
+     for(const foe of S.foes)foeStep(foe,dt);
+     for(const b of S.robots)machineStep(b,dt);
+     return
+   }
     if(!P.dead){
       let mv=[0,0];
       if(S.cam){
@@ -1020,7 +1071,7 @@ function create(save){
       P.a+=wrap((I.face??P.ta)-P.a)*(1-exp(-(I.face!=null?26:S.attack?24:16)*dt));
       P.a=wrap(P.a);P.ph+=dt*sp*3.3;P.mv=sp;
     }
-    collide(P,.32);
+    collide(P,.32);aroundCar(ox,oz);
     /* oikeasti kuljettu matka: seinää vasten hinkkaaminen ei käännä kameraa */
     {const l=Math.hypot(mvx,mvz);C.ds=l>1e-5?clamp(((P.x-ox)*mvx+(P.z-oz)*mvz)/l,0,l):0;}
     sweep();
@@ -1042,7 +1093,7 @@ function create(save){
  }
  function dump(){
    const {x,z}=P.dead?resumeAt():P;
-   return {app:'laituri11',ver:1,...(city?{city:city.id,...(S.exploring?{kokeilu:{...S.priorDemo,...(S.pack?{pack:S.pack.save()}:{}),...(S.people?{people:S.people.save()}:{})}}:{}),...(S.trip&&!S.drill?{retki:S.trip.save()}:{}),foeIds:S.foes.map(f=>f.uid),seen:[...S.seen],pin:S.pin}:{}),x,z,a:P.a,c:C.c,hp:P.dead?5:P.hp,stage:S.stage,hits:S.hits,deaths:S.deaths,notes:S.notes,used:S.used,ending:S.ending,foes:S.foes.map(f=>[f.x,f.z,wrap(f.a),f.hp,!f.dead&&f.seen?1:0])}
+   return {app:'laituri11',ver:1,...(city?{city:city.id,...(S.exploring?{kokeilu:{...S.priorDemo,...(S.pack?{pack:S.pack.save()}:{}),...(S.people?{people:S.people.save()}:{}),...(S.car?{auto:S.car.save()}:{})}}:{}),...(S.trip&&!S.drill?{retki:S.trip.save()}:{}),foeIds:S.foes.map(f=>f.uid),seen:[...S.seen],pin:S.pin}:{}),x,z,a:P.a,c:C.c,hp:P.dead?5:P.hp,stage:S.stage,hits:S.hits,deaths:S.deaths,notes:S.notes,used:S.used,ending:S.ending,foes:S.foes.map(f=>[f.x,f.z,wrap(f.a),f.hp,!f.dead&&f.seen?1:0])}
  }
  return Object.assign(S,{explore,skill,step,align,halt,setCam,act,choose,nearby,target,respawn,dump})
 }
@@ -1168,11 +1219,12 @@ function people(){
 const cyl=(x,y,z,R,h,r,col,k=0)=>({f:(X,Y,Z)=>{const q=hypot(X-x,Z-z)-R+r,w=abs(Y-y)-h+r;return hypot(max(q,0),max(w,0))+min(max(q,w),0)-r;},c:col,k,b:[x-R,y-h,z-R,x+R,y+h,z+R]});
 function props(){
   const M={},add=(k,h,...p)=>M[k]=sdf(p,h),GL=0x26323f;
-  const car=(k,c,burnt)=>{const d=mix(c,0x101014,.4),body=(x,y,z)=>{const n=sin(x*2.6+k.charCodeAt(3))*sin(z*1.9+1)+sin(z*3.1+x*1.7)*.45;return burnt?(n>.35?0x232228:n<-.75?0x70402a:c):n>.98?0x7a4630:y<.36?d:c;};
+  const car=(k,c,burnt)=>{const d=mix(c,0x101014,.4),body=(x,y,z)=>{const n=sin(x*2.6+k.charCodeAt(3))*sin(z*1.9+1)+sin(z*3.1+x*1.7)*.45;return burnt?(n>.35?0x232228:n<-.75?0x70402a:c):k==='car3'?(y<.38?d:abs(x)<.22&&y>.87?0xffde99:c):n>.98?0x7a4630:y<.36?d:c;};
     add(k,1/13,mir(rot(cyl(.80,.24,1.15,.27,.14,.06,0x17171c),'z',.80,.24,1.15,Math.PI/2)),mir(rot(cyl(.80,.24,-1.25,.27,.14,.06,0x17171c),'z',.80,.24,-1.25,Math.PI/2)),bx(0,.56,0,.88,.34,2.12,.24,body),bx(0,1.02,-.12,.74,.36,1.02,.24,burnt?0x16161a:GL),bx(0,1.38,-.2,.66,.07,.78,.07,body),
       mir(cap(.66,.95,.80,.62,1.34,.5,.05,.05,c)),mir(cap(.66,.95,-1.06,.62,1.34,-.92,.05,.05,c)),mir(bx(.72,.98,-.15,.05,.36,.06,.04,c)),burnt?el(.1,.9,1.5,.5,.12,.4,0x111115):bx(0,.9,1.45,.42,.03,.42,.03,d),
-      el(.56,.62,2.08,.17,.13,.09,burnt?0x222226:0xf4e6b4),el(-.56,.62,2.08,.17,.13,.09,0x26262c),mir(bx(.58,.64,-2.1,.16,.09,.05,.04,0x9a2424)),bx(0,.36,2.1,.8,.09,.08,.07,0x5a5d66),bx(0,.36,-2.1,.8,.09,.08,.07,0x5a5d66));};
+      el(.56,.62,2.08,.17,.13,.09,burnt?0x222226:0xf4e6b4),el(-.56,.62,2.08,.17,.13,.09,k==='car3'?0xf4e6b4:0x26262c),mir(bx(.58,.64,-2.1,.16,.09,.05,.04,0x9a2424)),bx(0,.36,2.1,.8,.09,.08,.07,0x5a5d66),bx(0,.36,-2.1,.8,.09,.08,.07,0x5a5d66));};
   car('car0',0x9a352e);car('car1',0x47444a,true);car('car2',0x468a94);
+  if(TJ.city)car('car3',0xe59834);
   const by=0x417997,bd=0xaba9a4;add('bus',1/9,...[-2.7,2.7].flatMap(z=>mir(rot(cyl(1.18,.38,z,.42,.16,.08,0x17171c),'z',1.18,.38,z,Math.PI/2))),bx(0,1.42,0,1.26,1.08,4.5,.34,(x,y,z)=>{const n=sin(x*1.9+2)*sin(z*1.3)+sin(z*2.3+y)*.4;if(y>1.42&&y<2.08&&(abs(x)>1.1||abs(z)>4.3))return abs(((z+20)%1.12)-.56)<.44||abs(z)>4.3?GL:bd;return y<.62?bd:n>1.0?0x7a4630:by;}),
     ...[-2.8,-.9,2.9].map(z=>bx(0,2.52,z,.5,.09,.4,.08,bd)),bx(.1,2.49,1.05,.55,.05,.5,.05,0x15141a),bx(0,2.5,0,.05,.05,4.1,.04,bd),el(.8,.85,4.46,.24,.17,.12,0xfff0b0|EM),el(-.8,.85,4.46,.24,.17,.12,0x2c2c32),bx(0,.5,4.5,1.1,.13,.1,.09,0x5a5d66));
   const drum=(c,...m)=>[cyl(0,.56,0,.48,.56,.06,c),...[.12,.56,1.02].map(y=>tor(0,y,0,.47,.045,.045,typeof c==='number'?mix(c,0,.35):0x7a1c16)),...m];
@@ -1619,6 +1671,12 @@ function hmap(w,k){
  return d
 }
 function fb(ts){const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);ts.forEach((t,i)=>gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0));gl.drawBuffers(ts.map((_,i)=>gl.COLOR_ATTACHMENT0+i));return f;}
+let normalPPU=14,normalPixels=14;
+function driveZoom(ratio){
+ const minScale=Math.min(1,Math.hypot(W,H/CT)/(67*normalPixels));
+ const scaleNow=Math.max(minScale,1/(1+.22*ratio));
+ pp=normalPixels*scaleNow;PPU=normalPPU*scaleNow
+}
 function resize(cw,ch,dpr,res){
   const dw=Math.round(cw*dpr),dh=Math.round(ch*dpr);scale=Math.max(1,Math.round(Math.min(dw,dh)/(cw>ch?176:160)));
   const s=scale/dpr;if(res)rs=soft?Math.min(res,Math.sqrt(176000/(dw*dh))):res;
@@ -1638,6 +1696,7 @@ function resize(cw,ch,dpr,res){
   if(sm){tex.l=tx(W>>2,H>>2,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);gl.generateMipmap(gl.TEXTURE_2D);lin(1);fbo.l=fb([tex.l]);}
   tex.c=tx(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);if(sm)lin();tex.i=tx(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);fbo.c=fb([tex.c,tex.i]);
   tex.d=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,tex.d);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,W,H);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,tex.d);
+  normalPPU=PPU;normalPixels=pp;
   return{W,H,s,px:s,w:W/2/pp,h:H/2/pp/CT};
 }
 /* ---- 3x4-matriisit ---- */
@@ -1696,13 +1755,14 @@ function frame(o){
 }
 /* maailman piste ruudulle, matalan kuvan pikseleinä keskeltä */
 function project(x,y,z){const B=basis(),X=cam.x+B.f[0]*cam.lift,Z=cam.z+B.f[1]*cam.lift,dx=x-X,dz=z-Z;return[(dx*B.r[0]+dz*B.r[1])*PPU,-(dx*B.u[0]+y*B.u[1]+dz*B.u[2])*PPU];}
-return{init,style,resize,frame,begin,wardrobe,push,base,mul,tr,sc,rx,ry,rz,cam,project,basis,get PPU(){return PPU},angle(deg,zoom){TILT=(90-deg)*Math.PI/180;ST=Math.sin(TILT);CT=Math.cos(TILT);PPU=zoom},get sm(){return sm;},get size(){return{W,H,scale};},get gl(){return gl;}};
+return{init,style,resize,driveZoom,frame,begin,wardrobe,push,base,mul,tr,sc,rx,ry,rz,cam,project,basis,get PPU(){return PPU},angle(deg,zoom){TILT=(90-deg)*Math.PI/180;ST=Math.sin(TILT);CT=Math.cos(TILT);PPU=zoom},get sm(){return sm;},get size(){return{W,H,scale};},get gl(){return gl;}};
 })();
 </script>
-<script src="./retki.js"></script>
+<script src="./retki.js?v=6"></script>
 <script src="./pyora/pyora.js"></script>
 <script src="./harjoitus/valineet.js?v=5"></script>
 <script src="./botit/botit.js"></script>
+<script src="./auto/auto.js"></script>
 <script id="ui">
 /* Luuranko ja liike: jalat tarttuvat maahan, vartalo elää painon mukana. Sama kaikille kaksijalkaisille. */
 const Rig=(()=>{
@@ -2031,7 +2091,12 @@ function connectTrip(practice=false){
  if(practice&&!B||!practice&&!TJ.city)return;
  const data=practice?{rooms:[],routes:[]}:extra;
  actions=LautturiRetki.controller({t:TJ,area:areaId,S:()=>S,data,B,ui:{$,button,para,menu,row,resume,say,el,body,store:()=>{store();return canSave}}});
- actions.attach(practice?null:save?.retki)
+ actions.attach(practice?null:save?.retki);
+ if(S.exploring&&globalThis.LautturiAuto){
+   const old=S.priorDemo.auto;
+   const parked=S.trip.arrived||S.trip.cycling()||S.trip.local();
+   S.car=LautturiAuto.create(S,areaId,old&&parked?{...old,riding:false}:old)
+ }
 }
 function restore(){try{save=readGame(JSON.parse(localStorage.getItem(KEY)))}catch(e){canSave=false}}
 let S,mode='title',view={},hud,hx,hw,hh,safe=[0,0,0,0],px=2,shx=0,shy=0,shakeV=0,hurt=0,stop=0,flashL=0,q=true,slow=0,frames=0,last=0,fade=0,T=0;
@@ -2241,8 +2306,19 @@ function gearEvents(batch=S.gear.drainEvents()){
 }
 const lights=[];
 const L=(x,y,z,r,c,p=1)=>{const d=Math.hypot(x-Gfx.cam.x,z-Gfx.cam.z);if(d>r+17)return;lights.push({x,y,z,r,c,k:(d-r*.5)/p});};
+function drawCar(cx,cz,far){
+ if(!S.car)return;
+ const {x,z,a,riding}=S.car.pose();
+ if(hypot(x-cx,z-cz)>far+4)return;
+ const M=sc(base(x,0,z,a),.96,1,.89);
+ push('car3',M,0,.16,0,.82);
+ if(riding){
+   L(x+cos(a)*3,1.05,z+sin(a)*3,6,[1.12,1,.76],2);
+   L(x-1.9*cos(a),.58,z-1.9*sin(a),2,[.69,.105,.04],2)
+ }else L(x,1.9,z,3,[.69,.48,.25],4)
+}
 function draw(dt){
-  const t=T,P=S.P,W=S.W,cx=Gfx.cam.x,cz=Gfx.cam.z,far=Math.max(view.w,view.h)+5;pn=0;lights.length=0;Gfx.begin();
+  const t=T,P=S.P,W=S.W,cx=Gfx.cam.x,cz=Gfx.cam.z,far=Math.max(view.w,view.h)*(driving()?1.22:1)+5;pn=0;lights.length=0;Gfx.begin();
   const fk=(p,a=.12)=>1-a+a*Math.sin(t*11+p)*Math.sin(t*7.3+p*3);
  W.each(cx,cz,far+6,o=>{
    if(!o.M)o.M=base(o.x,o.y,o.z,o.a,o.s);
@@ -2257,17 +2333,18 @@ function draw(dt){
    if(o.m==='barrel'&&rnd()<dt*33)part('f',o.x+rnd()*.44-.22,1.03,o.z+rnd()*.44-.22,.24,1.85+rnd(),.18,.3+rnd()*.45,[1,.59,.18],3)
  });
  drawMachines(cx,cz,far);
- if(!P.dead){
+ drawCar(cx,cz,far);
+ if(!P.dead&&!driving()){
    Rig.dude(P,t,dt,S,clamp(hurt,0,1));
    L(P.x+cos(P.a)*.5,1.65,P.z+sin(P.a)*.5,7,[.84,.93,.97],99)
- }else{
+ }else if(P.dead){
    const down=base(P.x,.2,P.z,P.a,1,-1.47);
    push('dChest',down);push('dHead',tr(down,0,.49,0));
    for(const s of [-1,1]){push('dThigh',tr(down,s*.1,0,0));push('dShinL',tr(down,s*.1,-.25,0));push('dUArm',tr(down,.26*s,.34,0))}
    if(S.stage&&!S.gear)push('bat',base(P.x+.61,.1,P.z,P.a+1.6))
  }
  if(S.people)Rig.walkers(S.walkers,P,cx,cz,far,t,dt);
- if((S.gear||S.pack)&&!S.trip?.cycling())Rig.range((S.gear||S.pack).scene(),t);
+ if(!driving()&&(S.gear||S.pack)&&!S.trip?.cycling())Rig.range((S.gear||S.pack).scene(),t);
  for(const f of S.foes){
    if((S.drill&&S.gear)||hypot(f.x-cx,f.z-cz)>far)continue;
    if(f.dead){
@@ -2299,8 +2376,10 @@ function draw(dt){
 }
 const st={L:{id:null,dx:0,dy:0},R:{id:null,dx:0,dy:0}},DEAD=.28,keys=new Set();
 let home={},RR=46;
+function driveRadius(){return clamp(min(innerWidth,innerHeight)*.34,98,136)}
 function setStick(s,x,y){
- const dx=(x-s.x)/RR,dy=(y-s.y)/RR,m=hypot(dx,dy);
+ const radius=s===st.L&&driving()?driveRadius():RR;
+ const dx=(x-s.x)/radius,dy=(y-s.y)/radius,m=hypot(dx,dy);
  s.dx=dx/max(m,1);s.dy=dy/max(m,1);
  if(m>DEAD)s.out=true
 }
@@ -2337,7 +2416,7 @@ pad.addEventListener('pointerdown',e=>{
  const mouse=e.pointerType==='mouse';
  if(mouse&&e.button!==0){align();return}
  const s=!mouse&&e.clientX<innerWidth/2?st.L:st.R;
- if(s.id!=null)return;
+ if(s.id!=null||s===st.R&&driving())return;
  s.id=e.pointerId;s.seq=(s.seq||0)+1;s.out=false;s.t0=e.timeStamp;s.far=0;
  s.x0=s.px=s.x=e.clientX;s.y0=s.py=s.y=e.clientY;
  if(s===st.R)s.inside=batInput.inside(e);
@@ -2386,12 +2465,14 @@ addEventListener('keydown',e=>{
       if(e.code==='KeyF'){chat();return}
       if(/^Digit[123]$/.test(e.code)){take(['maila','linko','puukko'][Number(e.key)-1]);return}
     }
-    if((e.code==='Space'||e.code==='Enter')&&e.target.closest?.('#pack,#bag,#talk'))return;
+    if((e.code==='Space'||e.code==='Enter')&&e.target.closest?.('#pack,#bag,#talk,#drive'))return;
     if(['KeyQ','Space','ShiftRight'].includes(e.code)&&!e.repeat){align();e.preventDefault();}
-    if(e.code==='KeyB'&&!e.repeat&&S.trip){actions.toggle();return}
+    if(e.code==='KeyC'&&!e.repeat&&S.car){toggleCar();return}
+    if(e.code==='KeyB'&&!e.repeat&&S.trip&&!driving()){actions.toggle();return}
     if(e.code==='KeyE'&&!e.repeat&&S.trip&&actions.act())return;
     if(e.code==='Escape'||e.code==='KeyP'){pause();return;}
     if(e.code==='KeyM'&&!S.drill){chart();return;}
+    if(driving()&&(e.code==='KeyR'||e.code==='KeyE'||batInput.keys[e.code]))return;
     if(e.code==='KeyR'&&!e.repeat)spin();
     if(e.code==='KeyE'&&!e.repeat){if(S.act()){events();return}I.shot={move:'left'}}
     if(batInput.keys[e.code]&&!e.repeat)I.shot=S.gear?{move:'throw',a:throwInput.angle(...throwInput.keys[e.code])}:{move:batInput.keys[e.code]};
@@ -2404,6 +2485,7 @@ addEventListener('keyup',e=>keys.delete(e.code));
 function dropInput(){keys.clear();I.shot=null;btn.id=null;if(S){S.halt();S.want=null;}for(const n in st){st[n].id=null;st[n].dx=st[n].dy=0;}}
 function input(){
   const K=c=>keys.has(c)?1:0;
+  I.driveRadius=driveRadius();
   I.lx=st.L.dx+K('KeyD')-K('KeyA');I.ly=-st.L.dy+K('KeyW')-K('KeyS');
   I.hold=st.L.id!=null||K('KeyW')+K('KeyA')+K('KeyS')+K('KeyD')>0;
   I.fire=batInput.keys[[...keys].find(k=>batInput.keys[k])];
@@ -2485,6 +2567,7 @@ function down(){
 }
 function stat(){
  quickStatus();
+ if(S.drill)$('drive').hidden=$('speed').hidden=true;
  $('ride').hidden=true;$('turn').hidden=false;
  const P=S.P,rank=S.skill();
  if(!S.trip?.local())updateMini();
@@ -2515,6 +2598,7 @@ function stat(){
  const label=task()+(dest?' · '+dist+' m':'');
  if($('goal').textContent!==label)$('goal').textContent=label;
  if(S.trip)actions.actions();
+ dashboard();
  if(onStreet()&&S.gear){
    const hint=S.gear.status();$('beat').hidden=!hint;
    if(hint&&$('beat').textContent!==hint)$('beat').textContent=hint
@@ -2578,7 +2662,8 @@ function updateMini(){
  }
  if(S.trip){
    for(const o of S.trip.rooms)if(abs(2*o.x-x)<98&&abs(2*o.z-z)<82)mark(o,'#87dce8',3);
-   const bike=S.trip.bicycle();if(bike)mark(bike,'#a3eab9',4)
+   const bike=S.trip.bicycle();if(bike)mark(bike,'#a3eab9',4);
+   const car=S.trip.parkedCar?.();if(car)mark(car,'#ffac46',5)
  }
  if(S.people)for(const n of S.walkers)if(TJ.DIST(p,n)<20&&S.W.sight(p,n))mark(n,n.color,3.5);
  if(TJ.city)for(const o of TJ.city.landmarks)mark(o,S.seen.has(o.id)?'#aae2b4':'#f8cb80',5);
@@ -2695,7 +2780,39 @@ let parked=null;
 const kitNames={maila:'Maila',linko:'Heittolinko',puukko:'Puukko'};
 // Kaupunkikokeilussa valinta on osa peliä. Vaihto ei muuta matkustajan tarinatallennetta.
 const bag=$('bag'),pack=$('pack'),options=[...pack.querySelectorAll('[data-kit]')];
-function onStreet(){return mode==='play'&&S?.exploring&&!S.P.dead&&!S.trip?.local()&&!S.trip?.cycling()}
+// Pelin nopeusmittari näyttää vain toteutuneen liikkeen.
+function driving(){return !!(S?.trip?.road?S.trip.trip.auto:S?.car?.riding())}
+function carSpeed(){return S.trip?.road?S.trip.person.mv||0:S.car.speed()}
+function carAction(){
+ if(!S?.car||!S.trip||S.P.dead||S.trip.inside||S.trip.cycling())return '';
+ if(driving())return 'Nouse autosta';
+ return (S.trip.road?S.trip.carNear():S.car.canEnter())?'Nouse autoon':''
+}
+function toggleCar(){
+ if(mode!=='play'||!carAction())return;
+ if(S.attack||S.P.cd>0){say('Odota liikkeen loppuun.',1150);return}
+ const ok=S.trip.road?S.trip.carToggle():S.car.toggle();
+ if(!ok){say('Tarvitset lisää tilaa.',1700);return}
+ if(S.pin==='auto')S.pin='';
+ // Käynnissä ollut oikean käden ele ei saa jatkua autosta noustessa.
+ const held=S.gear?.item().kind;
+ if(held&&driving()&&!S.trip.local()){S.pack.select('maila');S.pack.select(held)}
+ cancelAim();closePack();S.halt();S.P.kx=S.P.kz=0;
+ S.P.inv=max(S.P.inv,1);S.C.ds=0;Rig.reset();resume();
+ say(driving()?'Vedä vasemmalla pidemmälle lisätäksesi vauhtia.':'Auto jää tähän.',2350)
+}
+function dashboard(){
+ const b=$('drive'),label=carAction(),inCar=driving(),speed=$('speed');
+ b.hidden=!label;speed.hidden=!inCar;
+ if(label&&label!==b.textContent)b.textContent=label;
+ if(!inCar)return;
+ const num=String(clamp(Math.round(carSpeed()*3.6),0,100));
+ if(speed.firstElementChild.textContent!==num)speed.firstElementChild.textContent=num;
+ $('ride').hidden=true;
+ if(!S.trip.road&&S.trip.nearby()?.kind!=='road')$('use').hidden=true
+}
+on('drive',toggleCar);
+function onStreet(){return mode==='play'&&S?.exploring&&!driving()&&!S.P.dead&&!S.trip?.local()&&!S.trip?.cycling()}
 function closePack(){
  if(pack.hidden)return;
  pack.hidden=true;bag.setAttribute('aria-expanded','false')
@@ -2901,7 +3018,7 @@ function ambience(){
  const P=S.P;
  if(P.dead||S.drill)return;
  const beat=Math.floor(P.ph/PI);
- if(!S.trip?.cycling()&&beat!==foot&&P.mv>.12){
+ if(!driving()&&!S.trip?.cycling()&&beat!==foot&&P.mv>.12){
    const f=.28+.72*P.mv/4.3;
    Snd.noise(.084*f,.083,3200+rnd()*800,550,'bandpass',1.8);
    Snd.tone(.055*f,.076,116+13*(beat%2),52)
@@ -3075,7 +3192,7 @@ function hudDraw(){
    c.restore()
  }
  if(dest)marker(dest,'#ffc460');
- if(S.gear&&!S.trip?.cycling())S.gear.draw(c,pos,T);
+ if(!driving()&&S.gear&&!S.trip?.cycling())S.gear.draw(c,pos,T);
  conversations(c,pos,w,h);
  if(S.trip)actions.streetView(c,pos,T);
  if(!S.drill)for(const [j,l] of TJ.records.entries())if(!S.notes.includes(j))marker(l,'#abdcdf',true);
@@ -3099,7 +3216,7 @@ function restoreFX(){
  for(const o of S.foes)if(o.dead)stamp(o.x,o.z,.89,blood(o));
 }
 on('pause',()=>pause());on('map',()=>chart());
-on('ride',()=>{if(mode==='play'&&S.trip)actions.toggle()});
+on('ride',()=>{if(mode==='play'&&S.trip&&!driving())actions.toggle()});
 on('use',()=>{if(mode==='play'&&!(S.trip&&actions.act())){S.act();events()}});
 let lift0=1.6;const cwide=()=>innerWidth>innerHeight;let lvl=0,adapt=true,av=0,av0=0;const LV=[1,.8,.64,.5];
 function layout(){
@@ -3111,6 +3228,23 @@ function layout(){
   home.C={x:cw-safe[1]-(land?RR*2+86:38),y:land?by+8:by-RR-48};
   const b=$('turn').style;b.left=home.C.x-32+'px';b.top=home.C.y-32+'px';
 }
+// Mittakaava vaihtuu projektiolla. Piirtopuskurit ja valittu suurennus säilyvät.
+function roadView(dt){
+ const car=S.car&&!S.trip.local()&&S.car.riding();
+ const speed=car?clamp(S.car.speed()*3.6/100,0,1):0;
+ const c=S.C,p=S.P;
+ if(!car)c.carZoom=c.lookX=c.lookZ=0;
+ else c.carZoom=lerp(c.carZoom||0,speed,1-Math.exp(-5*dt));
+ const k=c.carZoom;
+ Gfx.driveZoom(k);
+ if(!car)return;
+ const reach=min(min(view.w,view.h)*.46,4.5);
+ const ahead=reach*(.14+.86*k),blend=1-Math.exp(-8*dt);
+ c.lookX=lerp(c.lookX||0,cos(p.ta)*ahead,blend);
+ c.lookZ=lerp(c.lookZ||0,sin(p.ta)*ahead,blend);
+ Gfx.cam.x=p.x+c.lookX;Gfx.cam.z=p.z+c.lookZ;
+ Gfx.cam.lift=0
+}
 function tick(now){
  const raw=(now-last)/1000||.016,dt=clamp(raw,.001,.058);last=now;
  if(document.hidden){requestAnimationFrame(tick);return}
@@ -3119,9 +3253,12 @@ function tick(now){
      if(stop>0)stop-=dt;
      else{
        input();
-       if(!S.gear&&I.fire&&!S.want&&!I.shot&&S.P.cd===0)I.shot={move:I.fire};
+       if(!driving()&&!S.gear&&I.fire&&!S.want&&!I.shot&&S.P.cd===0)I.shot={move:I.fire};
        const n=Math.ceil(dt/.017);
-       if(S.gear){
+       if(driving()){
+         I.shot=I.fire=I.face=null;I.ready=false;
+         for(let i=0;i<n;i++)S.step(dt/n,I)
+       }else if(S.gear){
          const {shot}=I,aim=throwInput.aim(st.R);I.shot=null;I.ready=false;I.face=S.trip?.cycling()?null:S.gear.face();
          for(let i=0;i<n;i++){
            S.step(dt/n,I);
@@ -3142,7 +3279,7 @@ function tick(now){
      stat()
    }
    if(mode==='play'||mode==='title')T+=dt;
-   Gfx.cam.x=S.C.x;Gfx.cam.z=S.C.z;Gfx.cam.c=S.C.c;Gfx.cam.lift=lift0-S.C.back*view.h*.17;
+   Gfx.cam.x=S.C.x;Gfx.cam.z=S.C.z;Gfx.cam.c=S.C.c;Gfx.cam.lift=lift0-S.C.back*view.h*.17;roadView(dt);
    hurt=max(0,hurt-dt*1.65);fade=1;
    if(S.trip?.local()){
      hx.save();hx.setTransform(hud.width/innerWidth,0,0,hud.height/innerHeight,0,0);

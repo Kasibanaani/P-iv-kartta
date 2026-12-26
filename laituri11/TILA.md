@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 26.12.2026 · Reppu ja kohtaamiset kaupungeissa · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 26.12.2026 · Auto kaupungeissa ja maanteillä · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -38,6 +38,12 @@ Pienkartta näyttää oikeassa yläkulmassa 96 × 80 metriä ympäristöä pohjo
 
 Valitse kaupungissa repusta väline tai avaa **Harjoittele → Heittolinko** tai **Puukko** ja aloita kohdasta **Kehity alusta** tai suoraan haluamaltasi tasolta. Vedä oikealla siihen suuntaan, johon haluat heittää: hahmo kääntyy ja lataa, ja maahan piirtyy kaista. Irrotus on heitto, paluu aloituskohtaan peruu. Suunta on ruudun suunta, joten voit juosta toisaalle. Napautus on puukolla lähiliike ja lingolla nopea, lyhyempi kivi katseen suuntaan. Lingolla taulun pysähdysaika kasvaa harjoituksen aikana. Puukko jää sinne, mihin se osuu, ja tulee mukaan itsestään, kun kävelet sen luo. Kädet, puukko, lingon naru, kivi ja maalitaulut ovat kolmiulotteisia. Pyöräillessä välineet eivät ole käytössä. [Ohjaus, harjoitustilat ja testit](harjoitus/OHJE.md).
 
+## Aja autolla
+
+Jokaisen kokeilukaupungin aloitusaukiolla on yksi oranssi auto. Kävele lähelle ja valitse **Nouse autoon**. Vedä näytön vasemmalla puoliskolla kulkusuuntaan. Lyhyt veto antaa hitaan vauhdin, pidempi kiihdyttää enintään 100 km/h. Irrota sormi pysähtyäksesi. Käytä näppäimistöllä WASD-näppäimiä ja vaihda auton ja kävelyn välillä C:llä. Autossa näkyy nopeusmittari. Kamera näyttää hieman enemmän kulkusuuntaan ja loittonee vauhdin kasvaessa. Omat kamera-asetukset säilyvät.
+
+Pysähdy ja valitse **Nouse autosta**. Pysäköidyn auton löydät pienkartalta tai kohdasta **Ovet ja kulku → Auto**. Tila tallentuu kaupungin oman V1-tallenteen valinnaiseen kenttään `kokeilu.auto`. Latauksen jälkeen ajossa ollut auto on pysähdyksissä. Polttoaine riittää. Reppu ja välineet ovat käytettävissä taas jalan.
+
 ## Pyörä ja ovet
 
 Aloita **Harjoittele → Kehity alusta** ja napauta **Nouse pyörälle**. Pyörää voi kokeilla myös jokaisella lukitulla tasolla. Liiku vasemmalla peukalolla tai WASD-näppäimillä. Täydellä ohjauksella vauhti on 20 km/h. **Jätä pyörä** pysäköi sen paikoilleen. Näppäimistöllä B vaihtaa kävelyn ja pyöräilyn välillä, kun pyörä on vieressä. Ajaessa maila on poissa käytöstä.
@@ -68,7 +74,9 @@ ovat tulkintoja. [Lutakon kartta](maailma/jyv3-ita/alue.json) ja [tilat ovipiste
 
 ## Kaupungista toiseen
 
-Valitse **Ovet ja kulku** ja merkitse tie. Mene lähtöpisteeseen, avaa tien kartta ja valitse **Lähde tielle** tai **Siirry perille**. Tie seuraa pyöräilyreitin metristä viivaa, eteenpäin ohjataan ylös. Ympäristö on kuvitteellinen. Tieosuudella voit tallentaa tai jatkaa suoraan kohdekaupungin rajalle. Siirtyminen asettaa kohdekaupungin pelaajan tulopisteeseen. Kaupunkien löydöt ja pyörät säilyvät aluekohtaisina.
+Valitse **Ovet ja kulku** ja merkitse tie. Mene lähtöpisteeseen, avaa tien kartta ja valitse **Lähde tielle** tai **Siirry perille**. Tie seuraa pyöräilyreitin metristä viivaa, eteenpäin ohjataan ylös. Ympäristö on kuvitteellinen. Tieosuudella voit tallentaa tai jatkaa suoraan kohdekaupungin rajalle. Siirtyminen asettaa kohdekaupungin pelaajan tulopisteeseen. Kaupunkien löydöt ja ajoneuvot säilyvät aluekohtaisina.
+
+Autolla voi jatkaa myös pelin maantielle. Matkan eteneminen, autossa olo ja tielle pysäköinti tallentuvat reitin mukana. Kun palaat lähtöpaikkaan tai käytät kaupunkisiirtymää, auto jää lähtökaupungin tienpäähän. Perillä jatkat jalan ja kohdekaupungin auto on omalla paikallaan. Pelin reittiviiva on sama kaikille kulkutavoille.
 
 Helsinki–Tampere on 196,187 km ja Tampere–Jyväskylä 184,614 km. Reitit © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), BRouter. [Muokattu tietokanta](maailma/tiet3/reitit.json) on saatavilla [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) -ehdoin. [Lähteet ja rajaukset](maailma/tiet3/LAHTEET.md).
 
@@ -100,6 +108,8 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
 
+- `node laituri11/auto/testi.cjs` tarkistaa ajomallin. `node laituri11/testit/auto6.cjs` tarkistaa auton yhdessä V1:n, maanteiden, pyörän, välineiden ja kulkijoiden kanssa. `WEBKIT=1 ROAD=1 WIDTH=320 HEIGHT=568 node laituri11/testit/auto6-selain.cjs` kulkee pelivalikosta kaupunkiin. Tiekoe avaa matkan suoraan reittitilan kautta. Käytä julkaistulle sivulle `LIVE=1`.
+
 - `node laituri11/testit/kokeilu5.cjs` vertaa tunnukset ja vanhat tallenteet. Anna halutessasi vertailutiedosto argumenttina. `harjoitus/kaupunki5.cjs` tarkistaa noudon ja vaihdon. `botit/testi.cjs` tarkistaa kulkijoiden havainnot, kohtaamiset ja muistin.
 - `WEBKIT=1 WIDTH=320 HEIGHT=568 CITY=hki node laituri11/testit/kokeilu5-selain.cjs` avaa alueen pelivalikosta ja tarkistaa repun, merkit, harjoituksen eristyksen, keskustelun, muistin ja tallennuksen. Valitse tarvittaessa `CITY=tre` tai `CITY=jyv`, julkaistulle pelille `LIVE=1`.
 - `WEBKIT=1 node laituri11/testit/kamera3.cjs` tarkistaa kuvakulman ja suurennuksen sekä niiden tallentumisen.
@@ -115,6 +125,6 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 - Oikealla iPhonella ja iPadilla ovat varmistamatta Safari, kotinäyttö, ruudunpäivitys, peukalotuntuma ja äänet. Laitetärinä toimii vain sitä tukevissa selaimissa.
 - 26.12.2026 · Mailan yhden käden iskut uusittiin. `testit/ilme3b.cjs` tarkistaa piirretystä kärjestä huippuvauhdin osumahetkellä, ulottuvuuden, maan ja sen, että maila pysyy Pyörteessä kehon lähellä irrotukseen asti. Kokeet ajettiin tietokoneen Chromiumilla, ei WebKitillä eikä puhelimella.
 - 26.12.2026 · Puukon ja lingon ohjaus, liikkeet ja ulkoasu uusittiin. `harjoitus/testi.cjs` tarkistaa vetosuunnat, irrotuksen ilman hyppäystä, itsestään tapahtuvan noudon ja sen, että 3000 heitosta jokaisen puukon saa takaisin. `harjoitus/selain.cjs` tarkistaa tähtäyksen, peruutuksen ja neljä ruudun suuntaa. Vain tietokoneen Chromium, ei WebKit eikä puhelin. Äänet on tarkistettu vain siitä, etteivät ne kaada peliä.
-- Seuraavaksi arvioi puhelimella, onko reppu helposti peukalon ulottuvilla ja erottuvatko puhekuplat toisistaan.
+- Seuraavaksi kokeile oikealla puhelimella ja tabletilla, miltä vedon pituus, kameran ennakointi ja nopeuden säätö tuntuvat.
 
 ## Emilin kommentit

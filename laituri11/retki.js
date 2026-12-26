@@ -89,9 +89,10 @@ function state(t,S,data,saved,B){
  if(!old||!Number.isFinite(old.x+old.z+old.a)||!access(old.x,old.z,.25))old=null;
  const bike=B?B.create(old,spawn):null;
  if(bike?.riding)B.sync(bike,P);
- let inside,road,person,trip,surface;
+ let inside,road,person,trip,surface,arrived=false;
  const bicycle=()=>bike&&!bike.riding?{...bike,id:'pyora',kind:'bike',name:'Polkupyörä'}:null;
- const find=id=>id==='pyora'?bicycle():rooms.find(o=>o.id===id)||routes.find(o=>o.id===id);
+ const parkedCar=()=>S.car&&!S.car.riding()&&!road?{...S.car.pose(),kind:'car',id:'auto',name:'Auto'}:null;
+ const find=id=>id==='pyora'?bicycle():id==='auto'?parkedCar():rooms.find(o=>o.id===id)||routes.find(o=>o.id===id);
  const local=()=>!!(inside||road);
  function enter(r,s){
    inside=r;person={x:r.entry[0],z:r.entry[1],a:-PI/2};
@@ -99,13 +100,21 @@ function state(t,S,data,saved,B){
    found.add(r.id);surface=null;S.pin=''
  }
  function depart(r,s){
+   const driving=!!S.car?.riding();
+   if(driving&&!S.car.toggle())return false;
    road=r;trip={d:0,side:0,riding:!!bike?.riding,park:null};
+   if(driving)trip.auto=true;
    if(s&&Number.isFinite(s.d+s.side)){
      trip.d=clamp(s.d,0,r.length);trip.side=clamp(s.side,-3.2,3.2);
      trip.riding=!!(bike&&s.riding);
-     if(!trip.riding&&Number.isFinite(s.park))trip.park=clamp(s.park,0,r.length)
+     if(!trip.riding&&Number.isFinite(s.park))trip.park=clamp(s.park,0,r.length);
+     if(!trip.riding&&!bike?.riding&&trip.park==null){
+       const a=s.autoPark;
+       if(s.auto===true){trip.auto=true;trip.side=clamp(trip.side,-2.35,2.35)}
+       else if(a&&Number.isFinite(a.x+a.d+a.a))trip.autoPark={d:clamp(a.d,0,r.length),x:clamp(a.x,-2.35,2.35),a:a.a}
+     }
    }
-   person={x:trip.side,z:-trip.d,a:-PI/2};S.pin=''
+   person={x:trip.side,z:-trip.d,a:trip.auto&&Number.isFinite(s?.angle)?s.angle:-PI/2,mv:0};S.pin='';return true
  }
  const prior=saved?.inside,journey=saved?.trip;
  const room=rooms.find(r=>r.id===prior?.id),way=routes.find(r=>r.id===journey?.id);
@@ -118,7 +127,7 @@ function state(t,S,data,saved,B){
  function arrive(id,cycling){
    const target=routes.find(r=>r.id===id);
    if(!target)return false;
-   leave();S.pin='';Object.assign(P,{x:target.x,z:target.z,inv:3});
+   leave();arrived=true;S.pin='';Object.assign(P,{x:target.x,z:target.z,inv:3});
    Object.assign(S.C,{x:P.x,z:P.z});
    if(bike){
      bike.riding=!!cycling;
@@ -130,12 +139,12 @@ function state(t,S,data,saved,B){
    const out={found:[...found]};
    if(bike)out.bike={x:bike.x,z:bike.z,a:bike.a,riding:bike.riding&&!P.dead};
    if(inside)out.inside={id:inside.id,x:person.x,z:person.z,a:person.a};
-   if(road)out.trip={id:road.id,...trip};
+   if(road)out.trip={id:road.id,...trip,...(trip.auto?{angle:person.a}:{})};
    return out
  }
  const cycling=()=>road?trip.riding:!!bike?.riding;
  function bikeAction(){
-   if(!bike||inside||P.dead)return '';
+   if(!bike||inside||P.dead||trip?.auto||S.car?.riding())return '';
    if(cycling())return 'Jätä pyörä';
    if(road?trip.park!=null&&abs(trip.d-trip.park)<=1.9:(B.canMount?B.canMount(bike,P,access):dist(P,bike)<=1.9))return 'Nouse pyörälle';
    return ''
@@ -159,7 +168,35 @@ function state(t,S,data,saved,B){
    if(!match)return null;
    return {kind:match.kind,o:match,label:match.kind==='road'?'Tie · '+match.name:'Sisään · '+match.name}
  }
+ // Tiellä sama lähtökaupungin auto näkyy vain matkan näkymässä.
+ // Kaupunkiin palatessa sen pysäköintipaikka on edelleen lähtöportilla.
+ function carNear(){
+   const a=trip?.autoPark;
+   return !!(a&&!trip.auto&&!trip.riding&&hypot(a.d-trip.d,a.x-trip.side)<2.4)
+ }
+ function carToggle(){
+   if(trip?.auto){
+     if(person.mv>.28)return false;
+     trip.autoPark={d:trip.d,x:trip.side,a:person.a};
+     trip.side+=trip.side>0?-1.5:1.5;
+     trip.auto=false
+   }else if(carNear()){
+     trip.d=trip.autoPark.d;trip.side=trip.autoPark.x;
+     person.a=trip.autoPark.a;trip.autoPark=null;trip.auto=true
+   }else return false;
+   person.x=trip.side;person.z=-trip.d;person.mv=0;return true
+ }
+ function driveRoad(dt,u,v,m){
+   const a=person,gas=clamp((m-.055)/.945,0,1),goal=gas*100/3.6;
+   const last=a.mv||0,pace=last+clamp(goal-last,-18*dt,7.5*dt);
+   if(gas)a.a=atan2(-v,u);
+   const x=trip.side,d=trip.d;
+   trip.d=clamp(d-sin(a.a)*pace*dt,0,road.length);
+   trip.side=clamp(x+cos(a.a)*pace*dt,-2.35,2.35);
+   a.mv=hypot(trip.side-x,trip.d-d)/dt;a.x=trip.side;a.z=-trip.d;S.t+=dt
+ }
  function step(dt,I){
+   if(trip?.auto){const x=I.lx||0,y=I.ly||0;driveRoad(dt,x,y,hypot(x,y));return}
    const u=I.lx||0,v=I.ly||0,m=hypot(u,v),speed=(cycling()?B.speed({riding:true}):3.25)*clamp((m-.1)/.75,0,1);
    person.mv=0;S.t+=dt;
    if(m<=.14)return;
@@ -179,7 +216,7 @@ function state(t,S,data,saved,B){
      else B.sync(bike,P)
    }
  }
- return {rooms,routes,found,find,bike,bicycle,enter,leave,depart,arrive,bikeAction,toggle,cycling,after,step,local,save,nearby,
+ return {rooms,routes,found,find,bike,bicycle,parkedCar,carNear,carToggle,get arrived(){return arrived},enter,leave,depart,arrive,bikeAction,toggle,cycling,after,step,local,save,nearby,
    get inside(){return inside},get road(){return road},get trip(){return trip},get person(){return person},
    get surface(){return surface},set surface(v){surface=v},
    get speed(){return bike?.riding?B.speed(bike):null}}
@@ -321,10 +358,25 @@ function street(c,road,d,half){
  }
  for(const s of [0,road.length])if(abs(s-d)<half){const [x,z]=proj(s);dot(c,x,z,.7,'#ffc665');dot(c,x,z,.43,'#2d3c43')}
 }
+// Sama okranvärinen auto myös maantien ylhäältä piirretyssä näkymässä.
+function roadCar(c,x,z,a){
+ c.save();c.translate(x,z);c.rotate(a+PI/2);
+ box(c,-.76,-1.76,1.78,3.84,'#10131ab0');
+ for(const side of [-1,1])for(const end of [-1,1])box(c,.78*side-.12,end*1.18-.34,.24,.68,'#161b20');
+ c.beginPath();c.roundRect(-.85,-1.9,1.7,3.8,.2);c.fillStyle='#e59834';c.fill();
+ box(c,-.19,-1.86,.38,3.7,'#ffe1a0');box(c,-.72,-1.07,1.44,2.45,'#22313c');
+ box(c,-.63,-.44,1.26,1.38,'#ecab4f');box(c,-.19,-.44,.38,1.38,'#ffe1a0');
+ for(const side of [-1,1]){
+   box(c,.51*side-.19,-1.88,.38,.14,'#fffbc9');box(c,.56*side-.18,1.7,.36,.14,'#c04135');
+   box(c,.87*side-.1,-.74,.2,.16,'#edc37d')
+ }
+ c.restore()
+}
 function paint(c,w,h,r,B,time,overview=false){
  const p=r.person,room=r.inside;
  box(c,0,0,w,h,room?'#101c25':'#364438');
- const m=overview?min((w-14)/room.size[0],(h-14)/room.size[1]):clamp(min(w,h)/10.5,23,67);
+ const speed=r.trip?.auto?clamp(p.mv*.036,0,1):0;
+ const m=overview?min((w-14)/room.size[0],(h-14)/room.size[1]):clamp(min(w,h)/10.5,23,67)/(1+.22*speed);
  c.save();c.translate(w/2,h/2);c.scale(m,m);
  let hero=p;
  if(room){
@@ -334,12 +386,15 @@ function paint(c,w,h,r,B,time,overview=false){
    c.drawImage(r.surface,0,0,rw,rh);
    glow(c,p.x,p.z,3.6,'#fff0bd56')
  }else{
-   c.translate(-p.x,0);street(c,r.road,r.trip.d,hypot(w,h)/m);
+   c.translate(-p.x-cos(p.a)*speed*1.5,-sin(p.a)*speed*2.3);street(c,r.road,r.trip.d,hypot(w,h)/m);
+   const car=r.trip.autoPark;
+   if(car&&abs(car.d-r.trip.d)<hypot(w,h)/m)roadCar(c,car.x,r.trip.d-car.d,car.a);
    hero={...p,z:0};
    if(B&&r.trip.park!=null)B.draw(c,{x:0,z:r.trip.d-r.trip.park,a:-PI/2,riding:false},time);
    if(r.cycling())B.draw(c,{...hero,riding:true},time)
  }
- dot(c,hero.x+.06,hero.z+.08,.36,'#0007');walker(c,hero,r.cycling(),time);
+ if(r.trip?.auto)roadCar(c,hero.x,hero.z,hero.a);
+ else{dot(c,hero.x+.06,hero.z+.08,.36,'#0007');walker(c,hero,r.cycling(),time)}
  c.restore();
  if(!overview){
    const g=c.createRadialGradient(w/2,h/2,min(w,h)*.22,w/2,h/2,hypot(w,h)*.52);
@@ -365,6 +420,7 @@ function controller({t,area,S,data,B,ui}){
  }
  function transfer(road){
    const r=cur(),ride=r.cycling();
+   if(S().car?.riding()&&!S().car.toggle()){say('Pysähdy ensin vapaaseen kohtaan.');return}
    if(r.local())r.leave();
    S().pin='';
    if(!store()){say('Tallenna ensin matkasi.');return}
@@ -395,9 +451,10 @@ function controller({t,area,S,data,B,ui}){
      button('Palaa lähtöpaikkaan',()=>{r.leave();resume()})
    }else{
      para('Lähtö · '+road.source);
-     button('Lähde tielle',()=>{r.depart(road);resume();say('Eteenpäin ylös, takaisin alas.',3000)},'primary');
+     button('Lähde tielle',()=>{if(!r.depart(road)){say('Pysähdy ensin vapaaseen kohtaan.');return}resume();say('Eteenpäin ylös, takaisin alas.',3000)},'primary');
      button('Takaisin kadulle',resume)
    }
+   if(S().car?.riding()||trip?.auto||trip?.autoPark)para('Auto jää lähtökaupungin tienpäähän, kun palaat kadulle tai siirryt perille. Kohdekaupungissa on oma auto.','muted');
    button('Siirry perille · '+road.name,()=>transfer(road));
    para('Voit taittaa matkan itse tai siirtyä suoraan toisen kaupungin rajalle. Siirtyminen jatkaa kohdekaupungin omaa peliä tulokohdasta.','muted');
    para('Reittiviiva on karttamitassa. Tien ympäristö on kuvitteellinen.','muted');
@@ -428,6 +485,7 @@ function controller({t,area,S,data,B,ui}){
      },active?'primary':'')
    }
    if(r.bicycle())target(r.bicycle());
+   if(r.parkedCar())target(r.parkedCar());
    if(r.routes.length)para('Maanteiden lähtöpisteet','muted');
    for(const p of r.routes)target({...p,name:p.name+' · '+km(p.length)});
    if(r.rooms.length){
@@ -463,6 +521,7 @@ function controller({t,area,S,data,B,ui}){
  function act(){
    const r=cur(),a=r?.nearby();if(!a)return false;
    if(a.kind==='door'){
+     if(S().car?.riding()){say('Nouse autosta ensin.',1800);return true}
      if(r.cycling()){say('Jätä pyörä ennen sisäänmenoa.',1800);return true}
      r.enter(a.o);resume();say(a.o.name,1800)
    }else if(a.kind==='out'){r.leave();resume()}
@@ -471,10 +530,10 @@ function controller({t,area,S,data,B,ui}){
  }
  function pins(c,unit){
    const r=cur();if(!r)return;
-   for(const o of [...r.rooms,...r.routes,r.bicycle()]){
+   for(const o of [...r.rooms,...r.routes,r.bicycle(),r.parkedCar()]){
      if(!o)continue;
      const size=unit*(o.kind==='door'?2.4:4);
-     const tint=o.kind==='door'?(r.found.has(o.id)?'#8cb7ab':'#88dded'):o.kind==='road'?'#f9c075':'#92eead';
+     const tint=o.kind==='door'?(r.found.has(o.id)?'#8cb7ab':'#88dded'):o.kind==='road'?'#f9c075':o.kind==='car'?'#ffac46':'#92eead';
      box(c,o.x-size,o.z-size,size*2,size*2,'#0a161c');
      box(c,o.x-size*.7,o.z-size*.7,size*1.4,size*1.4,tint);
      if(o.id===S().pin){c.beginPath();c.arc(o.x,o.z,unit*7,0,2*PI);c.strokeStyle='#ffba57';c.lineWidth=unit*1.5;c.stroke()}

@@ -6,6 +6,8 @@ case "${1-}" in
   *) set -- "$PWD/$1" ;;
 esac
 cd "$(dirname "$0")"
+node ../auto/testi.cjs
+node auto6.cjs "$@"
 node moottori.cjs
 node ../harjoitus/testi.cjs
 node kokeilu5.cjs "$@"
@@ -29,6 +31,7 @@ node ../maailma/hki3-lansi/kulku.cjs
 node ../maailma/tre3-lansi/kulku.cjs
 node ../maailma/jyv3-ita/kulku.cjs
 node ../maailma/tiet3/kulku.cjs
+ROAD=1 node auto6-selain.cjs
 node selain.cjs
 node alueet.cjs
 node taidot-selain.cjs
