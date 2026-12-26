@@ -39,7 +39,30 @@ for(const [i,r] of E.ranks.entries()){
 }
 const top=E.ranks[4],low=E.ranks[0];
 const up=play(low,'up'),down=play(low,'down'),left=play(low,'left'),right=play(low,'right');
-assert(up.P.delay<left.P.delay&&left.P.delay<down.P.delay);
+assert(down.P.delay<left.P.delay&&left.P.delay<up.P.delay);
+assert(down.P.wind<up.P.wind);
+for(const s of [up,down]){
+ const start=E.pose(s.P,.63),end=E.pose(s.P,1.37);
+ assert(s===up?start.angle-end.angle>Math.PI:start.angle-end.angle<.4);
+ assert(s===up?start.lift<end.lift:start.lift>end.lift)
+}
+for(const dir of [-1,1]){
+ const move=E.batGesture(42*dir,2,200,true,true);
+ assert.deepEqual(move,{move:'spin',spinDir:dir});
+ assert.equal(E.batGesture(42*dir,2,200,true,false),null);
+ const s=E.practice(top);s.step(1/60,{shot:move});run(s,48);
+ eq(E.pose(s.P).turn,dir*E.TAU);assert.equal(impacts(s).length,0);
+ assert(E.pose(s.P).angle*dir<0);run(s,14);assert(E.pose(s.P).angle*dir>0);
+ assert.deepEqual(impacts(s).map(e=>e.f.id),[0]);assert.equal(s.foes[0].spinDir,dir);
+ assert(s.foes[0].spinAt>=E.styles.spin.contact);assert(s.foes.slice(1).every(f=>f.spinAt==null))
+}
+for(const wide of [false,true]){
+ assert.deepEqual(E.batGesture(0,0,120,false,wide),{move:'left'});
+ for(const [dx,dy,ms] of [[0,0,70],[45,45,180],[24,0,140],[50,1,271]]){
+   assert.equal(E.batGesture(dx,dy,ms,true,wide),null)
+ }
+ assert.equal(E.batGesture(0,0,400,false,wide),null)
+}
 assert(E.pose(up.P,.7).tilt>0&&E.pose(down.P,.7).tilt<0);
 assert(E.pose(left.P,.8).angle>0&&E.pose(right.P,.8).angle<0);
 for(const [s,k,id,power] of [[up,'up',0,1],[down,'down',0,2],[left,'left',2,1],[right,'right',1,1]]){
@@ -67,10 +90,17 @@ behind.foes=[behind.foes[3]];
 behind.step(1/60,{shot:{move:'left'}});run(behind,42);
 assert.equal(impacts(behind).length,0);eq(behind.P.ta,-Math.PI/2);
 for(const move of ['right','left'])assert.deepEqual(impacts(play(top,move)).map(e=>e.f.id).sort(),[0,1,2]);
-const spin=play(top,'spin',26);
-assert.equal(impacts(spin).length,0);run(spin,35);
-assert.deepEqual(impacts(spin).map(e=>e.f.id).sort(),[0,1,2,3]);
-assert(impacts(spin).every(e=>e.power===4));eq(E.pose(spin.P).turn,Math.PI*2);
+const spin=play(top,'spin',30);
+assert(E.pose(spin.P).turn>0&&E.pose(spin.P).turn<E.TAU);
+run(spin,25);eq(E.pose(spin.P).turn,E.TAU);assert.equal(impacts(spin).length,0);
+assert(E.pose(spin.P).angle<0);run(spin,3);assert(E.pose(spin.P).angle>0);
+assert.deepEqual(impacts(spin).map(e=>e.f.id),[0]);assert.equal(impacts(spin)[0].power,4);
+run(spin,42);assert.equal(impacts(spin).length,1);eq(spin.C.c,-Math.PI/2);
+const turn=play(top,'spin',46);
+turn.step(1/60,{ly:-1});run(turn,40);
+assert.deepEqual(impacts(turn).map(e=>e.f.id),[3]);eq(turn.C.c,-Math.PI/2);
+const empty=E.practice(top);empty.foes.shift();
+empty.step(1/60,{shot:{move:'spin'}});run(empty,86);assert.equal(impacts(empty).length,0);
 assert.equal(spin.hits,22);assert.equal(spin.P.hp,5);
 const blocked=E.practice(top);
 Object.assign(blocked.P,{x:364.1,z:201.65});
@@ -80,9 +110,9 @@ blocked.step(1/60,{shot:{move:'spin'}});run(blocked,65);assert.equal(impacts(blo
 const real=E.create();real.stage=1;real.hits=22;
 for(const d of spin.foes)Object.assign(real.foes[d.id],{x:d.x,z:d.z,hp:3,st:'rest',tm:2});
 real.step(1/60,{shot:{move:'spin'}});run(real,70);
-assert.equal(real.hits,26);assert(real.foes.slice(0,4).every(f=>f.dead&&f.hp===0));
-assert(E.okSave(real.dump()));assert.equal(E.create(real.dump()).hits,26);
-console.log('OK · 360° käynnistys, neljä osumaa kerran, sivukaari kolme, este, V1-palautus');
+assert.equal(real.hits,23);assert(real.foes[0].dead);assert(real.foes.slice(1,4).every(f=>f.hp===3));
+assert(E.okSave(real.dump()));assert.equal(E.create(real.dump()).hits,23);
+console.log('OK · 360° ja yksi osuma eteen, kääntö, sivuvedot molempiin suuntiin, sivukaari kolme, este, V1-palautus');
 for(const id of ['', 'hki','tre','jyv']){
  const t=id?current(id):E,base=old?old(id):t,save=base.create().dump();
  for(const hits of [0,1,2,5,11,12,22,93]){
@@ -110,7 +140,7 @@ for(const id of ['', 'hki','tre','jyv']){
  const prac=t.practice(top);
  assert(prac.foes.every(f=>prac.W.free(f.x,f.z,f.r)&&prac.W.sight(prac.P,f)));
  prac.step(1/60,{shot:{move:'spin'}});run(prac,70);
- assert.equal(impacts(prac).length,4);
+ assert.deepEqual(impacts(prac).map(e=>e.f.id),[0]);
  console.log('OK ·',id||'tarina','V1, harjoituskohteet',old?'ja aiempi versio':'')
 }
 

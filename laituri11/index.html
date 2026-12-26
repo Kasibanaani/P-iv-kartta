@@ -100,10 +100,8 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
 @media(max-height:460px){
  #mini canvas{width:72px;height:60px}
  #mini:not([hidden])~#say{right:calc(96px + env(safe-area-inset-right))}
- #spin{bottom:var(--bottom)}
 }
 #train{width:100%;margin-top:8px;color:#c4eeee;background:#10242ddd}
-#spin{position:absolute;left:50%;transform:translateX(-50%);bottom:var(--bottom);border-color:#8fdbda;color:#c1fcff;background:#0b1c25ed;border-radius:28px;padding:8px 14px}
 #beat{font-size:13px;font-weight:650;color:#b6edec;line-height:1.35;white-space:pre-line}
 #body .rank{display:flex;align-items:center;text-align:left;gap:12px;padding:7px 10px}
 .rank b{min-width:32px;text-align:center;color:#ffcc7c;font:700 18px ui-monospace,monospace}
@@ -117,7 +115,6 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
 <div id="bar" hidden>
  <div id="status"><div id="hearts"></div><div id="goal"></div><div id="beat" hidden></div></div>
  <button id="mini" aria-label="Pienoiskartta, avaa iso kartta" hidden><canvas width="192" height="160" aria-hidden="true"></canvas></button>
- <button id="spin" hidden aria-label="Pyörähdys 360 astetta">↻ 360°</button>
  <div id="buttons">
   <button id="map" aria-label="Avaa kartta"><svg viewBox="0 0 24 24"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17"/></svg></button>
   <button id="pause" aria-label="Tauko ja asetukset"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
@@ -425,11 +422,11 @@ const TR=44,SOUTH=.6,CAP=[.18,.27,.38,.55,.8],RATE=[.6,.85,1.2,1.7,2.4],CONE=[70
 // Sama taulukko ohjaa peliä, harjoituksen tasovalintaa ja seuraavan askeleen näyttöä.
 // V1:n hits on aluekohtainen. Sarja, ele ja harjoituskerta jäävät vain muistiin.
 const ranks=[
- {at:0, name:'Alku',    move:0,   wind:.228,delay:.755,info:'Pysähdys · kaksi kättä'},
+ {at:0, name:'Alku',    move:0,   wind:.228,delay:.755,info:'Pysähdys · Nousu yhdellä kädellä'},
  {at:2, name:'Askel',   move:.4,  wind:.205,delay:.63, info:'Askel · nopeampi paluu'},
  {at:5, name:'Rytmi',   move:.72, wind:.183,delay:.54, info:'Sarjassa 2 pistettä'},
  {at:11,name:'Virta',   move:1,   wind:.164,delay:.46, info:'Yksi käsi · täysi vauhti',one:true},
- {at:22,name:'Pyörre',  move:1,   wind:.155,delay:.42, info:'Leveä kaari · 360°',one:true,wide:true}
+ {at:22,name:'Pyörre',  move:1,   wind:.155,delay:.42, info:'360° · pyyhkäise ← tai →',one:true,wide:true}
 ];
 const rankAt=hits=>ranks.reduce((best,r)=>hits>=r.at?r:best,ranks[0]);
 const moves={down:'↓ Lasku',up:'↑ Nousu',left:'← Kaari',right:'→ Kaari',spin:'360° Pyörre'};
@@ -437,10 +434,10 @@ const moves={down:'↓ Lasku',up:'↑ Nousu',left:'← Kaari',right:'→ Kaari',
 // Sivut kulkevat vastakkaisiin suuntiin, joten ensimmäinen osuva kohde vaihtuu.
 const side={half:1.05,wind:1,delay:0,points:1,stagger:.49};
 const styles={
- down:{half:.41,wind:1.17,delay:.13,points:2,stagger:.64},
- up:{half:.64,wind:.87,delay:-.05,points:1,stagger:.39},
+ down:{half:.41,wind:.78,delay:-.05,points:2,stagger:.64},
+ up:{half:.64,wind:1.04,delay:.07,points:1,stagger:.39},
  left:side,right:side,
- spin:{half:PI,points:4,stagger:.75,start:.44,end:.98,cycle:1.34}
+ spin:{half:.64,points:4,stagger:.75,start:.16,turnEnd:.78,contact:.93,cycle:1.34}
 };
 function swipe(dx,dy,ms){
  if(ms<0||ms>270||hypot(dx,dy)<26)return null;
@@ -448,22 +445,37 @@ function swipe(dx,dy,ms){
  if(abs(dx)>abs(dy)*1.2)return dx<0?'left':'right';
  return null
 }
-// Yhteinen vaihe piirrolle ja pyyhkäisyn osumavälille. Pyörre käy täyden kierroksen
-// pelihahmon ympäri, mutta kameran viitekulma säilyy.
+// Kaari täpäyttämällä. Sivuveto valitsee vain kierroksen suunnan, ei tähtäystä.
+function batGesture(dx,dy,ms,moved,wide){
+ if(!moved)return ms>=0&&ms<=270?{move:'left'}:null;
+ const move=swipe(dx,dy,ms);
+ if(move==='left'||move==='right')return wide?{move:'spin',spinDir:dx<0?-1:1}:null;
+ return move?{move}:null
+}
+// Malli ja valovana näytteistävät saman liikkeen. Kierros ei muuta kamerakulmaa.
 const reach=1.47;
 function pose(p,k=p.cast/p.wind){
- const v=p.move==='up'?1:p.move==='down'?-1:0,sign=p.move==='right'?-1:1;
- const load=sCurve(k/.63),sweep=sCurve((k-.63)/.74),rest=sCurve((k-1.37)/1.53);
+ const sign=p.move==='right'?-1:1;
  if(p.move==='spin'){
-   const {start,end}=styles.spin,t=k*p.wind;
-   const prep=sCurve(t/start),finish=sCurve((t-end)/.26);
-   const turn=TAU*sCurve((t-start)/(end-start));
-   return {turn,angle:.82*(1-prep+finish),tilt:-.14-.21*sin(turn*2),lift:.16*sin(PI*prep),twist:-.48*sin(PI*prep)}
+   const {start,turnEnd,contact}=styles.spin,t=k*p.wind;
+   const dir=p.spinDir||1,prep=sCurve(t/start),turn=dir*TAU*sCurve((t-start)/(turnEnd-start));
+   const span=2*(contact-turnEnd),cut=sCurve((t-turnEnd)/span),rest=sCurve((t-turnEnd-span)/.23);
+   const tuck=prep*(1-sCurve((t-turnEnd+.18)/.18));
+   const angle=lerp(lerp(.82,-dir*1.08,prep)+dir*2.16*cut,.82,rest);
+   return {turn,angle,tilt:-.14-.93*tuck,lift:.12*tuck,twist:.27*(angle-.82)-dir*.32*sin(PI*prep)}
  }
- const side=sign*(p.wide?1.83:1.48),off=v?.24:side;
+ if(p.move==='up'){
+   // Kellonviisarin tapaan kaartuva Nousu kulkee alhaalta eteen ja ylös.
+   const load=sCurve(k/.35),arc=clamp((k-.35)/1.16,0,1),rest=sCurve((k-1.51)/1.25);
+   const angle=lerp(lerp(.82,2.4,load)-4.05*(.5-.5*cos(PI*arc)),.82,rest);
+   const extend=load*(1-rest),height=-sin(angle)*extend;
+   return {turn:0,angle,tilt:-.18-.59*height,lift:.17*height,twist:(angle-.82)*.36,extend}
+ }
+ const load=sCurve(k/.63),sweep=sCurve((k-.63)/.74),rest=sCurve((k-1.37)/1.53);
+ const off=p.move==='down'?.15:sign*(p.wide?1.83:1.48);
  const angle=lerp(lerp(.82,off,load)-2*off*sweep,.82,rest);
- const rise=v*(load-2*sweep)*(1-rest);
- return {turn:0,angle,tilt:rise*.85-.12-.34*abs(sin(angle)),lift:-rise*.19,twist:(angle-.82)*.32}
+ const rise=p.move==='down'?(2*sweep-load)*(1-rest):0;
+ return {turn:0,angle,tilt:rise*.56-.12-.34*abs(sin(angle)),lift:-rise*.12,twist:(angle-.82)*.32}
 }
 const swingAt=p=>pose(p).angle;
 function create(save){
@@ -691,7 +703,7 @@ function create(save){
    return true
  }
  function choose(k){if(S.stage!==2||!nearby()||nearby().type!=='main'||!['vastaa','kuuntele'].includes(k))return;S.ending=k;S.stage=3;emit('end',{k})}
- function strike(a,move){
+ function strike(a,move,spinDir){
    if(!S.stage||P.dead||P.cd>0)return;
    const rank=rankAt(S.hits),spin=move==='spin';
    if(!Object.hasOwn(styles,move)||spin&&!rank.wide)return;
@@ -701,10 +713,11 @@ function create(save){
    P.wind=spin?style.cycle/3:rank.wind*style.wind;
    P.delay=spin?style.cycle:rank.delay+style.delay-(chain?.055:0);
    P.move=move;P.rank=rank;P.cast=0;P.cd=P.delay;P.aimT=P.delay;
+   if(spin)P.spinDir=spinDir===-1?-1:1;
    P.wide=!!rank.wide&&(move==='left'||move==='right');
    const bonus=!spin&&(rank.wide||chain&&rank.at>=ranks[2].at);
    const power=style.points+(bonus?1:0);
-   S.attack={a,move,hit:new Set(),power,style,spin,last:spin?0:null};
+   S.attack={a,move,hit:new Set(),power,style,spin,last:null};
    S.shotA=P.ta=a;S.lastShot=S.t;S.nextBeat=S.t+P.delay;
    emit('swing',{a,move,chain})
  }
@@ -712,31 +725,30 @@ function create(save){
    const atk=S.attack;
    if(!atk)return;
    const k=P.cast/P.wind,vertical=atk.move==='up'||atk.move==='down';
-   if(atk.spin?P.cast<atk.style.start:k<(vertical?.94:.76))return;
-   const end=atk.spin?P.cast>=atk.style.end:k>=(vertical?1.09:1.26);
+   // Pyörähdys on pelkkä animaatio. Yksi tarkistus vasta etukaaren keskellä.
+   if(atk.spin?P.cast<atk.style.contact:k<(vertical?.94:.76))return;
+   const end=atk.spin||k>=(vertical?1.09:1.26);
    const half=P.wide?1.48:atk.style.half,sign=atk.move==='right'?-1:1;
-   const arc=pose(P),edge=atk.spin?arc.turn:vertical||end?-half:max(-half,sign*arc.angle);
+   const edge=vertical||end?-half:max(-half,sign*pose(P).angle);
    const last=atk.last??half;
    for(const f of S.foes){
      if(f.t!=='raato'||f.dead||atk.hit.has(f.id))continue;
      const d=DIST(P,f),a=dir(P,f),off=wrap(a-atk.a);
      if(d>reach+f.r||!W.sight(P,f))continue;
-     if(atk.spin){
-       const theta=(off+TAU)%TAU;
-       if(theta<last-.14||theta>edge+.14)continue
-     }else if(abs(off)>half||sign*off>last+.21||sign*off<edge-.21)continue;
+     if(abs(off)>half||sign*off>last+.21||sign*off<edge-.21)continue;
      atk.hit.add(f.id);f.flash=1;f.seen=true;f.st='stagger';f.tm=atk.style.stagger;
      f.reaction=atk.move;
+     if(atk.spin){f.spinAt=S.t;f.spinDir=P.spinDir}
      if(!S.drill)f.hp=max(0,f.hp-atk.power);
      const old=rankAt(S.hits);
      if(!S.drill?.fixed)S.hits=min(1e5,S.hits+1);
      if(S.drill)S.drill.contacts++;
-     const push=a+(vertical?0:atk.spin||atk.move==='right'?.48:-.48);
+     const push=a+(vertical?0:atk.spin?P.spinDir*.48:atk.move==='right'?.48:-.48);
      f.kx=cos(push)*5.3;f.kz=sin(push)*5.3;
      if(!f.hp){f.dead=true;f.down=a;f.a=wrap(a+PI);f.fall=0}
      emit('impact',{f,a,move:atk.move,power:atk.power,first:S.hits===1});
      if(old!==rankAt(S.hits))emit('level',{rank:rankAt(S.hits)});
-     if(!atk.spin&&!P.wide){S.attack=null;return}
+     if(!P.wide){S.attack=null;return}
    }
    atk.last=edge;if(end)S.attack=null
  }
@@ -859,11 +871,11 @@ function create(save){
         const {move='left'}=I.shot;
         if(move!=='spin'||rankAt(S.hits).wide){
           if(P.cd>.18){if(S.drill)emit('early',{})}
-          else S.want={move}
+          else S.want={move,spinDir:I.shot.spinDir}
         }
       }
       I.shot=null;
-      if(S.want&&P.cd===0){strike(P.ta,S.want.move);S.want=null}
+      if(S.want&&P.cd===0){strike(P.ta,S.want.move,S.want.spinDir);S.want=null}
       if(S.attack)S.shotA=S.attack.a=P.ta;
       if(P.cd>0)sp*=P.rank.move;
       mvx=mv[0]*sp*dt;mvz=mv[1]*sp*dt;P.x+=mvx+P.kx*dt;P.z+=mvz+P.kz*dt;
@@ -918,7 +930,7 @@ function practice(rank){
  });
  return s
 }
-return {N,H,left,top,right,bottom,index,city,helsinki,map,TAU,rng,wrap,clamp,sCurve,lerp,create,okSave,blocks,ground,records,clinics,route,start,rails,zebras,reach,swingAt,DIST,practice,ranks,rankAt,moves,swipe,pose,styles};
+return {N,H,left,top,right,bottom,index,city,helsinki,map,TAU,rng,wrap,clamp,sCurve,lerp,create,okSave,blocks,ground,records,clinics,route,start,rails,zebras,reach,swingAt,DIST,practice,ranks,rankAt,moves,swipe,batGesture,pose,styles};
 }
 let TJ=makeEngine();
 </script>
@@ -1529,7 +1541,8 @@ function dude(P,t,dt,S,hurt){
   const l=ease(9,dt);R.lx+=(R.vx*.05+clamp(ax,-5,5)*.05-R.lx)*l;R.lz+=(R.vz*.05+clamp(az,-5,5)*.05-R.lz)*l;
   let rel=wrap(Math.atan2(R.vz,R.vx)-a);if(abs(rel)>1.75)rel=wrap(rel+PI);R.hy+=((mv?clamp(rel,-1.3,1.3)*.8*min(1,sp/1.5):0)-R.hy)*ease(12,dt);
   /* rekyyli jousena */
-  if(P.cast>=P.wind&&R.cast<P.wind){R.kv=6;}R.cast=P.cast;R.kv+=(-R.kick*190-R.kv*17)*dt;R.kick+=R.kv*dt;
+  const beat=P.move==='spin'?TJ.styles.spin.contact:P.wind;
+  if(P.cast>=beat&&R.cast<beat){R.kv=6;}R.cast=P.cast;R.kv+=(-R.kick*190-R.kv*17)*dt;R.kick+=R.kv*dt;
   const fw=R.lx*cos(a)+R.lz*sin(a),sd=R.lx*sin(a)-R.lz*cos(a),br=sin(t*1.9),ah=a+R.hy,cy=U2/max(P.mv*3.3,1);
   legs(R,{x:P.x,z:P.z,a:ah,ph:p,w:.105,lift:.1+.12*w,mv,cyc:cy,vx:R.vx,vz:R.vz,go:w,dt});
   const py=.545-.03*w-.035*cos(2*p-.9)*w-abs(R.kick)*.05-hurt*.07+br*.004*(1-w),sw=-sin(p)*.028*w-(1-w)*sin(t*.55)*.02,bk=R.kick*.10;
@@ -1546,13 +1559,14 @@ function dude(P,t,dt,S,hurt){
   // The axis of the bat and both wrists use the same sweep as the hit test.
   const c=P.cast,k=clamp(c/P.wind,0,3),ready=!!S.stage,run=(s)=>[s*.3,.03+.09*s*cos(p),.08+.24*s*cos(p)];
   const grip=ready&&(k<2.95||aim);
-  const a1=ready?(grip?pose.angle:.97):0,one=grip&&(k<2.95?P.rank:TJ.rankAt(S.hits))?.one;
+  const a1=ready?(grip?pose.angle:.97):0,one=grip&&(k<2.95?(P.move==='up'||P.rank.one):TJ.rankAt(S.hits).one);
   let Rg=run(-1),Lg=run(1);
   if(ready){
     if(grip){
       const ext=.24+.113*cos(a1),x=-sin(a1)*.134,y=.34+.04*sin(a1)+pose.lift;
-      Rg=[x-(one?.12:.045),y,ext+.015];
-      Lg=one?[.35,.14+.08*cos(p),-.06+.12*sin(a1)]:[x+.051,y-.02,ext-.05];
+      const reach=pose.extend||0;
+      Rg=[x-(one?.12:.045)-.10*reach*sin(a1),y,ext+.015+.14*reach*cos(a1)];
+      Lg=one?[.35+.09*reach,.14+.08*cos(p),-.06+.12*sin(a1)]:[x+.051,y-.02,ext-.05];
     }else Rg=[-.295,.015+.035*w*cos(p),.17]
   }
   const hand=arm(R,'hr',C0,-1,[-.225,.35,0],Rg,grip?68:20,dt,'dUArm','dFArm',fl,id,[-.7,-.55,-.6]);
@@ -1578,7 +1592,7 @@ function raato(f,t,dt,id,fl){
   R.hit=max(R.hit*exp(-7*dt),f.flash);if(f.rise>0)R.f=null;
   legs(R,{x:f.x,z:f.z,a,ph:p,w:.12,lift:.10+.08*rn,limp:i!==3,mv:f.mv>.2&&sp>.15&&!f.rise,cyc:cy,vx:R.vx,vz:R.vz,go:.5+rn*.5,dt});
   const bounce=f.reaction==='up'?.18:f.reaction==='down'?-.14:0;
-  const sway=f.reaction==='left'?-.5:f.reaction==='right'?.5:f.reaction==='spin'?.72:0;
+  const sway=f.reaction==='left'?-.5:f.reaction==='right'?.5:f.reaction==='spin'?f.spinDir*.92:0;
   const py=y0+.525-.03*w-.035*cos(2*p-.9)*w-(wi?.05:0)+bounce*R.hit,sw=-sin(p)*.05*w,H=mul(base(f.x+sin(a)*sw,py,f.z-cos(a)*sw,a),rz(sin(p)*.12*w));drawLegs(R,H,{a,y0},NZ[i],fl,id);
   const pt=wi?-.34:lu?.62:(f.fresh?.13:.49)+.14*w+rn*.12+sin(t*1.1+f.id)*.04;R.pt=lerp(R.pt??pt,pt,ease(lu?24:9,dt));
   const C=mul(mul(base(H[3],py+.02,H[11],a),ry(sin(p)*.26*(.35+w)+(i-1.5)*.07)),mul(rx(R.pt-R.hit*(.33+bounce*2)),rz(sway*R.hit+sin(p)*.13*(.4+w)+(i%2?.07:-.07))));push('zBody'+i,C,fl,id);
@@ -1590,7 +1604,7 @@ function raato(f,t,dt,id,fl){
 // Recently infected walkers fall as one articulated body. Pivot from feet to hip.
 function collapse(f){
   const i=f.v,k=f.fall,id=.15,fall=sCurve(min(1,k*1.34)),bend=sin(PI*fall),
-    lean=fall*1.55+.10*sin(k*PI*5)*(1-k),a=f.a;
+    lean=fall*1.55+.10*sin(k*PI*5)*(1-k),a=f.a+(f.spinDir||0)*.62*bend;
   const root=mul(base(f.x,.56-.37*fall-.11*bend,f.z,a),rx(-lean));
   const limb=(m,s,n,pitch,yaw)=>{const a=mul(m,mul(ry(yaw),rx(pitch)));push(n+i,a,0,id);return tr(a,0,-s,0)};
   push('zBody'+i,root,0,id);
@@ -1851,9 +1865,11 @@ const batInput={
  keys:{ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'},
  release(s,e){
    setStick(s,e.clientX,e.clientY);
-   if(s.out&&hypot(s.dx,s.dy)<=DEAD)return null;
-   const move=TJ.swipe(e.clientX-s.x0,e.clientY-s.y0,e.timeStamp-s.t0);
-   return {move:move||'left'}
+   if(!s.inside||!this.inside(e)||s.out&&hypot(s.dx,s.dy)<=DEAD)return null;
+   return TJ.batGesture(e.clientX-s.x0,e.clientY-s.y0,e.timeStamp-s.t0,s.out,TJ.rankAt(S.hits).wide)
+ },
+ inside(e){
+   return e.clientX>=(e.pointerType==='mouse'?0:innerWidth/2)&&e.clientX<innerWidth&&e.clientY>=0&&e.clientY<innerHeight
  }
 };
 const pad=$('pad');
@@ -1866,12 +1882,14 @@ pad.addEventListener('pointerdown',e=>{
  if(s.id!=null)return;
  s.id=e.pointerId;s.seq=(s.seq||0)+1;s.out=false;s.t0=e.timeStamp;s.far=0;
  s.x0=s.px=s.x=e.clientX;s.y0=s.py=s.y=e.clientY;
+ if(s===st.R)s.inside=batInput.inside(e);
  setStick(s,e.clientX,e.clientY);
  try{pad.setPointerCapture(e.pointerId)}catch{}
 });
 pad.addEventListener('pointermove',e=>{
  for(const s of [st.L,st.R])if(s.id===e.pointerId){
    s.px=e.clientX;s.py=e.clientY;s.far=max(s.far,hypot(s.px-s.x0,s.py-s.y0));
+   if(s===st.R&&!batInput.inside(e))s.inside=false;
    setStick(s,s.px,s.py)
  }
 });
@@ -1970,7 +1988,7 @@ function story(e){
    para('Penkille jääneessä kassissa on märät räpylät. Mailan teipissä lukee pienellä ”Veera”.');
    para('En ole lyönyt ketään. En edes silloin, kun kävin karatessa. Jalat muistavat silti, miten päin seistään.');
    para('Kaivokadun ratikasta kuuluu taas äidin ääni.','muted');
-   para('Maila seuraa kulku- tai katsesuuntaa. Pyyhkäise oikealla ↓ ↑ ← → tai napauta. Paluu aloituskohtaan peruu.','muted');
+   para('Maila seuraa kulku- tai katsesuuntaa. Pyyhkäise oikealla ↓ tai ↑. Napauta tehdäksesi Kaaren. Paluu aloituskohtaan peruu.','muted');
    button('Ota kahdella kädellä kiinni',resume,'primary')
  }else if(e.e==='found'){
    menu('Kaivokatu   /   02','18. lokakuuta 2026','story');
@@ -2000,7 +2018,6 @@ function down(){
 function stat(){
  const P=S.P,rank=TJ.rankAt(S.hits);
  updateMini();
- $('spin').hidden=!S.stage||!rank.wide||!!P.dead;
  $('map').hidden=$('hearts').hidden=!!S.drill;
  $('beat').hidden=!S.drill;
  if(S.drill){
@@ -2182,7 +2199,6 @@ function chart(){
 function spin(){
  if(mode==='play'&&S.stage&&TJ.rankAt(S.hits).wide)I.shot={move:'spin'}
 }
-on('spin',spin);
 on('train',trainingMenu);
 let parked=null;
 function trainingMenu(){
@@ -2225,8 +2241,9 @@ function leavePractice(){
 }
 function explainMoves(){
  para('Liiku vasemmalla peukalolla. Maila seuraa kulkusuuntaa. Pysähdyttyäsi lyöt viimeiseen katsesuuntaan.');
- para('Pyyhkäise nopeasti oikealla ↓ ↑ ← →. Napautus tekee sivukaaren. Paluu aloituskohtaan peruu vedon.');
- para('↓ Kapea ja vahva · ↑ nopea paluu · ← → leveä kaari. Jatka sarjaa, kun palkki täyttyy. Pyörre-tasolla sivukaari tavoittaa monta ja ↻ tekee vahvimman liikkeen pitkän latauksen jälkeen.');
+ para('Napauta oikealla tehdäksesi Kaaren. Paluu aloituskohtaan peruu vedon.');
+ para('Pyyhkäise alas nopeaan Laskuun tai ylös laajaan yhden käden Nousuun. Jatka sarjaa, kun palkki täyttyy.');
+ para('Pyörre · 22 osumaa. Pyyhkäise oikealla nopeasti ← tai →. Hahmo pyörähtää vedon suuntaan ja tekee yhden kaaren eteenpäin.');
  para('WASD liikuttaa. Nuolinäppäin tai hiiren pyyhkäisy valitsee liikkeen. Napsautus tekee sivukaaren, R pyöräyttää.','muted')
 }
 function pause(){
@@ -2367,6 +2384,18 @@ function hudDraw(){
  c.strokeStyle='#c2dfef33';c.lineWidth=.85;c.stroke();
  if(mode!=='play'||P.dead){c.restore();return}
  for(const f of S.foes){
+   // Pyörteen turkoosi kipinäviuhka kuuluu vain osuneelle kohteelle.
+   if(set.shake&&f.spinAt!=null&&S.t-f.spinAt<.4){
+     const u=(S.t-f.spinAt)/.4,k=1-(1-u)**3,[x,y]=pos(f.x,f.z,.95);
+     c.save();c.globalAlpha=(1-u)**2;
+     disc(x,y,(12+11*k)*px,'#4bdcf03d','#adffff',1.4*px);
+     for(let i=-3;i<=3;i++){
+       const a=f.spinDir*(1.1+.25*k)+i*.35,r=(15+20*k)*(1-.13*(i&1))*px;
+       const ray=t=>[x+sin(a)*t,y-cos(a)*t];
+       line([ray(r*.54),ray(r)],i%2?'#80efff':'#fff4c4',2.4*px)
+     }
+     c.restore()
+   }
    if(f.dead||TJ.DIST(P,f)>12)continue;
    const [x,y]=pos(f.x,f.z);
    if(f.st==='wind'){
@@ -2387,19 +2416,30 @@ function hudDraw(){
  };
  if(S.aim)arc(S.aim.a,TJ.rankAt(S.hits).wide?1.48:1.05,TJ.reach,.89,P.cd>.22?'#df7052':'#ffe1a3');
  // Liikevana seuraa samaa kolmiulotteista rataa kuin maila.
- const swing=P.cast/P.wind,spin=P.move==='spin',end=spin?2.54:1.55;
- if(S.stage&&swing>(spin?.98:.58)&&swing<end&&set.shake){
-   const at=(phase,r)=>{
-     const {angle,turn,tilt,lift}=TJ.pose(P,phase),a=P.a+turn,tip=a+angle;
-     return pos(P.x+.3*cos(a)+r*cos(tilt)*cos(tip),P.z+.3*sin(a)+r*cos(tilt)*sin(tip),.88+lift-r*sin(tilt))
+ const swing=P.cast/P.wind,spin=P.move==='spin',up=P.move==='up',down=P.move==='down';
+ const begin=spin?TJ.styles.spin.turnEnd/P.wind:up?.35:.63;
+ const end=spin?begin+2*(TJ.styles.spin.contact-TJ.styles.spin.turnEnd)/P.wind:up?1.51:1.37;
+ const tail=spin?.52:up?.72:down?.22:.25;
+ if(S.stage&&swing>begin&&swing<end+tail&&set.shake){
+   // Pyörteen vana syttyy vasta etukaareen.
+   const at=phase=>{
+     const {angle,turn,tilt,lift,extend=0,twist}=TJ.pose(P,phase),a=P.a+turn,tip=a+angle;
+     const hand=a+twist+.18,x=(up||spin||P.rank.one?.12:.045)+sin(angle)*(.134+.1*extend),z=.255+(.113+.14*extend)*cos(angle);
+     const r=1.08*cos(tilt);
+     return pos(P.x+z*cos(hand)-x*sin(hand)+r*cos(tip),P.z+z*sin(hand)+x*cos(hand)+r*sin(tip),.92+lift-1.08*sin(tilt))
    };
    c.save();
-   const step=spin?.045:.024;
-   for(let j=0;j<(spin?18:10);j++){
-     const phase=swing-j*step;
-     c.globalAlpha=.48*(1-j/(spin?18:10))*clamp((end-swing)*4,0,1);
-     line([at(phase,.95),at(phase-step,.95)],spin?'#7eecf1':'#ffe2b6',2.2*px);
-     line([at(phase,1.08),at(phase-step,1.08)],'#fae2cf',.7*px)
+   const n=up||spin?20:10,ink=spin?'#7eecf1':'#ffd699';
+   let b=at(min(end,swing));
+   for(let j=1;j<=n;j++){
+     const phase=swing-tail*j/n,t=1-j/(n+1);
+     if(phase<end){
+       const a=at(max(begin,phase));
+       c.globalAlpha=.35*t;line([b,a],ink,(up||spin?6:3)*px*t);
+       c.globalAlpha=.86*t;line([b,a],'#fff4d9',1.45*px*t);
+       b=a
+     }
+     if(phase<=begin)break
    }
    c.restore()
  }
