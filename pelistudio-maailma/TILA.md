@@ -1,45 +1,51 @@
-# Tuuliposti
+# Vajoama
 
-**Versio** 1.0 • 26.12.2026 • studio/maailma
+**Versio** 1.0 • 26.12.2026 • haara `studio/maailma`
 
 **Osoite integraation jälkeen** https://kasibanaani.github.io/P-iv-kartta/pelistudio-maailma/
 
 ## Tavoite
 
-Kajo yhdistää yhdeksän satamaa myrskyn jälkeen. Tuulihanskan ensimmäinen puuska käynnistää Lennättimen. Kahdeksan reittiä voi avata vapaassa järjestyksessä. Kolme ajoitettua kaikua kotisatamassa kutsuvat ilmavalaan. Sen jälkeen voi jatkaa tutkimista, jakaa loput kirjeet ja parantaa ratojen ennätyksiä.
+Ruu tutkii uponneen kaupungin pohjasta kuuluvaa sykettä. Aktivoi ydin, käynnistä kahdeksan asemaa vapaassa järjestyksessä ja selvitä, miksi asukkaat avasivat sulut. Palaa ohjaamoon, lähetä kolme pulssia painehuipun aikana ja päätä kaupungin kohtalo. Yhdeksän arkistolevyä avaa kolmannen ratkaisun. Valinnan jälkeen maailma jää auki. Ytimellä voi vaihtaa ratkaisua.
 
 ## Suunnitelma ja toteutuksen tarkistuspisteet
 
-- A • `index.html` / `engine` / `makeWorld`. 384 × 384 m, yhdeksän aluetta, 16 nopeaa meriosuutta, jalan ja laudalla. Kaikki tehtävät onnistuvat perusvarustein. Lähtökohta on Tuhkajäbä 1.5, `10c1df6577efa247dcd0c089bc3fff622ef8ac6c`.
-- B • `create`. 14 pujottelukehää kahdella ajanottoradalla, kaksi sävelketjua, seitsemän saatettavaa poikasta, viisi liikkuvaa kipinää ja neljän lyhdyn pulma. Väärä sävel palauttaa säkeen alkuun. Väärään aikaan annettu puuska ei kuluta edistymistä. Ei kuolemaa eikä aikarajaa.
-- C • `models` / `gfx`. Toon-muodot, Ink-varjostus, WebGL 2 ja luuranko pohjapelistä. Uudet hahmot, esineet, värit, veden liike ja lauta. 16 × 16 metrin lohkot rajaavat näkyvää esineistöä. Korkeus ja varjostin käyttävät samaa N-mittaa. Kaksi 2304² RGBA-maatekstuuria vievät yhteensä 40,5 MiB. Varjokartta 1536² tai ohjelmistopiirrossa 512². Tarkkuus laskee kuormassa automaattisesti.
-- D • `ui`. Alkuneuvot, kartta, tavoitenuoli, pikamatkat avattuihin satamiin, 45 simpukkaa, yhdeksän kirjettä, neljä varustetta ja kuusi avomeren muistoa. Kaikki muistot antavat laudalle puuskakiihdytyksen. Äänet syntyvät selaimessa. Tiedot ovat paikallisia, kirjautumista ei tarvita.
-- E • `testit/aja.sh` ajaa moottorin Node.js:llä ja selaimen Python Playwrightilla. `BROWSER=webkit` valitsee WebKitin, oletus on Chromium. Tarvittaessa `BROWSER_PATH` osoittaa selaimen suoritustiedostoon. Testisivu avataan osoitteen `/pelistudio-maailma/` kautta tilapäisellä paikallisella palvelimella.
+- A • `index.html` / `engine` / `makeWorld`. Yhtenäinen 384 × 384 metrin allas, yhdeksän kaupunginosaa, 16 nopeaa kanavaosuutta sekä kuusi osittain sortunutta patoa. Jalan, laudalla tai pikamatkalla avattuun kohteeseen. Kaikki tehtävät onnistuvat perusvarustein.
+- B • `create`, `routes`, `pipeGrid` ja `hit`. Louhoksen kolme ja Muistisuolan neljä kaivausta vaativat luotauksen ja pysähtymisen. Jääpadolla ja Ylivuodossa käännetään 3 × 3 ja 4 × 4 putkistot. Valimossa työnnetään kolme mäntää kolme pykälää oikealta puolelta. Sädekehän viisi purkausta liikkuvat. Murroksessa on kahdeksan mittauskehää ja uusittava ennätys. Kuonakentällä kytketään neljä toisiinsa vaikuttavaa varoketta. Epäonnistunutta osumaa voi yrittää uudelleen. Ei kuolemaa tai aikarajaa.
+- C • `models`, `gfx` ja `ui`. Tuhkajäbä 1.5:n (`10c1df6577efa247dcd0c089bc3fff622ef8ac6c`) liike, kamera, luuranko ja sileä Toon / Ink / WebGL 2 omassa kopiossa. Oma hahmo, mallit, maamerkit, mitta-asteikot, luotain ja värimaailma. Äänet syntyvät selaimessa. Ei ulkoisia peliriippuvuuksia.
+- D • Kartasta löytyvät tehtävät, paja ja arkisto. 45 malmia, yhdeksän levyä ja neljä valmistettavaa varustetta. Kuusi valinnaista sivulöytöä avaa laudalle pulssikiihdytyksen. Loppuvalinta vaikuttaa myös ohjaamon ympäristöön.
+- E • `testit`. Node.js sekä Python ja Playwright tarvitaan vain testikoneella. `BROWSER=webkit` valitsee WebKitin, oletus on Chromium. `BROWSER_PATH` sallii oman selaintiedoston. Aja komennot pelihakemistosta.
 
 ## Pelaaminen
 
-Vedä vasemmalla, tähtää oikealla ja päästä. Keskelle veto peruu, oikea napautus auttaa tähtäämään. Automaatissa kamera kääntyy sivuttaisesta matkasta, pysyy ylös ja alas kuljettaessa ja oikenee vasemman puolen täpäytyksellä. Kameranapin pito vaihtaa käsiohjaukseen. Tauolta löytyvät kamera, vauhti, herkkyys, tärähdys, ääni ja tallennus. Tietokoneella WASD, hiiri, nuolet, E, Q tai välilyönti, M ja P tai Esc.
+Vedä vasemmalla, tähtää oikealla ja päästä. Veto keskelle peruu, napautus oikealla auttaa tähtäämään. Kamera kääntyy sivuille kuljetun matkan mukaan. Ylös ja alas kuva pysyy vakaana. Vasen täpäytys oikaisee kuvan ja kameranapin pito vaihtaa käsiohjaukseen. Tauolla voi säätää kameraa, vauhtia, herkkyyttä, tärähdystä ja ääntä. Tietokoneella käytössä ovat WASD, hiiri, nuolet, E, Q tai välilyönti, M sekä P tai Esc.
 
 ## Tallennus
 
-`tuuliposti:v1` sisältää asetukset ja erillisen peliolion `app=tuuliposti, ver=1`. Automaattinen tallennus tapahtumissa, tauolla, sovellusta vaihdettaessa sekä kuuden pelisekunnin välein. Peliolion vienti ja tuonti tiedostona `Tuuliposti.json` tai tekstinä. Asetukset jäävät laitteelle. Nollaus ja tuonti kysyvät vahvistuksen.
+`vajoama:v1` sisältää asetukset ja pelin (`app=vajoama`, `ver=1`). Tallennus tapahtumissa, tauolla, sovellusta vaihdettaessa sekä kuuden pelisekunnin välein. Putkien asennot, paikannetut kohteet ja männän jokainen pykälä säilyvät. Keskeneräisen noston voi aloittaa uudelleen. Vienti ja tuonti tiedostolla `Vajoama.json` tai tekstillä. Asetukset jäävät laitteelle. Tuonti ja nollaus vaativat vahvistuksen. Aiemman julkaisemattoman pelin ja Tuhkajäbän tallennukset jäävät omille avaimilleen, eivätkä käy Vajoaman etenemiseksi.
 
-## Testaus
+## Testattu
 
-- Alkuperäisen 1.5:n 25 moottoritestiä läpi. Uuden pelin 19 moottorikoetta läpi. Botti käytti kulkemiseen samaa ohjaussyötettä kuin pelaaja. Se kävi kaikissa satamissa ja suoritti eri tehtävät, jatkoi kesken reittien tallennuksista, saavutti lopun ja keräsi jatkopelissä kaikki kirjeet, simpukat, muistot ja varusteet. Kokonaisaika 1 286 pelisekuntia sisältää myös radan uusinnan ja avatut pikamatkat.
-- Kameran 25 säätöyhdistelmää, etelä, pysähdys, ylöspäin kulku, sivut, tähtäys ja käsiohjaus. Sävelvirhe ja uusi yritys, tallenteen tunnisteiden, rajojen ja etenemisen tarkistukset.
-- Maisemaesineitä 3 469. Yhdeksän metrin näyteverkossa enintään 95 oli 20 metrin läheisyydessä. 36 000 moottoriaskelta (10 min) yhdessä pilvikoneen Node-ajossa 1,66 s ilman grafiikkaa.
-- WebKitillä ja Chromiumilla avattu oikea pelikansio. Kahden sormen liike, tähtäys, peruutus ja laukaisu, näppäimistö, asetukset, tauko, nollauksen peruutus ja vahvistus, virheellisen tuonnin esto, tiedosto- ja tekstivienti sekä tuonti ja uudelleenlataus. Botin oikea tallennus tuotiin selaimeen, kolme viimeistä kaikua soitettiin nuolinäppäimellä ja voitosta jatkettiin pelaamista. Kartan painikkeiden leveys ja sivurajat tarkistettu ko’oilla 320 × 568, 390 × 664, 390 × 844, 844 × 390, 1280 × 720 ja 1440 × 900.
-- WebKitin lisäkokeessa hiirellä tehty laukaus, simuloitu piilotustapahtuma → tauko sekä simuloitu WebGL-kontekstin menetystapahtuma → lataus ja jatkaminen.
-- Modern Web Guidance • form-factor-adaptation, break-up-long-tasks.
+- `sh testit/aja.sh` • 19 moottorikoetta. Kaikki 25 kameran säätöyhdistelmää, neljä keilaa, pysähdys, täpäytys ja käsiohjaus. Väärä männän suunta, virheelliset tallennukset, palautus kesken tehtävien, kaikki kolme loppua, kaikki löydöt, varusteet ja radan uusinta. Yhteensä 1 411 pelisekuntia. Alkuperäisen 1.5:n 25 moottorikoetta läpäistiin pohjaa tarkistettaessa.
+- Sama komento avaa `/pelistudio-maailma/` paikallisen palvelimen kautta. WebKit ja Chromium, oikea WebGL-piirto, kaksoiskosketus, tähtäys, peruminen, vapautus, näppäimet, tauko, simuloitu sovelluksen vaihto, asetukset, nollaus, teksti- ja tiedostovarmistus, tuonti, lataus, Jääpadon putket ja lopun valinta moottoritestin tallennuksesta. Kartan painikkeiden koot ja sivurajat tarkistettu ko’oilla 320 × 568, 390 × 664, 390 × 844, 844 × 390, 1280 × 720 ja 1440 × 900.
+- `python3 testit/lapipeluu.py` • WebKitin ja Chromiumin tulos 505,8 pelisekuntia kummassakin. Lähtee tyhjästä alkuruudusta, etenee asemat toiseen suuntaan kuin moottorikoe ja päätyy ensimmäiseen loppuun. Käyttää kosketustapahtumia, pelin valikkoja ja avattua pikamatkaa. Erillinen moottorikopio suunnittelee reitin. Testikello käy 50 ms askelin ja GPU-piirtokutsut ohitetaan reitin aikana. Peliin ei tuoda edistymistä eikä muuteta pelaajan sijaintia testeistä.
+- `python3 testit/tyopoyta.py` • WebKit, 1280 × 720. Hiiren vapautus aktivoi ytimen. Liikkeen jälkeen katkaistiin WebGL-yhteys `WEBGL_lose_context`-laajennuksella. Peli avautui uudelleen, ja sekä sijainti että eteneminen palautuivat.
+
+## Suorituskyky
+
+3 685 maisemaesinettä. Aluehaku käyttää 16 × 16 metrin lohkoja. Yhdeksän metrin näyteverkossa enintään 104 esinettä 20 metrin säteellä. 36 000 askelta eli kymmenen minuuttia vei yhdessä Node-ajossa 724 ms ilman grafiikkaa. Korkeus ja varjostin käyttävät samaa N-mittaa. Kaksi 2 304² RGBA-maatekstuuria yhteensä 40,5 MiB. Kameran ulkopuoliset mallit karsitaan ennen varjopiirtoa. Kuormassa pienennetään 1 280² varjokartta 512²:een ja vähennetään paikallisvalojen peittotestejä. Hahmon geometria, muste, liike ja varjot säilyvät. Otsikon ruutu piirtyy kerran ja pysyy HUD-pinnalla myös WebKitissä.
+
+`python3 testit/vertailu.py` • WebKit, ohjelmistopiirto pilvikoneella, näkymä 390 × 844, DPR 1. Alkupaikasta 24 ruutua, joista 16 W pohjassa. Mediaani viimeisestä 20 kuvavälistä. Viimeisessä pariajossa Tuhkajäbä 1.5 käynnistyi 14,81 sekunnissa ja mediaani oli 788 ms (390 × 844). Vajoama käynnistyi 5,13 sekunnissa ja mediaani oli 422,5 ms (195 × 422). Edeltävässä kuormitetummassa vertailussa vastaavat kuvavälit olivat 1 630 ja 519 ms. Kuorma vaihteli paljon. Eri piirtoresoluutiot kuvaavat pelien omia asetuksia, eivät saman pikselimäärän suorituskykyä.
+
+Modern Web Guidance • form-factor-adaptation, break-up-long-tasks.
 
 ## Ei tarkistettu
 
-Oikean iPhonen ruudunpäivitys, lämpeneminen, ääni, kotinäyttötila ja kahden peukalon fyysinen tuntuma. Pilvikoneen ohjelmistopiirto oli hidas ja vaihteli paljon. WebKitissä kahdeksan ensimmäistä mitattua kuvaväliä olivat 408–1 574 ms. Chromiumissa vastaava näyte oli 7–50 ms, mutta pidemmässä ajossa esiintyi selviä viiveitä. Pelkkä moottorimittaus ei kerro piirtonopeutta. Selaimessa kokeiltiin erikseen alkua ja loppua. Koko reitti pelattiin moottorissa.
+Fyysinen iPhone, Mobile Safarin todellinen kuvataajuus, lämpeneminen, kotinäyttö, äänen kuuluvuus ja kahden peukalon tuntuma. Testit ajettiin tietokoneella. WebKitin ohjelmistopiirto jää hitaaksi. Julkista Pages-osoitetta ei testattu tällä versiolla.
 
 ## Seuraava askel
 
-Riippumaton laadunvarmistus ja integraatio omalta haaralta. Tarkista erityisesti pitkän merimatkan tuntuma ja lämpö oikealla iPhonella.
+Riippumaton laadunvarmistus, laitekoe ja integraatio erikseen haaralta `studio/maailma`.
 
 ## Avoimet kysymykset
 

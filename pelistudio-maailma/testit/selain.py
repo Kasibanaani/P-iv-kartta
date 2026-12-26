@@ -21,30 +21,43 @@ flags = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] if engine == 
 with sync_playwright() as pw:
     browser = getattr(pw, engine).launch(executable_path=os.environ.get("BROWSER_PATH") or None, args=flags)
     page = browser.new_page(viewport={"width":390, "height":844}, has_touch=True, is_mobile=True)
-    page.set_default_timeout(90000)
+    page.set_default_timeout(180000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda e: errors.append(e.text) if e.type == "error" or "INVALID_OPERATION" in e.text else None)
+    page.on("console", lambda e: print("virhe",e.text[:600]) if e.type == "error" else None)
+    page.on("pageerror", lambda e: print("virhe",str(e)[:600]))
     page.add_init_script("""if(!localStorage.otherGame) localStorage.otherGame='check-1'""")
     start = time.monotonic()
     page.goto(url)
     wait = page.wait_for_function
     ev = page.evaluate
-    game = lambda: json.loads(ev("localStorage.getItem('tuuliposti:v1')"))["game"]
+    game = lambda: json.loads(ev("localStorage.getItem('vajoama:v1')"))["game"]
     click = lambda sel: ev("s=>document.querySelector(s).click()", sel)
     button = lambda name: ev("s=>Array.from(document.querySelectorAll('#body button')).find(b=>b.textContent===s).click()", name)
-    wait("!document.querySelector('#title').hidden")
+    wait("!document.querySelector('#title').hidden || document.getElementById('loading').textContent.includes('epäonnistui')")
+    assert not errors, errors
     print(engine, "aloitus", round(time.monotonic()-start, 2), "s", ev("({size:Gfx.size,soft:Gfx.soft,smooth:Gfx.sm})"))
     assert ev("Gfx.sm && Gfx.gl.getError()===0")
+    def snap(name):
+        if os.getenv("SNAPS") and engine=="webkit":
+            page.screenshot(path=str(root/'.git'/('vajoama-'+name+'.png')))
+    assert ev("""()=>{const h=document.getElementById('hud');
+        return h.getContext('2d').getImageData(h.width>>1,h.height>>1,1,1).data[3]>0}""")
+    snap("alku")
     page.tap("#go")
-    button("Kokeile hanskaa")
+    button("Käynnistä luotain")
     # Mitataan todellinen piirto selaimessa ohjelmiston kuorman alla.
     print("kuvavälit (ms)", ev("""async()=>{let t=performance.now(),a=[];
         for(let i=0;i<8;i++){await new Promise(r=>requestAnimationFrame(r));const q=performance.now();a.push(Math.round(q-t));t=q;}
         return a;}"""))
+    snap("ydin")
     def touch(kind, ident, x, y):
         ev("""([k,id,x,y])=>document.getElementById('pad').dispatchEvent(new PointerEvent('pointer'+k,
            {pointerId:id,pointerType:'touch',clientX:x,clientY:y,bubbles:true,cancelable:true}))""", [kind,ident,x,y])
+    touch("down", 4, 300, 641)
+    touch("move", 4, 300, 574)
+    touch("cancel", 4, 300, 574)
     touch("down", 11, 72, 670)
     touch("move", 11, 72, 712)
     touch("down", 12, 300, 641)
@@ -61,7 +74,7 @@ with sync_playwright() as pw:
     touch("down", 3, 300, 640)
     touch("move", 3, 300, 590)
     touch("up", 3, 300, 590)
-    wait("document.getElementById('heading').textContent==='Ensimmäinen lähtö'")
+    wait("document.getElementById('heading').textContent==='Sulut avattiin sisältä'")
     button("Avaa kartta")
     def fits():
         return ev("""()=>{let els=[...document.querySelectorAll('button')].filter(e=>e.offsetParent);
@@ -76,9 +89,9 @@ with sync_playwright() as pw:
     wait("window.innerWidth===320")
     button("Paja")
     assert ev("document.querySelectorAll('button.route').length") == 4
-    button("Posti")
+    button("Arkisto")
     assert ev("document.querySelectorAll('button.route').length") == 9
-    button("Merimuistot • 0 / 6")
+    button("Sivulöydöt • 0 / 6")
     assert ev("document.querySelectorAll('button.route').length") == 6
     click("#close")
     page.keyboard.down("w")
@@ -100,7 +113,7 @@ with sync_playwright() as pw:
     with page.expect_download() as downloaded:
         button("Lataa tiedosto")
     file=downloaded.value
-    assert file.suggested_filename=="Tuuliposti.json" and json.loads(file.path().read_text())==v
+    assert file.suggested_filename=="Vajoama.json" and json.loads(file.path().read_text())==v
     page.reload()
     wait("!document.querySelector('#title').hidden")
     click("#go")
@@ -114,7 +127,7 @@ with sync_playwright() as pw:
     button("Aloita alusta")
     button("Korvaa ja aloita alusta")
     assert not game()["done"][0]
-    button("Kokeile hanskaa")
+    button("Käynnistä luotain")
     click("#pause")
     button("Vie tai tuo tallennus")
     ev("r=>document.getElementById('code').value=r",raw)
@@ -127,8 +140,29 @@ with sync_playwright() as pw:
     wait("document.getElementById('heading').textContent==='Korvataanko peli?'")
     button("Tuo tallennus")
     assert game()["done"]==v["done"]
-    print("näppäimistö, asetukset, tauko, resetin varmistus, lataus ja vienti/tuonti ok")
+    ev("""()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});
+        document.dispatchEvent(new Event('visibilitychange'));delete document.hidden;}""")
+    wait("document.getElementById('heading').textContent==='Tauko'")
+    button("Jatka")
+    print("sovelluksen vaihto, näppäimistö, asetukset, tauko, resetin varmistus, lataus ja vienti/tuonti ok")
     if len(sys.argv)>1:
+        click("#pause")
+        button("Vie tai tuo tallennus")
+        page.set_input_files("#file", sys.argv[1]+".verkko")
+        wait("document.getElementById('heading').textContent==='Korvataanko peli?'")
+        button("Tuo tallennus")
+        page.keyboard.press("e")
+        wait("document.querySelectorAll('.pipeArea button').length===9")
+        assert not fits(), fits()
+        snap("putket")
+        for j in range(9):
+            for _ in range(3-(7*j+2+j%3+1)%3):
+                if game()["done"][2]:
+                    break
+                click(f".pipeArea button:nth-child({j+1})")
+        assert game()["done"][2]
+        button("Jatka matkaa")
+        print("putkisto ratkaistu käyttöliittymällä")
         click("#pause")
         button("Vie tai tuo tallennus")
         page.set_input_files("#file", sys.argv[1])
@@ -136,9 +170,10 @@ with sync_playwright() as pw:
         button("Tuo tallennus")
         assert sum(game()["done"])==9 and not game()["won"]
         page.keyboard.down("ArrowUp")
-        wait("document.getElementById('heading').textContent==='Taivas kantaa taas'",timeout=150000)
+        wait("document.getElementById('heading').textContent==='Kenen kaupunki?'",timeout=240000)
         page.keyboard.up("ArrowUp")
-        button("Jää saaristoon")
+        button("Jätä kaupunki veden alle")
+        button("Jatka tutkimista")
         assert game()["won"]
         print("botin oikea tallennus → loppu → vapaa jatko")
     assert ev("localStorage.otherGame")== "check-1"
