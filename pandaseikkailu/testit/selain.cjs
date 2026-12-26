@@ -1,76 +1,79 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),pw=require('playwright'),assert=require('node:assert/strict');
+const assert=require('node:assert/strict'),fs=require('node:fs'),pw=require('playwright');
 const env=process.env,kit=!!env.WEBKIT,live=!!env.LIVE;
-const type=kit?pw.webkit:pw.chromium,html=fs.readFileSync(path.join(__dirname,'..','index.html'));
-const url=live?'https://kasibanaani.github.io/P-iv-kartta/pandaseikkailu/':'https://saari.test/pandaseikkailu/';
-async function test(browser,w,h){
- const phone=w<1100,errors=[];
- const page=await browser.newPage({viewport:{width:w,height:h},isMobile:phone,hasTouch:phone});
- page.setDefaultTimeout(90000);
- page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
- if(!live)await page.route(url,r=>r.fulfill({contentType:'text/html; charset=utf-8',body:html}));
- const response=await page.goto(url);
- assert.ok(response.ok());assert.ok(html.equals(await response.body()),'Julkaisu poikkeaa testatusta versiosta');
- const $=s=>page.locator(s),click=s=>phone?$(s).tap():$(s).click();
- const visible=async s=>$(s).waitFor({state:'visible'});
- const box=async s=>{
-  const b=await $(s).boundingBox();assert.ok(b&&b.x>=-1&&b.y>=-1&&b.x+b.width<=w+1&&b.y+b.height<=h+1,s)
- };
- await visible('#play');assert.equal(await $('#playText').innerText(),'Pelaa');
- await box('#play');await box('#title');
- if(env.SHOTS)await page.screenshot({path:env.SHOTS+w+'title.png'});
- await click('#play');await visible('#hud');await box('#mapBtn');await box('#turn');await box('#pause');
- assert.equal(await $('#flowers').innerText(),'0/3');
- if(env.SHOTS)await page.screenshot({path:env.SHOTS+w+'game.png'});
- const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('pandaseikkailu.kajokoski.v1')));
- let before=await state();
- assert.ok(before&&before.z>11);
- if(!env.QUICK){
-  if(phone&&!kit){
-   const c=await page.context().newCDPSession(page);
-   const p={x:57,y:Math.round(h*.7),id:1};
-   const send=(type,...touchPoints)=>c.send('Input.dispatchTouchEvent',{type,touchPoints});
-   await send('touchStart',p);p.y-=65;await send('touchMove',p);
-   const right={x:w-68,y:Math.round(h*.66),id:2};
-   await send('touchStart',p,right);
-   await page.waitForTimeout(540);await send('touchEnd')
-  }else if(phone){
-   // Playwrightin WebKit ei vedä sormea. Tapahtumat pelin omalle kosketuspinnalle.
-   await $('#game').dispatchEvent('pointerdown',{pointerId:6,pointerType:'touch',clientX:61,clientY:312});
-   await $('#game').dispatchEvent('pointermove',{pointerId:6,pointerType:'touch',clientX:61,clientY:233});
-   await page.waitForTimeout(535);
-   await $('#game').dispatchEvent('pointerup',{pointerId:6,pointerType:'touch',clientX:61,clientY:233});
-   await page.touchscreen.tap(w-51,Math.round(h*.66))
-  }else{
-   await page.keyboard.down('w');await page.waitForTimeout(590);await page.keyboard.up('w');
-   await page.mouse.click(w*.72,h*.42);await page.keyboard.press('ArrowDown')
+const path=__dirname+'/../index.html',html=fs.readFileSync(path);
+const url=live?'https://kasibanaani.github.io/P-iv-kartta/pandaseikkailu/':'https://paju.test/pandaseikkailu/';
+const key='pandaseikkailu.kajokoski.v2',old='pandaseikkailu.kajokoski.v1';
+async function run(){
+ const type=kit?pw.webkit:pw.chromium;
+ const opts=kit?{executablePath:type.executablePath()}:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']};
+ if(!kit&&env.CHROMIUM)opts.executablePath=env.CHROMIUM;
+ const b=await type.launch({...opts,timeout:180000});
+ try{
+  const errors=[],t0=Date.now(),log=(...a)=>console.log(type.name(),Math.round((Date.now()-t0)/1000),...a);
+  const p=await b.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  p.setDefaultTimeout(300000);p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
+  if(!live)await p.route(url,r=>r.fulfill({body:html,contentType:'text/html; charset=utf-8'}));
+  const $=s=>p.locator(s),tap=s=>$(s).tap(),wait=s=>$(s).waitFor({state:'visible'});
+  // Varmista että näppäin ehtii ainakin kahteen peliruutuun myös ohjelmistopiirrossa.
+  const frames=n=>p.evaluate(async n=>{while(n--)await new Promise(r=>requestAnimationFrame(r))},n);
+  const shot=async n=>{if(env.SHOTS)await p.screenshot({path:env.SHOTS+n+'.png'})};
+  const state=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+  const box=async s=>{
+   const r=await $(s).boundingBox(),v=p.viewportSize();
+   assert.ok(r&&r.x>=-1&&r.y>=-1&&r.x+r.width<=v.width+1&&r.y+r.height<=v.height+1,s+' ei mahdu')
+  };
+  const r=await p.goto(url);assert.ok(r.ok());assert.ok(html.equals(await r.body()));
+  await wait('#play:enabled');assert.equal(await $('#playText').textContent(),'Aloita');await box('#play');await box('#logo');
+  await shot('title');log('390 × 844 aloitus + tavut OK');
+  // Oma uusi testiprofiili, vanhan tallennuksen koskemattomuus.
+  await p.evaluate(k=>localStorage.setItem(k,'vanha'),old);
+  await tap('#play');await wait('#hud');await box('#mapBtn');await box('#nav');
+  assert.equal((await state()).v,2);await shot('play');
+  await tap('#mapBtn');await wait('#large');await box('#large');await shot('map');
+  await tap('#plus');await tap('#center');await tap('#minus');await tap('#close');
+  log('pelin käynnistys, kartta, zoomaus, keskitys OK');
+  if(!env.QUICK){
+   const timings=await p.evaluate(async()=>{
+    const ts=[];for(let i=0;i<10;i++)ts.push(await new Promise(r=>requestAnimationFrame(r)));
+    return Math.round((ts.at(-1)-ts[0])/9)
+   });
+   log('ruutukutsujen väli',timings,'ms');
+   if(kit){
+    for(const [name,y] of [['pointerdown',420],['pointermove',350],['pointerup',350]]){
+     await $('#game').dispatchEvent(name,{pointerId:32,pointerType:'touch',clientX:63,clientY:y});
+     if(name==='pointermove')await p.waitForTimeout(550)
+    }
+    await p.touchscreen.tap(329,443)
+   }else{
+    const c=await p.context().newCDPSession(p);
+    const a={x:53,y:583,id:1},d={x:302,y:447,id:2};
+    const touch=(type,...touchPoints)=>c.send('Input.dispatchTouchEvent',{type,touchPoints});
+    await touch('touchStart',a);a.y-=70;await touch('touchMove',a);await p.waitForTimeout(430);
+    await touch('touchStart',a,d);d.y-=64;await touch('touchMove',a,d);await touch('touchEnd')
+   }
+   await p.waitForTimeout(500);await tap('#pause');await wait('#panel');
+   const moved=await state();assert.ok(moved.z<104.95,'Liike '+moved.z);log('kosketus',moved.z);
+   await tap('#panel .main');
   }
-  await page.waitForTimeout(480);await click('#pause');await visible('#heading');
-  const moved=await state();assert.ok(moved.z<before.z-.12,'Liike '+JSON.stringify(moved));
-  await click('#panel .main');await visible('#hud');
-  const dt=await page.evaluate(async()=>{
-   const ts=[];for(let i=0;i<16;i++)ts.push(await new Promise(r=>requestAnimationFrame(r)));
-   return Math.round((ts.at(-1)-ts[0])/15)
-  });
-  console.log(w,'ruutukutsujen väli',dt,'ms');
- }
- await click('#mapBtn');await visible('#large');await box('#large');
- await click('#panel .main');await visible('#hud');
- await click('#pause');await visible('#heading');
- const auto=await state();
- await page.reload();await visible('#play');
- assert.equal(await $('#playText').innerText(),'Jatka');await click('#play');await visible('#hud');
- const after=await state();
- assert.ok(Math.abs(after.z-auto.z)<.01&&Math.abs(after.x-auto.x)<.01);
- assert.equal(after.found,auto.found);
- assert.deepEqual(errors,[]);
- console.log('OK',live?'Pages':'paikallinen',type.name(),w,h,'aloitus, kartta, tauko, palautus');
- await page.close()
+  for(const [width,height] of [[844,390],[1280,800],[1440,900],[320,568]]){
+   await p.setViewportSize({width,height});await box('#mapBtn');await box('#turn');await box('#pause');
+   if(width===1280&&!env.QUICK){
+    await p.keyboard.down('d');await frames(4);await p.keyboard.up('d');
+    await p.mouse.click(922,555);await p.keyboard.press('q');await frames(6);
+    await p.keyboard.press('m');await wait('#large');await p.keyboard.press('Escape')
+   }
+   if(width===1440||width===320)await shot('play'+width);
+   log(width,height,'ohjaimet OK')
+  }
+  await tap('#pause');await wait('#panel');const before=await state();
+  if(!env.QUICK){log('D ja Q',before.x,before.z,before.c);assert.ok(before.x>.02&&Math.abs(before.c)>.02,'D ja Q')}
+  const reload=await p.reload();assert.ok(html.equals(await reload.body()));
+  await wait('#play:enabled');assert.equal(await $('#playText').textContent(),'Jatka');await box('#play');
+  await tap('#play');await wait('#hud');const after=await state();
+  assert.ok(Math.hypot(before.x-after.x,before.z-after.z)<.01);
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k),old),'vanha');
+  assert.deepEqual(errors,[]);log('palautus ja vanhan tallennuksen säilyminen OK')
+ }finally{await b.close()}
 }
-(async()=>{
- const options=kit?{executablePath:type.executablePath()}:{args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']};
- if(!kit&&env.CHROMIUM)options.executablePath=env.CHROMIUM;
- const b=await type.launch(options);
- try{for(const dims of (env.SIZES||'390x844,320x568,1280x800,1440x900').split(','))await test(b,...dims.split('x').map(Number))}
- finally{await b.close()}
-})().catch(e=>{console.error(e);process.exitCode=1});
+run().catch(e=>{console.error(e);process.exitCode=1})

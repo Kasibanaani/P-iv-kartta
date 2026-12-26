@@ -1,27 +1,27 @@
-# Paju ja Kajokoski
+# Paju · Kajokosken varjot
 
-26.12.2026 · v1.0 · [Avaa peli](https://kasibanaani.github.io/P-iv-kartta/pandaseikkailu/)
+26.12.2026 · v2.0 · [Avaa peli](https://kasibanaani.github.io/P-iv-kartta/pandaseikkailu/)
 
-Ensimmäinen pelattava saari. Työnimi, Paju ja sen eläinystävät ovat tämän toteutuksen ehdotuksia. Itsenäinen WebGL 2 -peli. Piirto perustuu Tuhkajäbän ja Lautturin sileään vaihtoehtoon. Matriisit, aurinkovarjo, matkan mukaan kääntyvä kamera ja peukalo-ohjaus on sovitettu näistä peleistä. Mallit, värit, saari, tehtävät ja äänitehosteet on tehty tätä peliä varten. Ei musiikkia eikä ulkoisia latauksia.
+Rakensin Pajun uudelleen noin 13-vuotiaalle. Paju sai meripihkanvärisen katseen, otsapannan, hartiasuojan ja liikkeessä seuraavan huivin. Alueen nimi, reitit, eläimet ja taikavoimat ovat tämän version ehdotuksia. WebGL 2 -piirto, kamera ja näkymättömät eleet pohjautuvat Lautturin ja Tuhkajäbän sileään versioon. Elepohja on Lautturin e500695. Oma grafiikka ja äänitehosteet, ei musiikkia eikä ulkoisia latauksia.
 
 ## Kokeile
 
-- Liiku vasemmalta. Oikean puolen napautus tekee bō-sauvan taikarenkaan. Sivupyyhkäisy valitsee pyörimissuunnan, ylös pomppaa, alas ulottuu pisimmälle. Paluu vedon alkuun peruu sen.
-- Vasen täpäytys tai kameranappi kääntää kuvan Pajun suuntaan. Kameranapin pito vaihtaa automaattisen ja käsin kääntyvän kameran. Pienkartta avaa saarikartan.
-- Tietokoneella WASD, hiiri tai E, nuolinäppäimet, Q, M ja Esc.
-- Kesytä viisi pörröä ja kävele kolmen kukan luo. Kultavöinen tarvitsee kaksi taikarengasta. Pörrön loikka kimmottaa Pajun takaisin. Retki voi jatkua voiton jälkeenkin. Saarella on kuusi vapaaehtoista kidetähteä.
-- Oma avain `pandaseikkailu.kajokoski.v1`. Automaattitallennus muistaa Pajun paikan, kameran, valinnat ja pysyvän edistymisen. Kesken jäänyt hyppy, kesyttämättömien pörröjen tarkat paikat ja ensimmäinen osuma kultavyöhön eivät tallennu. Kopion voi viedä ja palauttaa taukovalikon kautta tiedostona tai tekstinä.
+- Kulje leiristä pohjoiseen ja seuraa ensimmäisestä haarasta tietä länteen Hiilloslehtoon. Kukista vartio ja astu sinetin kehään. Ukkostemppelin, Usvaportaan ja Hiilloslehdon voi kiertää haluamassaan järjestyksessä. Kuunportin vartija ilmestyy kolmannen sinetin jälkeen.
+- Vedä vasemmalta. Napautus vasemmalta tai kameranapista kääntää kuvan Pajun suuntaan. Pitkä painallus kameranapista vaihtaa kameran automaattiseksi tai takaisin.
+- Napauta oikealta tai pyyhkäise alas tai ylös. Viidennen osuman jälkeen sivuveto tekee Pyörteen. Käännä Paju kohti varjoa ja vaihtele liikkeitä. Oranssi viiva tai kehä varoittaa vastaliikkeestä.
+- Tietokoneella WASD liikuttaa, Q kääntää kameran ja hiiri tai E tekee Kaaren. Nuolinäppäimillä valitset liikkeen. R tekee Pyörteen. M avaa kartan ja Esc tauon.
+- Laakso ulottuu 320 m idästä länteen ja 288 m pohjoisesta etelään. Pienkartasta aukeaa vedettävä ja suurennettava kartta. Napauta määränpäätä. Kolme murtokiveä tuo yhden lisäsuojan. Tauolta voi siirtyä löydettyyn leiriin.
 
-## Tarkistus
+## Tallennus ja palautus
 
-Aja repon juuresta `sh pandaseikkailu/testit/aja.sh` (Node ja Playwright). `WEBKIT=1` valitsee WebKitin, `CHROMIUM` selaimen polun ja `SIZES=390x844,320x568` koot. `LIVE=1` tarkistaa myös julkaistun sivun tavut. Modern Web Guidance · drag.
+Oma avain `pandaseikkailu.kajokoski.v2`. Tauon valinnoista voit viedä ja tuoda v2-kopion. Pysyvä edistyminen, sijainti, kamera ja valinnat säilyvät. Reittimerkki, keskeneräiset liikesarjat ja kesken jääneiden vastusten tila nollautuvat ladattaessa. V1-tallennus jää omalle avaimelleen. [Versio 1.0](https://github.com/Kasibanaani/P-iv-kartta/tree/96bf669e35652fea203ef6aa241ecd1ed0ad0a21/pandaseikkailu) voidaan palauttaa ottamalla vain sen pandaseikkailu-hakemisto uuteen tavalliseen commitiin.
 
-Moottoritesti kulkee alkupaikalta kaikkiin kukkiin, molemmille silloille ja kaikkiin kuuteen löytöön. Se tarkistaa myös vastusreaktiot, käännöt, saaren reunan ja tallennuksen palautuksen.
+## Tarkistus ja seuraava kokeilu
 
-Peliajon lisäksi aloitus, liikkuminen, pienkartta, tauko ja pelin palautus tarkistettiin tietokoneella Playwrightissa (WebKit ja Chromium). WebKitin peukaloveto testattiin pointer-tapahtumilla ja Chromiumin kahden sormen ele kosketusemuloinnilla. Työpöydällä mukana myös näppäimistö ja hiiri. Pilvikoneen ohjelmistopiirrossa ruutuväli vaihteli paljon ja ajo oli välillä hyvin hidasta. Tulokset eivät mittaa iPhonen nopeutta.
+Aja repon juuresta `sh pandaseikkailu/testit/aja.sh` (Node ja Playwright). `WEBKIT=1` valitsee WebKitin, `CHROMIUM` selaimen polun ja `LIVE=1` julkaisun osoitteen. Modern Web Guidance · drag, map.
 
-## Seuraava kokeilu
+Moottoritesti kulkee pelin ohjauksella kaikkien kolmen sinetin ja Portinvartijan kautta voittoon. Se tarkistaa myös kaikki 54 varjoa, 9 murtokiveä, 5 leiriä, kameran, eleet, osumahetket, paluun leiriin, näkymän rajauksen ja palautuksen. Selaintestissä on viisi näyttökokoa, kosketus (WebKitin osoitintapahtumat ja Chromiumin kahden sormen emulointi), näppäimistö, hiiri, kartta ja lataus uudelleen v1-tieto säilyttäen.
 
-Oikealla iPhonella ovat vielä auki Safari ja kotinäyttö, kahden peukalon tuntuma, äänet, lämpeneminen ja ruudunpäivitys. Arvioi ensin kameran kääntöä ja sitä, hahmottuuko kukkien herättäminen ilman ohjetta. Muiden alueiden sisältö on avoin.
+Pilvikoneen ohjelmistopiirto oli ajoittain hyvin hidasta. Oikealla iPhonella pitää vielä kokeilla Safaria ja kotinäyttöä, kahden peukalon tuntumaa, äänitasoja, ruudunpäivitystä ja lämpenemistä. Arvioi erityisesti liikesarjojen ajoitusta ja Portinvartijan haastavuutta. Seuraavat alueet ovat avoinna.
 
 ## Emilin kommentit
