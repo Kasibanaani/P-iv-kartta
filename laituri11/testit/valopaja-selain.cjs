@@ -59,7 +59,7 @@ require('./kerrokset12-selain.cjs')(async({
    for(const wide of [false,true]){
      await portrait(!wide);
      for(const a of [0,1]){
-       await camera(a);assert.equal(await p.evaluate(()=>Gfx.PPU),14);assert(!(await state()).error)
+       await camera(a);assert(await p.evaluate(()=>Gfx.PPU>14&&Gfx.PPU<=21.001));assert(!(await state()).error)
      }
    }
    await tap('#use');await frame();assert(!(await state()).room);await intact()

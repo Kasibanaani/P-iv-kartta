@@ -149,22 +149,25 @@ function create(S,{config={},random=Math.random,template}={}){
    }
  }
  function nearest(dir,d){
+   if(!here())return;
    return [...walkers.filter(p=>state(p)==='conflict'),...S.foes.filter(f=>f.t==='raato'&&!f.dead&&dist(P,f)<=d&&can(f))]
      .filter(q=>clear(P,q,d)&&cos(angle(P,q)-dir)>.34).sort((a,b)=>dist(a,P)-dist(b,P))[0]
  }
  function input(I){
-   if(!here())return;
+   const person=S.trip?.inside?S.trip.person:P;
+   if(person===P&&!here())return;
    if(!can(P)){I.shot=I.fire=null;I.ready=false;return}
    const shot=I.shot;
    if(!shot)return;
-   const key=weapon(),dir=shot.a??P.ta;
+   const key=weapon(),dir=shot.a??person.ta;
    if(key!=='empty'&&!(key==='linko'&&nearest(dir,1.75)))return;
    I.shot=null;I.ready=false;
    if(gesture||P.cd>0||S.calm)return;
    const kick=shot.move==='up'||shot.move==='down'||shot.move==='spin';
    const span=(kick ? .73:.56)*(1.14-.06*skills.empty)/max(.6,pace(P));
    gesture={kind:kick?'kick':'hand',age:0,span,dir,done:false};
-   S.waitForStart=false;P.ta=dir;get(P).rest=limits.rest
+   if(person===P)S.waitForStart=false;
+   person.ta=dir;get(P).rest=limits.rest
  }
  function action(dt){
    if(!gesture)return;
@@ -187,7 +190,12 @@ function create(S,{config={},random=Math.random,template}={}){
 
  function tick(dt){
    const local=S.trip?.local();
-   if(local){recover(P,dt,false);return}
+   if(local){
+     // Pelaajan omat eleet ja lepo jatkuvat. Kadun kohteet pysyvät kadulla.
+     recover(P,dt,false);
+     if(S.trip.inside)action(dt);else gesture=null;
+     return
+   }
    if((sense-=dt)<=0){sense=.2;observe()}
    const danger=!S.waitForStart&&!S.calm&&nearby.some(f=>!f.dead&&can(f)&&f.st!=='stagger'&&clear(P,f,3.8));
    recover(P,dt,here()&&(danger||walkers.some(active)));
@@ -245,8 +253,9 @@ function create(S,{config={},random=Math.random,template}={}){
  }
  const api={get,can,state,pace,rank,spread,vary,spend,skills,limits,words,color,active,detail,decorate,
     assisted,bindable,choices,act,tick,input,toggleZombie,hasSample:()=>!!sample,allowsSample:()=>!!template,
+    changeSpace(){gesture=null},
     samplePower(p,value){
-      if(!human.has(p)||!here()||p.dead||get(p).tied)return;
+      if(!human.has(p)||!(here()||p===P&&S.trip?.inside)||p.dead||get(p).tied)return;
       get(p).value=100;spend(p,100-value)
     },
     message(){const text=notice;notice='';return text},

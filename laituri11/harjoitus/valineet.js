@@ -79,13 +79,25 @@
   }
 
   function build(kind, S, town = false) {
-    const sling = kind === 'linko', {P} = S;
+    const sling = kind === 'linko';
+    let P = S.P, room = null, droppedIn = null;
+    // Kadun ja kerroksen metrit ovat eri koordinaatistoja. Maassa
+    // oleva esine pysyy siinä kerroksessa, johon se jäi.
+    const here = () => droppedIn === (room?.id ?? null);
+    const sameArea = (a, b) => {
+      if (!room) return true;
+      const {at} = globalThis.LautturiRetki.indoorPlan(room);
+      return at(a.x, a.z) === at(b.x, b.z);
+    };
+    const blocked = (x, z) => room ?
+      !globalThis.LautturiRetki.free(room, x, z, .05) || !sameArea(P, {x, z}) :
+      S.W?.touch?.(x, z, .05);
     const drill = town ? {contacts: 0, fixed: true} : S.drill;
     const active = () => town ? !S.drill : S.drill === drill;
     // Kaupungissa osumatarkistukseen riittävät lähistön elävät zombit.
     // Kiinnittynyt esine löytää kohteensa koko alueelta myös pelaajan siirtyessä.
     const zombie = f => f.t === 'raato' && !f.dead && f.hp > 0;
-    const nearby = () => town ? S.foes.filter(f => zombie(f) &&
+    const nearby = () => room ? [] : town ? S.foes.filter(f => zombie(f) &&
       Math.abs(P.x - f.x) < 12 && Math.abs(P.z - f.z) < 12) : S.foes;
     const token = {id: kind + '-1', kind, state: 'held', targetId: null};
     const reactions = new Map(), turns = new Map(), events = [];
@@ -155,7 +167,8 @@
       }
       return {...token};
     }
-    const canPick = point => distance(P, point) <= pick && clear(P, point);
+    const canPick = point => here() && distance(P, point) <= pick &&
+      (room ? globalThis.LautturiRetki.indoorSight(room, P, point) : clear(P, point));
 
     function hit(f, a) {
       const rank = level(), stop = town && sling ? 2.7 : stops[rank];
@@ -206,7 +219,7 @@
     function trace(angle, limit, foes = nearby()) {
       for (let d = 0; d < limit; d += .05) {
         const q = stepFrom(P, angle, d);
-        if (S.W?.touch?.(q.x, q.z, .05)) return {d, f: null, wall: true};
+        if (blocked(q.x, q.z)) return {d, f: null, wall: true};
         const f = foes.find(f => distance(q, f) <= .38 && clear(P, f));
         if (f) return {d, f, wall: false};
       }
@@ -236,7 +249,7 @@
         a.wind = .13 + .1 * (a.turn - 1.9) / TAU + .1 * (1 - clamp(held * 1.6));
       } else a.wind = type === 'near' ? .14 : .11 + .09 * (1 - clamp(held * 1.3));
       a.keys = [[0, body.slice()], ...moves[sling ? 'sling' : type], [2, rest]];
-      cycle = (a.wind + a.after + .05 - .023 * level()) / max(.6, S.voima?.pace(P) ?? 1);
+      cycle = (a.wind + a.after + .05 - .023 * level()) / max(.6, S.voima?.pace(S.P) ?? 1);
       cooldown = cycle;
       drill.result = {near: 'Lähi', throw: 'Heitto', orbit: 'Linko', stone: 'Pikakivi'}[type];
       emit('start', null, {move: type});
@@ -255,7 +268,10 @@
       a.stop = wall.wall ? max(0, wall.d - .1) : a.limit;
       a.point = world(v, a.angle);
       a.flights = max(1, Math.round(a.aimed / 1.9));
-      if (!sling) token.state = 'flight';
+      if (!sling) {
+        droppedIn = room?.id ?? null;
+        token.state = 'flight';
+      }
       emit('launch', null, {move: a.move, angle: a.angle, ...a.point});
     }
     function along(a, d) {
@@ -313,6 +329,12 @@
           a.checked = true;
           a.distance = d;
           a.point = along(a, d);
+          // Lyhyellä matkalla käden sivusiirtymä ei saa viedä
+          // esinettä seinän taakse tai viereisen tilan puolelle.
+          if (room && (!sameArea(a.origin, a.point) ||
+            !globalThis.LautturiRetki.free(room, a.point.x, a.point.z, .02))) {
+            a.point.x = point.x; a.point.z = point.z;
+          }
           if (!sling) Object.assign(token, a.point);
           if (f || d >= a.stop) end(a, f);
         }
@@ -369,6 +391,7 @@
 
     function status() {
       if (token.state === 'lost') return 'Menetetty · aloita uudelleen';
+      if (token.state !== 'held' && (!here() || !sameArea(P, token))) return 'Puukko jäi toiseen tilaan';
       if (token.state === 'ground' || token.state === 'attached') {
         return 'Puukko ' + (token.state === 'ground' ? 'maassa' : town ? 'kiinni' : 'taulussa') + ' · kävele sen luo';
       }
@@ -388,7 +411,7 @@
     // Lentävät ja irralliset esineet sekä taulut kolmiulotteista piirtoa varten.
     function scene() {
       const a = action, out = {targets: town ? [] : S.foes.map(f => ({f, ...targetState(f.id)})), stone: null, knife: null};
-      if (a?.point && !a.done) {
+      if (a?.point && !a.done && sameArea(P, a.point)) {
         if (sling) out.stone = {...a.point, spin: a.distance * 5};
         else {
           // Pyörähdysten määrä sovitetaan matkaan, joten terä saapuu aina kärki edellä.
@@ -398,6 +421,7 @@
         }
         out.angle = a.angle;
       } else if (token.state === 'ground' || token.state === 'attached') {
+        if (!here() || !sameArea(P, token)) return out;
         const at = item(), shake = .3 * exp(-7 * (now - landed)) * sin(58 * (now - landed));
         if (at.state === 'attached') {
           const s = targetState(token.targetId), n = target(token.targetId).a + PI, l = s.lean + .4;
@@ -558,7 +582,7 @@
           for (let i = 0; i <= 12; i++) points.push(xy(world(stoneSpot(b, phi + i * .115 * (.6 + .6 * fast)))));
           streak(points, .24 * metre, '#f4eee0', .62 * fast);
         }
-        if (a?.point && !a.done) {
+        if (a?.point && !a.done && sameArea(P, a.point)) {
           const points = [], length = sling ? 1.5 : .9;
           for (let i = 0; i <= 8; i++) points.push(xy(along(a, max(a.start, a.distance - i * length / 8))));
           if (a.distance > a.start + .1) streak(points, (sling ? .22 : .13) * metre, sling ? '#efe6d2' : '#f3f8fb', sling ? .6 : .7);
@@ -575,7 +599,7 @@
       }
 
       function lost() {
-        if (token.state !== 'ground' && token.state !== 'attached' || now - landed < .5) return;
+        if (room || !here() || token.state !== 'ground' && token.state !== 'attached' || now - landed < .5) return;
         const point = item(), [x, y] = xy(point), pulse = sin(6 * t);
         // Suunta puukolle säilyy, vaikka se olisi jo kuvan ulkopuolella.
         if (distance(P, point) > 4.6) {
@@ -597,8 +621,8 @@
       c.lineCap = c.lineJoin = 'round';
       if (aim != null && canThrow() && !action) lane();
       if (sling && reactions.size) for (const f of nearby()) halt(f);
-      air();
-      for (const r of reactions.values()) splash(r);
+      if (!action?.point || sameArea(P, action.point)) air();
+      if (!room) for (const r of reactions.values()) splash(r);
       lost();
       if (cooldown > 0) {
         line([[u - 11, v + 9], [u + 11, v + 9]], ink, 4);
@@ -632,6 +656,16 @@
       }
     }
 
+    function changeSpace(person, floor) {
+      // Katkaise vain keskeneräinen ele. Irronnut esine jää vanhalle puolelle.
+      if (token.state === 'flight') {
+        token.state = 'ground'; landed = now; drop = .06;
+      }
+      action = null;
+      stow();
+      P = person; room = floor;
+    }
+
     // Älä tallenna animaatiota tai kopioi koko kohdetta. Keskeneräinen lento
     // tallentuu maahan senhetkiseen paikkaan. Käynnissä oleva lento jatkuu.
     function pack() {
@@ -640,7 +674,7 @@
       const f = state === 'attached' && target(token.targetId);
       const wait = state === 'flight' ? .55 : max(0, .55 - (now - landed));
       return f ? {id, state, x: f.x, z: f.z, uid: f.uid, wait} :
-        {id, state: 'ground', x, z, wait};
+        {id, state: 'ground', x, z, wait, ...(droppedIn ? {room: droppedIn} : {})};
     }
     function restore(data) {
       if (!data || data.id !== token.id || !['attached', 'ground'].includes(data.state)) return;
@@ -650,14 +684,19 @@
         Object.assign(token, {state: 'attached', targetId: f.id, x: f.x, z: f.z});
       } else {
         const {x, z} = data;
-        if (!Number.isFinite(x) || !Number.isFinite(z) || S.W.touch(x, z, .01)) return;
+        if (!Number.isFinite(x) || !Number.isFinite(z)) return;
+        if (data.room) {
+          const floor = S.trip?.find(data.room);
+          if (!floor?.walls || !globalThis.LautturiRetki.free(floor, x, z, .01)) return;
+          droppedIn = floor.id;
+        } else if (S.W.touch(x, z, .01)) return;
         Object.assign(token, {state: 'ground', x, z, y: .06});
       }
       landed = Number.isFinite(data.wait) ? min(.55, max(0, data.wait)) - .55 : -.55;
     }
 
     const gear = {step, draw, status, item, targetState, face, figure, scene, drainEvents: () => events.splice(0)};
-    return town ? {gear, pack, restore, stow} : gear;
+    return town ? {gear, pack, restore, stow, changeSpace} : gear;
   }
 
   function city(S, saved) {
@@ -666,7 +705,11 @@
     if (!['hki', 'tre', 'jyv'].includes(id)) throw new TypeError('Valitse kokeilukaupunki.');
     const tools = {linko: build('linko', S, true), puukko: build('puukko', S, true)};
     let kind = 'maila';
-    const usable = () => !S.drill && !S.P.dead && !S.trip?.cycling() && !S.trip?.local();
+    const usable = () => !S.drill && !S.P.dead && !S.trip?.cycling() && (!S.trip?.local() || !!S.trip.inside);
+    function changeSpace(person, floor) {
+      for (const tool of Object.values(tools)) tool.changeSpace(person, floor);
+    }
+    if (S.trip?.inside) changeSpace(S.trip.person, S.trip.inside);
     const valid = name => name === 'maila' || name === 'puukko' || name === 'linko';
     if (saved && (saved.city == null || saved.city === id)) {
       if (valid(saved.kind)) kind = saved.kind;
@@ -700,7 +743,7 @@
         step(dt, input) { if (kind === name) step(dt, input); }};
     }
     return {
-      select, gear: () => handles[kind] || null,
+      select, changeSpace, gear: () => handles[kind] || null,
       save: () => ({city: id, kind, knife: tools.puukko.pack()}),
       // Mailalla ei ole gear-oliota. Isäntä voi silti piirtää ja askeltaa irralliset esineet.
       scene, idle(dt) {
