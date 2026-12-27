@@ -58,8 +58,9 @@ const initial={game:s.dump(),set:{pitch:62,zoom:14}};assert(t.okSave(initial.gam
   else{
     await p.goto(base);await p.tap('#free');await tap(CITIES[FROM].name);await p.tap('#pickStart')
   }
-  const prior=await story();
-  await p.waitForSelector('#use:visible');
+  // Chromium voi palauttaa kosketuksen ennen uuden sivun käynnistymistä.
+  await p.waitForURL(url(FROM));await p.waitForSelector('#use:visible');
+  const prior=await story();assert.equal(prior,null);
   await p.tap('#use');await p.waitForSelector('#body:visible');
   assert(await p.getByText(/^Pitkä reitti ·/).isVisible());
   await tap('Lähde liittymälle');
