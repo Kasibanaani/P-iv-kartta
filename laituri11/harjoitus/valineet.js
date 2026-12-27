@@ -184,6 +184,8 @@
         const duration = phases.reduce((sum, phase) => sum + phase[1], 0);
         f.tm = max(f.st === 'stagger' ? f.tm : 0, duration);
         f.st = 'stagger';
+        // Vedetty kivi kaataa, pikakivi ja puukko horjuttavat. Kiinni jäänyt terä seuraa kehoa.
+        S.voima?.react?.(f, a.move === 'orbit' ? 'fall' : 'stumble', a.angle, thrown || sling ? 1.1 : .9);
       } else f.flash = 1; // TJ.practice häivyttää välähdyksen.
       drill.contacts++;
       drill.result = sling ? (stop ? 'Pysäytys' : 'Hipaisu') : thrown ? (town ? 'Puukko kiinni' : 'Kiinni maalissa') : 'Horjahdus';
@@ -425,7 +427,7 @@
         const at = item(), shake = .3 * exp(-7 * (now - landed)) * sin(58 * (now - landed));
         if (at.state === 'attached') {
           const s = targetState(token.targetId), n = target(token.targetId).a + PI, l = s.lean + .4;
-          out.knife = {...at, dir: [cos(n) * cos(l) - shake * sin(n), -sin(l) + shake * .4, sin(n) * cos(l) + shake * cos(n)], stuck: true};
+          out.knife = {...at, dir: [cos(n) * cos(l) - shake * sin(n), -sin(l) + shake * .4, sin(n) * cos(l) + shake * cos(n)], stuck: true, target: town ? target(token.targetId) : null};
         } else out.knife = {...at, dir: [.5 + shake, -.8, .3], stuck: true};
       }
       return out;

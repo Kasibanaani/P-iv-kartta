@@ -1,8 +1,9 @@
 /* Molempien kaupunkitilojen pelisäännöt. Nämä arvot elävät vain käynnissä olevassa retkessä. */
 (function(root){
 'use strict';
-const {max,min,hypot,cos,atan2}=Math;
+const {max,min,hypot,sin,cos,atan2}=Math;
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),angle=(a,b)=>atan2(b.z-a.z,b.x-a.x);
+const T=typeof module!=='undefined'&&module.exports?require('./tappelu.js'):root.LautturiTappelu;
 const at=p=>({x:p.x,z:p.z}),dec=(t,dt)=>max(0,t-dt);
 const rules={red:20,green:50,rest:3,regen:2.5};
 const levels={empty:2,maila:4,linko:4,puukko:4};
@@ -35,6 +36,36 @@ function create(S,{config={},random=Math.random,template}={}){
    n.skill=[2,4,1][i%3];return n
  });
  let sense=0,gesture=null,notice='',sample=null,nearby=[];
+ /* Isku jatkuu edellisen asennosta. body on viimeisin asento, still aika sen jälkeen. */
+ let body=T.loose,still=9,want=null,combo=-1,comboLeft=0,clock=0;
+ // Horjuvat ja kaatuneet, kulkijoiden omat iskut ja käyttöliittymän ääniin luettavat tapahtumat.
+ const reactions=new Map(),strikes=new Map(),events=[];
+ const emit=(type,data)=>{if(events.length===48)events.shift();events.push({type,...data})};
+ /* Jokainen osuma, joka ei tapa, näkyy kehossa. dir on suunta, johon isku työntää.
+    Juuri noussutta ei kaadeta heti uudelleen: hän horjahtaa. */
+ function react(p,kind,dir,power=1,extra={}){
+   if(p.dead)return '';
+   const n=get(p),old=reactions.get(p),beaten=!can(p);
+   if(old?.kind==='fall'&&!old.up){old.jolt=1;return 'jolt'}
+   if(beaten)kind='fall';
+   else if(kind==='fall'&&(clock<(n.steady||0)||old?.up))kind='stumble';
+   if(kind==='stumble'&&old?.kind==='fall')return 'jolt';
+   const r=T.react(kind,dir,power,{side:(n.falls=(n.falls||0)+1)%2?1:-1,...extra});
+   reactions.set(p,r);strikes.delete(p);
+   if(kind==='fall')n.steady=clock+T.fallTime+2;
+   if(!human.has(p)){
+     p.tm=max(p.st==='stagger'?p.tm:0,kind==='fall'?T.fallTime:T.stumbleTime(power));p.st='stagger';p.seen=true
+   }
+   emit('sway',{who:p,kind,power,x:p.x,z:p.z,angle:dir});return kind
+ }
+ function stagger(dt){
+   for(const [p,r] of reactions){
+     const before=r.age;
+     if(p.dead||!T.advance(r,dt,!can(p))){reactions.delete(p);continue}
+     if(r.kind==='fall'&&before<T.FALL.drop&&r.age>=T.FALL.drop)
+       emit('thud',{who:p,power:r.power,x:p.x+.6*cos(r.dir),z:p.z+.6*sin(r.dir),angle:r.dir})
+   }
+ }
  const setMode=(p,mode,seconds,reason)=>{
    const n=get(p);
    n.mode=mode;n.until=seconds;n.reason=reason;
@@ -46,9 +77,11 @@ function create(S,{config={},random=Math.random,template}={}){
    if(!can(p)||!(amount>0))return false;
    n.value=max(0,n.value-amount);n.rest=limits.rest;
    if(!can(p)){
-     n.mode='calm';n.until=0;
+     n.mode='calm';n.until=0;strikes.delete(p);
+     // Voimat loppuivat ilman suoraa iskua: jalat pettävät.
+     react(p,'fall',p.a+Math.PI,.6);
      if(p===P){
-       gesture=null;S.attack=S.want=S.aim=null;P.kx=P.kz=0;
+       gesture=want=null;S.attack=S.want=S.aim=null;P.kx=P.kz=0;
        notice='Voimavarat vähissä · palaudut rauhassa';
        for(const q of walkers)if(state(q)==='conflict')setMode(q,'retreat',3,'Tilanne rauhoittui.')
      }else if(human.has(p)){
@@ -105,7 +138,7 @@ function create(S,{config={},random=Math.random,template}={}){
      n.tied=id==='bind';n.mode='calm';n.until=0;
      n.reason=n.tied?'Olen sidottu.':'Minut vapautettiin.';
      S.people.event?.(p,n.reason);
-     gesture={kind:'symbol',age:0,span:.66,target:p,done:true};
+     gesture={kind:'symbol',age:0,span:.66,hit:.29,target:p,done:true};want=null;
      return p.name+(n.tied?' · sidottu':' · vapautettu')
    }
    if(id==='support'){
@@ -143,59 +176,138 @@ function create(S,{config={},random=Math.random,template}={}){
        n.danger={...at(f),source:f};n.era=2.7;
        n.threat=min(1,max(.08,1.12-dist(p,f)/7.8));
        if(dist(p,f)<1.16&&!n.pulse&&can(P)){
-         n.pulse=1.6;spend(p,18)
+         n.pulse=1.6;react(p,'stumble',angle(f,p),.9);spend(p,18)
        }
      }
    }
  }
- function nearest(dir,d){
-   if(!here())return;
+ function around(dir,d,cone=.34){
+   if(!here())return [];
+   // Pystyssä oleva kelpaa ennen maassa makaavaa.
+   const far=p=>dist(P,p)+(reactions.get(p)?.kind==='fall'?.7:0);
    return [...walkers.filter(p=>state(p)==='conflict'),...S.foes.filter(f=>f.t==='raato'&&!f.dead&&dist(P,f)<=d&&can(f))]
-     .filter(q=>clear(P,q,d)&&cos(angle(P,q)-dir)>.34).sort((a,b)=>dist(a,P)-dist(b,P))[0]
+     .filter(q=>clear(P,q,d)&&cos(angle(P,q)-dir)>cone).sort((a,b)=>far(a)-far(b))
  }
+ const nearest=(dir,d)=>around(dir,d)[0];
+ const figureNow=()=>gesture?.keys?T.vector(gesture):S.emptyHands||still<.3?T.settle(body,still):T.loose;
  function input(I){
    const person=S.trip?.inside?S.trip.person:P;
-   if(person===P&&!here())return;
-   if(!can(P)){I.shot=I.fire=null;I.ready=false;return}
+   if(person===P&&!here()){want=null;return}
+   if(!can(P)){I.shot=I.fire=null;I.ready=false;want=null;return}
    const shot=I.shot;
-   if(!shot)return;
-   const key=weapon(),dir=shot.a??person.ta;
-   if(key!=='empty'&&!(key==='linko'&&nearest(dir,1.75)))return;
-   I.shot=null;I.ready=false;
-   if(gesture||P.cd>0||S.calm)return;
-   const kick=shot.move==='up'||shot.move==='down'||shot.move==='spin';
-   const span=(kick ? .73:.56)*(1.14-.06*skills.empty)/max(.6,pace(P));
-   gesture={kind:kick?'kick':'hand',age:0,span,dir,done:false};
-   if(person===P)S.waitForStart=false;
-   person.ta=dir;get(P).rest=limits.rest
- }
- function action(dt){
-   if(!gesture)return;
-   const a=gesture;a.age+=dt;
-   if(!a.done&&a.age>=a.span*.44){
-     a.done=true;
-     const q=nearest(a.dir,1.82);
-     if(q){
-       if(human.has(q)){
-         spend(q,(18+skills.empty*2)*pace(P));
-         if(can(q))conflict(q)
-       }else{
-         q.tm=max(q.st==='stagger'?q.tm:0,.68);q.st='stagger';q.seen=true;
-         spend(q,22+skills.empty);assisted(q)
+   if(shot){
+     const key=weapon(),dir=shot.a??person.ta;
+     if(key==='empty'||key==='linko'&&nearest(dir,1.75)){
+       I.shot=null;I.ready=false;
+       if(!S.calm&&!(P.cd>0)){
+         if(!gesture)strike(shot,person,dir);
+         // Rytmissä annettu seuraava isku odottaa vuoroaan, liian aikainen unohtuu.
+         else if(gesture.keys&&!gesture.yielded&&gesture.span-gesture.age<.5)want={shot,person}
        }
      }
    }
-   if(a.age>=a.span)gesture=null
+   if(gesture?.keys)I.face=gesture.dir
+ }
+ function strike(shot,person,dir){
+   const leg={up:'hyppy',down:'kirves',spin:'kierto'}[shot.move];
+   combo=leg?-1:comboLeft>0?(combo+1)%T.combo.length:0;
+   const name=leg||T.combo[combo],m=T.moves[name];
+   const slow=(1.14-.06*skills.empty)/.9/max(.6,pace(P));
+   // Isku kääntyy lähimpään kohteeseen ja askel vie siihen asti. Seinä pysäyttää askeleen.
+   const q=person===P?nearest(dir,m.seek):null;
+   if(q)dir=angle(P,q);
+   gesture=T.start(name,{from:figureNow(),flip:name==='kierto'&&(shot.spinDir??1)>0,slow,dir,step:max(0,combo)});
+   if(person===P){
+     S.waitForStart=false;
+     const go=q?min(m.lunge+.75,max(0,dist(P,q)-.88)):m.lunge;
+     gesture.push=go*10
+   }
+   person.ta=dir;get(P).rest=limits.rest;comboLeft=0
+ }
+ function land(q,m,a,first){
+   const dir=angle(P,q),x=q.x-cos(dir)*.24,z=q.z-sin(dir)*.24;
+   const push=m.wide?dir+(a.flip?.6:-.6):dir;
+   if(human.has(q)){
+     spendHit(q,(18+skills.empty*2)*pace(P)*m.power,m,push);
+     if(can(q))conflict(q)
+   }else{
+     q.flash=.72;q.reaction='';q.kx=cos(push)*m.push;q.kz=sin(push)*m.push;
+     q.tm=max(q.st==='stagger'?q.tm:0,.68);q.st='stagger';q.seen=true;
+     spendHit(q,(22+skills.empty)*m.power,m,push);assisted(q)
+   }
+   emit('blow',{who:q,move:a.move,step:a.step,first,x,z,y:{jab:1.05,cross:1.05,heijari:1.15,hyppy:.85,kirves:.95,kierto:.95}[a.move],angle:push})
+ }
+ function spendHit(q,amount,m,dir){
+   const last=can(q)&&get(q).value-amount<red;
+   react(q,m.fall||last?'fall':'stumble',dir,m.fall?1:last?.9:m.power,{slam:!!m.slam});
+   spend(q,amount)
+ }
+ function action(dt){
+   clock+=dt;
+   if(!gesture){
+     still+=dt;
+     if(comboLeft>0&&(comboLeft-=dt)<=0)combo=-1;
+     return
+   }
+   const a=gesture,m=T.moves[a.move],before=a.age;a.age+=dt;
+   if(!m){if(a.age>=a.span)gesture=null;return}
+   if(a.push&&a.age>a.hit*.12){P.kx+=cos(a.dir)*a.push;P.kz+=sin(a.dir)*a.push;a.push=0}
+   if(before<a.hit*.5&&a.age>=a.hit*.5)emit('swing',{move:a.move,step:a.step});
+   if(!a.done&&a.age>=a.hit){
+     // Osuma näytetään täsmälleen iskun huipussa ruutunopeudesta riippumatta.
+     a.done=true;if(dt<.1)a.age=a.hit;
+     const list=around(a.dir,1.82,m.wide?0:.34).slice(0,m.wide?3:1);
+     list.forEach((q,i)=>land(q,m,a,!i));
+     a.met=list.length>0;
+     // Kun vastustaja luovuttaa, jonossa ollut isku perutaan.
+     if(a.met&&list.every(q=>human.has(q)&&state(q)!=='conflict')){a.yielded=true;want=null}
+     emit('peak',{move:a.move,met:a.met,x:P.x+cos(a.dir)*.95,z:P.z+sin(a.dir)*.95,angle:a.dir})
+   }
+   // Ohi mennyt heijari vie painon mukanaan.
+   if(a.done&&!a.met&&a.move==='heijari'&&!a.slip&&a.age>a.hit*1.4){a.slip=true;react(P,'stumble',a.dir,.75)}
+   const ready=a.done&&a.age>=a.hit+.55*(a.span-a.hit);
+   if(want&&ready||a.age>=a.span){
+     body=T.vector(a);still=0;gesture=null;
+     comboLeft=m.kind==='hand'?.5:0;
+     if(want){
+       const {shot,person}=want;want=null;
+       if(can(P)&&!S.calm)strike(shot,person,shot.a??person.ta)
+     }
+   }
+ }
+ // Kulkijan isku tähdätään näkyvästi, joten sen ehtii väistää.
+ function counter(p,n,dt){
+   const g=strikes.get(p);
+   if(g){
+     g.age+=dt;
+     if(!g.done&&g.age>=g.hit){
+       g.done=true;n.pulse=.48;
+       if(dist(p,P)<2.25&&clear(p,P,2.25)&&can(P)){
+         const dir=angle(p,P);
+         react(P,'stumble',dir,g.move==='heijari'?1:.7);
+         spend(P,(10+n.skill*1.6)*pace(p));
+         emit('taken',{who:p,move:g.move,x:P.x,z:P.z,y:1.05,angle:dir})
+       }
+     }
+     if(g.age>=g.span)strikes.delete(p)
+   }else if(!n.clock&&state(p)==='conflict'&&!reactions.has(p)&&dist(p,P)<2.1){
+     n.clock=1.5;n.blows=(n.blows||0)+1;
+     const name=T.combo[n.blows%3];
+     // Reitti ei siirry: kulkija ojentautuu piirrossa pelaajaan asti ja palaa.
+     strikes.set(p,T.start(name,{slow:name==='heijari'?1:1.7,gap:min(.9,max(0,dist(p,P)-1.05))}));
+     emit('swing',{move:name,step:0,x:p.x,z:p.z})
+   }
  }
 
  function tick(dt){
    const local=S.trip?.local();
    if(local){
      // Pelaajan omat eleet ja lepo jatkuvat. Kadun kohteet pysyvät kadulla.
-     recover(P,dt,false);
-     if(S.trip.inside)action(dt);else gesture=null;
+     recover(P,dt,false);stagger(dt);strikes.clear();
+     if(S.trip.inside)action(dt);else gesture=want=null;
      return
    }
+   stagger(dt);
    if((sense-=dt)<=0){sense=.2;observe()}
    const danger=!S.waitForStart&&!S.calm&&nearby.some(f=>!f.dead&&can(f)&&f.st!=='stagger'&&clear(P,f,3.8));
    recover(P,dt,here()&&(danger||walkers.some(active)));
@@ -210,21 +322,19 @@ function create(S,{config={},random=Math.random,template}={}){
      }
      if(state(p)==='conflict'){
        if(!here()||!can(P)||!clear(p,P,3.7))setMode(p,'retreat',3,'Etäisyys kasvoi.');
-       else if(!n.clock&&dist(p,P)<2.1){
-         n.clock=1.5;n.pulse=.48;
-         spend(P,(10+n.skill*1.6)*pace(p))
-       }
+       if(reactions.get(p)?.kind==='fall')n.clock=max(n.clock,.4)
      }
+     if(here())counter(p,n,dt);else strikes.delete(p);
      recover(p,dt,active(p)||(!S.calm&&!S.waitForStart&&n.threat>.34));
      if(!active(p))n.fear=max(0,n.fear-.13*dt)
    }
-   if(!here())gesture=null;
+   if(!here())gesture=want=null;
    action(dt)
  }
  function detail(p){
    const n=get(p),mode=state(p);
    const alarm=max(n.threat*(.48+(n.sensitive??.5)*.55),n.fear);
-   const locked=!can(p)||mode==='surrender'||mode==='conflict';
+   const locked=!can(p)||reactions.has(p)||strikes.has(p)||mode==='surrender'||mode==='conflict';
    const retreat=mode==='retreat'||alarm>.25&&n.danger&&mode==='calm';
    const escape=mode==='retreat'?n.lastPlayer:n.danger?at(n.danger):null;
    const symbol={surrender:'☹',tied:'∞',down:'…',conflict:'!',retreat:'↗'}[mode]||'';
@@ -253,7 +363,23 @@ function create(S,{config={},random=Math.random,template}={}){
  }
  const api={get,can,state,pace,rank,spread,vary,spend,skills,limits,words,color,active,detail,decorate,
     assisted,bindable,choices,act,tick,input,toggleZombie,hasSample:()=>!!sample,allowsSample:()=>!!template,
-    changeSpace(){gesture=null},
+    changeSpace(){gesture=want=null;strikes.clear();still=9;combo=-1},
+    react,shape:p=>T.shape(reactions.get(p)),fallen:p=>reactions.get(p)?.kind==='fall',
+    reacting:p=>reactions.get(p)?.kind||'',
+    // Pelaajan ja kulkijan taisteluasento piirtoa varten. null, kun kädet ovat vapaat.
+    figure(p=P){
+      if(p!==P){const g=strikes.get(p);return g?T.figure(T.vector(g),g):null}
+      if(gesture&&!gesture.keys)return null;
+      if(!gesture&&(!S.emptyHands||still>.8))return null;
+      return T.figure(figureNow(),gesture)
+    },
+    trail(age){return gesture?.keys?T.tip(gesture,age):null},
+    // Raskas isku hidastaa askelta, horjahdus samoin.
+    get drag(){
+      const r=reactions.get(P),m=gesture&&T.moves[gesture.move];
+      return min(m?m.drag:1,!r?1:r.kind==='fall'?.15:.55)
+    },
+    drain:()=>events.splice(0),
     samplePower(p,value){
       if(!human.has(p)||!(here()||p===P&&S.trip?.inside)||p.dead||get(p).tied)return;
       get(p).value=100;spend(p,100-value)

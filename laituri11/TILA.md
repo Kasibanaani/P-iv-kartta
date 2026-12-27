@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Sisätilat 16, NPC-kokeen korjaus ja Valopajan lähikuva · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Nyrkit, potkut ja kaatumiset uusiksi · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kolme aloitusvalintaa
 
@@ -26,7 +26,15 @@ Kokeile **Juttele → Auta** ja jää lähelle kolmeksi pelisekunniksi. Vertaa l
 
 **Tauko → Pelikoe ja taidot** avaa neljä erillistä taitotasoa, voimavarojen kokeilun ja vastustajattomaan lähtöön valinnaisen koezombin. **Tarina** avautuu edelleen rauhallisena kirjoitustilana. Voimavarat, taidot ja kokeen henkilöt jäävät tarinatiedoston ja vanhojen tallenteiden ulkopuolelle.
 
-Kokeessa palkki on vihreä arvosta 50 ylöspäin. Keltainen alkaa arvosta 20 ja jatkuu vihreän rajalle. Keltainen hidastaa toimintaa. Alle 20 palkki on punainen. Hahmo on elossa ja lepää. Rauhassa palautuminen alkaa kolmen sekunnin kuluttua ja jatkuu 2,5 yksikköä sekunnissa. Valitse kadulla jalan **Reppu → Nyrkit ja potkut**. Ruudun oikealla puolella napautus tekee lyönnin ja nopea pyyhkäisy ylös tai alas potkun. Jos olet valinnut rauhallisen kävelyn, lopeta se päiväkirjasta ennen eleiden kokeilua.
+Kokeessa palkki on vihreä arvosta 50 ylöspäin. Keltainen alkaa arvosta 20 ja jatkuu vihreän rajalle. Keltainen hidastaa toimintaa. Alle 20 palkki on punainen. Hahmo on elossa ja lepää. Rauhassa palautuminen alkaa kolmen sekunnin kuluttua ja jatkuu 2,5 yksikköä sekunnissa. Valitse kadulla jalan **Reppu → Nyrkit ja potkut**. Ruudun oikealla puolella napautus lyö ja nopea pyyhkäisy potkaisee.
+
+- **Kolme napautusta rytmissä:** etusuora, takasuora, heijari. Seuraava napautus saa tulla vähän etuajassa. Puolen sekunnin tauko aloittaa sarjan alusta.
+- **Pyyhkäisy ylös** on hyppypotku, **alas** kirvespotku ja **sivulle** pyörähdyspotku pyyhkäisyn suuntaan. Pyörähdys yltää kolmeen vastustajaan.
+- Heijari ja potkut kaatavat selälleen noin puoleksitoista sekunniksi. Muut iskut horjuttavat. Juuri noussut horjahtaa eikä kaadu heti uudelleen. Ohi mennyt heijari horjuttaa lyöjää.
+- Isku kääntyy lähimpään kohteeseen ja askel vie siihen asti. Seinä pysäyttää askeleen. Vetäytyvä tai antautunut kulkija ei ole kohde, ja jonossa ollut isku perutaan.
+- Myös muut ei-tappavat osumat näkyvät: maila, linko, puukko, zombin raapaisu ja kulkijan isku. Kulkijan lyönnin ehtii nähdä ja väistää. Kun voimat loppuvat, hahmo kaatuu ja jää istumaan, kunnes jaksaa nousta.
+
+Jos olet valinnut rauhallisen kävelyn, lopeta se päiväkirjasta ennen eleiden kokeilua.
 
 **Juttele → Haasta** käynnistää kokeen, jossa kulkija voi myös vetäytyä tai antautua. **Päätä konflikti** lopettaa vastakkainasettelun. **Reppu → Köysi** avaa saman kohtaamisen kuin **Juttele**, kun lähin kulkija on antautunut, toimintakyvytön tai sidottu. Vahvista erikseen **Köysi · sido** tai **Vapauta**. Muissa tilanteissa saat ohjeen. Köysi ei vaihda kädessä olevaa välinettä. Sidottu hahmo voi palautua ja pysyy sidottuna, kunnes valitset **Vapauta**. Avun havaitseminen edellyttää kulkijan omaa havaintoa sekä zombista että auttajasta.
 
@@ -185,6 +193,8 @@ Valinnainen `testit/sisat16-kaikki.cjs` tarkistaa WebGL-kuvan jokaisen tason tul
 **NPC-kokeilu ja toimintakyky 27.12.2026**
 
 `node testit/modet10.cjs` mittaa kolmen henkilön siirtymät ja paluun työpisteille 72 pelisekunnin ajan kussakin kaupungissa. Mukana ovat molemmat ajastetut tilanteet ja käsin yhtä aikaa käynnistetty tuli ja pamaus. Vertailussa pelaaja, auto ja pyörä pysyvät paikoillaan. Selainkoe tarkistaa myös repun kautta avatun kohtaamisen ja molemmat aseettomat eleet Vapaassa ja Tarinassa.
+
+`botit/tappelu.js` laskee iskujen, horjahdusten ja kaatumisten asennot, `botit/toiminta.js` säännöt ja `index.html` piirron ja äänet. `node testit/tappelu.cjs` tarkistaa sarjan, potkut, kaatumiset, seinät ja kaikkien välineiden horjahdukset. `node testit/tappelu-selain.cjs` tekee napautuksen ja neljä pyyhkäisyä leveyksillä 390 ja 320 px. **Ei tarkistettu:** äänet, tärinä ja iskujen tuntuma oikealla iPhonella, WebKit. Seuraavaksi Emilin arvio: ovatko kaatumisen kesto ja iskujen voima sopivat?
 
 `node testit/npc-koe.cjs` tarkistaa kolmessa kaupungissa rajalliset havainnot, muistin, samanaikaiset uhat, avun, tilasiirtymät, toipumisen sekä välinetoiminnot. `node testit/npc-koe-selain.cjs` avaa Hiekkalaatikon suoraan ja Vapaan kautta, käy myös Vapaassa ja Tarinassa ja tarkistaa toiston, kokeiluvälineet ja tallenteiden eristyksen. Valikko ja Hiekkalaatikon painikkeet tarkistetaan yhdeksässä koossa sekä WebKitillä että Chromiumilla. Tarkista julkaisusta molemmat reitit ja vanha koelinkki. Fyysisen iPhonen ja iPadin kosketustuntuma ja nopeus jäävät kokeiltaviksi. Seuraavaksi vertaa saman tilanteen kahta pelikertaa. Avoin kysymys on, erottuvatko henkilöiden omat syyt riittävästi myös ilman Tutki-näkymää.
 
