@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Vaakaohjaus 14 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Valopaja 15 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kaksi aloitusvalintaa
 
@@ -9,6 +9,16 @@ Päivitetty 27.12.2026 · Vaakaohjaus 14 · Vapaa ja Tarina · [Pelin osoite](ht
 **Tarina** → valitse kaupunki ja avaa se. Tämä on tekijän työtila kehityksen ajaksi. Kaupunkien ympäristöt, ihmiset, välineet, ajoneuvot ja ohjaimet tulevat samasta pelistä. Kirjoittaessa ei ole vastustajia eikä pakollisia tapahtumia. Emil kirjoittaa sisällön itse. Pitkät maantiet ovat käytössä Vapaassa.
 
 Kummassakin tilassa **Tauko → Palaa alkuun** avaa kaksi aloituspainiketta. Uudelleenlataus aloittaa liikkumisen samasta kaupunkikohtaisesta lähtöpaikasta. Selain säilyttää ohjausasetukset erikseen avaimessa `lautturi:ohjaus:1`. Kummallakaan pelitilalla ei ole pelitilanteen välitallennusta. Aiemmat V1-tiedot säilyvät.
+
+## Kokeile Valopajaa Helsingissä
+
+**Vapaa → Helsinki → Ei yhtään → Lähde liikkeelle** antaa rauhallisen kokeen. Myös muut määrät käyvät. Lähtöaukiolla näkyy turkoosi **Valopaja**. Kävele aloitussuunnassa suoraan ylöspäin kohti merkkiä noin kaksi metriä ja napauta **Sisään · Valopaja**.
+
+Kulje painosalin keskiviivoja eteenpäin yhdyskäytävään ja sen yli ateljeehen. Vasemmalla on kahvihuoneen sivuovi. Kahvihuoneesta pääsee alas käytävään ja sitä pitkin oikealle takaisin painosalin ovelle. Kadulle pääsee salin eteläisestä päädystä. Kokeile myös A- ja M-kameraa sekä näytön kääntämistä. Kamera pysähtyy lähelle seinää, mutta hahmo voi yhä liikkua. Turkoosi kynnys vaihtaa näkyvän huoneen.
+
+**Tarina → Helsinki → Avaa kaupunki → Kartta → Kohteet ja sisätilat → Sisään · Valopaja** vie suoraan painosaliin. Pelissä ja pienkartassa näkyy vain nykyinen tila. Kokeile lappua oviaukon kummallakin puolella. Pelinäkymän lappu seuraa paikallisia metrejä, vaikka huoneviite olisi tyhjä. Molemmat laput avautuvat kohdasta **Tauko → Muistilaput**.
+
+Valopaja on tätä koetta varten luotu kuvitteellinen paikka. Katuovi on lähtöaukion kokeilumerkki. Yksi kerros `hki-valopaja/paja` sisältää neljä aluetta ja neljä kulkuaukkoa. Vain sen näkyvyys, kamerarajaus ja paikalliset materiaalit ovat kokeessa. Aiemmilla 374 tasolla säilyy kerroskohtainen näkymä.
 
 ## Löydä talo ja vaihda kerrosta
 
@@ -120,9 +130,13 @@ Pohja © [Helsingin kaupunki](https://kartta.hel.fi/), kaupunkimittauspalvelut, 
 ja käyttöliittymän. `makeEngine` käyttää joko tarinaa tai `joinCity`-funktion
 kokoamaa aluetta. Valittu kaupunki ladataan kerralla. Vain lähin rakennuskanta
 lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
-Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmoa. Vain aktiivinen kerros varaa mallipuskurit. Kerroskartta on kaavio. Uudet 99 ovea, 254 tasoa ja 1 648 nimettyä paikkaa täydentävät 120 vanhaa tilaa. Paikkoihin sisältyy myös käytäviä ja istumapaikkoja.
+Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmoa. Vain aktiivinen kerros varaa mallipuskurit. Kerroskartta on kaavio. Kierroksen 12 yhteensä 99 ovea, 254 tasoa ja 1 648 nimettyä paikkaa täydentävät 120 vanhaa tilaa. Näiden lisäksi Valopajalla on yksi ovi ja neljä nimettyä tilaa. Paikkoihin sisältyy myös käytäviä ja istumapaikkoja.
 
 ## Testit ja jatko
+
+**Valopaja 15**
+
+`testit/valopaja.cjs` tarkistaa aluejaon, lenkin molempiin suuntiin, mallien ja valojen rajat sekä kameran eri asennoissa. `testit/valopaja-selain.cjs` käyttää samaa selainympäristöä kuin kerroskoe. Se avaa kummankin pelitilan, kokeilee vanhaa huonetta, tarkistaa kuvan WebGL-puskurista ja seuraa kahta lappua oven eri puolilla, myös suurennusta vaihdettaessa. Valinnainen `LAUNCH_URL` osoittaa pelin aloitusosoitteeseen. Käytä erillistä selainprofiilia ja pelkkiä koetietoja.
 
 **Peukalo-ohjaus 13 ja vaaka-asettelu 14**
 
@@ -130,7 +144,7 @@ Valinta `PEUKALO=1` käynnistää myös kokeen `testit/vaaka14.cjs`. Se simuloi 
 
 Chromiumin ja WebKitin paikallinen koe kattaa kahdeksan näyttökokoa 320 × 568 pikselistä työpöydälle. Vaakakameran kokeessa mitataan hahmon sijainti samasta projektiosta kuin muistiinpanomerkit. 844 × 390 ja 932 × 430 pikselin kokeissa tarkistetaan myös automaatti- ja käsikameran välinen siirtymä, liike alas ja ylös, lapun avaaminen, sisätila ja paluu kadulle. Selainkokeet etenevät ohjatuin kuvaruuduin.
 
-Tarkistus erillisillä selaintiedoilla ja askelittain etenevällä pelikellolla. `testit/kerrokset12.cjs` käy läpi 219 ovea, 374 tasoa, siirtymät, WebGL-mallit ja paikkaviitteet. `testit/kerrokset12-selain.cjs` avaa Tarinan tavallisesta aloituksesta, käyttää portaita ja tarkistaa saman paikallispisteen laput eri kerroksissa, vaiheet, uudelleenlatauksen ja JSON-kierroksen. Chromiumin ja WebKitin puhelinnäkymät ovat selaintestejä. Fyysinen iPhone ja iPad sekä laitekohtainen suorituskyky jäävät erikseen kokeiltaviksi.
+Tarkistus erillisillä selaintiedoilla ja askelittain etenevällä pelikellolla. `testit/kerrokset12.cjs` käy läpi 220 ovea, 375 tasoa, siirtymät, WebGL-mallit ja paikkaviitteet. `testit/kerrokset12-selain.cjs` avaa Tarinan tavallisesta aloituksesta, käyttää portaita ja tarkistaa saman paikallispisteen laput eri kerroksissa, vaiheet, uudelleenlatauksen ja JSON-kierroksen. Chromiumin ja WebKitin puhelinnäkymät ovat selaintestejä. Fyysinen iPhone ja iPad sekä laitekohtainen suorituskyky jäävät erikseen kokeiltaviksi.
 
 Juuresta `sh laituri11/testit/aja.sh [edellinen-index.html]`. Tiedot ja vanhat tallenteet tarkistetaan Node.js:llä. `testit/tarinadata11.cjs` kattaa viitteet, vanhat huoneet ja tallennusvirheet. `testit/modet10.cjs` kattaa molemmat tilat kolmessa kaupungissa. `testit/modet10-selain.cjs` avaa paikallisen HTTP-pelin ja käyttää käyttöliittymää. `WEBKIT=1` valitsee WebKitin, `DESKTOP=1` hiiren, `CITIES11=hki` yhden kaupungin ja `SIZES=320x568,844x390` näyttökoot. Valinnalla `SHOTS=/tmp/koe` saat kuvat aloituksesta, lapusta, kartalta ja aikajanalta. `testit/valikot9.cjs` kattaa kosketusalueet ja asetukset. `testit/matka7-selain.cjs` aloittaa reittikokeen liittymältä. Ennen kierrosta 11 tehtyjä erillisiä selainpolkuja vanhoille valikoille säilytetään vertailua varten.
 

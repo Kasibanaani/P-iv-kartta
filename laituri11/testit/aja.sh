@@ -51,8 +51,10 @@ PEUKALO=1 node modet10-selain.cjs
 node modet10-selain.cjs
 # Yhdistetyn version rinnalla tarkistetaan myös tekijöiden reittiaineistot.
 node kerrokset12.cjs
+node valopaja.cjs
 node ../maailma/hki-meilahti12/tilat.cjs
 node ../maailma/hki-meilahti12/kulku.cjs
 node ../maailma/tre-sisat12/kulku.cjs
 node ../maailma/jyv-sisat12/testi.cjs
 node kerrokset12-selain.cjs
+node valopaja-selain.cjs

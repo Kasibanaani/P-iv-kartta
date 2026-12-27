@@ -6,7 +6,7 @@ const code=id=>src.split('<script id="'+id+'">')[1].split('</script>')[0];
 const {CITIES,TILES,joinCity,makeEngine,indoorKeys,Mod,Tarinadata}=Function(code('engine')+'\n'+code('models')+'\n'+code('tarinadata')+'\nreturn {CITIES,TILES,joinCity,makeEngine,indoorKeys,Mod,Tarinadata}')();
 const R=require('../retki.js'),B=require('../pyora/pyora.js');
 const roads=require('../maailma/tiet3/reitit.json'),gates=require('../maailma/tiet7/liittymat.json');
-const expected={hki:[60,37,108,631],tre:[30,36,73,283],jyv:[30,26,73,734]};
+const expected={hki:[60,38,109,635],tre:[30,36,73,283],jyv:[30,26,73,734]};
 const all=Tarinadata.empty();let maxBytes=0;
 for(const [id,spec] of Object.entries(CITIES)){
  const packs=indoorKeys(id).map(k=>require('../maailma/'+k+'/sisat.json'));

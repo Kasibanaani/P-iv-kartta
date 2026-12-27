@@ -469,18 +469,32 @@ function roadCar(c,x,z,a){
  }
  c.restore()
 }
+function activeBox(r){
+ const {inside:room,person:p}=r;
+ return room?.portals&&room.zones.find(({box:[x,z,u,v]})=>p.x>=x&&p.z>=z&&p.x<u&&p.z<v)
+}
 function paint(c,w,h,r,B,time,overview=false){
  const p=r.person,room=r.inside;
  box(c,0,0,w,h,room?'#101c25':'#364438');
  const speed=r.trip?.auto?clamp(p.mv*.036,0,1):0;
- const m=overview?min((w-14)/room.size[0],(h-14)/room.size[1]):clamp(min(w,h)/10.5,23,67)/(1+.22*speed);
+ const area=overview&&activeBox(r);
+ const [l,t,e,b]=area?area.box:[0,0,...(room?.size||[0,0])];
+ const m=overview?min((w-14)/(e-l),(h-14)/(b-t)):clamp(min(w,h)/10.5,23,67)/(1+.22*speed);
  c.save();c.translate(w/2,h/2);c.scale(m,m);
  let hero=p;
  if(room){
    const [rw,rh]=room.size;
-   c.translate(overview?-rw/2:-p.x,overview?-rh/2:-p.z);
+   c.translate(overview?-(l+e)/2:-p.x,overview?-(t+b)/2:-p.z);
+   if(area){
+     c.beginPath();c.rect(l,t,e-l,b-t);c.clip()
+   }
    if(!r.surface)r.surface=roomImage(room);
    c.drawImage(r.surface,0,0,rw,rh);
+   if(area)for(const [a,b,x,z,d] of room.portals){
+     if(a!==area.id&&b!==area.id)continue;
+     const wide=x!==l&&x!==e;
+     box(c,x-(wide?d:.46)/2,z-(wide?.46:d)/2,wide?d:.46,wide?.46:d,'#5fffe1')
+   }
    glow(c,p.x,p.z,3.6,'#fff0bd56')
  }else{
    const lead=p.drive<0?-speed:speed;
@@ -633,10 +647,12 @@ function controller({t,area,S,data,B,ui}){
  function insideMap(path=[]){
    const r=cur();
    if(r.road){routeMenu(r.road,path);return}
-   menu('Sisällä   /   '+r.inside.size.join(' × ')+' m',r.inside.name,'map',path);
+   const area=activeBox(r);
+   menu(area?'Sisällä   /   '+area.name:'Sisällä   /   '+r.inside.size.join(' × ')+' m',r.inside.name,'map',path);
    const m=el('canvas','Pohjakuva');m.width=680;m.height=510;m.style.width='100%';body.append(m);
    paint(m.getContext('2d'),680,510,r,B,0,true);
-   para((r.inside.stairs?'Turkoosit askelmat osoittavat portaat. ':'')+(r.inside.level?'Palaa katukerrokseen portaita.':'Kultainen nuoli osoittaa ovelle.'),'muted');
+   if(area)para('Kartalla näkyy nykyinen tila. Turkoosit kynnykset vievät eteenpäin. Ulos pääset painosalista.','muted');
+   else para((r.inside.stairs?'Turkoosit askelmat osoittavat portaat. ':'')+(r.inside.level?'Palaa katukerrokseen portaita.':'Kultainen nuoli osoittaa ovelle.'),'muted');
    if(!r.inside.level)button('Palaa kadulle',()=>{r.leave();resume()})
  }
  function places(path=[]){

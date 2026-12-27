@@ -15,7 +15,7 @@ const server=http.createServer((req,res)=>{
 });
 const kit=process.env.WEBKIT==='1',shot=process.env.SHOTS;
 const sizes=[{width:320,height:568},{width:844,height:390},{width:390,height:844}];
-async function test(b){
+async function test(b,scenario){
  const url=process.env.LAUNCH_URL||'http://127.0.0.1:'+server.address().port+'/laituri11/';
  const mobile=!process.env.DESKTOP;
  const p=await b.newPage({viewport:sizes[0],hasTouch:mobile,isMobile:mobile});
@@ -108,6 +108,10 @@ async function test(b){
  try{
    await p.goto(url);await title();
    await p.evaluate(a=>a.forEach(([k,v])=>localStorage.setItem(k,v)),seeds);
+   if(scenario){
+     await scenario({p,kit,tap,btn,visible,hidden,frame,outside,capture,doc,intact,home,run,point,state,showTime,closeTime});
+     await intact();assert.deepEqual(errors,[]);return
+   }
    const cities=(process.env.AREAS||'hki,tre,jyv').split(',');
    for(const [j,city]of cities.entries()){
      const size=sizes[(j+(kit?2:0))%3];
@@ -172,11 +176,13 @@ async function test(b){
    console.error('Kohta',p.url(),await p.locator('body').innerText().then(t=>t.slice(-470)).catch(()=>''));console.error(e.message);await capture('virhe').catch(()=>{});throw e
  }
 }
-(async()=>{
+async function suite(scenario){
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  let b;
  try{
    b=await(kit?webkit:chromium).launch(kit?{executablePath:webkit.executablePath()}:{...(process.env.LAUNCH_URL&&process.env.HTTPS_PROXY?{proxy:{server:process.env.HTTPS_PROXY}}:{}),executablePath:process.env.CHROMIUM,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-zygote']});
-   await test(b)
+   await test(b,scenario)
  }finally{await b?.close();server.close()}
-})().catch(e=>{console.error(e);process.exitCode=1});
+}
+module.exports=suite;
+if(require.main===module)suite().catch(e=>{console.error(e);process.exitCode=1});
