@@ -158,7 +158,7 @@
     const canPick = point => distance(P, point) <= pick && clear(P, point);
 
     function hit(f, a) {
-      const rank = level(), stop = stops[rank];
+      const rank = level(), stop = stops[rank] * (town && sling && S.freePlay ? 2.5 : 1);
       const thrown = a.move === 'throw';
       const phases = sling ? [['flinch', .14], ['stopped', stop]] :
         town ? [['stagger', thrown ? .64 : .36]] :

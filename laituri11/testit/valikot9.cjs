@@ -3,7 +3,7 @@
 // Avaa peli tavallisesta aloitusvalikosta. Ei muutoksia pelin tallennustietoihin testin ulkopuolelta.
 'use strict';
 const assert=require('node:assert/strict'),pw=require('playwright'),path=require('node:path');
-const {WEBKIT,CHROMIUM,SHOTS,LIVE,SIZES='320x568,390x844,844x390,820x1180,1280x800',CITY='hki'}=process.env;
+const {WEBKIT,CHROMIUM,SHOTS,LIVE,SIZES='320x568,390x844,430x932,844x390,932x430,820x1180,1280x800',CITY='hki'}=process.env;
 const url=LIVE?'https://kasibanaani.github.io/P-iv-kartta/laituri11/':'https://peli.test/laituri11/';
 const city={hki:'Helsinki',tre:'Tampere',jyv:'Jyväskylä'}[CITY],key='laituri11:koe:'+CITY+':v1';
 const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Number);return {width,height}});
@@ -45,14 +45,14 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
      const {left:x,top:y,width:w,height:h}=e.getBoundingClientRect();return {id:e.id,x,y,w,h,hit:e.contains(document.elementFromPoint(x+w/2,y+h/2))}
    }));
    const {width,height}=p.viewportSize(),bag=boxes.find(a=>a.id==='bag');
-   const required=['bag','drive','ride','pause','map'];
+   const required=['bag','drive','ride','pause','mini','turn'];
    if(atStart)required.push('talk');
    for(const name of required)assert(boxes.some(x=>x.id===name),name);
    for(const [i,a] of boxes.entries()){
      assert(a.x>=-1&&a.y>=-1&&a.x+a.w<=width+1&&a.y+a.h<=height+1&&a.hit&&a.h>=42,JSON.stringify(a));
      for(const c of boxes.slice(i+1))assert(a.x+a.w<=c.x||c.x+c.w<=a.x||a.y+a.h<=c.y||c.y+c.h<=a.y,JSON.stringify([a,c]))
    }
-   if(width<=height){assert(Math.abs(bag.x+bag.w/2-width/2)<2);assert(height-bag.y-bag.h<=45)}
+   if(width<=height){assert(bag.x>35&&bag.x+bag.w<width/2);assert(height-bag.y-bag.h<=45)}
    else{assert(width-bag.x-bag.w<=70);assert(bag.y+bag.h/2<height*.59)}
    const corners=await p.evaluate(()=>[14,innerWidth-14].map(x=>document.elementFromPoint(x,innerHeight-36)?.id));
    assert.deepEqual(corners,['pad','pad'],'Alakulmat kuuluvat pelieleille');
@@ -86,7 +86,8 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
      console.log('OK',screen,mouse?'hiiri':'kosketus',boxes.map(a=>a.id+' '+[a.x,a.y,a.w,a.h].map(Math.round).join('/')).join(' '));
      await id('#bag');await fit('#pack');await shot('pack');
      const car=boxes.find(x=>x.id==='drive');
-     await outside('#pack',Math.round(car.x+car.w/2),Math.round(car.y+car.h/2));
+     const [outX,outY]=await p.evaluate(({x,y,w,h})=>{for(let dx=2;dx<w;dx+=5)for(let dy=2;dy<h;dy+=5)if(x+dx>=innerWidth/2&&document.elementFromPoint(x+dx,y+dy)?.id==='packShade')return [x+dx,y+dy];return [innerWidth-5,innerHeight-10]},car);
+     await outside('#pack',outX,outY);
      assert(!await p.isVisible('#speed'));
      await id('#bag');await outside('#pack',sz.width-6,sz.height-32);
      await id('#pause');const menu=await fit('#panel');await shot('pause');await outside();
@@ -94,14 +95,14 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
      const opt=p.locator('#body .row button').nth(1),was=(await data())?.shake??await p.evaluate(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
      await tap(opt);assert.equal((await data()).shake,!was);
      await outside('#veil',sz.width-7,sz.height-40);assert.equal((await data()).shake,!was);
-     await id('#map');await fit('#panel');await shot('map');await outside();
+     await id('#mini');await fit('#panel');await shot('map');await outside();
      await id('#talk');await fit('#panel');assert(await p.isVisible('.visage'));await shot('meeting');await outside();
      console.log('OK',screen,'reppu, tauko',menu,'asetukset, kartta, kohtaaminen');
      if(sz===sizes.at(-1)){
        mouse=false;screen='first';await turn(sizes[0]);
        await controls();
        await id('#pause');await button('Päiväkirja');await outside();
-       await id('#map');await button('Ovet ja kulku');await outside();
+       await id('#mini');await button('Ovet ja kulku');await outside();
        await id('#bag');await id('[data-kit="linko"]');await frame();
        const xy=await p.evaluate(()=>[sim.P.x,sim.P.z,sim.P.cd,sim.gear.item().kind]);
        await id('#bag');await outside('#pack',sizes[0].width-6,sizes[0].height-20);

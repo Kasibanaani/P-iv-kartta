@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Meilahti ja kerrokset 12 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Peukalo-ohjaus 13 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kaksi aloitusvalintaa
 
@@ -25,11 +25,11 @@ Seuraa turkoosia **Portaat**-merkkiä. Paina tasanteella **Portaat · valitse ke
 1. Kynä merkitsee nykyisen paikan. Kirjoita muistiinpano. Keltainen lappu näkyy pelissä lähellä paikkaa. Voit avata sen uudelleen tai etsiä sen kohdasta **Tauko → Muistilaput**. Kaupungit jakavat saman työaineiston.
 2. **Kartta** vie jalan suoraan napautettuun kohtaan tai läheiselle vapaalle paikalle. Vedä, lähennä tai loitonna. Käytä **Koko kartta** ja **Oma kohta** -painikkeita sekä kohde- ja sisätilaluetteloa. Nouse ensin pois kulkuneuvosta.
 3. **Tauko → Aikajana → Uusi vaihe**. Kirjoita otsikko ja kuvaus. **Lisää sijainti** avaa valintakartan. Napauta useita paikkoja. Toinen napautus irrottaa merkin. Valintakartta ei siirrä pelaajaa. **Lisää muistiinpano** näyttää kaikkien kaupunkien laput. Napauta uudelleen poistaaksesi valinnan.
-4. Napauta työikkunan ulkopuolelle palataksesi yhden askeleen. Tekstit tallentuvat kirjoittaessa. Avaa vaihe uudelleen siirtääksesi sen aiemmaksi tai myöhemmäksi. **Irrota** poistaa vain linkin. Lapun poistaminen vahvistetaan erikseen.
+4. Palaa yksi taso alasnuolesta tai valitse kohde alapolusta. Taustan napautus sulkee valikon kokonaan. Tekstit tallentuvat kirjoittaessa. Avaa vaihe uudelleen siirtääksesi sen aiemmaksi tai myöhemmäksi. **Irrota** poistaa vain linkin. Lapun poistaminen vahvistetaan erikseen.
 
 ## Säilytä ja jaa
 
-**Ennen laitteen vaihtoa, selaimen tietojen tyhjennystä tai tuontia** lataa oma varmuuskopio kohdasta Tarina → Tauko → Tarinan tiedosto. Tallenna tiedosto itsellesi. Tarkista sen avautuminen. Jos näet varoituksen tallennustilasta tai toisesta välilehdestä, vie kopio ennen poistumista. Tiedostoon voi palata lataamalla sen tai liittämällä sen tekstin. Tuonti tarkistaa version ja linkit, näyttää määrät ja vaatii vahvistuksen. Se korvaa kaikkien kaupunkien kirjoitusaineiston. Yksi edellinen versio säilyy palautettavaksi selaimessa.
+**Ennen laitteen vaihtoa, selaimen tietojen tyhjennystä tai tuontia** lataa oma varmuuskopio kohdasta Tarina → Tauko → Tarinan tiedosto. Tallenna tiedosto itsellesi. Tarkista sen avautuminen. Jos näet varoituksen tallennustilasta tai toisesta välilehdestä, vie kopio ennen poistumista. Tiedostoon voi palata lataamalla sen tai liittämällä sen tekstin. Tuonti tarkistaa version ja linkit, näyttää määrät ja vaatii vahvistuksen. Se korvaa kaikkien kaupunkien kirjoitusaineiston. Yksi edellinen versio säilyy palautettavaksi selaimessa. Safari ja kotinäyttöön avattu peli voivat käyttää eri paikallisia tietoja. Jatka samassa ympäristössä. Jos joudut siirtymään, vie ensin JSON nykyisestä kirjoitusympäristöstä.
 
 **Voit jakaa yhden lapun tekoälylle.** Avaa Tarina → kaupunki → Avaa kaupunki → Tauko → Muistilaput → lappu. Valitse teksti Muistiinpano-kentässä ja kopioi se yksityiseen keskusteluun. Lisää näkyvä paikkatieto erikseen, jos haluat mukaan sijainnin.
 
@@ -44,7 +44,11 @@ Seuraa turkoosia **Portaat**-merkkiä. Paina tasanteella **Portaat · valitse ke
 
 ## Kokeile kaupungissa
 
-Reppu on pystynäytön alareunassa keskellä ja vaakakuvassa oikean reunan tuntumassa ylempänä. Paina nykyisen välineen kuvaketta vaihtaaksesi varustetta. Kulkuneuvojen ja keskustelun painikkeet ovat omalla rivillään.
+Pystyssä väline, kamera, Tarinan kynä ja tauko ovat alhaalla keskellä. Keskustelu, ovet ja ajoneuvot näkyvät palkin yläpuolella. Vaaka-asennossa kartta on vasemmassa ylänurkassa. Tauko, kameran tila, Tarinan kynä ja väline ovat oikean ylänurkan ruudukossa. Molempien reunojen alaosa jää eleille.
+
+**Varusteviuhka** aukeaa kädessä olevan esineen kuvasta. Tyhjää kättä kuvaa kämmen. Vasen peukalo voi jatkaa tai aloittaa liikkeen viuhkan ollessa auki. Valitse väline oikealla peukalolla tai napauta oikean puolen taustaa säilyttääksesi nykyisen valinnan. Jos edellinen välineliike on kesken, valikko sulkeutuu heti ja väline vaihtuu liikkeen päättyessä.
+
+Vapaassa linko pysäyttää zombin hetkeksi. Pysähdys kestää nyt 2,70 sekuntia aiemman 1,08 sekunnin sijaan. Alun 0,14 sekunnin reaktio ja zombin elinvoima säilyvät ennallaan.
 
 Avaa kadulla jalan kulkiessa **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
 
@@ -58,9 +62,11 @@ Päiväkirjan **Rauhallinen kävely** pysäyttää zombit ja vapauttaa kätesi. 
 
 Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Pyyhkäisy alas tekee Laskun pään yltä alas. Pyyhkäisy ylös tekee Nousun takaa alhaalta ylös. Molemmat viedään perille yhdellä kädellä. Napautus tekee Kaaren. Sivupyyhkäisy käynnistää Pyörteen, kun taito on avautunut. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Mailan ennakkokeila ja latauspalkki on poistettu kaikista tiloista.
 
-Näppäimistöllä WASD liikuttaa ja nuolinäppäimet valitsevat liikkeen. E toimii tai lyö, R käynnistää pyörähdyksen sen avauduttua, Q kääntää kameraa, M avaa kartan ja Esc tauon. Hiirellä voi pyyhkäistä tai napsauttaa.
+Kameran **A** on automaatti ja **M** käsiohjaus. Napautus vaihtaa tilaa ja valinta säilyy. Automaatissa näpäytä vasemmalla ohjauspeukalolla lyhyesti paikallaan suunnataksesi kameran. Vaaka-asennossa jalan kulkevan hahmon keskikohta on automaatissa noin kahden kolmasosan kohdalla ylhäältä ja käsiohjauksessa keskellä. Vaihtoon kuluu 0,34 sekuntia peliaikaa. Pystynäkymä, auto, pyörä ja sisätilat säilyttävät oman kameransa.
 
-Pienkartta näyttää oikeassa yläkulmassa 96 × 80 metriä ympäristöä pohjoinen ylhäällä. Se seuraa liikettä. Napautus avaa suuren kartan. Pienkartan voi piilottaa kohdasta **Tauko → Ohjaus ja asetukset**.
+Näppäimistöllä WASD liikuttaa ja nuolinäppäimet valitsevat liikkeen. E toimii tai lyö, R käynnistää pyörähdyksen sen avauduttua, Q suuntaa käsikameran, M avaa kartan ja Esc tauon. Hiirellä voi pyyhkäistä tai napsauttaa.
+
+Avaa iso kartta pienoiskartasta. Valitse **Pois**, **Pieni** tai **Suuri**. Kun kartta on pois, yläreunaan jää karttakuvake. Kokovalinta tallentuu aiempaan ohjausavaimeen. Kenttä `mini` säilyy totuusarvona ja `largeMini` erottaa suuren koon. Tarinan viitteet ja V1-muoto säilyvät. Kartan yhteydessä on maamerkki, lähikohde tai alue pelin aineistosta. Sisällä näkyvät rakennuksen nimi ja mahdollinen `levelLabel`. `level` kuvaa kerrosten järjestystä ja `floor` pintamateriaalia. Suurissa kaupungeissa pienoiskartta käyttää kevyempää karttapohjaa.
 
 ## Aja autolla
 
@@ -116,10 +122,14 @@ Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmo
 
 ## Testit ja jatko
 
+**Peukalo-ohjaus 13**
+
+Chromiumin ja WebKitin paikallinen koe kattaa kahdeksan näyttökokoa 320 × 568 pikselistä työpöydälle. Vaakakameran kokeessa mitataan hahmon sijainti samasta projektiosta kuin muistiinpanomerkit. 844 × 390 ja 932 × 430 pikselin kokeissa tarkistetaan myös automaatti- ja käsikameran välinen siirtymä, liike alas ja ylös, lapun avaaminen, sisätila ja paluu kadulle. Selainkokeet etenevät ohjatuin kuvaruuduin.
+
 Tarkistus erillisillä selaintiedoilla ja askelittain etenevällä pelikellolla. `testit/kerrokset12.cjs` käy läpi 219 ovea, 374 tasoa, siirtymät, WebGL-mallit ja paikkaviitteet. `testit/kerrokset12-selain.cjs` avaa Tarinan tavallisesta aloituksesta, käyttää portaita ja tarkistaa saman paikallispisteen laput eri kerroksissa, vaiheet, uudelleenlatauksen ja JSON-kierroksen. Chromiumin ja WebKitin puhelinnäkymät ovat selaintestejä. Fyysinen iPhone ja iPad sekä laitekohtainen suorituskyky jäävät erikseen kokeiltaviksi.
 
 Juuresta `sh laituri11/testit/aja.sh [edellinen-index.html]`. Tiedot ja vanhat tallenteet tarkistetaan Node.js:llä. `testit/tarinadata11.cjs` kattaa viitteet, vanhat huoneet ja tallennusvirheet. `testit/modet10.cjs` kattaa molemmat tilat kolmessa kaupungissa. `testit/modet10-selain.cjs` avaa paikallisen HTTP-pelin ja käyttää käyttöliittymää. `WEBKIT=1` valitsee WebKitin, `DESKTOP=1` hiiren, `CITIES11=hki` yhden kaupungin ja `SIZES=320x568,844x390` näyttökoot. Valinnalla `SHOTS=/tmp/koe` saat kuvat aloituksesta, lapusta, kartalta ja aikajanalta. `testit/valikot9.cjs` kattaa kosketusalueet ja asetukset. `testit/matka7-selain.cjs` aloittaa reittikokeen liittymältä. Ennen kierrosta 11 tehtyjä erillisiä selainpolkuja vanhoille valikoille säilytetään vertailua varten.
 
-Seuraavaksi tarkista kirjoitustuntuma oikeilla Apple-laitteilla, erityisesti näyttönäppäimistö, tiedoston jako ja kosketukset pienellä kartalla. Valmiin pelin tarinavalikko sekä mahdollinen tunnukseton yksityinen synkronointi jäävät avoimiksi.
+Pelin aikaisen yläpalkin tummentava liukuväri on poistettu. Kartta alkaa turva-alueen alapuolelta. Oikean iPhonen yläreunan terävyyttä kotinäytöltä avatussa pelissä ei ole varmennettu. [WebKit 301994, kommentti 20](https://bugs.webkit.org/show_bug.cgi?id=301994#c20) kuvaa vastaavaa järjestelmän ilmiötä. Tarkista yhdistämisen jälkeen nykyisessä asennuksessa myös kotieleen tila, varusteviuhka liikkeessä ja näppäimistön kanssa toimiva paluu. Testaa myös järjestelmän tiedostonjako. Valmiin pelin tarinavalikko sekä mahdollinen tunnukseton yksityinen synkronointi jäävät avoimiksi.
 
 ## Emilin kommentit

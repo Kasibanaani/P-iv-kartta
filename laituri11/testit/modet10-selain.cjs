@@ -14,9 +14,9 @@ const server=http.createServer((req,res)=>{
  fs.createReadStream(file).pipe(res)
 });
 const kit=process.env.WEBKIT==='1',shot=process.env.SHOTS;
-const sizes=(process.env.SIZES||'320x568,390x844,844x390,820x1180,1280x800,1440x900').split(',').map(o=>{const [width,height]=o.split('x').map(Number);return {width,height}});
+const sizes=(process.env.SIZES||'320x568,390x844,430x932,844x390,932x430,820x1180,1280x800,1440x900').split(',').map(o=>{const [width,height]=o.split('x').map(Number);return {width,height}});
 async function test(b){
- const url='http://127.0.0.1:'+server.address().port+'/laituri11/';
+ const url=process.env.LAUNCH_URL||'http://127.0.0.1:'+server.address().port+'/laituri11/';
  const mobile=!process.env.DESKTOP;
  const p=await b.newPage({viewport:sizes[0],hasTouch:mobile,isMobile:mobile});
  p.setDefaultTimeout(Number(process.env.PW_TIMEOUT)||240000);
@@ -77,7 +77,8 @@ async function test(b){
    assert.equal((await doc()).notes.at(-1).text,text)
  };
  const showTime=async()=>{await tap('#pause');await btn('Aikajana');await p.locator('.steps11').waitFor({state:'attached'})};
- const closeTime=async()=>{await outside();await visible('#panel');await outside();await hidden('#veil')};
+ const back=()=>tap('#deskTrail>button');
+ const closeTime=async()=>{await outside();await hidden('#desk');await hidden('#veil')};
  const saveNames=['Kaupunki <testi> & ää','Toinen lappu','Sisällä'];
  try{
    await p.goto(url);await title();console.log('Aloitus',b.browserType().name());
@@ -92,18 +93,23 @@ async function test(b){
    if(shot){await frame();await capture('alku')}
    if(process.env.MENUS)return;
    // Ensin testataan kirjoittaminen tavallisesta aloituksesta.
-   await run(cities[0],true);await note(saveNames[0]);
+   await run(cities[0],true);
+   if(process.env.PEUKALO){
+     await require('./peukalo13.cjs')({p,kit,sizes,tap,at,btn,outside,visible,hidden,screen,capture,frame});
+     await intact();assert.deepEqual(errors,[]);return
+   }
+   await note(saveNames[0]);
    const first=(await doc()).notes[0];assert.equal(first.place.city,cities[0]);
    await frame();await visible('#marks11 button');
    if(shot)await capture('lappu');
-   await tap('#marks11 button');assert.equal(await p.inputValue('#noteText'),first.text);await btn('Valmis');
-   await tap('#map');await visible('#studioMap');await btn('Lähennä');await btn('Loitonna');
+   await tap('#marks11 button');assert.equal(await p.inputValue('#noteText'),first.text);await outside();await hidden('#desk');
+   await tap('#mini');await visible('#studioMap');await btn('Lähennä');await btn('Loitonna');
    const canvas=await p.locator('#studioMap').boundingBox();
    await p.mouse.move(canvas.x+50,canvas.y+50);await p.mouse.down();await p.mouse.move(canvas.x+120,canvas.y+72,{steps:5});await p.mouse.up();
    await visible('#studioMap');await outside();await hidden('#desk');
    await tap('#writeHere');assert((await p.locator('.where11').textContent()).includes('('+Math.round(first.place.x)+', '+Math.round(first.place.z)+')'));
    await outside();await hidden('#desk');assert.equal((await doc()).notes.length,1);
-   await tap('#map');await visible('#studioMap');await btn('Koko kartta');await mapPoint(.5,.5);
+   await tap('#mini');await visible('#studioMap');await btn('Koko kartta');await mapPoint(.5,.5);
    if(cities[0]==='hki'){
      // Laajennetun L-muotoisen kartan keskipiste jää pelialueen ulkopuolelle.
      assert.equal(await p.textContent('#mapHint'),'Valitse kohta kartan sisältä.');
@@ -117,34 +123,34 @@ async function test(b){
    }else if(await p.isVisible('#desk'))await mapPoint(.57,.48);
    await hidden('#desk');await note(saveNames[1]);
    const second=(await doc()).notes[1];assert.notDeepEqual(first.place,second.place);
-   await tap('#map');await p.selectOption('#goPoint','0');await hidden('#desk');await note(saveNames[2]);
+   await tap('#mini');await p.selectOption('#goPoint','0');await hidden('#desk');await note(saveNames[2]);
    assert((await doc()).notes[2].place.room);
-   await tap('#map');await btn('Ulos kadulle');
+   await tap('#mini');await btn('Ulos kadulle');
    console.log('Lappu, paluu, karttasiirtymä, vedon esto ja sisätila OK');
    await showTime();console.log('Aikajana');await btn('+ Uusi vaihe');await p.fill('#stageTitle','Alku');await p.fill('#stageText','Kirjoitus\nToinen rivi');
    await btn('Lisää sijainti');await visible('#studioMap');await mapPoint(.38,.48);await mapPoint(.65,.55);
    assert.equal((await doc()).stages[0].places.length,2);
    if(shot)await capture('kartta');
-   await outside();console.log('Paikat liitetty');assert.equal(await p.inputValue('#stageText'),'Kirjoitus\nToinen rivi');
+   await back();console.log('Paikat liitetty');assert.equal(await p.inputValue('#stageText'),'Kirjoitus\nToinen rivi');
    await btn('Lisää muistiinpano');const picks=p.locator('#page [data-note]');
    for(const i of [0,1,2,2])await tap(picks.nth(i));
-   await outside();assert.equal((await doc()).stages[0].noteIds.length,2);
+   await back();assert.equal((await doc()).stages[0].noteIds.length,2);
    await tap(p.locator('.line11').last().locator('button').last());
    assert.equal((await doc()).stages[0].noteIds.length,1);assert.equal((await doc()).notes.length,3);
-   await outside();await btn('+ Uusi vaihe');await p.fill('#stageTitle','Toinen');await outside();
-   await tap(p.locator('.steps11 button').last());await btn('↑ Aiemmaksi');await outside();
+   await back();await btn('+ Uusi vaihe');await p.fill('#stageTitle','Toinen');await back();
+   await tap(p.locator('.steps11 button').last());await btn('↑ Aiemmaksi');await back();
    const now=await doc();assert.deepEqual(now.stages.map(s=>s.title),['Toinen','Alku']);
    assert.deepEqual(now.stages[1].noteIds,[first.id]);await capture('aikajana');
    await closeTime();await p.reload();await visible('#bag');
    await showTime();await tap(p.locator('.steps11 button').last());assert.equal(await p.inputValue('#stageTitle'),'Alku');
-   await outside();await closeTime();assert.deepEqual(await doc(),now);
+   await back();await closeTime();assert.deepEqual(await doc(),now);
    console.log('Kaksi sijaintia, monivalinta, irrotus, järjestys ja uudelleenavaus OK');
    await tap('#pause');await btn('Tarinan tiedosto');
    const [file]=await Promise.all([p.waitForEvent('download'),btn('Lataa JSON')]);
    const exportText=fs.readFileSync(await file.path(),'utf8');assert.deepEqual(JSON.parse(exportText),now);
    await p.fill('#importText',JSON.stringify({...now,version:99}));await btn('Tarkista teksti');await visible('#page .warn');assert.deepEqual(await doc(),now);
    const next=JSON.stringify({...now,stages:[]});
-   await p.fill('#importText',next);await btn('Tarkista teksti');await outside();assert.deepEqual(await doc(),now);
+   await p.fill('#importText',next);await btn('Tarkista teksti');await outside();await hidden('#desk');await tap('#pause');await btn('Tarinan tiedosto');assert.deepEqual(await doc(),now);
    await p.fill('#importText',next);await btn('Tarkista teksti');await btn('Korvaa aineisto');assert.equal((await doc()).stages.length,0);
    await btn('Palauta tuontia edeltävä versio');await btn('Korvaa aineisto');assert.deepEqual(await doc(),now);
    await p.setInputFiles('#importFile',{name:'lautturi.json',mimeType:'application/json',buffer:Buffer.from(exportText)});
@@ -153,8 +159,10 @@ async function test(b){
    for(const [i,city] of cities.entries()){
      await screen(sizes[i%sizes.length],'#title');await run(city,false,i);
      if(!i)await frame();
-     await tap('#bag');await visible('#pack');await at(5,45);await hidden('#pack');
-     await tap('#map');await visible('#mapView');assert(!await p.isVisible('#studioMap'));await outside();
+     await tap('#bag');await visible('#pack');
+     const view=p.viewportSize();
+     await at(view.width-6,view.height-16);await hidden('#pack');
+     await tap('#mini');await visible('#mapView');assert(!await p.isVisible('#studioMap'));await outside();
      await tap('#pause');await visible('#panel');await outside();await hidden('#veil');
      await p.reload();await visible('#bag');await visible('#drive');await visible('#ride');await visible('#talk');
      await home();assert.deepEqual(await doc(),now);
@@ -163,7 +171,7 @@ async function test(b){
      await screen(sizes.at(-1-i)||sizes[0],'#title');await run(city,true);
      await note('Koe '+city);assert.equal((await doc()).notes.at(-1).place.city,city);
      await showTime();await tap(p.locator('.steps11 button').last());await btn('Lisää muistiinpano');
-     assert.equal(await picks.count(),4+i);await tap(picks.last());await outside();
+     assert.equal(await picks.count(),4+i);await tap(picks.last());await back();
      if(i===cities.length-2){
        const linked=await doc();
        assert.equal(linked.stages[1].noteIds.length,cities.length);
@@ -179,7 +187,7 @@ async function test(b){
        assert.deepEqual(changed.notes,linked.notes);
        console.log('Linkki kaupungista toiseen ja sijainnin irrotus OK')
      }
-     await outside();await closeTime();await home()
+     await back();await closeTime();await home()
    }
    await intact();assert.deepEqual(errors,[]);console.log('OK',b.browserType().name(),sizes.length,cities.length)
  }catch(e){
@@ -190,7 +198,7 @@ async function test(b){
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  let b;
  try{
-   b=await(kit?webkit:chromium).launch(kit?{executablePath:webkit.executablePath()}:{executablePath:process.env.CHROMIUM,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-zygote']});
+   b=await(kit?webkit:chromium).launch(kit?{executablePath:webkit.executablePath()}:{...(process.env.LAUNCH_URL&&process.env.HTTPS_PROXY?{proxy:{server:process.env.HTTPS_PROXY}}:{}),executablePath:process.env.CHROMIUM,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-zygote']});
    await test(b)
  }finally{await b?.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

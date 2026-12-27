@@ -67,7 +67,7 @@ async function test(b){
    await intact();console.log(story?'Tarina':'Vapaa',city,'reppu, kulkijat, molemmat ajoneuvot ja V1 OK')
  };
  const showTime=async()=>{await tap('#pause');await btn('Aikajana');await p.locator('.steps11').waitFor({state:'attached'})};
- const closeTime=async()=>{await outside();await visible('#panel');await outside();await hidden('#veil')};
+ const closeTime=async()=>{await outside();await hidden('#desk');await hidden('#veil')};
  const samples={hki:['Kalliorinteen sairaala','Aallonsillan sairaala'],tre:['Kauppahuone Kudelma'],jyv:['Forum · Lasipiha','Matkakeskus ·']};
  const state=()=>p.evaluate(()=>{
    const r=sim.trip,i=r.inside,a=r.person||sim.P,gl=document.getElementById('c').getContext('webgl2');
@@ -77,11 +77,22 @@ async function test(b){
    const start=await state();await frame();const q=await state();
    assert(!q.lost&&!q.error&&q.calls>start.calls&&q.light>start.light,JSON.stringify(q));
    assert.equal(!!q.room,indoor);
+   if(indoor){
+     const shown=await p.evaluate(()=>{
+       const r=sim.trip.inside,p=sim.trip.person;
+       const [x,y]=Gfx.project(p.x,.85,p.z);
+       const k=Math.max(1,Math.round(innerHeight*devicePixelRatio/176))/devicePixelRatio;
+       return {label:r.levelLabel,place:document.getElementById('place13').textContent,
+         wide:innerWidth>innerHeight,y:.5+y*k/innerHeight,x:.5+x*k/innerWidth,auto:sim.cam}
+     });
+     assert(shown.place.includes(shown.label),JSON.stringify(shown));
+     if(shown.wide)assert(Math.abs(shown.x-.5)<.003&&Math.abs(shown.y-(shown.auto?2/3:.5))<.003,JSON.stringify(shown))
+   }
    assert(Math.hypot(q.cx-q.x,q.cz-q.z)<1);
    return q
  };
  const point=async name=>{
-   await tap('#map');const label=await p.locator('#goPoint option').evaluateAll((o,n)=>o.find(v=>v.textContent.startsWith(n))?.textContent,name);
+   await tap('#mini');const label=await p.locator('#goPoint option').evaluateAll((o,n)=>o.find(v=>v.textContent.startsWith(n))?.textContent,name);
    assert(label,name);await p.selectOption('#goPoint',{label});await hidden('#desk')
  };
  const write=async(name,named)=>{
@@ -116,11 +127,11 @@ async function test(b){
        await p.keyboard.down(key);await frame();await frame();await p.keyboard.up(key);await frame();
        const moved=await state();assert(Math.hypot(moved.x-ground.x,moved.z-ground.z)>.06,JSON.stringify(moved));
        assert(Math.hypot(moved.cx-ground.cx,moved.cz-ground.cz)>.02);
-       await tap('#map');await btn('Kerroskartta');await hidden('#desk');await visible('#panel canvas');
-       await btn('Takaisin peliin');await hidden('#veil');assert.equal((await state()).room,ground.room);
-       await tap('#map');await btn('Portaiden luo');await hidden('#desk');await check(true);
+       await tap('#mini');await btn('Kerroskartta');await hidden('#desk');await visible('#panel canvas');
+       await outside();await hidden('#veil');assert.equal((await state()).room,ground.room);
+       await tap('#mini');await btn('Portaiden luo');await hidden('#desk');await check(true);
        const a=await climb(1);
-       await tap('#map');assert.equal(await p.getByRole('button',{name:'Ulos kadulle'}).count(),0);await outside();
+       await tap('#mini');assert.equal(await p.getByRole('button',{name:'Ulos kadulle'}).count(),0);await outside();
        const first=await write('Koe '+name+' A',true);
        await p.setViewportSize(sizes[j===1?0:1]);await frame();
        const z=await climb(a.floors.length-1);
@@ -131,13 +142,13 @@ async function test(b){
        assert.deepEqual([first.place.rx,first.place.rz],a.stairs);
        await capture(city+i+'-portaat');
        await showTime();await btn('+ Uusi vaihe');await p.fill('#stageTitle','Koe '+name);
-       await btn('Lisää sijainti');await btn('Lisää oma paikka');await btn('Valmis');
+       await btn('Lisää sijainti');await btn('Lisää oma paikka');await tap('#deskTrail>button');
        await btn('Lisää muistiinpano');
        for(const n of [first,second])await tap('#page [data-note="'+n.id+'"]');
-       await outside();await outside();await closeTime();
+       await tap('#deskTrail>button');await tap('#deskTrail>button');await closeTime();
        const saved=await doc(),stage=saved.stages.at(-1);
        assert.deepEqual(stage.noteIds,[first.id,second.id]);assert.equal(stage.places[0].room,z.room);
-       await climb(0);await tap('#map');await btn('Ulos kadulle');await check(false);
+       await climb(0);await tap('#mini');await btn('Ulos kadulle');await check(false);
        console.log(name,'portaat ylös ja alas, kamera, valo, kaksi kerroslappua ja vaihe OK');
      }
      const saved=await doc();await p.reload();await visible('#bag');await intact();
