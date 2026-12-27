@@ -82,7 +82,7 @@ require('./kerrokset12-selain.cjs')(async({
    await move(10,4);await move(8.45,4);await inspect('Ateljee',mode+'-ateljee');
    if(story){
      await tap('#mini');await btn('Kerroskartta');await hidden('#desk');await visible('#panel canvas');
-     assert.match(await p.innerText('#panel'),/Ateljee/);await capture('kartta');
+     assert.match(await p.textContent('#section'),/Ateljee/);await capture('kartta');
      await outside();await hidden('#veil');await frame()
    }
    const n=story?await write('Koe A','ateljee'):null;
