@@ -34,15 +34,19 @@ module.exports=async function check({p,kit,sizes,tap,at,btn,outside,visible,hidd
      const cam=find('turn'),bag=find('bag'),pauseButton=find('pause'),pen=find('writeHere');
      assert(cam.y<80&&bag.x>w-120&&find('mini').x<90);
      assert.equal(cam.x,bag.x);assert.equal(cam.y,pauseButton.y);
-     assert.equal(pen.x,pauseButton.x);assert.equal(pen.y,bag.y);
-     assert(bag.y+bag.h<h/2);
+     assert.equal(pen.x,pauseButton.x);assert(pen.y+pen.h<=bag.y);
+     assert(bag.y+bag.h<h/2&&bag.y+bag.h>h/2-12);
      assert(await p.evaluate(()=>[.52,.65,.82,.95].every(y=>[.05,.95].every(x=>
        document.elementFromPoint(x*innerWidth,y*innerHeight).id==='pad'))))
    }
    if(process.env.SHOTS&&[320,390,844].includes(w)){await frame();await capture('hud-'+w)}
    await tap('#bag');await hidden('#bag');const options=await boxes('#pack button');
    assert(options.length>=4);valid(options);
-   assert(new Set(options.map(b=>b.y)).size>2);
+   if(w>h){
+     assert.equal(new Set(options.map(b=>b.y)).size,2);
+     assert.equal(new Set(options.map(b=>b.x)).size,2);
+     assert(options.every(b=>b.x>=w/2&&b.y>=h/2));
+   }else assert(new Set(options.map(b=>b.y)).size>2);
    if([320,390,844].includes(w))await capture('kaari-'+w);
    await at(w-6,h-12);await hidden('#pack');await visible('#bag');
    await pause();await fit('#panel');
@@ -101,7 +105,10 @@ module.exports=async function check({p,kit,sizes,tap,at,btn,outside,visible,hidd
  assert.equal(await p.textContent('#turn text'),'A');
  await tap('#mini');await btn('Pieni');await outside();
  console.log('OK kamera, kolme karttakokoa, tekstin säilyminen ja lataus');
- if(!process.env.LIVE_CLOCK&&!process.env.DESKTOP)await module.exports.camera({p,tap,capture,btn,visible,hidden,outside})
+ if(!process.env.LIVE_CLOCK&&!process.env.DESKTOP){
+   await module.exports.camera({p,tap,capture,btn,visible,hidden,outside});
+   await require('./vaaka14.cjs')({p,tap,capture,btn,visible,hidden,outside,frame})
+ }
 };
 // Kameraa mitataan samasta projektiosta kuin pelimaailman muistilappuja.
 // Havainnoi simulaation paikkaa julkisen luontikutsun kohdalta, kuten valikot9.
@@ -197,6 +204,11 @@ module.exports.camera=async({p,tap,capture,btn,visible,hidden,outside})=>{
      assert.equal(await p.evaluate(()=>!!(subject13.attack||subject13.want)),false);
      await send('touchEnd');await advance(2)
    }
+   // Taustan sulkeminen ei laukaise toimintoa, seuraava erillinen ele toimii.
+   assert.equal(await p.evaluate(()=>!!(subject13.attack||subject13.want)),false);
+   await p.touchscreen.tap(771,300);await advance(1);
+   assert(await p.evaluate(()=>!!(subject13.attack||subject13.want)));
+   await advance(24);
    await cd.detach();
    console.log('OK kaksi kosketusta · kävely ennen viuhkaa, viuhkasta ja valinnan jälkeen, oikea taustatäppäys')
  }

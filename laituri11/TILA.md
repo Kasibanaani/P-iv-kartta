@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Peukalo-ohjaus 13 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Vaakaohjaus 14 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kaksi aloitusvalintaa
 
@@ -44,7 +44,9 @@ Seuraa turkoosia **Portaat**-merkkiä. Paina tasanteella **Portaat · valitse ke
 
 ## Kokeile kaupungissa
 
-Pystyssä väline, kamera, Tarinan kynä ja tauko ovat alhaalla keskellä. Keskustelu, ovet ja ajoneuvot näkyvät palkin yläpuolella. Vaaka-asennossa kartta on vasemmassa ylänurkassa. Tauko, kameran tila, Tarinan kynä ja väline ovat oikean ylänurkan ruudukossa. Molempien reunojen alaosa jää eleille.
+Pystyssä väline, kamera, Tarinan kynä ja tauko ovat alhaalla keskellä. Keskustelu, ovet ja ajoneuvot näkyvät palkin yläpuolella. Vaaka-asennossa kartta on vasemmassa ylänurkassa. Tauko, kamera ja Tarinan kynä ovat oikeassa ylänurkassa. Varustepainike on oikealla juuri näytön puolivälin yläpuolella. Sen alapuolelle avautuu kaksi riviä nimettyjä vaihtoehtoja. Kun valinta on kiinni, alaosa jää eleille.
+
+**Tauko → Ohjaus ja asetukset → Saareke vaaka-asennossa** näkyy puhelimen ollessa vaakatasossa. Oletus **Turvarajat** noudattaa selaimen ilmoittamia turvamarginaaleja. Valitse saarekkeen nykyinen puoli. Valinnalla **Vasemmalla** oikeat ohjaimet tulevat 7 CSS-pikselin päähän reunasta. Valinnalla **Oikealla** oikea reuna säilyttää turvamarginaalin ja pieni kartta siirtyy lähemmäs vasenta reunaa. Jos selain ilmoittaa asennon, valinta säilyy ja seuraa kääntämistä. Muuten se on voimassa vain nykyisen näkymän ajan. Valitse **Turvarajat**, jos saareke peittää ohjaimia.
 
 **Varusteviuhka** aukeaa kädessä olevan esineen kuvasta. Tyhjää kättä kuvaa kämmen. Vasen peukalo voi jatkaa tai aloittaa liikkeen viuhkan ollessa auki. Valitse väline oikealla peukalolla tai napauta oikean puolen taustaa säilyttääksesi nykyisen valinnan. Jos edellinen välineliike on kesken, valikko sulkeutuu heti ja väline vaihtuu liikkeen päättyessä.
 
@@ -66,7 +68,7 @@ Kameran **A** on automaatti ja **M** käsiohjaus. Napautus vaihtaa tilaa ja vali
 
 Näppäimistöllä WASD liikuttaa ja nuolinäppäimet valitsevat liikkeen. E toimii tai lyö, R käynnistää pyörähdyksen sen avauduttua, Q suuntaa käsikameran, M avaa kartan ja Esc tauon. Hiirellä voi pyyhkäistä tai napsauttaa.
 
-Avaa iso kartta pienoiskartasta. Valitse **Pois**, **Pieni** tai **Suuri**. Kun kartta on pois, yläreunaan jää karttakuvake. Kokovalinta tallentuu aiempaan ohjausavaimeen. Kenttä `mini` säilyy totuusarvona ja `largeMini` erottaa suuren koon. Tarinan viitteet ja V1-muoto säilyvät. Kartan yhteydessä on maamerkki, lähikohde tai alue pelin aineistosta. Sisällä näkyvät rakennuksen nimi ja mahdollinen `levelLabel`. `level` kuvaa kerrosten järjestystä ja `floor` pintamateriaalia. Suurissa kaupungeissa pienoiskartta käyttää kevyempää karttapohjaa.
+Avaa iso kartta pienoiskartasta. Valitse **Pois**, **Pieni** tai **Suuri**. Pieni vaakakartta näyttää kadulla 120 × 44 metriä samassa mittakaavassa kummallakin akselilla. Vasemman saarekkeen yläpuolista tilaa arvioidaan koko karttapainikkeen ja nimen korkeudesta. Kun tila on niukka, kartta jää turvarajan sisään. Kun kartta on pois, yläreunaan jää karttakuvake. Kokovalinta tallentuu aiempaan ohjausavaimeen. Kenttä `mini` säilyy totuusarvona ja `largeMini` erottaa suuren koon. Tarinan viitteet ja V1-muoto säilyvät. Kartan yhteydessä on maamerkki, lähikohde tai alue pelin aineistosta. Sisällä näkyvät rakennuksen nimi ja mahdollinen `levelLabel`. `level` kuvaa kerrosten järjestystä ja `floor` pintamateriaalia. Suurissa kaupungeissa pienoiskartta käyttää kevyempää karttapohjaa.
 
 ## Aja autolla
 
@@ -122,7 +124,9 @@ Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmo
 
 ## Testit ja jatko
 
-**Peukalo-ohjaus 13**
+**Peukalo-ohjaus 13 ja vaaka-asettelu 14**
+
+Valinta `PEUKALO=1` käynnistää myös kokeen `testit/vaaka14.cjs`. Se simuloi 59 pikselin turvarajoja molemmin puolin, vaihtaa vaaka-asentoa ja kokeilee myös selainta ilman suuntatietoa. Chromiumin kahden kosketuksen kokeessa vasen peukalo liikuttaa hahmoa, kun oikea vaihtaa välinettä tai sulkee valinnan. Aidon puhelimen saarekkeen ja pyöristettyjen reunojen sijainti on tarkistettava laitteella.
 
 Chromiumin ja WebKitin paikallinen koe kattaa kahdeksan näyttökokoa 320 × 568 pikselistä työpöydälle. Vaakakameran kokeessa mitataan hahmon sijainti samasta projektiosta kuin muistiinpanomerkit. 844 × 390 ja 932 × 430 pikselin kokeissa tarkistetaan myös automaatti- ja käsikameran välinen siirtymä, liike alas ja ylös, lapun avaaminen, sisätila ja paluu kadulle. Selainkokeet etenevät ohjatuin kuvaruuduin.
 

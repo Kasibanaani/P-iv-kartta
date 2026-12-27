@@ -308,12 +308,18 @@ body.writing #goal{line-height:1.25}
 @media(orientation:landscape){
  #bar{--edge13:max(7px,env(safe-area-inset-right));--head13:calc(7px + env(safe-area-inset-top));
   --left13:max(7px,env(safe-area-inset-left));--mapW:min(clamp(124px,18vw,158px),38vh);
-  --info13:calc(var(--left13) + var(--mapW) + 10px)}
+  --info13:calc(var(--left13) + var(--mapW) + 10px);--buttons14:var(--edge13)}
+ /* Vain valitun vapaan reunan ohjaimet. Nopeusmittari, tilateksti ja valikot
+    käyttävät edelleen omia turvarajojaan. */
+ #bar[data-island="left"]{--buttons14:7px}
+ #bar[data-size="1"] #place13{display:block;overflow:visible}
+ #bar[data-size="1"][data-island="right"] #mini,
+ #bar[data-size="1"][data-island="left"] #mini[data-high]{left:min(var(--left13),24px)}
  #buttons{display:grid;grid-template-columns:repeat(2,45px);grid-template-rows:repeat(2,45px);transform:none;
-  inset:var(--head13) var(--edge13) auto auto;gap:4px;background:none;border:none;box-shadow:none;padding:0}
+  inset:var(--head13) var(--buttons14) auto auto;gap:4px;background:none;border:none;box-shadow:none;padding:0}
  #buttons button,#buttons #writeHere{border:1px solid #c5e4df55;background:#09151ccc;border-radius:15px;box-shadow:0 2px 6px #0003}
  #buttons #turn{grid-area:1/2}
- #buttons #bag{grid-area:2/2}
+ #buttons #bag{position:absolute;right:0;top:max(49px,calc(50vh - var(--head13) - 51px))}
  #buttons #pause{grid-area:1/1}
  #buttons #writeHere{grid-area:2/1}
  #map,#mini,#bar[data-size="2"] #mini{transform:none;left:var(--left13);right:auto}
@@ -325,10 +331,12 @@ body.writing #goal{line-height:1.25}
  #dock{bottom:var(--foot13)}
  #commands{max-width:min(314px,65%)}
  #speed{bottom:auto;top:calc(var(--head13) + 100px);right:var(--edge13);left:auto;pointer-events:none}
- #pack{top:calc(var(--head13) + 4px);bottom:auto;right:calc(var(--edge13) + 4px);width:166px;
-  height:min(252px,calc(100dvh - env(safe-area-inset-bottom) - env(safe-area-inset-top) - 18px));flex-direction:column;gap:4px}
- #pack button{bottom:auto!important;left:auto!important;right:0;width:88px;min-height:46px;font-size:12px;padding:4px 1px}
- #pack button:nth-child(2),#pack button:nth-child(3){right:68px}
+ #pack{inset:auto var(--buttons14) max(var(--foot13),calc(25vh - 55px)) auto;
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1fr);
+  width:min(204px,calc(50vw - var(--buttons14) - 8px));height:clamp(104px,32vh,128px);
+  align-items:stretch;gap:6px}
+ #pack button:nth-child(n){inset:auto;min-height:44px;padding:2px;border-radius:15px;gap:2px;font-size:13px}
+ #pack svg{height:21px}
  #bar #marks11 .edge13{pointer-events:none;opacity:.65}
 }
 #pack:has(button:nth-child(5)){display:grid;grid-template-columns:repeat(3,1fr);width:min(282px,92%);height:auto;overflow:auto;
@@ -359,6 +367,13 @@ body.writing #goal{line-height:1.25}
 #desk .tools11 button{padding-inline:4px}
 #desk .tools11 strong{font-size:12px}
 #picker footer button{width:100%}
+#island14{display:none}
+@media(orientation:landscape){
+ #island14{display:block;margin:8px 0 5px}
+ #island14 strong{font-size:14px}
+ #island14 small{display:block;font-size:13px;color:#bdccd4;line-height:1.3;margin-top:4px}
+ #island14 button[aria-pressed=true]{background:#124742;border-color:#85d4c2;color:#d6fff3}
+}
 .crumbs{display:flex;align-items:center;gap:4px;flex:none;border-top:1px solid #8ca4b044;margin-top:4px}
 #desk .crumbs{padding:0 8px;margin:0}
 .crumbs div{display:flex;align-items:center;min-width:0;overflow-x:auto;touch-action:pan-x;flex:1;scrollbar-width:none}
@@ -2587,6 +2602,9 @@ function applyControls(opts){
  if(Number.isInteger(opts.zoom))set.zoom=clamp(opts.zoom,9,18);
  if(typeof opts.mini==='boolean')set.mini=opts.mini;
  set.largeMini=opts.largeMini===true;
+ const a=opts.island14;
+ if(a&&['left','right'].includes(a.side)&&['primary','secondary','90','-90'].includes(a.pose))
+   set.island14={side:a.side,pose:a.pose};
  if(typeof opts.snd==='boolean')set.snd=opts.snd;
  if(typeof opts.shake==='boolean')set.shake=opts.shake;
  if(opts.kam===1||opts.kam===0)set.kam=opts.kam;
@@ -3252,9 +3270,18 @@ function updateMini(){
  if(label.textContent!==where){
    label.textContent=where;mini.setAttribute('aria-label','Avaa kartta · '+where)
  }
- const w=big?544:240,h=big?306:174,c=mc.canvas;
+ // Molemmilla akseleilla 2 piirtopistettä/metri. Pienessä vaakakartassa
+ // pohjois–eteläsuunnan ikkuna lyhenee 87 metristä 44 metriin.
+ const low=!big&&bar.dataset.wide==='1';
+ const w=big?544:240,h=big?306:low?88:174,c=mc.canvas;
  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
- if(measure)miniBounds=mini.getBoundingClientRect();
+ if(measure){
+   // Arvioi ylätilaa koko painikkeelle tekstiriveineen. Pitkä nimi tai
+   // matala näyttö siirtää kartan takaisin saarekkeen viereen.
+   const high=low&&bar.dataset.island==='left'&&mini.getBoundingClientRect().bottom<=innerHeight/2-88;
+   if(bar.dataset.wide)mini.toggleAttribute('data-high',high);
+   miniBounds=mini.getBoundingClientRect()
+ }
  if(r?.inside){actions.overview(mc,w,h);return}
  mc.fillStyle='#091119';mc.fillRect(0,0,w,h);
  if(r?.road){
@@ -4209,12 +4236,60 @@ function explainMoves(){
  para('Pyörre · 22 osumaa. Pyyhkäise oikealla nopeasti ← tai →. Hahmo pyörähtää vedon suuntaan maila kehoa vasten ja lyö kierroksen vauhdilla eteen. Pisin ulottuvuus.');
  para('WASD liikuttaa. Nuolinäppäin tai hiiren pyyhkäisy valitsee liikkeen. Napsautus tekee sivukaaren, R pyöräyttää.','muted')
 }
+// Asento on viite käyttäjän antamaan puoleen. Selaimen turvamitoista
+// tai ruudun leveydestä ei voi päätellä saarekkeen sijaintia.
+let temporaryEdge14='';
+function pose14(){
+ const type=screen.orientation?.type;
+ if(type==='landscape-primary'||type==='landscape-secondary')return type.slice(10);
+ if(window.orientation===90||window.orientation===-90)return String(window.orientation);
+ return ''
+}
+function edge14(){
+ const bar=$('bar'),a=set.island14,pose=pose14(),wide=innerWidth>innerHeight;
+ let side='safe';
+ if(wide){
+   if(a&&pose&&isFinite(+a.pose)===isFinite(+pose))
+     side=a.pose===pose?a.side:(a.side==='left'?'right':'left');
+   else if(!pose&&temporaryEdge14)side=temporaryEdge14
+ }
+ bar.dataset.wide=wide?'1':'0';
+ bar.dataset.island=side;
+ miniKey='';
+ const group=$('island14');
+ if(!group)return;
+ for(const b of group.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.side===side));
+ group.querySelector('small').textContent=side==='safe'?'Molemmat reunat noudattavat laitteen turvarajoja. Valitse saarekkeen nykyinen puoli, jos haluat ohjaimet lähemmäs reunaa.':
+   pose?'Valinta seuraa puhelimen kääntämistä. Palaa turvarajoihin, jos saareke peittää ohjaimia.':'Selain ei ilmoita asentoa. Valinta on voimassa tämän näkymän ajan.'
+}
+function rotated14(){
+ temporaryEdge14='';edge14()
+}
+screen.orientation?.addEventListener?.('change',rotated14);
+addEventListener('orientationchange',rotated14);
+function edgeOptions14(){
+ const group=el('div',''),list=el('div','','row');
+ group.id='island14';group.setAttribute('role','group');group.setAttribute('aria-label','Saareke vaaka-asennossa');
+ group.append(el('strong','Saareke vaaka-asennossa'),list,el('small',''));body.append(group);
+ for(const [side,name] of [['safe','Turvarajat'],['left','Vasemmalla'],['right','Oikealla']]){
+   const b=button(name,()=>{
+     const pose=pose14();temporaryEdge14='';delete set.island14;
+     if(side!=='safe'){
+       if(pose)set.island14={side,pose};else temporaryEdge14=side
+     }
+     edge14();store()
+   },'',list);
+   b.dataset.side=side
+ }
+ edge14()
+}
 function settings(){
  menu('Tauko','Ohjaus ja asetukset','menu',root13());
  panel.classList.add('settingsMenu');
  const r=row();
  const sound=button('',()=>{set.snd=!set.snd;set.snd?Snd.start():Snd.pause();update()},'',r);
  const motion=button('',()=>{set.shake=!set.shake;update()},'',r);
+ edgeOptions14();
  const sliders=el('div','','sliders');body.append(sliders);
  for(const [name,prop,lo,hi,unit] of [['Kuvakulma','pitch',45,90,'°'],['Suurennus','zoom',9,18,' %']]){
    const l=el('label',''),value=el('span',''),i=el('input','');i.type='range';i.min=lo;i.max=hi;i.step=1;i.value=set[prop];
@@ -4513,7 +4588,7 @@ function layout(){
   const cw=innerWidth,ch=innerHeight,cs=getComputedStyle($('safe'));safe=['Top','Right','Bottom','Left'].map(k=>parseFloat(cs['padding'+k])||0);
   const dpr=Math.min(devicePixelRatio||1,4);view=Gfx.resize(cw,ch,dpr,clamp(Math.sqrt(88e4/(cw*ch*dpr*dpr)),.3,1)*LV[lvl]);px=view.s;hw=Math.ceil(cw/px);hh=Math.ceil(ch/px);const hk=Gfx.sm?px*dpr:1;hud.width=Math.round(hw*hk);hud.height=Math.round(hh*hk);hx.setTransform(hk,0,0,hk,0,0);hud.style.imageRendering=Gfx.sm?'auto':'';hud.style.width=hw*px+'px';hud.style.height=hh*px+'px';
   if(S){S.view.w=view.w;S.view.h=view.h;}RR=cw<350?42:46;const land=cw>ch;Gfx.cam.lift=lift0=land?.3:Math.min(2.4,view.h*.13);
-  miniKey='';
+  edge14();
 }
 // Mittakaava vaihtuu projektiolla. Piirtopuskurit ja valittu suurennus säilyvät.
 // Siirrä samaa katselupistettä sekä WebGL-kuvalle että HUD:n projektiolle.
@@ -4597,7 +4672,7 @@ function tick(now){
  }
  requestAnimationFrame(tick)
 }
-addEventListener('resize',()=>{if(S){layout();dirty=true}});
+addEventListener('resize',()=>{temporaryEdge14='';if(S){layout();dirty=true}});
 addEventListener('pagehide',store);
 addEventListener('blur',()=>{if(mode==='play'&&!S.P.dead)pause();else dropInput()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play'&&!S.P.dead)pause();Snd.pause();store()}});
