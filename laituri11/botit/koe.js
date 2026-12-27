@@ -112,7 +112,7 @@ function create(S,{koe,seat=0}){
  }
  // Eri havainnot voivat jäädä yhtä aikaa voimaan. Usko vanhaan sijaintiin hiipuu.
  function appraise(p){
-   const b=p.profile,age=item=>(tick-item.time)/Hz;
+   const b=p.profile,age=item=>(tick-item.time)/Hz,info=S.voima?.detail(p);
    const f=p.fire,fireSeen=f&&f.time===tick;
    const heat=f?clamp(1.2-dist(p,f)/11)*(f.level===2?1.18:.81)*clamp(1-age(f)/19):0;
    const noise=p.noise?p.noise.power*clamp(1-age(p.noise)/6)*(1-p.known*.45):0;
@@ -121,11 +121,16 @@ function create(S,{koe,seat=0}){
    const friend=peers.filter(q=>q.trust>.51).sort((a,b)=>b.trust*b.recent-a.trust*a.recent)[0];
    const backed=friend&&dist(p,friend)<2.4?friend.trust*friend.recent:0;
    const uneasy=p.playerSeen&&gear!=='none'&&p.trust[player]<.6;
-   p.threat=clamp(max(heat,noise)+.36*min(heat,noise)+(worried ? .16:0)+(uneasy ? .21:0));
+   p.threat=clamp(max(heat,noise,info?.alarm||0)+.36*min(heat,noise)+(worried ? .16:0)+(uneasy ? .21:0));
    p.doubt=clamp(noise*.84+(worried ? .23:0)+(heat&&!fireSeen ? .32:0)+p.surprise*.24);
-   p.capacity=clamp(b.confidence+backed*.25+(p.helped ? .14:0)-p.doubt*.25);
+   p.capacity=clamp(b.confidence+backed*.25+(p.helped ? .14:0)-p.doubt*.25)*(info?.factor??1);
    p.targetFear=clamp(p.threat*(.52+.71*b.risk)+p.doubt*.22-p.capacity*.17);
    p.beliefs=[];
+   if(info?.danger){
+     if(info.seen)p.notice.push('Zombi '+side(p,info.danger));
+     p.beliefs.push(info.seen?'Zombi on lähellä.':'Missä äskeinen zombi on?')
+   }
+   if(info&&info.mode!=='calm')p.beliefs.push(info.reason);
    if(heat)p.beliefs.push(fireSeen?'Tuolla on vaarallista.':'Viimeksi näin tulta '+side(p,f)+'. Palaako siellä yhä?');
    if(noise)p.beliefs.push('Jokin rysähti '+p.noise.dir+'. En tiedä mikä.');
    if(worried)p.beliefs.push(worried.name+' kiirehtii. Onko jokin vialla?');
@@ -133,8 +138,8 @@ function create(S,{koe,seat=0}){
    if(friend)p.beliefs.push(friend.name+(friend.time===tick?' on tuttu tuki.':' oli äsken '+side(p,friend)+'.'));
    if(!p.beliefs.length)p.beliefs.push('Voin jatkaa tehtävääni.');
    const fear=max(p.targetFear,p.fear),urgency=max(fear,p.threat*.85);
-   const source=noise>heat?p.noise.at:heat?f:noise?p.noise.at:null;
-   const dangerAt=q=>max(heat?clamp(1-dist(q,f)/5.5):0,noise?noise*clamp(1-dist(q,p.noise.at)/5):0);
+   const source=info?.escape||((noise>heat)?p.noise.at:heat?f:noise?p.noise.at:null);
+   const dangerAt=q=>max(info?.escape?clamp(1-dist(q,info.escape)/5.5):0,heat?clamp(1-dist(q,f)/5.5):0,noise?noise*clamp(1-dist(q,p.noise.at)/5):0);
    const options=[];
    function add(id,name,score,why,target,range=.25,speed=1.02){
      options.push({id,name,score:round(100*max(0,score)),why,target,range,speed})
@@ -155,10 +160,13 @@ function create(S,{koe,seat=0}){
      add('away','Ota etäisyyttä',.02+urgency*(.88+.23*(1-b.social))-.36*dangerAt(away),
        'Etäisyys koettuun uhkaan',away,.55,flight);
      if(friend)add('friend','Hakeudu seuraan · '+friend.name,
-       .1+urgency*(.47+.58*b.social)+.32*friend.trust*friend.recent-.8*dangerAt(friend),
+       .04+urgency*(.36+.56*b.social)+.31*friend.trust*friend.recent*b.social-.76*dangerAt(friend),
        friend.time===tick?'Luotan häneen':'Muistan viimeisen sijainnin',friend,1.18,flight);
    }
-   if(p.talk>0||p.help>0)add('stay',p.help>0?'Tee yhdessä':'Kuuntele pelaajaa',
+   if(info?.locked||info?.mode==='retreat'){
+     const q=info.locked?null:[place(-5,-1.7),place(4.7,-2.3)].sort((a,b)=>dist(b,info.escape)-dist(a,info.escape))[0];
+     options.length=0;add('state',info.label,1,info.reason,q,.85,flight)
+   }else if(p.talk>0||p.help>0)add('stay',p.help>0?'Tee yhdessä':'Kuuntele pelaajaa',
      .93+.18*p.trust[player]-fear*.42,'Pelaaja jäi seuraksi',p.friends[player],0,0);
    // Pieni etumatka edelliselle päätökselle vähentää edestakaista vaihtamista.
    for(const o of options)if(p.action?.id===o.id)o.score+=tick-p.since<Hz?9:3;
@@ -170,8 +178,8 @@ function create(S,{koe,seat=0}){
        fear:round(fear*100),surprise:round(p.surprise*100),next:options[1]?.name},12)
    }
    p.options=options;p.action=best;
-   p.symbol=p.freeze>0?'!':p.surprise>.36||p.doubt>.54?'?':'';
-   p.face=fear>.39?'fear':p.help>0||backed>.56||p.playerSeen&&p.helped?'happy':'neutral'
+   p.symbol=p.freeze>0?'?':p.surprise>.36||p.doubt>.54?'?':'';
+   p.face=fear>.39?'fear':p.help>0||backed>.56||p.playerSeen&&p.helped?'happy':'neutral';S.voima?.decorate(p)
  }
  function think(){
    for(const p of actors)observe(p);
@@ -179,9 +187,10 @@ function create(S,{koe,seat=0}){
  }
 
  function move(p){
-   const {target:q,id,speed,range}=p.action;
+   const {target:q,id,range}=p.action;
+   const speed=p.action.speed*(S.voima?.pace(p)??1);
    p.speed=0;
-   if(!q||id==='freeze'||(id==='job'&&p.rest>0))return;
+   if(!q||S.voima?.detail(p).locked||id==='freeze'||(id==='job'&&p.rest>0))return;
    const d=dist(p,q),a=angle(p,q);
    if(d<range){
      if(id==='job'&&!p.rest){p.next=1-p.next;p.rest=2.2+p.i*.58}
@@ -242,7 +251,7 @@ function create(S,{koe,seat=0}){
    else if(tick%4===0)think()
  }
  function step(dt,{gear:held='none'}={}){
-   if(gear!==held){gear=held;think()}
+   if(gear!==held||dt===0){gear=held;think()}
    debt+=dt*Hz;
    while(debt>=1-1e-8){debt--;advance()}
  }
@@ -273,13 +282,19 @@ function create(S,{koe,seat=0}){
        threat:round(100*p.threat),fear:round(100*max(p.targetFear,p.fear)),surprise:round(100*p.surprise),
        capacity:round(100*p.capacity),doubt:round(100*p.doubt),memory:p.memory.slice(),history:p.history.slice(),
        options:p.options.map(({id,name,score,why})=>({id,name,score,why})),speed:p.speed,
-       help:Math.ceil(p.help/Hz),helped:p.helped
+       power:S.voima?.detail(p),help:Math.ceil(p.help/Hz),helped:p.helped
      }))}
  }
  const scene=()=>({refuge,burn,fire,time:tick/Hz,pulse:pulse&&tick-pulse.tick<Hz*1.3?
    {...pulse,age:(tick-pulse.tick)/Hz}:null});
  think();
- return {step,list:()=>actors,near,choices,act,signal,scene,inspect,journal:()=>notes.slice(),save:()=>null}
+ function support(p,text){
+   p.trust[player]=clamp(p.trust[player]+.32);
+   recall(p,text);note(p,'help',p.name+' huomasi avun.')
+ }
+ function interrupt(p){if(p.help)closeHelp(p,false);p.talk=0}
+ return {step,list:()=>actors,near,choices,act,signal,scene,inspect,journal:()=>notes.slice(),save:()=>null,
+   trust:p=>p.trust[player],event:recall,support,interrupt}
 }
 const api={plans,create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;

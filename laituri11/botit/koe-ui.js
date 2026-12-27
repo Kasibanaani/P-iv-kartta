@@ -86,11 +86,12 @@ function attach({S,run,el,button,menu,body,panel,resume,say,street,cancel,bar,so
    field('Havainto',p.notice.join(' · ')||'Ei tuoretta havaintoa.');
    field('Tulkinta',p.beliefs.join(' '));
    const bars=add('div','','koeMeters');
-   for(const [key,name] of [['surprise','Yllätys'],['fear','Pelko'],['threat','Uhka'],['capacity','Voimavarat'],['doubt','Epävarmuus'],['player','Luottamus sinuun']]){
+   for(const [key,name] of [['surprise','Yllätys'],['fear','Pelko'],['threat','Uhka'],['capacity','Koettu kyky'],['doubt','Epävarmuus'],['player','Luottamus sinuun']]){
      const v=key==='player'?p.trust[3]:p[key],box=el('div',''),scale=el('i','');
      box.append(el('span',name),el('b',String(v)),scale);scale.style.width=v+'%';bars.append(box)
    }
-   field('Aikomus',p.job+'. '+p.trait);
+   if(p.power)field('Voimavarat',Math.floor(p.power.value)+'/100 · '+p.power.label+' · taito '+(p.power.skill+1)+'/5');
+   field('Tehtävä',p.job+'. '+p.trait);
    field('Luottamus',people.map((q,i)=>i===index?'':q.name+' '+p.trust[i]).filter(Boolean).join(' · '));
    add('h3','Valinnan painot');
    for(const o of p.options){

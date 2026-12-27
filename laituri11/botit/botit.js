@@ -144,7 +144,7 @@ function create(S,cityId,saved,options={}){
  function refresh(){
    actors.forEach((b,i)=>{
      const p=people[i];p.a=b.a;p.mv=b.stop?0:b.mv;p.ph=b.ph;
-     p.face=expression(i,p);p.faceLabel=faces[p.face];
+     p.face=expression(i,p);p.faceLabel=faces[p.face];p.symbol='';S.voima?.decorate(p);
      p.line=b.toPlayer&&b.ttl&&street()&&sees(S.P,p,6)?text(b.words,i):''
    })
  }
@@ -176,12 +176,26 @@ function create(S,cityId,saved,options={}){
    }
    if(street()&&sees(S.P,people[i],6)&&sees(S.P,people[j],6))note(a,accepted?'company':'declined')
  }
+ function restricted(p){
+   if(!S.voima)return false;
+   const o=S.voima.detail(p);return o.locked||o.retreat
+ }
+ function interrupt(p){
+   const i=people.indexOf(p),b=actors[i];
+   for(const a of actors)if(a.reply===i)a.reply=-1;
+   b.request='';b.stop=b.ttl=0;b.toPlayer=false;b.words='';b.reply=-1
+ }
+ function trust(p){return actors[people.indexOf(p)].trust[player]/10}
+ function support(p){
+   const b=actors[people.indexOf(p)];
+   remember(b,player,2);mood(b,'happy')
+ }
  function decide(){
    for(let i=0;i<actors.length;i++){
-     const a=actors[i],p=people[i];if(a.stop)continue;
+     const a=actors[i],p=people[i];if(a.stop||restricted(p))continue;
      let target=-1,best=4;
      for(let j=0;j<actors.length;j++){
-       if(j===i||actors[j].stop||a.cool[j]||!sees(p,people[j],1.95))continue;
+       if(j===i||actors[j].stop||restricted(people[j])||a.cool[j]||!sees(p,people[j],1.95))continue;
        const score=comfortable(i,j)+(a.load>=3?4:0)-(a.uneasy?3:0)-dist(p,people[j]);
        if(score>best){best=score;target=j}
      }
@@ -268,6 +282,17 @@ function create(S,cityId,saved,options={}){
      for(let j=0;j<4;j++)if(b.cool[j])b.cool[j]--;
      if(b.ttl>0){b.ttl--;if(!b.ttl){b.toPlayer=false;b.words=''}}
      if(b.moodTicks)b.moodTicks--;
+     const info=S.voima?.detail(p);
+     if(info?.locked||info?.retreat){
+       interrupt(p);
+       if(info.locked){
+         if(info.mode==='conflict'&&sees(p,S.P,3.8))b.a=face(p,S.P);
+         return
+       }
+       // Sama kulkukelpoinen työreitti, suunta poispäin viimeksi koetusta vaarasta.
+       if(info.escape)b.dir=((p.x-info.escape.x)*r.dx+(p.z-info.escape.z)*r.dz)>=0?1:-1;
+       if(b.t===0&&b.dir===-1||b.t===1&&b.dir===1)return
+     }
      if(armed&&observes(p))b.uneasy=4*hz;
      else if(b.uneasy)b.uneasy--;
      if(b.stop){
@@ -276,7 +301,7 @@ function create(S,cityId,saved,options={}){
        else if(b.reply>=0&&b.stop===replyTime)answer(i);
        return
      }
-     const speed=job.speed*(1-b.load*.055),t=max(0,min(1,b.t+b.dir*speed/(hz*r.len))),next=point(i,t);
+     const speed=(info?.retreat?2.16:job.speed*(1-b.load*.055))*(info?.factor??1),t=max(0,min(1,b.t+b.dir*speed/(hz*r.len))),next=point(i,t);
      if(!free(next)||dist(next,S.P)<.65&&dist(next,S.P)<dist(p,S.P)&&W.sight(p,S.P)){
        b.dir*=-1;b.stop=hz;return
      }
@@ -297,7 +322,7 @@ function create(S,cityId,saved,options={}){
    return {v:2,city:cityId,seed,ticks,phase,part,
      actors:actors.map(b=>({...b,cool:b.cool.slice(),trust:b.trust.slice(),notes:{...b.notes}}))}
  }
- refresh();return {step,list:()=>people,near,talk,save,setArmed,choices,act,journal}
+ refresh();return {step,list:()=>people,near,talk,save,setArmed,choices,act,journal,trust,support,interrupt}
 }
 const api={create};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;

@@ -15,6 +15,7 @@ node ../harjoitus/testi.cjs
 node kokeilu5.cjs "$@"
 node ../harjoitus/kaupunki5.cjs
 node ../botit/testi.cjs
+node npc-koe.cjs
 node kohtaamiset8.cjs
 node maailma.cjs
 node kadut7.cjs
@@ -56,3 +57,4 @@ node ../maailma/hki-meilahti12/kulku.cjs
 node ../maailma/tre-sisat12/kulku.cjs
 node ../maailma/jyv-sisat12/testi.cjs
 node kerrokset12-selain.cjs
+node npc-koe-selain.cjs

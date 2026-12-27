@@ -437,6 +437,15 @@ body.writing #goal{line-height:1.25}
 .koeChoice b{flex:0 0 30px;text-align:right;font-variant-numeric:tabular-nums;color:#f8cb82}
 .koePanel details{border-bottom:1px solid #ffffff24;font-size:14px}
 .koePanel summary{padding:12px 0;min-height:44px;cursor:pointer}
+#bar #status #hearts.energy{position:relative;display:flex;align-items:center;justify-content:center;isolation:isolate;
+ width:112px;max-width:100%;height:17px;border-radius:6px;border:1px solid #d6edef82;padding:0;overflow:hidden;background:#0a1823e8}
+#hearts.energy i{position:absolute;inset:0 auto 0 0;width:var(--value);background:var(--fill);opacity:.88;z-index:-1}
+#hearts.energy b{color:white;line-height:1;font-size:12px;letter-spacing:.04em;text-shadow:0 1px 2px #001,0 0 3px #001}
+#bar.koeActive #status .energy{margin-top:5px;width:148px}
+#panel.koePanel .skillTest{align-items:center;gap:7px}
+#panel.koePanel .skillTest span{min-width:76px;font-size:14px;flex:1}
+#panel.koePanel #body .skillTest button{font-size:13px;min-width:44px}
+#panel.koePanel #body .skillTest[data-skill] button{max-width:52px;font-size:19px}
 </style>
 </head>
 <body>
@@ -1024,7 +1033,7 @@ function create(save){
    }
    rnd=old
  }
- const skill=()=>S.exploring?ranks[ranks.length-1]:rankAt(S.hits);
+ const skill=()=>S.exploring?ranks[S.voima?.rank('maila')??(ranks.length-1)]:rankAt(S.hits);
  const machines=[];
  if(city){
    // Each candidate belongs to one fixed cell. A new area does not renumber old saves.
@@ -1199,6 +1208,7 @@ function create(save){
    const style=styles[move];
    P.wind=spin?style.cycle/3:rank.wind*style.wind;
    P.delay=spin?style.cycle:rank.delay+style.delay-(chain?.055:0);
+   if(S.voima)P.delay/=max(.65,S.voima.pace(P));
    P.move=move;P.rank=rank;P.cast=0;P.cd=P.delay;P.aimT=P.delay;
    if(spin)P.spinDir=spinDir===-1?-1:1;
    P.wide=!!rank.wide&&(move==='left'||move==='right');
@@ -1233,6 +1243,7 @@ function create(save){
      f.reaction=atk.move;
      if(atk.spin){f.spinAt=S.t;f.spinDir=P.spinDir}
      if(!S.drill)f.hp=max(0,f.hp-atk.power);
+     if(S.voima){S.voima.assisted(f);S.voima.spend(f,30)}
      const old=rankAt(S.hits);
      if(!S.drill?.fixed)S.hits=min(1e5,S.hits+1);
      if(S.drill)S.drill.contacts++;
@@ -1247,6 +1258,10 @@ function create(save){
  }
  function hurt(a){
    if(P.inv>0||P.dead)return;
+   if(S.voima){
+     if(S.voima.spend(P,21)){P.inv=1.18;emit('ouch',{a})}
+     return
+   }
    P.hp--;P.inv=1.18;P.kx=cos(a)*5;P.kz=sin(a)*5;emit('ouch',{a});
    if(!P.hp){P.dead=.001;S.want=S.attack=S.aim=null;S.deaths++;emit('dead',{})}
  }
@@ -1301,6 +1316,9 @@ function create(save){
    }
    const d=DIST(P,f);
    if(d>25)return;
+   if(S.voima&&(!S.voima.can(f)||!S.voima.can(P))){
+     f.mv=0;f.st='rest';f.tm=.85;f.seen=false;return
+   }
    if(S.car?.riding()&&d<2.35){f.mv=0;return}
    const a=dir(f,P),tr=f.fresh?8.3:6.7;
    f.tm-=dt;f.flash=max(0,f.flash-5.8*dt);f.mv=0;
@@ -1322,7 +1340,7 @@ function create(save){
        if(d<1.05&&W.sight(f,P)){
          f.st='wind';f.tm=f.fresh?.49:.64;f.a=a
        }else{
-         f.st='chase';f.mv=f.spd;
+         f.st='chase';f.mv=f.spd*(S.voima?.pace(f)??1);
          const x=f.x,z=f.z;f.x+=cos(f.a)*f.mv*dt;f.z+=sin(f.a)*f.mv*dt;
          if(collide(f,f.r)&&hypot(f.x-x,f.z-z)<dt*f.mv*.35){
            const s=(f.id%2?1:-1);f.x=x+sin(f.a)*s*dt;f.z=z-cos(f.a)*s*dt
@@ -1353,6 +1371,7 @@ function create(save){
    if(distance(P.x,P.z)<min(.35,distance(x,z))){P.x=x;P.z=z}
  }
  function step(dt,I){
+   S.voima?.tick(dt);
    if(S.trip?.inside){
      I.shot=null;
      const p=S.trip.person,ox=p.x,oz=p.z,held=I.hold??hypot(I.lx||0,I.ly||0)>.14;
@@ -1369,9 +1388,9 @@ function create(save){
      C.ds=min(.12,hypot(p.x-ox,p.z-oz));return
    }
    if(S.trip?.road){S.trip.step(dt,I);I.shot=null;return}
-   const driving=S.car?.riding(),riding=S.trip?.cycling()||driving,pace=riding?S.trip.speed:PSPD;
+   const driving=S.car?.riding(),riding=S.trip?.cycling()||driving,pace=riding?S.trip.speed:PSPD*(S.voima?.pace(P)??1);
    if(riding)S.calm=false;
-   if(riding||S.emptyHands){I.shot=null;I.ready=false;S.want=null}
+   if(riding||S.emptyHands||S.voima&&!S.voima.can(P)){I.shot=null;I.ready=false;S.want=null}
    if(P.dead){P.dead+=dt;return}
    S.t+=dt;
    const lm=min(1,hypot(I.lx||0,I.ly||0)),held=I.hold??lm>.14;
@@ -2237,8 +2256,9 @@ return{init,style,resize,driveZoom,frame,level,begin,wardrobe,push,base,mul,tr,s
 <script src="./maailma/tiet7/siirtyma.js"></script>
 <script src="./retki.js?v=13"></script>
 <script src="./pyora/pyora.js"></script>
-<script src="./harjoitus/valineet.js?v=13"></script>
-<script src="./botit/botit.js?v=8"></script>
+<script src="./harjoitus/valineet.js?v=14"></script>
+<script src="./botit/botit.js?v=9"></script>
+<script src="./botit/toiminta.js?v=1"></script>
 <script src="./botit/koe.js?v=1"></script>
 <script src="./botit/koe-ui.js?v=1"></script>
 <script src="./auto/auto.js?v=2"></script>
@@ -2260,7 +2280,7 @@ const Pelitilat=(()=>{
  function prepare(s,run){
    s.freePlay=!run.story;
    // Säilytä alkuperäinen sijoittelu ja tunnukset. Jokainen taso lisää joukkoon vastuksia.
-   if(!run.level){s.foes=[];return}
+   if(!run.level){s.trialFoe=s.foes.find(f=>f.t==='raato'&&!f.dead);s.foes=[];return}
    const stride=[0,6,2,1][run.level];
    s.foes=s.foes.filter((_,i)=>i%stride===0);
    const f=s.foes[0],{x,z}=s.P;
@@ -2474,7 +2494,7 @@ function walkers(list,P,cx,cz,far,t,dt){
      const wave=side*sin(R.p)*w,lift=max(0,side*cos(R.p))*w;
      const x=side*.113,z=wave*.18;
      R.f[side<0?0:1]={s:side,x:n.x+cos(a)*z+sin(a)*x,z:n.z+sin(a)*z-cos(a)*x,y:lift*.08,p:0,a};
-     const gesture=n.face==='happy'&&side>0?.11*(1+sin(t*6)):0;
+     const gesture=n.symbol==='☹'?.42:n.symbol==='!'?.2+.08*sin(t*8):n.face==='happy'&&side>0?.11*(1+sin(t*6)):0;
      arm(R,'hand'+side,C,side,[.225*side,.35,0],[.32*side,.015+gesture,.09-wave*.14+gesture*.65],22,dt,baseKey+'dUArm',baseKey+'dFArm',0,id,[side,-.3,-.8])
    }
    drawLegs(R,H,{a,y0:0},N0,0,id)
@@ -2503,12 +2523,14 @@ function stance(R,P,pose,a,dt){
 function dude(P,t,dt,S,hurt){
   if(D.S!==S||hypot(P.x-D.x,P.z-D.z)>1.5)D={S,x:P.x,z:P.z,vx:0,vz:0,lx:0,lz:0,hy:0,look:0,lk:0,lt:0,kick:0,kv:0,bl:2,cast:9};
   dt=max(dt,.001);const R=D,id=.098,fl=P.inv>0&&P.inv<1&&(t*16|0)%2?.55:0,ix=(P.x-R.x)/dt,iz=(P.z-R.z)/dt;R.x=P.x;R.z=P.z;
-  const e=ease(15,dt),ax=ix-R.vx,az=iz-R.vz;R.vx+=ax*e;R.vz+=az*e;const gear=S.gear&&!S.trip?.cycling()?S.gear.figure():null,pose=gear||TJ.pose(P);
+  const e=ease(15,dt),ax=ix-R.vx,az=iz-R.vz;R.vx+=ax*e;R.vz+=az*e;const gesture=S.voima?.gesture;
+  const phase=gesture?min(1,gesture.age/gesture.span):0,reach=sin(PI*phase)**2;
+  const gear=S.gear&&!gesture&&!S.trip?.cycling()?S.gear.figure():null,pose=gear||TJ.pose(P);
   const sp=hypot(R.vx,R.vz),w=clamp(sp/4.1,0,1),a=P.a+pose.turn,p=P.ph,mv=P.mv>.25&&sp>.2;
   const l=ease(9,dt);R.lx+=(R.vx*.05+clamp(ax,-5,5)*.05-R.lx)*l;R.lz+=(R.vz*.05+clamp(az,-5,5)*.05-R.lz)*l;
   let rel=wrap(Math.atan2(R.vz,R.vx)-a);if(abs(rel)>1.75)rel=wrap(rel+PI);R.hy+=((mv?clamp(rel,-1.3,1.3)*.8*min(1,sp/1.5):0)-R.hy)*ease(12,dt);
   /* rekyyli jousena */
-  const strike=pose.own!=null&&!!S.stage&&!S.emptyHands&&!S.gear&&!S.trip?.cycling()&&P.cast<P.delay,own=strike||gear?pose.own:0,hop=strike?pose.hop:0;
+  const strike=!gesture&&pose.own!=null&&!!S.stage&&!S.emptyHands&&!S.gear&&!S.trip?.cycling()&&P.cast<P.delay,own=strike||gear?pose.own:0,hop=strike?pose.hop:0;
   if(pose.own==null&&P.cast>=P.wind&&R.cast<P.wind){R.kv=6;}R.cast=P.cast;R.kv+=(-R.kick*190-R.kv*17)*dt;R.kick+=R.kv*dt;
   const fw=R.lx*cos(a)+R.lz*sin(a),sd=R.lx*sin(a)-R.lz*cos(a),br=sin(t*1.9),ah=a+R.hy+pose.twist*.24,cy=U2/max(P.mv*3.3,1);
   // Juostessa pystyiskujen askeleet jatkuvat. Pyörre on aina oma hyppykierroksensa.
@@ -2525,7 +2547,12 @@ function dude(P,t,dt,S,hurt){
       return {s:side,x:P.x+f*cos(a)+side*.15*sin(a),z:P.z+f*sin(a)-side*.15*cos(a),y:.139+side*.086*sin(pedal),a,p:0,u:0,on:false}
     })
   }
-  drawLegs(R,H,{a:ah,y0:0},N0,fl,id);
+  // Laske jalan asento vain piirtoa varten. Seuraava askel lähtee yhä samasta kohdasta.
+  if(gesture?.kind==='kick'){
+    const feet=R.f.map(f=>f.s<0?{...f,x:lerp(f.x,P.x+cos(a)*.56,reach),z:lerp(f.z,P.z+sin(a)*.56,reach),
+      y:f.y+.34*reach+.12*sin(2*PI*phase)**2,p:-reach*.4}:f);
+    drawLegs({f:feet},H,{a:ah,y0:0},N0,fl,id)
+  }else drawLegs(R,H,{a:ah,y0:0},N0,fl,id);
   const aim=P.aimT>0||S.aim||gear&&own>.3?1:0;R.am=lerp(R.am||0,aim,ease(16,dt));
   const C0=mul(mul(base(H[3],py+.035,H[11],a+(S.stage?pose.twist:0)),ry(sin(p)*.24*w*(1-R.am*.7)-R.kick*.5-R.am*.18)),mul(rx(.10+(pose.pitch||0)+fw*1.0+.05*br*.3-R.kick*.42+hurt*.35-R.am*.03),rz((pose.lean||0)-sd*.9-sin(p)*.05*w))),C=sc(C0,1+br*.010,1+br*.016,1+br*.02);
   push('dChest',C,fl,id);
@@ -2535,7 +2562,7 @@ function dude(P,t,dt,S,hurt){
   const n=ap(C,0,.42,.01),Hd=mul(mul(base(n[0],n[1]+cos(2*p-1.6)*.012*w,n[2],a-R.look),rx(.03+up(a-R.look,.50)+fw*.35-R.kick*.2+hurt*.3+(w<.1?sin(t*.7)*.03:0))),rz(-sd*.45+sin(p)*.045*w+sin(t*.43)*.03*(1-w)));push('dHead',Hd,fl,id);
   R.bl-=dt;if(R.bl<0||hurt>.4){push('dLid',sc(tr(Hd,0,0,.004),1),fl,id);if(R.bl<-.11)R.bl=1.2+Math.random()*3.6;}
   // Ranne ja maila seuraavat samaa kaarta, vapaa käsi tasapainottaa liikettä.
-  const c=P.cast,k=clamp(c/P.wind,0,3.4),ready=!!S.stage&&!S.emptyHands&&!S.gear&&!S.trip?.cycling(),swing=strike&&ready?path(P,k,pose):null,run=(s)=>[s*.3,.03+.09*s*cos(p),.08+.24*s*cos(p)];
+  const c=P.cast,k=clamp(c/P.wind,0,3.4),ready=!gesture&&!!S.stage&&!S.emptyHands&&!S.gear&&!S.trip?.cycling(),swing=strike&&ready?path(P,k,pose):null,run=(s)=>[s*.3,.03+.09*s*cos(p),.08+.24*s*cos(p)];
   const grip=ready&&(k<2.95||aim);
   // Valmiusasennon kulma liukuu paikalleen, joten iskun alku ja loppu eivät nykäise.
   const calm=grip?[.82,-.14]:[.97,.40+.12*sin(p)*w];R.ba=(R.ba||calm).map((q,i)=>lerp(q,calm[i],ease(14,dt)));
@@ -2545,6 +2572,11 @@ function dude(P,t,dt,S,hurt){
   // Heittovälineen kädet tulevat samasta asennosta, josta kivi ja puukko lähtevät.
   const place=q=>[P.x+q[2]*cos(a)+q[0]*sin(a),q[1],P.z+q[2]*sin(a)-q[0]*cos(a)];
   if(gear){Rg=mix(Rg,local(place(gear.right)));Lg=mix(Lg,local(place(gear.left)))}
+  if(gesture){
+    const signal=gesture.kind==='symbol',hand=gesture.kind==='hand';
+    Rg=[-.28+reach*.12,.02+reach*.28,.08+reach*(hand?.48:.23)];
+    Lg=[.28-reach*.12,.03+reach*.24,.08+reach*(signal?.23:hand?-.11:.14)]
+  }
   if(ready){
     if(grip){
       const reach=pose.extend||0,phi=a1*.72;
@@ -2680,6 +2712,7 @@ function connectTrip(){
    cityUrl:id=>Pelitilat.url(false,id,run.level),store:()=>true}});
  actions.attach(null);
  S.car=LautturiAuto.create(S,areaId);
+ if(globalThis.LautturiToiminta)S.voima=LautturiToiminta.create(S,{template:S.trialFoe});
  updatePeople()
 }
 function restore(){
@@ -2844,7 +2877,7 @@ function events(){
     }
     case 'ouch':
       kick(3.2);stop=.042;hurt=1;hitFx(.15,.7,.5);Snd.noise(.39,.17,802,130);
-      Snd.tone(.4,.27,112,37);spray(S.P.x,.8,S.P.z,e.a,6,RED,.5);break;
+      Snd.tone(.4,.27,112,37);if(!S.voima)spray(S.P.x,.8,S.P.z,e.a,6,RED,.5);break;
     case 'kit':say('Sain verenvuodon tyrehtymään.');Snd.noise(.11,.45,1300,600);store();break;
     case 'found':case 'phone':case 'end':case 'note':
       Snd.tone(.13,.5,392,390,'sine',.04);Snd.tone(.085,.9,582,580,'triangle',.2);
@@ -3020,7 +3053,7 @@ function beginStick(e){
  const mouse=e.pointerType==='mouse';
  if(mouse&&e.button!==0){if(!S.cam)align();return}
  const s=!mouse&&e.clientX<innerWidth/2?st.L:st.R;
- if(s.id!=null||s===st.R&&(driving()||S.emptyHands))return;
+ if(s.id!=null||s===st.R&&(driving()||S.emptyHands&&!S.voima||S.voima&&!S.voima.can(S.P)))return;
  s.fromPack=!pack.hidden;s.id=e.pointerId;s.seq=(s.seq||0)+1;s.out=false;s.t0=e.timeStamp;s.far=0;
  s.x0=s.px=s.x=e.clientX;s.y0=s.py=s.y=e.clientY;
  if(s===st.R)s.inside=batInput.inside(e);
@@ -3079,6 +3112,7 @@ addEventListener('keydown',e=>{
       if(/^Digit[123]$/.test(e.code)){take(['maila','linko','puukko'][Number(e.key)-1]);return}
     }
     if((e.code==='Space'||e.code==='Enter')&&e.target.closest?.('#bar button'))return;
+    if(S.voima&&!S.voima.can(S.P)&&!['Escape','KeyP','KeyM'].includes(e.code))return;
     if(['KeyQ','Space','ShiftRight'].includes(e.code)&&!e.repeat){if(!S.cam)align();e.preventDefault();}
     if(e.code==='KeyC'&&!e.repeat&&S.car){toggleCar();return}
     if(e.code==='KeyB'&&!e.repeat&&S.trip&&!driving()){actions.toggle();return}
@@ -3172,6 +3206,61 @@ function down(){
  menu(TJ.city?.name||'Rautatientori','Kaaduit.','dead');if(TJ.city)para('Palaat lähtöpaikalle. Käymäsi paikat säilyvät kartalla.');else para('Heräät '+(S.stage===2?'ratikan vierestä.':S.stage===3?'aseman edestä.':'patsaan läheltä.')+' Löytösi säilyvät. Kaatuneet jäävät paikoilleen.');
  button('Nouse jaloillesi',()=>{S.respawn();Rig.reset();resume()},'primary')
 }
+const roundValue=v=>Math.floor(v);
+function activityBar(){
+ const el=$('hearts'),v=S.voima,n=v.get(S.P).value,val=roundValue(n);
+ if(!el.classList.contains('energy')){
+   el.classList.add('energy');el.setAttribute('role','meter');
+   el.setAttribute('aria-valuemin',0);el.setAttribute('aria-valuemax',100);
+   el.innerHTML='<i></i><b></b>'
+ }
+ const mark=val+'-'+v.color(n);
+ if(el.dataset.show===mark)return;
+ el.dataset.show=mark;el.style.setProperty('--value',val+'%');el.style.setProperty('--fill',v.color(n));
+ el.querySelector('b').textContent=(n<v.limits.red?'Lepo · ':'')+val;
+ el.setAttribute('aria-label','Voimavarat');el.setAttribute('aria-valuenow',val)
+}
+function activityMenu(){
+ const v=S.voima;
+ menu('Pelikoe','Voimavarat ja taidot','menu',root13());
+ panel.classList.add('koePanel');
+ button('Jatka',resume,'primary');
+ const open=!driving()&&!S.trip?.local()&&!S.trip?.cycling();
+ if(v.allowsSample()){
+   const b=button(v.hasSample()?'Poista koezombi':'Lisää koezombi',()=>{
+     const ok=v.toggleZombie();resume();
+     say(ok?(v.hasSample()?'Koezombi saapui':'Koezombi poistui'):'Tässä ei ole tilaa kokeelle.')
+   });
+   b.id='trialZombie';b.disabled=!open||!v.can(S.P)&&!v.hasSample()
+ }
+ para('Tyhjin käsin napautus on lyönti ja pystypyyhkäisy potku. Lähellä linko käyttää samaa aseetonta liikettä. Kulkijan kanssa voit sopia kokeesta kohdassa Juttele.','muted');
+ const {red,green}=v.limits;
+ para('Vihreä alkaa arvosta '+green+'. Keltaisella liike hidastuu. Alle '+red+' tarkoittaa lepoa. Voimavarat palaavat rauhassa. Antautuminen on oma päätös. Köysi ja vapautus löytyvät kohtaamisesta tilanteen mukaan.');
+ body.append(el('h3','Taitotasot · vain tämä retki'));
+ for(const [key,name] of Object.entries({empty:'Aseeton',maila:'Maila',linko:'Linko',puukko:'Puukko'})){
+   const r=el('div','','koeRow skillTest');body.append(r);
+   r.append(el('span',name));
+   const label=el('b',''),setRank=d=>{
+     v.skills[key]=clamp(v.rank(key)+d,0,4);label.textContent=(v.rank(key)+1)+'/5';
+     less.disabled=v.rank(key)===0;more.disabled=v.rank(key)===4
+   };
+   const less=button('−',()=>setRank(-1),'',r);r.append(label);
+   const more=button('+',()=>setRank(1),'',r);
+   less.setAttribute('aria-label',name+' · pienennä');more.setAttribute('aria-label',name+' · suurenna');
+   r.dataset.skill=key;setRank(0)
+ }
+ para('Taito vaikuttaa liikkeen tahtiin. Heittojen keila näyttää suunnan vaihtelun. Sama pysäytysaika lingolla kaikilla taitotasoilla.','muted');
+ body.append(el('h3','Kokeile palautumista'));
+ para('Valitse alkutilanne. Kokeen merkinnät eivät siirry tarinaan.','muted');
+ for(const p of [S.P,...S.walkers]){
+   const r=el('div','','koeRow skillTest');body.append(r);
+   r.append(el('span',(p===S.P?'Sinä':p.name)+' · '+roundValue(v.get(p).value)));
+   for(const [txt,num] of [['Keltainen',35],['Punainen',12]]){
+     const b=button(txt,()=>{v.samplePower(p,num);updatePeople();resume()},'',r);
+     b.disabled=!open||v.state(p)==='tied'||p.dead;b.dataset.power=num
+   }
+ }
+}
 function stat(){
  quickStatus();
  if(S.drill)$('drive').hidden=$('speed').hidden=true;
@@ -3196,7 +3285,8 @@ function stat(){
    if($('beat').textContent!==beat)$('beat').textContent=beat;
    return
  }
- if(lastHp!==P.hp){
+ if(S.voima)activityBar();
+ else if(lastHp!==P.hp){
    $('hearts').innerHTML=Array.from({length:5},(_,i)=>'<svg viewBox="0 0 20 18" fill="'+(i<P.hp?'#e05649':'#333740')+'"><path stroke="#170e14" stroke-width="1" d="M10 17C7 14 1 10 1 6a5 5 0 0 1 9-3A5 5 0 0 1 19 6C19 10 13 14 10 17Z"/><path d="M4 6q.4-3 3-2" stroke="#fdd5ad" opacity=".58" stroke-linecap="round" fill="none"/></svg>').join('');
    $('hearts').setAttribute('aria-label','Terveys '+P.hp+' / 5');lastHp=P.hp
  }
@@ -3206,6 +3296,7 @@ function stat(){
  if($('goal').textContent!==label)$('goal').textContent=label;
  if(S.trip)actions.actions();
  dashboard();
+ if(S.voima&&!S.voima.can(P))$('drive').hidden=$('ride').hidden=$('use').hidden=true;
  if(onStreet()&&S.gear){
    const hint=S.gear.status();$('beat').hidden=!hint;
    if(hint&&$('beat').textContent!==hint)$('beat').textContent=hint
@@ -3461,7 +3552,7 @@ const bag=$('bag'),pack=$('pack'),options=[...pack.querySelectorAll('[data-kit]'
 function driving(){return !!(S?.trip?.road?S.trip.trip.auto:S?.car?.riding())}
 function carSpeed(){return S.trip?.road?S.trip.person.mv||0:S.car.speed()}
 function carAction(){
- if(!S?.car||!S.trip||S.P.dead||S.trip.inside||S.trip.cycling())return '';
+ if(!S?.car||!S.trip||S.P.dead||S.voima&&!S.voima.can(S.P)||S.trip.inside||S.trip.cycling())return '';
  if(driving())return 'Nouse autosta';
  return (S.trip.road?S.trip.carNear():S.car.canEnter())?'Nouse autoon':''
 }
@@ -3491,7 +3582,7 @@ function dashboard(){
  if(!S.trip.road&&S.trip.nearby()?.kind!=='road')$('use').hidden=true
 }
 on('drive',toggleCar);
-function onStreet(){return mode==='play'&&S?.exploring&&!driving()&&!S.P.dead&&!S.trip?.local()&&!S.trip?.cycling()}
+function onStreet(){return mode==='play'&&S?.exploring&&!driving()&&!S.P.dead&&(!S.voima||S.voima.can(S.P))&&!S.trip?.local()&&!S.trip?.cycling()}
 function closePack(){
  if(pack.hidden)return;
  pack.hidden=$('packShade').hidden=true;bag.setAttribute('aria-expanded','false')
@@ -3529,7 +3620,7 @@ function visibleGear(){
 let queuedKit13=null;
 function equip(kind){
  queuedKit13=null;
- if(!S.pack||S.P.cd>0||S.attack)return false;
+ if(!S.pack||S.P.cd>0||S.attack||S.voima?.busy)return false;
  cancelAim();
  const empty=kind==='empty',prior=S.gear?.item().kind||'maila';
  if(!S.pack.select(empty?'maila':kind))return false;
@@ -3568,7 +3659,12 @@ function encounter(reply=''){
  if(reply){
    const result=el('p',reply,'meetResult');result.setAttribute('role','status');body.append(result)
  }
- const choices=S.people.choices();
+ const play=S.voima,extra=play?.choices(p)||[];
+ if(play){
+   const info=play.detail(p);
+   para(info.label+' · voimavarat '+roundValue(info.value)+'/100 · taito '+(info.skill+1)+'/5','muted')
+ }
+ const choices=[...(!play||play.state(p)==='calm'?S.people.choices():[]),...extra];
  if(reply&&S.emptyHands&&!choices.some(o=>o.id==='help'||o.id==='team'))
    para('Aika jatkuu, kun palaat kadulle.','socialGuide');
  const actions=el('div','','encounter');
@@ -3576,6 +3672,9 @@ function encounter(reply=''){
    const b=button(action.label,()=>{
      if(S.people.near()?.id!==id){resume();return}
      const before=new Set(S.people.journal().map(o=>o.id));
+     if(extra.includes(action)){
+       const text=play.act(action.id,p);updatePeople();resume();say(play.message()||text,2400);return
+     }
      const answer=S.people.act(action.id,id);
      const recorded=S.people.journal().some(o=>!before.has(o.id));
      S.meeting=recorded||action.id==='leave'?null:{id,before,time:7,wait:.3};
@@ -3766,6 +3865,7 @@ function pause(){
    if(trial)button('Tutki NPC-kokeilua',()=>trial.inspect());
    if(S.people)button('Päiväkirja',()=>cityJournal())
  }
+ if(S.voima)button('Pelikoe ja taidot',activityMenu);
  button('Ohjaus ja asetukset',settings);
  button('Palaa alkuun',goHome)
 }
@@ -4434,7 +4534,20 @@ function conversations(c,pos,w,h){
    const avoidMini=miniBounds&&x>miniBounds.left-22&&x<miniBounds.right+22&&v<miniBounds.bottom+22;
    if(avoidMini||v-r<safe[0]+53||v>h-safe[2]-64||spots.some(p=>hypot(p.x-x,p.y-v)<p.r+r+5))continue;
    portrait(c,x,v,r,moodOf(n),live&&(T+phase)%4.1<.12,true);
-   if(trial){
+   if(S.voima){
+     const info=S.voima.detail(n);
+     if(d<0||info.value<100||info.mode!=='calm'){
+       c.save();c.fillStyle='#061320';c.fillRect(x-18,v+r+4,36,6);
+       c.fillStyle=info.color;c.fillRect(x-17,v+r+5,.34*info.value,4);
+       if(info.mode!=='calm'){
+         c.font='bold 11px system-ui';c.lineWidth=3;c.textAlign='center';
+         c.strokeStyle='#07151e';c.fillStyle='#f9eddb';
+         c.strokeText(info.label,x,v+r+22);c.fillText(info.label,x,v+r+22)
+       }
+       c.restore()
+     }
+   }
+   if(trial||n.symbol){
      c.save();c.textAlign='center';c.font='700 11px system-ui';c.lineWidth=3.5;
      c.strokeStyle='#07151e';c.fillStyle=n.color;
      c.strokeText(n.name,x,v-r-5);c.fillText(n.name,x,v-r-5);
@@ -4549,7 +4662,7 @@ function hudDraw(){
  // Nousun, Laskun ja Pyörteen vana on ilmavirta mailan perässä. Se näkyy vain siellä,
  // missä kärki oikeasti kulkee kovaa: Pyörteessä vasta, kun maila irtoaa kehosta.
  const swing=P.cast/P.wind,own=P.move!=='left'&&P.move!=='right'&&S.stage&&P.cast<P.delay&&TJ.pose(P);
- if(own&&own.trail&&set.shake&&!S.gear){
+ if(own&&own.trail&&set.shake&&!S.gear&&!S.emptyHands){
    const [from,to]=own.trail,spin=P.move==='spin',tail=spin?.12:.1,count=22,ink=spin?'#c9f1f0':P.move==='up'?'#ffcf73':'#fff0c8';
    const head=min(to,P.cast),back=max(from,P.cast-tail);
    if(P.cast>from&&head>back){
@@ -4577,7 +4690,7 @@ function hudDraw(){
  }
  // Kaaren kevyt nauha.
  const begin=.60,end=1.37,tail=.52;
- if(!own&&S.stage&&P.move&&swing>begin&&swing<end+tail&&set.shake&&Rig.tip){
+ if(!own&&!S.emptyHands&&!S.gear&&S.stage&&P.move&&swing>begin&&swing<end+tail&&set.shake&&Rig.tip){
    const count=20,head=min(end,swing),back=max(begin,swing-tail),ink='#ffaf72',power=clamp((end+tail-swing)/tail,0,1);
    const at=k=>{
      const {angle,turn,tilt,lift,twist,extend,dip,shift=0}=TJ.pose(P,k),a=P.a+turn,tip=a+angle;
@@ -4628,8 +4741,8 @@ function hudDraw(){
  c.restore()
 }
 on('pause',()=>pause());on('map',()=>chart());
-on('ride',()=>{if(mode==='play'&&S.trip&&!driving())actions.toggle()});
-on('use',()=>{if(mode==='play'&&!(S.trip&&actions.act())){S.act();events()}});
+on('ride',()=>{if(mode==='play'&&S.trip&&!driving()&&(!S.voima||S.voima.can(S.P)))actions.toggle()});
+on('use',()=>{if(mode==='play'&&(!S.voima||S.voima.can(S.P))&&!(S.trip&&actions.act())){S.act();events()}});
 let lift0=1.6;const cwide=()=>innerWidth>innerHeight;let lvl=0,adapt=true,av=0,av0=0;const LV=[1,.8,.64,.5];
 function layout(){
   Gfx.angle(set.pitch,set.zoom);
@@ -4680,23 +4793,25 @@ function tick(now){
    if(mode==='play'){
      if(stop>0)stop-=dt;
      else{
-       input();
+       input();S.voima?.input(I);
        if(!driving()&&!S.emptyHands&&!S.gear&&I.fire&&!S.want&&!I.shot&&S.P.cd===0)I.shot={move:I.fire};
        const n=Math.ceil(dt/.017);
        if(driving()){
          I.shot=I.fire=I.face=null;I.ready=false;
          for(let i=0;i<n;i++)S.step(dt/n,I)
        }else if(S.gear){
-         const {shot}=I,aim=throwInput.aim(st.R);I.shot=null;I.ready=false;I.face=S.trip?.cycling()?null:S.gear.face();
+         const {shot}=I,held=S.voima?.busy||S.voima&&!S.voima.can(S.P),aim=held?null:throwInput.aim(st.R);
+         I.shot=null;I.ready=false;I.face=S.trip?.cycling()||held?null:S.gear.face();
          for(let i=0;i<n;i++){
            S.step(dt/n,I);
-           if(!S.P.dead&&!S.trip?.local()&&!S.trip?.cycling())S.gear.step(dt/n,{shot:i===0?shot:null,aim})
+           if(!S.P.dead&&!S.trip?.local()&&!S.trip?.cycling())S.gear.step(dt/n,{shot:i===0&&!held&&(!S.voima||S.voima.can(S.P))?shot:null,aim})
          }
        }else for(let i=0;i<n;i++){
          S.step(dt/n,I);
          if(S.pack){const fired=S.pack.idle(dt/n);if(fired.length)gearEvents(fired)}
        }
        if(!S.trip?.local()){if(!S.P.dead)updatePeople(dt);events();if(S.gear)gearEvents();fxStep(dt);if(mode==='play')ambience()}
+       const feedback=S.voima?.message();if(feedback)say(feedback,1900);
        if(S.P.dead>1.3)down();
      }
      if(++frames>55&&raw<.5){
