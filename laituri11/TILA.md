@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Nyrkit, potkut ja kaatumiset uusiksi · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Hiekkalaatikossa kuusi NPC-koetta · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kolme aloitusvalintaa
 
@@ -14,11 +14,17 @@ Kaikissa tiloissa **Tauko → Palaa alkuun** avaa kolme aloituspainiketta. Uudel
 
 ## Hiekkalaatikko ja NPC-kokeilu
 
-Paina **Aloita koe**. Kolme tarinasta irrallista henkilöä liikkuu lähtöaukiolla. [Kaksi suuntaa Helsingissä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?tila=hiekkalaatikko&kaupunki=hki&koe=risti) aukeaa suoraan linkistä. Aiemmat Vapaan koelinkit toimivat edelleen. **Tavallinen päivä** jättää ajoituksen sinulle. **Sama tulipalo** syttyy kolmen pelisekunnin kohdalla ja voimistuu 13 sekunnin kohdalla. **Kaksi suuntaa** yhdistää lännessä näkyvän tulen ja idästä kuuluvan pamauksen.
+Valitse tilanne ja paina **Aloita koe**. Kokeet alkavat heti lähtöaukiolla. Koeryhmä ja tulokset kuuluvat vain tähän kokeeseen.
 
-**Pamaus** tuottaa äänen idässä. **Tuli → Tuli + → Pois** vaihtaa palon tilaa ja ohittaa jäljellä olevat palon ajastukset. Palon merkki on kuvitteellinen koetapahtuma. **Tutki** pysäyttää ajan. Vaihda henkilöä nimestä, vertaa havaintoja, tulkintoja, tunteita, luottamusta ja toimintojen pisteitä. Avaa aiempi päätös nähdäksesi sen aikaiset perustelut. **Sama alusta** palauttaa alkuasetelman. **Vaihda tehtävät** kierrättää lähtöpaikat ja tehtävät, henkilöillä säilyvät omat taipumukset ja lähtömuistot.
+- **Ihminen vastaan ihminen**. Paina **Haasta**. Käytä tyhjin käsin näytön oikean puolen napautuksia ja nopeita pyyhkäisyjä. Harjoituspari lähestyy, voi torjua, vastaa ja väsyy. Pari voi luovuttaa. Voit painaa **Rauha** tai kävellä pois. **Tutki → Vaihda vastustaja** vaihtaa profiilia.
+- **Jengikohtaaminen**. Vuoro-jengin jäsen pyytää apua kuorman kuljetukseen. Seuraa, kuka kuulee kutsun, näkee toisen jo auttavan tai jää varmistamaan asiaa. Kokeile toisella kerralla pamausta. Ilman vahvistusta jäsen voi poistua tyhjin käsin.
+- **Elävä katu**. Jää paikallesi. Kolme työntekijää saapuu vasemmalta, noutaa tavaransa, vie ne värimerkeille ja poistuu aukiolta. Toimitettu tavara jää näkyviin. Seuraa lukumääriä ja vertaa **Tutki**-näkymässä aikoja, matkoja ja tekoja. **Vaihda vuoroa** kierrättää työnjakoa kummassakin kuljetuskokeessa.
 
-Nimen yläpuolella lukee tilan salliessa, mitä hahmo tekee. **Tutki** näyttää myös viimeiset teot ja käynnit työpisteillä. Vertaa **Kaksi suuntaa** -kokeessa tilannetta juuri pamauksen jälkeen ja muutamaa pelisekuntia myöhemmin. Katokselle suuntaava voi tovin päästä olla suojassa ja palata sieltä töihin. Hahmot kiertävät aukion esteitä ja ottavat huomioon muistamansa tulen. Rauhoittuminen riippuu etäisyydestä ja koetusta muutoksesta. Työpisteen käynti ja tauko kuvaavat työntekoa. Aukion tavaroita ei siirrellä.
+[Kaksi suuntaa Helsingissä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?tila=hiekkalaatikko&kaupunki=hki&koe=risti) aukeaa suoraan linkistä. Aiemmat Vapaan koelinkit toimivat edelleen. **Tavallinen päivä** jättää ajoituksen sinulle. **Sama tulipalo** syttyy kolmen pelisekunnin kohdalla ja voimistuu 13 sekunnin kohdalla. **Kaksi suuntaa** yhdistää lännessä näkyvän tulen ja idästä kuuluvan pamauksen.
+
+Harjoitusottelun ulkopuolella **Pamaus** tuottaa äänen idässä. **Tuli → Tuli + → Pois** vaihtaa palon tilaa ja ohittaa jäljellä olevat palon ajastukset. Palon merkki on kuvitteellinen koetapahtuma. **Tutki** pysäyttää ajan. Vaihda henkilöä nimestä, vertaa havaintoja, tulkintoja, tunteita, luottamusta ja toimintojen pisteitä. Avaa aiempi päätös nähdäksesi sen aikaiset perustelut. **Sama alusta** palauttaa alkuasetelman. **Vaihda tehtävät** kierrättää lähtöpaikat ja tehtävät, henkilöillä säilyvät omat taipumukset ja lähtömuistot.
+
+Nimen yläpuolella lukee tilan salliessa, mitä hahmo tekee. **Tutki** näyttää myös viimeiset teot ja käynnit työpisteillä. Vertaa **Kaksi suuntaa** -kokeessa tilannetta juuri pamauksen jälkeen ja muutamaa pelisekuntia myöhemmin. Katokselle suuntaava voi tovin päästä olla suojassa ja palata sieltä töihin. Hahmot kiertävät aukion esteitä ja ottavat huomioon muistamansa tulen. Rauhoittuminen riippuu etäisyydestä ja koetusta muutoksesta. Kolmessa alkuperäisessä kokeessa käynti työpisteellä ja tauko kuvaavat työntekoa.
 
 Kokeile **Juttele → Auta** ja jää lähelle kolmeksi pelisekunniksi. Vertaa lähtemällä kesken avun. Kokeen muisti koskee vain tätä retkeä. Ulkoalueen koe pysähtyy sisätilassa ja maantiellä. Kaupungin vaihto päättää kokeen.
 
@@ -191,6 +197,12 @@ Chromium ja WebKit läpäisivät kumpikin 64 näkymäkoetta pysty- ja vaakasuunn
 Valinnainen `testit/sisat16-kaikki.cjs` tarkistaa WebGL-kuvan jokaisen tason tulopisteessä suoraan moottorista. Käyttöliittymästä tehtäviin kulkukokeisiin valitaan otos. Tarkista yhdistämisen jälkeen aidolla puhelimella myös pystynäytön leveys, pitkän käytävän käännös ja pienkartan luettavuus. Avoimia sisältöpäätöksiä ei ole.
 
 **NPC-kokeilu ja toimintakyky 27.12.2026**
+
+`botit/vuoro.js` täydentää saman `koe.js`-mallin päätösvaihtoehtoja. `toiminta.js` hoitaa harjoitusparin voimavarat ja eleet. `node testit/modet10.cjs` ajaa myös `testit/vuoro.cjs`-kokeet kolmessa kaupungissa kolmella työnjaolla. Ne tarkistavat askeleet, kuorman paikan, toiston, avunpyynnön katveet, poistumisen, torjunnan, luovutuksen ja rauhan. `VUORO=1 node testit/npc-koe-selain.cjs` avaa uudet tilanteet valikosta. `ELAVA=1` ajaa saman selaintestin Elävällä kadulla tavallisella pelikellolla. WebKitin saa valinnalla `WEBKIT=1`.
+
+Kussakin kokeessa on yksi harjoitus tai työvuoro kerrallaan. Kaupungin jatkuvaa taustaelämää tai ryhmien pysyvää muistia ei ole tässä toteutettu. Yhdistämiskokeessa kaikki 54 häiriötöntä toimitusta ja poistumista onnistuivat kolmessa kaupungissa kolmella työnjaolla. Elävän kadun osuus oli 27 ja Jengikohtaamisen 27. Elävä katu valmistui myös WebKitin tavallisella pelikellolla. Selainkoe tarkistaa kaikkien kuuden valinnan nimet, tunnukset ja oletusvalinnan. Se mittaa pelin painikkeet vasta uuden ruutukoon piirron jälkeen.
+
+Fyysistä puhelinta ei testattu. Kokeile puhelimella, ehtiikö torjunnan ja eri aikaan alkavan yhteistyön havaita pelatessa.
 
 `node testit/modet10.cjs` mittaa kolmen henkilön siirtymät ja paluun työpisteille 72 pelisekunnin ajan kussakin kaupungissa. Mukana ovat molemmat ajastetut tilanteet ja käsin yhtä aikaa käynnistetty tuli ja pamaus. Vertailussa pelaaja, auto ja pyörä pysyvät paikoillaan. Selainkoe tarkistaa myös repun kautta avatun kohtaamisen ja molemmat aseettomat eleet Vapaassa ja Tarinassa.
 

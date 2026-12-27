@@ -61,6 +61,7 @@ for(const [id,spec] of Object.entries(CITIES)){
    assert(s.people.inspect().people.every(p=>p.steps.length&&p.steps.length<=8&&p.activity));
    console.log(id,koe,'· pisimmät tauot (s) / työpisteet',group.map(g=>[g.longest/20,g.p.visits]))
  }
+ require('./vuoro.cjs')({city,id,attach,M,data});
  const counts=[];
  for(const i of [0,1,2,3,4]){
    const run=M.read(M.url(i===4,id,i)),s=city.create();

@@ -18,13 +18,26 @@ async function check(browser){
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
  p.setDefaultTimeout(Number(process.env.PW_TIMEOUT)||95000);
+ // Valinnainen savukoe tavallisella pelikellolla ilman askellusta tai simulaation lukemista.
+ if(process.env.ELAVA){
+   await p.setViewportSize({width:390,height:844});
+   await p.goto(url);await p.tap('#sandbox');await p.tap('[data-plan="katu"]');await p.tap('#pickStart');
+   await p.locator('.koeResult').filter({hasText:'Kaikki lähtivät · 3/3'}).waitFor();
+   await p.tap('#koeRead');await p.locator('.koeRead').waitFor();
+   for(let i=0;i<3;i++){
+     await p.tap('[data-actor="'+i+'"]');
+     assert.match(await p.innerText('#body'),/Toimitettu .*poistunut/i)
+   }
+   assert.deepEqual(errors,[]);console.log('Elävä katu · kolme toimitusta ja poistumista ilman pelaajaa tavallisella pelikellolla OK');
+   return
+ }
  await p.addInitScript(()=>{
    const native=requestAnimationFrame.bind(window);
    window.requestAnimationFrame=f=>f.name==='tick'?(window.nextFrame=f,0):native(f);
    // Lue syntynyt ele muuttamatta pelaajan tai NPC:n tilaa.
    Object.defineProperty(window,'LautturiToiminta',{configurable:true,set(rules){
      const create=rules.create;
-     rules.create=(s,options)=>{const v=create(s,options);window.gesture=()=>v.gesture?.kind;return v};
+     rules.create=(s,options)=>{const v=create(s,options);window.sim=s;window.gesture=()=>v.gesture?.kind;return v};
      Object.defineProperty(window,'LautturiToiminta',{configurable:true,writable:true,value:rules})
    }})
  });
@@ -70,6 +83,10 @@ async function check(browser){
    assert.match(await p.title(),/Hiekkalaatikko/);assert(await p.locator('#writeHere').isHidden())
  };
  try{
+   if(process.env.VUORO){
+     await require('./vuoro-selain.cjs')({p,url,frame,tap,launch,shot,visible,fits});
+     assert.deepEqual(errors,[]);return
+   }
    await p.goto(url);await visible('#free');
    await p.evaluate(keys=>keys.forEach(k=>localStorage.setItem(k,'säilyy')),marks);
    await tap('#write');assert.equal(await p.locator('#chooseNPC').count(),0);

@@ -33,7 +33,7 @@ function create(S,{config={},random=Math.random,template}={}){
    const n=get(p);
    n.bold=p.profile?.confidence??[.38,.86,.54][i%3];
    n.sensitive=p.profile?.risk??[.83,.34,.62][i%3];
-   n.skill=[2,4,1][i%3];return n
+   n.skill=[2,4,1][p.spar?p.i:i%3];return n
  });
  let sense=0,gesture=null,notice='',sample=null,nearby=[];
  /* Isku jatkuu edellisen asennosta. body on viimeisin asento, still aika sen jälkeen. */
@@ -68,6 +68,10 @@ function create(S,{config={},random=Math.random,template}={}){
  }
  const setMode=(p,mode,seconds,reason)=>{
    const n=get(p);
+   if(p.spar&&mode!=='conflict'){
+     p.spar.guard=0;strikes.delete(p);
+     if(n.mode==='conflict')p.spar.result=reason
+   }
    n.mode=mode;n.until=seconds;n.reason=reason;
    if(mode==='retreat'&&!n.lastPlayer)n.lastPlayer=at(p);
    if(p!==P&&human.has(p))S.people.event?.(p,words[mode]+' · '+reason);
@@ -78,6 +82,7 @@ function create(S,{config={},random=Math.random,template}={}){
    n.value=max(0,n.value-amount);n.rest=limits.rest;
    if(!can(p)){
      n.mode='calm';n.until=0;strikes.delete(p);
+     if(p.spar){p.spar.result='Harjoitus päättyi lepoon.';p.spar.guard=0}
      // Voimat loppuivat ilman suoraa iskua: jalat pettävät.
      react(p,'fall',p.a+Math.PI,.6);
      if(p===P){
@@ -105,6 +110,32 @@ function create(S,{config={},random=Math.random,template}={}){
      }
    }
  }
+ // Harjoituksella on sama voimavara, tilat, osumat ja eleet kuin muilla kohtaamisilla.
+ function spar(p,begin){
+   const b=p.spar,n=get(p);
+   if(!b||!walkers.includes(p))return '';
+   if(!begin){
+     if(state(p)!=='conflict')return '';
+     setMode(p,'calm',0,'Sovittiin rauha.');n.fear=0;want=null;
+     return b.result
+   }
+   if(!here()||!can(P)||!can(p)||state(p)!=='calm'||!clear(p,P,2.55)||P.dead)return 'Tule lähemmäs ja odota, että kumpikin on valmis.';
+   if(!S.emptyHands)return 'Valitse repusta Nyrkit ja potkut.';
+   if(n.value<limits.green)return 'Anna harjoitusparin palautua rauhassa.';
+   S.people.interrupt?.(p);
+   Object.assign(b,{result:'Harjoitus käynnissä',round:b.round+1,guard:0,guards:0,blocks:0,answers:0,hits:0});
+   n.clock=1.45;n.lastPlayer=at(P);n.blows=0;p.a=angle(p,P);
+   setMode(p,'conflict',0,'Suostuin harjoitukseen.');
+   return b.result
+ }
+ function yieldRound(p){
+   const n=get(p);
+   if(state(p)==='conflict'&&n.value<=29+12*n.sensitive+6*(1-n.bold)+7*p.doubt){
+     setMode(p,'surrender',9,'Voimat vähenevät. Luovutan.');want=null;
+     notice=p.name+' luovutti';return true
+   }
+   return false
+ }
  function conflict(p){
    const n=get(p),trust=S.people.trust?.(p)??.3;
    n.trust=trust;n.lastPlayer=at(P);
@@ -118,7 +149,7 @@ function create(S,{config={},random=Math.random,template}={}){
  }
  function bindable(p){return walkers.includes(p)&&!p.dead&&!get(p).tied&&['surrender','down'].includes(state(p))}
  function choices(p){
-   if(!walkers.includes(p)||!here()||!can(P)||!clear(p,P,2.55))return [];
+   if(p.offstage||!walkers.includes(p)||!here()||!can(P)||!clear(p,P,2.55))return [];
    if(get(p).tied)return [{id:'release',label:'Vapauta'}];
    const list=[];
    if(bindable(p))list.push({id:'bind',label:'Köysi · sido'});
@@ -130,6 +161,7 @@ function create(S,{config={},random=Math.random,template}={}){
  function act(id,p){
    if(!choices(p).some(o=>o.id===id))return '';
    const n=get(p);
+   if(p.spar&&(id==='challenge'||id==='peace'&&state(p)==='conflict'))return spar(p,id==='challenge');
    if(id==='challenge'){
      S.people.interrupt?.(p);conflict(p);
      return notice
@@ -153,7 +185,7 @@ function create(S,{config={},random=Math.random,template}={}){
    // Kukaan ei kuule ryhmän ajatuksia. Apu edellyttää uhkaa ja havaintoa kummastakin.
    for(const p of walkers){
      const n=get(p);
-     if(!can(p)||n.danger?.source!==f||!sees(p,f,8)||!sees(p,P,8)||n.seen.has(f))continue;
+     if(p.offstage||!can(p)||n.danger?.source!==f||!sees(p,f,8)||!sees(p,P,8)||n.seen.has(f))continue;
      n.seen.add(f);
      S.people.support?.(p,'Näin pelaajan pysäyttävän minua huolestuttaneen zombin.');
      n.trust=S.people.trust?.(p)??n.trust;
@@ -162,10 +194,11 @@ function create(S,{config={},random=Math.random,template}={}){
  }
  function observe(){
    nearby=S.foes.filter(f=>!f.dead&&f.t==='raato'&&f.rise<=.5&&
-     (dist(P,f)<12||walkers.some(p=>dist(p,f)<9)));
+     (dist(P,f)<12||walkers.some(p=>!p.offstage&&dist(p,f)<9)));
    // Odottava lähtöjoukko ja rauhallisen kävelyn vastustajat ovat tauolla.
    if(S.waitForStart||S.calm)return;
    for(const [i,p] of walkers.entries()){
+     if(p.offstage)continue;
      const n=actors[i];
      const f=nearby.filter(q=>can(q)&&q.st!=='stagger'&&sees(p,q,7.8)).sort((a,b)=>dist(p,a)-dist(p,b))[0];
      if(!can(p))continue;
@@ -228,8 +261,13 @@ function create(S,{config={},random=Math.random,template}={}){
    const dir=angle(P,q),x=q.x-cos(dir)*.24,z=q.z-sin(dir)*.24;
    const push=m.wide?dir+(a.flip?.6:-.6):dir;
    if(human.has(q)){
-     spendHit(q,(18+skills.empty*2)*pace(P)*m.power,m,push);
-     if(can(q))conflict(q)
+     const cost=(18+skills.empty*2)*pace(P)*m.power;
+     if(q.spar?.guard){
+       q.spar.blocks++;q.spar.guard=0;spend(q,cost*.28);S.people.event(q,'Torjuin. Se vei voimia.');
+       notice=q.name+' torjui'
+     }else spendHit(q,cost,m,push);
+     if(q.spar)yieldRound(q);
+     else if(can(q))conflict(q)
    }else{
      q.flash=.72;q.reaction='';q.kx=cos(push)*m.push;q.kz=sin(push)*m.push;
      q.tm=max(q.st==='stagger'?q.tm:0,.68);q.st='stagger';q.seen=true;
@@ -277,7 +315,23 @@ function create(S,{config={},random=Math.random,template}={}){
  }
  // Kulkijan isku tähdätään näkyvästi, joten sen ehtii väistää.
  function counter(p,n,dt){
-   const g=strikes.get(p);
+   const g=strikes.get(p),b=p.spar;
+   if(b){
+     if(state(p)!=='conflict'){strikes.delete(p);b.guard=0;return}
+     if(yieldRound(p))return;
+     const visible=sees(p,P,4.5);
+     if(visible){n.lastPlayer=at(P);p.a=angle(p,P)}
+     if(!g){
+       b.guard=dec(b.guard,dt);
+       if(!visible||reactions.has(p)){b.guard=0;return}
+       // Yksi puolustautumispäätös ennen kutakin vastausta. Nähty liike aikaistaa päätöstä.
+       if(b.guards<=b.answers&&dist(p,P)<2.3&&(gesture?.keys||n.clock<.96)){
+         b.guards++;b.guard=.48+.25*n.bold;spend(p,3);
+         S.people.event(p,'Suojauduin.');if(yieldRound(p))return
+       }
+       if(b.guard)return
+     }
+   }
    if(g){
      g.age+=dt;
      if(!g.done&&g.age>=g.hit){
@@ -285,13 +339,18 @@ function create(S,{config={},random=Math.random,template}={}){
        if(dist(p,P)<2.25&&clear(p,P,2.25)&&can(P)){
          const dir=angle(p,P);
          react(P,'stumble',dir,g.move==='heijari'?1:.7);
+         if(b)b.hits++;
          spend(P,(10+n.skill*1.6)*pace(p));
          emit('taken',{who:p,move:g.move,x:P.x,z:P.z,y:1.05,angle:dir})
        }
      }
      if(g.age>=g.span)strikes.delete(p)
    }else if(!n.clock&&state(p)==='conflict'&&!reactions.has(p)&&dist(p,P)<2.1){
-     n.clock=1.5;n.blows=(n.blows||0)+1;
+     if(b){
+       spend(p,8);if(yieldRound(p))return;
+       b.answers++;S.people.event(p,'Vastasin harjoitusparille.')
+     }
+     n.clock=b?2.1:1.5;n.blows=(n.blows||0)+1;
      const name=T.combo[n.blows%3];
      // Reitti ei siirry: kulkija ojentautuu piirrossa pelaajaan asti ja palaa.
      strikes.set(p,T.start(name,{slow:name==='heijari'?1:1.7,gap:min(.9,max(0,dist(p,P)-1.05))}));
@@ -313,6 +372,7 @@ function create(S,{config={},random=Math.random,template}={}){
    recover(P,dt,here()&&(danger||walkers.some(active)));
    for(const f of nearby)if(states.has(f))recover(f,dt,!S.calm&&(f.st==='wind'||f.st==='chase'));
    for(const p of walkers){
+     if(p.offstage)continue;
      const n=get(p);
      n.era=dec(n.era,dt);
      if(!n.era){n.threat=0;n.danger=null}
@@ -334,11 +394,11 @@ function create(S,{config={},random=Math.random,template}={}){
  function detail(p){
    const n=get(p),mode=state(p);
    const alarm=max(n.threat*(.48+(n.sensitive??.5)*.55),n.fear);
-   const locked=!can(p)||reactions.has(p)||strikes.has(p)||mode==='surrender'||mode==='conflict';
+   const locked=!can(p)||reactions.has(p)||strikes.has(p)||mode==='surrender'||mode==='conflict'&&(!p.spar||!!p.spar.guard);
    const retreat=mode==='retreat'||alarm>.25&&n.danger&&mode==='calm';
    const escape=mode==='retreat'?n.lastPlayer:n.danger?at(n.danger):null;
    const symbol={surrender:'☹',tied:'∞',down:'…',conflict:'!',retreat:'↗'}[mode]||'';
-   return {mode,label:words[mode],locked,retreat:!!retreat,escape,reason:n.reason,
+   return {mode,label:words[mode],swing:strikes.has(p),locked,retreat:!!retreat,escape,reason:n.reason,
      factor:pace(p),alarm,symbol,trust:n.trust,danger:n.danger?at(n.danger):null,seen:n.era>2.48,skill:n.skill,
      value:n.value,color:color(n.value)}
  }
@@ -356,19 +416,19 @@ function create(S,{config={},random=Math.random,template}={}){
      return true
    }
    const q=[[-1,-5],[2,-4],[-3,-3],[3,0],[0,4]].map(([x,z])=>({x:P.x+x,z:P.z+z}))
-     .find(pos=>W.free(pos.x,pos.z,.56)&&W.sight(P,pos)&&walkers.every(p=>dist(p,pos)>1.3));
+     .find(pos=>W.free(pos.x,pos.z,.56)&&W.sight(P,pos)&&walkers.every(p=>p.offstage||dist(p,pos)>1.3));
    if(!q)return false;
    sample={...template,...q,hx:q.x,hz:q.z,id:1000001,uid:'pelikoe',st:'idle',seen:false,tm:0,kx:0,kz:0,ph:0};
    S.foes.push(sample);S.waitForStart=false;S.calm=false;sense=0;return true
  }
  const api={get,can,state,pace,rank,spread,vary,spend,skills,limits,words,color,active,detail,decorate,
-    assisted,bindable,choices,act,tick,input,toggleZombie,hasSample:()=>!!sample,allowsSample:()=>!!template,
+    assisted,bindable,choices,act,tick,input,spar,toggleZombie,hasSample:()=>!!sample,allowsSample:()=>!!template,
     changeSpace(){gesture=want=null;strikes.clear();still=9;combo=-1},
     react,shape:p=>T.shape(reactions.get(p)),fallen:p=>reactions.get(p)?.kind==='fall',
     reacting:p=>reactions.get(p)?.kind||'',
     // Pelaajan ja kulkijan taisteluasento piirtoa varten. null, kun kädet ovat vapaat.
     figure(p=P){
-      if(p!==P){const g=strikes.get(p);return g?T.figure(T.vector(g),g):null}
+      if(p!==P){const g=strikes.get(p);return g?T.figure(T.vector(g),g):p.spar?.guard?T.figure(T.guard):null}
       if(gesture&&!gesture.keys)return null;
       if(!gesture&&(!S.emptyHands||still>.8))return null;
       return T.figure(figureNow(),gesture)

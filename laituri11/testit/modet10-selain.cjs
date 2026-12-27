@@ -46,6 +46,8 @@ async function test(b){
    await p.setViewportSize(size);
    await p.waitForFunction(s=>innerWidth===s.width&&innerHeight===s.height,size);
    await visible(q);
+   // Pelikello on pysäytetty. Piirrä kohdemerkki uuteen sijaintiin vasta koon vaihduttua.
+   if(q==='#bar')await frame();
    const result=await p.locator(q).evaluate(n=>{
      const items=[...n.querySelectorAll('button')].filter(e=>e.offsetWidth);
      return [n.scrollWidth<=n.clientWidth+1,items.filter(e=>{let r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth+1||r.height<40}).map(e=>e.textContent)]
@@ -98,7 +100,12 @@ async function test(b){
      await outside();await hidden('#picker');
      await tap('#write');await screen(size,'#picker');await outside();await hidden('#picker');
      await tap('#sandbox');await screen(size,'#picker');
-     assert.equal(await p.locator('#picker [data-plan]').count(),3);
+     const plans=p.locator('#picker [data-plan]');
+     assert.deepEqual(await plans.evaluateAll(bs=>bs.map(b=>[b.dataset.plan,b.textContent.trim()]).sort()),[
+       ['arki','Tavallinen päivä'],['jengi','Jengikohtaaminen'],['kaksin','Ihminen vastaan ihminen'],
+       ['katu','Elävä katu'],['palo','Sama tulipalo'],['risti','Kaksi suuntaa']
+     ]);
+     assert.deepEqual(await plans.evaluateAll(bs=>bs.filter(b=>b.getAttribute('aria-pressed')==='true').map(b=>b.dataset.plan)),['arki']);
      assert.equal(await p.locator('#pickStart').innerText(),'Aloita koe');
      assert.equal(await p.locator('#picker [data-level]').count(),0);
      if(shot&&[320,568,844].includes(size.width))await capture('hiekka-'+size.width);

@@ -61,6 +61,7 @@ node ../maailma/tre-sisat12/kulku.cjs
 node ../maailma/jyv-sisat12/testi.cjs
 node kerrokset12-selain.cjs
 node npc-koe-selain.cjs
+VUORO=1 node npc-koe-selain.cjs
 node tappelu-selain.cjs
 node valopaja-selain.cjs
 node sisat16-selain.cjs
