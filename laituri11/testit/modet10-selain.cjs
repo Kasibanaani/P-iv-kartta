@@ -18,13 +18,13 @@ const sizes=(process.env.SIZES||'320x568,390x844,844x390,820x1180,1280x800').spl
 async function test(b){
  const url='http://127.0.0.1:'+server.address().port+'/laituri11/';
  const p=await b.newPage({viewport:sizes[0],hasTouch:true,isMobile:true});
- p.setDefaultTimeout(180000);
+ p.setDefaultTimeout(Number(process.env.PW_TIMEOUT)||240000);
  // Piirrä yksi kehys kerrallaan myös hitaalla ohjelmistopiirrolla (kuten valikot9).
  if(!process.env.LIVE_CLOCK)await p.addInitScript(()=>{
    const native=requestAnimationFrame.bind(window);
    window.requestAnimationFrame=f=>f.name==='tick'?(window.nextFrame=f,0):native(f)
  });
- const frame=async()=>{if(!process.env.LIVE_CLOCK)await p.evaluate(()=>{window.nextFrame(performance.now())})};
+ const frame=async()=>{if(!process.env.LIVE_CLOCK)await p.evaluate(()=>{window.nextFrame(performance.now());window.nextFrame(performance.now()+40)})};
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.error('pageerror',e.message)});
  let mouse=false;
@@ -53,15 +53,40 @@ async function test(b){
  const home=async()=>{await btn('Palaa aloitukseen');await title();assert.equal(p.url(),url)};
  const check=async before=>assert.deepEqual(await saves(),before);
  try{
-   await p.goto(url);console.log('Ladattu');await title();await frame();console.log('Käynnistetty');await capture('alku');
+   await p.goto(url);console.log('Ladattu');await title();if(!process.env.MENUS)await frame();console.log('Käynnistetty');await capture('alku');
    const empty=await saves();assert(empty.every(v=>v===null));
+   if(process.env.LEGACY==='1'){
+     await tap('#train');await btn('Kehity alusta');await visible('#pause');await frame();
+     await tap('#pause');await btn('Palaa alkuun');await title();await check(empty);
+     console.log('Harjoituksen keskeytys ja paluu alkuun OK');
+     await tap('#go');await tap('#pause');await btn('Valitse alue');
+     const prior=(await saves())[0];assert(prior);await btn('Helsinki');
+     await visible('#bag');await frame();await tap('#drive');await frame();await visible('#speed');
+     await tap('#pause');await btn('Pelitilat');await title();
+     const local=await saves();assert.equal(local[0],prior);assert.equal(JSON.parse(local[1]).game.ver,1);
+     console.log('Helsinki · auto ja V1 tallessa');
+     await tap('#free');await btn('Tyhjä');await tap('.toggles button:nth-child(5)');await tap('#pickStart');
+     await visible('#ride');await frame();assert(!await p.isVisible('#drive'));
+     await tap('#ride');await frame();await check(local);
+     await p.reload();await visible('#ride');await frame();await tap('#pause');await home();await check(local);
+     console.log('Vapaa · vain pyörä, uudelleenlataus ja tallenteiden eristys OK');
+     await tap('#timeline');await tap('[data-phase=penkki]');await tap('#pickStart');
+     await visible('#use');await frame();await tap('#pause');await home();await check(local);
+     await tap('#areas');await btn('Helsinki');await visible('#speed');await frame();
+     assert.equal((await saves())[0],prior);assert.deepEqual(errors,[]);
+     console.log('OK',b.browserType().name(),'vaihekokeen keskeytys ja paluu omaan kaupunkiin autossa');
+     return
+   }
    for(const size of sizes){
      await screen(size,'#title');
      await tap('#free');await screen(size,'#picker');await btn('Tyhjä');await outside();
-     await tap('#timeline');await screen(size,'#picker');await outside();
+     await tap('#timeline');await screen(size,'#picker');
+     assert(await p.locator('.phases [aria-pressed=true]').evaluate(n=>n===document.activeElement));
+     await outside();
      console.log('Valikot',size.width,size.height)
    }
-   await check(empty);
+   await check(empty);assert.deepEqual(errors,[]);
+   if(process.env.MENUS)return;
    await screen(sizes[0],'#title');await tap('#go');await tap('#pause');
    const before=await saves();assert.equal(JSON.parse(before[0]).game.stage,0);
    await btn('Pelitilat');await title();console.log('Tarina tallessa');

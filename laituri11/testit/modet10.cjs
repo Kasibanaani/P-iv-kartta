@@ -47,6 +47,18 @@ for(let i=0;i<32;i++){
    assert.deepEqual(s.foes.map(f=>[f.x,f.z]),position);
    s.step(1/60,{lx:1,ly:0});assert(!s.waitForStart)
  }else{s.step(1/60,{});assert.equal(s.foes.length,0)}
+ // Kokeile kumpaakin kulkupeliä samasta alusta myös yksin ja ilman varusteita.
+ for(const part of ['car','bike']){
+   if(!run[part])continue;
+   const vehicle=city.create();attach(city,vehicle,run,data);
+   const driving=part==='car',v=driving?vehicle.car:vehicle.trip;
+   assert(v.toggle());vehicle.step(1/60,{lx:0,ly:0});
+   assert(driving?v.riding():v.cycling());
+   if(driving)assert(!vehicle.trip.toggle());
+   else if(vehicle.car)assert(!vehicle.car.canEnter());
+   assert(v.toggle());assert(!vehicle.car?.riding()&&!vehicle.trip.cycling())
+ }
  if(i%8===7)console.log(i+1,'/ 32 OK');
 }
+console.log('Vapaa · ajoneuvoon nousu ja poistuminen yhdistelmissä OK');
 console.log('Vapaa · kaikki 32 yhdistelmää sekä lähellä olevat kulkijat, ajoneuvot ja välineet OK');
