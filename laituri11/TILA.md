@@ -1,24 +1,26 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · NPC-kokeilu ja toimintakyky · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Hiekkalaatikko · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
-## Kaksi aloitusvalintaa
+## Kolme aloitusvalintaa
 
 **Vapaa** → valitse Helsinki, Tampere tai Jyväskylä ja vastustajien määrä. Jokaisen kaupungin retki alkaa omalta lähtöaukiolta. Kulkijat, reppu, auto ja pyörä ovat heti lähellä. Vastustajat odottavat liikkeelle lähtöä tai toimintaa. Neljä määrää ovat nolla, joka kuudes, joka toinen ja kaikki nykyiset vastustajat. Viittä valintakytkintä ei enää ole.
 
 **Tarina** → valitse kaupunki ja avaa se. Tämä on tekijän työtila kehityksen ajaksi. Kaupunkien ympäristöt, ihmiset, välineet, ajoneuvot ja ohjaimet tulevat samasta pelistä. Kirjoittaessa ei ole oletuksena vastustajia eikä pakollisia tapahtumia. Emil kirjoittaa sisällön itse. Pitkät maantiet ovat käytössä Vapaassa.
 
-Kummassakin tilassa **Tauko → Palaa alkuun** avaa kaksi aloituspainiketta. Uudelleenlataus aloittaa liikkumisen samasta kaupunkikohtaisesta lähtöpaikasta. Selain säilyttää ohjausasetukset erikseen avaimessa `lautturi:ohjaus:1`. Kummallakaan pelitilalla ei ole pelitilanteen välitallennusta. Aiemmat V1-tiedot säilyvät.
+**Hiekkalaatikko** → valitse kaupunki ja tilanne. Sama valikko aukeaa oikotietä **Vapaa → Hiekkalaatikko**. Kaupunki säilyy valittuna. **Takaisin Vapaaseen** palauttaa myös valitsemasi vastustajamäärän.
 
-## NPC-kokeilu Vapaassa
+Kaikissa tiloissa **Tauko → Palaa alkuun** avaa kolme aloituspainiketta. Uudelleenlataus aloittaa liikkumisen samasta kaupunkikohtaisesta lähtöpaikasta. Selain säilyttää ohjausasetukset erikseen avaimessa `lautturi:ohjaus:1`. Pelitilanteesta ei tehdä välitallennusta. Aiemmat V1-tiedot säilyvät.
 
-Valitse kaupunki ja **NPC-kokeilu**. Kolme tarinasta irrallista henkilöä liikkuu lähtöaukiolla. **Tavallinen päivä** jättää ajoituksen sinulle. **Sama tulipalo** syttyy kolmen pelisekunnin kohdalla ja voimistuu 13 sekunnin kohdalla. **Kaksi suuntaa** yhdistää lännessä näkyvän tulen ja idästä kuuluvan pamauksen.
+## Hiekkalaatikko ja NPC-kokeilu
+
+Paina **Aloita koe**. Kolme tarinasta irrallista henkilöä liikkuu lähtöaukiolla. Julkaisun jälkeen [Kaksi suuntaa Helsingissä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?tila=hiekkalaatikko&kaupunki=hki&koe=risti) aukeaa suoraan linkistä. Aiemmat Vapaan koelinkit toimivat edelleen. **Tavallinen päivä** jättää ajoituksen sinulle. **Sama tulipalo** syttyy kolmen pelisekunnin kohdalla ja voimistuu 13 sekunnin kohdalla. **Kaksi suuntaa** yhdistää lännessä näkyvän tulen ja idästä kuuluvan pamauksen.
 
 **Pamaus** tuottaa äänen idässä. **Tuli → Tuli + → Pois** vaihtaa palon tilaa ja ohittaa jäljellä olevat palon ajastukset. Palon merkki on kuvitteellinen koetapahtuma. **Tutki** pysäyttää ajan. Vaihda henkilöä nimestä, vertaa havaintoja, tulkintoja, tunteita, luottamusta ja toimintojen pisteitä. Avaa aiempi päätös nähdäksesi sen aikaiset perustelut. **Sama alusta** palauttaa alkuasetelman. **Vaihda tehtävät** kierrättää lähtöpaikat ja tehtävät, henkilöillä säilyvät omat taipumukset ja lähtömuistot.
 
 Kokeile **Juttele → Auta** ja jää lähelle kolmeksi pelisekunniksi. Vertaa lähtemällä kesken avun. Kokeen muisti koskee vain tätä retkeä. Ulkoalueen koe pysähtyy sisätilassa ja maantiellä. Kaupungin vaihto päättää kokeen.
 
-## Toimintakyky molemmissa tiloissa
+## Toimintakyky kaikissa tiloissa
 
 **Tauko → Pelikoe ja taidot** avaa neljä erillistä taitotasoa, voimavarojen kokeilun ja vastustajattomaan lähtöön valinnaisen koezombin. **Tarina** avautuu edelleen rauhallisena kirjoitustilana. Voimavarat, taidot ja kokeen henkilöt jäävät tarinatiedoston ja vanhojen tallenteiden ulkopuolelle.
 
@@ -26,7 +28,7 @@ Kokeessa palkki on vihreä arvosta 50 ylöspäin. Keltainen alkaa arvosta 20 ja 
 
 **Juttele → Haasta** käynnistää kokeen, jossa kulkija voi myös vetäytyä tai antautua. **Päätä konflikti** lopettaa vastakkainasettelun. **Köysi** on mahdollinen vain antautuneen tai toimintakyvyttömän kulkijan kohtaamisessa. Sidottu hahmo voi palautua ja pysyy sidottuna, kunnes valitset **Vapauta**. Avun havaitseminen edellyttää kulkijan omaa havaintoa sekä zombista että auttajasta.
 
-`botit/koe.js` sisältää havainnot, rajatun muistin ja toimintojen valinnan. `botit/koe-ui.js` näyttää koevalinnat ja pysäytetyn tilanteen. `botit/toiminta.js` sisältää molempien tilojen yhteiset säännöt, palautumisen ja testirajat. Tavalliset kulkijat jatkavat omia töitään tiedostossa `botit/botit.js`.
+`botit/koe.js` sisältää havainnot, rajatun muistin ja toimintojen valinnan. `botit/koe-ui.js` näyttää koevalinnat ja pysäytetyn tilanteen. `botit/toiminta.js` sisältää pelitilojen yhteiset säännöt, palautumisen ja testirajat. Tavalliset kulkijat jatkavat omia töitään tiedostossa `botit/botit.js`.
 
 ## Löydä talo ja vaihda kerrosta
 
@@ -68,7 +70,7 @@ Pystyssä väline, kamera, Tarinan kynä ja tauko ovat alhaalla keskellä. Kesku
 
 **Varusteviuhka** aukeaa kädessä olevan esineen kuvasta. Tyhjää kättä kuvaa kämmen. Vasen peukalo voi jatkaa tai aloittaa liikkeen viuhkan ollessa auki. Valitse väline oikealla peukalolla tai napauta oikean puolen taustaa säilyttääksesi nykyisen valinnan. Jos edellinen välineliike on kesken, valikko sulkeutuu heti ja väline vaihtuu liikkeen päättyessä.
 
-Linko pysäyttää zombin molemmissa kaupunkitiloissa 2,7 sekunniksi lyhyen 0,14 sekunnin alkureaktion jälkeen. Elinvoima säilyy. Lähellä käytetään aseetonta liikettä. Heiton keila näyttää taitotasosta ja toimintakyvystä riippuvan suunnan vaihtelun.
+Linko pysäyttää zombin kaikissa pelitiloissa 2,7 sekunniksi lyhyen 0,14 sekunnin alkureaktion jälkeen. Elinvoima säilyy. Lähellä käytetään aseetonta liikettä. Heiton keila näyttää taitotasosta ja toimintakyvystä riippuvan suunnan vaihtelun.
 
 Avaa kadulla jalan kulkiessa **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
 
@@ -144,7 +146,7 @@ Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmo
 
 **NPC-kokeilu ja toimintakyky**
 
-`node testit/npc-koe.cjs` tarkistaa kolmessa kaupungissa rajalliset havainnot, muistin, samanaikaiset uhat, avun, tilasiirtymät, toipumisen sekä välinetoiminnot. `node testit/npc-koe-selain.cjs` käy aloitusvalikosta Vapaaseen ja Tarinaan, tarkistaa toiston, kokeiluvälineet ja tallenteiden eristyksen. Paikallinen selainkoe WebKitillä ja Chromiumilla viidessä näyttökoossa. Fyysisen iPhonen ja iPadin kosketustuntuma ja nopeus jäävät kokeiltaviksi. Seuraavaksi vertaa saman tilanteen kahta pelikertaa. Avoin kysymys on, erottuvatko henkilöiden omat syyt riittävästi myös ilman Tutki-näkymää.
+`node testit/npc-koe.cjs` tarkistaa kolmessa kaupungissa rajalliset havainnot, muistin, samanaikaiset uhat, avun, tilasiirtymät, toipumisen sekä välinetoiminnot. `node testit/npc-koe-selain.cjs` avaa Hiekkalaatikon suoraan ja Vapaan kautta, käy myös Vapaassa ja Tarinassa ja tarkistaa toiston, kokeiluvälineet ja tallenteiden eristyksen. Aloitusvalikko on tarkistettu WebKitillä ja Chromiumilla yhdeksässä koossa ja peli viidessä. Julkaisun jälkeen tarkista molemmat reitit ja vanha koelinkki. Fyysisen iPhonen ja iPadin kosketustuntuma ja nopeus jäävät kokeiltaviksi. Seuraavaksi vertaa saman tilanteen kahta pelikertaa. Avoin kysymys on, erottuvatko henkilöiden omat syyt riittävästi myös ilman Tutki-näkymää.
 
 **Peukalo-ohjaus 13 ja vaaka-asettelu 14**
 
@@ -154,7 +156,7 @@ Chromiumin ja WebKitin paikallinen koe kattaa kahdeksan näyttökokoa 320 × 568
 
 Tarkistus erillisillä selaintiedoilla ja askelittain etenevällä pelikellolla. `testit/kerrokset12.cjs` käy läpi 219 ovea, 374 tasoa, siirtymät, WebGL-mallit ja paikkaviitteet. `testit/kerrokset12-selain.cjs` avaa Tarinan tavallisesta aloituksesta, käyttää portaita ja tarkistaa saman paikallispisteen laput eri kerroksissa, vaiheet, uudelleenlatauksen ja JSON-kierroksen. Chromiumin ja WebKitin puhelinnäkymät ovat selaintestejä. Fyysinen iPhone ja iPad sekä laitekohtainen suorituskyky jäävät erikseen kokeiltaviksi.
 
-Juuresta `sh laituri11/testit/aja.sh [edellinen-index.html]`. Tiedot ja vanhat tallenteet tarkistetaan Node.js:llä. `testit/tarinadata11.cjs` kattaa viitteet, vanhat huoneet ja tallennusvirheet. `testit/modet10.cjs` kattaa molemmat tilat kolmessa kaupungissa. `testit/modet10-selain.cjs` avaa paikallisen HTTP-pelin ja käyttää käyttöliittymää. `WEBKIT=1` valitsee WebKitin, `DESKTOP=1` hiiren, `CITIES11=hki` yhden kaupungin ja `SIZES=320x568,844x390` näyttökoot. Valinnalla `SHOTS=/tmp/koe` saat kuvat aloituksesta, lapusta, kartalta ja aikajanalta. `testit/valikot9.cjs` kattaa kosketusalueet ja asetukset. `testit/matka7-selain.cjs` aloittaa reittikokeen liittymältä. Ennen kierrosta 11 tehtyjä erillisiä selainpolkuja vanhoille valikoille säilytetään vertailua varten.
+Juuresta `sh laituri11/testit/aja.sh [edellinen-index.html]`. Tiedot ja vanhat tallenteet tarkistetaan Node.js:llä. `testit/tarinadata11.cjs` kattaa viitteet, vanhat huoneet ja tallennusvirheet. `testit/modet10.cjs` kattaa Vapaan ja Tarinan kolmessa kaupungissa. `testit/modet10-selain.cjs` avaa paikallisen HTTP-pelin ja käyttää käyttöliittymää. `WEBKIT=1` valitsee WebKitin, `DESKTOP=1` hiiren, `CITIES11=hki` yhden kaupungin ja `SIZES=320x568,844x390` näyttökoot. Valinnalla `SHOTS=/tmp/koe` saat kuvat aloituksesta, lapusta, kartalta ja aikajanalta. `testit/valikot9.cjs` kattaa kosketusalueet ja asetukset. `testit/matka7-selain.cjs` aloittaa reittikokeen liittymältä. Ennen kierrosta 11 tehtyjä erillisiä selainpolkuja vanhoille valikoille säilytetään vertailua varten.
 
 Pelin aikaisen yläpalkin tummentava liukuväri on poistettu. Kartta alkaa turva-alueen alapuolelta. Oikean iPhonen yläreunan terävyyttä kotinäytöltä avatussa pelissä ei ole varmennettu. [WebKit 301994, kommentti 20](https://bugs.webkit.org/show_bug.cgi?id=301994#c20) kuvaa vastaavaa järjestelmän ilmiötä. Tarkista yhdistämisen jälkeen nykyisessä asennuksessa myös kotieleen tila, varusteviuhka liikkeessä ja näppäimistön kanssa toimiva paluu. Testaa myös järjestelmän tiedostonjako. Valmiin pelin tarinavalikko sekä mahdollinen tunnukseton yksityinen synkronointi jäävät avoimiksi.
 

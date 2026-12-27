@@ -41,18 +41,30 @@ async function check(browser){
  const marks=['laituri11:v1','lautturi:tarinastudio:1','laituri11:koe:hki:v1'];
  const launch=async sel=>{
    await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),tap(sel)]);
-   await visible('#koeRead');await p.waitForFunction(()=>window.nextFrame);await frame()
+   await visible('#koeRead');await p.waitForFunction(()=>window.nextFrame);await frame();
+   assert.equal(new URL(p.url()).searchParams.get('tila'),'hiekkalaatikko');
+   assert.match(await p.title(),/Hiekkalaatikko/);assert(await p.locator('#writeHere').isHidden())
  };
  try{
    await p.goto(url);await visible('#free');
    await p.evaluate(keys=>keys.forEach(k=>localStorage.setItem(k,'säilyy')),marks);
    await tap('#write');assert.equal(await p.locator('#chooseNPC').count(),0);
    await p.keyboard.press('Escape');await tap('#free');await fits('#picker');await shot('vapaa');
+   await tap('[data-city="jyv"]');await tap('[data-level="1"]');
    await tap('#chooseNPC');await fits('#picker');
+   assert.equal(await p.locator('[data-city="jyv"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('#pickTag').textContent(),'Hiekkalaatikko');
    await tap('[data-city="tre"]');await tap('[data-plan="risti"]');
    assert.equal(await p.locator('#pickStart').innerText(),'Aloita koe');
    await tap('.koeLink');assert.equal(await p.locator('.levels11 button').count(),4);
-   await tap('#chooseNPC');await tap('[data-city="hki"]');await tap('[data-plan="arki"]');
+   assert.equal(await p.locator('[data-city="tre"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('[data-level="1"]').getAttribute('aria-pressed'),'true');
+   assert.equal(await p.locator('#pickStart').innerText(),'Lähde liikkeelle');
+   await p.keyboard.press('Escape');await tap('#sandbox');await fits('#picker');
+   assert.equal(await p.locator('.koeLink').count(),0);
+   await tap('[data-plan="palo"]');await tap('[data-city="tre"]');
+   assert.equal(await p.locator('[data-plan="palo"]').getAttribute('aria-pressed'),'true');
+   await tap('[data-city="hki"]');await tap('[data-plan="arki"]');
    await shot('koe');await launch('#pickStart');assert.match(p.url(),/koe=arki/);
    await buttons();await shot('aukio');
    await tap('#talk');await tap('[data-act="talk"]');await visible('.meetResult');
@@ -74,7 +86,8 @@ async function check(browser){
      if(width===844)await shot('vaaka');
      await tap('#koeRead');await fits('#body');await tap('.koeRow .primary')
    }
-   await tap('#pause');await tap('#body button:has-text("Tutki NPC")');
+   await tap('#pause');assert.match(await p.locator('#section').textContent(),/Hiekkalaatikko/);
+   await tap('#body button:has-text("Tutki NPC")');
    await launch('#koeRestart');await tap('#koeRead');
    assert.doesNotMatch(await p.locator('#body').innerText(),/Tuli syttyi/);
    await launch('#koeSwap');assert.match(p.url(),/paikat=1/);
@@ -89,7 +102,9 @@ async function check(browser){
    };
    const settings=async()=>{await tap('#pause');await tap('#body button:has-text("Pelikoe ja taidot")');await fits('#body')};
    await p.setViewportSize({width:320,height:568});
-   await home();await tap('#free');await tap('#chooseNPC');await tap('[data-plan="arki"]');await launch('#pickStart');
+   await home();await tap('#free');await tap('[data-city="tre"]');
+   await tap('#chooseNPC');await tap('[data-plan="arki"]');await launch('#pickStart');
+   assert.equal(new URL(p.url()).searchParams.get('kaupunki'),'tre');
    await tap('#talk');await tap('[data-act=challenge]');await frame();await tap('#talk');
    await visible('[data-act=bind]');await shot('luovutus');await tap('[data-act=bind]');await frame();
    await tap('#talk');await visible('[data-act=release]');await tap('[data-act=release]');
@@ -117,7 +132,7 @@ async function check(browser){
    assert.deepEqual(await p.evaluate(keys=>keys.map(k=>localStorage.getItem(k)),marks),marks.map(()=>'säilyy'));
    console.log('Tarina ja Vapaa · haaste, antautuminen, köysi, vapautus, aseeton ele, taidot, voimavara, lepo, koezombi ja tallenteet OK');
    assert.deepEqual(errors,[]);
-   console.log(kit?'WebKit':'Chromium','· Vapaa, valinta, puhe, apu, pamaus, tuli, tarkastelu, tauko, 5 kokoa, toisto, tehtävien ja tilanteen vaihto sekä tallenteiden eristys OK')
+   console.log(kit?'WebKit':'Chromium','· Hiekkalaatikko, Vapaan oikotie, puhe, apu, pamaus, tuli, tarkastelu, tauko, 5 kokoa, toisto, tehtävien ja tilanteen vaihto sekä tallenteiden eristys OK')
  }catch(e){
    console.error(p.url(),await p.locator('body').innerText().then(s=>s.slice(-460)).catch(()=>''));
    await shot('virhe');throw e

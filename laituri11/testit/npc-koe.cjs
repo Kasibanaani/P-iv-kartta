@@ -25,6 +25,16 @@ assert(!readRun('tarina','koe=arki').koe);
 assert(!readRun('vapaa','koe=constructor').koe);
 assert.equal(readRun('vapaa','koe=risti&paikat=10').seat,0);
 assert.equal(readRun('vapaa','koe=risti').level,0);
+for(const id of Object.keys(trial.plans)){
+ const key='koe='+id+'&paikat=2';
+ const run=readRun('hiekkalaatikko',key);
+ assert.deepEqual(run,{city:'hki',story:false,level:0,label:'Hiekkalaatikko',koe:id,seat:2});
+ assert.deepEqual(readRun('vapaa',key),run);
+}
+assert.equal(readRun('hiekkalaatikko','').koe,'arki');
+assert.equal(readRun('hiekkalaatikko','koe=constructor').koe,'arki');
+assert.equal(readRun('tarina','koe=palo').label,'Tarina');
+assert.equal(readRun('vapaa','').label,'Vapaa');
 const w={P:{x:0,z:0},W:{sight:()=>true,free:()=>true}};
 const blind=trial.create({...w,W:{...w.W,sight:()=>false}},{koe:'arki'});
 blind.signal('fire');blind.signal('east');

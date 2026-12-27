@@ -83,15 +83,30 @@ async function test(b){
  try{
    await p.goto(url);await title();console.log('Aloitus',b.browserType().name());
    await p.evaluate(a=>a.forEach(([k,v])=>localStorage.setItem(k,v)),seeds);
-   assert.deepEqual(await p.locator('#title button').evaluateAll(a=>a.map(n=>n.getAttribute('aria-label'))),['Vapaa','Tarina']);
+   assert.deepEqual(await p.locator('#title button').evaluateAll(a=>a.map(n=>n.getAttribute('aria-label'))),['Vapaa','Tarina','Hiekkalaatikko']);
    const cities=(process.env.CITIES11||'hki,tre,jyv').split(',');
    for(const size of sizes){
-     await screen(size,'#title');await tap('#free');await screen(size,'#picker');await outside();await hidden('#picker');
-     await tap('#write');await screen(size,'#picker');await outside();await hidden('#picker')
+     await screen(size,'#title');
+     const ready=await p.locator('#launch button').evaluateAll(a=>a.every(b=>{
+       const r=b.getBoundingClientRect();
+       return r.top>=0&&r.bottom<=innerHeight+1&&r.height>=44&&b.scrollWidth<=b.clientWidth+1
+     }));
+     assert(ready,'Kolme aloitusvalintaa näkymässä '+size.width);
+     if(shot&&size.width===568)await capture('aloitus-vaaka');
+     await tap('#free');await screen(size,'#picker');
+     if(shot&&size.width===320)await capture('oikotie');
+     await outside();await hidden('#picker');
+     await tap('#write');await screen(size,'#picker');await outside();await hidden('#picker');
+     await tap('#sandbox');await screen(size,'#picker');
+     assert.equal(await p.locator('#picker [data-plan]').count(),3);
+     assert.equal(await p.locator('#pickStart').innerText(),'Aloita koe');
+     assert.equal(await p.locator('#picker [data-level]').count(),0);
+     if(shot&&[320,568,844].includes(size.width))await capture('hiekka-'+size.width);
+     await outside();await hidden('#picker')
    }
    await screen(sizes[0],'#title');
    if(shot){await frame();await capture('alku')}
-   if(process.env.MENUS)return;
+   if(process.env.MENUS){assert.deepEqual(errors,[]);console.log('Kolme aloitusvalintaa OK',sizes.length);return}
    // Ensin testataan kirjoittaminen tavallisesta aloituksesta.
    await run(cities[0],true);
    if(process.env.PEUKALO){

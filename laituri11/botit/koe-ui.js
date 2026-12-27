@@ -1,36 +1,24 @@
-/* Vapaan valitsin, pelin aikaiset tapahtumat ja pysäytetty tilannearvio. */
+/* Hiekkalaatikon valitsin, pelin aikaiset tapahtumat ja pysäytetty tilannearvio. */
 (function(root){
 'use strict';
 const {plans}=root.LautturiKoe;
-const url=(city,id,seat=0)=>'?tila=vapaa&kaupunki='+city+'&vihut=0&koe='+id+'&paikat='+seat;
+const url=(city,id,seat=0)=>'?tila=hiekkalaatikko&kaupunki='+city+'&koe='+id+'&paikat='+seat;
 const fireNext=['fire','grow','out'],fireNames=['Sytytä tuli','Voimista tulta','Sammuta tuli'];
 const labels={fire:'Tuli syttyy',grow:'Tuli voimistuu',east:'Pamaus idässä'};
-function picker({list,start,title,city,el,button}){
- const normal=[...list.children].slice(1),launch=start.onclick;
- const head=title.textContent,plain=start.textContent;
+function picker({list,start,city,el,button}){
  const grid=el('div','','planGrid'),desc=el('p','');
+ grid.setAttribute('role','group');grid.setAttribute('aria-label','Tilanne');
+ desc.setAttribute('aria-live','polite');
  let choice='arki';
  function show(id){
    choice=id;
    for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.plan===id));
-   desc.textContent=plans[id].intro+' Kolme kokeiluhahmoa, ei vastustajia. Tutki pysäyttää ajan.'
+   desc.textContent=plans[id].intro+' Tutki pysäyttää ajan ja näyttää, mitä kukin huomasi.'
  }
- const select=button('NPC-kokeilu  ›',()=>{
-   for(const n of normal)n.remove();
-   select.remove();title.textContent='NPC-kokeilu';
-   list.append(grid,desc,back);
-   start.textContent='Aloita koe';start.onclick=()=>location.replace(url(city(),choice));
-   show(choice);grid.querySelector('[aria-pressed=true]').focus();
- },'koeLink',list);
- select.id='chooseNPC';
- const back=button('‹  Tavallinen Vapaa',()=>{
-   back.remove();grid.remove();desc.remove();title.textContent=head;
-   list.append(...normal,select);start.onclick=launch;start.textContent=plain;select.focus()
- },'koeLink',list);
- back.remove();
  for(const [id,p] of Object.entries(plans))button(p.name,()=>show(id),'',grid).dataset.plan=id;
- // Kaupungin vaihto ei saa poistaa avoimen kokeen käynnistystä.
- return ()=>{if(grid.isConnected)start.textContent='Aloita koe'}
+ list.append(el('small','Tilanne'),grid,desc);
+ start.textContent='Aloita koe';start.onclick=()=>location.replace(url(city(),choice));
+ show(choice)
 }
 function attach({S,run,el,button,menu,body,panel,resume,say,street,cancel,bar,sound,motion}){
  const model=S.people,plan=plans[run.koe];

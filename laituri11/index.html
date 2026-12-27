@@ -174,10 +174,16 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
 /* Sama ovi peliin ja kirjoittamiseen. */
 #launch{display:grid;gap:10px}
 #launch button{display:flex;align-items:center;justify-content:space-between;padding:13px 18px;border-radius:10px;min-height:64px;gap:8px}
-#launch b{font-size:22px;font-weight:750;letter-spacing:-.025em}
-#launch span{font-size:14px;font-weight:550}
+#launch b{font-size:22px;font-weight:750;letter-spacing:-.025em;white-space:nowrap}
+#launch span{font-size:14px;font-weight:550;text-align:right}
 #free{background:#103139f7;border-color:#71cabaac;color:#f9f6ec}
 #free span{color:#ade0d8}
+#sandbox{background:#24273cf7;border-color:#aaa2d9bf;color:#fff9fc}
+#sandbox span{color:#d8d1ff}
+@media(max-width:360px),(max-height:480px){
+ #launch b{font-size:19px}
+ #launch span{font-size:13px}
+}
 #title #loading{color:#ffe3ac;max-width:420px}
 #picker,#desk{margin:auto;color:var(--bone);background:#0e1c26;border:1px solid #53747d92;box-shadow:0 18px 65px #000a;
  border-radius:17px;width:min(415px,calc(100% - 36px));padding:16px;max-height:calc(100% - var(--top) - var(--bottom) - 16px);
@@ -245,7 +251,7 @@ body.writing #goal{line-height:1.25}
 #buttons #writeHere.unsaved{color:#ff8c72;border-color:#ff8c72}
 #marks11 b:after{content:'';border:4px solid transparent;border-top-color:#ffda83;position:absolute;left:6px;bottom:-10px}
 @media(max-width:360px){
- #launch button{padding:9px 12px;min-height:55px}#launch span{font-size:13px}
+ #launch button{padding:9px 12px;min-height:55px}
  #desk #page{padding-inline:10px}.deskHead{padding:9px 10px}#desk h2{font-size:19px}
  #picker .cityList button{padding:6px}
  #picker .cityList span{font-size:11px}#desk button{font-size:14px;padding:7px}
@@ -253,7 +259,8 @@ body.writing #goal{line-height:1.25}
 @media(max-height:480px){
  #title:not([hidden]){flex-direction:row;align-items:safe center;gap:6vw}
  #title>div:first-child{max-width:42%} #title #launch{width:47%;min-width:226px}
- #launch button{padding:8px 12px;min-height:50px}
+ #launch button{padding:8px 10px;min-height:50px;gap:5px}
+ @media(max-width:620px){#launch b{font-size:18px}#launch span{font-size:12px}}
  #picker,#desk{padding:9px 12px;width:min(650px,calc(100% - 60px))}
  #picker .cityList{flex-direction:row}#picker .cityList button{display:block;text-align:center}
  #picker .cityList span{display:none}#picker h2{margin:0 0 4px;font-size:18px}#picker p{margin-block:4px;font-size:13px}
@@ -409,7 +416,7 @@ body.writing #goal{line-height:1.25}
  .crumbs div button,#desk .crumbs div button{padding-inline:5px;font-size:12px}
 }
 
-/* Vapaa · valinnainen NPC-kokeilu */
+/* Hiekkalaatikko ja Vapaan oikotie */
 #picker .koeLink{width:100%;color:#96ebd6}
 #picker .planGrid,.koeRow,.koeTools{display:flex;gap:4px}
 #picker .planGrid button{flex:1;padding:5px 2px;font-size:13px}
@@ -492,6 +499,7 @@ body.writing #goal{line-height:1.25}
  <div id="launch">
    <button id="free" aria-label="Vapaa" disabled><b>Vapaa</b><span>Kokeile kaupunkia</span></button>
    <button id="write" class="primary" aria-label="Tarina" disabled><b>Tarina</b><span>Kirjoita pelissä</span></button>
+   <button id="sandbox" aria-label="Hiekkalaatikko" disabled><b>Hiekkalaatikko</b><span>NPC-kokeilu</span></button>
  </div>
  <p id="loading" hidden role="status"></p>
 </main>
@@ -2260,7 +2268,7 @@ return{init,style,resize,driveZoom,frame,level,begin,wardrobe,push,base,mul,tr,s
 <script src="./botit/botit.js?v=9"></script>
 <script src="./botit/toiminta.js?v=1"></script>
 <script src="./botit/koe.js?v=1"></script>
-<script src="./botit/koe-ui.js?v=1"></script>
+<script src="./botit/koe-ui.js?v=2"></script>
 <script src="./auto/auto.js?v=2"></script>
 <script id="pelitilat">
 // Vapaa ja kirjoittaminen aloittavat aina kaupungin omasta lähtöpisteestä.
@@ -2268,11 +2276,12 @@ return{init,style,resize,driveZoom,frame,level,begin,wardrobe,push,base,mul,tr,s
 const Pelitilat=(()=>{
  function read(search){
    const q=new URLSearchParams(search),city=q.get('kaupunki'),mode=q.get('tila');
-   if(!Object.hasOwn(CITIES,city)||!['vapaa','tarina'].includes(mode))return null;
+   if(!Object.hasOwn(CITIES,city)||!['vapaa','tarina','hiekkalaatikko'].includes(mode))return null;
    const story=mode==='tarina',amount=q.get('vihut');
-   const koe=q.get('koe'),seat=q.get('paikat');
-   if(!story&&['arki','palo','risti'].includes(koe))
-     return {city,story,level:0,label:'Vapaa',koe,seat:/^[0-2]$/.test(seat)?Number(seat):0};
+   const koe=q.get('koe'),seat=q.get('paikat'),valid=['arki','palo','risti'].includes(koe);
+   // Aiemmat tila=vapaa&koe=… -linkit avaavat saman kokeen.
+   if(mode==='hiekkalaatikko'||mode==='vapaa'&&valid)
+     return {city,story:false,level:0,label:'Hiekkalaatikko',koe:valid?koe:'arki',seat:/^[0-2]$/.test(seat)?Number(seat):0};
    const level=story?0:/^[0-3]$/.test(amount)?Number(amount):2;
    return {city,story,level,label:story?'Tarina':'Vapaa'}
  }
@@ -3821,37 +3830,54 @@ function goHome(){
  if(book?.dirty){files();return}
  location.replace(location.pathname)
 }
-function chooseRun(story){
- const list=$('pickList'),start=$('pickStart');
- list.replaceChildren();
- $('pickTag').textContent=story?'Tarina  /  Kirjoita':'Vapaa  /  Kokeile';
- $('pickTitle').textContent=story?'Missä kirjoitat?':'Mistä lähdet?';
+function chooseRun(kind){
+ const list=$('pickList'),start=$('pickStart'),tag=$('pickTag'),title=$('pickTitle');
  const cities=el('div','','cityList'),levels=el('div','','levels11');
- list.append(cities);
- let city='hki',level=2,refreshTrial;
+ let city='hki',level=2;
  const names={hki:'Rautatientori',tre:'Asema',jyv:'Matkakeskus'};
  for(const [id,spec] of Object.entries(CITIES)){
    const b=button('',()=>{city=id;show()},'',cities);b.dataset.city=id;
    b.append(el('b',spec.name),el('span',names[id]));b.setAttribute('aria-label',spec.name)
  }
- if(story){
-   list.append(el('p','Kirjoita lapuille ja kokoa aikajana. Kartalta pääset suoraan paikalle. Sama aineisto seuraa kaupunkeihin.'))
- }else{
-   list.append(el('small','Vastustajia'),levels,el('p','Reppu, kulkijat ja kyydit odottavat. Retki alkaa aina alusta.'));
-   ['Ei yhtään','Vähän','Perus','Paljon'].forEach((txt,i)=>{
-     button(txt,()=>{level=i;show()},'',levels).dataset.level=i
-   })
- }
  function show(){
    for(const b of cities.children)b.setAttribute('aria-pressed',String(city===b.dataset.city));
-   for(const b of levels.children)b.setAttribute('aria-pressed',String(level===Number(b.dataset.level)));
-   start.textContent=story?'Avaa kaupunki':'Lähde liikkeelle';refreshTrial?.()
+   for(const b of levels.children)b.setAttribute('aria-pressed',String(level===Number(b.dataset.level)))
  }
- start.onclick=()=>location.replace(Pelitilat.url(story,city,level));
- if(!story&&globalThis.LautturiKoeUI)refreshTrial=LautturiKoeUI.picker({list,start,title:$('pickTitle'),city:()=>city,el,button});
+ function sandbox(){
+   tag.textContent='Hiekkalaatikko';title.textContent='NPC-kokeilu';
+   list.replaceChildren(cities);
+   LautturiKoeUI.picker({list,start,city:()=>city,el,button});
+   if(kind==='vapaa'){
+     button('‹  Takaisin Vapaaseen',()=>{
+       free();$('chooseNPC').focus({preventScroll:true});picker.scrollTop=0
+     },'koeLink',list);
+     list.querySelector('[data-plan][aria-pressed=true]').focus({preventScroll:true})
+   }
+   picker.scrollTop=0
+ }
+ function free(){
+   tag.textContent='Vapaa  /  Kokeile';title.textContent='Mistä lähdet?';
+   list.replaceChildren(cities,el('small','Vastustajia'),levels,el('p','Reppu, kulkijat ja kyydit odottavat. Retki alkaa aina alusta.'));
+   if(globalThis.LautturiKoeUI)button('Hiekkalaatikko ›',sandbox,'koeLink',list).id='chooseNPC';
+   start.textContent='Lähde liikkeelle';
+   start.onclick=()=>location.replace(Pelitilat.url(false,city,level))
+ }
+ if(kind==='tarina'){
+   tag.textContent='Tarina  /  Kirjoita';title.textContent='Missä kirjoitat?';
+   list.replaceChildren(cities,el('p','Kirjoita lapuille ja kokoa aikajana. Kartalta pääset suoraan paikalle. Sama aineisto seuraa kaupunkeihin.'));
+   start.textContent='Avaa kaupunki';
+   start.onclick=()=>location.replace(Pelitilat.url(true,city))
+ }else if(kind==='hiekkalaatikko')sandbox();
+ else{
+   ['Ei yhtään','Vähän','Perus','Paljon'].forEach((txt,i)=>{
+     button(txt,()=>{level=i;show()},'',levels).dataset.level=i
+   });
+   free()
+ }
  show();picker.showModal();cities.firstElementChild.focus({preventScroll:true});picker.scrollTop=0
 }
-on('free',()=>chooseRun(false));on('write',()=>chooseRun(true));
+on('free',()=>chooseRun('vapaa'));on('write',()=>chooseRun('tarina'));
+on('sandbox',()=>chooseRun('hiekkalaatikko'));
 function pause(){
  if(S.P.dead||desk.open||!run)return;
  menu(run.label,entry.name);panel.classList.add('pauseMenu');
@@ -4850,7 +4876,7 @@ async function init(){
  const loading=$('loading');
  function errorState(text){
    loading.hidden=false;loading.textContent=text;
-   $('launch').hidden=false;$('free').hidden=true;
+   $('launch').hidden=false;$('free').hidden=$('sandbox').hidden=true;
    $('write').replaceChildren(el('b','Palaa alkuun'));$('write').setAttribute('aria-label','Palaa alkuun');
    $('write').disabled=false;$('write').onclick=()=>location.replace(location.pathname)
  }
@@ -4879,7 +4905,10 @@ async function init(){
      const message=run.koe?LautturiKoe.plans[run.koe].name+' · Tutki pysäyttää ajan':linkedStart();
      refreshMarks();Rig.reset();resume();
      if(!actions?.confirmArrival())say(message||(run.story?'Kynä · uusi lappu  /  Tauko · aikajana':run.level?'Reppu ja kyydit vieressä · vastustajat odottavat lähtöäsi':'Reppu ja kyydit vieressä · ei vastustajia'),3200)
-   }else $('free').disabled=$('write').disabled=false;
+   }else{
+     $('free').disabled=$('write').disabled=false;
+     $('sandbox').disabled=$('sandbox').hidden=!globalThis.LautturiKoeUI
+   }
    requestAnimationFrame(tick)
  }catch(e){
    $('title').hidden=false;errorState('Peli ei käynnistynyt. Tarkista WebGL 2 -tuki ja päivitä sivu.');console.error(e)

@@ -43,7 +43,7 @@ node ../maailma/hki3-lansi/kulku.cjs
 node ../maailma/tre3-lansi/kulku.cjs
 node ../maailma/jyv3-ita/kulku.cjs
 node ../maailma/tiet3/kulku.cjs
-# Kahden aloitusvalinnan käyttöliittymä. Aiemmat harjoituksen, luvun ja V1-
+# Aloitusvalikko ja pelitilat. Aiemmat harjoituksen, luvun ja V1-
 # jatkamisen valikkokokeet tarvitsevat ennen kierrosta 11 käytetyn liittymän.
 # Niiden moottori- ja tallennetestit ovat edelleen yllä.
 node matka7-selain.cjs
