@@ -2877,6 +2877,11 @@ with sync_playwright() as pw:
                 migration_test(browser,w,h,app)
                 print(engine,w,'Laitekopioiden siirto OK',flush=True)
                 continue
+            if 'integrity' in sys.argv or len(sys.argv)==1 and w in [390,1280]:
+                from eheys import integrity_test
+                integrity_test(browser,w,h,app)
+                print(engine,w,'Holvin luettelo ja toipuminen OK',flush=True)
+                if 'integrity' in sys.argv:continue
             if 'sync' in sys.argv:
                 from synkka import sync_test
                 sync_test(browser,w,h,app)

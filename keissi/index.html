@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#202123">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
-<meta name="application-version" content="9.5">
+<meta name="application-version" content="9.5.1">
 <title>Keissi</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -9826,7 +9826,7 @@ function checkMergedLinks(data,...sources){
   }
  }
 }
-let waitSync,checked=0,retryCount=0,retryTimer,transient=false,etag='',cachedVault=null;
+let failedVault=null,waitSync,checked=0,retryCount=0,retryTimer,transient=false,etag='',cachedVault=null;
 function syncLabel(){
  return localIssue||(writing?'Tallennetaan laitteelle…':busy?transferLabel||'Synkronoidaan…':remote?'Vaatii valintasi · tarkista muutokset':!key?'Tallessa laitteella · yhdistä Holvi':
  !navigator.onLine||transient?'Odottaa yhteyttä · tallessa laitteella':problem||(dirty?'Tallessa laitteella · lähetys odottaa':checked?'Holvi ajan tasalla':'Tarkista Holvi'))
@@ -9850,7 +9850,7 @@ function schedule(){clearTimeout(waitSync);if(auto&&key&&!remote&&!localIssue&&(
 function syncNow(){
  if(localIssue)return backup();
  if(remote)return review();
- if(!key||problem&&!transient)return settings();
+ if(!key||problem&&!transient&&!failedVault)return settings();
  return sync(true)
 }
 function refreshAuth(){
@@ -9858,7 +9858,7 @@ function refreshAuth(){
  try{stored=localStorage.getItem('luotsi:gh')||'';auto=localStorage.getItem('luotsi:auto')!=='off'}
  catch{return false}
  if(key!==stored){
-  key=stored;checked=0;remote=null;partialRead=null;etag='';cachedVault=null;problem='';transient=false;
+  key=stored;checked=0;failedVault=null;remote=null;partialRead=null;etag='';cachedVault=null;problem='';transient=false;
   clearTimeout(retryTimer);retryCount=0
  }
  syncState();return true
@@ -9871,7 +9871,7 @@ function settings(replaceKey=false){
  {replaceKey:()=>settings(true),forget:()=>{if(!confirm('Unohdetaanko Holvin avain tästä selaimesta?'))return;try{localStorage.removeItem('luotsi:gh');refreshAuth();done()}catch{error('Selaimen tallennustila ei ole käytettävissä.')}},saveKey:()=>{
  let k=$('token')?.value.trim()||key;if(!k)return error('Anna ensin avain.');
  try{auto=$('auto').checked;localStorage.setItem('luotsi:auto',auto?'on':'off');localStorage.setItem('luotsi:gh',k);if(localStorage.getItem('luotsi:gh')!==k)throw Error();
- if(k!==key){checked=0;etag='';cachedVault=null}key=k;problem='';transient=false;done();sync(true)}catch{error('Avain ei tallentunut tähän selaimeen.')}
+ if(k!==key){checked=0;failedVault=null;etag='';cachedVault=null}key=k;problem='';transient=false;done();sync(true)}catch{error('Avain ei tallentunut tähän selaimeen.')}
  }},ask?'token':'');error(problem)
 }
 function utf64(s){let bytes=new TextEncoder().encode(s),str='';for(let i=0;i<bytes.length;i+=16000)str+=String.fromCharCode(...bytes.slice(i,i+16000));return btoa(str)}
@@ -9905,10 +9905,11 @@ async function request(payload,url=endpoint,fresh=false){
 // every changed part and its index together. Until then readers see the previous tree.
 const partFormat='keissi-parts-1',partRoot='data/keissi-v8/parts/',blobPattern=/^[0-9a-f]{40}$/;
 const utf8=new TextEncoder();
-const vaultError=()=>Error('Holvin osa puuttuu tai on vioittunut. Laitteen tiedot säilyvät.');
+const vaultError=(reason='Holvin osa puuttuu tai on vioittunut.')=>Object.assign(Error(reason+' Laitteen tiedot säilyvät.'),{vault:true});
 function decoded(v){
  if(typeof v?.content!=='string'||!v.content)throw vaultError();
- return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(atob(v.content),c=>c.charCodeAt(0)))
+ try{return new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(Uint8Array.from(atob(v.content),c=>c.charCodeAt(0)))}
+ catch{throw vaultError('Holvin osan tekstiä ei voi lukea.')}
 }
 // GitHub's Git Data API addresses blobs by the Git object ID, including its type and byte count.
 async function blobName(s){
@@ -9955,9 +9956,14 @@ async function gitCall(method,path,auth,body){
 }
 async function getBlob(hash,auth){
  if(!blobPattern.test(hash))throw vaultError();
- let part=await gitCall('GET','blobs/'+hash,auth);
+ let part;
+ try{part=await gitCall('GET','blobs/'+hash,auth)}
+ catch(e){
+  if(e.status===404)throw vaultError('Holvin osaa ei löydy. Tarkista myös lukuoikeus.');
+  throw e
+ }
  let value=decoded(part);
- if(part.sha!==hash||await blobName(value)!==hash)throw vaultError();
+ if(part.sha!==hash||await blobName(value)!==hash)throw vaultError('Holvin osan sisältö ei vastaa sen tunnistetta.');
  return value
 }
 async function makeParts(rows){
@@ -9997,6 +10003,8 @@ function partProgress(label,n,total){
 // A directory is a complete index, including sheet chunks. Never accept a
 // missing or unlisted row as a deletion, or bind one map's data to another ID.
 function validateRows(rows){
+ const missing=()=>vaultError('Holvista puuttuu luetteloon merkitty rivi.');
+ if(!rows.has('layout'))throw vaultError('Holvin järjestysluettelo puuttuu.');
  const seen=new Set(['layout']),fields=new Set,layout=JSON.parse(rows.get('layout'));
  if(!Array.isArray(layout))throw vaultError();
  for(let pair of layout){
@@ -10005,20 +10013,23 @@ function validateRows(rows){
   if(typeof field!=='string'||fields.has(field))throw vaultError();
   fields.add(field);
   if(pair.length===1){
-   if(seriesFields.includes(field)||!rows.has('field/'+field))throw vaultError();
+   if(seriesFields.includes(field))throw vaultError();
+   if(!rows.has('field/'+field))throw missing();
    seen.add('field/'+field);continue
   }
   if(!seriesFields.includes(field)||!Array.isArray(ids))throw vaultError();
   for(let [i,k] of ids.entries()){
-   if(seen.has(k)||!rows.has(k))throw vaultError();
+   if(seen.has(k))throw vaultError('Holvin luettelossa on sama rivi kahdesti.');
+   if(!rows.has(k))throw missing();
    let item=JSON.parse(rows.get(k));
-   if(k!==field+'/'+(item?.id||i))throw vaultError();
+   if(k!==field+'/'+(item?.id||i))throw vaultError('Holvin rivin tunnus ei vastaa luetteloa.');
    seen.add(k);
    if(field==='maps')for(let n of item.nodes||[])for(let tab of n.book?.tabs||[])if(tab.cellChunks){
     if(!Array.isArray(tab.cellChunks)||!tab.cellChunks.length||Object.keys(tab.cells||{}).length)throw vaultError();
     let cells=new Set;
     for(let [j,name] of tab.cellChunks.entries()){
-     if(name!==k+'/sheets/'+n.id+'/'+tab.id+'/'+j||seen.has(name)||!rows.has(name))throw vaultError();
+     if(name!==k+'/sheets/'+n.id+'/'+tab.id+'/'+j||seen.has(name))throw vaultError();
+     if(!rows.has(name))throw vaultError('Holvin taulukosta puuttuu osa.');
      seen.add(name);
      for(let id of Object.keys(JSON.parse(rows.get(name)))){
       if(cells.has(id))throw vaultError();
@@ -10028,7 +10039,12 @@ function validateRows(rows){
    }
   }
  }
- if(seen.size!==rows.size||!fields.has('maps')||!fields.has('version'))throw vaultError()
+ if(seen.size!==rows.size){
+  const extra=[...rows.keys()].filter(k=>!seen.has(k));
+  const kind=extra.every(k=>k.startsWith('people/'))?'työntekijöitä':'rivejä';
+  throw vaultError('Holvin luettelosta puuttuu '+kind+' ('+extra.length+'). Luettelo on korjattava.')
+ }
+ if(!fields.has('maps')||!fields.has('version'))throw vaultError()
 }
 async function unpackParts(index,auth,cache=new Map){
  const entries=await readDirectory(index,auth),rows=new Map;
@@ -10071,6 +10087,7 @@ async function prepareVault(initial,v,auth){
   let value=await vPack(initial);
   return {value,proof:await vPageName(JSON.stringify(vaultData(initial)))}
  }
+ validateRows(rows);
  let parts=await makeParts(rows);
  if(old?.format===partFormat){
   let known=await readDirectory(old,auth);
@@ -10123,6 +10140,7 @@ function acceptWorkspace(data,source,sha,first=false){
  return saved
 }
 function syncFailure(e){
+ if(!e.vault&&!e.retry)failedVault=null;
  transient=e.retry??(/network|fetch|offline|yhteys katkesi/i.test(e.message));
  problem=e.message||'Synkronointi estyi';
  tell(transient?'Muutokset odottavat lähetystä. '+problem:problem,6000);
@@ -10157,14 +10175,27 @@ async function archiveLegacyCopies(source){
 }
 async function sync(manual){
  if(!localReady||!key||busy||remote||corrupt||inlineState||trial||picker||pinDrag||runningDeck||fx||nv?.picking||localIssue)return;
- if(!manual&&(!auto||problem&&!transient||blockingDialog()||wsEditor?.changed||drag||present||document.hidden))return;
+ if(!manual&&(!auto||problem&&!transient&&!failedVault||blockingDialog()||wsEditor?.changed||drag||present||document.hidden))return;
  busy=true;syncState();let k=key;
  try{
   if(!await localStable()||k!==key)return;
-  let v=await request();if(k!==key)return;
+  let v=await request(null,endpoint,!!failedVault&&manual);if(k!==key)return;
   if(!v?.sha)throw vaultError();
-  let data=v.sha===base&&(!dirty||common)?null:await unpackRemote(v);
+  // Poll only the manifest while it is broken. A new revision or a tap retries immediately.
+  if(!manual&&failedVault?.sha===v.sha&&Date.now()-failedVault.time<300000){
+   transient=false;problem=failedVault.message;return
+  }
+  let data;
+  try{data=v.sha===base&&(!dirty||common)?null:await unpackRemote(v)}
+  catch(e){
+   if(k!==key)return;
+   if(e instanceof SyntaxError)e=vaultError('Holvin tiedostomuoto on virheellinen.');
+   if(e.vault)failedVault={sha:v.sha,time:Date.now(),message:e.message};
+   else failedVault=null;
+   throw e
+  }
   if(k!==key||!await localStable())return;
+  failedVault=null;
   transient=false;problem='';
   if(v.sha!==base){
    if(!data)throw Error('Versio vaihtui. Tarkista Holvi uudelleen.');

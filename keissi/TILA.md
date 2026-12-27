@@ -1,10 +1,15 @@
-# Keissi 9.5 · 26.12.2026
+# Keissi 9.5.1 · 27.12.2026
 
 [Avaa Keissi](https://kasibanaani.github.io/P-iv-kartta/keissi/)
 
 Luotsin uusi nimi on Keissi. Vanha osoite ohjaa tänne. Saman selaimen tiedot ja Holvi-yhteys säilyvät. Hahmo on erillinen. Keissin harjoituskartasta syntyy oma kopio ensimmäisen muutoksen yhteydessä.
 
 ## Käyttö
+
+**9.5.1 · Synkan palautuminen**
+
+- Jos synkka jäi virheeseen, ota lähettämättömästä työstä JSON-varmuuskopio. Sulje vanha välilehti ja avaa Keissi uudelleen. Älä tyhjennä selaimen tietoja. Nuolikehä tarkistaa Holvin heti.
+- Jos Holvin luettelo ja osat eivät täsmää, Keissi keskeyttää siirron ja säilyttää laitteen työt. Automaattinen synkka tarkistaa näkyvissä ollessaan, onko luettelo korjattu. Se yrittää uudelleen heti havaitessaan uuden version. Sama viallinen versio tarkistetaan kokonaan aikaisintaan viiden minuutin kuluttua tai kun painat nuolikehää.
 
 **9.5 · Luonnostele**
 
@@ -204,6 +209,11 @@ Ota JSON-varmuuskopio ja päivitä Keissi kaikilla laitteilla ennen kuin käytä
 
 ## Tiedot ja testaus
 
+- **9.5.1** · Luettelosta puuttuvat työntekijät, muut rivit, puuttuva osa ja virheellinen sisältötunnus saavat omat ilmoituksensa. Keissi tarkistaa rivit myös ennen osiin jaetun työtilan lähettämistä. Tiedostomuoto pysyy ennallaan.
+- Ulkoinen kirjoittaja voi tarkistaa osahakemiston komennolla `node keissi/testit/tarkista-holvi.cjs /polku/data/luotsi.json` ennen julkaisua. Työkalu lukee paikallisen aineiston, tarkistaa osien Git-tunnukset ja käyttää Keissin omaa rivitarkistusta. Tarkista erikseen myös koko työtilan avaaminen ja viittaukset. Pidä aineisto julkisen repon ulkopuolella.
+- Testit käynnistyvät komennolla `sh keissi/testit/aja.sh` ja testin nimellä. `integrity` kokeilee viallisia luetteloita, yhden tai usean osan virheitä, pyyntörajaa, hakua, toipumista ja lähettämättömän työn säilymistä uudelleenavauksessa. Tarkistimen testit käynnistyvät komennolla `node --test keissi/testit/eheys.test.cjs`.
+- 27.12.2026 · Chromium ja WebKit tietokoneella, eristetyt selaimet ja Git-jäljitelmä. `integrity` läpäisi leveydet 320, 390, 820, 1280 ja 1440 px. Alkuperäisen 9.5:n virhe ja korjattu hakemisto kokeiltiin myös vanhalla koodilla 320, 390 ja 1280 px. `update` läpäisi samat kolme leveyttä. `migration` läpäisi 390 px myös 9.3:n kanssa. `sync` ja `storage` kattoivat rinnakkaiset muutokset, yhteyskatkon, törmäyksen, palautuksen ja vanhan tallennusmuodon. Node-tarkistin läpäisi osiin jaetun hakemiston, irrallisen osan ja rikottujen rivien testit.
+- Seuraavaksi tarkista oikean laitteen käyttö kotinäytöltä ja kahden laitteen synkka varmuuskopion jälkeen. Fyysisiä puhelimia, käyttäjän selaintilaa tai oikealla avaimella tehtävää kirjoitusta ei testattu. Uusia avoimia kysymyksiä ei ole.
 - **9.5** · Kartan `sketches`, `anchors` ja `tethers` ovat tunnuksellisia rivejä. `points` on yksi järjestetty geometria. `at` sitoo kohdan sivun osuuteen tai kahden leikkauskohdan väliin. Muoto, ankkuri ja ruudun sijainti tarkistetaan myös roskakorissa, arkistossa ja mallipohjissa. Saman geometrian ristiriidassa valitaan koko pistejoukko. Katkeava viite estää automaattisen yhdistämisen. Nykyiset palautuspisteet, ositus ja Git-julkaisun tarkistukset säilyvät. Luonnos vaatii tiedostoversion 11, myös roskakorissa. Vanhan projektin avaus ei lisää luonnostietoja. Selainohjeena Modern Web Guidance, `drag`.
 - `sh keissi/testit/aja.sh sketch` kokeili piirtämistä, kulman ja muodon vetoa, saman kohdan kahta ruutua, näkyvyyttä, kumoamista, roskakoria, uudelleenavausta ja rajattua vientiä Chromiumissa ja WebKitissä 320, 390, 820, 1280 ja 1440 px. `sketchdepth` kokeili 1280 px molemmissa myös viivan vetoa, kopioita, kiinnityskohdan siirtoa ja tuontia. Kartta, jossa oli 200 ruutua, 300 muotoa, 30 000 pistettä ja 200 kiinnitystä, avautui uudelleen. Valinta säilytti piirroksen selaimessa. 9.4 → 9.5 lisäsi HTML-tiedostoon noin 37 kt. `viive.py --navigation` ja vuorottelukoe vaihtelivat kuormituksen mukana. Jälkimmäisessä Chromiumin valinnan mediaani oli 1280 px 7,9 → 10,1 ms ja 390 px 30,8 → 18,9 ms. Näistä ei voi päätellä yhtä nopeuseroa.
 - `sketchsync`, `sync` ja `migration` läpäisivät 390 px molemmissa selaimissa jäljitellyllä Gitillä. Mukana olivat 56 arkistokarttaa, tähti, erilliset ja kilpailevat muutokset, poistot, offline, 409, kadonnut vastaus, uudelleenavaus ja vanhojen asiakkaiden kirjoitussuoja (`KEISSI_94` ja `KEISSI_OLD` osoittivat 9.4:n ja 9.3:n HTML-tiedostoihin). Kehityksen aikana aiempi oletussarja läpäisi Chromiumin viidellä leveydellä. WebKitissä tarkistettiin lisäksi karttahaku, toiminnot, päivitys ja tallennus. Rinnakkaisajon aikakatkaisut eivät toistuneet erillisajoissa. Koko vanhaa WebKit-sarjaa ei ajettu loppuun.
