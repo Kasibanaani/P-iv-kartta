@@ -24,7 +24,10 @@ async function test(b){
    const native=requestAnimationFrame.bind(window);
    window.requestAnimationFrame=f=>f.name==='tick'?(window.nextFrame=f,0):native(f)
  });
- const frame=async()=>{if(!process.env.LIVE_CLOCK)await p.evaluate(()=>{window.nextFrame(performance.now());window.nextFrame(performance.now()+40)})};
+ const frame=async()=>{if(!process.env.LIVE_CLOCK)await p.evaluate(async()=>{
+   // Anna WebKitin näyttää myös WebGL-pinta ennen kuvakaappausta.
+   for(let i=0;i<2;i++)await new Promise(done=>requestAnimationFrame(t=>{window.nextFrame(t);done()}))
+ })};
  const errors=[];
  p.on('pageerror',e=>{errors.push(e.message);console.error('pageerror',e.message)});
  let mouse=false;

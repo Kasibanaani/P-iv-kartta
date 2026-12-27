@@ -30,6 +30,18 @@ for(const phase of M.phases){
 }
 assert.deepEqual(story.create().dump(),before);
 console.log('Vaiheet, puhelun molemmat päätökset ja uusi yritys OK');
+// Myös paikallaan tehty ensimmäinen toiminto käynnistää Vapaan kokeen.
+// Repun avaaminen ja välineen valinta eivät yksinään käynnistä sitä.
+{
+ const s=city.create();
+ attach(city,s,M.read('?tila=vapaa&osat=11000'),data);
+ assert(s.pack.select('linko'));s.gear=s.pack.gear();
+ const start=ui.indexOf('function gearEvents(');
+ const deliver=Function('S','set','Snd',ui.slice(start,ui.indexOf('\n}',start)+2)+';return gearEvents')(s,{shake:false},{noise(){}});
+ s.step(1/60,{});deliver();assert(s.waitForStart);
+ s.gear.step(1/60,{shot:{move:'left'}});deliver();assert(!s.waitForStart);
+ console.log('Vapaa · valinta odottaa, ensimmäinen toiminto käynnistää kokeen')
+}
 for(let i=0;i<32;i++){
  const bits=i.toString(2).padStart(5,'0'),run=M.read('?tila=vapaa&osat='+bits),s=city.create();
  const ctl=attach(city,s,run,data);
