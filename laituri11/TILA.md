@@ -1,14 +1,32 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Vaakaohjaus 14 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · NPC-kokeilu ja toimintakyky · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kaksi aloitusvalintaa
 
 **Vapaa** → valitse Helsinki, Tampere tai Jyväskylä ja vastustajien määrä. Jokaisen kaupungin retki alkaa omalta lähtöaukiolta. Kulkijat, reppu, auto ja pyörä ovat heti lähellä. Vastustajat odottavat liikkeelle lähtöä tai toimintaa. Neljä määrää ovat nolla, joka kuudes, joka toinen ja kaikki nykyiset vastustajat. Viittä valintakytkintä ei enää ole.
 
-**Tarina** → valitse kaupunki ja avaa se. Tämä on tekijän työtila kehityksen ajaksi. Kaupunkien ympäristöt, ihmiset, välineet, ajoneuvot ja ohjaimet tulevat samasta pelistä. Kirjoittaessa ei ole vastustajia eikä pakollisia tapahtumia. Emil kirjoittaa sisällön itse. Pitkät maantiet ovat käytössä Vapaassa.
+**Tarina** → valitse kaupunki ja avaa se. Tämä on tekijän työtila kehityksen ajaksi. Kaupunkien ympäristöt, ihmiset, välineet, ajoneuvot ja ohjaimet tulevat samasta pelistä. Kirjoittaessa ei ole oletuksena vastustajia eikä pakollisia tapahtumia. Emil kirjoittaa sisällön itse. Pitkät maantiet ovat käytössä Vapaassa.
 
 Kummassakin tilassa **Tauko → Palaa alkuun** avaa kaksi aloituspainiketta. Uudelleenlataus aloittaa liikkumisen samasta kaupunkikohtaisesta lähtöpaikasta. Selain säilyttää ohjausasetukset erikseen avaimessa `lautturi:ohjaus:1`. Kummallakaan pelitilalla ei ole pelitilanteen välitallennusta. Aiemmat V1-tiedot säilyvät.
+
+## NPC-kokeilu Vapaassa
+
+Valitse kaupunki ja **NPC-kokeilu**. Kolme tarinasta irrallista henkilöä liikkuu lähtöaukiolla. **Tavallinen päivä** jättää ajoituksen sinulle. **Sama tulipalo** syttyy kolmen pelisekunnin kohdalla ja voimistuu 13 sekunnin kohdalla. **Kaksi suuntaa** yhdistää lännessä näkyvän tulen ja idästä kuuluvan pamauksen.
+
+**Pamaus** tuottaa äänen idässä. **Tuli → Tuli + → Pois** vaihtaa palon tilaa ja ohittaa jäljellä olevat palon ajastukset. Palon merkki on kuvitteellinen koetapahtuma. **Tutki** pysäyttää ajan. Vaihda henkilöä nimestä, vertaa havaintoja, tulkintoja, tunteita, luottamusta ja toimintojen pisteitä. Avaa aiempi päätös nähdäksesi sen aikaiset perustelut. **Sama alusta** palauttaa alkuasetelman. **Vaihda tehtävät** kierrättää lähtöpaikat ja tehtävät, henkilöillä säilyvät omat taipumukset ja lähtömuistot.
+
+Kokeile **Juttele → Auta** ja jää lähelle kolmeksi pelisekunniksi. Vertaa lähtemällä kesken avun. Kokeen muisti koskee vain tätä retkeä. Ulkoalueen koe pysähtyy sisätilassa ja maantiellä. Kaupungin vaihto päättää kokeen.
+
+## Toimintakyky molemmissa tiloissa
+
+**Tauko → Pelikoe ja taidot** avaa neljä erillistä taitotasoa, voimavarojen kokeilun ja vastustajattomaan lähtöön valinnaisen koezombin. **Tarina** avautuu edelleen rauhallisena kirjoitustilana. Voimavarat, taidot ja kokeen henkilöt jäävät tarinatiedoston ja vanhojen tallenteiden ulkopuolelle.
+
+Kokeessa palkki on vihreä arvosta 50 ylöspäin. Keltainen alkaa arvosta 20 ja jatkuu vihreän rajalle. Keltainen hidastaa toimintaa. Alle 20 palkki on punainen. Hahmo on elossa ja lepää. Rauhassa palautuminen alkaa kolmen sekunnin kuluttua ja jatkuu 2,5 yksikköä sekunnissa. Aseettoman hahmon napautus tekee lyönnin ja pystypyyhkäisy potkun.
+
+**Juttele → Haasta** käynnistää kokeen, jossa kulkija voi myös vetäytyä tai antautua. **Päätä konflikti** lopettaa vastakkainasettelun. **Köysi** on mahdollinen vain antautuneen tai toimintakyvyttömän kulkijan kohtaamisessa. Sidottu hahmo voi palautua ja pysyy sidottuna, kunnes valitset **Vapauta**. Avun havaitseminen edellyttää kulkijan omaa havaintoa sekä zombista että auttajasta.
+
+`botit/koe.js` sisältää havainnot, rajatun muistin ja toimintojen valinnan. `botit/koe-ui.js` näyttää koevalinnat ja pysäytetyn tilanteen. `botit/toiminta.js` sisältää molempien tilojen yhteiset säännöt, palautumisen ja testirajat. Tavalliset kulkijat jatkavat omia töitään tiedostossa `botit/botit.js`.
 
 ## Löydä talo ja vaihda kerrosta
 
@@ -50,7 +68,7 @@ Pystyssä väline, kamera, Tarinan kynä ja tauko ovat alhaalla keskellä. Kesku
 
 **Varusteviuhka** aukeaa kädessä olevan esineen kuvasta. Tyhjää kättä kuvaa kämmen. Vasen peukalo voi jatkaa tai aloittaa liikkeen viuhkan ollessa auki. Valitse väline oikealla peukalolla tai napauta oikean puolen taustaa säilyttääksesi nykyisen valinnan. Jos edellinen välineliike on kesken, valikko sulkeutuu heti ja väline vaihtuu liikkeen päättyessä.
 
-Vapaassa linko pysäyttää zombin hetkeksi. Pysähdys kestää nyt 2,70 sekuntia aiemman 1,08 sekunnin sijaan. Alun 0,14 sekunnin reaktio ja zombin elinvoima säilyvät ennallaan.
+Linko pysäyttää zombin molemmissa kaupunkitiloissa 2,7 sekunniksi lyhyen 0,14 sekunnin alkureaktion jälkeen. Elinvoima säilyy. Lähellä käytetään aseetonta liikettä. Heiton keila näyttää taitotasosta ja toimintakyvystä riippuvan suunnan vaihtelun.
 
 Avaa kadulla jalan kulkiessa **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
 
@@ -123,6 +141,10 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmoa. Vain aktiivinen kerros varaa mallipuskurit. Kerroskartta on kaavio. Uudet 99 ovea, 254 tasoa ja 1 648 nimettyä paikkaa täydentävät 120 vanhaa tilaa. Paikkoihin sisältyy myös käytäviä ja istumapaikkoja.
 
 ## Testit ja jatko
+
+**NPC-kokeilu ja toimintakyky**
+
+`node testit/npc-koe.cjs` tarkistaa kolmessa kaupungissa rajalliset havainnot, muistin, samanaikaiset uhat, avun, tilasiirtymät, toipumisen sekä välinetoiminnot. `node testit/npc-koe-selain.cjs` käy aloitusvalikosta Vapaaseen ja Tarinaan, tarkistaa toiston, kokeiluvälineet ja tallenteiden eristyksen. Paikallinen selainkoe WebKitillä ja Chromiumilla viidessä näyttökoossa. Fyysisen iPhonen ja iPadin kosketustuntuma ja nopeus jäävät kokeiltaviksi. Seuraavaksi vertaa saman tilanteen kahta pelikertaa. Avoin kysymys on, erottuvatko henkilöiden omat syyt riittävästi myös ilman Tutki-näkymää.
 
 **Peukalo-ohjaus 13 ja vaaka-asettelu 14**
 

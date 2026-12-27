@@ -1,7 +1,7 @@
 /* Molempien kaupunkitilojen pelisäännöt. Nämä arvot elävät vain käynnissä olevassa retkessä. */
 (function(root){
 'use strict';
-const {max,min,hypot,cos,atan2,round}=Math;
+const {max,min,hypot,cos,atan2}=Math;
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z),angle=(a,b)=>atan2(b.z-a.z,b.x-a.x);
 const at=p=>({x:p.x,z:p.z}),dec=(t,dt)=>max(0,t-dt);
 const rules={red:20,green:50,rest:3,regen:2.5};
@@ -13,7 +13,7 @@ function create(S,{config={},random=Math.random,template}={}){
  const factor=n=>n<red?0:n>=green?1:.4+.6*(n-red)/(green-red);
  const color=n=>n<red?'#ff7379':n<green?'#ffda65':'#83e3b0';
  const newState=()=>({value:100,rest:0,mode:'calm',until:0,tied:false,pulse:0,clock:0,
-   danger:null,era:0,fear:0,threat:0,reason:'',lastHelp:null,trust:0,seen:new WeakSet(),turn:0});
+   danger:null,era:0,fear:0,threat:0,reason:'',trust:0,seen:new WeakSet()});
  // Ei lisäkenttiä tallennettaville henkilöille tai vihollisille.
  const states=new WeakMap(),human=new Set([P,...walkers]);
  const get=p=>{if(!states.has(p))states.set(p,newState());return states.get(p)};
@@ -34,10 +34,11 @@ function create(S,{config={},random=Math.random,template}={}){
    n.sensitive=p.profile?.risk??[.83,.34,.62][i%3];
    n.skill=[2,4,1][i%3];return n
  });
- let time=0,sense=0,gesture=null,notice='',sample=null,nearby=[];
+ let sense=0,gesture=null,notice='',sample=null,nearby=[];
  const setMode=(p,mode,seconds,reason)=>{
    const n=get(p);
    n.mode=mode;n.until=seconds;n.reason=reason;
+   if(mode==='retreat'&&!n.lastPlayer)n.lastPlayer=at(p);
    if(p!==P&&human.has(p))S.people.event?.(p,words[mode]+' · '+reason);
  };
  function spend(p,amount){
@@ -73,7 +74,7 @@ function create(S,{config={},random=Math.random,template}={}){
  }
  function conflict(p){
    const n=get(p),trust=S.people.trust?.(p)??.3;
-   n.trust=trust;
+   n.trust=trust;n.lastPlayer=at(P);
    const confidence=n.bold*.62+pace(p)*.28+.1*n.skill/4;
    n.fear=min(1,n.sensitive*.6+.32*(1-pace(p))+.23*(1-trust)+n.threat*.28);
    // Sama voimavara voi johtaa useaan eri päätökseen.
@@ -119,8 +120,8 @@ function create(S,{config={},random=Math.random,template}={}){
    // Kukaan ei kuule ryhmän ajatuksia. Apu edellyttää uhkaa ja havaintoa kummastakin.
    for(const p of walkers){
      const n=get(p);
-     if(!can(p)||n.danger?.id!==f.id||!sees(p,f,8)||!sees(p,P,8)||n.seen.has(f))continue;
-     n.seen.add(f);n.lastHelp=time;
+     if(!can(p)||n.danger?.source!==f||!sees(p,f,8)||!sees(p,P,8)||n.seen.has(f))continue;
+     n.seen.add(f);
      S.people.support?.(p,'Näin pelaajan pysäyttävän minua huolestuttaneen zombin.');
      n.trust=S.people.trust?.(p)??n.trust;
      notice=p.name+' huomasi avun.'
@@ -129,24 +130,26 @@ function create(S,{config={},random=Math.random,template}={}){
  function observe(){
    nearby=S.foes.filter(f=>!f.dead&&f.t==='raato'&&f.rise<=.5&&
      (dist(P,f)<12||walkers.some(p=>dist(p,f)<9)));
-   const awake=!(S.waitForStart||S.calm);
+   // Odottava lähtöjoukko ja rauhallisen kävelyn vastustajat ovat tauolla.
+   if(S.waitForStart||S.calm)return;
    for(const [i,p] of walkers.entries()){
      const n=actors[i];
-     const f=nearby.filter(q=>q.st!=='stagger'&&sees(p,q,7.8)).sort((a,b)=>dist(p,a)-dist(p,b))[0];
+     const f=nearby.filter(q=>can(q)&&q.st!=='stagger'&&sees(p,q,7.8)).sort((a,b)=>dist(p,a)-dist(p,b))[0];
      if(!can(p))continue;
      n.trust=S.people.trust?.(p)??n.trust;
+     if(here()&&sees(p,P,7.8))n.lastPlayer=at(P);
      if(f){
-       if(n.danger?.id!==f.id)S.people.event?.(p,'Huomasin zombin.');
-       n.danger={...at(f),id:f.id};n.era=2.7;
+       if(n.danger?.source!==f)S.people.event?.(p,'Huomasin zombin.');
+       n.danger={...at(f),source:f};n.era=2.7;
        n.threat=min(1,max(.08,1.12-dist(p,f)/7.8));
-       if(awake&&dist(p,f)<1.16&&!n.pulse&&can(P)){
+       if(dist(p,f)<1.16&&!n.pulse&&can(P)){
          n.pulse=1.6;spend(p,18)
        }
      }
    }
  }
  function nearest(dir,d){
-   return [...walkers.filter(p=>state(p)==='conflict'),...S.foes.filter(f=>f.t==='raato'&&!f.dead&&can(f))]
+   return [...walkers.filter(p=>state(p)==='conflict'),...S.foes.filter(f=>f.t==='raato'&&!f.dead&&dist(P,f)<=d&&can(f))]
      .filter(q=>clear(P,q,d)&&cos(angle(P,q)-dir)>.34).sort((a,b)=>dist(a,P)-dist(b,P))[0]
  }
  function input(I){
@@ -188,7 +191,7 @@ function create(S,{config={},random=Math.random,template}={}){
    if((sense-=dt)<=0){sense=.2;observe()}
    const danger=!S.waitForStart&&!S.calm&&nearby.some(f=>!f.dead&&can(f)&&f.st!=='stagger'&&clear(P,f,3.8));
    recover(P,dt,here()&&(danger||walkers.some(active)));
-   for(const f of nearby)if(states.has(f))recover(f,dt,false);
+   for(const f of nearby)if(states.has(f))recover(f,dt,!S.calm&&(f.st==='wind'||f.st==='chase'));
    for(const p of walkers){
      const n=get(p);
      n.era=dec(n.era,dt);
@@ -204,7 +207,7 @@ function create(S,{config={},random=Math.random,template}={}){
          spend(P,(10+n.skill*1.6)*pace(p))
        }
      }
-     recover(p,dt,active(p)||n.threat>.34);
+     recover(p,dt,active(p)||(!S.calm&&!S.waitForStart&&n.threat>.34));
      if(!active(p))n.fear=max(0,n.fear-.13*dt)
    }
    if(!here())gesture=null;
@@ -212,13 +215,13 @@ function create(S,{config={},random=Math.random,template}={}){
  }
  function detail(p){
    const n=get(p),mode=state(p);
-   const alarm=max(n.threat*(.48+n.sensitive*.55),n.fear);
+   const alarm=max(n.threat*(.48+(n.sensitive??.5)*.55),n.fear);
    const locked=!can(p)||mode==='surrender'||mode==='conflict';
    const retreat=mode==='retreat'||alarm>.25&&n.danger&&mode==='calm';
-   const escape=mode==='retreat'?at(P):n.danger;
+   const escape=mode==='retreat'?n.lastPlayer:n.danger?at(n.danger):null;
    const symbol={surrender:'☹',tied:'∞',down:'…',conflict:'!',retreat:'↗'}[mode]||'';
    return {mode,label:words[mode],locked,retreat:!!retreat,escape,reason:n.reason,
-     factor:pace(p),alarm,symbol,trust:n.trust,danger:n.danger,seen:n.era>2.48,skill:n.skill,
+     factor:pace(p),alarm,symbol,trust:n.trust,danger:n.danger?at(n.danger):null,seen:n.era>2.48,skill:n.skill,
      value:n.value,color:color(n.value)}
  }
  function decorate(p){

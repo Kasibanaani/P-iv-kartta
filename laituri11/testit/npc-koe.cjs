@@ -44,8 +44,41 @@ assert(!practice.signal('west'));practice.step(7);
 assert(practice.list().some(p=>p.known>.36||p.known>0&&p.i!==1));
 const solo=trial.create(w,{koe:'arki'});solo.signal('fire');solo.step(1);solo.signal('out');solo.step(13);
 assert(solo.list().every(p=>p.action.id==='job'));
+// Samassa paikassa voi havaita zombin mutta olla näkemättä pelaajaa.
+{
+ const s={P:{x:0,z:0},W:{free:()=>true,sight:(from,to)=>!(from.i===1&&to===s.P)},foes:[]};
+ s.people=trial.create(s,{koe:'arki'});s.walkers=s.people.list();
+ const [first,other,kajo]=s.walkers;
+ Object.assign(first,{x:-.55,z:-1.3,a:0});Object.assign(other,{x:.55,z:-1.3,a:Math.PI});
+ const f={id:991,t:'raato',x:0,z:-2.55,rise:0,st:'idle'};
+ s.foes.push(f);
+ const v=s.voima=play.create(s);
+ v.tick(.01);s.people.step(0);
+ assert(v.detail(first).danger&&v.detail(other).danger);
+ const before=s.walkers.map(s.people.trust);
+ v.assisted(f);v.assisted(f);s.people.step(0);
+ assert.equal(s.people.trust(first),before[0]+.32);
+ assert.equal(s.people.trust(other),before[1]);
+ assert(seen(s).fear>0&&seen(s).trust[3]>50);
+ assert.equal(seen(s).memory.filter(m=>m.text.includes('pysäyttävän')).length,1);
+ assert(!seen(s,1).memory.some(m=>m.text.includes('pysäyttävän')));
+ Object.assign(s.P,{x:kajo.x,z:kajo.z+.8});
+ s.foes=[];v.tick(3);assert(v.act('challenge',kajo));assert.equal(v.state(kajo),'retreat');
+ const where={...v.detail(kajo).escape};
+ s.P.x+=10;v.tick(.3);assert.deepEqual(v.detail(kajo).escape,where);
+}
+
 for(const id of Object.keys(CITIES)){
  const t=make(id),before=t.create().dump(),modes=new Set();
+ {
+   const s=t.create();s.explore();Pelitilat.prepare(s,{story:false,level:2});
+   s.people=bots.create(s,id,undefined,{seed:2710});s.walkers=s.people.list();
+   s.voima=play.create(s);advance(s,.3);
+   assert(s.waitForStart);assert(s.people.near(),'Alussa odottava zombi ei vie keskustelukumppania');
+   assert(s.walkers.every(p=>!s.voima.detail(p).danger));
+   s.step(.016,{lx:1});advance(s,.3);assert(!s.waitForStart);
+   assert(s.walkers.some(p=>s.voima.detail(p).danger));
+ }
  for(const koe of Object.keys(trial.plans))for(let seat=0;seat<3;seat++){
    const s=makeGame(t,id,koe,false,seat);
    for(let i=0;i<25*20;i++){
@@ -127,6 +160,22 @@ for(const id of Object.keys(CITIES)){
    v.skills.linko=0;const wide=v.spread('linko');v.skills.linko=4;assert(v.spread('linko')<wide);
    assert.equal(v.rank('puukko'),4);assert(v.vary(0,'linko')>0&&v.vary(0,'linko')<wide);
    assert(v.toggleZombie());assert.equal(s.foes.length,0);
+   // Oikea heittoväline saa suunnan vaihtelun. Sama koevakio kummassakin tilassa.
+   const g=makeGame(t,id,null,story),a=g.voima;
+   assert(a.toggleZombie());const target=g.foes[0];
+   Object.assign(target,{x:g.P.x,z:g.P.z-3.1,rise:0,st:'idle'});
+   g.emptyHands=false;g.pack.select('linko');g.gear=g.pack.gear();
+   const request={shot:{move:'throw',a:-Math.PI/2}};
+   a.input(request);assert(request.shot);
+   const health=target.hp;
+   g.gear.step(.9,request);
+   const events=g.gear.drainEvents(),start=events.find(e=>e.type==='launch'),hit=events.find(e=>e.type==='contact');
+   assert(start&&hit);assert.equal(hit.stop,2.7);assert.equal(target.hp,health);assert(!target.dead);
+   assert(start.angle>request.shot.a&&start.angle-request.shot.a<=a.spread('linko'));
+   a.skills.puukko=1;assert(a.spread('puukko')>a.spread('linko'));
+   // Pelaajan punainen tila ei lukitse pelaajaa pysyvästi edes yksin koezombin kanssa.
+   a.samplePower(g.P,12);advance(g,7);assert(a.can(g.P));assert(!g.P.dead);
+
    s.P.dead=1;v.tick(2);assert.equal(v.state(s.P),'dead')
  }
  assert(t.okSave(before));

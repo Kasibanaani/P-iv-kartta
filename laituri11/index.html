@@ -414,7 +414,7 @@ body.writing #goal{line-height:1.25}
 #picker .planGrid,.koeRow,.koeTools{display:flex;gap:4px}
 #picker .planGrid button{flex:1;padding:5px 2px;font-size:13px}
 #picker .planGrid{margin-bottom:5px}
-#bar.koeActive #status :is(#hearts,#goal){display:none}
+#bar.koeActive #status #goal{display:none}
 #bar .koeTools{gap:3px;white-space:nowrap;align-items:center}
 #bar .koeTools button{background:#0b1c28ed;border:1px solid #91bac282;min-width:44px;min-height:44px;border-radius:13px;letter-spacing:-.02em;color:#ffe9bd;padding:3px 4px;font-size:12px}
 #bar .koeTools #koeRead{color:#b4ffed;border-color:#78cdbd;background:#123937ef}
@@ -441,7 +441,7 @@ body.writing #goal{line-height:1.25}
  width:112px;max-width:100%;height:17px;border-radius:6px;border:1px solid #d6edef82;padding:0;overflow:hidden;background:#0a1823e8}
 #hearts.energy i{position:absolute;inset:0 auto 0 0;width:var(--value);background:var(--fill);opacity:.88;z-index:-1}
 #hearts.energy b{color:white;line-height:1;font-size:12px;letter-spacing:.04em;text-shadow:0 1px 2px #001,0 0 3px #001}
-#bar.koeActive #status .energy{margin-top:5px;width:148px}
+#bar.koeActive #status #hearts.energy{margin-top:5px;width:148px}
 #panel.koePanel .skillTest{align-items:center;gap:7px}
 #panel.koePanel .skillTest span{min-width:76px;font-size:14px;flex:1}
 #panel.koePanel #body .skillTest button{font-size:13px;min-width:44px}
@@ -1316,7 +1316,7 @@ function create(save){
    }
    const d=DIST(P,f);
    if(d>25)return;
-   if(S.voima&&(!S.voima.can(f)||!S.voima.can(P))){
+   if(S.voima&&(!S.voima.can(f)||d<7&&!S.voima.can(P))){
      f.mv=0;f.st='rest';f.tm=.85;f.seen=false;return
    }
    if(S.car?.riding()&&d<2.35){f.mv=0;return}
@@ -3233,7 +3233,7 @@ function activityMenu(){
    });
    b.id='trialZombie';b.disabled=!open||!v.can(S.P)&&!v.hasSample()
  }
- para('Tyhjin käsin napautus on lyönti ja pystypyyhkäisy potku. Lähellä linko käyttää samaa aseetonta liikettä. Kulkijan kanssa voit sopia kokeesta kohdassa Juttele.','muted');
+ para('Tyhjin käsin napautus on lyönti ja pystypyyhkäisy potku. Lähellä linko käyttää samaa aseetonta liikettä. Avaa Juttele ja valitse Haasta kokeillaksesi konfliktia.','muted');
  const {red,green}=v.limits;
  para('Vihreä alkaa arvosta '+green+'. Keltaisella liike hidastuu. Alle '+red+' tarkoittaa lepoa. Voimavarat palaavat rauhassa. Antautuminen on oma päätös. Köysi ja vapautus löytyvät kohtaamisesta tilanteen mukaan.');
  body.append(el('h3','Taitotasot · vain tämä retki'));
@@ -3673,7 +3673,7 @@ function encounter(reply=''){
      if(S.people.near()?.id!==id){resume();return}
      const before=new Set(S.people.journal().map(o=>o.id));
      if(extra.includes(action)){
-       const text=play.act(action.id,p);updatePeople();resume();say(play.message()||text,2400);return
+       const text=play.act(action.id,p);S.meeting=null;updatePeople();resume();say(play.message()||text,2400);return
      }
      const answer=S.people.act(action.id,id);
      const recorded=S.people.journal().some(o=>!before.has(o.id));
@@ -4655,7 +4655,14 @@ function hudDraw(){
    if(f.st==='wind'){
      c.beginPath();c.ellipse(x,y,px*8.6,px*7.5,0,0,TAU);c.strokeStyle='#ff5944';c.lineWidth=2;c.stroke()
    }
-   if(f.fresh&&f.hp<3)for(let j=0;j<3;j++){
+   if(S.voima){
+     const n=S.voima.get(f).value;
+     if((n<100||TJ.DIST(P,f)<3.2)&&S.W.sight(P,f)){
+       const [hx,hy]=pos(f.x,f.z,1.9);
+       c.fillStyle='#061320';c.fillRect(hx-15,hy-8,30,5);
+       c.fillStyle=S.voima.color(n);c.fillRect(hx-14,hy-7,.28*n,3)
+     }
+   }else if(f.fresh&&f.hp<3)for(let j=0;j<3;j++){
      c.fillStyle=j<f.hp?'#fd7a67':'#090b10';c.fillRect(x-9+6*j,y-17*px,5,3)
    }
  }
