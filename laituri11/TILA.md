@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Tarinastudio · haara `l11/tarinastudio11` · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Tarinastudio 11 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kaksi aloitusvalintaa
 
@@ -21,7 +21,11 @@ Kummassakin tilassa **Tauko → Palaa alkuun** avaa kaksi aloituspainiketta. Uud
 
 **Ennen laitteen vaihtoa, selaimen tietojen tyhjennystä tai tuontia** lataa oma varmuuskopio kohdasta Tarina → Tauko → Tarinan tiedosto. Tallenna tiedosto itsellesi. Tarkista sen avautuminen. Jos näet varoituksen tallennustilasta tai toisesta välilehdestä, vie kopio ennen poistumista. Tiedostoon voi palata lataamalla sen tai liittämällä sen tekstin. Tuonti tarkistaa version ja linkit, näyttää määrät ja vaatii vahvistuksen. Se korvaa kaikkien kaupunkien kirjoitusaineiston. Yksi edellinen versio säilyy palautettavaksi selaimessa.
 
-**Tekoälylle** voi lähettää JSON-tiedoston erikseen keskustelussa tai kopioida sen tekstinä yksityiseen työtilaan. Muistiinpanot eivät siirry verkkoon pelistä. Erillistä kirjautumista, salaisuuksien lukemista tai automaattista synkronointia ei ole. Älä lisää käyttäjän vientitiedostoja pelin lähdekoodiin. Tallennus on selainprofiilikohtainen. Vienti on selväkielinen, joten käsittele sitä yksityisenä.
+**Voit jakaa yhden lapun tekoälylle.** Avaa Tarina → kaupunki → Avaa kaupunki → Tauko → Muistilaput → lappu. Valitse teksti Muistiinpano-kentässä ja kopioi se yksityiseen keskusteluun. Lisää näkyvä paikkatieto erikseen, jos haluat mukaan sijainnin.
+
+**Kun haluat jakaa koko työtilan**, valitse samassa taukovalikossa **Tarinan tiedosto → Lataa JSON**. Saat kaikkien kaupunkien laput, sijainnit, vaiheet ja viitteet yhdessä tiedostossa. Liitä se yksityiseen keskusteluun tai käytä **Kopioi JSON** -painiketta ja liitä teksti yksityisessä Keississä kohtaan Lautturi → Tarinastudio 11 → Aineisto tekoälylle → Avaa tiedot → Muistiinpanot. Odota tallennusta ja pyydä tekoälyä lukemaan jakamasi kopio. Peli tallentaa kirjoitukset tähän selainprofiiliin. Tekoäly ei näe niitä automaattisesti. Vie uusi kopio muutosten jälkeen. Selväkielinen aineisto kuuluu pitää yksityisenä ja erillään pelin lähdekoodista.
+
+**Kun palautat tiedoston**, avaa Tarinan tiedosto → Valitse tiedosto. Tarkista määrät ja paina **Korvaa aineisto** vasta, kun haluat vaihtaa kaikkien kaupunkien kirjoitukset. Voit perua vielä tarkistusikkunan ulkopuolelta.
 
 - `lautturi:tarinastudio:1` ja `lautturi:tarinastudio:1:ennen-tuontia`. JSON `format=lautturi-tarinastudio`, `version=1`, `revision`, `updatedAt`. Muutokset tunnistetaan vertaamalla avattua versiota ennen kirjoitusta. Pidä muokkaus auki yhdessä välilehdessä.
 - `notes[]` sisältää `id`, `text` ja `place`. Aikajana on `stages[]` järjestyksessä. Jokaisella vaiheella on pysyvä `id`, `title`, `text`, `places[]` ja `noteIds[]`. Sama lappu voi kuulua useaan vaiheeseen.
@@ -102,10 +106,10 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
 
-Tarkistettu paikallisella HTTP-palvelimella Chromiumissa ja WebKitissä tavallisesta aloituksesta. Valinnat kokeiltiin kuudella näyttökoolla väliltä 320 × 568 ja 1440 × 900. Kirjoituskokeessa tallennettiin lappuja kadulla ja huoneessa, liitettiin useita paikkoja ja lappuja, vaihdettiin järjestystä ja avattiin aineisto uudelleen. JSON-vienti, palautus, peruminen ja virheellinen versio tarkistettiin erillisellä selainprofiililla. WebKitissä testattiin myös Jyväskylän ja Tampereen välinen aikahyppy autolla. Pelikelloa edistettiin testissä askelittain. Laitekohtainen suorituskyky ja järjestelmän jakovalikko pitää tarkistaa erikseen.
+Tarkistettu paikallisella HTTP-palvelimella Chromiumissa ja WebKitissä tavallisesta aloituksesta. Valinnat kokeiltiin kuudella näyttökoolla väliltä 320 × 568 ja 1440 × 900. Kirjoituskokeessa tallennettiin lappuja kadulla ja huoneessa, liitettiin useita paikkoja ja lappuja, vaihdettiin järjestystä ja avattiin aineisto uudelleen. JSON-vienti, palautus, peruminen ja virheellinen versio tarkistettiin erillisellä selainprofiililla. WebKitissä testattiin myös Jyväskylän ja Tampereen välinen aikahyppy autolla. Integraatiokokeessa ladattiin kolmen kaupungin yhteinen JSON ja avattiin se puhtaassa selainprofiilissa. Aikajanan vaiheen teksti, kolme paikkaa ja kolme eri huoneisiin kirjattua lappua säilyivät uudelleenlatauksessa. Tampereelta avattu viite vei Helsingin huoneeseen. Kokeessa käytettiin erillisiä testitietoja. Pelikelloa edistettiin testissä askelittain. Laitekohtainen suorituskyky ja järjestelmän jakovalikko pitää tarkistaa erikseen.
 
 Juuresta `sh laituri11/testit/aja.sh [edellinen-index.html]`. Tiedot ja vanhat tallenteet tarkistetaan Node.js:llä. `testit/tarinadata11.cjs` kattaa viitteet, kaikki huoneet ja tallennusvirheet. `testit/modet10.cjs` kattaa molemmat tilat kolmessa kaupungissa. `testit/modet10-selain.cjs` avaa paikallisen HTTP-pelin ja käyttää käyttöliittymää. `WEBKIT=1` valitsee WebKitin, `DESKTOP=1` hiiren, `CITIES11=hki` yhden kaupungin ja `SIZES=320x568,844x390` näyttökoot. Valinnalla `SHOTS=/tmp/koe` saat kuvat aloituksesta, lapusta, kartalta ja aikajanalta. `testit/valikot9.cjs` kattaa kosketusalueet ja asetukset. `testit/matka7-selain.cjs` aloittaa reittikokeen liittymältä. Ennen kierrosta 11 tehtyjä erillisiä selainpolkuja vanhoille valikoille säilytetään vertailua varten.
 
-Seuraavaksi tarkista yhdistäminen ja kirjoitustuntuma oikeilla Apple-laitteilla, erityisesti näyttönäppäimistö, tiedoston jako ja kosketukset pienellä kartalla. Valmiin pelin tarinavalikko sekä mahdollinen tunnukseton yksityinen synkronointi jäävät avoimiksi.
+Seuraavaksi tarkista kirjoitustuntuma oikeilla Apple-laitteilla, erityisesti näyttönäppäimistö, tiedoston jako ja kosketukset pienellä kartalla. Valmiin pelin tarinavalikko sekä mahdollinen tunnukseton yksityinen synkronointi jäävät avoimiksi.
 
 ## Emilin kommentit
