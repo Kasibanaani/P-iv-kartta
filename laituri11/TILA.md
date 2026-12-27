@@ -1,8 +1,17 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Valikot ja reppu · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Pelitilat · Vapaa ja Tarina · [Julkaistu peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
+
+## Valitse pelitila
+
+**Vapaa** avaa Helsingin kokeen. Valitse Kaikki, Kohtaaminen tai Tyhjä ja vaihda haluamasi kytkimet. Paina **Aloita kokeilu**. Kulkijat, auto, pyörä, välineet ja zombit voi ottaa mukaan toisistaan riippumatta. Zombit odottavat, kunnes lähdet liikkeelle tai aloitat toiminnan. Valittu ajoneuvo on jo lähtöaukiolla. Kokeen tauolta **Uusi yritys** aloittaa alusta samoilla valinnoilla. **Muuta valintoja** aloittaa toisen yhdistelmän. Palaa aloitukseen lopettaa kokeen.
+
+**Tarina** jatkaa alkuperäistä Rautatientorin lukua. **Kokeile vaihetta** avaa kehitysaikajanan. Valitse Penkki, Ratikka tai Puhelu. Esimerkki alkaa juuri ennen valittua tekoa. Puhelussa voi palata päätökseen kummankin vastauksen jälkeen. Valitse **Palaa aloitukseen → Jatka matkaa**, kun haluat takaisin omaan tarinaan. Tauon **Pelitilat** tuo vanhastakin pelistä takaisin aloitukseen.
+
+Kumpikin kokeilu on tilapäinen. Uudelleenlataus aloittaa saman kokeen alusta. Vapaassa selain muistaa viisi valintaa, jos tallennus on sallittu. Kokeilu ei kirjoita tarinan tai kaupunkien tallenteisiin. Kokeessa ei ole tallenteen tuontia, poistoa tai kaupunginvaihtoa. **Valitse alue** avaa yhä aiemmat kaupunkipelit, niiden omat tallenteet ja maantiet. **Harjoittele** on edelleen erillinen väliaikainen harjoitus.
+
 
 ## Kokeile kaupungissa
 
@@ -121,6 +130,11 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
+
+- Pelitilat ovat index.html:n osiossa `pelitilat`. Kokeilu ratkaistaan ennen alueen latausta. `?tila=vapaa&osat=10101` valitsee järjestyksessä zombit, välineet, kulkijat, auton ja pyörän. `?tila=koe&vaihe=puhelu` avaa V1-esimerkin. Pelaamalla tehtävät löydöt toistetaan moottorin omalla toiminnolla puhtaasta alusta. Omaa tallennetta ei käytetä esimerkkinä. Vain kytkimet tallennetaan avaimeen `lautturi:vapaa:valinnat:1`.
+- `node laituri11/testit/modet10.cjs` tarkistaa kaikki 32 yhdistelmää, aloitusetäisyydet ja vaiheet. `node laituri11/testit/modet10-selain.cjs` käy läpi varsinaisen pelisivun paikallisella HTTP-palvelimella. Valitse `WEBKIT=1` WebKitille tai aseta Chromiumin polku muuttujalla `CHROMIUM`. Muuttujat `SIZES`, `SHOTS` ja `LIVE_CLOCK=1` säätävät kokoja, testikuvia ja ruutukelloa. `MENUS=1` rajaa ajon aloitusvalikoihin. Asetus `LEGACY=1` tarkistaa harjoituksen, auton ja pyörän sekä paluun tallennettuun kaupunkiin.
+- 27.12.2026 · Kaikki 32 yhdistelmää, ajoneuvojen käyttö, kolme vaihetta ja kummatkin puheluvastaukset läpäisivät moottorikokeet. Aloitus, reppu, tauko ja taustasta sulkeminen toimivat Chromiumilla ja WebKitillä puhelin-, tabletti- ja työpöytäkoossa. WebKitissä uusinta ja paluu omaan tarinaan onnistuivat. Chromiumissa kokeiltiin myös automatkan aikahyppyä Jyväskylästä Tampereelle. Selainkokeissa käytettiin tietokoneen ohjelmistopiirtoa ja pelitilakokeissa hallittua ruutukelloa. Koko vanhaa selainkoesarjaa ei vielä varmennettu tässä haarassa.
+- Kierroksen 10 sovituksessa korjattiin Vapaan aloitus myös silloin, kun ensimmäinen toiminto tehdään paikallaan repun välineellä. Seuraavaksi tarkista oikeiden puhelinten ja tabletin peukalotuntuma sekä Macin Safari. Avoinna on, jääkö aikajana lopullisessa pelissä vain kehityskäyttöön. Seuraava vaihe lisätään, kun sen voi pelata tarinan kautta.
 
 - `node laituri11/testit/valikot9.cjs` käy läpi aloituksen, taustanapautukset, repun, kartan, kohtaamisen, ajoneuvot, asetusten säilymisen ja V1-tallenteet. Käytä WebKitillä etuliitettä `WEBKIT=1`, julkisessa pelissä lisäksi `LIVE=1`. Testi pysäyttää pelikellon tarkistusten ajaksi. `SHOTS=/tmp/valikot` tallentaa kuvat. Näkymät ovat 320 × 568, 390 × 844, 844 × 390, 820 × 1180 ja 1280 × 800. Seuraava tarkistus fyysisellä puhelimella on näytön kääntö ja kosketus lähellä näytön turva-alueita.
 

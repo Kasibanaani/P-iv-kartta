@@ -9,6 +9,7 @@ cd "$(dirname "$0")"
 node ../auto/testi.cjs
 node auto6.cjs "$@"
 node moottori.cjs
+node modet10.cjs
 node ../harjoitus/testi.cjs
 node kokeilu5.cjs "$@"
 node ../harjoitus/kaupunki5.cjs
@@ -53,3 +54,4 @@ node ilme3b.cjs
 node kokeilu5-selain.cjs
 node kohtaamiset8-selain.cjs
 node valikot9.cjs
+node modet10-selain.cjs
