@@ -42,10 +42,10 @@ module.exports=async function check({p,kit,sizes,tap,at,btn,outside,visible,hidd
    }
    if(process.env.SHOTS&&[320,390,844].includes(w)){await frame();await capture('hud-'+w)}
    await tap('#bag');await hidden('#bag');const options=await boxes('#pack button');
-   assert(options.length>=4);valid(options);
+   assert.equal(options.length,5);assert(options.some(b=>b.id==='rope'));valid(options);
    if(w>h){
      assert.equal(new Set(options.map(b=>b.y)).size,2);
-     assert.equal(new Set(options.map(b=>b.x)).size,2);
+     assert.equal(new Set(options.map(b=>b.x)).size,3);
      assert(options.every(b=>b.x>=w/2&&b.y>=h/2));
    }else assert(new Set(options.map(b=>b.y)).size>2);
    if([320,390,844].includes(w))await capture('kaari-'+w);

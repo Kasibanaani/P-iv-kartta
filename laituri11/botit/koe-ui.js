@@ -67,7 +67,7 @@ function attach({S,run,el,button,menu,body,panel,resume,say,street,cancel,bar,so
    const winner=p.options[0],step=p.help?'Yhdessä vielä '+p.help+' s':p.speed?'Liikkuu':'Paikallaan';
    const summary=add('article','','koeRead');
    summary.style.setProperty('--coat',p.color);
-   summary.append(el('small',p.name+' · '+step),el('strong',winner.name),el('p',winner.why));
+   summary.append(el('small',p.name+' · '+step),el('strong',p.activity),el('p',winner.name+' · '+winner.why));
    const field=(title,text,host=body)=>{
      const line=el('p','');line.append(el('b',title+'  '),document.createTextNode(text));host.append(line)
    };
@@ -81,6 +81,9 @@ function attach({S,run,el,button,menu,body,panel,resume,say,street,cancel,bar,so
    if(p.power)field('Voimavarat',Math.floor(p.power.value)+'/100 · '+p.power.label+' · taito '+(p.power.skill+1)+'/5');
    field('Tehtävä',p.job+'. '+p.trait);
    field('Luottamus',people.map((q,i)=>i===index?'':q.name+' '+p.trust[i]).filter(Boolean).join(' · '));
+   add('h3','Mitä '+p.name+' teki');
+   field('Käyntejä työpisteillä',String(p.visits));
+   for(const m of p.steps)field(m.time+' s',m.text);
    add('h3','Valinnan painot');
    for(const o of p.options){
      const line=add('div','','koeChoice');line.append(el('b',String(o.score)),el('span',o.name+' · '+o.why))
@@ -147,7 +150,25 @@ function attach({S,run,el,button,menu,body,panel,resume,say,street,cancel,bar,so
    }
    c.restore()
  }
- return {update,inspect,draw}
+ // Nimi ja ilme saavat etusijan ahtaassa kohdassa. Teon näkee aina myös Tutki-valikosta.
+ function captions(c,spots,w,top,map){
+   c.save();c.font='600 11px system-ui';c.textAlign='center';c.textBaseline='middle';
+   const drawn=[];
+   for(const {n,x,y,r} of spots){
+     if(n.action.id==='state')continue;
+     const text=model.activity(n),half=Math.ceil(c.measureText(text).width/2)+6;
+     const u=Math.max(half+3,Math.min(w-half-3,x)),v=y-r-25;
+     if(v<top+84||(map&&v<map.bottom+12&&u+half>map.left&&u-half<map.right))continue;
+     if(spots.some(o=>o.n!==n&&Math.abs(o.x-u)<half+22&&Math.abs(o.y-v)<o.r+24))continue;
+     if(drawn.some(o=>Math.abs(o.u-u)<o.half+half+2&&Math.abs(o.v-v)<20))continue;
+     c.beginPath();c.roundRect(u-half,v-9,half*2,18,6);
+     c.fillStyle='#07151eeb';c.fill();
+     c.fillStyle='#fff9e9';c.fillText(text,u,v);
+     drawn.push({u,v,half})
+   }
+   c.restore()
+ }
+ return {update,inspect,draw,captions}
 }
 root.LautturiKoeUI={picker,attach}
 })(globalThis);

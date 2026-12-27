@@ -18,15 +18,17 @@ Paina **Aloita koe**. Kolme tarinasta irrallista henkilöä liikkuu lähtöaukio
 
 **Pamaus** tuottaa äänen idässä. **Tuli → Tuli + → Pois** vaihtaa palon tilaa ja ohittaa jäljellä olevat palon ajastukset. Palon merkki on kuvitteellinen koetapahtuma. **Tutki** pysäyttää ajan. Vaihda henkilöä nimestä, vertaa havaintoja, tulkintoja, tunteita, luottamusta ja toimintojen pisteitä. Avaa aiempi päätös nähdäksesi sen aikaiset perustelut. **Sama alusta** palauttaa alkuasetelman. **Vaihda tehtävät** kierrättää lähtöpaikat ja tehtävät, henkilöillä säilyvät omat taipumukset ja lähtömuistot.
 
+Nimen yläpuolella lukee tilan salliessa, mitä hahmo tekee. **Tutki** näyttää myös viimeiset teot ja käynnit työpisteillä. Vertaa **Kaksi suuntaa** -kokeessa tilannetta juuri pamauksen jälkeen ja muutamaa pelisekuntia myöhemmin. Katokselle suuntaava voi tovin päästä olla suojassa ja palata sieltä töihin. Hahmot kiertävät aukion esteitä ja ottavat huomioon muistamansa tulen. Rauhoittuminen riippuu etäisyydestä ja koetusta muutoksesta. Työpisteen käynti ja tauko kuvaavat työntekoa. Aukion tavaroita ei siirrellä.
+
 Kokeile **Juttele → Auta** ja jää lähelle kolmeksi pelisekunniksi. Vertaa lähtemällä kesken avun. Kokeen muisti koskee vain tätä retkeä. Ulkoalueen koe pysähtyy sisätilassa ja maantiellä. Kaupungin vaihto päättää kokeen.
 
 ## Toimintakyky kaikissa tiloissa
 
 **Tauko → Pelikoe ja taidot** avaa neljä erillistä taitotasoa, voimavarojen kokeilun ja vastustajattomaan lähtöön valinnaisen koezombin. **Tarina** avautuu edelleen rauhallisena kirjoitustilana. Voimavarat, taidot ja kokeen henkilöt jäävät tarinatiedoston ja vanhojen tallenteiden ulkopuolelle.
 
-Kokeessa palkki on vihreä arvosta 50 ylöspäin. Keltainen alkaa arvosta 20 ja jatkuu vihreän rajalle. Keltainen hidastaa toimintaa. Alle 20 palkki on punainen. Hahmo on elossa ja lepää. Rauhassa palautuminen alkaa kolmen sekunnin kuluttua ja jatkuu 2,5 yksikköä sekunnissa. Aseettoman hahmon napautus tekee lyönnin ja pystypyyhkäisy potkun.
+Kokeessa palkki on vihreä arvosta 50 ylöspäin. Keltainen alkaa arvosta 20 ja jatkuu vihreän rajalle. Keltainen hidastaa toimintaa. Alle 20 palkki on punainen. Hahmo on elossa ja lepää. Rauhassa palautuminen alkaa kolmen sekunnin kuluttua ja jatkuu 2,5 yksikköä sekunnissa. Valitse kadulla jalan **Reppu → Nyrkit ja potkut**. Ruudun oikealla puolella napautus tekee lyönnin ja nopea pyyhkäisy ylös tai alas potkun. Jos olet valinnut rauhallisen kävelyn, lopeta se päiväkirjasta ennen eleiden kokeilua.
 
-**Juttele → Haasta** käynnistää kokeen, jossa kulkija voi myös vetäytyä tai antautua. **Päätä konflikti** lopettaa vastakkainasettelun. **Köysi** on mahdollinen vain antautuneen tai toimintakyvyttömän kulkijan kohtaamisessa. Sidottu hahmo voi palautua ja pysyy sidottuna, kunnes valitset **Vapauta**. Avun havaitseminen edellyttää kulkijan omaa havaintoa sekä zombista että auttajasta.
+**Juttele → Haasta** käynnistää kokeen, jossa kulkija voi myös vetäytyä tai antautua. **Päätä konflikti** lopettaa vastakkainasettelun. **Reppu → Köysi** avaa saman kohtaamisen kuin **Juttele**, kun lähin kulkija on antautunut, toimintakyvytön tai sidottu. Vahvista erikseen **Köysi · sido** tai **Vapauta**. Muissa tilanteissa saat ohjeen. Köysi ei vaihda kädessä olevaa välinettä. Sidottu hahmo voi palautua ja pysyy sidottuna, kunnes valitset **Vapauta**. Avun havaitseminen edellyttää kulkijan omaa havaintoa sekä zombista että auttajasta.
 
 `botit/koe.js` sisältää havainnot, rajatun muistin ja toimintojen valinnan. `botit/koe-ui.js` näyttää koevalinnat ja pysäytetyn tilanteen. `botit/toiminta.js` sisältää pelitilojen yhteiset säännöt, palautumisen ja testirajat. Tavalliset kulkijat jatkavat omia töitään tiedostossa `botit/botit.js`.
 
@@ -94,7 +96,7 @@ Linko pysäyttää zombin kaikissa pelitiloissa 2,7 sekunniksi lyhyen 0,14 sekun
 
 Avaa kadulla jalan kulkiessa **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
 
-Kunkin aseman lähellä kulkee kolme ihmistä. Kokeile **Reppu → Tyhjät kädet**. Näppäin 0 vapauttaa kädet ja palauttaa edellisen välineen. Enintään kolme ilmekuplaa näyttää, miltä kohtaaminen vaikuttaa. Ilme tai vaatteen väri ei paljasta ihmisen aikeita. Voit kulkea ohi tai avata **Juttele** (F). Kokeile auttamista, jää hetkeksi lähelle tai anna toiselle tilaa. Kulkijat kohtaavat myös toisensa. Välineillä ei ole vaikutusta heidän terveyteensä.
+Kunkin aseman lähellä kulkee kolme ihmistä. Valinta **Reppu → Nyrkit ja potkut** jättää kädet tyhjiksi. Näppäin 0 vapauttaa kädet ja palauttaa edellisen välineen. Enintään kolme ilmekuplaa näyttää, miltä kohtaaminen vaikuttaa. Ilme tai vaatteen väri ei paljasta ihmisen aikeita. Voit kulkea ohi tai avata **Juttele** (F). Kokeile auttamista, jää hetkeksi lähelle tai anna toiselle tilaa. Kulkijat kohtaavat myös toisensa. Välineillä ei ole vaikutusta heidän terveyteensä.
 
 Vapaassa valitse **Tauko → Päiväkirja** (J) tai avaa päiväkirja kohtaamisesta. Kokeessa kahdella kulkijalla voi olla tietoa samasta tapahtumasta. Päiväkirja erottaa näkemäsi ilmoituksen ja toiselta kuulemasi tiedon. Tausta tarkentuu vasta kohtaamisessa. Esimerkit eivät sido tarinaa.
 
@@ -164,7 +166,9 @@ Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmo
 
 ## Testit ja jatko
 
-**NPC-kokeilu ja toimintakyky**
+**NPC-kokeilu ja toimintakyky 27.12.2026**
+
+`node testit/modet10.cjs` mittaa kolmen henkilön siirtymät ja paluun työpisteille 72 pelisekunnin ajan kussakin kaupungissa. Mukana ovat molemmat ajastetut tilanteet ja käsin yhtä aikaa käynnistetty tuli ja pamaus. Vertailussa pelaaja, auto ja pyörä pysyvät paikoillaan. Selainkoe tarkistaa myös repun kautta avatun kohtaamisen ja molemmat aseettomat eleet Vapaassa ja Tarinassa.
 
 `node testit/npc-koe.cjs` tarkistaa kolmessa kaupungissa rajalliset havainnot, muistin, samanaikaiset uhat, avun, tilasiirtymät, toipumisen sekä välinetoiminnot. `node testit/npc-koe-selain.cjs` avaa Hiekkalaatikon suoraan ja Vapaan kautta, käy myös Vapaassa ja Tarinassa ja tarkistaa toiston, kokeiluvälineet ja tallenteiden eristyksen. Valikko ja Hiekkalaatikon painikkeet tarkistetaan yhdeksässä koossa sekä WebKitillä että Chromiumilla. Tarkista julkaisusta molemmat reitit ja vanha koelinkki. Fyysisen iPhonen ja iPadin kosketustuntuma ja nopeus jäävät kokeiltaviksi. Seuraavaksi vertaa saman tilanteen kahta pelikertaa. Avoin kysymys on, erottuvatko henkilöiden omat syyt riittävästi myös ilman Tutki-näkymää.
 

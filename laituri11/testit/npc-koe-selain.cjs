@@ -20,11 +20,35 @@ async function check(browser){
  p.setDefaultTimeout(Number(process.env.PW_TIMEOUT)||95000);
  await p.addInitScript(()=>{
    const native=requestAnimationFrame.bind(window);
-   window.requestAnimationFrame=f=>f.name==='tick'?(window.nextFrame=f,0):native(f)
+   window.requestAnimationFrame=f=>f.name==='tick'?(window.nextFrame=f,0):native(f);
+   // Lue syntynyt ele muuttamatta pelaajan tai NPC:n tilaa.
+   Object.defineProperty(window,'LautturiToiminta',{configurable:true,set(rules){
+     const create=rules.create;
+     rules.create=(s,options)=>{const v=create(s,options);window.gesture=()=>v.gesture?.kind;return v};
+     Object.defineProperty(window,'LautturiToiminta',{configurable:true,writable:true,value:rules})
+   }})
  });
  const frame=()=>p.evaluate(async()=>{
    for(let i=0;i<2;i++)await new Promise(ok=>requestAnimationFrame(t=>{window.nextFrame(t);ok()}))
  });
+ const frames=n=>p.evaluate(n=>{
+   const start=performance.now();
+   for(let i=1;i<=n;i++)window.nextFrame(start+55*i)
+ },n);
+ // Pyyhkäisy pitää ehtiä pelin 270 ms eleikkunaan myös hitaalla ohjelmistopiirrolla.
+ const swipe=async()=>{
+   if(kit){
+     await p.mouse.move(260,346);await p.mouse.down();await p.mouse.move(260,238);await p.mouse.up();
+     return
+   }
+   const client=await p.context().newCDPSession(p),start=Date.now()/1000;
+   const send=(type,y,delay)=>client.send('Input.dispatchTouchEvent',{
+     type,timestamp:start+delay,touchPoints:y?[{id:1,x:260,y}]:[]
+   });
+   try{
+     await send('touchStart',346,0);await send('touchMove',238,.08);await send('touchEnd',0,.12)
+   }finally{await client.detach()}
+ };
  const tap=async sel=>p.locator(sel).first().tap();
  const shot=async label=>{
    if(process.env.SHOTS)await p.screenshot({path:path.join(process.env.SHOTS,(kit?'wk-':'ch-')+label+'.png')})
@@ -79,6 +103,7 @@ async function check(browser){
    await tap('.koeRow .primary');await tap('#koeFire');await frame();await tap('#koeBang');await frame();await shot('palo');
    await tap('#koeRead');await tap('[data-actor="1"]');await shot('arvio');
    assert.match(await p.locator('#body').innerText(),/Pamaus idässä/);
+   assert.match(await p.locator('#body').innerText(),/Mitä Onni teki/);
    await tap('#body details summary');await visible('#body details[open]');await tap('.koeRow .primary');
    await tap('#koeFire');await tap('#koeFire');assert.equal(await p.locator('#koeFire').innerText(),'Tuli');
    for(const [width,height] of [[390,844],[430,932],[844,390],[568,320],[932,430],[820,1180],[1280,800],[1440,900]]){
@@ -114,15 +139,29 @@ async function check(browser){
      await Promise.all([p.waitForNavigation({waitUntil:'domcontentloaded'}),tap('#pickStart')]);
      await visible('#hearts.energy');await p.waitForFunction(()=>window.nextFrame);await frame();
      assert.equal(await p.locator('#koeRead').count(),0);
-     await tap('#bag');await tap('[data-kit="empty"]');await frame();
+     const before=await p.getAttribute('#bag','data-kind');
+     await tap('#bag');await visible('#rope');await shot(story?'reppu-tarina':'reppu-vapaa');
+     await tap('#rope');assert.match(await p.innerText('#say'),/antautuneen/);
+     assert.equal(await p.getAttribute('#bag','data-kind'),before);
+     assert.equal(await p.locator('[data-act=bind]').count(),0);
+     await tap('#bag');assert.match(await p.innerText('[data-kit="empty"]'),/Nyrkit ja potkut/);
+     await tap('[data-kit="empty"]');await frame();
+     assert.match(await p.innerText('#say'),/napautus.*pyyhkäisy/);
      await p.touchscreen.tap(244,306);await frame();
+     assert.equal(await p.evaluate(()=>gesture()),'hand');
+     await frames(14);
+     await swipe();await frame();
+     assert.equal(await p.evaluate(()=>gesture()),'kick');
+     await frames(17);
      await settings();await shot(story?'tarina':'pelikoe');
      await tap('[data-skill=linko] button');assert.equal(await p.locator('[data-skill=linko] b').innerText(),'4/5');
      await tap('[data-power="35"]');await frame();
      assert.equal(await p.locator('#hearts').getAttribute('aria-valuenow'),'35');
      await settings();await p.locator('[data-power="12"]').nth(1).tap();await frame();
-     await tap('#talk');await tap('[data-act=bind]');await frame();
-     await tap('#talk');await tap('[data-act=release]');await frame();
+     await tap('#bag');await tap('#rope');await visible('[data-act=bind]');
+     await tap('[data-act=bind]');await frame();
+     await tap('#bag');await tap('#rope');await visible('[data-act=release]');
+     await tap('[data-act=release]');await frame();
      await settings();await tap('#trialZombie');await frame();await settings();
      assert.equal(await p.locator('#trialZombie').innerText(),'Poista koezombi');
      await tap('#trialZombie');await frame();await settings();
