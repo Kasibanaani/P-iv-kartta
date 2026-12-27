@@ -15,6 +15,7 @@ node ../harjoitus/testi.cjs
 node kokeilu5.cjs "$@"
 node ../harjoitus/kaupunki5.cjs
 node ../botit/testi.cjs
+node npc-koe.cjs
 node kohtaamiset8.cjs
 node maailma.cjs
 node kadut7.cjs
@@ -42,7 +43,7 @@ node ../maailma/hki3-lansi/kulku.cjs
 node ../maailma/tre3-lansi/kulku.cjs
 node ../maailma/jyv3-ita/kulku.cjs
 node ../maailma/tiet3/kulku.cjs
-# Kahden aloitusvalinnan käyttöliittymä. Aiemmat harjoituksen, luvun ja V1-
+# Aloitusvalikko ja pelitilat. Aiemmat harjoituksen, luvun ja V1-
 # jatkamisen valikkokokeet tarvitsevat ennen kierrosta 11 käytetyn liittymän.
 # Niiden moottori- ja tallennetestit ovat edelleen yllä.
 node matka7-selain.cjs
@@ -57,4 +58,5 @@ node ../maailma/hki-meilahti12/kulku.cjs
 node ../maailma/tre-sisat12/kulku.cjs
 node ../maailma/jyv-sisat12/testi.cjs
 node kerrokset12-selain.cjs
+node npc-koe-selain.cjs
 node valopaja-selain.cjs

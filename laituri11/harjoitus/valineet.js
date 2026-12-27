@@ -92,7 +92,7 @@
     let now = 0, skill = town ? levels[levels.length - 1] : S.hits || 0, action = null, cooldown = 0, cycle = 1, want = null;
     // aim on vedon suunta tai null. phi on lingon kulma: 0 eteen, + oikealle, kiertää pienenevään suuntaan.
     let aim = null, held = 0, phi = 1.2, omega = 0, body = rest.slice(), landed = -9, grab = null, drop = .06;
-    const level = () => levels.filter(n => n <= skill).length - 1;
+    const level = () => town && S.voima ? S.voima.rank(kind) : levels.filter(n => n <= skill).length - 1;
     const target = id => S.foes.find(f => f.id === id && (!town || zombie(f)));
     const clear = (a, b) => !S.W?.sight || S.W.sight(a, b);
     function emit(type, targetId = null, data = {}) {
@@ -158,7 +158,7 @@
     const canPick = point => distance(P, point) <= pick && clear(P, point);
 
     function hit(f, a) {
-      const rank = level(), stop = stops[rank] * (town && sling && S.freePlay ? 2.5 : 1);
+      const rank = level(), stop = town && sling ? 2.7 : stops[rank];
       const thrown = a.move === 'throw';
       const phases = sling ? [['flinch', .14], ['stopped', stop]] :
         town ? [['stagger', thrown ? .64 : .36]] :
@@ -167,6 +167,7 @@
       const from = thrown || sling ? {...a.point} : {...targetState(f.id).slot};
       reactions.set(f.id, {start: now, phases, from, force: sling ? .34 : thrown ? .4 : .22, dir: a.dir});
       if (town) {
+        S.voima?.assisted(f);
         const duration = phases.reduce((sum, phase) => sum + phase[1], 0);
         f.tm = max(f.st === 'stagger' ? f.tm : 0, duration);
         f.st = 'stagger';
@@ -223,6 +224,7 @@
       }
       const pull = move === 'throw' || move === 'spin';
       const type = sling ? (pull ? 'orbit' : 'stone') : pull ? 'throw' : 'near';
+      if (town && S.voima && type !== 'near') angle = S.voima.vary(angle, kind);
       const a = action = {move: type, age: 0, angle, dir: spinDir === -1 ? -1 : 1, distance: 0, after: .34,
         limit: sling && !pull ? flight.tap : flight.pull[kind], speed: flight.speed[kind]};
       if (sling) {
@@ -234,7 +236,7 @@
         a.wind = .13 + .1 * (a.turn - 1.9) / TAU + .1 * (1 - clamp(held * 1.6));
       } else a.wind = type === 'near' ? .14 : .11 + .09 * (1 - clamp(held * 1.3));
       a.keys = [[0, body.slice()], ...moves[sling ? 'sling' : type], [2, rest]];
-      cycle = a.wind + a.after + .05 - .023 * level();
+      cycle = (a.wind + a.after + .05 - .023 * level()) / max(.6, S.voima?.pace(P) ?? 1);
       cooldown = cycle;
       drill.result = {near: 'Lähi', throw: 'Heitto', orbit: 'Linko', stone: 'Pikakivi'}[type];
       emit('start', null, {move: type});
@@ -464,16 +466,18 @@
         const from = .55 + .95 * max(0, (v - ay) / (hypot(ax - u, ay - v) || 1)) ** 2;
         if (way.d <= from + .1) return;
         const spot = (d, s) => pos(P.x + d * cos(aim) - s * sin(aim), P.z + d * sin(aim) + s * cos(aim), .03);
-        const w = sling ? .13 : .16, tip = way.d;
+        const tip = way.d, spread = S.voima?.spread(kind);
+        const w = spread ? tip * Math.tan(spread) : sling ? .13 : .16;
         c.globalAlpha = .2 * show;
-        shape([spot(from, w * .5), spot(tip, w), spot(tip, -w), spot(from, -w * .5)], white);
+        const baseWidth = spread ? from * Math.tan(spread) : w * .5;
+        shape([spot(from, baseWidth), spot(tip, w), spot(tip, -w), spot(from, -baseWidth)], white);
         c.globalAlpha = .75 * show;
-        for (const s of [-1, 1]) line([spot(from, s * w * .5), spot(tip, s * w)], white, 1.1);
+        for (const s of [-1, 1]) line([spot(from, s * baseWidth), spot(tip, s * w)], white, 1.1);
         for (let i = 0; i < 9; i++) {
           const d = from + ((i + t * 2.2 % 1) * .8);
           if (d > tip - .22) break;
           c.globalAlpha = .7 * show * min(1, (d - from) * 2, (tip - d) * 2);
-          line([spot(d, w * .55), spot(d + .13, 0), spot(d, -w * .55)], chalk, 1.8);
+          line([spot(d, min(.12,w * .55)), spot(d + .13, 0), spot(d, -min(.12,w * .55))], chalk, 1.8);
         }
         c.globalAlpha = show;
         if (way.f) {

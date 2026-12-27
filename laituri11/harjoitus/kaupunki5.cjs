@@ -22,7 +22,8 @@ function expectOnlyStagger(g, f, input) {
   const before = {...f};
   g.step(.6, input);
   assert.equal(f.st, 'stagger');
-  assert(f.tm > 0 && f.tm <= 1.23);
+  if (g.item().kind === 'linko') same(f.tm, .14 + 2.7);
+  else assert(f.tm > 0 && f.tm <= 1.23);
   assert.deepEqual(f, {...before, st: 'stagger', tm: f.tm});
   const contacts = g.drainEvents().filter(e => e.type === 'contact');
   assert.equal(contacts.length, 1);
@@ -118,14 +119,14 @@ function test(t, id) {
   const duration = moved.tm;
   for (let i=0; i<Math.ceil(duration*60)+2; i++) restored.step(1/60,{});
   assert.notEqual(moved.st, 'stagger');
-  same(duration, .14 + 1.08);
+  same(duration, .14 + 2.7);
   const hp = moved.hp;
   restored.freePlay = true;
   Object.assign(moved, {x:restored.P.x+.5,z:restored.P.z});
   linko.step(2);
   linko.step(.6, east);
   assert.equal(moved.st, 'stagger');
-  same(moved.tm, .14 + 1.08 * 2.5);
+  same(moved.tm, .14 + 2.7);
   for(let i=0;i<150;i++)restored.step(1/60,{});
   assert.equal(moved.st,'stagger');
   for(let i=0;i<24;i++)restored.step(1/60,{});
