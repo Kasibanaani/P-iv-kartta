@@ -13,6 +13,7 @@ node ../harjoitus/testi.cjs
 node kokeilu5.cjs "$@"
 node ../harjoitus/kaupunki5.cjs
 node ../botit/testi.cjs
+node kohtaamiset8.cjs
 node maailma.cjs
 node kadut7.cjs
 node ../maailma/tiet7/testi.cjs --kaupungit
@@ -50,3 +51,4 @@ node kamera3.cjs
 node ../harjoitus/selain.cjs
 node ilme3b.cjs
 node kokeilu5-selain.cjs
+node kohtaamiset8-selain.cjs

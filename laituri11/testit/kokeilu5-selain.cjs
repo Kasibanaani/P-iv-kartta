@@ -61,16 +61,20 @@ const city={hki:'Helsinki',tre:'Tampere',jyv:'Jyväskylä'}[CITY];
   const base=await frame(1,'alku');assert.equal(base.kind,'maila');assert.equal(base.skill,22);
   if(!process.env.ONLYGEAR){
     assert.equal(base.bots,3);
-    await p.tap('#talk');const response=await p.evaluate(()=>playing.people.near().line);
-    assert(response);await frame(1,'keskustelu');await shot('juttele');
+    await p.tap('#talk');await p.tap('[data-act=talk]');
+    const response=await p.locator('.meetResult').innerText();assert(response);
+    await shot('juttele');
+    assert.equal(await p.locator('[data-act=help]').count(),0);
+    await btn('Laita väline reppuun');await p.tap('[data-act=help]');await frame(1,'keskustelu');
     const prior=await p.evaluate(()=>playing.people.save().actors[0].trust[3]);
     const memory=await p.evaluate(()=>{
       const s=playing;
-      for(let i=0;i<200;i++)s.people.step(1/60);
+      for(let i=0;i<200;i++)s.people.step(1/60,{gear:'none'});
       return s.people.save().actors[0]
     });
     await frame(1,'vastaus');
-    assert(memory.met);assert(memory.trust[3]>=prior);
+    assert(memory.met&8);assert(memory.trust[3]>prior);
+    assert('help' in memory.notes);await choose('maila');await frame();
     console.log('OK',city,'kulkijat',response,memory.trust[3]);
   }
   await p.tap('#bag');await p.locator('#pack').evaluate(e=>Promise.all(e.getAnimations().map(a=>a.finished)));await frame();await shot('reppu');

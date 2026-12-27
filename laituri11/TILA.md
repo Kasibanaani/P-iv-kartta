@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Kaupunkien päätiet ja aikahyppy · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Kulkijoiden ilmeet ja päiväkirja · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
@@ -10,7 +10,11 @@ Valitse aloituksesta tai tauolta **Valitse alue** ja avaa Helsinki, Tampere tai 
 
 Asemien lähellä on kolme uutta zombia. Lisäys koko Helsingissä on 87, Tampereella ja Jyväskylässä kummassakin 63. Vanhat tunnisteet ja osumat säilyvät. Valittu väline ja puukon paikka tallentuvat kaupungin omaan tallenteeseen.
 
-Lähtöaukiolla on kolme kulkijaa. Kävele lähelle ja napauta **Juttele** tai paina F. Jää seuraksi tai anna toiselle tilaa. Kulkijat reagoivat myös toisiinsa ja muistavat kohtaamisia. Kokeiluhahmoihin ei kohdistu välineiden vaikutuksia. Tarinaroolit ovat avoimia.
+Kunkin aseman lähellä kulkee kolme ihmistä. Kokeile **Reppu → Tyhjät kädet**. Näppäin 0 vapauttaa kädet ja palauttaa edellisen välineen. Enintään kolme ilmekuplaa näyttää, miltä kohtaaminen vaikuttaa. Ilme tai vaatteen väri ei paljasta ihmisen aikeita. Voit kulkea ohi tai avata **Juttele** (F). Kokeile auttamista, jää hetkeksi lähelle tai anna toiselle tilaa. Kulkijat kohtaavat myös toisensa. Välineillä ei ole vaikutusta heidän terveyteensä.
+
+Valitse **Tauko → Päiväkirja** (J) tai avaa päiväkirja kohtaamisesta. Kokeessa kahdella kulkijalla voi olla tietoa samasta tapahtumasta. Päiväkirja erottaa näkemäsi ilmoituksen ja toiselta kuulemasi tiedon. Tausta tarkentuu vasta kohtaamisessa ja säilyy kaupungin tallenteessa. Esimerkit eivät sido tarinaa.
+
+Päiväkirjan **Rauhallinen kävely** pysäyttää zombit ja vapauttaa kätesi. Lopeta samasta paikasta, ota väline esiin tai lähde ajamaan. Kokeilualueiden tallenteet pysyvät erillään alkuperäisestä pelistä.
 
 ## Harjoittele halutessasi
 
@@ -114,6 +118,9 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
 
+- `node laituri11/testit/kohtaamiset8.cjs` tarkistaa V1-henkilöiden etenemisen, tunnukset ja luottamuksen, yksittäisen viallisen kentän sekä paluun rauhallisesta kävelystä. Voit antaa argumentiksi edellisen version laituri11-hakemiston. Ulompi tallenne pysyy V1:nä. Vain kaupungin `kokeilu.people` siirtyy versioon 2.
+- `WEBKIT=1 WIDTH=320 HEIGHT=568 SEED=1 node laituri11/testit/kohtaamiset8-selain.cjs` tarkistaa kasvot, kädet, kaksi tietolähdettä, roolin, yhteistyön ja ensimmäisen tiedon viennin ja tuonnin. Kokeile myös `SEED=0` päinvastaisessa järjestyksessä. Testi vakioi kellon ja arvonnan sekä siirtää pelaajan toisen kulkijan viereen.
+
 - `node laituri11/testit/matka7.cjs` tarkistaa neljä matkasuuntaa jalan, pyörällä ja autolla. `WEBKIT=1 node laituri11/testit/matka7-selain.cjs` käy läpi aikahypyn pelivalikosta koetallenteella. Suunnan ja kulkutavan voi valita muuttujilla FROM, TO ja MODE.
 
 - 27.12.2026 · Uudet kaupunkiruudut latautuvat vain valitun kaupungin mukana. Pitkän matkan aiemmat lähtöpisteet toimivat myös kartan sisällä. Testaa liittymät, V1 ja vanhojen matkojen jatkaminen komennolla `node laituri11/testit/kadut7.cjs`. Oikean puhelimen muistinkäyttö ja kokonaiset maantiematkat ovat vielä tarkistamatta.
@@ -136,6 +143,7 @@ Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 - 26.12.2026 · Mailan yhden käden iskut uusittiin. `testit/ilme3b.cjs` tarkistaa piirretystä kärjestä huippuvauhdin osumahetkellä, ulottuvuuden, maan ja sen, että maila pysyy Pyörteessä kehon lähellä irrotukseen asti. Kokeet ajettiin tietokoneen Chromiumilla, ei WebKitillä eikä puhelimella.
 - 26.12.2026 · Puukon ja lingon ohjaus, liikkeet ja ulkoasu uusittiin. `harjoitus/testi.cjs` tarkistaa vetosuunnat, irrotuksen ilman hyppäystä, itsestään tapahtuvan noudon ja sen, että 3000 heitosta jokaisen puukon saa takaisin. `harjoitus/selain.cjs` tarkistaa tähtäyksen, peruutuksen ja neljä ruudun suuntaa. Vain tietokoneen Chromium, ei WebKit eikä puhelin. Äänet on tarkistettu vain siitä, etteivät ne kaada peliä.
 - 27.12.2026 · Peruutus, mittari ja tallennetun ajon palautus toimivat tietokoneen Chromiumilla ja WebKitillä puhelinkoossa. Jäljen häviäminen tarkistettiin myös kuvasta. Oikeaa puhelinta tai tablettia ja kokonaista maantiematkaa ei kokeiltu.
-- Seuraavaksi kokeile oikealla puhelimella ja tabletilla, miltä vedon pituus, kameran ennakointi ja nopeuden säätö tuntuvat.
+- 27.12.2026 · Kohtaamiset toimivat tietokoneen Chromiumilla ja WebKitillä 320 ja 390 pikselin leveydellä. Ensimmäinen vihje säilyi sekä ilmoitus että kuulopuhe ensin kokeiltuna latauksen ja tallennustekstin tuonnin yli. Käytössä olivat testiprofiilit ja kolme kaupunkia. Edellisen version V1 tarkistettiin myös suoraan pelimoottorilla.
+- Seuraavaksi kokeile oikealla puhelimella ja tabletilla, erottuvatko ilmeet ja löytyvätkö tyhjät kädet luontevasti. Fyysisiä laitteita tai kokonaista pitkää maantieajoa ei testattu tällä kierroksella. Kulkijoiden mahdollinen myöhempi merkitys tarinalle on avoin.
 
 ## Emilin kommentit
