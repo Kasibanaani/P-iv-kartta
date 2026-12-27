@@ -1,4 +1,33 @@
 """One source of truth across the desktop map, multi-map view and schedule."""
+def check_header(p, desktop):
+    """Measure actual buttons, not just the height declared on the outer strip."""
+    ev = p.evaluate
+    if not desktop:
+        assert ev("!document.body.classList.contains('wsCompact') && wsMain.contains($('maps'))")
+        assert ev("$('maps').offsetHeight >= 40")
+        return
+    assert ev("""()=>{
+        let bar=$('wsBar'), b=bar.getBoundingClientRect();
+        return b.height>0 && b.bottom<=25 && boardTop()>=b.bottom && boardTop()<=30 &&
+            phaseTopEdge()===0 && bar.scrollWidth<=bar.clientWidth &&
+            ['maps','title','more','wsSync','wsReset','wsHub','wsPickMode','wsFxMode'].every(id=>{
+                let button=$(id), r=button.getBoundingClientRect();
+                return r.height>=24 && r.width>=24 && r.top>=b.top && r.bottom<=b.bottom &&
+                    button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+            })
+    }""")
+    assert ev("$('wsSync').getAttribute('aria-label')===syncLabel()")
+    p.click('#wsHub')
+    assert ev("""()=>{
+        let tabs=document.querySelector('#hub .tabs');
+        return tabs.getBoundingClientRect().bottom<=58 && tabs.scrollWidth<=tabs.clientWidth &&
+            tabs.getBoundingClientRect().right<=$('nvHub').getBoundingClientRect().left
+    }""")
+    p.click('#tabmaps')
+    p.click('#hclose')
+    assert ev("$('hub').hidden && wsSplit")
+
+
 def workspace_test(browser,w,h,app):
     p=browser.new_page(viewport=dict(width=w,height=h),has_touch=w<=820)
     errors=[]
@@ -15,6 +44,7 @@ def workspace_test(browser,w,h,app):
           .every(k=>!$(k)||$(k).scrollWidth<=$(k).clientWidth+2)"""),ev("""()=>['wsRoot','wsMaps','wsList','wsViews','wsMain','wsCal','hub','view','modal'].map(k=>[k,$(k)?.scrollWidth,$(k)?.clientWidth])""")
     desktop=w>=980
     assert ev('wsSplit')==desktop
+    check_header(p,desktop)
     ev("""async()=>{
       const a=mapOf('Yksi','a'),b=mapOf('Toinen','b'),c=mapOf('Kolmas','c'),sub=mapOf('Alakartta','sub');
       db.people=['Aino','Bo','Cilla'].map((name,i)=>({id:'p'+i,tag:'t'+i,name}));

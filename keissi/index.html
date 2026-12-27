@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#202123">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
-<meta name="application-version" content="9.5.1">
+<meta name="application-version" content="9.5.2">
 <title>Keissi</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -2098,19 +2098,63 @@ input[type=range]:focus-visible{outline:2px solid var(--active-track);outline-of
  .wsSplit #wsMain footer #dock{gap:0}
 }
 
+/* 9.5.2 · The map shares the workspace strip only on a non-touch desktop.
+   The existing header moves intact, so there is just one set of map controls. */
+#wsRoot:not(.wsSplit) #wsBar{display:none}
+#wsEnd{display:contents}
+.wsCompact #wsRoot.wsSplit{grid-template-rows:auto minmax(0,1fr)}
+.wsCompact .wsSplit #wsBody{padding-top:4px;grid-template-rows:minmax(0,1fr)}
+.wsCompact .wsBar{min-height:25px;gap:6px;padding-inline:12px 8px}
+.wsCompact .wsBar .brand{font-size:15px;gap:6px;letter-spacing:-.3px}
+.wsCompact .wsBar .brand svg{width:17px;height:17px}
+.wsCompact .wsBar .wsLabel{font-size:13px;margin-left:5px;padding-left:11px;color:var(--sub)}
+.wsCompact .wsBar button{min-height:24px;min-width:28px;padding:0 6px;gap:5px;border-radius:5px}
+.wsCompact .wsBar button .ico{width:16px;height:16px}
+.wsCompact #wsModes kbd{font-size:11px;line-height:15px;min-width:17px}
+.wsCompact #wsMode:empty{display:none}
+.wsCompact #wsMode{flex:none;font-size:12px}
+.wsCompact .wsSpacer{min-width:0}
+.wsCompact .wsSpacer header{position:static;gap:3px;align-items:center}
+.wsCompact .wsSpacer header:before,.wsCompact .wsSpacer header:after{
+ content:"";height:15px;width:1px;background:var(--hair);flex:none;margin-inline:3px
+}
+.wsSpacer header button{background:transparent}
+.wsCompact header button:not(#title){flex:none}
+.wsCompact .wsSpacer :is(#home,#sync){display:none}
+.wsCompact .wsSpacer #title{color:var(--ink);font-size:14px}
+.wsCompact .wsSpacer #title:hover{color:var(--link)}
+.wsCompact .wsSpacer .row{gap:2px}
+.wsCompact .wsSplit:has(#wsMain.skOn) .wsSpacer{visibility:hidden}
+.wsCompact .wsSplit #wsMain :is(#screenPins,#hint){top:8px}
+.wsCompact #wsRoot:not(.wsSplit) :is(#screenPins,#hint,#phaseBar){top:calc(max(4px,env(safe-area-inset-top)) + 32px)}
+.wsCompact #wsRoot:not(.wsSplit) header{top:max(4px,env(safe-area-inset-top))}
+.wsCompact #wsRoot:not(.wsSplit) header button{min-width:30px;min-height:26px;font-size:15px;padding:0 6px;border-radius:6px}
+.wsCompact #wsRoot:not(.wsSplit) header .ico{width:18px;height:18px}
+.wsCompact #wsRoot:not(.wsSplit) #title{min-width:0}
+.wsCompact #hub .hmain{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:42px auto;row-gap:6px}
+.wsCompact .hmain>.hbar,.wsCompact .hmain>.tabs{grid-area:1/1;padding-block:0;border-bottom:1px solid var(--hair)}
+.wsCompact .hmain>.hbar .brand{font-size:17px;gap:7px}
+.wsCompact .hmain>.hbar .brand .ico{width:20px;height:20px}
+.wsCompact .hmain>.tabs{position:sticky;top:0;z-index:4;margin:0 165px 0 116px}
+.wsCompact .hmain>.hbar button,.wsCompact .hmain>.tabs button{min-height:32px;min-width:34px;font-size:14px;border-radius:8px;padding-inline:7px}
+.wsCompact .hmain>.tabs button{padding-inline:13px}
+.wsCompact .hbar button .ico{width:18px;height:18px}
+
 </style>
 <body>
 <div id="wsRoot">
- <div class="wsBar wsPart" id="wsBar">
+ <div class="wsBar" id="wsBar">
   <div class="brand" id="wsBrand">Keissi</div><strong class="wsLabel">Työtila</strong>
-  <div id="wsModes" role="group" aria-label="Työkalut">
+  <div id="wsModes" class="wsPart" role="group" aria-label="Työkalut">
    <button id="wsPickMode" aria-pressed="false" title="Poimimistila (P)"><kbd>P</kbd> Poimi</button>
    <button id="wsFxMode" aria-pressed="false" title="Kaavatila (F)"><kbd>F</kbd> Kaavat</button>
   </div><span id="wsMode" role="status"></span>
-  <div class="wsSpacer"></div>
+  <div class="wsSpacer" id="wsMapSlot"></div>
+  <div id="wsEnd" class="wsPart">
   <button id="wsHub">Työn alla</button>
   <button id="wsReset">Palauta asettelu</button>
   <button id="wsSync" aria-label="Synkronoi Holvi"></button>
+  </div>
 
  </div>
  <div id="wsBody">
@@ -6347,6 +6391,7 @@ function draw(refit=false,selectionOnly=false){
  $('inbox').hidden=cur==='demo';$('axis').hidden=!hasWork(M())&&!framesOf(M()).length&&!M().phasePlan&&!(phaseUI?.open&&phaseUI.map===cur);$('title').title=cur==='demo'?'Projektit':'Projektisivu';
  document.body.classList.toggle('present',present);$('exit').hidden=!present;
  if($('name').textContent!==M().title)$('name').textContent=M().title;
+ if(document.body.classList.contains('wsCompact'))$('title').title+=' · '+M().title;
  $('back').hidden=!stack.length;$('maps').hidden=!!stack.length&&!wsSplit;
  $('blank').hidden=skVisible()||!!M().nodes.length||!!framesOf(M()).length||present;
  $('undo').disabled=!historyBack.length;$('redo').disabled=!forward.length;
@@ -9034,6 +9079,7 @@ function phaseTicks(p,days){
 }
 function phaseTopEdge(){
  if(desk||trial||picker)return $('vbar').getBoundingClientRect().bottom-boardTop();
+ if(phaseBar.hidden&&wsMapHeader.parentNode===$('wsMapSlot'))return 0;
  return (phaseBar.hidden||present?$('left'):phaseBar).getBoundingClientRect().bottom-boardTop()
 }
 function phaseOpen(){
@@ -18487,6 +18533,17 @@ function gridNv(m,n){
 
 // Local panel preferences. A second view has its own rendering state but shares the map data.
 const wsMedia=matchMedia('(min-width:980px) and (min-height:570px)');
+const wsFine=matchMedia('(min-width:900px) and (hover:hover) and (pointer:fine)');
+const wsTouch=matchMedia('(any-pointer:coarse)');
+const wsMapHeader=document.querySelector('header');
+function wsMountHeader(split){
+ const compact=wsFine.matches&&!wsTouch.matches;
+ document.body.classList.toggle('wsCompact',compact);
+ const slot=$('wsMapSlot');
+ if(split&&compact){
+  if(wsMapHeader.parentNode!==slot)slot.append(wsMapHeader)
+ }else if(wsMapHeader.parentNode===slot)phaseBar.before(wsMapHeader)
+}
 const wsDefaults={x:.31,l:.42,r:.57,t:.72,side:true,fold:'',list:'tree',pane:'views',period:'list',bottom:'calendar',closed:false,pin:false,view:''};
 const wsPrefs={...wsDefaults},wsKey='keissi:layout:1';
 // A shortcut has no effect on parentage, scheduling or value permissions.
@@ -18650,7 +18707,9 @@ const wsRatio=k=>k==='r'&&wsTimeline()?'t':k;
 const wsFormula=()=>!!fx&&!fx.quick;
 const wsListMode=()=>wsKinds(false).includes(wsPrefs.bottom);
 function wsBounds(k){
- let width=k==='x',space=width?wsRoot.clientWidth-36:wsRoot.clientHeight-84;
+ let width=k==='x',space=width?wsRoot.clientWidth-36:
+  // Compact body excludes the bar. Allow for 4 + 12 px padding and the 12 px grip.
+  wsSplit&&document.body.classList.contains('wsCompact')?$('wsBody').clientHeight-28:wsRoot.clientHeight-84;
  return {space,min:width?320:k==='r'?214:130,max:space-(width?530:k==='r'?(wsTimeline()&&!wsFormula()?120:196):150)}
 }
 function wsLength(k,{min,max,space}=wsBounds(k)){
@@ -18826,6 +18885,7 @@ function wsLayout(){
  if($('home').title!==back){$('home').title=back;$('home').setAttribute('aria-label',back)}
  let split=!!(wsEnabled&&wsMedia.matches&&!sketch?.wide&&!present&&!desk&&!trial&&!nv?.picking&&!gridFullId&&!phaseUI?.open);
  if(wsSplit===split)return false;
+ wsMountHeader(split);
  wsSplit=split;
  if(!split){
   if(wsEditor){if(!wsEditor.changed)done();else{$('content').style.minHeight='';wsEditor=null;modal.close();document.body.append(modal);modal.showModal();$('wsEmpty').hidden=false}}
@@ -19458,6 +19518,12 @@ bind({wsReset:()=>{
  wsLive.replaceChildren();wsStore();wsReflow();wsHead();wsToolState(false);wsInvalidate();draw()
 },wsHub:()=>wsLeaveView(()=>hubOpen('home')),wsSync:syncNow});
 wsHead();
+wsMountHeader(wsSplit);
+for(let media of [wsFine,wsTouch])media.addEventListener('change',()=>{
+ wsMountHeader(wsSplit);
+ if(wsSplit)wsSize();
+ if(!inlineState&&!drag&&!blockingDialog())draw(true)
+});
 wsMedia.addEventListener('change',()=>{if(wsLayout()&&!inlineState&&!drag)draw(true)});
 document.addEventListener('keydown',e=>{
  if(wsEditor&&e.key==='Escape'&&modal.contains(e.target)&&!closeSelect){

@@ -1,10 +1,15 @@
-# Keissi 9.5.1 · 27.12.2026
+# Keissi 9.5.2 · 27.12.2026
 
 [Avaa Keissi](https://kasibanaani.github.io/P-iv-kartta/keissi/)
 
 Luotsin uusi nimi on Keissi. Vanha osoite ohjaa tänne. Saman selaimen tiedot ja Holvi-yhteys säilyvät. Hahmo on erillinen. Keissin harjoituskartasta syntyy oma kopio ensimmäisen muutoksen yhteydessä.
 
 ## Käyttö
+
+**9.5.2 · Tietokoneen yläpalkki**
+
+- Projektit, kartan nimi ja karttavalikko ovat työtilan yläpalkissa. Työn alla ja synkronointi pysyvät oikealla. Pitkän nimen näet kokonaan osoittamalla sitä hiirellä. Työn alla -sivun välilehdet ovat nyt samassa rivissä Keissin nimen kanssa.
+- Tiivis asettelu vaatii vähintään 900 px leveän ikkunan, tarkan osoittimen, osoituksen ilman painallusta ja laitteen, joka ei ilmoita karkeaa osoitinta. Palstat avautuvat entiseen tapaan koossa 980 × 570 px tai suuremmassa. Kosketusnäytöillä säilyy aiempi mitoitus.
 
 **9.5.1 · Synkan palautuminen**
 
@@ -208,6 +213,11 @@ Ota JSON-varmuuskopio ja päivitä Keissi kaikilla laitteilla ennen kuin käytä
 - **Lukitse näkymä** pitää kartan paikallaan säätöjen aikana. **Kokeile arvoja** antaa kokeilla tilapäisesti, tallentaa skenaarion tai ottaa muutokset käyttöön. Mallipohjaan kopioituvat arvot, kaavat ja näkymät ilman historiakirjauksia ja skenaarioita. Ulkoisesta arvosta otetaan oma kopio, ja myös yhteisen lähteen voi valita projektia luodessa.
 
 ## Tiedot ja testaus
+
+- **9.5.2** · Työtilassa sama karttaotsikko siirtyy palkin keskelle. Valinnat, synkka, tietomuoto ja eheystarkistin ovat ennallaan. Selainohjeena Modern Web Guidance, `form-factor-adaptation`.
+- Chromium ja WebKit tietokoneella, 1024 × 768, 1280 × 720 ja 1440 × 900. Palkki 50 → 25 px, kartan alku 61 → 30 px. Alun perin erillinen karttaotsikko ulottui 101 pikseliin. Työn alla -sivun yläosa 116 → 42 px. Koko ikkunan kartalla painikkeiden alareuna 62 → 30 px.
+- Eristetyissä kokeissa toimivat pitkä nimi, koonvaihto, valikot, projektin ja ruudun luonti, suosikki, luonnostelu ja paikallinen uudelleenavaus. Kosketuksen aloituskuvat 320, 390, 820 ja 1180 px olivat identtisiä 9.5.1:n kanssa. `integrity` läpäisi molemmissa selaimissa leveydet 390 ja 1280 px Git-jäljitelmällä. Myös Node-tarkistimen testi onnistui. `workspace` mittaa nyt myös palkin ja tarkistaa painikkeiden osumakohdat.
+- Seuraavaksi tarkista tiiviin rivin luettavuus omalla näytöllä. Fyysistä iPadia, iPhonea, kotinäyttöä tai synkkaa oikealla avaimella ei kokeiltu. Ei uusia avoimia kysymyksiä.
 
 - **9.5.1** · Luettelosta puuttuvat työntekijät, muut rivit, puuttuva osa ja virheellinen sisältötunnus saavat omat ilmoituksensa. Keissi tarkistaa rivit myös ennen osiin jaetun työtilan lähettämistä. Tiedostomuoto pysyy ennallaan.
 - Ulkoinen kirjoittaja voi tarkistaa osahakemiston komennolla `node keissi/testit/tarkista-holvi.cjs /polku/data/luotsi.json` ennen julkaisua. Työkalu lukee paikallisen aineiston, tarkistaa osien Git-tunnukset ja käyttää Keissin omaa rivitarkistusta. Tarkista erikseen myös koko työtilan avaaminen ja viittaukset. Pidä aineisto julkisen repon ulkopuolella.
