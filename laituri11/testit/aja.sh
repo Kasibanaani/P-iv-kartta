@@ -63,3 +63,4 @@ node npc-koe-selain.cjs
 node valopaja-selain.cjs
 node sisat16-selain.cjs
 node sisat16-ovet.cjs
+node tarkastelu-selain.cjs

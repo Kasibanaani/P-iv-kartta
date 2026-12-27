@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Sisätilat 16 · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Sisätilat 16 ja Valopajan lähikuva · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kolme aloitusvalintaa
 
@@ -29,6 +29,16 @@ Kokeessa palkki on vihreä arvosta 50 ylöspäin. Keltainen alkaa arvosta 20 ja 
 **Juttele → Haasta** käynnistää kokeen, jossa kulkija voi myös vetäytyä tai antautua. **Päätä konflikti** lopettaa vastakkainasettelun. **Köysi** on mahdollinen vain antautuneen tai toimintakyvyttömän kulkijan kohtaamisessa. Sidottu hahmo voi palautua ja pysyy sidottuna, kunnes valitset **Vapauta**. Avun havaitseminen edellyttää kulkijan omaa havaintoa sekä zombista että auttajasta.
 
 `botit/koe.js` sisältää havainnot, rajatun muistin ja toimintojen valinnan. `botit/koe-ui.js` näyttää koevalinnat ja pysäytetyn tilanteen. `botit/toiminta.js` sisältää pelitilojen yhteiset säännöt, palautumisen ja testirajat. Tavalliset kulkijat jatkavat omia töitään tiedostossa `botit/botit.js`.
+
+## Tarkastele Valopajan ilmoitusta
+
+**Vapaa → Helsinki → Lähde liikkeelle**. Valitse halutessasi **Ei yhtään**. Napauta heti aloituksessa paperin keltaista suurennuslasia. Sama paperi näkyy Tarinassa Helsingissä. Hiekkalaatikko säilyy omana NPC-kokeenaan ilman tarkastelumerkkiä. Kiveyksellä lepäävä ilmoitus on fiktiivinen painotuote. Se ei muuta tarinan tapahtumia eikä kirjoittajan omia lappuja.
+
+Peli ja sen ääni pysähtyvät lähikuvan ajaksi. Kuva pysyy edestä kuvattuna. Kevyen liikkeen saa pois laitteen **Vähennä liikettä** -asetuksella. Sulje painikkeella, taustasta tai Esc-näppäimellä. Aloita liikkuminen uudella eleellä. Jos kuvaa ei saada, kokeile uudelleen tai sulje.
+
+**Uusi kohde** lisätään `index.html`-tiedoston `inspectNearby`-luetteloon. Käytä pysyvää yksilöllistä `id`-tunnusta, kaupungin avainta `city`, näkyvyyslistaa `modes` (vapaa, tarina tai molemmat), sijaintia `x,z`, merkin korkeutta `y` ja etäisyysrajaa `reach` metreinä. Kohteen on vastattava näkyvää esinettä. Sisätilassa lisää kerroksen tarkka `room`-tunnus ja käytä kerroksen paikallisia metrejä. Valinnainen `zone` rajaa laatikolla merkittyyn osaan. Sisätilan kohteen on oltava näkyvässä huoneessa tai käytävässä. Tee etupuolelta oma 5:4-kuva, jossa näkyy paikan pinta ja valo. Lisää paikallinen `src`, lyhyt `title` ja kuvan tekstin sisältävä `alt`. Julkiseen repoon kuuluu vain julkinen aineisto. Tarkastelukohteet ovat pelin yhteistä sisältöä ja Tarinan tallennusmuoto säilyy.
+
+Valopajan vedos liittyy Helsingin olemassa olevaan paperiin kohdassa (368.7, 203.5). Rajana on 2,8 metriä jalan, näköyhteys ja vapaa pelitila ilman valikoita. Vain lähin kelpaava kohde saa merkin. Kuvapyyntö syntyy vasta avauksessa. Vedos on oma 1 500 × 1 200 SVG-kuva (7 123 tavua). Kuvaelementti vapautetaan sulkiessa. Kuvan virhe tai 12 sekunnin aikakatkaisu säilyttää Sulje-toiminnon. Selaimen oma välimuisti voi säilyttää tiedoston.
 
 ## Sisällä kaikissa kolmessa kaupungissa
 
@@ -162,15 +172,23 @@ Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmo
 
 **Sisätilat 16**
 
-`retki.js` muodostaa huoneet seinien päistä ja yhdistää yhtenäiset käytävät. Vanhoissa 120 tilassa ei ole nimettyjä pisteitä. Muissa on pisteitä, suorakulmioita tai Valopajan oma aluejako. Paikkaviitteet ja liikkumisen törmäysrajat säilyvät. Avoin sali kalustesaarekkeineen voi olla yksi näkymä. Kalusteen tukkimaa aukkoa ei merkitä reitiksi.
+`retki.js` muodostaa huoneet seinien päistä ja yhdistää yhtenäiset käytävät. Vanhoissa 120 tilassa ei ole nimettyjä pisteitä. Muissa on pisteitä, suorakulmioita tai Valopajan oma aluejako. Paikkaviitteet ja liikkumisen törmäysrajat säilyvät. Avoin sali kalustesaarekkeineen voi olla yksi näkymä. Helsingin Meilahti-aineistossa 27 tasolla on yhteensä 34 mahdollista aukkoa, joihin ei lisätty turkoosia kynnystä. Itse aukko oli tukossa 11 kohdassa. Muissa 23 kohdassa ei ollut vapaata suoraa kaistaa 32 cm kumpaankin suuntaan. Kaikkiin näkymiin johtaa merkitty reitti. Törmäysrajat ratkaisevat edelleen, mistä mahtuu kulkemaan.
 
 `testit/sisat16.cjs` tarkistaa 375 tasoa, 1 884 aluetta, 1 725 kulkuaukkoa kumpaankin suuntaan, 25 034 sisustusesinettä ja 847 584 kamera-asentoa sekä välineiden ja kerrosten eristyksen. `testit/sisat16-selain.cjs` avaa Vapaan ja Tarinan, kokeilee pieniä tiloja, saleja, käytäviä ja portaita kaikissa kaupungeissa. Pitkät katuosuudet ohitetaan Vapaassa, sisällä moottori kulkee reitin pienin askelin. `testit/sisat16-ovet.cjs` kokeilee Suksipajan katveen sekä kävelee Hiekkalaatikon lähtöaukiolta Valopajaan. Käytä WebKitille asetusta `WEBKIT=1`.
+
+Chromium ja WebKit läpäisivät kumpikin 64 näkymäkoetta pysty- ja vaakasuunnassa kameroilla A ja M sekä zoomeilla 9, 14 ja 18. Suksipajassa ulko-oven painike, opaste ja E-toiminto pysyivät poissa seinän takana 1,59 metrin päässä. Avoimella puolella raja kulki 1,58 ja 1,62 metrin välissä.
 
 Valinnainen `testit/sisat16-kaikki.cjs` tarkistaa WebGL-kuvan jokaisen tason tulopisteessä suoraan moottorista. Käyttöliittymästä tehtäviin kulkukokeisiin valitaan otos. Tarkista yhdistämisen jälkeen aidolla puhelimella myös pystynäytön leveys, pitkän käytävän käännös ja pienkartan luettavuus. Avoimia sisältöpäätöksiä ei ole.
 
 **NPC-kokeilu ja toimintakyky**
 
 `node testit/npc-koe.cjs` tarkistaa kolmessa kaupungissa rajalliset havainnot, muistin, samanaikaiset uhat, avun, tilasiirtymät, toipumisen sekä välinetoiminnot. `node testit/npc-koe-selain.cjs` avaa Hiekkalaatikon suoraan ja Vapaan kautta, käy myös Vapaassa ja Tarinassa ja tarkistaa toiston, kokeiluvälineet ja tallenteiden eristyksen. Valikko ja Hiekkalaatikon painikkeet tarkistetaan yhdeksässä koossa sekä WebKitillä että Chromiumilla. Tarkista julkaisusta molemmat reitit ja vanha koelinkki. Fyysisen iPhonen ja iPadin kosketustuntuma ja nopeus jäävät kokeiltaviksi. Seuraavaksi vertaa saman tilanteen kahta pelikertaa. Avoin kysymys on, erottuvatko henkilöiden omat syyt riittävästi myös ilman Tutki-näkymää.
+
+**Kohdekohtainen lähikuva · 27.12.2026**
+
+`testit/tarkastelu-selain.cjs` ajettu erillistä paikallista HTTP-peliä vasten Chromiumilla ja WebKitillä. Vapaa ja Tarina avattiin aloitusvalikosta. Koot 320 × 568, 390 × 844, 568 × 320 ja 844 × 390. Tarkistettu sijainti, suunta, peliaika, kulkijat, pelin piirtotauko, paluu ilman näppäintoiston liikettä, asennonvaihto, vähennetty liike, kuva vasta avattaessa, HTTP 404 ja uusi yritys, 12 sekunnin aikakatkaisu, viivästynyt kosketus sekä repun, auton, etäisyyden ja sisätilan vaikutus. Vanhat paikallistiedot säilyivät. Kokeessa pelikelloa askelletaan käsin. Erillisessä lisäkokeessa molemmilla selaimilla käytettiin käyvää pelikelloa ja Vapaa-tilan oletusmäärää (390 × 844, pikselisuhde 3). Sulkeminen kesken latauksen, uudelleenavaus ja aiemman kosketuksen irrotus eivät liikuttaneet pelaajaa. Modern Web Guidance -ohjeet dialog ja motion.
+
+Kokeile yhdistämisen jälkeen aidolla iPhonella myös pienimmän tekstin luettavuus, äänien jatkuminen ja kahden sormen kosketukset. Ensimmäisessä aineistossa on vain yksi ulkokohde. Sisäkohteet ja varsinainen tarinasisältö jäävät myöhempään päätökseen.
 
 **Valopaja 15**
 
@@ -180,7 +198,7 @@ Valinnainen `testit/sisat16-kaikki.cjs` tarkistaa WebGL-kuvan jokaisen tason tul
 
 Valinta `PEUKALO=1` käynnistää myös kokeen `testit/vaaka14.cjs`. Se simuloi 59 pikselin turvarajoja molemmin puolin, vaihtaa vaaka-asentoa ja kokeilee myös selainta ilman suuntatietoa. Chromiumin kahden kosketuksen kokeessa vasen peukalo liikuttaa hahmoa, kun oikea vaihtaa välinettä tai sulkee valinnan. Aidon puhelimen saarekkeen ja pyöristettyjen reunojen sijainti on tarkistettava laitteella.
 
-Chromiumin ja WebKitin paikallinen koe kattaa kahdeksan näyttökokoa 320 × 568 pikselistä työpöydälle. Vaakakameran kokeessa mitataan hahmon sijainti samasta projektiosta kuin muistiinpanomerkit. 844 × 390 ja 932 × 430 pikselin kokeissa tarkistetaan myös automaatti- ja käsikameran välinen siirtymä, liike alas ja ylös, lapun avaaminen, sisätila ja paluu kadulle. Selainkokeet etenevät ohjatuin kuvaruuduin.
+Chromiumin ja WebKitin paikallinen koe kattaa yhdeksän näyttökokoa 320 × 568 pikselistä työpöydälle. Vaakakameran kokeessa mitataan hahmon sijainti samasta projektiosta kuin muistiinpanomerkit. 844 × 390 ja 932 × 430 pikselin kokeissa tarkistetaan myös automaatti- ja käsikameran välinen siirtymä, liike alas ja ylös, lapun avaaminen, sisätila ja paluu kadulle. Selainkokeet etenevät ohjatuin kuvaruuduin.
 
 Tarkistus erillisillä selaintiedoilla ja askelittain etenevällä pelikellolla. `testit/kerrokset12.cjs` käy läpi 220 ovea, 375 tasoa, siirtymät, WebGL-mallit ja paikkaviitteet. `testit/kerrokset12-selain.cjs` avaa Tarinan tavallisesta aloituksesta, käyttää portaita ja tarkistaa saman paikallispisteen laput eri kerroksissa, vaiheet, uudelleenlatauksen ja JSON-kierroksen. Chromiumin ja WebKitin puhelinnäkymät ovat selaintestejä. Fyysinen iPhone ja iPad sekä laitekohtainen suorituskyky jäävät erikseen kokeiltaviksi.
 
