@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Hiekkalaatikossa kuusi NPC-koetta · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 28.12.2026 · Törmäykset, voimavarat ja kahden peukalon ajo · Hiekkalaatikossa kuusi NPC-koetta · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kolme aloitusvalintaa
 
@@ -38,7 +38,7 @@ Kokeessa palkki on vihreä arvosta 50 ylöspäin. Keltainen alkaa arvosta 20 ja 
 - **Pyyhkäisy ylös** on hyppypotku, **alas** kirvespotku ja **sivulle** pyörähdyspotku pyyhkäisyn suuntaan. Pyörähdys yltää kolmeen vastustajaan.
 - Heijari ja potkut kaatavat selälleen noin puoleksitoista sekunniksi. Muut iskut horjuttavat. Juuri noussut horjahtaa eikä kaadu heti uudelleen. Ohi mennyt heijari horjuttaa lyöjää.
 - Isku kääntyy lähimpään kohteeseen ja askel vie siihen asti. Seinä pysäyttää askeleen. Vetäytyvä tai antautunut kulkija ei ole kohde, ja jonossa ollut isku perutaan.
-- Myös muut ei-tappavat osumat näkyvät: maila, linko, puukko, zombin raapaisu ja kulkijan isku. Kulkijan lyönnin ehtii nähdä ja väistää. Kun voimat loppuvat, hahmo kaatuu ja jää istumaan, kunnes jaksaa nousta.
+- Myös mailan ja lingon osumat, zombin raapaisu ja kulkijan isku näkyvät liikkeessä. Kulkijan lyönnin ehtii nähdä ja väistää. Kun voimat loppuvat, hahmo kaatuu ja jää istumaan, kunnes jaksaa nousta.
 
 Jos olet valinnut rauhallisen kävelyn, lopeta se päiväkirjasta ennen eleiden kokeilua.
 
@@ -112,7 +112,7 @@ Pystyssä väline, kamera, Tarinan kynä ja tauko ovat alhaalla keskellä. Kesku
 
 **Varusteviuhka** aukeaa kädessä olevan esineen kuvasta. Tyhjää kättä kuvaa kämmen. Vasen peukalo voi jatkaa tai aloittaa liikkeen viuhkan ollessa auki. Valitse väline oikealla peukalolla tai napauta oikean puolen taustaa säilyttääksesi nykyisen valinnan. Jos edellinen välineliike on kesken, valikko sulkeutuu heti ja väline vaihtuu liikkeen päättyessä.
 
-Linko pysäyttää zombin kaikissa pelitiloissa 2,7 sekunniksi lyhyen 0,14 sekunnin alkureaktion jälkeen. Elinvoima säilyy. Lähellä käytetään aseetonta liikettä. Heiton keila näyttää taitotasosta ja toimintakyvystä riippuvan suunnan vaihtelun.
+Linko pysäyttää zombin kaikissa pelitiloissa 2,7 sekunniksi lyhyen 0,14 sekunnin alkureaktion jälkeen. Osumasta vähenee taitotason mukaan 32–60 voimavarapistettä. Täydellä taidolla kaksi peräkkäistä osumaa vievät vihreältä 40 pisteen keltaiseen tilaan ja sitten lepoon. Zombi voi toipua myös nollasta. Lähellä käytetään aseetonta liikettä. Puukon osuma päättää zombin toiminnan sekä kädessä että heitettynä. Pudonnut puukko on noudettavissa. Nämä kokeet eivät muuta tarinan tapahtumia tai kulkijoiden sääntöjä. Kokeile valitsemalla **Tauko → Pelikoe ja taidot → Lisää koezombi**. Heiton keila näyttää taitotasosta ja toimintakyvystä riippuvan suunnan vaihtelun.
 
 Avaa jalan kulkiessa **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
 
@@ -134,9 +134,11 @@ Avaa iso kartta pienoiskartasta. Valitse **Pois**, **Pieni** tai **Suuri**. Pien
 
 ## Aja autolla
 
-Jokaisen kokeilukaupungin aloitusaukiolla on yksi oranssi auto. Kävele lähelle ja valitse **Nouse autoon**. Vedä näytön vasemmalla puoliskolla ylöspäin ajaaksesi auton keulan suuntaan. Alaspäin veto jarruttaa ja vaihtaa pakille. Mittarin **R** kertoo peruutuksesta. Käännä sivuille myös peruuttaessa. Lyhyt veto antaa hitaan vauhdin, pidempi kiihdyttää enintään 100 km/h. Irrota sormi pysähtyäksesi. Käytä näppäimistöllä WASD-näppäimiä ja vaihda auton ja kävelyn välillä C:llä. Autossa näkyy nopeusmittari. Kamera näyttää hieman enemmän kulkusuuntaan ja loittonee vauhdin kasvaessa. Omat kamera-asetukset säilyvät.
+Jokaisen kokeilukaupungin aloitusaukiolla on yksi oranssi auto. Kävele lähelle ja valitse **Nouse autoon**. Ohjaa vasemmalla peukalolla sivuille. Paina oikealla kiihdyttääksesi 50 km/h asti. Lyhyt liu’utus ylöspäin nostaa tavoitteen asteittain sataan, paluu painalluskohtaan laskee sen takaisin viiteenkymppiin. Irrota oikea peukalo pysähtyäksesi. Napauta **Pakki** pysähdyksissä ja paina jälleen kaasua. Mittarin **R** ja vaalea painike kertovat pakin olevan päällä. Vaihda takaisin pysähdyksissä samasta painikkeesta. Käytä näppäimistöllä WASD-näppäimiä ja vaihda auton ja kävelyn välillä C:llä. Autossa näkyy nopeusmittari. Kamera näyttää hieman enemmän kulkusuuntaan ja loittonee vauhdin kasvaessa. Omat kamera-asetukset säilyvät.
 
 Pakin enimmäisnopeus on 14,4 km/h myös maantiellä. Kaupungissa liikkuva auto voi jatkaa zombin ohi. Zombi kaatuu ja maahan jää runsaan kahden sekunnin ajaksi punainen jälki. Henkilöt, pyörä, huoltokoneet ja kiinteät esteet pysäyttävät auton edelleen.
+
+Laukut, matkalaukut, jäteastiat ja penkit voi siirtää autolla. Paikalle jää matalia sirpaleita. Suurempi kiinteä este pysäyttää auton. Muutokset säilyvät käynnissä olevassa kaupunkipelissä. Uusi koe palauttaa lähtötilanteen. Vanhassa V1-muodossa siirretyt esineet kulkevat valinnaisena auton lisätietona. Tarinastudion tiedostot sisältävät edelleen vain kirjoitustyön.
 
 Pysähdy ja valitse **Nouse autosta**. Reppu on käytössä taas jalan. **Nouse pyörälle** tai paina B. Vapaassa Kartta → Ovet ja kulku näyttää välineiden ja ovien paikat. Tarinassa voit siirtyä suoraan sisälle kartalta. Tilat ja kalusteet ovat kuvitteellisia.
 

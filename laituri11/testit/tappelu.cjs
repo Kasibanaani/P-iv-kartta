@@ -117,8 +117,25 @@ for(const [shot,name] of [[{move:'up'},'hyppy'],[{move:'down'},'kirves'],[{move:
 for(const [kit,shot] of [['linko',{move:'throw',a:0}],['puukko',{move:'throw',a:0}]]){
  const s=at(true);s.pack.select(kit);s.gear=s.pack.gear();const f=zombie(s,2.6),I={};let k='';
  I.shot=shot;run(s,1.4,I,60,()=>k||=s.voima.reacting(f));
- assert(k,kit+' ei horjuta')
+ const V=s.voima;
+ if(kit==='linko'){
+   assert(k);assert.equal(f.hp,90);assert(!f.dead);assert.equal(V.get(f).value,40);
+   assert.equal(f.st,'stagger');assert(f.tm>1.2);
+   run(s,1.2,{shot:{...shot}});assert.equal(V.get(f).value,0);assert(!V.can(f));assert(!f.dead&&f.hp===90);
+   s.calm=true;run(s,12);assert(V.can(f));assert(V.get(f).value<50)
+ }else{
+   assert(f.dead&&f.hp===0&&f.fall===1);assert.equal(V.get(f).value,0);
+   assert.equal(s.gear.item().state,'ground');assert.equal(s.gear.item().targetId,null)
+ }
+ for(const q of [s.P,...s.walkers]){
+   const before=V.get(q).value;assert.equal(V.gearHit(q,kit,0),false);assert.equal(V.get(q).value,before)
+ }
 }
+{const s=at(true);s.pack.select('puukko');s.gear=s.pack.gear();
+ const f=zombie(s,1.1);run(s,.65,{shot:{move:'left',a:0}});
+ assert(f.dead&&f.hp===0);assert.equal(s.gear.item().state,'held')
+}
+console.log('Linko 100 → 40 → 0 ja palautuminen, puukko kädessä ja erillisenä esineenä, ihmishahmojen rajaus OK');
 // Voimien loppuminen kaataa, istuttaa ja lopulta nostaa.
 {const s=at(),V=s.voima,P=s.P;V.spend(P,85);run(s,.1);assert(V.fallen(P));
  run(s,3);assert(V.shape(P).sit>.8,'istuu');assert(V.can(P)||V.fallen(P));

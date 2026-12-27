@@ -139,7 +139,9 @@ function roomWalk(r) {
       blocks.push([x-u/2,z-v/2,x+u/2,z+v/2]);
     }
   }
-  const free=(x,z,R=.32)=>x>=R&&z>=R&&x<=w-R&&z<=h-R&&!blocks.some(([a,b,c,d])=>
+  // Testaa sekä lähdeaineiston mitat että pelissä seisovat kehykset ja taulut.
+  const live=runtimeData?.rooms.find(o=>o.id===east.id+'/'+r.id);
+  const free=(x,z,R=.32)=>(!live||retki.free(live,x,z,R))&&x>=R&&z>=R&&x<=w-R&&z<=h-R&&!blocks.some(([a,b,c,d])=>
     Math.max(a-x,0,x-c)**2+Math.max(b-z,0,z-d)**2<R*R);
   assert(free(ex,ez,.6),r.name);
   // Neljännessosametrin haku ankkuroidaan täsmälleen ovimatolle.

@@ -27,13 +27,13 @@ function create(S,cityId,saved){
   }
   // W.free:n estehaku on tehty pienille säteille. Peitä koko 3,8 × 1,7 m
   // kori 6 × 3 limittäisellä kiekolla. Puolikas lävistäjä on 0,425 m.
-  function fits(x,z,c,s){
-    if(!standing(x,z))return false;
+  function fits(x,z,c,s,hits){
+    if(hits?!W.free(x,z,PERSON,hits):!standing(x,z))return false;
     for(let i=-5;i<=5;i+=2){
       const u=i*HALF/6;
       for(let j=-1;j<=1;j++){
         const v=j*SIDE*2/3;
-        if(!W.free(x+c*u-s*v,z+s*u+c*v,.50))return false
+        if(!W.free(x+c*u-s*v,z+s*u+c*v,.50,hits))return false
       }
     }
     return true
@@ -47,14 +47,16 @@ function create(S,cityId,saved){
     for(const n of S.foes||[])if(!n.dead&&!zombie(n)&&abs(n.x-x)<3&&abs(n.z-z)<3&&gap(n,x,z,c,s)<.40)return true;
     return false
   }
-  function clear(x,z,a){
+  function clear(x,z,a,hits){
     const c=cos(a),s=sin(a);
-    return fits(x,z,c,s)&&!occupied(x,z,c,s)
+    return fits(x,z,c,s,hits)&&!occupied(x,z,c,s)
   }
 
   // V1: hyväksy vain saman kaupungin kelvollinen paikka. Pelkkä autokenttä
   // ei voi siirtää pelaajaa eikä ohittaa toista kulkutapaa. Paluu pysähdyksissä.
   let [x,z]=parking[cityId],a=0,v=0,driving=false;
+  const debris=W.debris||new Map();
+  W.restoreProps?.(saved);
   if(saved?.v===1&&saved.city===cityId&&typeof saved.riding==='boolean'&&
      [saved.x,saved.z,saved.a].every(Number.isFinite)&&abs(saved.a)<=PI&&
      fits(saved.x,saved.z,cos(saved.a),sin(saved.a))){
@@ -71,7 +73,8 @@ function create(S,cityId,saved){
   }
   if(driving)sync();
   const pose=()=>({x,z,a,riding:driving});
-  const save=()=>({v:1,city:cityId,x,z,a,riding:driving&&!P.dead});
+  const save=()=>({v:1,city:cityId,x,z,a,riding:driving&&!P.dead,
+    ...(debris.size?{cleared:Array.from(debris.values(),({o,x,z})=>[o.m,o.x,o.z,x,z])}:{})});
 
   // Myös lyhyen siirtymän kaikki välipisteet tarkistetaan. Älä kulje
   // seinän tai kulkijan läpi sisään noustessa tai autosta poistuessa.
@@ -113,8 +116,7 @@ function create(S,cityId,saved){
     return true
   }
 
-  // Pystysuunta on kaasun etumerkki myös kameran kääntyessä.
-  // Lyhytkin vastakkainen veto jarruttaa ensin nollaan.
+  // Ajovaihde antaa kaasun etumerkin kameran suunnasta riippumatta.
   const marks=[];
   function contact(f,dir){
     f.hp=0;f.dead=true;f.seen=false;f.down=dir;f.fall=1;
@@ -127,9 +129,24 @@ function create(S,cityId,saved){
     while(marks.length&&(S.t||0)-marks[0].time>=2.2)marks.shift();
     return marks
   }
+  // Ehdokkaita kerätään koko korin alueelta. Siirrä ne vasta kun
+  // rakennukset, jalankulkijat ja muut kiinteät esteet on tarkistettu.
+  function scatter(o,c,s,speed){
+    W.moved.add(o);
+    const side=(o.z-z)*c-(o.x-x)*s<0?-1:1,scale=min(1,abs(speed)/TOP);
+    let u=o.x,w=o.z;
+    for(let d=.2;d<=1;d+=.2){
+      const f=(1.6+scale*3)*d*Math.sign(speed),r=side*(2+scale)*d;
+      const nx=o.x+c*f-s*r,nz=o.z+s*f+c*r;
+      if(!W.free(nx,nz,.24))break;
+      u=nx;w=nz
+    }
+    debris.set(o,{o,x:u,z:w,time:S.t,lift:.64+scale*1.4,spin:side*(2+3*scale)})
+  }
   function step(dt,forward=0,steer=0){
     if(!driving||!(dt>0)||!Number.isFinite(dt))return;
     if(!street()){driving=false;v=P.mv=0;return}
+    const hits=new Set();
     const gas=Number.isFinite(forward)?clamp(forward,-1,1):0;
     const turn=Number.isFinite(steer)?clamp(steer,-1,1):0;
     if(!v&&!gas&&!turn)return;
@@ -148,7 +165,16 @@ function create(S,cityId,saved){
       const yaw=turn*(distance<0?-1:1)*(2.65-1.35*abs(speed)/TOP);
       const next=wrap(a+yaw*h);
       const c=cos(next),s=sin(next),tx=x+distance*c,tz=z+distance*s;
-      if(!clear(tx,tz,next)){v=0;break}
+      hits.clear();
+      if(!clear(tx,tz,next,distance?hits:null)){
+        if(abs(v)>2)S.ev?.push({e:'crash',speed:abs(v),loose:false});
+        v=0;break
+      }
+      if(hits.size){
+        for(const o of hits)scatter(o,c,s,speed);
+        S.ev?.push({e:'crash',speed:abs(speed),loose:true});
+        for(const o of hits)if(o.m==='bench'||o.m==='bin'){speed*=.87;break}
+      }
       x=tx;z=tz;a=next;v=speed;
       if(!distance)continue;
       for(const m of marks)if((S.t||0)-m.time<.85)m.len=min(3.1,m.len+abs(distance));
@@ -156,7 +182,7 @@ function create(S,cityId,saved){
     }
     sync()
   }
-  return {riding:()=>driving,canEnter,toggle,step,speed:()=>abs(v),reversing:()=>v<0,pose,save,trails}
+  return {riding:()=>driving,canEnter,toggle,step,speed:()=>abs(v),reversing:()=>v<0,pose,save,trails,debris}
 
 }
 const api={create};

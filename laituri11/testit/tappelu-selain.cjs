@@ -25,7 +25,10 @@ const {chromium}=require('playwright'),root=path.resolve(__dirname,'..');
    let now=performance.now()+100;window.frames=(n,hz=60)=>{for(let i=0;i<n;i++)nextFrame(now+=1000/hz)};
    frames(5);document.querySelector('[data-kit="empty"]').click();frames(10);
    game.voima.toggleZombie();window.foe=game.foes.at(-1);
-   window.reset=()=>{const P=game.P;Object.assign(foe,{x:P.x+1.4,z:P.z,a:Math.PI,rise:0,st:'rest',tm:99,seen:true,hp:90});game.voima.get(foe).value=100;game.voima.get(foe).steady=0;game.voima.get(P).value=100;P.a=P.ta=0;frames(1)}
+   // Aloitusaukion pysäköity pyörä on nyt este. Palauta myös pelaaja
+   // joka elettä varten, jotta edellisten eleiden askeleet eivät kerry.
+   const start={x:game.P.x-2,z:game.P.z};
+   window.reset=()=>{const P=game.P;Object.assign(P,start,{kx:0,kz:0});Object.assign(foe,{x:P.x+1.4,z:P.z,a:Math.PI,rise:0,st:'rest',tm:99,seen:true,hp:90});if(!game.W.sight(P,foe)||!game.W.free(foe.x,foe.z,.36))throw Error("Koepaikka ei ole vapaa");game.voima.get(foe).value=100;game.voima.get(foe).steady=0;game.voima.get(P).value=100;P.a=P.ta=0;frames(1)}
   });
   assert.equal(await p.evaluate(()=>!!game.emptyHands),true);
   const cdp=await c.newCDPSession(p),x=width*.72,y=height*.62;

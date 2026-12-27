@@ -184,13 +184,19 @@
         const duration = phases.reduce((sum, phase) => sum + phase[1], 0);
         f.tm = max(f.st === 'stagger' ? f.tm : 0, duration);
         f.st = 'stagger';
-        // Vedetty kivi kaataa, pikakivi ja puukko horjuttavat. Kiinni jäänyt terä seuraa kehoa.
-        S.voima?.react?.(f, a.move === 'orbit' ? 'fall' : 'stumble', a.angle, thrown || sling ? 1.1 : .9);
+        if (S.voima?.gearHit?.(f, kind, a.angle)) reactions.delete(f.id);
+        else S.voima?.react?.(f, a.move === 'orbit' || S.voima && !S.voima.can(f) ? 'fall' : 'stumble', a.angle, thrown || sling ? 1.1 : .9);
       } else f.flash = 1; // TJ.practice häivyttää välähdyksen.
       drill.contacts++;
       drill.result = sling ? (stop ? 'Pysäytys' : 'Hipaisu') : thrown ? (town ? 'Puukko kiinni' : 'Kiinni maalissa') : 'Horjahdus';
       emit('contact', f.id, {move: a.move, rank, stop: sling ? stop : 0, angle: a.angle, ...from});
-      if (thrown) {
+      if (town && f.dead) drill.result = 'Zombi kaatui';
+      if (thrown && town && f.dead) {
+        // Yksi ja sama esine putoaa heti takaisin noudettavaksi.
+        landed = now; drop = .55;
+        Object.assign(token, {state: 'ground', targetId: null, x: f.x, z: f.z, y: .06});
+        emit('dropped', null, {x: f.x, z: f.z, y: drop, angle: a.angle});
+      } else if (thrown) {
         token.state = 'attached';
         token.targetId = f.id;
         landed = now;

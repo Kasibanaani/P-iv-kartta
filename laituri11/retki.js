@@ -14,7 +14,8 @@ function free(room,x,z,r=.32){
    const u=x2-x1,v=z2-z1,t=clamp(((x-x1)*u+(z-z1)*v)/(u*u+v*v||1),0,1);
    if((x-x1-u*t)**2+(z-z1-v*t)**2<(r+.08)**2)return false
  }
- for(const [type,a,b,width,depth] of room.items)if(!walkable.has(type)){
+ // Pystyt kehykset ulottuvat kulkutilaan, vaikka ne piirretään somistekerroksessa.
+ for(const [type,a,b,width,depth] of room.items)if(!walkable.has(type)||type==='poster'||type==='window'){
    const dx=max(0,abs(x-a)-width/2),dz=max(0,abs(z-b)-depth/2);
    if(dx*dx+dz*dz<r*r)return false
  }
@@ -194,6 +195,17 @@ function roomsOf(data,id,city){
       !r.walls.every(row=>row.length===4&&row.every(Number.isFinite))||
       !r.items.every(([type,x,z,w,h,tint])=>models.has(type)&&[x,z,w,h].every(Number.isFinite)&&w>0&&h>0&&color(tint))||
       !free(r,...r.entry))throw Error('Sisätila '+id+'/'+r.id);
+   // Ikkuna tai juliste kuuluu seinäpintaan. Vanha syvyys saattoi viedä
+   // suuren osan reunakäytävästä. Käytä samaa ohutta kehystä sekä kuvassa
+   // että törmäyksessä. Keskellä tilaa seisova taulu pitää oman jalkansa.
+   const [w,h]=r.size;
+   r={...r,items:r.items.map(o=>{
+     const [m,x,z,u,v,c]=o;
+     if(m!=='poster'&&m!=='window')return o;
+     const l=min(x,w-x),t=min(z,h-z);
+     if(min(l,t)>1)return o;
+     return l<t?[m,x<w/2?.045:w-.045,z,.07,v,c]:[m,x,z<h/2?.045:h-.045,u,.07,c]
+   })};
    keys.add(r.id);
    const zones=r.zones||r.spaces?.map(([id,name,x,z])=>({id,name,at:[x,z]}))||[];
    if(new Set(zones.map(o=>o.id)).size!==zones.length||zones.some(o=>!o.id||!o.name||!pair(o.at)||!free(r,...o.at)))throw Error('Paikat '+r.id);
@@ -443,8 +455,8 @@ function state(t,S,data,saved,B){
    }else return false;
    person.x=trip.side;person.z=-trip.d;person.drive=person.mv=0;return true
  }
- function driveRoad(dt,u,v){
-   const a=person,gas=Math.sign(v)*clamp((abs(v)-.055)/.945,0,1);
+ function driveRoad(dt,u,v,throttle){
+   const a=person,gas=throttle??(Math.sign(v)*clamp((abs(v)-.055)/.945,0,1));
    const last=a.drive||0,goal=gas*(gas<0?4:100/3.6);
    const rate=last*goal>=0&&abs(goal)>abs(last)?7.5:18;
    let pace=last+clamp(goal-last,-rate*dt,rate*dt);
@@ -460,14 +472,19 @@ function state(t,S,data,saved,B){
    a.x=trip.side;a.z=-trip.d;S.t+=dt
  }
  function step(dt,I){
-   if(trip?.auto){const x=I.lx||0,y=I.ly||0;driveRoad(dt,x,y);return}
-   const u=I.lx||0,v=I.ly||0,m=hypot(u,v),speed=(cycling()?B.speed({riding:true}):3.25*(I.pace??1))*clamp((m-.1)/.75,0,1);
+   if(trip?.auto){const x=I.lx||0,y=I.ly||0;driveRoad(dt,x,y,I.gas);return}
+   const u=I.lx||0,v=I.ly||0,m=hypot(u,v);let speed=(cycling()?B.speed({riding:true}):3.25*(I.pace??1))*clamp((m-.1)/.75,0,1);
    person.mv=0;S.t+=dt;
    if(m<=.14)return;
    const dx=u/m*dt*speed,dz=-v/m*dt*speed;
    if(inside){
-     if(free(inside,person.x+dx,person.z))person.x+=dx;
-     if(free(inside,person.x,person.z+dz))person.z+=dz
+     // Jaa myös pitkän ruudun liike ohuimman seinän puolikkaan mittaan.
+     const n=Math.ceil(hypot(dx,dz)/.08),x=person.x,z=person.z;
+     for(let i=0;i<n;i++){
+       if(free(inside,person.x+dx/n,person.z))person.x+=dx/n;
+       if(free(inside,person.x,person.z+dz/n))person.z+=dz/n
+     }
+     if(person.x===x&&person.z===z)speed=0
    }else{
      trip.d=clamp(trip.d-dz,0,road.length);trip.side=clamp(trip.side+dx,-3.2,3.2);
      person.x=trip.side;person.z=-trip.d

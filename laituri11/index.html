@@ -282,7 +282,9 @@ body.writing #goal{line-height:1.25}
 #turn[data-auto="1"]{color:#8cedd4}
 #turn svg{width:28px;height:28px}
 #dock{bottom:calc(var(--foot13) + 60px)}
-#speed{bottom:calc(var(--foot13) + 116px)}
+#reverse{position:absolute;top:42%;right:var(--right);width:62px;height:45px;padding:0;border-radius:14px;border:1px solid #d9ac63;color:#ffda90;background:#171e23f5;font:600 14px system-ui;pointer-events:auto;touch-action:manipulation}
+#reverse[aria-pressed=true]{color:#111a20;background:#ffda90}
+#speed{pointer-events:none;bottom:calc(var(--foot13) + 116px)}
 #turn,#map,#mini{touch-action:manipulation}
 #map,#mini{position:absolute;top:var(--head13);right:var(--edge13);border-radius:14px;box-shadow:0 2px 8px #0005;
  border:1px solid #b0ced061;background:#0a1723ed;overflow:hidden;padding:0}
@@ -340,6 +342,7 @@ body.writing #goal{line-height:1.25}
  #bar[data-size] #say{left:var(--info13);right:calc(var(--edge13) + 104px);top:calc(var(--head13) + 57px);bottom:auto}
  #dock{bottom:var(--foot13)}
  #commands{max-width:min(314px,65%)}
+ #reverse{top:calc(var(--head13) + 49px);right:var(--buttons14);width:45px;font-size:13px}
  #speed{bottom:auto;top:calc(var(--head13) + 100px);right:var(--edge13);left:auto;pointer-events:none}
  #pack{inset:auto var(--buttons14) max(var(--foot13),calc(25vh - 55px)) auto;
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,1fr);
@@ -506,6 +509,7 @@ body.writing #goal{line-height:1.25}
   <button id="writeHere" aria-label="Lisää muistilappu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8M4 4v16h16v-8M9 15l1-4L19 2l3 3-9 9z"/></svg></button>
   <button id="pause" aria-label="Tauko ja asetukset"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
  </div>
+ <button id="reverse" hidden aria-pressed="false">Pakki</button>
  <div id="speed" hidden><b>0</b>km/h</div>
  <div id="packShade" hidden aria-hidden="true"></div>
  <div id="pack" hidden role="group" aria-label="Valitse väline">
@@ -756,8 +760,8 @@ function segDist(o,x,z){
 function makeWorld(){
  const W={H:new Float32Array(N*H),props:[],buck:new Map(),bins:new Map(),walls:[],lamps:[]};
  const bucket=(m,k,p)=>{if(!m.has(k))m.set(k,[]);m.get(k).push(p)};
- function hull(x,z,R,u=x,v=z){
-   const o={x,z,r:R,dx:u-x,dz:v-z,d2:(u-x)**2+(v-z)**2||1};
+ function hull(x,z,R,u=x,v=z,item=null,extra=false){
+   const o={x,z,item,extra,r:R,dx:u-x,dz:v-z,d2:(u-x)**2+(v-z)**2||1};
    const w=R+.68;
    for(let j=floor((min(z,v)-w)/4);j<=floor((max(z,v)+w)/4);j++)
     for(let i=floor((min(x,u)-w)/4);i<=floor((max(x,u)+w)/4);i++)bucket(W.buck,j*4096+i,o);
@@ -780,17 +784,25 @@ function makeWorld(){
  // Helsingin kaksi kaistaa jakavat 500 metrin sauman. Sulje vain avoimet reunat.
  const extended=city?.id==='hki'&&top===-2500;
  if(extended)for(const [a,b,c,d] of [[left,-500,-1500,-500],[-1500,-500,-1500,bottom],[-1000,top,-1000,-500],[-1000,-500,right,-500]])hull(a,b,.025,c,d);
- W.touch=(x,z,R)=>{
+ // Geometria on yhteinen, siirretyt katuesineet kuuluvat yhteen käynnissä olevaan peliin.
+ function bind(W,moved){
+ const absent=o=>o.extra&&!moved||o.item&&moved?.has(o.item);
+ W.touch=(x,z,R,hits)=>{
+
    if(extended&&(z< -500?x>=-1000:x< -1500))return true;
    if(wet&&wet[index(x,z)])return true;
    if(x<left+R||z<top+R||x>right-R||z>bottom-R)return true;
    for(const o of W.buck.get(bin(x,z))||[]){
+     if(absent(o))continue;
      const [a,b]=segDist(o,x,z);
-     if(a*a+b*b<(o.r+R)**2)return true
+     if(a*a+b*b<(o.r+R)**2){
+       if(hits&&o.item){hits.add(o.item);continue}
+       return true
+     }
    }
    return false
  };
- W.free=(x,z,R=.43)=>!W.touch(x,z,R)&&!W.H[index(x,z)];
+ W.free=(x,z,R=.43,hits)=>!W.touch(x,z,R,hits)&&!W.H[index(x,z)];
  W.resolve=(obj,R)=>{
    const edge=obj.x<left+1+R||obj.z<top+1+R||obj.x>right-1-R||obj.z>bottom-1-R;
    obj.x=clamp(obj.x,left+1+R,right-1-R);obj.z=clamp(obj.z,top+1+R,bottom-1-R);
@@ -798,6 +810,7 @@ function makeWorld(){
    for(let k=0;k<3;k++){
      let jam=false;
      for(const o of W.buck.get(bin(obj.x,obj.z))||[]){
+       if(absent(o))continue;
        let [a,b]=segDist(o,obj.x,obj.z);
        const m=o.r+R,d=hypot(a,b);if(d>=m)continue;
        if(d<1e-6){obj.x+=m}else{obj.x+=a*(m-d)/d;obj.z+=b*(m-d)/d}
@@ -812,6 +825,47 @@ function makeWorld(){
    for(let i=1;i<n;i++)if(W.touch(lerp(p.x,f.x,i/n),lerp(p.z,f.z,i/n),.035))return false;
    return true
  };
+ }
+ bind(W,null);
+ W.session=()=>{
+   const w=Object.create(W);
+   w.moved=new Set();w.debris=new Map();
+   w.restoreProps=saved=>{
+     // Vain nykyisen kaupungin tunnetut irralliset esineet. V1:ssä uusi kenttä on valinnainen.
+     if(w.moved&&saved?.v===1&&saved.city===city.id&&Array.isArray(saved.cleared)){
+       for(const t of saved.cleared.slice(0,W.props.length)){
+         if(!Array.isArray(t)||t.length!==5||!['bench','bag','case','bin'].includes(t[0])||
+            !Number.isFinite(t[1])||!Number.isFinite(t[2])||abs(t[1])>10000||abs(t[2])>10000)continue;
+         if(!Number.isFinite(t[3])||!Number.isFinite(t[4])||hypot(t[3]-t[1],t[4]-t[2])>6)continue;
+         W.each(t[1],t[2],.001,o=>{
+           if(o.m!==t[0]||o.x!==t[1]||o.z!==t[2])return;
+           w.moved.add(o);
+           w.debris.set(o,{o,x:t[3],z:t[4],time:-1})
+         })
+       }
+     }
+   };
+   bind(w,w.moved);return w
+ };
+ // Älä arvo uusia irrallisia esteitä ajoradan tai jalkakäytävän keskelle.
+ // Saman parillisuussäännön kuin pohjapiirrossa saa tutkimalla vain oman
+ // 16 metrin kaistan leikkaavat särmät. Hakemisto vapautuu luonnin jälkeen.
+ const paving=new Map();
+ if(city)for(const [k,poly]of ground)if(k===1||k===3||k===4||k===8){
+   for(const ring of poly)for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
+     const x=ring[i],z=ring[i+1],u=ring[j],v=ring[j+1];
+     if(v===z)continue;
+     const edge={poly,x,z,v,slope:(u-x)/(v-z)};
+     for(let row=floor(min(z,v)/16);row<=floor(max(z,v)/16);row++)bucket(paving,row,edge)
+   }
+ }
+ function passage(x,z){
+   const inside=new Set();
+   for(const e of paving.get(floor(z/16))||[]){
+     if((e.z>z)!==(e.v>z)&&x<e.x+(z-e.z)*e.slope&&!inside.delete(e.poly))inside.add(e.poly)
+   }
+   return inside.size||city.landmarks.some(p=>DIST(p,{x,z})<1.6)||city.links.some(p=>DIST(p,{x,z})<2)
+ }
  // Ensimmäisen julkaisun aloitusalue käyttää vanhaa satunnaissarjaansa.
  // Naapurit eivät siirrä sen esineitä tai vaikuta toistensa siemeneen.
  for(const group of city?.groups||[{seed:1831,first:0,end:blocks.length,t:map.t,props:map.props||[],bounds:[left,top,right,bottom]}]){
@@ -837,7 +891,7 @@ function makeWorld(){
    const p={m,x,z,a,s,y,lit,ph:r()*6}; W.props.push(p);
    bucket(W.bins,floor(z/16)*4096+floor(x/16),p);
    if(lit)W.lamps.push(p);
-   if(R)hull(x-cos(a)*len,z-sin(a)*len,R,x+cos(a)*len,z+sin(a)*len);
+   if(R)hull(x-cos(a)*len,z-sin(a)*len,R,x+cos(a)*len,z+sin(a)*len,city&&(m==='bin'||m==='case')?p:null);
    return p
  };
  W.each=(x,z,d,fn)=>{
@@ -859,7 +913,7 @@ function makeWorld(){
      const a=x<42?.91:(x>60&&x<300||z>323)?-.05:1.518;
      prop(m,x,z,a,1,.35,1.46,r()<.25?ice:null);continue
    }
-   if(m==='bench'){const a=x>390||z>405?1.52:-.05;prop(m,x,z,a+PI/2);hull(x-.8*cos(a),z-.8*sin(a),.28,x+.8*cos(a),z+.8*sin(a));continue}
+   if(m==='bench'){const a=x>390||z>405?1.52:-.05;const seat=prop(m,x,z,a+PI/2);hull(x-.8*cos(a),z-.8*sin(a),.28,x+.8*cos(a),z+.8*sin(a),city?seat:null);continue}
    if(m==='drain')continue;
    prop(m,x,z,.03,1,m==='post'?.1:m==='sign'?.09:.26)
  }
@@ -885,7 +939,7 @@ function makeWorld(){
  prop('bag',369.5,206.7,.74);
  prop('bag',371.9,199.9,.7);
  prop('case',366.36,200.3,1.03,1,.27);
- prop('case',363.8,209.2,2.8);
+ prop('case',city?362.75:363.8,209.2,2.8);
  prop('paper',368.7,203.5,.4);
  prop('paper',367.9,198.4,2.31);
  prop('paper',364,198,1.7);
@@ -903,7 +957,9 @@ function makeWorld(){
    const x=x0+r()*(x1-x0),z=z0+r()*(z1-z0);
    if(x<x0+.5||x>x1-.5||z<z0+.5||z>z1-.5||!W.free(x,z,.5))continue;
    const m=i%19===0?'bag':i%8===0?'case':i%4===0?'chunk':'paper';
-   prop(m,x,z,r()*TAU,.72+r()*.56)
+   // Arvontojen määrä säilyy myös kun kulkuväylälle jää vain paperia.
+   const flat=city&&(m==='case'||m==='bag')&&passage(x,z);
+   prop(flat?'paper':m,x,z,r()*TAU,.72+r()*.56)
  }
  if(helsinki&&core)for(let i=0;i<74;i++){
    const x=343+r()*50,z=181+r()*124;
@@ -911,6 +967,16 @@ function makeWorld(){
    if(i%11===0)prop('barrel',x,z,0,1,.44,0,sodium);
    else prop(['paper','bag','chunk','case'][i%4],x,z,r()*TAU)
  }
+ }
+ // Vasta arvonnan jälkeen, jotta aiempien kaupunkien sijainnit ja ID:t säilyvät.
+ if(city)for(const o of W.props){
+   const {m,x,z,a,s}=o;
+   if(m==='bag')hull(x,z,.33*s,x,z,o,true);
+   else if(m==='case'||m==='box'||m==='door'){
+     const angle=m==='case'?a:a+PI/2;
+     const len=(m==='case'?.21:m==='box'?.22:.83)*s,dx=cos(angle)*len,dz=sin(angle)*len;
+     hull(x-dx,z-dz,(m==='door'?.16:.27)*s,x+dx,z+dz,m==='case'?o:null,true)
+   }
  }
  return W
 }
@@ -1013,11 +1079,23 @@ function pose(p,k=p.cast/p.wind){
 }
 const swingAt=p=>pose(p).angle;
 function create(save){
- const W=world(),D=okSave(save)?save:null;
+ const W=city?world().session():world(),D=okSave(save)?save:null;
+ // Palauta esteet ennen kuin tarkistetaan pelaajan, pyörän tai pysäköidyn auton paikka.
+ if(city&&D)W.restoreProps(D.kokeilu?.auto);
+ if(city&&D&&world().free(D.x,D.z,.30)){
+   // Vanha V1-paikka voi osua aiemmin pelkästään piirrettyyn laukkuun.
+   const overlap=new Set();
+   if(W.free(D.x,D.z,.32,overlap))for(const o of overlap){
+     W.moved.add(o);W.debris.set(o,{o,x:o.x,z:o.z,time:-1})
+   }
+ }
  let rnd=rng(297);
  const S={W,t:0,ev:[],foes:[],view:{w:7,h:16},stage:city?3:D?.stage||0,ending:D?.ending||'',hits:D?.hits||0,deaths:D?.deaths||0,notes:D?.notes||[],used:D?.used||[],fear:0};
  const P=S.P={...start,a:-PI/2,ta:-PI/2,hp:5,max:5,cd:0,inv:0,ph:0,mv:0,cast:9,wind:.225,aimT:0,kx:0,kz:0,dead:0};
- if(D&&(!city||W.free(D.x,D.z,.30)))Object.assign(P,{x:D.x,z:D.z,a:D.a,ta:D.a,hp:D.hp});
+ if(D&&(!city||W.free(D.x,D.z,.30)||world().free(D.x,D.z,.30))){
+   Object.assign(P,{x:D.x,z:D.z,a:D.a,ta:D.a,hp:D.hp});
+   if(city&&!W.free(P.x,P.z,.30))W.resolve(P,.32)
+ }
   const C=S.C={c:-Math.PI/2,from:0,d:0,t:1,dur:1,ref:-Math.PI/2,held:false,w:0,back:0,ds:0,south:false,x:P.x,z:P.z};
   S.cam=0;S.knob=[2,2];S.aim=null;S.shotA=0;
   const G=S.G={on:false,st:'idle',m:-Math.PI/2,k:0,vx:0,vy:0,x:0,y:0,key:'',sd:0};
@@ -1103,7 +1181,7 @@ function create(save){
    const old=rnd,baseCount=S.foes.length;
    const home=S.foes.map(f=>({x:f.hx,z:f.hz}));
    function extra(x,z,key){
-     if(!W.free(x,z,.62)||home.some(p=>DIST(p,{x,z})<7))return false;
+     if(!world().free(x,z,.62)||home.some(p=>DIST(p,{x,z})<7))return false;
      const uid='k5/'+key;
      home.push({x,z});
      rnd=rng(tileSeed(uid));
@@ -1122,7 +1200,7 @@ function create(save){
    let count=0;
    for(let i=0;i<60&&count<3;i++){
      const a=-PI/2+(i%2?1:-1)*dice()*PI,d=12+dice()*9,x=start.x+cos(a)*d,z=start.z+sin(a)*d;
-     if(W.sight(start,{x,z})&&extra(x,z,'tori/'+i))count++
+     if(world().sight(start,{x,z})&&extra(x,z,'tori/'+i))count++
    }
    for(const part of city.parts){
      const [a,b,c,d]=part.bounds,roll=rng(tileSeed(part.id+'/k5'));
@@ -1149,14 +1227,14 @@ function create(save){
        const x=i+6+dice()*Math.min(28,c-i-7),z=j+6+dice()*Math.min(28,d-j-7);
        // Myös täysin tyhjän testikartan on mahduttava V1:n 2 000 tunnukseen.
        if(northWest[part.id]&&S.foes.length>=1910)break;
-       if(!W.free(x,z,.65)||DIST({x,z},start)<20)continue;
+       if(!world().free(x,z,.65)||DIST({x,z},start)<20)continue;
        if(dice()<.16)machines.push([x,z,dice()*TAU]);
        else spawn(x,z,dice()<.3,part.id+'/'+i+'/'+j)
      }
      const [x,z]=part.spawn;
      for(let k=0;k<16;k++){
        const a=k*TAU/16,u=x+4*cos(a),v=z+4*sin(a);
-       if(W.free(u,v,.7)){machines.push([u,v,a]);break}
+       if(world().free(u,v,.7)){machines.push([u,v,a]);break}
      }
    }
  }else{
@@ -1469,6 +1547,14 @@ function create(save){
  }
  // Jätä pysäköidyn auton kori myös kävellen ja pyörällä kierrettäväksi.
  function aroundCar(x,z){
+   const bike=S.trip?.bike;
+   if(bike&&!bike.riding&&abs(P.x-bike.x)<1.4&&abs(P.z-bike.z)<1.4){
+     const c=cos(bike.a),s=sin(bike.a),gap=(u,v)=>{
+       u-=bike.x;v-=bike.z;
+       return hypot(max(0,abs(c*u+s*v)-.64),c*v-s*u)
+     };
+     if(gap(P.x,P.z)<min(.44,gap(x,z))){P.x=x;P.z=z}
+   }
    if(!S.car)return;
    const car=S.car.pose();
    if(abs(P.x-car.x)>2.4||abs(P.z-car.z)>2.4)return;
@@ -1530,8 +1616,8 @@ function create(save){
     let sp=0,mvx=0,mvz=0;const ox=P.x,oz=P.z;
    if(driving){
      const axis=v=>Math.sign(v)*clamp((abs(v)-.055)/.945,0,1);
-     // Sama auton suuntainen veto käsin käännettävässä ja automaattikamerassa.
-     const gas=axis(I.ly||0),turn=axis(I.lx||0);
+     // Kaasupolkimen murto-osa on jo kalibroitu. Näppäimistöllä säilyy vanha akseli.
+     const gas=I.gas??axis(I.ly||0),turn=axis(I.lx||0);
      S.car.step(dt,gas,turn);
      G.m=P.ta;G.st=gas?'go':'idle';
      C.ds=min(.12,hypot(P.x-ox,P.z-oz));P.kx=P.kz=0;
@@ -1559,7 +1645,15 @@ function create(save){
       P.a+=wrap((I.face??P.ta)-P.a)*(1-exp(-(I.face!=null?26:S.attack?24:16)*dt));
       P.a=wrap(P.a);P.ph+=dt*sp*3.3;P.mv=sp;
     }
-    collide(P,.32);aroundCar(ox,oz);
+    const steps=Math.ceil(hypot(P.x-ox,P.z-oz)/.12);
+    if(steps>1&&city){
+      const dx=(P.x-ox)/steps,dz=(P.z-oz)/steps;
+      P.x=ox;P.z=oz;
+      for(let i=0;i<steps;i++){
+        const x=P.x,z=P.z;P.x+=dx;P.z+=dz;
+        collide(P,.32);aroundCar(x,z)
+      }
+    }else{collide(P,.32);aroundCar(ox,oz)}
     /* oikeasti kuljettu matka: seinää vasten hinkkaaminen ei käännä kameraa */
     {const l=Math.hypot(mvx,mvz);C.ds=l>1e-5?clamp(((P.x-ox)*mvx+(P.z-oz)*mvz)/l,0,l):0;}
     sweep();
@@ -2124,7 +2218,7 @@ function ground(W,m){
    const a=rnd()*Math.PI*2,d=rnd()*18;box(367+Math.cos(a)*d,201+Math.sin(a)*d,.09+rnd()*.24,.08+rnd()*.14,i%3?'#804731':'#c27b45')
  }
  for(const o of W.props){
-   if(['paper','chunk','post'].includes(o.m))continue;
+   if(['paper','chunk','post'].includes(o.m)||TJ.city&&['case','bin','bag','bench'].includes(o.m))continue;
    g.save();g.translate(o.x,o.z);g.rotate(o.a);
    g.beginPath();g.ellipse(.26,.26,o.m==='tram'?6:o.m==='bus'?4.7:o.m.startsWith('car')?2.36:.73,o.m==='tram'?1.5:.65,0,0,Math.PI*2);
    g.fillStyle='#0b112052';g.fill();g.restore()
@@ -2489,16 +2583,16 @@ return{init,style,resize,driveZoom,fitStudio,frame,level,begin,wardrobe,push,bas
 })();
 </script>
 <script src="./maailma/tiet7/siirtyma.js"></script>
-<script src="./retki.js?v=16"></script>
+<script src="./retki.js?v=21"></script>
 <script src="./pyora/pyora.js"></script>
-<script src="./harjoitus/valineet.js?v=17"></script>
+<script src="./harjoitus/valineet.js?v=21"></script>
 <script src="./botit/botit.js?v=9"></script>
 <script src="./botit/tappelu.js?v=1"></script>
-<script src="./botit/toiminta.js?v=4"></script>
+<script src="./botit/toiminta.js?v=21"></script>
 <script src="./botit/vuoro.js?v=1"></script>
 <script src="./botit/koe.js?v=3"></script>
 <script src="./botit/koe-ui.js?v=4"></script>
-<script src="./auto/auto.js?v=2"></script>
+<script src="./auto/auto.js?v=21"></script>
 <script id="pelitilat">
 // Vapaa ja kirjoittaminen aloittavat aina kaupungin omasta lähtöpisteestä.
 // Aiemmat tallennukset, vanhat koelinkit ja pelaajan muistiinpanot eivät valitse pelitilaa.
@@ -3123,6 +3217,14 @@ function drawMachines(cx,cz,far){
 function events(){
  for(const e of S.ev){
    switch(e.e){
+    case 'crash':{
+      const k=clamp(e.speed/20,.28,1);
+      kick((e.loose?3:7)*k);
+      Snd.noise(.32*k,e.loose?.18:.31,e.loose?1550:510,109);
+      Snd.tone(.31*k,.22,e.loose?155:84,37);
+      if(!e.loose){stop=.06*k;hitFx(.17*k,0,.23*k)}
+      break
+    }
     case 'servo':
      Snd.noise(.103*e.level,.35,1550,270,'bandpass',4);Snd.tone(.046*e.level,.4,348,109,'triangle',.034);break;
     case 'turn':Snd.noise(.045,.15,540,160);break;
@@ -3297,6 +3399,7 @@ function draw(dt){
   const t=T,P=S.P,W=S.W,cx=Gfx.cam.x,cz=Gfx.cam.z,far=Math.max(view.w,view.h)*(driving()?1.22:1)+5;pn=0;lights.length=0;Gfx.begin();
   const fk=(p,a=.12)=>1-a+a*Math.sin(t*11+p)*Math.sin(t*7.3+p*3);
  W.each(cx,cz,far+6,o=>{
+   if(W.moved?.has(o))return;
    if(!o.M)o.M=base(o.x,o.y,o.z,o.a,o.s);
    const glowing=o.lit||o.m==='barrel';
    const f=o.m==='barrel'?fk(o.ph,.3):sin(o.ph+t*1.7)>.972&&Math.floor(t*13)%2?.14:1;
@@ -3311,6 +3414,20 @@ function draw(dt){
  if(areaId==='hki'){
    const o=actions?.hint?.o;
    if(o?.id===Valopaja.id)L(o.x,1.65,o.z,4.3,[.29,.98,.83],5)
+ }
+ for(const d of W.debris?.values()||[]){
+   if(abs(d.x-cx)>far+6||abs(d.z-cz)>far+6)continue;
+   const u=clamp((S.t-d.time)/.74,0,1),p=1-(1-u)**2;
+   if(u>.85){
+     // Hajonneista esineistä jää matalia paloja. Niitä ei tarvitse kiertää.
+     for(let j=0;j<3;j++){
+       const a=d.o.a+j*2.1,r=(u-.85)*(j+1);
+       push('chunk',base(d.x+r*cos(a),0,d.z+r*sin(a),a,.7-j*.13),0,0,0,.22)
+     }
+   }
+   if(u===1)continue;
+   const x=lerp(d.o.x,d.x,p),z=lerp(d.o.z,d.z,p);
+   push(d.o.m,base(x,d.lift*4*u*(1-u),z,d.o.a+d.spin*p,d.o.s*(1-u**6),u*4.8),0,0,0,.22)
  }
  drawMachines(cx,cz,far);
  drawCar(cx,cz,far);
@@ -3395,8 +3512,8 @@ function beginStick(e){
  e.preventDefault();
  const mouse=e.pointerType==='mouse';
  if(mouse&&e.button!==0){if(!S.cam)align();return}
- const s=!mouse&&e.clientX<innerWidth/2?st.L:st.R;
- if(s.id!=null||s===st.R&&(driving()||S.emptyHands&&!S.voima||S.voima&&!S.voima.can(S.P)))return;
+ const s=(!mouse||driving())&&e.clientX<innerWidth/2?st.L:st.R;
+ if(s.id!=null||s===st.R&&!driving()&&(S.emptyHands&&!S.voima||S.voima&&!S.voima.can(S.P)))return;
  s.fromPack=!pack.hidden;s.id=e.pointerId;s.seq=(s.seq||0)+1;s.out=false;s.t0=e.timeStamp;s.far=0;
  s.x0=s.px=s.x=e.clientX;s.y0=s.py=s.y=e.clientY;
  if(s===st.R)s.inside=batInput.inside(e);
@@ -3412,7 +3529,7 @@ pad.addEventListener('pointermove',e=>{
  }
 });
 const up=e=>{
- const ok=e.type==='pointerup'&&mode==='play';
+ const ok=e.type==='pointerup'&&mode==='play'&&!driving();
  for(const s of [st.L,st.R])if(s.id===e.pointerId){
    if(s===st.L&&ok&&!s.fromPack&&S.cam&&e.timeStamp-s.t0<TAP&&s.far<8)align();
    if(s===st.R&&ok)I.shot=(S.gear?throwInput:batInput).release(s,e);
@@ -3482,6 +3599,17 @@ function input(){
   I.driveRadius=driveRadius();
   I.lx=st.L.dx+K('KeyD')-K('KeyA');I.ly=-st.L.dy+K('KeyW')-K('KeyS');
   I.hold=st.L.id!=null||K('KeyW')+K('KeyA')+K('KeyS')+K('KeyD')>0;
+  I.gas=null;
+  if(driving()){
+    // Käytä kumpaakin alkupistettä erikseen. Pystypoikkeama ei laimenna ohjausta.
+    const w=min(innerWidth,innerHeight);
+    I.lx=st.L.id==null?K('KeyD')-K('KeyA'):clamp((st.L.px-st.L.x0)/clamp(w*.18,48,84),-1,1);
+    I.ly=K('KeyW')-K('KeyS');
+    if(st.R.id!=null)I.gas=reverseDrive?-1:.5+.5*clamp((st.R.y0-st.R.py-4)/clamp(w*.13,36,60),0,1);
+    else if(reverseDrive&&I.ly)I.gas=-1;
+    I.ready=false;I.shot=I.fire=I.face=I.L=null;
+    return
+  }
   I.fire=batInput.keys[[...keys].find(k=>batInput.keys[k])];
   I.ready=st.R.id!==null||!!I.fire;I.face=null;
   if(S.cam!==set.kam)S.setCam(set.kam,set.saa);
@@ -3907,27 +4035,41 @@ function carAction(){
  if(driving())return 'Nouse autosta';
  return (S.trip.road?S.trip.carNear():S.car.canEnter())?'Nouse autoon':''
 }
+let reverseDrive=false;
+on('reverse',()=>{
+ if(mode!=='play'||!driving())return;
+ if(st.R.id!=null||carSpeed()>.001||keys.has('KeyW')||keys.has('KeyS')){
+   say('Vapauta kaasu ja odota pysähtymistä.',1600);return
+ }
+ reverseDrive=!reverseDrive;dashboard();
+ say(reverseDrive?'Pakki · paina kaasua oikealla':'Eteenpäin',1350)
+});
 function toggleCar(){
  if(mode!=='play'||!carAction())return;
  if(S.attack||S.P.cd>0){say('Odota liikkeen loppuun.',1150);return}
  const ok=S.trip.road?S.trip.carToggle():S.car.toggle();
  if(!ok){say('Tarvitset lisää tilaa.',1700);return}
+ reverseDrive=false;
  if(S.pin==='auto')S.pin='';
  // Käynnissä ollut oikean käden ele ei saa jatkua autosta noustessa.
  const held=S.gear?.item().kind;
  if(held&&driving()&&!S.trip.local()){S.pack.select('maila');S.pack.select(held)}
  cancelAim();closePack();S.halt();S.P.kx=S.P.kz=0;
  S.P.inv=max(S.P.inv,1);S.C.ds=0;Rig.reset();resume();
- say(driving()?'Ylös eteen · alas pakki · sivuille ohjaus':'Auto jää tähän.',2350)
+ say(driving()?'Vasen ohjaa · oikea kaasu 50 · liu’uta ylös 100':'Auto jää tähän.',2350)
 }
 function dashboard(){
  const b=$('drive'),label=carAction(),inCar=driving(),speed=$('speed');
  b.hidden=!label;speed.hidden=!inCar;
+ const gear=$('reverse');
+ gear.hidden=!inCar;
+ if(!inCar)reverseDrive=false;
+ if(gear.getAttribute('aria-pressed')!==String(reverseDrive))gear.setAttribute('aria-pressed',String(reverseDrive));
  if(label&&label!==b.textContent)b.textContent=label;
  if(!inCar)return;
  const num=String(clamp(Math.round(carSpeed()*3.6),0,100));
  const reverse=S.trip.road?S.trip.person.drive<0:S.car.reversing();
- speed.toggleAttribute('data-reverse',reverse);
+ speed.toggleAttribute('data-reverse',reverse||reverseDrive);
  if(speed.firstElementChild.textContent!==num)speed.firstElementChild.textContent=num;
  $('ride').hidden=true;
  if(!S.trip.road&&S.trip.nearby()?.kind!=='road')$('use').hidden=true
@@ -4920,6 +5062,7 @@ function settings(){
  }
  update();
  if(run.story)para('Kynä jättää lapun. Tauolta löydät aikajanan ja tiedoston. Kartalta pääset kävellen suoraan valittuun paikkaan.');
+ if(TJ.city)para('Autossa vasen peukalo kääntää sivuille. Paina oikealla ajaaksesi 50 km/h, liu’uta ylös kiihdyttääksesi sataan ja palaa lähtökohtaan hidastaaksesi viiteenkymppiin. Vapauta kaasu. Vaihda pysähdyksissä suuntaa Pakki-painikkeesta.');
  if(TJ.city)para('Juttele lähellä kulkijaa (F). Ilme kertoo ensivaikutelman. Reppu → Nyrkit ja potkut tai 0 jättää kädet tyhjiksi. Oikealla napautus lyö, ja kolmas rytmissä annettu isku on kaatava heijari. Pyyhkäisy ylös, alas tai sivulle potkaisee. Paina 0 uudelleen tai valitse väline repusta. Köysi avaa kohtaamisen, jossa voit sitoa antautuneen tai toimintakyvyttömän kulkijan tai vapauttaa sidotun. Tauko → Päiväkirja (J) näyttää havaintosi ja lähteet.');
  if(TJ.city&&!run.story)para('Kartta → Ovet ja kulku näyttää pyörän, ovet ja tiet. Nouse pyörälle tai jätä se painikkeesta tai B-näppäimellä. Aja samalla ohjauksella kuin kävellessä. Ajossa maila on poissa käytöstä. Kulje ovesta jalan toimintopainikkeella tai E-näppäimellä.');
  para('Liiku vasemmalla peukalolla. Kamerakuvakkeen M tarkoittaa käsiohjausta ja A automaattia. Vaihda napauttamalla. Automaatissa lyhyt vasemman peukalon näpäytys suuntaa kameran.');

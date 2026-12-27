@@ -8,6 +8,7 @@ esac
 cd "$(dirname "$0")"
 node ../auto/testi.cjs
 node auto6.cjs "$@"
+node tormays21.cjs
 node moottori.cjs
 node modet10.cjs
 node tarinadata11.cjs
@@ -47,6 +48,8 @@ node ../maailma/tiet3/kulku.cjs
 # Aloitusvalikko ja pelitilat. Aiemmat harjoituksen, luvun ja V1-
 # jatkamisen valikkokokeet tarvitsevat ennen kierrosta 11 käytetyn liittymän.
 # Niiden moottori- ja tallennetestit ovat edelleen yllä.
+node ajo21-selain.cjs
+node valineet21-selain.cjs
 node matka7-selain.cjs
 node valikot9.cjs
 PEUKALO=1 node modet10-selain.cjs

@@ -181,6 +181,22 @@ function create(S,{config={},random=Math.random,template}={}){
    setMode(p,'calm',0,'Tilanne rauhoittui.');n.fear=0;
    return 'Annat tilaa. Konflikti päättyi.'
  }
+ // Välineet käyttävät samaa mittaria kuin muutkin kaupungin pelitapahtumat.
+ // Kaupungin testitilanne ei määritä tarinan alkutilannetta.
+ function gearHit(f,kind,angle){
+   if(!here()||human.has(f)||f.t!=='raato'||f.dead||f.hp<=0||!S.foes.includes(f))return false;
+   if(kind==='linko'){
+     const n=get(f);
+     n.value=max(0,n.value-(32+7*min(4,max(0,skills.linko))));
+     n.rest=limits.rest;
+     return false
+   }
+   if(kind!=='puukko')return false;
+   reactions.delete(f);strikes.delete(f);
+   get(f).value=0;
+   Object.assign(f,{dead:true,hp:0,down:angle,fall:0,kx:0,kz:0,mv:0,tm:0,seen:false});
+   return true
+ }
  function assisted(f){
    // Kukaan ei kuule ryhmän ajatuksia. Apu edellyttää uhkaa ja havaintoa kummastakin.
    for(const p of walkers){
@@ -422,7 +438,7 @@ function create(S,{config={},random=Math.random,template}={}){
    S.foes.push(sample);S.waitForStart=false;S.calm=false;sense=0;return true
  }
  const api={get,can,state,pace,rank,spread,vary,spend,skills,limits,words,color,active,detail,decorate,
-    assisted,bindable,choices,act,tick,input,spar,toggleZombie,hasSample:()=>!!sample,allowsSample:()=>!!template,
+    assisted,gearHit,bindable,choices,act,tick,input,spar,toggleZombie,hasSample:()=>!!sample,allowsSample:()=>!!template,
     changeSpace(){gesture=want=null;strikes.clear();still=9;combo=-1},
     react,shape:p=>T.shape(reactions.get(p)),fallen:p=>reactions.get(p)?.kind==='fall',
     reacting:p=>reactions.get(p)?.kind||'',
