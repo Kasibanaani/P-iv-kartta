@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 28.12.2026 · Törmäykset, voimavarat ja kahden peukalon ajo · Hiekkalaatikossa kuusi NPC-koetta · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 28.12.2026 · Portaaton ajo ja peruutus oikean peukalon liu’ulla · Hiekkalaatikossa kuusi NPC-koetta · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kolme aloitusvalintaa
 
@@ -134,7 +134,7 @@ Avaa iso kartta pienoiskartasta. Valitse **Pois**, **Pieni** tai **Suuri**. Pien
 
 ## Aja autolla
 
-Jokaisen kokeilukaupungin aloitusaukiolla on yksi oranssi auto. Kävele lähelle ja valitse **Nouse autoon**. Ohjaa vasemmalla peukalolla sivuille. Paina oikealla kiihdyttääksesi 50 km/h asti. Lyhyt liu’utus ylöspäin nostaa tavoitteen asteittain sataan, paluu painalluskohtaan laskee sen takaisin viiteenkymppiin. Irrota oikea peukalo pysähtyäksesi. Napauta **Pakki** pysähdyksissä ja paina jälleen kaasua. Mittarin **R** ja vaalea painike kertovat pakin olevan päällä. Vaihda takaisin pysähdyksissä samasta painikkeesta. Käytä näppäimistöllä WASD-näppäimiä ja vaihda auton ja kävelyn välillä C:llä. Autossa näkyy nopeusmittari. Kamera näyttää hieman enemmän kulkusuuntaan ja loittonee vauhdin kasvaessa. Omat kamera-asetukset säilyvät.
+Jokaisen kokeilukaupungin aloitusaukiolla on yksi oranssi auto. Kävele lähelle ja valitse **Nouse autoon**. Vasen peukalo ohjaa sivuille. Oikean peukalon kosketuskohta on nolla. Liu’uta hieman ylös ajaaksesi eteen tai pysähdyksistä alas peruuttaaksesi. Mittarin R kertoo peruutuksesta. Pidempi veto lisää vauhtia portaattomasti eteenpäin enintään 100 km/h. Palaa kohti kosketuskohtaa hidastaaksesi. Nollakohta tai sormen nosto pysäyttää auton. Vastaveto jarruttaa pysähdyksiin asti. Vaihda suuntaa sen jälkeen uudella vedolla lähtökohdasta tai nostamalla ja laskemalla sormi uudelleen. Näppäimistöllä A ja D ohjaavat, W ajaa eteen ja S peruuttaa. Jarrutuksen jälkeen vapauta näppäin ja paina uudelleen. C vaihtaa auton ja kävelyn välillä. Autossa näkyy nopeusmittari. Kamera näyttää hieman enemmän kulkusuuntaan ja loittonee vauhdin kasvaessa. Omat kamera-asetukset säilyvät.
 
 Pakin enimmäisnopeus on 14,4 km/h myös maantiellä. Kaupungissa liikkuva auto voi jatkaa zombin ohi. Zombi kaatuu ja maahan jää runsaan kahden sekunnin ajaksi punainen jälki. Henkilöt, pyörä, huoltokoneet ja kiinteät esteet pysäyttävät auton edelleen.
 
@@ -187,6 +187,8 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmoa. Sisällä vain nykyinen huone tai käytävä varaa mallipuskurit. Kerroskartta on kaavio. Kierroksen 12 yhteensä 99 ovea, 254 tasoa ja 1 648 nimettyä paikkaa täydentävät 120 vanhaa tilaa. Näiden lisäksi Valopajalla on yksi ovi ja neljä nimettyä tilaa. Paikkoihin sisältyy myös käytäviä ja istumapaikkoja.
 
 ## Testit ja jatko
+
+Testi `testit/ajo21-selain.cjs` tarkistaa portaattoman ajon, jarrutuksen, peruutuksen, kosketuksen keskeytyksen ja näppäimet. Fyysisellä puhelimella jää kokeiltavaksi lyhyiden liukujen tuntuma.
 
 **Sisätilat 16**
 

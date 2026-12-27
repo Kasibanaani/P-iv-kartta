@@ -282,8 +282,6 @@ body.writing #goal{line-height:1.25}
 #turn[data-auto="1"]{color:#8cedd4}
 #turn svg{width:28px;height:28px}
 #dock{bottom:calc(var(--foot13) + 60px)}
-#reverse{position:absolute;top:42%;right:var(--right);width:62px;height:45px;padding:0;border-radius:14px;border:1px solid #d9ac63;color:#ffda90;background:#171e23f5;font:600 14px system-ui;pointer-events:auto;touch-action:manipulation}
-#reverse[aria-pressed=true]{color:#111a20;background:#ffda90}
 #speed{pointer-events:none;bottom:calc(var(--foot13) + 116px)}
 #turn,#map,#mini{touch-action:manipulation}
 #map,#mini{position:absolute;top:var(--head13);right:var(--edge13);border-radius:14px;box-shadow:0 2px 8px #0005;
@@ -342,7 +340,6 @@ body.writing #goal{line-height:1.25}
  #bar[data-size] #say{left:var(--info13);right:calc(var(--edge13) + 104px);top:calc(var(--head13) + 57px);bottom:auto}
  #dock{bottom:var(--foot13)}
  #commands{max-width:min(314px,65%)}
- #reverse{top:calc(var(--head13) + 49px);right:var(--buttons14);width:45px;font-size:13px}
  #speed{bottom:auto;top:calc(var(--head13) + 100px);right:var(--edge13);left:auto;pointer-events:none}
  #pack{inset:auto var(--buttons14) max(var(--foot13),calc(25vh - 55px)) auto;
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,1fr);
@@ -509,8 +506,7 @@ body.writing #goal{line-height:1.25}
   <button id="writeHere" aria-label="Lisää muistilappu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h8M4 4v16h16v-8M9 15l1-4L19 2l3 3-9 9z"/></svg></button>
   <button id="pause" aria-label="Tauko ja asetukset"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></svg></button>
  </div>
- <button id="reverse" hidden aria-pressed="false">Pakki</button>
- <div id="speed" hidden><b>0</b>km/h</div>
+ <div id="speed" role="img" hidden><b>0</b>km/h</div>
  <div id="packShade" hidden aria-hidden="true"></div>
  <div id="pack" hidden role="group" aria-label="Valitse väline">
   <button data-kit="empty" aria-label="Tyhjät kädet · nyrkit ja potkut"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12V6a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-6a1.5 1.5 0 0 1 3 0v7-4a1.5 1.5 0 0 1 3 0v7a6.8 6.8 0 0 1-12.1 4L2 13a1.7 1.7 0 0 1 2.4-2.3l3 3"/></svg>Nyrkit ja potkut</button>
@@ -1616,7 +1612,7 @@ function create(save){
     let sp=0,mvx=0,mvz=0;const ox=P.x,oz=P.z;
    if(driving){
      const axis=v=>Math.sign(v)*clamp((abs(v)-.055)/.945,0,1);
-     // Kaasupolkimen murto-osa on jo kalibroitu. Näppäimistöllä säilyy vanha akseli.
+     // Käyttöliittymä antaa suoraan tavoitenopeuden osuuden ja suunnan.
      const gas=I.gas??axis(I.ly||0),turn=axis(I.lx||0);
      S.car.step(dt,gas,turn);
      G.m=P.ta;G.st=gas?'go':'idle';
@@ -3516,7 +3512,7 @@ function beginStick(e){
  if(s.id!=null||s===st.R&&!driving()&&(S.emptyHands&&!S.voima||S.voima&&!S.voima.can(S.P)))return;
  s.fromPack=!pack.hidden;s.id=e.pointerId;s.seq=(s.seq||0)+1;s.out=false;s.t0=e.timeStamp;s.far=0;
  s.x0=s.px=s.x=e.clientX;s.y0=s.py=s.y=e.clientY;
- if(s===st.R)s.inside=batInput.inside(e);
+ if(s===st.R){s.inside=batInput.inside(e);braking=0}
  setStick(s,e.clientX,e.clientY);
  try{pad.setPointerCapture(e.pointerId)}catch{}
 }
@@ -3533,6 +3529,7 @@ const up=e=>{
  for(const s of [st.L,st.R])if(s.id===e.pointerId){
    if(s===st.L&&ok&&!s.fromPack&&S.cam&&e.timeStamp-s.t0<TAP&&s.far<8)align();
    if(s===st.R&&ok)I.shot=(S.gear?throwInput:batInput).release(s,e);
+   if(s===st.R)braking=0;
    s.id=null;s.dx=s.dy=0
  }
 };
@@ -3592,8 +3589,23 @@ addEventListener('keydown',e=>{
   }
   else if((e.code==='Escape'&&['menu','map'].includes(mode))||(mode==='map'&&e.code==='KeyM'&&!e.repeat))resume();
 });
-addEventListener('keyup',e=>{keys.delete(e.code);inspectHeld.delete(e.code)});
-function dropInput(){keys.clear();I.shot=null;if(S){S.halt();S.want=null;}for(const n in st){st[n].id=null;st[n].dx=st[n].dy=0;}}
+addEventListener('keyup',e=>{
+  if(st.R.id==null&&(e.code==='KeyW'||e.code==='KeyS'))braking=0;
+  keys.delete(e.code);inspectHeld.delete(e.code)
+});
+// Vastaveto pysäyttää. Pidetty jarru ei vaihdu kaasuksi auton pysähdyttyä.
+// Uusi kosketus tai paluu nollaan vapauttaa suunnan. Sama sääntö myös maantiellä.
+let braking=0;
+function driveInput(r,width,keyboard){
+  const dy=r.y0-r.py;
+  const travel=dy<0?clamp(width*.07,24,28):clamp(width*.24,76,112);
+  const request=r.id==null?keyboard:clamp(dy/travel,-1,1);
+  const dir=Math.sign(request);
+  if(dir!==braking)braking=0;
+  if(dir&&carSpeed()>0&&dir!==(carReversing()?-1:1))braking=dir;
+  return braking?0:request
+}
+function dropInput(){braking=0;keys.clear();I.shot=null;if(S){S.halt();S.want=null;}for(const n in st){st[n].id=null;st[n].dx=st[n].dy=0;}}
 function input(){
   const K=c=>keys.has(c)?1:0;
   I.driveRadius=driveRadius();
@@ -3605,8 +3617,7 @@ function input(){
     const w=min(innerWidth,innerHeight);
     I.lx=st.L.id==null?K('KeyD')-K('KeyA'):clamp((st.L.px-st.L.x0)/clamp(w*.18,48,84),-1,1);
     I.ly=K('KeyW')-K('KeyS');
-    if(st.R.id!=null)I.gas=reverseDrive?-1:.5+.5*clamp((st.R.y0-st.R.py-4)/clamp(w*.13,36,60),0,1);
-    else if(reverseDrive&&I.ly)I.gas=-1;
+    I.gas=driveInput(st.R,w,I.ly);
     I.ready=false;I.shot=I.fire=I.face=I.L=null;
     return
   }
@@ -4029,47 +4040,36 @@ const kitNames={maila:'Maila',linko:'Heittolinko',puukko:'Puukko'};
 const bag=$('bag'),pack=$('pack'),options=[...pack.querySelectorAll('[data-kit]')];
 // Pelin nopeusmittari näyttää vain toteutuneen liikkeen.
 function driving(){return !!(S?.trip?.road?S.trip.trip.auto:S?.car?.riding())}
+function carReversing(){return S.trip.road?S.trip.person.drive<0:S.car.reversing()}
 function carSpeed(){return S.trip?.road?S.trip.person.mv||0:S.car.speed()}
 function carAction(){
  if(!S?.car||!S.trip||S.P.dead||S.voima&&!S.voima.can(S.P)||S.trip.inside||S.trip.cycling())return '';
  if(driving())return 'Nouse autosta';
  return (S.trip.road?S.trip.carNear():S.car.canEnter())?'Nouse autoon':''
 }
-let reverseDrive=false;
-on('reverse',()=>{
- if(mode!=='play'||!driving())return;
- if(st.R.id!=null||carSpeed()>.001||keys.has('KeyW')||keys.has('KeyS')){
-   say('Vapauta kaasu ja odota pysähtymistä.',1600);return
- }
- reverseDrive=!reverseDrive;dashboard();
- say(reverseDrive?'Pakki · paina kaasua oikealla':'Eteenpäin',1350)
-});
 function toggleCar(){
  if(mode!=='play'||!carAction())return;
  if(S.attack||S.P.cd>0){say('Odota liikkeen loppuun.',1150);return}
  const ok=S.trip.road?S.trip.carToggle():S.car.toggle();
  if(!ok){say('Tarvitset lisää tilaa.',1700);return}
- reverseDrive=false;
  if(S.pin==='auto')S.pin='';
  // Käynnissä ollut oikean käden ele ei saa jatkua autosta noustessa.
  const held=S.gear?.item().kind;
  if(held&&driving()&&!S.trip.local()){S.pack.select('maila');S.pack.select(held)}
  cancelAim();closePack();S.halt();S.P.kx=S.P.kz=0;
  S.P.inv=max(S.P.inv,1);S.C.ds=0;Rig.reset();resume();
- say(driving()?'Vasen ohjaa · oikea kaasu 50 · liu’uta ylös 100':'Auto jää tähän.',2350)
+ say(driving()?'Vasen ohjaa · liu’uta oikealla ylös eteen, alas pakille':'Auto jää tähän.',2350)
 }
 function dashboard(){
  const b=$('drive'),label=carAction(),inCar=driving(),speed=$('speed');
  b.hidden=!label;speed.hidden=!inCar;
- const gear=$('reverse');
- gear.hidden=!inCar;
- if(!inCar)reverseDrive=false;
- if(gear.getAttribute('aria-pressed')!==String(reverseDrive))gear.setAttribute('aria-pressed',String(reverseDrive));
  if(label&&label!==b.textContent)b.textContent=label;
  if(!inCar)return;
  const num=String(clamp(Math.round(carSpeed()*3.6),0,100));
- const reverse=S.trip.road?S.trip.person.drive<0:S.car.reversing();
- speed.toggleAttribute('data-reverse',reverse||reverseDrive);
+ const reverse=carReversing();
+ speed.toggleAttribute('data-reverse',reverse);
+ const reading=(reverse?'Peruutus, ':'Nopeus, ')+num+' km/h';
+ if(speed.getAttribute('aria-label')!==reading)speed.setAttribute('aria-label',reading);
  if(speed.firstElementChild.textContent!==num)speed.firstElementChild.textContent=num;
  $('ride').hidden=true;
  if(!S.trip.road&&S.trip.nearby()?.kind!=='road')$('use').hidden=true
@@ -5062,7 +5062,7 @@ function settings(){
  }
  update();
  if(run.story)para('Kynä jättää lapun. Tauolta löydät aikajanan ja tiedoston. Kartalta pääset kävellen suoraan valittuun paikkaan.');
- if(TJ.city)para('Autossa vasen peukalo kääntää sivuille. Paina oikealla ajaaksesi 50 km/h, liu’uta ylös kiihdyttääksesi sataan ja palaa lähtökohtaan hidastaaksesi viiteenkymppiin. Vapauta kaasu. Vaihda pysähdyksissä suuntaa Pakki-painikkeesta.');
+ if(TJ.city)para('Autossa vasen ohjaa. Oikean peukalon kosketuskohta on nolla. Liu’uta ylös eteenpäin tai alas pakille. Pidempi liuku lisää vauhtia. Palaa kosketuskohtaan tai nosta sormi pysähtyäksesi. Vastaliike jarruttaa. Vaihda suuntaa uudella vedolla pysähdyttyäsi. Näppäimistöllä A ja D ohjaavat, W ajaa eteen ja S peruuttaa.');
  if(TJ.city)para('Juttele lähellä kulkijaa (F). Ilme kertoo ensivaikutelman. Reppu → Nyrkit ja potkut tai 0 jättää kädet tyhjiksi. Oikealla napautus lyö, ja kolmas rytmissä annettu isku on kaatava heijari. Pyyhkäisy ylös, alas tai sivulle potkaisee. Paina 0 uudelleen tai valitse väline repusta. Köysi avaa kohtaamisen, jossa voit sitoa antautuneen tai toimintakyvyttömän kulkijan tai vapauttaa sidotun. Tauko → Päiväkirja (J) näyttää havaintosi ja lähteet.');
  if(TJ.city&&!run.story)para('Kartta → Ovet ja kulku näyttää pyörän, ovet ja tiet. Nouse pyörälle tai jätä se painikkeesta tai B-näppäimellä. Aja samalla ohjauksella kuin kävellessä. Ajossa maila on poissa käytöstä. Kulje ovesta jalan toimintopainikkeella tai E-näppäimellä.');
  para('Liiku vasemmalla peukalolla. Kamerakuvakkeen M tarkoittaa käsiohjausta ja A automaattia. Vaihda napauttamalla. Automaatissa lyhyt vasemman peukalon näpäytys suuntaa kameran.');
