@@ -473,6 +473,8 @@ function controller({t,area,S,data,B,ui}){
  const cur=()=>S().trip;
  const key='laituri11:saapuminen:v1';
  const gateKey='laituri11:siirtyma:v1';
+ // Käytä pelitilan omaa osoitetta myös kertakäyttöisen matkalipun jälkeen.
+ const cityUrl=id=>ui.cityUrl?ui.cityUrl(id):'?alue='+id;
  let pending=null,going=false;
  function attach(saved){
    const s=S(),token=root.location&&new URL(root.location.href).searchParams.get('matka');
@@ -489,7 +491,7 @@ function controller({t,area,S,data,B,ui}){
        const j=JSON.parse(sessionStorage.getItem(key));
        if(j&&j.token===token&&j.to===area&&r.arrive(j.id,j.ride)){
          sessionStorage.removeItem(key);
-         history.replaceState(null,'','?alue='+area)
+         history.replaceState(null,'',cityUrl(area))
        }
      }
    }catch{}
@@ -501,7 +503,7 @@ function controller({t,area,S,data,B,ui}){
    try{
      const raw=JSON.parse(sessionStorage.getItem(gateKey));
      if(raw?.token===pending.token)sessionStorage.removeItem(gateKey);
-     history.replaceState(null,'','?alue='+area)
+     history.replaceState(null,'',cityUrl(area))
    }catch{}
    pending=null;
    say('Aikaa kului · '+t.city.name+' lähestyy. Jatka eteenpäin.',3500);
@@ -517,7 +519,7 @@ function controller({t,area,S,data,B,ui}){
      sessionStorage.setItem(gateKey,JSON.stringify(ticket));
      if(!store()){sessionStorage.removeItem(gateKey);para('Matkaa ei voitu tallentaa. Jatka lähtökaupungissa.');return}
      going=true;
-     location.assign('?alue='+road.to+'&matka='+encodeURIComponent(token))
+     location.assign(cityUrl(road.to)+'&matka='+encodeURIComponent(token))
    }catch{
      going=false;try{sessionStorage.removeItem(gateKey)}catch{}
      para('Tarkista selaimen tallennusoikeus. Voit jatkaa tästä paikasta.')
@@ -537,7 +539,7 @@ function controller({t,area,S,data,B,ui}){
    const token=Date.now().toString(36);
    try{sessionStorage.setItem(key,JSON.stringify({token,to:road.to,id:road.id,ride}))}
    catch{para('Siirtyminen edellyttää selaimen tallennusoikeutta.');return}
-   location.assign('?alue='+road.to+'&matka='+token)
+   location.assign(cityUrl(road.to)+'&matka='+token)
  }
  function routeMenu(road){
    const r=cur(),trip=r.trip;

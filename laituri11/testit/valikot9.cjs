@@ -17,7 +17,7 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
  const id=q=>tap(p.locator(q)),button=name=>tap(p.getByRole('button',{name,exact:true}).first());
  const at=(x,y)=>mouse?p.mouse.click(x,y):p.touchscreen.tap(x,y);
  const shot=async name=>{if(SHOTS&&(!process.env.FEW||['fail','bar','pause','pack'].includes(name)))await p.screenshot({path:SHOTS+'-'+screen+'-'+name+'.png'})};
- const data=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+ const data=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('lautturi:ohjaus:1')));
  const story=()=>p.evaluate(()=>localStorage.getItem('laituri11:v1'));
  const frame=()=>p.evaluate(()=>{nextFrame(window.tm=(window.tm||performance.now()+90)+45)});
  const turn=async sz=>{
@@ -70,13 +70,12 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
        mod.create=(s,...args)=>{window.sim=s;return create(s,...args)}
      })
    });
-   await p.goto(url);await p.waitForSelector('#go:enabled');
-   await id('#areas');await fit('#districts');await shot('areas');await outside('#districts');
-   await id('#train');await outside();await p.waitForSelector('#title:visible');
-   await id('#go');await id('#pause');await button('Valitse alue');await outside('#districts');assert(await p.isVisible('#veil'));
-   await button('Valitse alue');const prior=await story();assert(prior);await button(city);
+   await p.goto(url);await p.waitForSelector('#free:enabled');
+   await id('#free');await fit('#picker');await shot('areas');await outside('#picker');
+   await id('#write');await outside('#picker');await p.waitForSelector('#title:visible');
+   const prior=await story();await id('#free');await button(city);await id('#pickStart');
    await p.waitForSelector('#bag:visible');await p.waitForFunction(()=>window.sim&&window.nextFrame);await frame();await frame();
-   console.log('OK aloitus, harjoitus ja aluevalinta',p.url());
+   console.log('OK aloitus, Tarina ja Vapaa',p.url());
    for(const sz of sizes){
      screen=sz.width+'x'+sz.height;mouse=sz.width>=1100;
      await turn(sz);
@@ -92,9 +91,9 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
      await id('#bag');await outside('#pack',sz.width-6,sz.height-32);
      await id('#pause');const menu=await fit('#panel');await shot('pause');await outside();
      await id('#pause');await button('Ohjaus ja asetukset');await fit('#panel');await shot('settings');
-     const opt=p.locator('#body .row button').nth(1),was=(await data()).set.shake;
-     await tap(opt);assert.equal((await data()).set.shake,!was);
-     await outside('#veil',sz.width-7,sz.height-40);assert.equal((await data()).set.shake,!was);
+     const opt=p.locator('#body .row button').nth(1),was=(await data())?.shake??await p.evaluate(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
+     await tap(opt);assert.equal((await data()).shake,!was);
+     await outside('#veil',sz.width-7,sz.height-40);assert.equal((await data()).shake,!was);
      await id('#map');await fit('#panel');await shot('map');await outside();
      await id('#talk');await fit('#panel');assert(await p.isVisible('.visage'));await shot('meeting');await outside();
      console.log('OK',screen,'reppu, tauko',menu,'asetukset, kartta, kohtaaminen');
@@ -102,9 +101,7 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
        mouse=false;screen='first';await turn(sizes[0]);
        await controls();
        await id('#pause');await button('Päiväkirja');await outside();
-       await id('#pause');await button('Tallennus ja uusi peli');await outside();assert(await data());
-       await id('#pause');await button('Harjoittele');await outside('#panel.trainingMenu');assert(await p.isVisible('#panel.pauseMenu'));await outside();
-       await id('#pause');await button('Ovet ja kulku');await outside();
+       await id('#map');await button('Ovet ja kulku');await outside();
        await id('#bag');await id('[data-kit="linko"]');await frame();
        const xy=await p.evaluate(()=>[sim.P.x,sim.P.z,sim.P.cd,sim.gear.item().kind]);
        await id('#bag');await outside('#pack',sizes[0].width-6,sizes[0].height-20);
@@ -123,7 +120,7 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
        assert(await p.isVisible('#drive'),'Nouse autoon');await controls(false);
        await id('#drive');await frame();assert(await p.isVisible('#speed'));await id('#drive');await frame();
        assert(!await p.isVisible('#speed'));await p.reload();await p.waitForSelector('#bag:visible');await frame();
-       assert.equal((await data()).set.shake,!was);assert.equal((await data()).game.ver,1);assert.equal(await story(),prior);
+       assert.equal((await data()).shake,!was);assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),null);assert.equal(await story(),prior);
        console.log('OK pyörä, auto, heittoesto, asetukset latauksen jälkeen, V1 ja tarinan eristys')
      }
    }

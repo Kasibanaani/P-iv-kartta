@@ -26,19 +26,39 @@ const initial={game:s.dump(),set:{pitch:62,zoom:14}};assert(t.okSave(initial.gam
   const p=await b.newPage({viewport:{width,height},hasTouch:true,isMobile:true});p.setDefaultTimeout(240000);
   const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});
   if(!LIVE)await p.route(base+'**',r=>r.fulfill({path:path.join(root,new URL(r.request().url()).pathname.slice('/laituri11/'.length)||'index.html')}));
-  await p.addInitScript(({data,k})=>{
-   if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(data));
-  },{data:initial,k:key(FROM)});
+  // Lähtöväylä on kaukana aukiosta. Aseta vain testin lähtötila moottoriin.
+  // Vapaa ei lataa V1:tä. Vanha tallenne toimii muuttumattomana vertailukappaleena.
+  await p.addInitScript(({data,k,from,mode})=>{
+    if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(data));
+    const request=window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame=f=>f.name==='tick'?(window.nextFrame=f,0):request(f);
+    document.addEventListener('DOMContentLoaded',()=>{
+      const bot=LautturiBotit.create,auto=LautturiAuto.create;
+      LautturiBotit.create=(s,...args)=>{
+        window.sim=s;
+        if(args[0]===from){
+          const {x,z,a}=data.game;
+          Object.assign(s.P,{x,z,a,ta:a});Object.assign(s.C,{x,z})
+        }
+        return bot(s,...args)
+      };
+      LautturiAuto.create=(s,area,prior)=>{
+        if(area!==from)return auto(s,area,prior);
+        if(mode==='pyora'){s.trip.bike.riding=true;LautturiPyora.sync(s.trip.bike,s.P)}
+        return auto(s,area,data.game.kokeilu.auto)
+      }
+    })
+  },{data:initial,k:key(FROM),from:FROM,mode:MODE});
   const tap=label=>p.getByRole('button',{name:label,exact:true}).first().tap();
-  const state=id=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(id));
+  const state=()=>p.evaluate(()=>({game:sim.dump()}));
   const story=()=>p.evaluate(()=>localStorage.getItem('laituri11:v1'));
   const shot=async id=>{if(SHOTS)await p.screenshot({path:SHOTS+'-'+id+'.png'})};
-  let prior=null;
-  if(DIRECT)await p.goto(base+'?alue='+FROM);
+  const level='&vihut=2',url=area=>base+'?tila=vapaa&kaupunki='+area+level;
+  if(DIRECT)await p.goto(url(FROM));
   else{
-   await p.goto(base);await p.tap('#go');await p.tap('#pause');await tap('Valitse alue');
-   prior=await story();assert(prior);await tap(CITIES[FROM].name)
+    await p.goto(base);await p.tap('#free');await tap(CITIES[FROM].name);await p.tap('#pickStart')
   }
+  const prior=await story();
   await p.waitForSelector('#use:visible');
   await p.tap('#use');await p.waitForSelector('#body:visible');
   assert(await p.getByText(/^Pitkä reitti ·/).isVisible());
@@ -46,20 +66,24 @@ const initial={game:s.dump(),set:{pitch:62,zoom:14}};assert(t.okSave(initial.gam
   await p.waitForSelector('#bar:visible');
   assert.equal((await state(FROM)).game.retki.trip.id,gate.id);
   await p.tap('#use');await shot('lahto');await tap('Aikahyppy · '+CITIES[TO].name);
-  await p.waitForURL(base+'?alue='+TO,{timeout:240000});
+  await p.waitForURL(url(TO),{timeout:240000});
   await p.waitForSelector('#use:visible');
   const arrived=(await state(TO)).game;
   assert.equal(arrived.retki.trip.id,TO+'7-'+FROM);assert(arrived.retki.trip.inbound);
   assert.equal(!!arrived.retki.trip.auto,MODE==='auto');assert.equal(!!arrived.retki.trip.riding,MODE==='pyora');
   assert.equal(await p.evaluate(()=>sessionStorage.getItem('laituri11:siirtyma:v1')),null);
-  await shot('tulo');await p.reload();await p.waitForSelector('#use:visible');
-  assert((await state(TO)).game.retki.trip.inbound);
+  await shot('tulo');
   await p.tap('#use');await tap('Jatka kaupunkiin · '+CITIES[TO].name);await p.waitForSelector('#bar:visible');
   const end=(await state(TO)).game;
   assert(!end.retki.trip);assert.equal(end.kokeilu.auto.riding,MODE==='auto');
   assert.equal(end.retki.bike.riding,MODE==='pyora');assert.equal(await story(),prior);
   if(MODE==='auto'){await p.waitForSelector('#speed:visible');await tap('Nouse autosta');await p.waitForSelector('#bag:visible')}
-  await shot('kaupunki');assert.deepEqual(errors,[]);
+  await shot('kaupunki');
+  await p.reload();await p.waitForSelector('#bag:visible');
+  assert.deepEqual(await p.evaluate(()=>[sim.P.x,sim.P.z]),await p.evaluate(()=>[TJ.start.x,TJ.start.z]));
+  assert.deepEqual(await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key(FROM)),JSON.parse(JSON.stringify(initial)));
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k),key(TO)),null);
+  assert.deepEqual(errors,[]);
   console.log('OK',b.browserType().name(),p.url(),width,height,FROM,TO,MODE,'lähtö, aikahyppy, kertakäyttö, tulo, lataus ja katu')
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

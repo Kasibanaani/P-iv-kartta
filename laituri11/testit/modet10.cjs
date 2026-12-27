@@ -7,34 +7,69 @@ const {TJ:story,joinCity,CITIES,makeEngine,Pelitilat:M}=Function(part('engine')+
 const ui=part('ui'),connect=ui.slice(ui.indexOf('function connectTrip('),ui.indexOf('function restore(){'));
 Object.assign(globalThis,{Pelitilat:M,LautturiPyora:require('../pyora/pyora.js'),LautturiRetki:require('../retki.js'),LautturiAuto:require('../auto/auto.js'),LautturiBotit:require('../botit/botit.js'),LautturiValineet:require('../harjoitus/valineet.js')});
 const attach=Function('TJ','S','run','extra',[
- "const areaId='hki',save=null,Gfx={wardrobe(){}},updatePeople=()=>S.people.step(0,{gear:S.emptyHands?'none':'bat'}),driving=()=>S.car?.riding();",
+ "const areaId=run.city,Gfx={wardrobe(){}},updatePeople=()=>S.people.step(0,{gear:S.emptyHands?'none':'bat'}),driving=()=>S.car?.riding();",
  "let actions,$,button,para,menu,row,resume,say,el,body,store,canSave;",
  connect,'connectTrip();return actions'
 ].join('\n'));
-const city=makeEngine(joinCity('hki',CITIES.hki.parts.map(k=>require('../maailma/'+k+'/alue.json'))));
-const data=LautturiRetki.prepare(city,city.create().W,[],null,CITIES,null);
-assert.equal(M.read('?alue=hki'),null);
-for(const q of ['?tila=koe&vaihe=ei','?tila=vapaa&osat=0','?tila=koe&alue=jyv','?tila=&osat=11111','?tila=vapaa&osat=11112'])assert(M.read(q).invalid);
-let before=story.create().dump();
-for(const phase of M.phases){
- const snap=M.snapshot(story,phase),s=story.create(snap);
- assert.equal(s.stage,phase.step);assert.equal(s.nearby().type,'main');
- assert(s.act());assert.equal(s.ev.at(-1).e,phase.step===2?'phone':'found');
- if(phase.step===2){
-   for(const answer of ['vastaa','kuuntele']){
-     const copy=story.create(M.snapshot(story,phase));assert(copy.act());copy.choose(answer);
-     assert.equal(copy.ending,answer);assert.equal(copy.stage,3);assert(story.okSave(copy.dump()))
+const {INDOORS,TILES}=Function(part('engine')+';return {INDOORS,TILES}')();
+for(const q of ['?alue=hki','?tila=koe&vaihe=puhelu','?tila=vapaa&osat=11111','?tila=tarina&kaupunki=muu'])assert.equal(M.read(q),null);
+for(const answer of ['vastaa','kuuntele']){
+ let s=story.create();
+ for(const dest of story.route.slice(0,3)){
+   Object.assign(s.P,{x:dest.x,z:dest.z});assert.equal(s.nearby().type,'main');
+   const d=s.dump();assert(story.okSave(d));s=story.create(d);assert(s.act())
+ }
+ s.choose(answer);assert.equal(s.ending,answer);assert(story.okSave(s.dump()))
+}
+console.log('V1 · alkuperäisen luvun tallenteet ja vastaukset OK');
+for(const [id,spec] of Object.entries(CITIES)){
+ const city=makeEngine(joinCity(id,spec.parts.map(k=>require('../maailma/'+k+'/alue.json'))));
+ const packs=INDOORS.filter(k=>TILES[k].id===id).map(k=>require('../maailma/'+k+'/sisat.json'));
+ const routes=require('../maailma/tiet3/reitit.json'),gates=require('../maailma/tiet7/liittymat.json');
+ const data=LautturiRetki.prepare(city,city.create().W,packs,routes,CITIES,gates);
+ const author=LautturiRetki.prepare(city,city.create().W,packs,null,CITIES,null);
+ assert(data.routes.length);assert(author.rooms.length);assert.equal(author.routes.length,0);
+ const counts=[];
+ for(const i of [0,1,2,3,4]){
+   const run=M.read(M.url(i===4,id,i)),s=city.create();
+   assert.equal(run.city,id);assert.equal(run.level,i===4?0:i);
+   const ctl=attach(city,s,run,run.story?author:data);
+   assert(!ctl.confirmArrival());
+   assert.deepEqual([s.P.x,s.P.z],[city.start.x,city.start.z]);
+   assert(s.people.near());assert.equal(s.walkers.length,3);
+   for(const kit of ['maila','linko','puukko','maila'])assert(s.pack.select(kit));
+   assert(s.car.canEnter());assert(s.trip.bikeAction());
+   counts.push(s.foes.length);
+   if(s.foes.length){
+     assert(city.DIST(s.foes[0],s.P)<=7&&s.W.sight(s.P,s.foes[0]));
+     const position=s.foes.map(f=>[f.x,f.z]);s.step(1/60,{});
+     assert.deepEqual(s.foes.map(f=>[f.x,f.z]),position);
+     s.step(1/60,{lx:1,ly:0});assert(!s.waitForStart)
+   }else{s.step(1/60,{});assert.equal(s.foes.length,0)}
+   if(run.story){
+     for(const r of s.trip.rooms){
+       s.trip.enter(r);assert.equal(s.trip.inside.id,r.id);
+       assert(LautturiRetki.free(r,...r.entry));s.trip.leave()
+     }
    }
  }
- assert.deepEqual(M.snapshot(story,phase),snap)
-}
-assert.deepEqual(story.create().dump(),before);
-console.log('Vaiheet, puhelun molemmat päätökset ja uusi yritys OK');
-// Myös paikallaan tehty ensimmäinen toiminto käynnistää Vapaan kokeen.
+ assert(!counts[0]&&counts[1]>0&&counts[1]<counts[2]&&counts[2]<counts[3]&&!counts[4]);
+ console.log(spec.name,'· reppu, kulkijat, ajoneuvot, sisätilat, vastustajia',counts);
+ const run=M.read(M.url(false,id,2));
+ for(const part of ['car','bike']){
+   const vehicle=city.create();attach(city,vehicle,run,data);
+   const driving=part==='car',v=driving?vehicle.car:vehicle.trip;
+   assert(v.toggle());vehicle.step(1/60,{lx:0,ly:0});
+   assert(driving?v.riding():v.cycling());
+   if(driving)assert(!vehicle.trip.toggle());
+   else assert(!vehicle.car.canEnter());
+   assert(v.toggle());assert(!vehicle.car.riding()&&!vehicle.trip.cycling())
+ }
+ // Myös paikallaan tehty ensimmäinen toiminto käynnistää Vapaan kokeen.
 // Repun avaaminen ja välineen valinta eivät yksinään käynnistä sitä.
 {
  const s=city.create();
- attach(city,s,M.read('?tila=vapaa&osat=11000'),data);
+ attach(city,s,run,data);
  assert(s.pack.select('linko'));s.gear=s.pack.gear();
  const start=ui.indexOf('function gearEvents(');
  const deliver=Function('S','set','Snd',ui.slice(start,ui.indexOf('\n}',start)+2)+';return gearEvents')(s,{shake:false},{noise(){}});
@@ -42,35 +77,4 @@ console.log('Vaiheet, puhelun molemmat päätökset ja uusi yritys OK');
  s.gear.step(1/60,{shot:{move:'left'}});deliver();assert(!s.waitForStart);
  console.log('Vapaa · valinta odottaa, ensimmäinen toiminto käynnistää kokeen')
 }
-for(let i=0;i<32;i++){
- const bits=i.toString(2).padStart(5,'0'),run=M.read('?tila=vapaa&osat='+bits),s=city.create();
- const ctl=attach(city,s,run,data);
- const flags=[s.foes.length>0,!!s.pack,!!s.people,!!s.car,!!s.trip.bike];
- assert.equal(flags.map(Number).join(''),bits);
- assert.equal(s.trip.routes.length,0);assert(!ctl.confirmArrival());
- assert.equal(!!s.emptyHands,!run.kit);
- if(s.people){assert(s.people.near());assert.equal(s.walkers.length,3)}
- if(s.pack){for(const kit of ['maila','linko','puukko','maila'])assert(s.pack.select(kit))}
- if(s.car)assert(s.car.canEnter());
- if(s.trip.bike)assert(s.trip.bikeAction());
- if(s.foes.length){
-   assert(city.DIST(s.foes[0],s.P)<=7&&s.W.sight(s.P,s.foes[0]));
-   const position=s.foes.map(f=>[f.x,f.z]);s.step(1/60,{});
-   assert.deepEqual(s.foes.map(f=>[f.x,f.z]),position);
-   s.step(1/60,{lx:1,ly:0});assert(!s.waitForStart)
- }else{s.step(1/60,{});assert.equal(s.foes.length,0)}
- // Kokeile kumpaakin kulkupeliä samasta alusta myös yksin ja ilman varusteita.
- for(const part of ['car','bike']){
-   if(!run[part])continue;
-   const vehicle=city.create();attach(city,vehicle,run,data);
-   const driving=part==='car',v=driving?vehicle.car:vehicle.trip;
-   assert(v.toggle());vehicle.step(1/60,{lx:0,ly:0});
-   assert(driving?v.riding():v.cycling());
-   if(driving)assert(!vehicle.trip.toggle());
-   else if(vehicle.car)assert(!vehicle.car.canEnter());
-   assert(v.toggle());assert(!vehicle.car?.riding()&&!vehicle.trip.cycling())
- }
- if(i%8===7)console.log(i+1,'/ 32 OK');
 }
-console.log('Vapaa · ajoneuvoon nousu ja poistuminen yhdistelmissä OK');
-console.log('Vapaa · kaikki 32 yhdistelmää sekä lähellä olevat kulkijat, ajoneuvot ja välineet OK');

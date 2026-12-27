@@ -1,5 +1,5 @@
 // WEBKIT=1 valitsee WebKitin. LIVE_CLOCK=1 jättää myös pelin ruutukellon käyntiin.
-// Paikallinen oikea peli, ei tallenteiden syöttöä eikä pelin sisäisen tilan muokkausta.
+// Paikallinen oikea peli, synteettiset V1-suojamerkit, ei pelin sisäisen tilan muokkausta.
 'use strict';
 const {chromium,webkit}=require('playwright'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
@@ -14,10 +14,11 @@ const server=http.createServer((req,res)=>{
  fs.createReadStream(file).pipe(res)
 });
 const kit=process.env.WEBKIT==='1',shot=process.env.SHOTS;
-const sizes=(process.env.SIZES||'320x568,390x844,844x390,820x1180,1280x800').split(',').map(o=>{const [width,height]=o.split('x').map(Number);return {width,height}});
+const sizes=(process.env.SIZES||'320x568,390x844,844x390,820x1180,1280x800,1440x900').split(',').map(o=>{const [width,height]=o.split('x').map(Number);return {width,height}});
 async function test(b){
  const url='http://127.0.0.1:'+server.address().port+'/laituri11/';
- const p=await b.newPage({viewport:sizes[0],hasTouch:true,isMobile:true});
+ const mobile=!process.env.DESKTOP;
+ const p=await b.newPage({viewport:sizes[0],hasTouch:mobile,isMobile:mobile});
  p.setDefaultTimeout(Number(process.env.PW_TIMEOUT)||240000);
  // Piirrä yksi kehys kerrallaan myös hitaalla ohjelmistopiirrolla (kuten valikot9).
  if(!process.env.LIVE_CLOCK)await p.addInitScript(()=>{
@@ -39,9 +40,9 @@ async function test(b){
  const visible=q=>p.locator(q).waitFor({state:'visible'});
  const hidden=q=>p.locator(q).waitFor({state:'hidden'});
  const capture=async name=>{if(shot)await p.screenshot({path:shot+'-'+name+'.png'})};
- const title=()=>visible('#go:enabled');
+ const title=()=>visible('#free:enabled');
  const screen=async (size,q)=>{
-   mouse=size.width>=1100;
+   mouse=!mobile||size.width>=1100;
    await p.setViewportSize(size);
    await p.waitForFunction(s=>innerWidth===s.width&&innerHeight===s.height,size);
    await visible(q);
@@ -51,87 +52,126 @@ async function test(b){
    });
    assert.deepEqual(result,[true,[]],q+' '+JSON.stringify({size,result}))
  };
- const saves=()=>p.evaluate(()=>['laituri11:v1',...['hki','tre','jyv'].map(s=>'laituri11:koe:'+s+':v1')].map(k=>localStorage.getItem(k)));
- const outside=async()=>{if(mouse)await p.mouse.click(3,12);else await p.touchscreen.tap(3,12);await hidden('#picker')};
- const home=async()=>{await btn('Palaa aloitukseen');await title();assert.equal(p.url(),url)};
- const check=async before=>assert.deepEqual(await saves(),before);
+ const k='lautturi:tarinastudio:1';
+ const doc=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),k);
+ const old=['laituri11:v1','laituri11:koe:hki:v1','laituri11:koe:tre:v1','laituri11:koe:jyv:v1','lautturi:vapaa:valinnat:1'];
+ const seeds=old.map((key,i)=>[key,JSON.stringify({ver:1,stage:i})]);
+ const intact=async()=>assert.deepEqual(await p.evaluate(keys=>keys.map(k=>[k,localStorage.getItem(k)]),old),seeds);
+ const at=async(x,y)=>mouse?p.mouse.click(x,y):p.touchscreen.tap(x,y);
+ const outside=()=>at(3,12);
+ const home=async()=>{await tap('#pause');await btn('Palaa alkuun');await title();await intact()};
+ const run=async(city,story,amount=2)=>{
+   await title();await tap(story?'#write':'#free');await tap('[data-city='+city+']');
+   assert.equal(await p.locator('.levels11 button').count(),story?0:4);
+   if(!story)await tap('[data-level="'+amount+'"]');
+   await tap('#pickStart');await visible('#bag');await visible('#drive');await visible('#ride');await visible('#talk');
+   assert.equal(await p.isVisible('#writeHere'),story);
+   if(story)assert.doesNotMatch(await p.textContent('#goal'),/\d+\/\d+/);
+   await intact();console.log(story?'Tarina':'Vapaa',city,'reppu, kulkijat, molemmat ajoneuvot ja V1 OK')
+ };
+ const mapPoint=async(x,y)=>{
+   const b=await p.locator('#studioMap').boundingBox();return at(Math.round(b.x+b.width*x),Math.round(b.y+b.height*y))
+ };
+ const note=async text=>{
+   await tap('#writeHere');await p.fill('#noteText',text);await outside();await hidden('#desk');
+   assert.equal((await doc()).notes.at(-1).text,text)
+ };
+ const showTime=async()=>{await tap('#pause');await btn('Aikajana');await p.locator('.steps11').waitFor({state:'attached'})};
+ const closeTime=async()=>{await outside();await visible('#panel');await outside();await hidden('#veil')};
+ const saveNames=['Kaupunki <testi> & ää','Toinen lappu','Sisällä'];
  try{
-   await p.goto(url);console.log('Ladattu');await title();if(!process.env.MENUS)await frame();console.log('Käynnistetty');await capture('alku');
-   const empty=await saves();assert(empty.every(v=>v===null));
-   if(process.env.LEGACY==='1'){
-     await tap('#train');await btn('Kehity alusta');await visible('#pause');await frame();
-     await tap('#pause');await btn('Palaa alkuun');await title();await check(empty);
-     console.log('Harjoituksen keskeytys ja paluu alkuun OK');
-     await tap('#go');await tap('#pause');await btn('Valitse alue');
-     const prior=(await saves())[0];assert(prior);await btn('Helsinki');
-     await visible('#bag');await frame();await tap('#drive');await frame();await visible('#speed');
-     await tap('#pause');await btn('Pelitilat');await title();
-     const local=await saves();assert.equal(local[0],prior);assert.equal(JSON.parse(local[1]).game.ver,1);
-     console.log('Helsinki · auto ja V1 tallessa');
-     await tap('#free');await btn('Tyhjä');await tap('.toggles button:nth-child(5)');await tap('#pickStart');
-     await visible('#ride');await frame();assert(!await p.isVisible('#drive'));
-     await tap('#ride');await frame();await check(local);
-     await p.reload();await visible('#ride');await frame();await tap('#pause');await home();await check(local);
-     console.log('Vapaa · vain pyörä, uudelleenlataus ja tallenteiden eristys OK');
-     await tap('#timeline');await tap('[data-phase=penkki]');await tap('#pickStart');
-     await visible('#use');await frame();await tap('#pause');await home();await check(local);
-     await tap('#areas');await btn('Helsinki');await visible('#speed');await frame();
-     assert.equal((await saves())[0],prior);assert.deepEqual(errors,[]);
-     console.log('OK',b.browserType().name(),'vaihekokeen keskeytys ja paluu omaan kaupunkiin autossa');
-     return
-   }
+   await p.goto(url);await title();console.log('Aloitus',b.browserType().name());
+   await p.evaluate(a=>a.forEach(([k,v])=>localStorage.setItem(k,v)),seeds);
+   assert.deepEqual(await p.locator('#title button').evaluateAll(a=>a.map(n=>n.getAttribute('aria-label'))),['Vapaa','Tarina']);
+   const cities=(process.env.CITIES11||'hki,tre,jyv').split(',');
    for(const size of sizes){
-     await screen(size,'#title');
-     await tap('#free');await screen(size,'#picker');await btn('Tyhjä');await outside();
-     await tap('#timeline');await screen(size,'#picker');
-     assert(await p.locator('.phases [aria-pressed=true]').evaluate(n=>n===document.activeElement));
-     await outside();
-     console.log('Valikot',size.width,size.height)
+     await screen(size,'#title');await tap('#free');await screen(size,'#picker');await outside();await hidden('#picker');
+     await tap('#write');await screen(size,'#picker');await outside();await hidden('#picker')
    }
-   await check(empty);assert.deepEqual(errors,[]);
+   await screen(sizes[0],'#title');
+   if(shot){await frame();await capture('alku')}
    if(process.env.MENUS)return;
-   await screen(sizes[0],'#title');await tap('#go');await tap('#pause');
-   const before=await saves();assert.equal(JSON.parse(before[0]).game.stage,0);
-   await btn('Pelitilat');await title();console.log('Tarina tallessa');
-   await tap('#free');await btn('Kaikki');await capture('valinnat');
-   await tap('#pickStart');await visible('#bag');await frame();await visible('#talk');await visible('#drive');await visible('#ride');
-   await capture('vapaa');await check(before);
-   for(const size of sizes){
-     await screen(size,'#bar');
-     await tap('#bag');await visible('#pack');
-     if(mouse)await p.mouse.click(4,64);else await p.touchscreen.tap(4,64);
-     await hidden('#pack');await tap('#pause');await screen(size,'#panel');
-     if(mouse)await p.mouse.click(4,64);else await p.touchscreen.tap(4,64);
-     await hidden('#veil');console.log('Pelinäkymä',size.width,size.height)
+   // Ensin testataan kirjoittaminen tavallisesta aloituksesta.
+   await run(cities[0],true);await note(saveNames[0]);
+   const first=(await doc()).notes[0];assert.equal(first.place.city,cities[0]);
+   await frame();await visible('#marks11 button');
+   if(shot)await capture('lappu');
+   await tap('#marks11 button');assert.equal(await p.inputValue('#noteText'),first.text);await btn('Valmis');
+   await tap('#map');await visible('#studioMap');await btn('Lähennä');await btn('Loitonna');
+   const canvas=await p.locator('#studioMap').boundingBox();
+   await p.mouse.move(canvas.x+50,canvas.y+50);await p.mouse.down();await p.mouse.move(canvas.x+120,canvas.y+72,{steps:5});await p.mouse.up();
+   await visible('#studioMap');await outside();await hidden('#desk');
+   await tap('#writeHere');assert((await p.locator('.where11').textContent()).includes('('+Math.round(first.place.x)+', '+Math.round(first.place.z)+')'));
+   await outside();await hidden('#desk');assert.equal((await doc()).notes.length,1);
+   await tap('#map');await visible('#studioMap');await btn('Koko kartta');await mapPoint(.5,.5);
+   if(await p.isVisible('#desk'))await mapPoint(.57,.48);
+   await hidden('#desk');await note(saveNames[1]);
+   const second=(await doc()).notes[1];assert.notDeepEqual(first.place,second.place);
+   await tap('#map');await p.selectOption('#goPoint','0');await hidden('#desk');await note(saveNames[2]);
+   assert((await doc()).notes[2].place.room);
+   await tap('#map');await btn('Ulos kadulle');
+   console.log('Lappu, paluu, karttasiirtymä, vedon esto ja sisätila OK');
+   await showTime();console.log('Aikajana');await btn('+ Uusi vaihe');await p.fill('#stageTitle','Alku');await p.fill('#stageText','Kirjoitus\nToinen rivi');
+   await btn('Lisää sijainti');await visible('#studioMap');await mapPoint(.38,.48);await mapPoint(.65,.55);
+   assert.equal((await doc()).stages[0].places.length,2);
+   if(shot)await capture('kartta');
+   await outside();console.log('Paikat liitetty');assert.equal(await p.inputValue('#stageText'),'Kirjoitus\nToinen rivi');
+   await btn('Lisää muistiinpano');const picks=p.locator('#page [data-note]');
+   for(const i of [0,1,2,2])await tap(picks.nth(i));
+   await outside();assert.equal((await doc()).stages[0].noteIds.length,2);
+   await tap(p.locator('.line11').last().locator('button').last());
+   assert.equal((await doc()).stages[0].noteIds.length,1);assert.equal((await doc()).notes.length,3);
+   await outside();await btn('+ Uusi vaihe');await p.fill('#stageTitle','Toinen');await outside();
+   await tap(p.locator('.steps11 button').last());await btn('↑ Aiemmaksi');await outside();
+   const now=await doc();assert.deepEqual(now.stages.map(s=>s.title),['Toinen','Alku']);
+   assert.deepEqual(now.stages[1].noteIds,[first.id]);await capture('aikajana');
+   await closeTime();await p.reload();await visible('#bag');
+   await showTime();await tap(p.locator('.steps11 button').last());assert.equal(await p.inputValue('#stageTitle'),'Alku');
+   await outside();await closeTime();assert.deepEqual(await doc(),now);
+   console.log('Kaksi sijaintia, monivalinta, irrotus, järjestys ja uudelleenavaus OK');
+   await tap('#pause');await btn('Tarinan tiedosto');
+   const [file]=await Promise.all([p.waitForEvent('download'),btn('Lataa JSON')]);
+   const exportText=fs.readFileSync(await file.path(),'utf8');assert.deepEqual(JSON.parse(exportText),now);
+   await p.fill('#importText',JSON.stringify({...now,version:99}));await btn('Tarkista teksti');await visible('#page .warn');assert.deepEqual(await doc(),now);
+   const next=JSON.stringify({...now,stages:[]});
+   await p.fill('#importText',next);await btn('Tarkista teksti');await outside();assert.deepEqual(await doc(),now);
+   await p.fill('#importText',next);await btn('Tarkista teksti');await btn('Korvaa aineisto');assert.equal((await doc()).stages.length,0);
+   await btn('Palauta tuontia edeltävä versio');await btn('Korvaa aineisto');assert.deepEqual(await doc(),now);
+   await p.setInputFiles('#importFile',{name:'lautturi.json',mimeType:'application/json',buffer:Buffer.from(exportText)});
+   await btn('Korvaa aineisto');assert.deepEqual(await doc(),now);
+   await closeTime();await home();console.log('JSON-tiedosto, tekstin tarkistus, peruutus ja varakopio OK');
+   for(const [i,city] of cities.entries()){
+     await screen(sizes[i%sizes.length],'#title');await run(city,false,i);
+     if(!i)await frame();
+     await tap('#bag');await visible('#pack');await at(5,45);await hidden('#pack');
+     await tap('#map');await visible('#mapView');assert(!await p.isVisible('#studioMap'));await outside();
+     await tap('#pause');await visible('#panel');await outside();await hidden('#veil');
+     await p.reload();await visible('#bag');await visible('#drive');await visible('#ride');await visible('#talk');
+     await home();assert.deepEqual(await doc(),now);
    }
-   await tap('#pause');await btn('Muuta valintoja');await btn('Kohtaaminen');await tap('#pickStart');
-   await p.waitForURL(/osat=00100/);console.log('Valittu kohtaaminen');await visible('#talk');await frame();
-   for(const k of ['1','2','3','0','i','b','c'])await p.keyboard.press(k);
-   for(const k of ['bag','drive','ride','pack'])assert(!await p.isVisible('#'+k),k);
-   await tap('#talk');await visible('#veil');await capture('kohtaaminen');
-   await p.mouse.click(4,64);await hidden('#veil');await tap('#pause');
-   await check(before);
-   await Promise.all([p.waitForEvent('load'),btn('Uusi yritys')]);await visible('#talk');
-   assert(!await p.isVisible('#bag'));await tap('#pause');await home();
-   await tap('#free');assert.equal(await p.locator('.toggles [aria-pressed=true]').textContent(),'Kulkijat');
-   await btn('Takaisin');await check(before);
-   console.log('Vapaa · valinnat, kohtaaminen, tausta, uusinta ja V1 OK');
-   await screen(sizes[1]||sizes[0],'#title');
-   await tap('#timeline');await capture('vaiheet');await tap('[data-phase=puhelu]');await tap('#pickStart');
-   await visible('#use');await frame();await btn('Käytä puhelinta');
-   await btn('”Äiti, se olen minä.”');await visible('#veil');
-   assert.equal(await p.locator('#heading').textContent(),'Tiedän äänesi');await check(before);
-   await Promise.all([p.waitForEvent('load'),btn('Kokeile toista valintaa')]);
-   await btn('Käytä puhelinta');await btn('Pysy hiljaa ja kuuntele');
-   assert.equal(await p.locator('#heading').textContent(),'Yksitoista');await capture('vastaus');
-   await btn('Vaihda vaihetta');await tap('[data-phase=ratikka]');await tap('#pickStart');
-   await p.waitForURL(/vaihe=ratikka/);await btn('Tutki ratikkaa');await btn('Lähde pääoville');
-   await tap('#pause');await home();await check(before);
-   assert.equal(await p.locator('#go').textContent(),'Jatka matkaa');
-   await tap('#go');await tap('#pause');
-   assert.equal(JSON.parse((await saves())[0]).game.stage,0);
-   assert.deepEqual(errors,[]);
-   console.log('OK',b.browserType().name(),'molemmat puhelut, vaiheen vaihto ja oikea tarina');
+   for(const [i,city] of cities.slice(1).entries()){
+     await screen(sizes.at(-1-i)||sizes[0],'#title');await run(city,true);
+     await note('Koe '+city);assert.equal((await doc()).notes.at(-1).place.city,city);
+     await showTime();await tap(p.locator('.steps11 button').last());await btn('Lisää muistiinpano');
+     assert.equal(await picks.count(),4+i);await tap(picks.last());await outside();
+     if(i===cities.length-2){
+       const linked=await doc();
+       assert.equal(linked.stages[1].noteIds.length,cities.length);
+       await tap(p.locator('.line11').nth(2).locator('button').first());
+       assert.equal(await p.inputValue('#noteText'),first.text);
+       await btn('Siirry paikalle');
+       await p.waitForURL(url+'?tila=tarina&kaupunki='+cities[0]);
+       await visible('#bag');await visible('#writeHere');
+       assert.deepEqual(await doc(),linked);assert(!(new URL(p.url())).hash);
+       await showTime();await tap(p.locator('.steps11 button').last());
+       await tap(p.locator('.line11').first().locator('button').last());
+       const changed=await doc();assert.deepEqual(changed.stages[1].places,[linked.stages[1].places[1]]);
+       assert.deepEqual(changed.notes,linked.notes);
+       console.log('Linkki kaupungista toiseen ja sijainnin irrotus OK')
+     }
+     await outside();await closeTime();await home()
+   }
+   await intact();assert.deepEqual(errors,[]);console.log('OK',b.browserType().name(),sizes.length,cities.length)
  }catch(e){
    console.error('Kohta',p.url(),await p.locator('body').innerText().then(t=>t.slice(-470)).catch(()=>''));await capture('virhe');throw e
  }
