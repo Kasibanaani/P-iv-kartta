@@ -409,6 +409,34 @@ body.writing #goal{line-height:1.25}
  .crumbs div button,#desk .crumbs div button{padding-inline:5px;font-size:12px}
 }
 
+/* Vapaa · valinnainen NPC-kokeilu */
+#picker .koeLink{width:100%;color:#96ebd6}
+#picker .planGrid,.koeRow,.koeTools{display:flex;gap:4px}
+#picker .planGrid button{flex:1;padding:5px 2px;font-size:13px}
+#picker .planGrid{margin-bottom:5px}
+#bar.koeActive #status :is(#hearts,#goal){display:none}
+#bar .koeTools{gap:3px;white-space:nowrap;align-items:center}
+#bar .koeTools button{background:#0b1c28ed;border:1px solid #91bac282;min-width:44px;min-height:44px;border-radius:13px;letter-spacing:-.02em;color:#ffe9bd;padding:3px 4px;font-size:12px}
+#bar .koeTools #koeRead{color:#b4ffed;border-color:#78cdbd;background:#123937ef}
+#bar.koeActive:has(#pack:not([hidden])) .koeTools{visibility:hidden}
+#panel.koePanel #body{touch-action:pan-y}
+#panel.koePanel #body p{font-size:14px;line-height:1.39;margin:7px 0}
+#panel.koePanel #body h3{font-size:15px;margin-top:16px}
+#panel.koePanel #body button{margin-top:5px;min-height:44px;padding:7px 4px;font-size:14px}
+.koeRow button{flex:1;min-width:0}
+.koeRow [data-actor]{border-bottom:3px solid var(--coat)}
+.koeRow [data-actor][aria-pressed=true]{color:var(--coat);background:#143244;border-color:var(--coat)}
+.koeRead{margin:9px 0;padding:8px 11px 2px;border-radius:8px;background:#081923;border-left:3px solid var(--coat)}
+.koeRead small,.koePanel p b{color:#9edfd7}
+.koeRead strong{display:block;color:var(--coat);font-size:17px;margin-top:4px}
+.koeMeters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 14px;padding-block:4px}
+.koeMeters div{font-size:12px;line-height:1.45;border-bottom:1px solid #ffffff36}
+.koeMeters b{float:right;font-variant-numeric:tabular-nums}
+.koeMeters i{display:block;height:3px;background:#81d9c8;border-radius:3px}
+.koeChoice{display:flex;gap:10px;font-size:14px;margin:6px 0}
+.koeChoice b{flex:0 0 30px;text-align:right;font-variant-numeric:tabular-nums;color:#f8cb82}
+.koePanel details{border-bottom:1px solid #ffffff24;font-size:14px}
+.koePanel summary{padding:12px 0;min-height:44px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -2211,6 +2239,8 @@ return{init,style,resize,driveZoom,frame,level,begin,wardrobe,push,base,mul,tr,s
 <script src="./pyora/pyora.js"></script>
 <script src="./harjoitus/valineet.js?v=13"></script>
 <script src="./botit/botit.js?v=8"></script>
+<script src="./botit/koe.js?v=1"></script>
+<script src="./botit/koe-ui.js?v=1"></script>
 <script src="./auto/auto.js?v=2"></script>
 <script id="pelitilat">
 // Vapaa ja kirjoittaminen aloittavat aina kaupungin omasta lähtöpisteestä.
@@ -2220,6 +2250,9 @@ const Pelitilat=(()=>{
    const q=new URLSearchParams(search),city=q.get('kaupunki'),mode=q.get('tila');
    if(!Object.hasOwn(CITIES,city)||!['vapaa','tarina'].includes(mode))return null;
    const story=mode==='tarina',amount=q.get('vihut');
+   const koe=q.get('koe'),seat=q.get('paikat');
+   if(!story&&['arki','palo','risti'].includes(koe))
+     return {city,story,level:0,label:'Vapaa',koe,seat:/^[0-2]$/.test(seat)?Number(seat):0};
    const level=story?0:/^[0-3]$/.test(amount)?Number(amount):2;
    return {city,story,level,label:story?'Tarina':'Vapaa'}
  }
@@ -2639,8 +2672,8 @@ function connectTrip(){
  S.explore();
  Pelitilat.prepare(S,run);
  S.pack=LautturiValineet.city(S);
- S.lastKit='maila';S.emptyHands=false;S.calm=false;S.gear=S.pack.gear();
- S.people=LautturiBotit.create(S,areaId,undefined,{seed:2710});
+ S.lastKit='maila';S.emptyHands=!!run.koe;S.calm=false;S.gear=S.pack.gear();
+ S.people=run.koe?LautturiKoe.create(S,run):LautturiBotit.create(S,areaId,undefined,{seed:2710});
  S.walkers=S.people.list();Gfx.wardrobe(S.walkers);
  const B=globalThis.LautturiPyora;
  actions=LautturiRetki.controller({t:TJ,area:areaId,S:()=>S,data:extra,B,ui:{$,button,para,menu,row,resume,say,el,body,
@@ -2652,6 +2685,7 @@ function connectTrip(){
 function restore(){
  try{const opts=JSON.parse(localStorage.getItem(controlKey));if(opts)applyControls(opts)}catch{}
 }
+let trial;
 let S,mode='title',view={},hud,hx,hw,hh,safe=[0,0,0,0],px=2,shx=0,shy=0,shakeV=0,hurt=0,stop=0,flashL=0,q=true,slow=0,frames=0,last=0,fade=0,T=0;
 const I={lx:0,ly:0,ready:false,fire:null,hold:false,shot:null,L:null,go:0,steer:0};
 let dirty=true,lastHp=-1;
@@ -3592,6 +3626,7 @@ function cityJournal(fromChat=false){
  para('Kaupunkikoe · kohtaamiset eivät ratkaise tarinaa.','muted')
 }
 function quickStatus(){
+ trial?.update();
  const open=onStreet(),near=open&&S.people?.near();
  $('talk').hidden=!near;
  if(near){
@@ -3694,7 +3729,7 @@ function chooseRun(story){
  $('pickTitle').textContent=story?'Missä kirjoitat?':'Mistä lähdet?';
  const cities=el('div','','cityList'),levels=el('div','','levels11');
  list.append(cities);
- let city='hki',level=2;
+ let city='hki',level=2,refreshTrial;
  const names={hki:'Rautatientori',tre:'Asema',jyv:'Matkakeskus'};
  for(const [id,spec] of Object.entries(CITIES)){
    const b=button('',()=>{city=id;show()},'',cities);b.dataset.city=id;
@@ -3703,7 +3738,7 @@ function chooseRun(story){
  if(story){
    list.append(el('p','Kirjoita lapuille ja kokoa aikajana. Kartalta pääset suoraan paikalle. Sama aineisto seuraa kaupunkeihin.'))
  }else{
-   list.append(el('small','Vastustajia'),levels,el('p','Reppu, kulkijat, auto ja pyörä ovat lähdössä. Jokainen retki alkaa alusta.'));
+   list.append(el('small','Vastustajia'),levels,el('p','Reppu, kulkijat ja kyydit odottavat. Retki alkaa aina alusta.'));
    ['Ei yhtään','Vähän','Perus','Paljon'].forEach((txt,i)=>{
      button(txt,()=>{level=i;show()},'',levels).dataset.level=i
    })
@@ -3711,9 +3746,10 @@ function chooseRun(story){
  function show(){
    for(const b of cities.children)b.setAttribute('aria-pressed',String(city===b.dataset.city));
    for(const b of levels.children)b.setAttribute('aria-pressed',String(level===Number(b.dataset.level)));
-   start.textContent=story?'Avaa kaupunki':'Lähde liikkeelle'
+   start.textContent=story?'Avaa kaupunki':'Lähde liikkeelle';refreshTrial?.()
  }
  start.onclick=()=>location.replace(Pelitilat.url(story,city,level));
+ if(!story&&globalThis.LautturiKoeUI)refreshTrial=LautturiKoeUI.picker({list,start,title:$('pickTitle'),city:()=>city,el,button});
  show();picker.showModal();cities.firstElementChild.focus({preventScroll:true});picker.scrollTop=0
 }
 on('free',()=>chooseRun(false));on('write',()=>chooseRun(true));
@@ -3727,6 +3763,7 @@ function pause(){
    button('Tarinan tiedosto',()=>files())
  }else{
    button('Kartta',()=>chart(root13()));
+   if(trial)button('Tutki NPC-kokeilua',()=>trial.inspect());
    if(S.people)button('Päiväkirja',()=>cityJournal())
  }
  button('Ohjaus ja asetukset',settings);
@@ -4378,6 +4415,7 @@ function portrait(c,x,y,r,face,blink=false,tip=false){
 }
 function conversations(c,pos,w,h){
  if(!S.people||S.P.dead||driving()||S.trip?.local())return;
+ if(trial)trial.draw(c,pos);
  const near=S.people.near(),spots=[],list=[];
  // Enintään kolme kuplaa, vain näkyville lähihahmoille. Lähin saa etusijan.
  for(const n of S.walkers){
@@ -4396,6 +4434,16 @@ function conversations(c,pos,w,h){
    const avoidMini=miniBounds&&x>miniBounds.left-22&&x<miniBounds.right+22&&v<miniBounds.bottom+22;
    if(avoidMini||v-r<safe[0]+53||v>h-safe[2]-64||spots.some(p=>hypot(p.x-x,p.y-v)<p.r+r+5))continue;
    portrait(c,x,v,r,moodOf(n),live&&(T+phase)%4.1<.12,true);
+   if(trial){
+     c.save();c.textAlign='center';c.font='700 11px system-ui';c.lineWidth=3.5;
+     c.strokeStyle='#07151e';c.fillStyle=n.color;
+     c.strokeText(n.name,x,v-r-5);c.fillText(n.name,x,v-r-5);
+     if(n.symbol){
+       c.font='900 19px system-ui';c.fillStyle='#ffecc2';
+       c.strokeText(n.symbol,x+r+5,v+6);c.fillText(n.symbol,x+r+5,v+6)
+     }
+     c.restore()
+   }
    spots.push({x,y:v,r})
  }
 }
@@ -4703,7 +4751,11 @@ async function init(){
      $('writeHere').hidden=!run.story;
      $('goal').dataset.run=run.label;
      connectTrip();$('title').hidden=true;S.setCam(set.kam,set.saa);labels();
-     const message=linkedStart();refreshMarks();Rig.reset();resume();
+     if(run.koe)trial=LautturiKoeUI.attach({S,run,el,button,menu,body,panel,resume,say,street:onStreet,
+       bar:$('bar'),cancel:()=>{closePack();cancelAim()},motion:()=>!stillFaces.matches&&set.shake,
+       sound:p=>Snd.noise(.26*Snd.vol(p.x,p.z),.33,740,65)});
+     const message=run.koe?LautturiKoe.plans[run.koe].name+' · Tutki pysäyttää ajan':linkedStart();
+     refreshMarks();Rig.reset();resume();
      if(!actions?.confirmArrival())say(message||(run.story?'Kynä · uusi lappu  /  Tauko · aikajana':run.level?'Reppu ja kyydit vieressä · vastustajat odottavat lähtöäsi':'Reppu ja kyydit vieressä · ei vastustajia'),3200)
    }else $('free').disabled=$('write').disabled=false;
    requestAnimationFrame(tick)
