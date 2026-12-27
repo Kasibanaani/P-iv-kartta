@@ -54,7 +54,7 @@ Kameran **A** on automaatti ja **M** käsiohjaus. Napautus vaihtaa tilaa ja vali
 
 Näppäimistöllä WASD liikuttaa ja nuolinäppäimet valitsevat liikkeen. E toimii tai lyö, R käynnistää pyörähdyksen sen avauduttua, Q suuntaa käsikameran, M avaa kartan ja Esc tauon. Hiirellä voi pyyhkäistä tai napsauttaa.
 
-Avaa iso kartta pienoiskartasta. Valitse **Pois**, **Pieni** tai **Suuri**. Kun kartta on pois, yläreunaan jää karttakuvake. Kokovalinta tallentuu aiempaan ohjausavaimeen. Kenttä `mini` säilyy totuusarvona ja `largeMini` erottaa suuren koon. Tarinan viitteet ja V1-muoto säilyvät. Kartan yhteydessä on maamerkki, lähikohde tai alue pelin aineistosta. Sisällä näkyy rakennuksen nimi. Nykyisten huoneiden `floor` on pintamateriaali.
+Avaa iso kartta pienoiskartasta. Valitse **Pois**, **Pieni** tai **Suuri**. Kun kartta on pois, yläreunaan jää karttakuvake. Kokovalinta tallentuu aiempaan ohjausavaimeen. Kenttä `mini` säilyy totuusarvona ja `largeMini` erottaa suuren koon. Tarinan viitteet ja V1-muoto säilyvät. Kartan yhteydessä on maamerkki, lähikohde tai alue pelin aineistosta. Sisällä näkyvät rakennuksen nimi ja mahdollinen `levelLabel`. `level` kuvaa kerrosten järjestystä ja `floor` pintamateriaalia. Suurissa kaupungeissa pienoiskartta käyttää kevyempää karttapohjaa.
 
 ## Aja autolla
 

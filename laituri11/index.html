@@ -3019,7 +3019,11 @@ function sizes13(host){
  sync()
 }
 function place13(r,p){
- if(r?.inside)return r.inside.name+(Number.isInteger(r.inside.level)?' · '+r.inside.level+'. krs':'');
+ if(r?.inside){
+   // level on järjestysluku. Käytä rakennuksen omaa kerrosmerkintää.
+   const {name,levelLabel}=r.inside;
+   return levelLabel&&!name.includes(levelLabel)?name+' · '+levelLabel:name
+ }
  if(r?.road)return r.road.source||r.road.name;
  if(!TJ.city)return 'Rautatientori';
  let closest=null,dist=Infinity;
@@ -3064,12 +3068,13 @@ function updateMini(){
    mc.font='bold 20px system-ui';mc.fillText(Math.round(at*100)+' %',12,30);return
  }
  if(!sheet){
-   sheet=el('canvas','');sheet.width=TJ.N*2;sheet.height=TJ.H*2;
+   const m=TJ.N*TJ.H>4500000?.5:2;
+   sheet=el('canvas','');sheet.width=TJ.N*m;sheet.height=TJ.H*m;
    const bg=sheet.getContext('2d');
    bg.fillStyle='#13222b';bg.fillRect(0,0,sheet.width,sheet.height);
-   bg.scale(2,2);bg.translate(-TJ.left,-TJ.top);terrain(bg)
+   bg.scale(m,m);bg.translate(-TJ.left,-TJ.top);terrain(bg)
  }
- mc.drawImage(sheet,w/2-x+TJ.left*2,h/2-z+TJ.top*2);
+ mc.drawImage(sheet,w/2-x+TJ.left*2,h/2-z+TJ.top*2,TJ.N*2,TJ.H*2);
  function mark(o,color,r){
    const dx=2*o.x-x,dz=2*o.z-z;
    const scale=o===target?min(1,(w/2-8)/(abs(dx)||1),(h/2-8)/(abs(dz)||1)):1;
@@ -3077,7 +3082,7 @@ function updateMini(){
    mc.fillStyle=color;mc.fill();mc.strokeStyle='#071825';mc.lineWidth=2;mc.stroke()
  }
  if(S.trip){
-   for(const o of S.trip.rooms)if(abs(2*o.x-x)<w/2+2&&abs(2*o.z-z)<h/2+2)mark(o,'#87dce8',3);
+   for(const o of S.trip.doors||S.trip.rooms)if(abs(2*o.x-x)<w/2+2&&abs(2*o.z-z)<h/2+2)mark(o,'#87dce8',3);
    const bike=S.trip.bicycle();if(bike)mark(bike,'#a3eab9',4);
    const car=S.trip.parkedCar?.();if(car)mark(car,'#ffac46',5)
  }
@@ -3810,7 +3815,7 @@ function atlas11(stage=null,back=null,keep=null){
    x=clamp(x,TJ.left+u,TJ.right-u);z=clamp(z,TJ.top+v,TJ.bottom-v);
    ctx.scale(d,d);ctx.fillStyle='#0a151f';ctx.fillRect(0,0,w,h);
    ctx.save();ctx.translate(w/2,h/2);ctx.scale(scale,scale);ctx.translate(-x,-z);
-   if(sheet&&scale<=2.5)ctx.drawImage(sheet,TJ.left,TJ.top,TJ.N,TJ.H);
+   if(sheet&&scale<=sheet.width/TJ.N*1.25)ctx.drawImage(sheet,TJ.left,TJ.top,TJ.N,TJ.H);
    else{ctx.fillStyle='#233846';ctx.fillRect(TJ.left,TJ.top,TJ.N,TJ.H);terrain(ctx)}
    ctx.restore();
    ctx.textAlign='center';ctx.font='bold 11px system-ui';ctx.lineWidth=3;

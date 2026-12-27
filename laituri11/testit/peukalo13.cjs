@@ -175,7 +175,9 @@ module.exports.camera=async({p,tap,capture,btn,visible,hidden,outside})=>{
  await tap('#marks11 button');assert.equal(await p.inputValue('#noteText'),'Paikkakoe');
  await outside();await hidden('#desk');
  await tap('#mini');await p.selectOption('#goPoint','0');await hidden('#desk');await advance(2);
- assert.equal(await p.textContent('#place13'),await p.evaluate(()=>subject13.trip.inside.name));
+ const [name,label]=await p.evaluate(()=>[subject13.trip.inside.name,subject13.trip.inside.levelLabel]);
+ const place=await p.textContent('#place13');
+ assert(place.includes(name)&&(!label||place.includes(label)));
  await tap('#mini');await btn('Ulos kadulle');await hidden('#desk');await advance(2);
  assert(!await p.evaluate(()=>!!subject13.trip.inside));
  console.log('OK lappu, lyhyen näkymän paluu, sisätila ja katu')

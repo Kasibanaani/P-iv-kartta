@@ -153,13 +153,18 @@ for(const id of ['', 'hki','tre','jyv']){
 // kasvata karttapohjan piirtojen määrää. Tarkista molemmat karttasuunnat Helsingin saumalla.
 const html=fs.readFileSync(__dirname+'/../index.html','utf8');
 const miniSource=html.slice(html.indexOf("const mini=$('mini')"),html.indexOf("on('mini',"));
-const miniTest=new Function('$','el','TJ','S','set','terrain','TAU','abs','min','hypot','entry',miniSource+';return updateMini');
-const calls=[],mock=new Proxy({canvas:{},drawImage:(sheet,x,y)=>calls.push([x,y])},{get:(target,key)=>target[key]||(()=>{})});
+const miniTest=new Function('$','el','TJ','S','set','terrain','TAU','abs','min','hypot','entry',miniSource+';return Object.assign(updateMini,{place13})');
+const calls=[],mock=new Proxy({canvas:{},drawImage:(sheet,x,y,w,h)=>{assert.equal(w,t.N*2);assert.equal(h,t.H*2);calls.push([x,y])}},{get:(target,key)=>target[key]||(()=>{})});
 const mini={firstElementChild:{getContext:()=>mock},getBoundingClientRect:()=>({}),setAttribute(){}},settings={mini:false};
 // DOMStringMap muuntaa numeroarvon merkkijonoksi.
 const parts={bar:{dataset:{set size(v){this.value=String(v)},get size(){return this.value}}},mini,map:{},place13:{}};
 let sheets=0;
 const t=current('hki'),s=t.create(),update=miniTest(id=>parts[id],()=>({getContext:()=>mock}),t,s,settings,()=>sheets++,2*Math.PI,Math.abs,Math.min,Math.hypot,{parts:[]});
+for(const [room,text] of [
+ [{name:'Aula',level:0,floor:'stone'},'Aula'],
+ [{name:'Aula',level:0,levelLabel:'Katukerros'},'Aula · Katukerros'],
+ [{name:'Talo · 2. krs',level:1,levelLabel:'2. krs'},'Talo · 2. krs']
+])assert.equal(update.place13({inside:room}),text);
 update();assert(mini.hidden);assert.equal(calls.length,0);assert.equal(sheets,0);
 settings.mini=true;s.P.x=-1;s.P.z=300;
 for(let i=0;i<120;i++){s.t+=1/120;update()}
@@ -170,3 +175,11 @@ settings.largeMini=true;update();
 assert.deepEqual(calls.at(-1),[272+2*t.left-Math.round(2*s.P.x),153+2*(t.top-s.P.z)]);assert.equal(sheets,1);
 settings.mini=false;update();assert(mini.hidden);assert(!parts.map.hidden);
 console.log('OK · pienkartan piirrot 120 Hz:n kokeessa, paikallaan 1, liikkeessä',calls.length-1,'/ s, yksi pohja');
+
+const big={...t,N:3000,H:2000},background={getContext:()=>mock};
+const bigMap={...mini,firstElementChild:{getContext:()=>new Proxy({canvas:{},drawImage:(sheet,x,y,w,h)=>{
+ assert.deepEqual([sheet.width,sheet.height,w,h],[1500,1000,6000,4000]);
+}}, {get:(obj,k)=>obj[k]||(()=>{})})}};
+miniTest(id=>id==='mini'?bigMap:parts[id],()=>background,big,s,{mini:true},()=>{},2*Math.PI,Math.abs,Math.min,Math.hypot,{parts:[]})();
+assert.equal(background.width,1500);
+console.log('OK · kerroksen nimi ja ison kaupungin pienennetty karttapohja');
