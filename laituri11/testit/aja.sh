@@ -47,4 +47,5 @@ node ../maailma/tiet3/kulku.cjs
 # Niiden moottori- ja tallennetestit ovat edelleen yllä.
 node matka7-selain.cjs
 node valikot9.cjs
+PEUKALO=1 node modet10-selain.cjs
 node modet10-selain.cjs

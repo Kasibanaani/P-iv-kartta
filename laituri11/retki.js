@@ -541,9 +541,9 @@ function controller({t,area,S,data,B,ui}){
    catch{para('Siirtyminen edellyttää selaimen tallennusoikeutta.');return}
    location.assign(cityUrl(road.to)+'&matka='+token)
  }
- function routeMenu(road){
+ function routeMenu(road,path=[]){
    const r=cur(),trip=r.trip;
-   menu((road.short?'Liittymä   /   '+metres(road.length):'Maantie   /   '+km(road.length)),trip?.inbound?'Tulo · '+t.city.name:t.city.name+' – '+road.name,'map');
+   menu((road.short?'Liittymä   /   '+metres(road.length):'Maantie   /   '+km(road.length)),trip?.inbound?'Tulo · '+t.city.name:t.city.name+' – '+road.name,'map',path);
    const m=el('canvas','Reitti · pohjoinen ylhäällä');m.width=680;m.height=406;m.style.width='100%';m.style.borderRadius='10px';body.append(m);
    const c=m.getContext('2d');
    let l=Infinity,u=Infinity,h=-Infinity,b=-Infinity;
@@ -563,20 +563,17 @@ function controller({t,area,S,data,B,ui}){
      para((inbound?'Tuloväylä · '+t.city.name:'Lähtö · '+road.source)+' · '+metres(road.length-(trip?.d||0))+' jäljellä');
      if(inbound){
        button('Jatka kaupunkiin · '+heading,enterCity,'primary');
-       button('Jatka tulotiellä',resume)
      }else{
        button('Aikahyppy · '+heading,()=>jump(road),'primary');
        if(trip){
-         button('Jatka lähtötiellä',resume);
          button('Palaa lähtöpaikkaan',()=>{r.leave();resume()})
        }else{
          button('Lähde liittymälle',()=>{if(!r.depart(road)){say('Tarvitset tilaa lähtöön.',1800);return}resume()});
-         button('Takaisin kadulle',resume)
        }
-       para('Aikahyppy vie tulotielle samalla kulkutavalla. Kullakin kaupungilla on oma auto, pyörä ja tallenne. Saapuessa käytössä oleva ajoneuvo siirtyy tulokaistalle.','muted');
+       para('Aikahyppy vie tulotielle samalla kulkutavalla. Kullakin kaupungilla on oma auto ja pyörä. Saapuessa käytössä oleva ajoneuvo siirtyy tulokaistalle.','muted');
        if(!trip){
          const long=r.routes.find(o=>o.id===road.pair);
-         if(long)button('Pitkä reitti · '+km(long.length),()=>routeMenu(long))
+         if(long)button('Pitkä reitti · '+km(long.length),()=>routeMenu(long,[...path,['Liittymä',()=>routeMenu(road,path)]]))
        }
      }
      const p=el('p',data.gates.credit+' · ','muted');
@@ -587,12 +584,10 @@ function controller({t,area,S,data,B,ui}){
    }
    if(trip){
      para('Kuljettu '+metres(trip.d)+' · jäljellä '+metres(road.length-trip.d));
-     button('Jatka tiellä',resume,'primary');
      button('Palaa lähtöpaikkaan',()=>{r.leave();resume()})
    }else{
      para('Lähtö · '+road.source);
      button('Lähde tielle',()=>{if(!r.depart(road)){say('Pysähdy ensin vapaaseen kohtaan.');return}resume();say('Eteenpäin ylös, takaisin alas.',3000)},'primary');
-     button('Takaisin kadulle',resume)
    }
    if(S().car?.riding()||trip?.auto)para('Jatkat autolla kohdekaupungin tulotielle. Kullakin kaupungilla on yksi auto.','muted');
    if(trip?.autoPark)para('Jos haluat jatkaa autolla, nouse takaisin kyytiin ennen siirtymistä.','muted');
@@ -604,20 +599,18 @@ function controller({t,area,S,data,B,ui}){
    for(const link of [a,src]){link.target='_blank';link.rel='noopener';link.style.color='#a9d6dc'}
    p.append(a,' · ',src);body.append(p)
  }
- function insideMap(){
+ function insideMap(path=[]){
    const r=cur();
-   if(r.road){routeMenu(r.road);return}
-   menu('Sisällä   /   '+r.inside.size.join(' × ')+' m',r.inside.name,'map');
+   if(r.road){routeMenu(r.road,path);return}
+   menu('Sisällä   /   '+r.inside.size.join(' × ')+' m',r.inside.name,'map',path);
    const m=el('canvas','Pohjakuva');m.width=680;m.height=510;m.style.width='100%';body.append(m);
    paint(m.getContext('2d'),680,510,r,B,0,true);
    para('Kultainen nuoli osoittaa ovelle.','muted');
-   button('Takaisin peliin',resume,'primary');
    button('Palaa kadulle',()=>{r.leave();resume()})
  }
- function places(){
+ function places(path=[]){
    const r=cur(),s=S(),distance=o=>dist(o,s.P);
-   menu(t.city.name+'   /   Tutki','Ovet ja kulku');
-   button('Takaisin peliin',resume,'primary');
+   menu(t.city.name+'   /   Tutki','Ovet ja kulku','menu',path);
    para('Valitse kohde karttamerkiksi ja seuraa nuolta. Ovet avautuvat jalan.','muted');
    function target(p){
      const active=p.id===s.pin;
@@ -646,7 +639,6 @@ function controller({t,area,S,data,B,ui}){
    if(s.drill&&r.cycling())$('beat').textContent='Aja · 20 km/h';
    if(r.local()){
      $('use').hidden=true;
-     $('mini').hidden=true;
      const status=r.inside?r.inside.name:r.road.name+' · '+metres(r.road.length-r.trip.d);
      if($('goal').textContent!==status)$('goal').textContent=status
    }
@@ -697,6 +689,7 @@ function controller({t,area,S,data,B,ui}){
    }
  }
  return {attach,confirmArrival,act,actions,toggle,places,insideMap,streetView,pins,
+   overview:(c,w,h)=>paint(c,w,h,cur(),B,0,true),
    paint:(c,w,h,time)=>paint(c,w,h,cur(),B,time)}
 }
 const api={free,prepare,roomsOf,routeOf,state,controller};
