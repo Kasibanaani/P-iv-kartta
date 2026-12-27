@@ -60,3 +60,5 @@ node ../maailma/jyv-sisat12/testi.cjs
 node kerrokset12-selain.cjs
 node npc-koe-selain.cjs
 node valopaja-selain.cjs
+
+node tarkastelu-selain.cjs

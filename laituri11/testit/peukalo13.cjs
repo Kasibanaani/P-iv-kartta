@@ -7,7 +7,7 @@ module.exports=async function check({p,kit,sizes,tap,at,btn,outside,visible,hidd
  const pause=()=>tap('#pause');
  const fit=async sel=>assert(await p.locator(sel).evaluate(e=>e.scrollWidth<=e.clientWidth+1),sel);
  const phone=async size=>{
-   await screen(size,'#bar');
+   await screen(size,'#bar');await frame();
    const {width:w,height:h}=size;
    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
    const boxes=async selector=>p.locator(selector).evaluateAll(els=>els.filter(b=>b.offsetWidth&&getComputedStyle(b).visibility!=='hidden').map(b=>{
@@ -27,7 +27,8 @@ module.exports=async function check({p,kit,sizes,tap,at,btn,outside,visible,hidd
    assert(!find('map'));assert((await p.textContent('#place13')).length>2);
    assert.equal((await p.textContent('#bag')).trim(),'');
    if(h>w){
-     assert.deepEqual(hud.filter(b=>b.y<h/2).map(b=>b.id),['mini']);
+     // Kohdemerkki seuraa paperia. Kaikkien, myös merkin, mitat ja osumat tarkistetaan yllä.
+     assert.deepEqual(hud.filter(b=>b.y<h/2&&b.id!=='inspectMark').map(b=>b.id),['mini']);
      const space=await p.evaluate(()=>[10,innerWidth-10].map(x=>document.elementFromPoint(x,innerHeight-34).id));
      assert.deepEqual(space,['pad','pad'])
    }else{
