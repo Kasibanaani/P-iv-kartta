@@ -81,12 +81,12 @@ async function test(b,scenario){
      const shown=await p.evaluate(()=>{
        const r=sim.trip.inside,p=sim.trip.person;
        const [x,y]=Gfx.project(p.x,.85,p.z);
-       const k=Math.max(1,Math.round(innerHeight*devicePixelRatio/176))/devicePixelRatio;
+       const k=Gfx.size.scale/devicePixelRatio;
        return {label:r.levelLabel,place:document.getElementById('place13').textContent,
          wide:innerWidth>innerHeight,y:.5+y*k/innerHeight,x:.5+x*k/innerWidth,auto:sim.cam}
      });
      assert(shown.place.includes(shown.label),JSON.stringify(shown));
-     if(shown.wide)assert(Math.abs(shown.x-.5)<.003&&Math.abs(shown.y-(shown.auto?2/3:.5))<.003,JSON.stringify(shown))
+     assert(shown.x>.16&&shown.x<.84&&shown.y>.25&&shown.y<.75,JSON.stringify(shown))
    }
    assert(Math.hypot(q.cx-q.x,q.cz-q.z)<1);
    return q

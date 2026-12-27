@@ -550,39 +550,37 @@ Object.assign(TILES,northWest);
 OPEN_AREAS.push(...Object.keys(northWest));
 const PACKS12={hki:'hki-meilahti12',tre:'tre-sisat12',jyv:'jyv-sisat12'};
 const indoorKeys=city=>[...INDOORS.filter(k=>TILES[k].id===city),PACKS12[city],...(city==='hki'?['hki-valopaja']:[])];
-// Valopaja on yksi tavallinen kerros. Alue vaihtuu vasta ovilinjalla.
-// Huoneviite on kirjoittajan valinta, näkyvyys määräytyy aina metreistä.
+// Huoneviite on kirjoittajan valinta. Näkyvyys määräytyy aina metreistä.
+// Pienoiskartta, malli ja kamera käyttävät samaa pysyvää aluejakoa.
 const Valopaja=(()=>{
  const id='hki-valopaja/paja';
- function zone(r,x,z){
-   if(r?.id!==id)return null;
-   return r.zones.find(({box:[l,t,h,b]})=>x>=l&&z>=t&&x<h&&z<b)||null
- }
- const exits=(room,area)=>room.portals.filter(([a,b])=>a===area.id||b===area.id);
- // Rajaa piirrettävä osa ennen geometrian ja valojen luontia.
+ const plan=room=>globalThis.LautturiRetki.indoorPlan(room);
+ const zone=(room,x,z)=>room?plan(room).at(x,z):null;
+ const exits=(room,area)=>plan(room).parts.get(area).open;
  function slice(room,area){
-   const [l,t,r,b]=area.box,w=r-l,h=b-t,open=exits(room,area),walls=[];
-   // Jaettu seinä piirretään kerran. Aukon leveys vastaa törmäysgeometriaa.
-   for(const side of [0,w])edge(side,h,true);
-   for(const side of [0,h])edge(side,w,false);
-   function edge(side,end,vertical){
-     let from=0;
-     function section(to){
-       if(to>from)walls.push(vertical?[side,from,side,to]:[from,side,to,side])
-     }
-     const gaps=[];
-     for(const [,,x,z,width] of open){
-       if(vertical?x-l!==side:z-t!==side)continue;
-       gaps.push([vertical?z-t:x-l,width])
-     }
-     for(const [p,width] of gaps.sort((a,b)=>a[0]-b[0])){section(p-width/2);from=p+width/2}
-     section(end)
-   }
+   const [l,t,r,b]=area.box,{rects,walls,open}=plan(room).parts.get(area);
+   const local=point=>point&&zone(room,...point)===area?[point[0]-l,point[1]-t]:null;
    const items=room.items.filter(([,x,z])=>zone(room,x,z)===area)
-      .map(([key,x,z,...v])=>[key,x-l,z-t,...v]);
-   return {area,walls,items,size:[w,h],floor:area.floor,level:0,
-     entry:area.id==='halli'?[room.entry[0]-l,room.entry[1]-t]:null,
-     open:open.map(([,,x,z,d])=>[x-l,z-t,d])}
+     .map(([key,x,z,...v])=>[key,x-l,z-t,...v]);
+   const shift=([x,z,u,v,...more])=>[x-l,z-t,u-l,v-t,...more];
+   return {area,items,rects:rects.map(shift),walls:walls.map(shift),
+     size:[r-l,b-t],floor:area.floor,level:room.level,studio:room.id===id,
+     entry:local(room.entry),stairs:local(room.stairs),
+     open:open.map(({x,z,width,dx,dz})=>[x-l,z-t,width,dx,dz])}
+ }
+ // Etsi hahmon kohdalla yhtenäinen pituus ja leveys. Kehäkäytävän
+ // keskellä on toinen huone, vaikka se mahtuu käytävän rajalaatikkoon.
+ function limits(area,p){
+   if(!area.rects||area.rects.length===1)return area.box;
+   const rects=area.rects;
+   const [l,t,r,b]=rects.find(([l,t,r,b])=>p.x>=l&&p.x<r&&p.z>=t&&p.z<b);
+   let top=t,bottom=b;
+   for(const [x,z,u,v] of rects)if(p.x>=x&&p.x<u&&z===bottom)bottom=v;
+   for(let i=rects.length-1;i>=0;i--){
+     const [x,z,u,v]=rects[i];
+     if(p.x>=x&&p.x<u&&v===top)top=z
+   }
+   return [l,top,r,bottom]
  }
  // Kamerakeskipisteen rajat ovat pyörähtäneen näkymän puolileveyksiä.
  // Jos huone on näkymää kapeampi, keskity sen keskiviivaan. Pidä hahmo
@@ -591,7 +589,7 @@ const Valopaja=(()=>{
    const {f,r,u}=basis,d=Math.hypot(u[0],u[2]);
    const alpha=1-Math.exp(-dt*8.5),ease=(v,next)=>v==null?next:v+(next-v)*alpha;
    const k=Math.min(21/ppu,ease(last?.k,area.zoom)),a=sw/(2*ppu*k),b=sh/(2*ppu*k*d);
-   const [x0,z0,x1,z1]=area.box;
+   const [x0,z0,x1,z1]=limits(area,p);
    function aim(v,m,n,h){return n-m<2*h?(m+n)/2:Math.max(m+h,Math.min(n-h,v))}
    const x=aim(goal.x,x0,x1,Math.abs(r[0])*a+Math.abs(f[0])*b);
    const z=aim(goal.z,z0,z1,Math.abs(r[1])*a+Math.abs(f[1])*b);
@@ -600,7 +598,7 @@ const Valopaja=(()=>{
    const ahead=Math.max(-.46*b,Math.min(.42*b,dx*f[0]+dz*f[1]-.85*u[1]/d))+.85*u[1]/d;
    return {x:p.x+across*r[0]+ahead*f[0],z:p.z+across*r[1]+ahead*f[1],k}
  }
- return {id,zone,slice,follow,exits}
+ return {id,zone,slice,follow,exits,limits}
 })();
 const extent=keys=>[0,1,2,3].map(i=>(i<2?Math.min:Math.max)(...keys.map(k=>TILES[k].box[i])));
 for(const spec of Object.values(CITIES)){
@@ -1236,7 +1234,7 @@ function create(save){
  S.pin=city&&D?D.pin:'';
  function target(){return S.drill?null:city?S.trip?.find(S.pin)||city.landmarks.find(p=>p.id===S.pin)||null:route[S.stage]||null}
  function nearby(){
-   if(S.drill)return null;
+   if(S.drill||S.trip?.local())return null;
    const dest=target();
    if(!city&&dest&&DIST(P,dest)<(S.stage===0?1.65:2.55)&&W.sight(P,dest))
       return {type:'main',label:['Ota pesäpallomaila','Tutki ratikkaa','Käytä puhelinta'][S.stage]};
@@ -1275,7 +1273,7 @@ function create(save){
    const bonus=!spin&&(rank.wide||chain&&rank.at>=ranks[2].at);
    const power=style.points+(bonus?1:0);
    S.attack={a,move,hit:new Set(),power,style,spin,last:null};
-   S.shotA=P.ta=a;S.lastShot=S.t;S.nextBeat=S.t+P.delay;
+   S.shotA=a;S.lastShot=S.t;S.nextBeat=S.t+P.delay;
    emit('swing',{a,move,chain})
  }
  function sweep(){
@@ -1293,7 +1291,7 @@ function create(save){
    if(!atk.met&&(atk.spin||vertical)){atk.met=true;P.cast=atk.spin?atk.style.contact:P.wind}
    if(atk.spin)emit('plant',{a:atk.a});
    // Yhden kohteen isku valitsee lähimmän, leveä Kaari kulkee kaikkien läpi.
-   const near=S.foes.filter(f=>f.t==='raato'&&!f.dead&&DIST(P,f)<=atk.style.reach+f.r);
+   const near=S.trip?.inside?[]:S.foes.filter(f=>f.t==='raato'&&!f.dead&&DIST(P,f)<=atk.style.reach+f.r);
    for(const f of P.wide?near:near.sort((a,b)=>DIST(P,a)-DIST(P,b))){
      if(atk.hit.has(f.id))continue;
      const d=DIST(P,f),a=dir(P,f),off=wrap(a-atk.a);
@@ -1430,10 +1428,27 @@ function create(save){
    // Vanhasta tallenteesta auton vierelle joutuneen on päästävä poispäin.
    if(distance(P.x,P.z)<min(.35,distance(x,z))){P.x=x;P.z=z}
  }
+ function batStep(I,direction){
+   // Maila käyttää aina tämänhetkistä kulkusuuntaa, pysähdyksissä viimeistä.
+   // Puskuri tallettaa vain liikkeen. Suunta voi vielä vaihtua ennen vuoroa.
+   S.aim=!S.gear&&S.stage&&I.ready?{a:direction}:null;
+   if(I.shot&&S.stage){
+     const {move='left'}=I.shot;
+     if(move!=='spin'||skill().wide){
+       if(P.cd>.18){if(S.drill)emit('early',{})}
+       else S.want={move,spinDir:I.shot.spinDir}
+     }
+   }
+   I.shot=null;
+   if(S.want&&P.cd===0){strike(direction,S.want.move,S.want.spinDir);S.want=null}
+   if(S.attack)S.shotA=S.attack.a=direction;
+ }
  function step(dt,I){
    S.voima?.tick(dt);
    if(S.trip?.inside){
-     I.shot=null;
+     // Säilytä kadun sijainti. Asento ja liikkeen ajoitus ovat yhteisiä.
+     if(S.emptyHands||S.gear||P.dead||S.voima&&!S.voima.can(P)){I.shot=null;I.ready=false;S.want=null}
+     P.cd=max(0,P.cd-dt);P.cast+=dt;P.aimT-=dt;
      const p=S.trip.person,ox=p.x,oz=p.z,held=I.hold??hypot(I.lx||0,I.ly||0)>.14;
      if(held&&!C.held)C.ref=C.c;C.held=held;
      camStep(dt,p);
@@ -1443,8 +1458,10 @@ function create(save){
      }else if(C.ref!==-PI/2){
        const sn=sin(C.ref),cs=cos(C.ref);[x,y]=[-sn*x+cs*y,-cs*x-sn*y]
      }
-     S.trip.step(dt,{lx:x,ly:y});
-     if(p.mv)p.ta=p.a;else p.a=p.ta;
+     S.trip.step(dt,{lx:x,ly:y,pace:(S.voima?.pace(P)??1)*(P.cd>0?P.rank.move:1)});
+     if(p.mv)p.ta=p.a;
+     p.a=I.face??p.ta;
+     batStep(I,p.ta);sweep();
      C.ds=min(.12,hypot(p.x-ox,p.z-oz));return
    }
    if(S.trip?.road){S.trip.step(dt,I);I.shot=null;return}
@@ -1481,19 +1498,7 @@ function create(save){
         mv[0]/=m;mv[1]/=m;
         P.ta=atan2(mv[1],mv[0]);sp=pace*min(1,(lm-.1)/.75)
       }
-      // Maila käyttää aina tämänhetkistä kulkusuuntaa, pysähdyksissä viimeistä.
-      // Puskuri tallettaa vain liikkeen. Suunta voi vielä vaihtua ennen vuoroa.
-      S.aim=!S.gear&&S.stage&&I.ready?{a:P.ta}:null;
-      if(I.shot&&S.stage){
-        const {move='left'}=I.shot;
-        if(move!=='spin'||skill().wide){
-          if(P.cd>.18){if(S.drill)emit('early',{})}
-          else S.want={move,spinDir:I.shot.spinDir}
-        }
-      }
-      I.shot=null;
-      if(S.want&&P.cd===0){strike(P.ta,S.want.move,S.want.spinDir);S.want=null}
-      if(S.attack)S.shotA=S.attack.a=P.ta;
+      batStep(I,P.ta);
       if(P.cd>0)sp*=P.rank.move;
       mvx=mv[0]*sp*dt;mvz=mv[1]*sp*dt;P.x+=mvx+P.kx*dt;P.z+=mvz+P.kz*dt;
       P.kx*=exp(-10*dt);P.kz*=exp(-10*dt);
@@ -1802,28 +1807,16 @@ function pack(quads){
   return{buf,ix};
 }
 // Leikkausmalli metreissä. Sama kärkipuskuri, materiaalit ja varjokartta kuin kadulla.
-// Valopajan reunaa jatkaa peittävä saumattu peltikatto. Kynnyksillä
+// Näkyvän tilan reunaa jatkaa peittävä saumattu peltikatto. Kynnyksillä
 // piirretään vain valo ja karmi. Viereisestä tilasta ei tarvita mallia.
 function finishStudio(room,plane,block,lights){
  const [w,h]=room.size,kind=room.area.id;
- const deck=(x,z,a,b)=>{
-   plane(x,z,.014,a,b,0x52637b,21);
-   // Saumat samaan paikkaan myös kynnyksen toiselta puolelta katsottuna.
-   for(let z0=Math.ceil((z-b/2+room.area.box[1])/3.2)*3.2-room.area.box[1];z0<z+b/2;z0+=3.2){
-     plane(x,z0,.021,a,.037,0x1f3244,24);
-     plane(x,z0+.022,.022,a,.019,0x8197a2,24)
-   }
- };
- // Alapinta estää mustan myös seinän automaattisessa leikkauksessa.
- plane(w/2,h/2,-.012,160,160,0x536275,21);
- // Katon neljä lappeetta, ei päällekkäisiä koplanaarisia pintoja.
- for(const edge of [-1,1]){
-   deck(w/2+edge*(w/2+32),h/2,64,h);
-   deck(w/2,h/2+edge*(h/2+32),w+128,64)
- }
+ // Myös mutkikkaan käytävän kaikki kolot peittyvät. Saumat ovat
+ // maailmankoordinaateissa, joten ne säilyvät kynnyksen yli kulkiessa.
+ plane(w/2,h/2,-.012,w+256,h+256,0x52637b,21);
  // Kattopinnan peittäviä rakenteita. Paikat eivät perustu muiden huoneiden sisältöön.
  const [left,top]=room.area.box;
- for(let i=-2;i<=4;i++){
+ for(let i=Math.floor((left-12)/6.7);i*6.7<=left+w+12;i++){
    const x=i*6.7+1.65-left,bend=i%2?.36:0;
    const duct=(z,len)=>{
      for(const [dx,r,y,c]of [[0,.36,.19,0x3c5669],[.38,.085,.14,0xb48660],[.57,.095,.12,0x627982]])
@@ -1831,7 +1824,7 @@ function finishStudio(room,plane,block,lights){
      for(let j=1.4;j<len;j+=2.7)block(x+.16,z-len/2+j,.03,.99,.095,.24,0x728191,24)
    };
    duct(-9.5,16);duct(h+9.5,16);
-   for(let j=-2;j<=4;j++){
+   for(let j=Math.floor((top-12)/6.4);j*6.4<=top+h+12;j++){
      const u=x+2.5+bend,v=j*6.4+.82-top;
      if(u>-2.6&&u<w+2.6&&v>-2.3&&v<h+2.3)continue;
      if(u< -12||u>w+12||v< -12||v>h+12||(i+j)%3===0)continue;
@@ -1841,8 +1834,9 @@ function finishStudio(room,plane,block,lights){
      block(u,v+.62,.25,2.24,.08,.04,0xb3835e,24)
    }
  }
- for(const [x,z,a,b] of room.walls){
-   const side=x===a,dx=side?(x===0?-1:1):0,dz=side?0:(z===0?-1:1);
+ for(const [x,z,a,b,nx,nz] of room.walls){
+   if(!nx&&!nz)continue;
+   const side=x===a,dx=-nx,dz=-nz;
    const rail=(offset,y,width,height,c,m=0)=>block((x+a)/2+dx*offset,(z+b)/2+dz*offset,y,
      side?width:a-x,side?b-z:width,height,c,m);
    rail(.34,0,.49,1.12,0x4a5860,22);rail(.37,1.12,.58,.105,0x455865);
@@ -1851,8 +1845,8 @@ function finishStudio(room,plane,block,lights){
    for(let j=.36;j<Math.abs(a-x)+Math.abs(b-z);j+=1.45)
      block(x+dx*1.04+(side?0:j),z+dz*1.04+(side?j:0),.04,side?.42:.08,side?.08:.42,.18,0x56646a)
  }
- for(const [x,z,d] of room.open){
-   const side=x===0||x===w,ax=side?(x===0?1:-1):0,az=side?0:(z===0?1:-1);
+ for(const [x,z,d,ax,az] of room.open){
+   const side=!!ax;
    const plate=(u,v,y,width,depth,t,c,m=0)=>block(x+ax*v+(side?0:u),z+az*v+(side?u:0),y,
      side?depth:width,side?width:depth,t,c,m);
    plate(0,.07,.029,d,1,.024,0x294951);
@@ -1860,10 +1854,10 @@ function finishStudio(room,plane,block,lights){
      plate(k*d/2,.02,.03,.16,.5,1.3,0xc09d65);
      plate(k*d/2,.22,1.33,.16,.14,.04,0x83ffe7,255);
      plate(0,.08+k*.37,.056,d,.043,.01,0x79efd9,255);
-     for(let j=0;j<6;j++)plate(k*j*.07,.55+j*.054,.036,.1,.112,.01,0x85ded2,255)
    }
    lights.push([x+ax*.4,1.75,z+az*.4,3.8,[.28,.82,.76]])
  }
+ if(!room.studio)return;
  if(kind==='halli'){
    for(const side of [-1,1]){
      plane(10+side*1.36,h/2,.015,.052,h,0xe0a85b);
@@ -1886,10 +1880,8 @@ function finishStudio(room,plane,block,lights){
  }
 }
 function interior(room,area){
- if(room.portals){
-   area=area||Valopaja.zone(room,...room.entry);
-   room=Valopaja.slice(room,area)
- }
+ area=area||Valopaja.zone(room,...room.entry);
+ room=Valopaja.slice(room,area);
  const [w,h]=room.size,Q=[],lights=[];
  const color=s=>Number.parseInt(s.slice(1),16);
  const tone=(c,f)=>[16,8,0].reduce((a,n)=>a|(Math.min(255,Math.round((c>>n&255)*f))<<n),0);
@@ -1907,18 +1899,21 @@ function interior(room,area){
    }
  }
  const wood=room.floor==='wood',tile=room.floor==='tile',floor=({wood:0xaf8762,tile:0x93a6a8,carpet:0x766c7e,concrete:0x85898b})[room.floor];
- plane(w/2,h/2,0,w,h,floor,area?(wood?23:20):0);
- if(area)finishStudio(room,plane,block,lights);
+ finishStudio(room,plane,block,lights);
  const pitch=wood?.29:tile?.74:1.8;
- for(let j=0;j*pitch<h;j++){
-   const z=pitch*j;
-   if(wood&&j%3)plane(w/2,z+pitch/2,.002,w,Math.min(h-z,pitch),tone(floor,j%2?.94:1.04));
-   plane(w/2,z,.004,w,.018,tone(floor,.7));
-   if(wood)for(let x=.6+(j%4)*.85;x<w;x+=3.5)plane(x,z+pitch/2,.004,.018,pitch,tone(floor,.75))
+ for(const [l,t,r,b] of room.rects){
+   const w=r-l,h=b-t,x=l+w/2;
+   plane(x,t+h/2,0,w,h,floor,wood?23:20);
+   for(let j=Math.floor(t/pitch);j*pitch<b;j++){
+     const z=pitch*j,start=Math.max(t,z),end=Math.min(z+pitch,b),mid=(start+end)/2;
+     if(wood&&j%3)plane(x,mid,.002,w,end-start,tone(floor,j%2?.94:1.04),23);
+     if(z>=t)plane(x,z,.004,w,.018,tone(floor,.7));
+     if(wood)for(let u=.6+(j%4)*.85;u<r;u+=3.5)if(u>=l)plane(u,mid,.004,.018,end-start,tone(floor,.75))
+   }
+   if(!wood)for(let u=pitch;u<r;u+=pitch)if(u>=l)plane(u,t+h/2,.004,.018,h,tone(floor,.7))
  }
- if(!wood)for(let x=pitch;x<w;x+=pitch)plane(x,h/2,.004,.018,h,tone(floor,.7));
- const trim=area?color(area.tint):[0x468584,0x97704c,0x506682,0x927279][room.level%4];
- for(const [a,b,c,d]of area?room.walls:[...room.walls,[0,0,w,0],[w,0,w,h],[w,h,0,h],[0,h,0,0]]){
+ const trim=area.tint?color(area.tint):[0x468584,0x97704c,0x506682,0x927279][room.level%4];
+ for(const [a,b,c,d]of room.walls){
    const x=(a+c)/2,z=(b+d)/2,l=Math.hypot(c-a,d-b),r=Math.atan2(d-b,c-a);
    const bar=(y,t,depth,col)=>block(x,z,y,l+.12,depth,t,col,0,r);
    bar(0,.085,.21,dark);bar(.085,.56,.16,trim);bar(.645,.052,.19,brass);
@@ -1978,16 +1973,14 @@ function interior(room,area){
  }
  if(!room.level&&room.entry){
    const [x,z]=room.entry;plane(x,z,.044,1.24,1.18,dark);
-   for(const k of [-1,1])plane(x,z+.48*k,.045,1.2,.043,0xffc579,255);
-   lights.push([x,2,z,4.5,[1,.72,.42]])
+   for(const k of [-1,1])plane(x,z+.48*k,.045,1.2,.043,0xffc579,25)
  }
  if(room.stairs){
    const [x,z]=room.stairs;
    for(let i=0;i<6;i++){
      const v=z+.6-i*.24,y=.05+i*.064;
-     block(x,v,0,1.34,.24,y,stone);plane(x,v+.1,y+.002,1.34,.036,0x8aefdc,255)
+     block(x,v,0,1.34,.24,y,stone);plane(x,v+.1,y+.002,1.34,.036,0x8aefdc,26)
    }
-   lights.push([x,2.1,z,5.4,[.38,.88,.89]])
  }
  if(area){
    const [ax,az]=area.box;
@@ -2141,7 +2134,12 @@ void main(){vec3 n=normalize(nn);if(w.y<-.02)discard;
      deck=1.;
      vec3 zinc=texture(uAt,vec3(plane*.34,6.)).rgb;
      float rib=1.-smoothstep(.0,.025,abs(fract(plane.x*.74)-.5));
-     a*=.67+zinc*.75+vec3(.18*vn(plane*.44)-.18*rib);
+     float seam=fract(plane.y/3.2);
+     a*=.67+zinc*.75+vec3(.18*vn(plane*.44)-.18*rib-.32*(1.-smoothstep(.0,.012,seam)));
+   }else if(mat==25||mat==26){
+     // Oven ja portaiden opasteraidat. Itse tasanne näkyy aina.
+     if((mat==25&&uStudio.w!=2.)||(mat==26&&uStudio.w!=3.))discard;
+     e=1.;
    }else if(mat==24)deck=2.;
    else if(mat==20||mat==22||mat==23){
      vec3 pat=texture(uAt,vec3(plane*vec2(.66,.95),mat==23?7.:2.)).rgb;
@@ -2368,7 +2366,7 @@ function shadowM(tx0,tz0){const l=SUN,a=[l[2],0,-l[0]],n=Math.hypot(a[0],a[2]);a
   return new Float32Array([a[0]/R,b[0]/R,-l[0]/40,0, 0,b[1]/R,-l[1]/40,0, a[2]/R,b[2]/R,-l[2]/40,0, -da/R,-db/R,dl/40,1]);}
 // Vain nykyinen huoneisto varaa omaa GPU-muistia. Kaupunkimallit säilyvät paluuta varten.
 let indoor=null;
-function level(room,area=null){
+function level(room,area=null,guide=null){
   if((indoor?.room||null)!==room||indoor&&indoor.area!==area){
     if(indoor){
       gl.deleteVertexArray(indoor.v);
@@ -2381,6 +2379,8 @@ function level(room,area=null){
       indoor.a.set([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,.02,0,1]);indoor.c=1
     }
   }
+  // Opasteen vaihto ei vaadi uuden mallin latausta.
+  if(indoor)indoor.guide=guide==='out'?2:guide==='stairs'?3:1;
   return indoor?.lights
 }
 function drawAll(P,city=true){
@@ -2389,7 +2389,7 @@ function drawAll(P,city=true){
   if(indoor){
     if(f)gl.uniform1f(f,1);
     if(P.u.uCity)gl.uniform1f(P.u.uCity,0);
-    if(P.u.uStudio)gl.uniform4f(P.u.uStudio,cam.x15,cam.z15,cam.reach15,indoor.area?1:0);
+    if(P.u.uStudio)gl.uniform4f(P.u.uStudio,cam.x15,cam.z15,cam.reach15,indoor.guide);
     one(indoor,!indoor.up);indoor.up=true;
     if(P.u.uStudio)gl.uniform4f(P.u.uStudio,0,0,0,0)
   }else if(city){if(f)gl.uniform1f(f,1);if(P.u.uCity)gl.uniform1f(P.u.uCity,1);
@@ -2436,11 +2436,11 @@ return{init,style,resize,driveZoom,fitStudio,frame,level,begin,wardrobe,push,bas
 })();
 </script>
 <script src="./maailma/tiet7/siirtyma.js"></script>
-<script src="./retki.js?v=15"></script>
+<script src="./retki.js?v=16"></script>
 <script src="./pyora/pyora.js"></script>
-<script src="./harjoitus/valineet.js?v=14"></script>
+<script src="./harjoitus/valineet.js?v=16"></script>
 <script src="./botit/botit.js?v=9"></script>
-<script src="./botit/toiminta.js?v=1"></script>
+<script src="./botit/toiminta.js?v=2"></script>
 <script src="./botit/koe.js?v=1"></script>
 <script src="./botit/koe-ui.js?v=2"></script>
 <script src="./auto/auto.js?v=2"></script>
@@ -2892,7 +2892,11 @@ function connectTrip(){
  S.walkers=S.people.list();Gfx.wardrobe(S.walkers);
  const B=globalThis.LautturiPyora;
  actions=LautturiRetki.controller({t:TJ,area:areaId,S:()=>S,data:extra,B,ui:{$,button,para,menu,row,resume,say,el,body,
-   cityUrl:id=>Pelitilat.url(false,id,run.level),store:()=>true}});
+   cityUrl:id=>Pelitilat.url(false,id,run.level),store:()=>true,
+   inView(x,z){
+     const [a,b]=Gfx.project(x,.1,z);
+     return abs(a*px)<innerWidth/2&&abs(b*px)<innerHeight/2
+   }}});
  actions.attach(null);
  S.car=LautturiAuto.create(S,areaId);
  if(globalThis.LautturiToiminta)S.voima=LautturiToiminta.create(S,{template:S.trialFoe});
@@ -3031,7 +3035,7 @@ function events(){
      // Pyörteen askel roiskauttaa märkää kiveystä ja tuntuu jalassa.
      const x=S.P.x+.25*cos(e.a),z=S.P.z+.25*sin(e.a);
      Snd.tone(.3,.13,92,40);Snd.noise(.12,.1,900,190);kick(1.4);
-     if(set.shake)for(let i=0;i<14;i++){const b=rnd()*TAU,v=1.1+rnd()*1.7;part('d',x+.2*cos(b),.05,z+.2*sin(b),cos(b)*v,1.2+rnd()*1.6,sin(b)*v,.5,[.55,.66,.76],1)}
+     if(set.shake&&!S.trip?.inside)for(let i=0;i<14;i++){const b=rnd()*TAU,v=1.1+rnd()*1.7;part('d',x+.2*cos(b),.05,z+.2*sin(b),cos(b)*v,1.2+rnd()*1.6,sin(b)*v,.5,[.55,.66,.76],1)}
      break}
     case 'notice':Snd.groan(.25*Snd.vol(e.x,e.z),e.fresh?91:65);break;
     case 'impact':{
@@ -3129,11 +3133,14 @@ function drawCar(cx,cz,far){
 function drawInside(dt){
   const {inside,person}=S.trip;
   Gfx.begin();lights.length=0;
-  for(const args of Gfx.level(inside,studioFrame?.area||null))L(...args);
-  const p={...S.P,...person,cast:9,inv:0,aimT:0};
+  const guide=actions.hint?.kind;
+  for(const args of Gfx.level(inside,studioFrame.area,guide))L(...args);
+  if(guide==='out')L(inside.entry[0],2,inside.entry[1],4.5,[1,.72,.42]);
+  if(guide==='stairs')L(inside.stairs[0],2.1,inside.stairs[1],5.4,[.38,.88,.89]);
+  const p={...S.P,...person,inv:0};
   Rig.dude(p,T,dt,S,0);
-  if(studioFrame)L(p.x+.5*cos(p.a),1.75,p.z+.5*sin(p.a),6,[.56,.61,.66],99);
-  else L(p.x+.45*cos(p.a),2.1,p.z+.45*sin(p.a),8.5,[.95,.98,1],99);
+  if(S.pack)Rig.range(S.pack.scene(),T);
+  L(p.x+.5*cos(p.a),1.75,p.z+.5*sin(p.a),6,[.56,.61,.66],99);
   lights.sort((a,b)=>a.k-b.k);
   const r=Gfx.frame({lights,pn:0,decals:[],hurt:0,low:0,t:T,fade,dark:mode==='play'?0:.19,px:p.x,pz:p.z,q});
   $('c').style.transform='translate('+(-r.ex*view.s)+'px,'+r.ey*view.s+'px)'
@@ -3154,8 +3161,8 @@ function draw(dt){
    if(o.m==='barrel'&&rnd()<dt*33)part('f',o.x+rnd()*.44-.22,1.03,o.z+rnd()*.44-.22,.24,1.85+rnd(),.18,.3+rnd()*.45,[1,.59,.18],3)
  });
  if(areaId==='hki'){
-   const o=S.trip?.find(Valopaja.id);
-   if(o&&hypot(o.x-cx,o.z-cz)<far)L(o.x,1.65,o.z,4.3,[.29,.98,.83],5)
+   const o=actions?.hint?.o;
+   if(o?.id===Valopaja.id)L(o.x,1.65,o.z,4.3,[.29,.98,.83],5)
  }
  drawMachines(cx,cz,far);
  drawCar(cx,cz,far);
@@ -3292,7 +3299,7 @@ addEventListener('keydown',e=>{
   if($('picker').open||$('desk').open)return;
   if(mode==='play'){
     if(!pack.hidden&&e.code==='Escape'){closePack();bag.focus({preventScroll:true});return}
-    if(!e.repeat&&onStreet()){
+    if(!e.repeat&&onFoot()){
       if(e.code==='KeyI'){togglePack();return}
       if(e.code==='KeyF'){chat();return}
       if(e.code==='Digit0'){take(S.emptyHands?S.lastKit:'empty');return}
@@ -3444,8 +3451,8 @@ function activityMenu(){
    const r=el('div','','koeRow skillTest');body.append(r);
    r.append(el('span',(p===S.P?'Sinä':p.name)+' · '+roundValue(v.get(p).value)));
    for(const [txt,num] of [['Keltainen',35],['Punainen',12]]){
-     const b=button(txt,()=>{v.samplePower(p,num);updatePeople();resume()},'',r);
-     b.disabled=!open||v.state(p)==='tied'||p.dead;b.dataset.power=num
+     const b=button(txt,()=>{v.samplePower(p,num);if(!S.trip?.inside)updatePeople();resume()},'',r);
+     b.disabled=!(open||p===S.P&&S.trip?.inside)||v.state(p)==='tied'||p.dead;b.dataset.power=num
    }
  }
 }
@@ -3485,7 +3492,7 @@ function stat(){
  if(S.trip)actions.actions();
  dashboard();
  if(S.voima&&!S.voima.can(P))$('drive').hidden=$('ride').hidden=$('use').hidden=true;
- if(onStreet()&&S.gear){
+ if(onFoot()&&S.gear){
    const hint=S.gear.status();$('beat').hidden=!hint;
    if(hint&&$('beat').textContent!==hint)$('beat').textContent=hint
  }
@@ -3529,7 +3536,7 @@ function terrain(c){
 // Yläraja 12 päivitystä sekunnissa, paikallaan vain jos jokin muuttuu.
 // Pidä V1:n boolean yhteensopivana. Lisäkenttä erottaa suuren kartan.
 const mini=$('mini'),mc=mini.firstElementChild.getContext('2d');
-let sheet=null,miniTime=-1,miniKey='',miniBounds=null;
+let sheet=null,miniTime=-1,miniKey='',miniBounds=null,miniArea=null;
 function sizes13(host){
  const row=el('div','','miniSizes');
  row.setAttribute('role','group');row.setAttribute('aria-label','Pienoiskartan koko');
@@ -3544,11 +3551,12 @@ function place13(r,p){
  if(r?.inside){
    // level on järjestysluku. Käytä rakennuksen omaa kerrosmerkintää.
    const {name,levelLabel}=r.inside;
-   if(r.inside.portals&&r.inside.id===Valopaja.id)return name+' · '+Valopaja.zone(r.inside,r.person.x,r.person.z).name;
-   if(!levelLabel||name.includes(levelLabel))return name;
+   const area=r.person&&Valopaja.zone(r.inside,r.person.x,r.person.z);
+   const tail=!area||area.name==='Sisätila'||name.endsWith(area.name)?'':' · '+area.name;
+   if(!levelLabel||name.includes(levelLabel))return name+tail;
    const i=name.lastIndexOf(' · ');
    const base=i>0&&levelLabel.endsWith(name.slice(i+3))?name.slice(0,i):name;
-   return base+' · '+levelLabel
+   return base+' · '+levelLabel+tail
  }
  if(r?.road)return r.road.source||r.road.name;
  if(!TJ.city)return 'Rautatientori';
@@ -3570,11 +3578,11 @@ function updateMini(){
  if($('map').hidden!==(!!size||hide))$('map').hidden=!!size||hide;
  if(bar.dataset.size!==String(size)){bar.dataset.size=size;miniKey=''}
  if(hidden){miniBounds=null;miniKey='';return}
- // Sisätiloissa ja maantiellä kaupungin simulaatiokello on pysäytetty.
+ // Paikallisessa näkymässä käytä piirron kelloa.
  const clock=S.trip?.local()?T:S.t;
- if(clock>=miniTime&&clock-miniTime<1/12&&miniKey&&
-    (!S.trip?.inside?.portals||$('place13').textContent===place13(S.trip,S.P)))return;
- miniTime=clock;
+ const area=S.trip?.inside?Valopaja.zone(S.trip.inside,S.trip.person.x,S.trip.person.z):null;
+ if(clock>=miniTime&&clock-miniTime<1/12&&miniKey&&miniArea===area)return;
+ miniTime=clock;miniArea=area;
  const r=S.trip,p=S.P,target=S.target(),x=Math.round(p.x*2),z=Math.round(p.z*2),big=size===2;
  const local=r?.local(),where=place13(r,p),label=$('place13');
  const key=[size,x,z,Math.round(p.ta*50),S.stage,S.pin,S.seen.size,S.notes.length,S.used.length,
@@ -3772,7 +3780,10 @@ function dashboard(){
  if(!S.trip.road&&S.trip.nearby()?.kind!=='road')$('use').hidden=true
 }
 on('drive',toggleCar);
-function onStreet(){return mode==='play'&&S?.exploring&&!driving()&&!S.P.dead&&(!S.voima||S.voima.can(S.P))&&!S.trip?.local()&&!S.trip?.cycling()}
+// Reppu ja eleet toimivat myös huoneessa. Kadun keskustelut edellyttävät
+// lähistöllä olevaa katuhahmoa samassa koordinaatistossa.
+function onFoot(){return mode==='play'&&S?.exploring&&!driving()&&!S.P.dead&&(!S.voima||S.voima.can(S.P))&&!S.trip?.road&&!S.trip?.cycling()}
+function onStreet(){return onFoot()&&!S.trip?.inside}
 function closePack(){
  if(pack.hidden)return;
  pack.hidden=$('packShade').hidden=true;bag.setAttribute('aria-expanded','false')
@@ -3782,7 +3793,7 @@ function cancelAim(){
  I.shot=I.fire=I.face=null;I.ready=false;S.want=S.aim=null
 }
 function togglePack(){
- if(!onStreet()||!S.pack)return;
+ if(!onFoot()||!S.pack)return;
  if(!pack.hidden){closePack();return}
  cancelAim();pack.hidden=$('packShade').hidden=false;bag.setAttribute('aria-expanded','true')
 }
@@ -3801,7 +3812,7 @@ function updatePeople(dt=0){
  }
 }
 function visibleGear(){
- if(S.emptyHands||driving()||S.trip?.cycling()||S.trip?.local()||S.P.dead)return 'none';
+ if(S.emptyHands||driving()||S.trip?.cycling()||S.trip?.road||S.P.dead)return 'none';
  if(!S.gear)return 'bat';
  const item=S.gear.item();
  return item.kind==='linko'?'sling':item.state==='held'?'knife':'none'
@@ -3817,10 +3828,10 @@ function equip(kind){
  if(empty&&!S.emptyHands)S.lastKit=prior;
  S.emptyHands=empty;
  if(!empty)S.calm=false;
- S.gear=S.pack.gear();updatePeople();store();return true
+ S.gear=S.pack.gear();if(!S.trip?.inside)updatePeople();store();return true
 }
 function take(kind){
- if(!onStreet()||!S.pack)return;
+ if(!onFoot()||!S.pack)return;
  // Ota valinta vastaan heti. Keskeneräinen liike saa päättyä normaalisti.
  if(!equip(kind)){
    queuedKit13=kind;closePack();say('Vaihto liikkeen päätyttyä',850);return
@@ -3902,7 +3913,7 @@ function cityJournal(fromChat=false){
    article.append(el('strong',quality),el('p',n.text),el('small',n.source));
    body.append(article)
  }
- if(run?.level&&S.pack&&!S.P.dead&&!driving()&&!S.trip?.cycling()&&!S.trip?.local()){
+ if(run?.level&&S.pack&&!S.P.dead&&!driving()&&!S.trip?.cycling()&&!S.trip?.road){
    const calm=button(S.calm?'Lopeta rauhallinen kävely':'Rauhallinen kävely',()=>{
      if(S.calm)S.calm=false;
      else{if(!equip('empty'))return;S.calm=true}
@@ -3916,7 +3927,7 @@ function cityJournal(fromChat=false){
 }
 function quickStatus(){
  trial?.update();
- const open=onStreet(),near=open&&S.people?.near();
+ const open=onFoot(),near=onStreet()&&S.people?.near();
  $('talk').hidden=!near;
  if(near){
    const label='Juttele · '+near.name+' · '+feeling(near)+' ilme';
@@ -4180,7 +4191,8 @@ function location11(x,z,room=null,rx,rz){
  const place={city:areaId,tile,x:round(x),z:round(z),name};
  if(room){
    // Huonetieto on lisäviite. Sitä ei käytetä siirtämään tarkkaa paikallispistettä.
-   const exact=LautturiRetki.free(room,round(rx),round(rz));
+   const exact=LautturiRetki.free(room,round(rx),round(rz))&&
+     LautturiRetki.indoorPlan(room).at(rx,rz)===LautturiRetki.indoorPlan(room).at(round(rx),round(rz));
    Object.assign(place,{room:room.id,rx:exact?round(rx):rx,rz:exact?round(rz):rz});
    const zone=room.zones.find(o=>o.box?rx>o.box[0]&&rz>o.box[1]&&rx<o.box[2]&&rz<o.box[3]:hypot(rx-o.at[0],rz-o.at[1])<.65);
    if(zone)Object.assign(place,{zone:zone.id,zoneName:zone.name})
@@ -4214,7 +4226,7 @@ function projectMarks(){
    if(!room&&!p.room&&!S.trip.local()&&abs(p.x-S.P.x)<70&&abs(p.z-S.P.z)<70){
      const [u,v]=Gfx.project(p.x,0,p.z);x=px*(hw/2+u);z=px*(hh/2+v)
    }else if(room&&p.room===room.id&&
-       (room.id!==Valopaja.id||Valopaja.zone(room,p.rx,p.rz)===Valopaja.zone(room,S.trip.person.x,S.trip.person.z))){
+       Valopaja.zone(room,p.rx,p.rz)===Valopaja.zone(room,S.trip.person.x,S.trip.person.z)){
      const [u,v]=Gfx.project(p.rx,0,p.rz);x=px*(hw/2+u);z=px*(hh/2+v)
    }
    z-=48;
@@ -4794,7 +4806,8 @@ function drawTracks(c,pos){
  c.restore()
 }
 function hudDraw(){
- const w=innerWidth,h=innerHeight,P=S.P,c=hx;
+ const room=S.trip?.inside;
+ const w=innerWidth,h=innerHeight,P=room?{...S.P,...S.trip.person}:S.P,c=hx;
  c.save();c.setTransform(hud.width/(hw*px),0,0,hud.height/(hh*px),0,0);
  c.clearRect(0,0,hw*px,hh*px);
  c.lineCap=c.lineJoin='round';
@@ -4802,75 +4815,22 @@ function hudDraw(){
    c.beginPath();c.arc(x,y,r,0,TAU);if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=b;c.stroke()}
  };
  const pos=(x,z,y=0)=>{const a=Gfx.project(x,y,z);return [px*(hw/2+a[0]),px*(hh/2+a[1])]};
- if(S.trip?.inside){
-   if(mode==='play'){
-     const {inside:r,person:p}=S.trip;
-     function sign(point,label,color){
-       const [x,z]=point,d=hypot(p.x-x,p.z-z);
-       const closeDoor=r.portals&&point!==r.entry;
-       if(d<(closeDoor ? .68 : 1.56))return;
-       let [u,v]=pos(x,z,.5);
-       if(closeDoor&&d<2.6){
-         const [i,j]=pos(p.x,p.z,.85),s=Math.max(1,Math.min(84/Math.max(1,abs(u-i)),59/Math.max(1,abs(v-j))));
-         u=i+(u-i)*s;v=j+(v-j)*s
-       }
-       const dx=u-w/2,dy=v-h/2,f=Math.min(1,(w/2-61)/Math.max(1,abs(dx)),(h/2-94)/Math.max(1,abs(dy)));
-       u=w/2+dx*f;v=h/2+dy*f;
-       c.save();c.translate(u,v);c.font='600 12px system-ui';c.textAlign='center';
-       const caption=label+' '+Math.ceil(d)+' m',a=Math.ceil(c.measureText(caption).width/2)+7;
-       c.fillStyle='#091921e8';c.beginPath();c.roundRect(-a,-11,a*2,22,7);c.fill();
-       c.fillStyle=color;c.fillText(caption,0,4);
-       if(f<1){
-         c.rotate(Math.atan2(dy,dx));const s=Math.min(a/Math.max(.01,abs(cos(Math.atan2(dy,dx)))),11/Math.max(.01,abs(sin(Math.atan2(dy,dx)))));
-         c.beginPath();c.moveTo(s+8,0);c.lineTo(s,-4);c.lineTo(s,4);c.fill()
-       }
-       c.restore()
-     }
-     if(r.stairs)sign(r.stairs,'Portaat','#9ff1eb');
-     if(r.id===Valopaja.id){
-       const area=Valopaja.zone(r,p.x,p.z);
-       for(const [a,b,x,z] of Valopaja.exits(r,area)){
-         const to=r.zones.find(o=>o.id===(area.id===a?b:a));
-         if(hypot(x-p.x,z-p.z)<8)sign([x,z],to.name,'#a3ffed')
-       }
-       if(area.id==='halli')sign(r.entry,'Ulos','#ffda9b')
-     }else if(!r.level)sign(r.entry,'Ulos','#ffda9b')
-   }
-   c.restore();return
- }
- // Lähtöaukion oma kyltti ankkuroituu katupisteeseen myös kameraa kääntäessä.
- if(mode==='play'&&areaId==='hki'&&!S.trip?.local()&&!driving()&&!S.trip?.cycling()){
-   const door=S.trip?.find(Valopaja.id);
-   if(door){
-     const d=hypot(P.x-door.x,P.z-door.z);
-     if(d<15&&S.W.sight(P,door)){
-       const [x,y]=pos(door.x,door.z);
-       c.save();c.translate(x,y);
-       c.strokeStyle='#9dfbe5';c.lineWidth=2;c.beginPath();c.ellipse(0,0,17,11,0,0,TAU);c.stroke();
-       c.fillStyle='#b4ffed';c.beginPath();c.moveTo(-6,-4);c.lineTo(0,1);c.lineTo(6,-4);c.lineTo(6,0);c.lineTo(0,5);c.lineTo(-6,0);c.fill();
-       if(d>1.75){
-         c.font='bold 13px system-ui';c.textAlign='center';const s=d<=3.5?'Valopaja':'Valopaja · '+Math.ceil(d)+' m',a=Math.ceil(c.measureText(s).width/2)+7;
-         c.fillStyle='#092934f2';c.beginPath();c.roundRect(-a,-36,a*2,23,8);c.fill();c.strokeStyle='#57d6c0';c.lineWidth=1;c.stroke();
-         c.fillStyle='#d8ffef';c.fillText(s,0,-20)
-       }
-       c.restore()
-     }
-   }
- }
- drawTracks(c,pos);
+ if(!room)drawTracks(c,pos);
  const [u,v]=pos(P.x,P.z);
  const line=(list,s,l=1)=>{
    c.beginPath();for(const [x,y] of list)c.lineTo(x,y);c.lineWidth=l;c.strokeStyle=s;c.stroke()
  };
- // Wind-blown rain; contacts on stone are computed in the ground shader.
- const time=set.shake?T:0;
- c.beginPath();for(let j=0;j<w*h/2510;j++){
-   const x=(j*137.4+sin(j*179)*62-time*51)%(w+14),y=(j*211+time*(244+53*(j%3)))%(h+18);
-   c.moveTo(x<0?x+w:x,y);c.lineTo((x<0?x+w:x)-1.45,y+6+j%3)
+ if(!room){
+   // Wind-blown rain; contacts on stone are computed in the ground shader.
+   const time=set.shake?T:0;
+   c.beginPath();for(let j=0;j<w*h/2510;j++){
+     const x=(j*137.4+sin(j*179)*62-time*51)%(w+14),y=(j*211+time*(244+53*(j%3)))%(h+18);
+     c.moveTo(x<0?x+w:x,y);c.lineTo((x<0?x+w:x)-1.45,y+6+j%3)
+   }
+   c.strokeStyle='#c2dfef33';c.lineWidth=.85;c.stroke();
  }
- c.strokeStyle='#c2dfef33';c.lineWidth=.85;c.stroke();
  if(mode!=='play'||P.dead){c.restore();return}
- for(const f of S.foes){
+ if(!room)for(const f of S.foes){
    // Kipinät ankkuroidaan vain kohteeseen. Etuviuhkan väri jatkaa mailan vanaa.
    if(set.shake&&f.sparkAt!=null&&S.t-f.sparkAt<.36){
      const spin=f.reaction==='spin',drop=f.reaction==='down',up=f.reaction==='up';
@@ -4961,6 +4921,10 @@ function hudDraw(){
    if(swing<end){c.globalAlpha=.91*power;disc(...actual,1.35*px,'#fffbe4',ink,.65*px)}
    c.restore()
  }
+ if(!driving()&&S.gear&&!S.trip?.cycling())S.gear.draw(c,pos,T);
+ // Sisällä suunnistus kuuluu kartalle. Ovi ja portaat käyttävät samaa
+ // näkyvyystarkistusta kuin E ja kosketus.
+ if(room){c.restore();return}
  const dest=S.target();
  function marker(n,color,local=false){
    let [x,y]=pos(n.x,n.z);
@@ -4978,8 +4942,7 @@ function hudDraw(){
    }
    c.restore()
  }
- if(dest)marker(dest,'#ffc460');
- if(!driving()&&S.gear&&!S.trip?.cycling())S.gear.draw(c,pos,T);
+ if(dest&&dest.kind!=='door')marker(dest,'#ffc460');
  conversations(c,pos,w,h);
  if(S.trip)actions.streetView(c,pos,T);
  if(!S.drill)for(const [j,l] of TJ.records.entries())if(!S.notes.includes(j))marker(l,'#abdcdf',true);
@@ -5002,7 +4965,7 @@ function layout(){
 // Keskikohta on vartalossa, ei kengissä. Siirtymä riippuu vain kameratilasta.
 let studioFrame=null;
 function frameStudio(dt,room){
- if(room?.id!==Valopaja.id){studioFrame=null;return}
+ if(!room){studioFrame=null;return}
  const p=S.trip.person,g=Gfx.cam,B=Gfx.basis(),a=Valopaja.zone(room,p.x,p.z);
  const before=studioFrame?.p===p?studioFrame:null;
  const goal={x:g.x+B.f[0]*g.lift,z:g.z+B.f[1]*g.lift};
@@ -5010,8 +4973,8 @@ function frameStudio(dt,room){
  // Himmennä kynnyksen lähestyessä vain mallin kaukaisia osia.
  // Älä koskaan piirrä kahta huonetta päällekkäin.
  let near=1;
- for(const [,,x,z,w] of Valopaja.exits(room,a)){
-   const side=x===a.box[0]||x===a.box[2];
+ for(const {x,z,width:w,dx} of Valopaja.exits(room,a)){
+   const side=!!dx;
    near=min(near,hypot(side?p.x-x:p.z-z,max(0,abs(side?p.z-z:p.x-x)-w/2)))
  }
  g.x15=p.x;g.z15=p.z;g.reach15=1.3+24*near*near;
@@ -5068,13 +5031,17 @@ function tick(now){
          I.shot=null;I.ready=false;I.face=S.trip?.cycling()||held?null:S.gear.face();
          for(let i=0;i<n;i++){
            S.step(dt/n,I);
-           if(!S.P.dead&&!S.trip?.local()&&!S.trip?.cycling())S.gear.step(dt/n,{shot:i===0&&!held&&(!S.voima||S.voima.can(S.P))?shot:null,aim})
+           if(!S.P.dead&&!S.trip?.road&&!S.trip?.cycling())S.gear.step(dt/n,{shot:i===0&&!held&&(!S.voima||S.voima.can(S.P))?shot:null,aim})
          }
        }else for(let i=0;i<n;i++){
          S.step(dt/n,I);
          if(S.pack){const fired=S.pack.idle(dt/n);if(fired.length)gearEvents(fired)}
        }
-       if(!S.trip?.local()){if(!S.P.dead)updatePeople(dt);events();if(S.gear)gearEvents();fxStep(dt);if(mode==='play')ambience()}
+       if(!S.trip?.road){
+         if(!S.trip?.inside&&!S.P.dead)updatePeople(dt);
+         events();if(S.gear)gearEvents();fxStep(dt);
+         if(!S.trip?.inside&&mode==='play')ambience()
+       }
        const feedback=S.voima?.message();if(feedback)say(feedback,1900);
        if(S.P.dead>1.3)down();
      }
@@ -5082,7 +5049,6 @@ function tick(now){
        slow=lerp(slow,raw>.032?1:0,.055);
        if(slow>.8&&lvl<3){lvl++;layout();q=false;frames=slow=0}
      }
-     stat()
    }
    if(mode==='play'||mode==='title')T+=dt;
    frameCamera(dt);
@@ -5090,6 +5056,7 @@ function tick(now){
    const room=S.trip?.inside||null;
    frameStudio(dt,room);
    if(!room)Gfx.level(null);
+   if(mode==='play')stat();
    if(room){drawInside(dt);hudDraw()}
    else if(S.trip?.road){
      hx.save();hx.setTransform(hud.width/innerWidth,0,0,hud.height/innerHeight,0,0);

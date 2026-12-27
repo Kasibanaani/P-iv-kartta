@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Hiekkalaatikko ja Valopaja · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Sisätilat 16 · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kolme aloitusvalintaa
 
@@ -30,17 +30,23 @@ Kokeessa palkki on vihreä arvosta 50 ylöspäin. Keltainen alkaa arvosta 20 ja 
 
 `botit/koe.js` sisältää havainnot, rajatun muistin ja toimintojen valinnan. `botit/koe-ui.js` näyttää koevalinnat ja pysäytetyn tilanteen. `botit/toiminta.js` sisältää pelitilojen yhteiset säännöt, palautumisen ja testirajat. Tavalliset kulkijat jatkavat omia töitään tiedostossa `botit/botit.js`.
 
-## Kokeile Valopajaa Helsingissä
+## Sisällä kaikissa kolmessa kaupungissa
 
-**Vapaa → Helsinki → Ei yhtään → Lähde liikkeelle** antaa rauhallisen kokeen. Myös muut määrät käyvät. Lähtöaukiolla näkyy turkoosi **Valopaja**. Kävele aloitussuunnassa suoraan ylöspäin kohti merkkiä noin kaksi metriä ja napauta **Sisään · Valopaja**.
+Kamera seuraa nykyistä huonetta tai käytävää ja hidastaa sen laidalla. Kynnyksen yli kävellessä seuraava tila vaihtuu näkyviin. Pienkartta näyttää kerroksen seinät, turkoosit kulkuaukot ja portaat sekä katukerroksessa kultaisen ulko-oven. Nykyisen tilan kalusteet erottuvat kartalla. Pienkartasta pääset myös isoon karttaan.
+
+**Sisään**, **Portaat** ja **Takaisin kadulle** tulevat näkyviin vasta lähellä, kun näet kohteen. Paina painiketta tai E. Tarkista suunta pienkartasta. Kuvan reunoilla ei ole sisätilojen reittinuolia. Kokeile Jyväskylässä Suksipajaa. Kierrä sisäänkäynnin edessä olevan seinän taakse ja palaa samaa tietä.
+
+Reppu ja liikkeet toimivat myös sisällä. **Tauko → Pelikoe ja taidot** antaa kokeilla omia taitoja ja palautumista. Kadun ihmiset, ajoneuvot ja Hiekkalaatikon aukiokoe jäävät ulos. Lattialle jääneen esineen voi hakea samasta huoneesta ja kerroksesta.
+
+### Kokeile Valopajaa Helsingissä
+
+**Vapaa → Helsinki → Ei yhtään → Lähde liikkeelle** antaa rauhallisen kokeen. Myös muut määrät käyvät. Kävele lähtöaukiolta aloitussuunnassa suoraan ylöspäin noin kaksi metriä ja napauta **Sisään · Valopaja**.
 
 Kulje painosalin keskiviivoja eteenpäin yhdyskäytävään ja sen yli ateljeehen. Vasemmalla on kahvihuoneen sivuovi. Kahvihuoneesta pääsee alas käytävään ja sitä pitkin oikealle takaisin painosalin ovelle. Kadulle pääsee salin eteläisestä päädystä. Kokeile myös A- ja M-kameraa sekä näytön kääntämistä. Kamera pysähtyy lähelle seinää, mutta hahmo voi yhä liikkua. Turkoosi kynnys vaihtaa näkyvän huoneen.
 
-**Tarina → Helsinki → Avaa kaupunki → Kartta → Kohteet ja sisätilat → Sisään · Valopaja** vie suoraan painosaliin. Pelissä ja pienkartassa näkyy vain nykyinen tila. Kokeile lappua oviaukon kummallakin puolella. Pelinäkymän lappu seuraa paikallisia metrejä, vaikka huoneviite olisi tyhjä. Molemmat laput avautuvat kohdasta **Tauko → Muistilaput**.
+**Tarina → Helsinki → Avaa kaupunki → Kartta → Kohteet ja sisätilat → Sisään · Valopaja** vie suoraan painosaliin. Kokeile lappua oviaukon kummallakin puolella. Pelinäkymän lappu seuraa paikallisia metrejä, vaikka huoneviite olisi tyhjä. Molemmat laput avautuvat kohdasta **Tauko → Muistilaput**.
 
-Valopaja on tätä koetta varten luotu kuvitteellinen paikka. Katuovi on lähtöaukion kokeilumerkki. Yksi kerros `hki-valopaja/paja` sisältää neljä aluetta ja neljä kulkuaukkoa. Vain sen näkyvyys, kamerarajaus ja paikalliset materiaalit ovat kokeessa. Aiemmilla 374 tasolla säilyy kerroskohtainen näkymä.
-
-## Löydä talo ja vaihda kerrosta
+### Löydä talo ja vaihda kerrosta
 
 Valitse **Tarina → kaupunki → Avaa kaupunki → Kartta → Kohteet ja sisätilat**. Valinta **Ovelle** vie katupisteelle. Paina siellä **Sisään**. Luettelon suora **Sisään** vie samaan katukerrokseen. Vapaassa löydät oville kartan merkin avulla.
 
@@ -48,7 +54,7 @@ Valitse **Tarina → kaupunki → Avaa kaupunki → Kartta → Kohteet ja sisät
 - Tampereella Kauppahuone Kudelmassa on neljä kerrosta.
 - Jyväskylässä Forum avautuu Lasipihalle. Tutki viisi kerrosta ja Matkakeskuksen neljä tasoa.
 
-Seuraa turkoosia **Portaat**-merkkiä. Paina tasanteella **Portaat · valitse kerros** tai E ja valitse määränpää. Lyhyt aikahyppy vie saman rakennuksen tasanteelle. Kadulle pääset katukerroksesta. Tarinassa voit myös avata kerroskartan ja siirtyä saman kerroksen tasanteelle kartalta. Sisätilat ja ovet ovat pelin omia sommitelmia.
+Etsi pienkartalta turkoosit askelmat. Paina tasanteella **Portaat · valitse kerros** tai E ja valitse määränpää. Lyhyt aikahyppy vie saman rakennuksen tasanteelle. Kadulle pääset katukerroksesta. Tarinassa voit myös avata kerroskartan ja siirtyä saman kerroksen tasanteelle kartalta. Sisätilat ja ovet ovat pelin omia sommitelmia.
 
 ## Kirjoita siellä, missä seisot
 
@@ -82,7 +88,7 @@ Pystyssä väline, kamera, Tarinan kynä ja tauko ovat alhaalla keskellä. Kesku
 
 Linko pysäyttää zombin kaikissa pelitiloissa 2,7 sekunniksi lyhyen 0,14 sekunnin alkureaktion jälkeen. Elinvoima säilyy. Lähellä käytetään aseetonta liikettä. Heiton keila näyttää taitotasosta ja toimintakyvystä riippuvan suunnan vaihtelun.
 
-Avaa kadulla jalan kulkiessa **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
+Avaa jalan kulkiessa **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
 
 Kunkin aseman lähellä kulkee kolme ihmistä. Kokeile **Reppu → Tyhjät kädet**. Näppäin 0 vapauttaa kädet ja palauttaa edellisen välineen. Enintään kolme ilmekuplaa näyttää, miltä kohtaaminen vaikuttaa. Ilme tai vaatteen väri ei paljasta ihmisen aikeita. Voit kulkea ohi tai avata **Juttele** (F). Kokeile auttamista, jää hetkeksi lähelle tai anna toiselle tilaa. Kulkijat kohtaavat myös toisensa. Välineillä ei ole vaikutusta heidän terveyteensä.
 
@@ -94,7 +100,7 @@ Päiväkirjan **Rauhallinen kävely** pysäyttää zombit ja vapauttaa kätesi. 
 
 Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Pyyhkäisy alas tekee Laskun pään yltä alas. Pyyhkäisy ylös tekee Nousun takaa alhaalta ylös. Molemmat viedään perille yhdellä kädellä. Napautus tekee Kaaren. Sivupyyhkäisy käynnistää Pyörteen, kun taito on avautunut. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Mailan ennakkokeila ja latauspalkki on poistettu kaikista tiloista.
 
-Kameran **A** on automaatti ja **M** käsiohjaus. Napautus vaihtaa tilaa ja valinta säilyy. Automaatissa näpäytä vasemmalla ohjauspeukalolla lyhyesti paikallaan suunnataksesi kameran. Vaaka-asennossa jalan kulkevan hahmon keskikohta on automaatissa noin kahden kolmasosan kohdalla ylhäältä ja käsiohjauksessa keskellä. Vaihtoon kuluu 0,34 sekuntia peliaikaa. Pystynäkymä, auto, pyörä ja sisätilat säilyttävät oman kameransa.
+Kameran **A** on automaatti ja **M** käsiohjaus. Napautus vaihtaa tilaa ja valinta säilyy. Automaatissa näpäytä vasemmalla ohjauspeukalolla lyhyesti paikallaan suunnataksesi kameran. Kadulla vaaka-asennossa jalan kulkevan hahmon keskikohta on automaatissa noin kahden kolmasosan kohdalla ylhäältä ja käsiohjauksessa keskellä. Vaihtoon kuluu 0,34 sekuntia peliaikaa. Pystynäkymä, auto, pyörä ja sisätilat säilyttävät oman kameransa.
 
 Näppäimistöllä WASD liikuttaa ja nuolinäppäimet valitsevat liikkeen. E toimii tai lyö, R käynnistää pyörähdyksen sen avauduttua, Q suuntaa käsikameran, M avaa kartan ja Esc tauon. Hiirellä voi pyyhkäistä tai napsauttaa.
 
@@ -106,7 +112,7 @@ Jokaisen kokeilukaupungin aloitusaukiolla on yksi oranssi auto. Kävele lähelle
 
 Pakin enimmäisnopeus on 14,4 km/h myös maantiellä. Kaupungissa liikkuva auto voi jatkaa zombin ohi. Zombi kaatuu ja maahan jää runsaan kahden sekunnin ajaksi punainen jälki. Henkilöt, pyörä, huoltokoneet ja kiinteät esteet pysäyttävät auton edelleen.
 
-Pysähdy ja valitse **Nouse autosta**. Reppu on käytössä taas jalan kadulla. **Nouse pyörälle** tai paina B. Vapaassa Kartta → Ovet ja kulku näyttää välineiden ja ovien paikat. Tarinassa voit siirtyä suoraan sisälle kartalta. Tilat ja kalusteet ovat kuvitteellisia.
+Pysähdy ja valitse **Nouse autosta**. Reppu on käytössä taas jalan. **Nouse pyörälle** tai paina B. Vapaassa Kartta → Ovet ja kulku näyttää välineiden ja ovien paikat. Tarinassa voit siirtyä suoraan sisälle kartalta. Tilat ja kalusteet ovat kuvitteellisia.
 
 ## Kaupungit ja lähteet
 
@@ -150,9 +156,17 @@ Pohja © [Helsingin kaupunki](https://kartta.hel.fi/), kaupunkimittauspalvelut, 
 ja käyttöliittymän. `makeEngine` käyttää joko tarinaa tai `joinCity`-funktion
 kokoamaa aluetta. Valittu kaupunki ladataan kerralla. Vain lähin rakennuskanta
 lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
-Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmoa. Vain aktiivinen kerros varaa mallipuskurit. Kerroskartta on kaavio. Kierroksen 12 yhteensä 99 ovea, 254 tasoa ja 1 648 nimettyä paikkaa täydentävät 120 vanhaa tilaa. Näiden lisäksi Valopajalla on yksi ovi ja neljä nimettyä tilaa. Paikkoihin sisältyy myös käytäviä ja istumapaikkoja.
+Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmoa. Sisällä vain nykyinen huone tai käytävä varaa mallipuskurit. Kerroskartta on kaavio. Kierroksen 12 yhteensä 99 ovea, 254 tasoa ja 1 648 nimettyä paikkaa täydentävät 120 vanhaa tilaa. Näiden lisäksi Valopajalla on yksi ovi ja neljä nimettyä tilaa. Paikkoihin sisältyy myös käytäviä ja istumapaikkoja.
 
 ## Testit ja jatko
+
+**Sisätilat 16**
+
+`retki.js` muodostaa huoneet seinien päistä ja yhdistää yhtenäiset käytävät. Vanhoissa 120 tilassa ei ole nimettyjä pisteitä. Muissa on pisteitä, suorakulmioita tai Valopajan oma aluejako. Paikkaviitteet ja liikkumisen törmäysrajat säilyvät. Avoin sali kalustesaarekkeineen voi olla yksi näkymä. Kalusteen tukkimaa aukkoa ei merkitä reitiksi.
+
+`testit/sisat16.cjs` tarkistaa 375 tasoa, 1 884 aluetta, 1 725 kulkuaukkoa kumpaankin suuntaan, 25 034 sisustusesinettä ja 847 584 kamera-asentoa sekä välineiden ja kerrosten eristyksen. `testit/sisat16-selain.cjs` avaa Vapaan ja Tarinan, kokeilee pieniä tiloja, saleja, käytäviä ja portaita kaikissa kaupungeissa. Pitkät katuosuudet ohitetaan Vapaassa, sisällä moottori kulkee reitin pienin askelin. `testit/sisat16-ovet.cjs` kokeilee Suksipajan katveen sekä kävelee Hiekkalaatikon lähtöaukiolta Valopajaan. Käytä WebKitille asetusta `WEBKIT=1`.
+
+Valinnainen `testit/sisat16-kaikki.cjs` tarkistaa WebGL-kuvan jokaisen tason tulopisteessä suoraan moottorista. Käyttöliittymästä tehtäviin kulkukokeisiin valitaan otos. Tarkista yhdistämisen jälkeen aidolla puhelimella myös pystynäytön leveys, pitkän käytävän käännös ja pienkartan luettavuus. Avoimia sisältöpäätöksiä ei ole.
 
 **NPC-kokeilu ja toimintakyky**
 

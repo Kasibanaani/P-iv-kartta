@@ -20,6 +20,170 @@ function free(room,x,z,r=.32){
  }
  return true
 }
+// Näkymä ei muuta kerroksen seiniä, paikkaviitteitä tai törmäyksiä.
+// Jaa suorakulmainen pohja täsmälleen seinien päistä. Saman linjan
+// vastakkaiset vapaat päät ovat kynnys, ellei niiden välissä ole risteystä.
+// Irralliset väliseinät ja saarekkeet voi edelleen kiertää samassa tilassa.
+const plans=new WeakMap();
+function indoorPlan(room){
+ if(plans.has(room))return plans.get(room);
+ const [w,h]=room.size;
+ const axis=(i,end)=>[...new Set([0,end,...room.walls.flatMap(a=>[a[i],a[i+2]])])].sort((a,b)=>a-b);
+ const X=axis(0,w),Z=axis(1,h),cols=X.length-1,rows=Z.length-1;
+ const cells=new Array(rows*cols);
+ // Raja on 0 = avoin, 1 = seinä, 2 = mahdollinen aukko. Indeksit
+ // ovat metreistä muodostettuja välejä, eivät tasavälisiä pikseleitä.
+ function lines(i,across,along){
+   return across.map((v,k)=>{
+     if(!k||k===across.length-1)return new Uint8Array(along.length-1).fill(1);
+     const segments=[],cross=[];
+     for(const a of room.walls){
+       const x=a[i],z=a[1-i],u=a[i+2],b=a[3-i];
+       if(x===u&&x===v)segments.push([min(z,b),max(z,b)]);
+       else if(x!==u&&v>=min(x,u)&&v<=max(x,u))cross.push(z)
+     }
+     const line=new Uint8Array(along.length-1);
+     let last;
+     for(const [a,b] of segments.sort((a,b)=>a[0]-b[0])){
+       if(last!=null&&a>last&&min(v,across.at(-1)-v)>.8&&!cross.some(u=>u>=last&&u<=a)){
+         line.fill(2,along.indexOf(last),along.indexOf(a))
+       }
+       line.fill(1,along.indexOf(a),along.indexOf(b));
+       last=max(last||0,b)
+     }
+     // Vierekkäisten porrastettujen huoneiden päätyseinät voivat
+     // päättyä eri kohtiin. Molempien pitää päättyä tähän linjaan ja
+     // jatkua siitä vastakkaisiin suuntiin. Säilytä avoimet myyntisalit.
+     if(segments.length&&room.zones?.length){
+       for(const dir of [-1,1]){
+         const end=segments[dir<0?0:segments.length-1][dir<0?0:1];
+         const [a,b]=cross.filter(u=>(u-end)*dir>=0).sort((a,b)=>(a-b)*dir);
+         if(b==null||end===a||a===b||abs(b-a)>1.6)continue;
+         function points(u,d){
+           return room.walls.some(e=>e[1-i]===u&&e[3-i]===u&&
+             (e[i]===v&&(e[2+i]-v)*d>0||e[2+i]===v&&(e[i]-v)*d>0))
+         }
+         if(points(a,1)&&points(b,-1)||points(a,-1)&&points(b,1))
+           line.fill(2,along.indexOf(min(end,b)),along.indexOf(max(end,b)))
+       }
+     }
+     return line
+   });
+ }
+ const V=lines(0,X,Z),H=lines(1,Z,X),parts=new Map(),areas=[];
+ for(let start=0;start<cells.length;start++){
+   if(cells[start])continue;
+   const pending=[start],i=start%cols,j=Math.floor(start/cols);
+   const area=room.portals?room.zones.find(({box:[l,t,r,b]})=>X[i]>=l&&X[i]<r&&Z[j]>=t&&Z[j]<b):
+     {id:'view-'+areas.length,box:[w,h,0,0],floor:room.floor};
+   areas.push(area);parts.set(area,{rects:[],walls:[],open:[]});
+   while(pending.length){
+     const n=pending.pop();
+     if(cells[n])continue;
+     cells[n]=area;
+     const x=n%cols,z=Math.floor(n/cols);
+     if(!V[x][z])pending.push(n-1);
+     if(!V[x+1][z])pending.push(n+1);
+     if(!H[z][x])pending.push(n-cols);
+     if(!H[z+1][x])pending.push(n+cols)
+   }
+ }
+ // Seinien risteyksessä voi olla kulkukelvoton, suljettu nurkka.
+ // Piirrä se ympäröivän tilan mukana, säilytä senkin seinät ennallaan.
+ for(const area of areas.slice()){
+   const n=cells.indexOf(area),x=n%cols,z=Math.floor(n/cols);
+   if(cols<2||cells.lastIndexOf(area)!==n||min(X[x+1]-X[x],Z[z+1]-Z[z])>=.72)continue;
+   if([V[x][z],V[x+1][z],H[z][x],H[z+1][x]].every(e=>e===1)&&areas.length>1){
+     cells[n]=cells[x?n-1:n+1];
+     parts.delete(area);areas.splice(areas.indexOf(area),1)
+   }
+ }
+ const index=(axis,v)=>axis.findIndex(x=>x>v)-1;
+ function at(x,z){
+   if(!(x>=0&&z>=0&&x<w&&z<h))return null;
+   return cells[index(X,x)+cols*index(Z,z)]
+ }
+ // Yhdistä saman tilan vierekkäiset kaistat. Käytävä voi kiertää
+ // huoneen, haarautua tai vaihtaa leveyttä kesken matkan.
+ for(let j=0;j<rows;j++){
+   for(let i=0,end;i<cols;i=end){
+     const a=cells[j*cols+i],{rects}=parts.get(a);
+     end=i+1;
+     while(end<cols&&cells[j*cols+end]===a)end++;
+     const prev=rects.find(([l,,r,b])=>l===X[i]&&r===X[end]&&b===Z[j]);
+     if(prev)prev[3]=Z[j+1];else rects.push([X[i],Z[j],X[end],Z[j+1]])
+   }
+ }
+ // Kerää seinä kerran kummallekin puolelle. Normaali osoittaa sisään.
+ // Vain eri tiloja yhdistävä aukko on ovi.
+ function boundaries(edges,across,along,vertical){
+   const cell=(k,j)=>k<0||k>=across.length-1?null:cells[vertical?j*cols+k:k*cols+j];
+   edges.forEach((line,k)=>{
+     const v=across[k];
+     for(let j=0,end;j<line.length;j=end){
+       const a=cell(k-1,j),b=cell(k,j);
+       end=j+1;
+       if(!line[j]||line[j]===2&&a===b)continue;
+       while(end<line.length&&line[end]===line[j]&&cell(k-1,end)===a&&cell(k,end)===b)end++;
+       const l=along[j],r=along[end],mid=(l+r)/2;
+       // Merkki vain kuljettavaan aukkoon. Kaluste voi peittää
+       // aukon keskikohdan tai koko aukon. Älä siirrä sitä.
+       const gaps=[];
+       if(line[j]===2){
+         const clear=(u,d)=>vertical?free(room,v+d,u):free(room,u,v+d);
+         const n=Math.ceil((r-l)/.05),step=(r-l)/n;
+         let first=null;
+         // Yhtenäinen vapaa kaista myös kynnyksen edessä ja takana.
+         for(let q=0;q<=n;q++){
+           const u=l+q*step;
+           if(q<n&&clear(u,0)&&clear(u,-.32)&&clear(u,.32)){first??=u;continue}
+           if(first==null)continue;
+           const last=u-step;
+           const whole=first-l<.46&&r-last<.46&&clear(mid,0);
+           gaps.push(whole?[mid,r-l]:[(first+last)/2,last-first+.8]);
+           first=null
+         }
+       }
+       function add(here,to,dir){
+         if(!here)return;
+         const part=parts.get(here),dx=vertical?dir:0,dz=vertical?0:dir;
+         if(line[j]===1)part.walls.push(vertical?[v,l,v,r,dx,dz]:[l,v,r,v,dx,dz]);
+         else for(const [center,width] of gaps)
+           part.open.push({x:vertical?v:center,z:vertical?center:v,width,dx,dz,to})
+       }
+       add(a,b,a===b?0:-1);
+       if(a!==b)add(b,a,1)
+     }
+   })
+ }
+ boundaries(V,X,Z,true);boundaries(H,Z,X,false);
+ if(!room.portals)for(const [a,{rects,open}] of parts){
+   for(const [l,t,r,b] of rects){
+     const q=a.box;
+     q[0]=min(q[0],l);q[1]=min(q[1],t);q[2]=max(q[2],r);q[3]=max(q[3],b)
+   }
+   const [l,t,r,b]=a.box;
+   const places=(room.zones||[]).filter(p=>at(...p.at)===a);
+   a.rects=rects;
+   a.name=(places.find(p=>p.id==='aula')||places[0])?.name||
+     (areas.length===1?'Sisätila':open.length>=3?'Käytävä':'Huone');
+   a.zoom=clamp(1.7-max(r-l,b-t)*.026,1.08,1.55)
+ }
+ const plan={areas,parts,at};
+ plans.set(room,plan);
+ return plan
+}
+// Sama seinä- ja kynnystarkistus lähellä olevalle toiminnolle ja esineelle.
+function indoorSight(room,p,q){
+ const {at}=indoorPlan(room),a=at(p.x,p.z);
+ if(!a||at(q.x,q.z)!==a)return false;
+ const n=Math.ceil(hypot(q.x-p.x,q.z-p.z)/.06);
+ for(let i=1;i<n;i++){
+   const x=p.x+(q.x-p.x)*i/n,z=p.z+(q.z-p.z)*i/n;
+   if(at(x,z)!==a||!free(room,x,z,.02))return false
+ }
+ return true
+}
 function roomsOf(data,id,city){
  if(data.schema!==1||data.city!==city||data.id!==id||!Array.isArray(data.rooms))throw Error('Sisätilat '+id);
  const keys=new Set();
@@ -134,6 +298,8 @@ function state(t,S,data,saved,B){
    if(s&&Number.isFinite(s.a)&&free(r,s.x,s.z))Object.assign(person,{x:s.x,z:s.z,a:s.a});
    person.ta=person.a;person.mv=person.ph=0;
    if(S.C)Object.assign(S.C,{x:person.x,z:person.z,ds:0,back:0});
+   S.pack?.changeSpace?.(person,r);S.voima?.changeSpace?.();
+   S.want=S.aim=S.attack=null;P.cd=0;P.cast=9;
    found.add(r.id);surface=null;S.pin=''
  }
  function depart(r,s){
@@ -162,7 +328,11 @@ function state(t,S,data,saved,B){
  if(room&&!bike?.riding)enter(room,prior);else if(way)depart(way,journey);
  function leave(){
    if(road&&bike)bike.riding=trip.riding;
-   if(inside&&S.C)Object.assign(S.C,{x:P.x,z:P.z,ds:0,back:0});
+   if(inside){
+     if(S.C)Object.assign(S.C,{x:P.x,z:P.z,ds:0,back:0});
+     S.pack?.changeSpace?.(P,null);S.voima?.changeSpace?.();
+     S.want=S.aim=S.attack=null;P.cd=0;P.cast=9
+   }
    inside=road=trip=surface=person=null;
    P.inv=max(P.inv,1.5);P.kx=P.kz=P.mv=0
  }
@@ -241,8 +411,11 @@ function state(t,S,data,saved,B){
  }
  function nearby(){
    if(P.dead)return null;
-   if(inside?.stairs&&hypot(person.x-inside.stairs[0],person.z-inside.stairs[1])<=1.55)return {kind:'stairs',label:'Portaat · valitse kerros'};
-   if(inside)return !inside.level&&hypot(person.x-inside.entry[0],person.z-inside.entry[1])<1.6?{kind:'out',label:'Takaisin kadulle'}:null;
+   if(inside){
+     const close=([x,z],d)=>hypot(person.x-x,person.z-z)<=d&&indoorSight(inside,person,{x,z});
+     if(inside.stairs&&close(inside.stairs,1.55))return {kind:'stairs',label:'Portaat · valitse kerros'};
+     return !inside.level&&close(inside.entry,1.6)?{kind:'out',label:'Takaisin kadulle'}:null
+   }
    if(road)return {kind:'travel',label:road.short?(trip.inbound?'Kaupunki · ':'Aikahyppy · ')+road.name:'Matka · '+road.name};
    let match=null,d=Infinity;
    for(const o of [...routes,...doors]){
@@ -288,7 +461,7 @@ function state(t,S,data,saved,B){
  }
  function step(dt,I){
    if(trip?.auto){const x=I.lx||0,y=I.ly||0;driveRoad(dt,x,y);return}
-   const u=I.lx||0,v=I.ly||0,m=hypot(u,v),speed=(cycling()?B.speed({riding:true}):3.25)*clamp((m-.1)/.75,0,1);
+   const u=I.lx||0,v=I.ly||0,m=hypot(u,v),speed=(cycling()?B.speed({riding:true}):3.25*(I.pace??1))*clamp((m-.1)/.75,0,1);
    person.mv=0;S.t+=dt;
    if(m<=.14)return;
    const dx=u/m*dt*speed,dz=-v/m*dt*speed;
@@ -471,31 +644,52 @@ function roadCar(c,x,z,a){
 }
 function activeBox(r){
  const {inside:room,person:p}=r;
- return room?.portals&&room.zones.find(({box:[x,z,u,v]})=>p.x>=x&&p.z>=z&&p.x<u&&p.z<v)
+ return room&&indoorPlan(room).at(p.x,p.z)
 }
-function paint(c,w,h,r,B,time,overview=false){
+function paint(c,w,h,r,B,time,overview=false,whole=false){
  const p=r.person,room=r.inside;
  box(c,0,0,w,h,room?'#101c25':'#364438');
  const speed=r.trip?.auto?clamp(p.mv*.036,0,1):0;
- const area=overview&&activeBox(r);
- const [l,t,e,b]=area?area.box:[0,0,...(room?.size||[0,0])];
- const m=overview?min((w-14)/(e-l),(h-14)/(b-t)):clamp(min(w,h)/10.5,23,67)/(1+.22*speed);
+ const area=overview&&!whole&&activeBox(r);
+ const [e,b]=room?.size||[0,0];
+ const m=overview?min((w-14)/e,(h-14)/b):clamp(min(w,h)/10.5,23,67)/(1+.22*speed);
  c.save();c.translate(w/2,h/2);c.scale(m,m);
  let hero=p;
  if(room){
    const [rw,rh]=room.size;
-   c.translate(overview?-(l+e)/2:-p.x,overview?-(t+b)/2:-p.z);
+   c.translate(overview?-rw/2:-p.x,overview?-rh/2:-p.z);
+   const plan=indoorPlan(room);
    if(area){
-     c.beginPath();c.rect(l,t,e-l,b-t);c.clip()
+     // Koko kerroksen reitti säilyy pienkartalla. Naapurit ovat pelkkää
+     // viivakarttaa. Piirrä kalusteet ja valo vain nykyiseen tilaan.
+     box(c,0,0,rw,rh,'#20313e');
+     for(const [x,z,u,v] of room.walls)line(c,[[x,z],[u,v]],max(.16,1.8/m),'#697987');
+     c.save();c.beginPath();
+     for(const [x,z,u,v] of plan.parts.get(area).rects)c.rect(x,z,u-x,v-z);
+     c.clip()
    }
    if(!r.surface)r.surface=roomImage(room);
    c.drawImage(r.surface,0,0,rw,rh);
-   if(area)for(const [a,b,x,z,d] of room.portals){
-     if(a!==area.id&&b!==area.id)continue;
-     const wide=x!==l&&x!==e;
-     box(c,x-(wide?d:.46)/2,z-(wide?.46:d)/2,wide?d:.46,wide?.46:d,'#5fffe1')
+   glow(c,p.x,p.z,3.6,'#fff0bd56');
+   if(area)c.restore();
+   for(const a of plan.areas)for(const {x,z,width:d,dx,dz} of plan.parts.get(a).open){
+     if(dx<0||dz<0)continue;
+     const thick=max(.46,2.4/m),rw=dx?thick:d,rh=dx?d:thick;
+     box(c,x-rw/2,z-rh/2,rw,rh,'#5fffe1')
    }
-   glow(c,p.x,p.z,3.6,'#fff0bd56')
+   if(area){
+     const size=max(.54,6/m);
+     if(room.stairs){
+       const [x,z]=room.stairs;
+       box(c,x-size,z-size,2*size,2*size,'#0e2632');
+       for(let i=0;i<3;i++)box(c,x-size*(.8-.35*i),z+size*(.35-.5*i),size*(1.6-.35*i),size*.28,'#a4fbf4')
+     }
+     if(!room.level){
+       const [x,z]=room.entry;
+       dot(c,x,z,size,'#ffd18a');dot(c,x,z,.56*size,'#513620')
+     }
+     dot(c,p.x,p.z,max(.42,4.6/m),'#fff3d4')
+   }
  }else{
    const lead=p.drive<0?-speed:speed;
    c.translate(-p.x-cos(p.a)*lead*1.5,-sin(p.a)*lead*2.3);street(c,r.road,r.trip.d,hypot(w,h)/m);
@@ -650,15 +844,15 @@ function controller({t,area,S,data,B,ui}){
    const area=activeBox(r);
    menu(area?'Sisällä   /   '+area.name:'Sisällä   /   '+r.inside.size.join(' × ')+' m',r.inside.name,'map',path);
    const m=el('canvas','Pohjakuva');m.width=680;m.height=510;m.style.width='100%';body.append(m);
-   paint(m.getContext('2d'),680,510,r,B,0,true);
-   if(area)para('Kartalla näkyy nykyinen tila. Turkoosit kynnykset vievät eteenpäin. Ulos pääset painosalista.','muted');
-   else para((r.inside.stairs?'Turkoosit askelmat osoittavat portaat. ':'')+(r.inside.level?'Palaa katukerrokseen portaita.':'Kultainen nuoli osoittaa ovelle.'),'muted');
+   paint(m.getContext('2d'),680,510,r,B,0,true,true);
+   para('Turkoosi viiva merkitsee kynnystä. '+(r.inside.stairs?'Turkoosit askelmat osoittavat portaat. ':'')+
+     (r.inside.level?'Palaa katukerrokseen portaita.':'Kultainen merkki näyttää ulko-oven.'),'muted');
    if(!r.inside.level)button('Palaa kadulle',()=>{r.leave();resume()})
  }
  function places(path=[]){
    const r=cur(),s=S(),distance=o=>dist(o,s.P);
    menu(t.city.name+'   /   Tutki','Ovet ja kulku','menu',path);
-   para('Valitse kohde karttamerkiksi ja seuraa nuolta. Ovet avautuvat jalan.','muted');
+   para('Valitse kohde karttamerkiksi ja seuraa sitä kartalla. Ovet avautuvat jalan.','muted');
    function target(p){
      const active=p.id===s.pin;
      button(p.name+(r.found.has(p.id)?' ✓':'')+' · '+(active?'Poista merkki':metres(distance(p))),()=>{
@@ -676,6 +870,13 @@ function controller({t,area,S,data,B,ui}){
      for(const p of [...r.doors].sort((a,b)=>distance(a)-distance(b)))target(p)
    }
  }
+ let hint=null;
+ function interaction(r){
+   const opt=r?.nearby();
+   if(!opt||!ui.inView)return opt;
+   const point=opt.kind==='door'?[opt.o.x,opt.o.z]:opt.kind==='stairs'?r.inside.stairs:opt.kind==='out'?r.inside.entry:null;
+   return !point||ui.inView(...point)?opt:null
+ }
  function actions(){
    const r=cur(),s=S(),btn=$('ride');
    $('turn').hidden=!!r?.road;
@@ -689,7 +890,7 @@ function controller({t,area,S,data,B,ui}){
      const status=r.inside?r.inside.name:r.road.name+' · '+metres(r.road.length-r.trip.d);
      if($('goal').textContent!==status)$('goal').textContent=status
    }
-   const opt=r.nearby();
+   const opt=hint=interaction(r);
    if(opt){
      const u=$('use');u.hidden=false;
      if(u.textContent!==opt.label)u.textContent=opt.label
@@ -701,7 +902,7 @@ function controller({t,area,S,data,B,ui}){
    resume();say(r.cycling()?'Polkupyörä · 20 km/h':'Pyörä jää tähän.',1700)
  }
  function act(){
-   const r=cur(),a=r?.nearby();if(!a)return false;
+   const r=cur(),a=interaction(r);if(!a)return false;
    if(a.kind==='door'){
      if(S().car?.riding()){say('Nouse autosta ensin.',1800);return true}
      if(r.cycling()){say('Jätä pyörä ennen sisäänmenoa.',1800);return true}
@@ -741,18 +942,20 @@ function controller({t,area,S,data,B,ui}){
      c.save();c.transform(x1-x,z1-z,x2-x,z2-z,x,z);
      c.translate(-b.x,-b.z);B.draw(c,b,time);c.restore()
    }
+   const door=$('use').hidden?null:hint;
    for(const o of [...r.doors,...r.routes]){
-     if(dist(o,p)>18)continue;
+     if(o.kind==='door'?o!==door?.o:dist(o,p)>18)continue;
      const [a,b]=pos(o.x,o.z,.08),col=o.kind==='road'?'#ffc36b':'#91deeb';
      dot(c,a,b,8,'#0d2028dd');c.strokeStyle=col;c.lineWidth=1.6;c.stroke();
      line(c,[[a-2.8,b+4],[a-2.8,b-4],[a+2.8,b-4],[a+2.8,b+4]],1.65,col)
    }
  }
  return {attach,confirmArrival,act,actions,toggle,places,insideMap,streetView,pins,
+   get hint(){return $('use').hidden?null:hint},
    overview:(c,w,h)=>paint(c,w,h,cur(),B,0,true),
    paint:(c,w,h,time)=>paint(c,w,h,cur(),B,time)}
 }
-const api={free,prepare,roomsOf,routeOf,state,controller};
+const api={free,indoorPlan,indoorSight,prepare,roomsOf,routeOf,state,controller};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.LautturiRetki=api
 })(globalThis);
