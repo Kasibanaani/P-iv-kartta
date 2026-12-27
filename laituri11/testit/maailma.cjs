@@ -9,8 +9,8 @@ function sample(id,spec){
   const tile=TILES[k],edge=tile.box[0]<spec.bounds[0]+1?tile.box[2]:tile.box[0];
   for(const name of tile.via||[])if(id===k||id===tile.base||spec.core.includes(id))links.push({id:name,name,x:edge,z:200})
  }
- const x=bounds[0]+300;
- return {schema:1,id,bounds,origin:spec.origin,crs:spec.crs,spawn:[x,100],
+ const x=bounds[0]+300,z=bounds[1]+100;
+ return {schema:1,id,bounds,origin:spec.origin,crs:spec.crs,spawn:[x,z],
   b:[[[x*10,1200,x*10+150,1200,x*10+150,1400,x*10,1400,x*10,1200]]],
   g:[[1,[x*10,600,x*10+50,600,x*10+50,800,x*10,800,x*10,600]]],t:[['tree',x*10+44,1000]],x:[],
   links,

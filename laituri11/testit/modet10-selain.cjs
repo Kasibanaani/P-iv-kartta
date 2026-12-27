@@ -104,7 +104,17 @@ async function test(b){
    await tap('#writeHere');assert((await p.locator('.where11').textContent()).includes('('+Math.round(first.place.x)+', '+Math.round(first.place.z)+')'));
    await outside();await hidden('#desk');assert.equal((await doc()).notes.length,1);
    await tap('#map');await visible('#studioMap');await btn('Koko kartta');await mapPoint(.5,.5);
-   if(await p.isVisible('#desk'))await mapPoint(.57,.48);
+   if(cities[0]==='hki'){
+     // Laajennetun L-muotoisen kartan keskipiste jää pelialueen ulkopuolelle.
+     assert.equal(await p.textContent('#mapHint'),'Valitse kohta kartan sisältä.');
+     assert.deepEqual(await doc().then(d=>d.notes),[first]);
+     const [u,v]=await p.locator('#studioMap').evaluate(n=>{
+       const b=n.getBoundingClientRect(),w=n.clientWidth,h=n.clientHeight;
+       const scale=Math.min((w-10)/4000,(h-10)/3000);
+       return [b.left+n.clientLeft+w/2+500*scale,b.top+n.clientTop+h/2+1051.4*scale]
+     });
+     await at(Math.round(u),Math.round(v))
+   }else if(await p.isVisible('#desk'))await mapPoint(.57,.48);
    await hidden('#desk');await note(saveNames[1]);
    const second=(await doc()).notes[1];assert.notDeepEqual(first.place,second.place);
    await tap('#map');await p.selectOption('#goPoint','0');await hidden('#desk');await note(saveNames[2]);

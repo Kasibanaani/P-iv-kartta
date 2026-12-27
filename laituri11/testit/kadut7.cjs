@@ -20,10 +20,11 @@ for(const [id,spec] of Object.entries(CITIES)){
    }
    return {t,data,open}
  };
- const old=game(keys.filter(k=>!extra.includes(k))),next=game(keys);
+ const old=game(keys.filter(k=>!extra.includes(k)&&TILES[k].round!==12)),next=game(keys);
  const {t,data}=next;
  assert.deepEqual(t.city.bounds,spec.bounds);
- assert.equal(keys.reduce((a,k)=>{const [l,u,r,b]=TILES[k].box;return a+(r-l)*(b-u)},0),t.N*t.H);
+ assert.equal(keys.reduce((a,k)=>{const [l,u,r,b]=TILES[k].box;return a+(r-l)*(b-u)},0),id==='hki'?6000000:t.N*t.H);
+ if(id==='hki'){assert(!t.create().W.free(0,-1000));assert(!t.create().W.free(-2000,5))}
  for(const size of [2048,4096]){const m=densityFor(t,size);assert(m>0&&t.N*t.H*m*m<=4500000&&Math.max(t.N,t.H)*m<=size)}
  for(const k of extra){
    const p=load(k);assert.equal(p.id,k);assert(fs.statSync(__dirname+'/../maailma/'+k+'/alue.json').size<=524288);

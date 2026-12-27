@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Tarinastudio 11 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Meilahti ja kerrokset 12 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kaksi aloitusvalintaa
 
@@ -9,6 +9,16 @@ Päivitetty 27.12.2026 · Tarinastudio 11 · Vapaa ja Tarina · [Pelin osoite](h
 **Tarina** → valitse kaupunki ja avaa se. Tämä on tekijän työtila kehityksen ajaksi. Kaupunkien ympäristöt, ihmiset, välineet, ajoneuvot ja ohjaimet tulevat samasta pelistä. Kirjoittaessa ei ole vastustajia eikä pakollisia tapahtumia. Emil kirjoittaa sisällön itse. Pitkät maantiet ovat käytössä Vapaassa.
 
 Kummassakin tilassa **Tauko → Palaa alkuun** avaa kaksi aloituspainiketta. Uudelleenlataus aloittaa liikkumisen samasta kaupunkikohtaisesta lähtöpaikasta. Selain säilyttää ohjausasetukset erikseen avaimessa `lautturi:ohjaus:1`. Kummallakaan pelitilalla ei ole pelitilanteen välitallennusta. Aiemmat V1-tiedot säilyvät.
+
+## Löydä talo ja vaihda kerrosta
+
+Valitse **Tarina → kaupunki → Avaa kaupunki → Kartta → Kohteet ja sisätilat**. Valinta **Ovelle** vie katupisteelle. Paina siellä **Sisään**. Luettelon suora **Sisään** vie samaan katukerrokseen. Vapaassa löydät oville kartan merkin avulla.
+
+- Helsingissä Kalliorinteen sairaalassa on kuusi ja Aallonsillan sairaalassa viisi kerrosta. Ne ovat kuvitteellisia tiloja Meilahden julkisten ulkohahmojen kohdalla.
+- Tampereella Kauppahuone Kudelmassa on neljä kerrosta.
+- Jyväskylässä Forum avautuu Lasipihalle. Tutki viisi kerrosta ja Matkakeskuksen neljä tasoa.
+
+Seuraa turkoosia **Portaat**-merkkiä. Paina tasanteella **Portaat · valitse kerros** tai E ja valitse määränpää. Lyhyt aikahyppy vie saman rakennuksen tasanteelle. Kadulle pääset katukerroksesta. Tarinassa voit myös avata kerroskartan ja siirtyä saman kerroksen tasanteelle kartalta. Sisätilat ja ovet ovat pelin omia sommitelmia.
 
 ## Kirjoita siellä, missä seisot
 
@@ -29,7 +39,7 @@ Kummassakin tilassa **Tauko → Palaa alkuun** avaa kaksi aloituspainiketta. Uud
 
 - `lautturi:tarinastudio:1` ja `lautturi:tarinastudio:1:ennen-tuontia`. JSON `format=lautturi-tarinastudio`, `version=1`, `revision`, `updatedAt`. Muutokset tunnistetaan vertaamalla avattua versiota ennen kirjoitusta. Pidä muokkaus auki yhdessä välilehdessä.
 - `notes[]` sisältää `id`, `text` ja `place`. Aikajana on `stages[]` järjestyksessä. Jokaisella vaiheella on pysyvä `id`, `title`, `text`, `places[]` ja `noteIds[]`. Sama lappu voi kuulua useaan vaiheeseen.
-- Paikalla on `city`, karttaruutu `tile`, kaupungin paikalliset metrit `x` ja `z` sekä nimi `name`. Sisällä nämä koordinaatit osoittavat ovelle. Huonetunniste `room` ja huoneen metrit `rx`, `rz` ovat erilliset. Huonepaketin nimi voi poiketa oven karttaruudusta.
+- Paikalla on `city`, karttaruutu `tile`, kaupungin paikalliset metrit `x` ja `z` sekä nimi `name`. Sisällä nämä koordinaatit osoittavat ovelle. Kenttä `room` sisältää paketin ja kerroksen pysyvän tunnisteen. `rx` ja `rz` ovat paikalliset metrit. Valinnainen `zone` yksilöi nimetyn paikan tällä tasolla ja `zoneName` näyttää sen nimen. Voit valita lappuun myös **Oma piste**. Huoneviitteen muutos säilyttää sijainnin. Vanhat tunnisteet ja versiomuoto 1 säilyvät.
 - Käynnistys `?tila=vapaa&kaupunki=hki&vihut=2` tai `?tila=tarina&kaupunki=tre`. Vanhoista peli- ja koelinkeistä palataan valintoihin. Pelihistoriaa ei käytetä kirjoittajan luonnoksena.
 
 ## Kokeile kaupungissa
@@ -62,9 +72,9 @@ Pysähdy ja valitse **Nouse autosta**. Reppu on käytössä taas jalan kadulla. 
 
 ## Kaupungit ja lähteet
 
-- [Helsinki](https://kasibanaani.github.io/P-iv-kartta/laituri11/?tila=vapaa&kaupunki=hki) · 3 000 × 1 000 m, 49 paikkaa ja 60 ovea. [Mannerheimintie](maailma/hki7-lansi/LAHTEET.md) jatkuu pohjoiseen. [Idässä](maailma/hki7-ita/LAHTEET.md) voit tutkia Kaisaniemeä, Pitkääsiltaa ja Hakaniemen suuntaa. [Hietaniemi](maailma/hki3-lansi/LAHTEET.md) ja [Kruununhaka](maailma/hki3-ita/LAHTEET.md) laajentavat molempia päätyjä. Jatka Kampista Arkadiankatua länteen Temppeliaukion kirkon luo. Idässä pääset asemalta Kaisaniemenkatua ja Aleksanterinkatua pitkin uudelle alueelle.
-- [Tampere](https://kasibanaani.github.io/P-iv-kartta/laituri11/?tila=vapaa&kaupunki=tre) · 2 400 × 1 200 m, 27 paikkaa ja 30 ovea. [Etelässä](maailma/tre7-etela/LAHTEET.md) voit ajaa Hatanpään valtatietä ja tutkia Ratinaa. [Idässä](maailma/tre7-ita/LAHTEET.md) Teiskontie kulkee Kalevan kirkon ohi. Lännessä ovat [Keskustori ja Tammerkoski](maailma/tre3-lansi/LAHTEET.md). Asemalta pääset Itsenäisyydenkatua Tammelaan, Sorsapuistoon ja Tampere-talolle.
-- [Jyväskylä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?tila=vapaa&kaupunki=jyv) · 1 800 × 1 200 m, 19 paikkaa ja 30 ovea. [Etelässä](maailma/jyv7-etela/LAHTEET.md) Rantaväylä jatkuu Tampereen suuntaan. Etsi Lutakon satama ja Kuokkalan silta. [Lataa eteläosan ODbL-karttatiedot](maailma/jyv7-etela/alue.json). Idässä on [Lutakko](maailma/jyv3-ita/LAHTEET.md). Matkakeskukselta pääset Kirkkopuistoon ja Harjulle. Portaat ja korkeuserot on kuvattu tasossa.
+- [Helsinki](https://kasibanaani.github.io/P-iv-kartta/laituri11/?tila=vapaa&kaupunki=hki) · 6 km², 61 karttakohdetta ja 97 ovea. [Meilahden](maailma/hki-meilahti12/LAHTEET.md) 1 500 × 2 000 m kaista ulottuu keskustan 3 000 × 1 000 m kaistan luoteislaidasta merenrantaan. Mechelininkatu ja Merikannontie yhdistävät alueet. Paciuksenkadun länsireuna Turunväylän suunnassa on peliraja. Espoon puolelle ei pääse. [Mannerheimintie](maailma/hki7-lansi/LAHTEET.md) jatkuu pohjoiseen. [Idässä](maailma/hki7-ita/LAHTEET.md) voit tutkia Kaisaniemeä, Pitkääsiltaa ja Hakaniemen suuntaa. [Hietaniemi](maailma/hki3-lansi/LAHTEET.md) ja [Kruununhaka](maailma/hki3-ita/LAHTEET.md) laajentavat molempia päätyjä. Jatka Kampista Arkadiankatua länteen Temppeliaukion kirkon luo. Idässä pääset asemalta Kaisaniemenkatua ja Aleksanterinkatua pitkin uudelle alueelle.
+- [Tampere](https://kasibanaani.github.io/P-iv-kartta/laituri11/?tila=vapaa&kaupunki=tre) · 2 400 × 1 200 m, 27 karttakohdetta ja 66 ovea. [Kuvitteelliset kerrokset](maailma/tre-sisat12/LAHTEET.md). [Etelässä](maailma/tre7-etela/LAHTEET.md) voit ajaa Hatanpään valtatietä ja tutkia Ratinaa. [Idässä](maailma/tre7-ita/LAHTEET.md) Teiskontie kulkee Kalevan kirkon ohi. Lännessä ovat [Keskustori ja Tammerkoski](maailma/tre3-lansi/LAHTEET.md). Asemalta pääset Itsenäisyydenkatua Tammelaan, Sorsapuistoon ja Tampere-talolle.
+- [Jyväskylä](https://kasibanaani.github.io/P-iv-kartta/laituri11/?tila=vapaa&kaupunki=jyv) · 1 800 × 1 200 m, 19 karttakohdetta ja 56 ovea. [Kerrokset ja lähteet](maailma/jyv-sisat12/LAHTEET.md) ja [muokattu paikkatietokanta, ODbL 1.0](maailma/jyv-sisat12/sisat.json). [Etelässä](maailma/jyv7-etela/LAHTEET.md) Rantaväylä jatkuu Tampereen suuntaan. Etsi Lutakon satama ja Kuokkalan silta. [Lataa eteläosan ODbL-karttatiedot](maailma/jyv7-etela/alue.json). Idässä on [Lutakko](maailma/jyv3-ita/LAHTEET.md). Matkakeskukselta pääset Kirkkopuistoon ja Harjulle. Ulkokartan portaat ja korkeuserot on kuvattu tasossa.
 
 [Aluerajat, karttatieto ja laajennussuunnat](maailma/README.md).
 Helsingin ja Tampereen lähteinä ovat kaupunkien muokatut avoimet
@@ -102,13 +112,13 @@ Pohja © [Helsingin kaupunki](https://kartta.hel.fi/), kaupunkimittauspalvelut, 
 ja käyttöliittymän. `makeEngine` käyttää joko tarinaa tai `joinCity`-funktion
 kokoamaa aluetta. Valittu kaupunki ladataan kerralla. Vain lähin rakennuskanta
 lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
-Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
+Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmoa. Vain aktiivinen kerros varaa mallipuskurit. Kerroskartta on kaavio. Uudet 99 ovea, 254 tasoa ja 1 648 nimettyä paikkaa täydentävät 120 vanhaa tilaa. Paikkoihin sisältyy myös käytäviä ja istumapaikkoja.
 
 ## Testit ja jatko
 
-Tarkistettu paikallisella HTTP-palvelimella Chromiumissa ja WebKitissä tavallisesta aloituksesta. Valinnat kokeiltiin kuudella näyttökoolla väliltä 320 × 568 ja 1440 × 900. Kirjoituskokeessa tallennettiin lappuja kadulla ja huoneessa, liitettiin useita paikkoja ja lappuja, vaihdettiin järjestystä ja avattiin aineisto uudelleen. JSON-vienti, palautus, peruminen ja virheellinen versio tarkistettiin erillisellä selainprofiililla. WebKitissä testattiin myös Jyväskylän ja Tampereen välinen aikahyppy autolla. Integraatiokokeessa ladattiin kolmen kaupungin yhteinen JSON ja avattiin se puhtaassa selainprofiilissa. Aikajanan vaiheen teksti, kolme paikkaa ja kolme eri huoneisiin kirjattua lappua säilyivät uudelleenlatauksessa. Tampereelta avattu viite vei Helsingin huoneeseen. Kokeessa käytettiin erillisiä testitietoja. Pelikelloa edistettiin testissä askelittain. Laitekohtainen suorituskyky ja järjestelmän jakovalikko pitää tarkistaa erikseen.
+Tarkistus erillisillä selaintiedoilla ja askelittain etenevällä pelikellolla. `testit/kerrokset12.cjs` käy läpi 219 ovea, 374 tasoa, siirtymät, WebGL-mallit ja paikkaviitteet. `testit/kerrokset12-selain.cjs` avaa Tarinan tavallisesta aloituksesta, käyttää portaita ja tarkistaa saman paikallispisteen laput eri kerroksissa, vaiheet, uudelleenlatauksen ja JSON-kierroksen. Chromiumin ja WebKitin puhelinnäkymät ovat selaintestejä. Fyysinen iPhone ja iPad sekä laitekohtainen suorituskyky jäävät erikseen kokeiltaviksi.
 
-Juuresta `sh laituri11/testit/aja.sh [edellinen-index.html]`. Tiedot ja vanhat tallenteet tarkistetaan Node.js:llä. `testit/tarinadata11.cjs` kattaa viitteet, kaikki huoneet ja tallennusvirheet. `testit/modet10.cjs` kattaa molemmat tilat kolmessa kaupungissa. `testit/modet10-selain.cjs` avaa paikallisen HTTP-pelin ja käyttää käyttöliittymää. `WEBKIT=1` valitsee WebKitin, `DESKTOP=1` hiiren, `CITIES11=hki` yhden kaupungin ja `SIZES=320x568,844x390` näyttökoot. Valinnalla `SHOTS=/tmp/koe` saat kuvat aloituksesta, lapusta, kartalta ja aikajanalta. `testit/valikot9.cjs` kattaa kosketusalueet ja asetukset. `testit/matka7-selain.cjs` aloittaa reittikokeen liittymältä. Ennen kierrosta 11 tehtyjä erillisiä selainpolkuja vanhoille valikoille säilytetään vertailua varten.
+Juuresta `sh laituri11/testit/aja.sh [edellinen-index.html]`. Tiedot ja vanhat tallenteet tarkistetaan Node.js:llä. `testit/tarinadata11.cjs` kattaa viitteet, vanhat huoneet ja tallennusvirheet. `testit/modet10.cjs` kattaa molemmat tilat kolmessa kaupungissa. `testit/modet10-selain.cjs` avaa paikallisen HTTP-pelin ja käyttää käyttöliittymää. `WEBKIT=1` valitsee WebKitin, `DESKTOP=1` hiiren, `CITIES11=hki` yhden kaupungin ja `SIZES=320x568,844x390` näyttökoot. Valinnalla `SHOTS=/tmp/koe` saat kuvat aloituksesta, lapusta, kartalta ja aikajanalta. `testit/valikot9.cjs` kattaa kosketusalueet ja asetukset. `testit/matka7-selain.cjs` aloittaa reittikokeen liittymältä. Ennen kierrosta 11 tehtyjä erillisiä selainpolkuja vanhoille valikoille säilytetään vertailua varten.
 
 Seuraavaksi tarkista kirjoitustuntuma oikeilla Apple-laitteilla, erityisesti näyttönäppäimistö, tiedoston jako ja kosketukset pienellä kartalla. Valmiin pelin tarinavalikko sekä mahdollinen tunnukseton yksityinen synkronointi jäävät avoimiksi.
 

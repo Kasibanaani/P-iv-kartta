@@ -23,15 +23,28 @@ function free(room,x,z,r=.32){
 function roomsOf(data,id,city){
  if(data.schema!==1||data.city!==city||data.id!==id||!Array.isArray(data.rooms))throw Error('Sisätilat '+id);
  const keys=new Set();
- return data.rooms.map(r=>{
+ const groups=new Map();
+ const rooms=data.rooms.map(r=>{
    if(!r.id||keys.has(r.id)||typeof r.name!=='string'||!pair(r.size)||!pair(r.door)||!pair(r.entry)||
       !r.size.every(v=>v>0&&v<=40)||!['wood','tile','concrete','carpet'].includes(r.floor)||
       !r.walls.every(row=>row.length===4&&row.every(Number.isFinite))||
       !r.items.every(([type,x,z,w,h,tint])=>models.has(type)&&[x,z,w,h].every(Number.isFinite)&&w>0&&h>0&&color(tint))||
       !free(r,...r.entry))throw Error('Sisätila '+id+'/'+r.id);
    keys.add(r.id);
-   return {...r,x:r.door[0],z:r.door[1],id:id+'/'+r.id,kind:'door'}
- })
+   const zones=r.zones||r.spaces?.map(([id,name,x,z])=>({id,name,at:[x,z]}))||[];
+   if(new Set(zones.map(o=>o.id)).size!==zones.length||zones.some(o=>!o.id||!o.name||!pair(o.at)||!free(r,...o.at)))throw Error('Paikat '+r.id);
+   const building=id+'/'+(r.buildingId||r.id),level=r.level??0;
+   const room={...r,building,level,zones,x:r.door[0],z:r.door[1],id:id+'/'+r.id,kind:'door'};
+   if(!groups.has(building))groups.set(building,[]);
+   groups.get(building).push(room);
+   return room
+ });
+ for(const levels of groups.values()){
+   levels.sort((a,b)=>a.level-b.level);
+   if(levels.some((r,i)=>r.level!==i||dist(r,levels[0])!==0||
+     (levels.length>1&&(!pair(r.stairs)||!free(r,...r.stairs)||!r.levelLabel))))throw Error('Kerrokset '+levels[0].id)
+ }
+ return rooms
 }
 const ends={
  'hki-tre':[['hki','hki-asema/toolonlahdenkatu'],['tre','tre/hatanpaa-etela']],
@@ -75,7 +88,7 @@ function gatesFor(city,points,world,t,cities){
    const to=other[0],key=city+'7-'+to;
    const gate=t.city.links.find(l=>l.id.endsWith('/'+key)),row=points.links.find(x=>x.id===key);
    if(!gate||!row)continue;
-   const entry=gate.entry,p=openPoint(world,t,gate.x,gate.z,3.5);
+   const entry=gate.entry,p=openPoint(world,city==='hki'?{left:-1500,right:1500,top:-500,bottom:500}:t,gate.x,gate.z,3.5);
    if(!p||!Array.isArray(entry)||entry.length!==3||!entry.every(Number.isFinite)||!world.free(entry[0],entry[1],.32)||
       !Array.isArray(row.points)||row.points.length<2||!row.points.every(pair))throw Error('Liittymä '+key);
    out.push({id:key,pair:id,kind:'road',short:true,to,x:p[0],z:p[1],entry,name:cities[to].name,source:gate.name,...pathOf(row.points)})
@@ -102,7 +115,8 @@ function prepare(t,world,packs,roadData,cities,gates){
 const km=d=>(d/1000).toLocaleString('fi-FI',{minimumFractionDigits:1,maximumFractionDigits:1})+' km';
 const metres=d=>d>=1000?km(d):Math.round(d)+' m';
 function state(t,S,data,saved,B){
- const {rooms,routes}=data,{P,W}=S;
+ const {rooms,routes}=data,{P,W}=S,doors=rooms.filter(o=>!o.level);
+ const levels=()=>inside?.stairs?rooms.filter(o=>o.building===inside.building).sort((a,b)=>a.level-b.level):[];
  const found=new Set(Array.isArray(saved?.found)?saved.found.filter(id=>rooms.some(r=>r.id===id)):[]);
  const access=(x,z,r)=>x>t.left+1&&x<t.right-1&&z>t.top+1&&z<t.bottom-1&&W.free(x,z,r);
  const spawn=openPoint(W,t,t.start.x+1.57,t.start.z+.48)||[t.start.x,t.start.z];
@@ -118,6 +132,8 @@ function state(t,S,data,saved,B){
  function enter(r,s){
    inside=r;person={x:r.entry[0],z:r.entry[1],a:-PI/2};
    if(s&&Number.isFinite(s.a)&&free(r,s.x,s.z))Object.assign(person,{x:s.x,z:s.z,a:s.a});
+   person.ta=person.a;person.mv=person.ph=0;
+   if(S.C)Object.assign(S.C,{x:person.x,z:person.z,ds:0,back:0});
    found.add(r.id);surface=null;S.pin=''
  }
  function depart(r,s){
@@ -146,6 +162,7 @@ function state(t,S,data,saved,B){
  if(room&&!bike?.riding)enter(room,prior);else if(way)depart(way,journey);
  function leave(){
    if(road&&bike)bike.riding=trip.riding;
+   if(inside&&S.C)Object.assign(S.C,{x:P.x,z:P.z,ds:0,back:0});
    inside=road=trip=surface=person=null;
    P.inv=max(P.inv,1.5);P.kx=P.kz=P.mv=0
  }
@@ -215,12 +232,20 @@ function state(t,S,data,saved,B){
    if(S.pin==='pyora')S.pin='';
    S.want=S.attack=S.aim=null;P.cd=P.aimT=0;P.cast=9;return true
  }
+ function changeFloor(id){
+   if(nearby()?.kind!=='stairs')return false;
+   const next=levels().find(r=>r.id===id);
+   if(!next||next===inside)return false;
+   enter(next,{x:next.stairs[0],z:next.stairs[1],a:person.a});
+   return true
+ }
  function nearby(){
    if(P.dead)return null;
-   if(inside)return hypot(person.x-inside.entry[0],person.z-inside.entry[1])<1.6?{kind:'out',label:'Takaisin kadulle'}:null;
+   if(inside?.stairs&&hypot(person.x-inside.stairs[0],person.z-inside.stairs[1])<=1.55)return {kind:'stairs',label:'Portaat · valitse kerros'};
+   if(inside)return !inside.level&&hypot(person.x-inside.entry[0],person.z-inside.entry[1])<1.6?{kind:'out',label:'Takaisin kadulle'}:null;
    if(road)return {kind:'travel',label:road.short?(trip.inbound?'Kaupunki · ':'Aikahyppy · ')+road.name:'Matka · '+road.name};
    let match=null,d=Infinity;
-   for(const o of [...routes,...rooms]){
+   for(const o of [...routes,...doors]){
      const a=dist(P,o);
      if(a<d&&a<=(o.kind==='door'?1.75:o.short?14:4.5)&&W.sight(P,o)){match=o;d=a}
    }
@@ -282,7 +307,7 @@ function state(t,S,data,saved,B){
      else B.sync(bike,P)
    }
  }
- return {rooms,routes,found,find,bike,bicycle,parkedCar,carNear,carToggle,get arrived(){return arrived},enter,leave,depart,arrive,approach,finish,bikeAction,toggle,cycling,after,step,local,save,nearby,
+ return {rooms,doors,levels,changeFloor,routes,found,find,bike,bicycle,parkedCar,carNear,carToggle,get arrived(){return arrived},enter,leave,depart,arrive,approach,finish,bikeAction,toggle,cycling,after,step,local,save,nearby,
    get inside(){return inside},get road(){return road},get trip(){return trip},get person(){return person},
    get surface(){return surface},set surface(v){surface=v},
    get speed(){return bike?.riding?B.speed(bike):null}}
@@ -381,6 +406,12 @@ function roomImage(room){
    if(kind==='lamp')glow(c,x,z,4,'#ffc4668a');
    if(kind==='window')glow(c,x,z,3.7,'#b2e9fa77')
  }
+ if(room.stairs){
+   const [a,b]=room.stairs;
+   glow(c,a,b,2,'#79f0ef94');box(c,a-.68,b-.68,1.36,1.36,'#0e2632');
+   for(let i=0;i<4;i++)box(c,a-.49+i*.15,b+.33-i*.26,1-i*.15,.14,'#a4fbf4')
+ }
+ if(room.level)return cv;
  const [x,z]=room.entry;
  glow(c,x,z,2,'#ffc16e77');dot(c,x,z,.49,'#141f29');c.strokeStyle='#ffd18a';c.lineWidth=.055;c.stroke();
  line(c,[[x,z-.26],[x,z+.24],[x+.17,z+.05],[x,z+.24],[x-.17,z+.05]],.056,'#ffc979');
@@ -610,9 +641,9 @@ function controller({t,area,S,data,B,ui}){
    menu('Sisällä   /   '+r.inside.size.join(' × ')+' m',r.inside.name,'map');
    const m=el('canvas','Pohjakuva');m.width=680;m.height=510;m.style.width='100%';body.append(m);
    paint(m.getContext('2d'),680,510,r,B,0,true);
-   para('Kultainen nuoli osoittaa ovelle.','muted');
+   para((r.inside.stairs?'Turkoosit askelmat osoittavat portaat. ':'')+(r.inside.level?'Palaa katukerrokseen portaita.':'Kultainen nuoli osoittaa ovelle.'),'muted');
    button('Takaisin peliin',resume,'primary');
-   button('Palaa kadulle',()=>{r.leave();resume()})
+   if(!r.inside.level)button('Palaa kadulle',()=>{r.leave();resume()})
  }
  function places(){
    const r=cur(),s=S(),distance=o=>dist(o,s.P);
@@ -631,14 +662,14 @@ function controller({t,area,S,data,B,ui}){
    for(const p of r.routes)if(p.short)target({...p,name:p.name+' · '+p.source});
    if(r.routes.length)para('Pitkät maantiereitit','muted');
    for(const p of r.routes)if(!p.short)target({...p,name:p.name+' · '+km(p.length)});
-   if(r.rooms.length){
-     para('Sisätilat · '+r.found.size+' / '+r.rooms.length+' löydetty. Tilat ovat kuvitteellisia.','muted');
-     for(const p of [...r.rooms].sort((a,b)=>distance(a)-distance(b)))target(p)
+   if(r.doors.length){
+     para('Sisätilat · '+r.doors.filter(o=>r.found.has(o.id)).length+' / '+r.doors.length+' löydetty. Tilat ovat kuvitteellisia.','muted');
+     for(const p of [...r.doors].sort((a,b)=>distance(a)-distance(b)))target(p)
    }
  }
  function actions(){
    const r=cur(),s=S(),btn=$('ride');
-   $('turn').hidden=!!r?.local();
+   $('turn').hidden=!!r?.road;
    const label=r?.bikeAction()||'';
    btn.hidden=!label;
    if(label&&btn.textContent!==label)btn.textContent=label;
@@ -668,12 +699,25 @@ function controller({t,area,S,data,B,ui}){
      if(r.cycling()){say('Jätä pyörä ennen sisäänmenoa.',1800);return true}
      r.enter(a.o);resume();say(a.o.name,1800)
    }else if(a.kind==='out'){r.leave();resume()}
-   else routeMenu(r.road||a.o);
+   else if(a.kind==='stairs'){
+     menu('Portaat · '+r.inside.levelLabel,'Valitse kerros');
+     for(const o of r.levels()){
+       if(o===r.inside)continue;
+       button(o.levelLabel,()=>{
+         if(!r.changeFloor(o.id)){resume();return}
+         menu('Portaat',o.level<current?'Laskeudut portaita…':'Nouset portaita…','stairs');
+         para(o.levelLabel);
+         setTimeout(()=>{if(cur()===r&&r.inside===o){resume();say(o.name,1800)}},470)
+       })
+     }
+     const current=r.inside.level;
+     button('Jää tähän kerrokseen',resume)
+   }else routeMenu(r.road||a.o);
    return true
  }
  function pins(c,unit){
    const r=cur();if(!r)return;
-   for(const o of [...r.rooms,...r.routes,r.bicycle(),r.parkedCar()]){
+   for(const o of [...r.doors,...r.routes,r.bicycle(),r.parkedCar()]){
      if(!o)continue;
      const size=unit*(o.kind==='door'?2.4:4);
      const tint=o.kind==='door'?(r.found.has(o.id)?'#8cb7ab':'#88dded'):o.kind==='road'?'#f9c075':o.kind==='car'?'#ffac46':'#92eead';
@@ -689,7 +733,7 @@ function controller({t,area,S,data,B,ui}){
      c.save();c.transform(x1-x,z1-z,x2-x,z2-z,x,z);
      c.translate(-b.x,-b.z);B.draw(c,b,time);c.restore()
    }
-   for(const o of [...r.rooms,...r.routes]){
+   for(const o of [...r.doors,...r.routes]){
      if(dist(o,p)>18)continue;
      const [a,b]=pos(o.x,o.z,.08),col=o.kind==='road'?'#ffc36b':'#91deeb';
      dot(c,a,b,8,'#0d2028dd');c.strokeStyle=col;c.lineWidth=1.6;c.stroke();
