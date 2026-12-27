@@ -12,7 +12,7 @@ function build(json){
   }
   const parse=vm.runInNewContext(source('projects')+';Projects.parse');
   const project=parse(json);
-  const factory=project.type==='football'?'Football':'Arcade';
+  const factory={football:'Football',arcade:'Arcade',trio:'Trio',arena:'Arena'}[project.type];
   const cfg=JSON.stringify(project).replaceAll('<','\\u003c');
   return `<!doctype html>
 <html lang="fi"><head>
@@ -48,15 +48,20 @@ document.querySelector('p').textContent='Liiku vasemmalla tai WASD-näppäimill�
 function pause(){input.clear();dialog.showModal()}
 const input=Controls(canvas,()=>!dialog.open&&!document.hidden,()=>game,{pause,map:pause});
 document.querySelector('#pause').onclick=pause;
-document.querySelector('#again').onclick=()=>{game=start();dialog.close()};
+document.querySelector('#again').onclick=()=>{game=start();last=0;document.querySelector('b').textContent=project.name;document.querySelector('#resume').hidden=false;dialog.close()};
 document.querySelector('#resume').onclick=()=>dialog.close();
 const media=matchMedia('(prefers-color-scheme: dark)');
 function tick(t){
-  if(!dialog.open&&!document.hidden){
+  if(!dialog.open&&!document.hidden&&!game.finished){
     if(last)game.advance((t-last)/1000,input.read());
     last=t;
     stage.draw(game,{night:cfg.light==='dark'||cfg.light==='auto'&&media.matches});
-    score.textContent=game.time<game.until?game.notice:game.game.score(game)
+    score.textContent=game.time<game.until?game.notice:game.game.score(game);
+    if(game.finished){
+      score.textContent=game.game.score(game);
+      document.querySelector('b').textContent=game.finished+' · '+score.textContent;
+      document.querySelector('#resume').hidden=true;pause()
+    }
   }else last=0;
   requestAnimationFrame(tick)
 }

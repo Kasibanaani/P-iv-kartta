@@ -1,5 +1,5 @@
 // Only this app's shell is cached. Never intercept GitHub or another app.
-const prefix='pelipohja-shell-',name=prefix+'1.0.0';
+const prefix='pelipohja-shell-',name=prefix+'1.1.0';
 const root=new URL('./',self.location.href);
 const index=new URL('index.html',root).href;
 const urls=[index,new URL('manifest.webmanifest',root).href,new URL('icon.svg',root).href];
