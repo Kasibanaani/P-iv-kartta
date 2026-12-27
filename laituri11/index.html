@@ -232,6 +232,57 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
  #panel.meeting{width:min(100%,590px)}
  #districts p{margin:5px 0 0}
 }
+
+#launch #free,#launch #timeline{display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 14px;gap:6px}
+#launch #free{border:1px solid #91d3c7ae;background:#11383eee;color:#ebfffc;font-size:19px;min-height:54px}
+#launch #free span,#launch #timeline span{font-size:12px;font-weight:550;color:#b2e9e1}
+#launch #timeline{margin-top:5px;color:#e2eeec;background:#12202bed}
+#launch #introTag{margin-top:18px}
+#launch #more{display:flex;gap:6px}
+#launch #more button{justify-content:center;flex:1;white-space:nowrap;padding:6px;font-size:14px}
+#launch #areas:after{content:none}
+#picker{color:#f9f6ea;width:min(390px,calc(100% - 36px));max-height:calc(100% - var(--top) - var(--bottom) - 12px);
+ padding:16px;border:1px solid #7fa3a874;border-radius:16px;background:linear-gradient(145deg,#152c34,#091923);box-shadow:0 16px 55px #0009;overflow:auto;touch-action:pan-y}
+#picker::backdrop{background:#03080dc9}
+#picker h2{font-size:22px;margin:5px 0 7px}
+#picker p{margin:5px 0 10px;font-size:14px;line-height:1.35;color:#c5d0d2}
+#picker button{padding:8px;min-height:44px;margin:0;line-height:1.25;font-size:14px;min-width:0}
+#picker footer,.toggles,.presets{display:grid;gap:6px;grid-template-columns:1fr 1fr}
+#picker footer{grid-template-columns:1fr 1.4fr;margin-top:12px}
+#picker .presets{grid-template-columns:1fr 1.45fr 1fr;margin:0 0 10px}
+#picker .presets button{font-size:12px;padding:4px 1px}
+#picker .toggles button{text-align:left;display:flex;gap:7px;align-items:center}
+#picker .toggles button:before{content:'';width:16px;height:16px;line-height:16px;text-align:center;flex:none;border-radius:5px;border:1px solid #9fbcb8}
+#picker .toggles button[aria-pressed=true]:before{content:'✓';background:#92d9c8;border-color:#92d9c8;color:#062329}
+#picker [aria-pressed=true]{background:#1c4246;border-color:#74c4b7;color:white}
+#picker .phases{display:grid;gap:6px}
+#picker .phases button{display:grid;grid-template-columns:30px 1fr;gap:2px;text-align:left;padding:9px}
+#picker .phases b{grid-row:span 2;align-self:center;color:#f7b552;font:600 14px ui-monospace,monospace}
+#picker .phases span{font-size:12px;font-weight:450;color:#c7dfe1}
+#picker summary{cursor:pointer}
+#goal[data-run]::before{content:attr(data-run) ' · ';color:#ffcb79}
+@media(max-width:350px),(max-height:680px){
+ #launch #free{min-height:45px;padding:8px 12px}
+ #launch #introTag{margin-top:10px}
+ #launch #prologue{line-height:1.25;margin:5px 0 8px;font-size:14px}
+ #launch #timeline{min-height:43px}
+}
+@media(max-height:460px){
+ #title:not([hidden]){flex-direction:row;align-items:safe center}
+ #title #launch{width:49%;min-width:235px}
+ #title #prologue{display:none}
+ #title #introTag{margin:8px 0 5px}
+ #picker{width:min(620px,calc(100% - 72px));padding:10px 14px}
+ #picker .toggles{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #picker .toggles button{font-size:13px;justify-content:center;padding:4px;gap:4px}
+ #picker .phases{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #picker .phases button{display:block;text-align:center}
+ #picker .phases b{margin-right:5px}
+ #picker .phases span{display:block;margin-top:4px}
+ #picker p{margin-bottom:5px;font-size:13px}
+ #picker h2{margin:2px 0;font-size:18px}
+ #picker footer{margin-top:7px}
+}
 </style>
 </head>
 <body>
@@ -273,12 +324,21 @@ textarea{width:100%;min-height:78px;background:#0b1014;color:white;font:14px mon
  </svg></h1>
  <div class="tag">Ensimmäinen luku &nbsp; / &nbsp; Rautatientori</div>
  </div>
- <div><small id="introTag">Eeli &nbsp; • &nbsp; 18 vuotta</small>
+ <div id="launch">
+ <button id="free" disabled>Vapaa<span>Valitse sisältö</span></button>
+ <small id="introTag">Tarina &nbsp; / &nbsp; Ensimmäinen luku</small>
  <p id="prologue">Olen kuullut äidin äänen vain nauhalta. Tänä yönä se kuului aseman kaiuttimista. Se kutsui minua nimeltä.</p>
  <button class="primary" id="go" disabled>Herätetään Helsinki…</button>
- <button id="areas">Valitse alue</button>
- <button id="train" disabled>Harjoittele</button></div>
+ <button id="timeline" disabled>Kokeile vaihetta<span>Kehitys</span></button>
+ <div id="more"><button id="areas">Valitse alue</button>
+ <button id="train" disabled>Harjoittele</button></div></div>
 </main>
+<dialog id="picker" aria-labelledby="pickTitle">
+ <small id="pickTag"></small>
+ <h2 id="pickTitle"></h2>
+ <div id="pickList"></div>
+ <footer><button id="pickBack">Takaisin</button><button class="primary" id="pickStart">Aloita koe</button></footer>
+</dialog>
 <dialog id="districts" aria-labelledby="districtTitle">
  <small>Lautturi &nbsp; / &nbsp; Pelialueet</small><h1 id="districtTitle">Mistä lähdet?</h1>
  <div id="choices"></div>
@@ -1167,7 +1227,8 @@ function create(save){
     /* oikeasti kuljettu matka: seinää vasten hinkkaaminen ei käännä kameraa */
     {const l=Math.hypot(mvx,mvz);C.ds=l>1e-5?clamp(((P.x-ox)*mvx+(P.z-oz)*mvz)/l,0,l):0;}
     sweep();
-    if(!(S.exploring&&S.emptyHands&&S.calm))for(const f of S.foes)foeStep(f,dt);
+    if(S.waitForStart&&(riding||lm>.14||S.attack))S.waitForStart=false;
+    if(!S.waitForStart&&!(S.exploring&&S.emptyHands&&S.calm))for(const f of S.foes)foeStep(f,dt);
     for(const b of S.robots)machineStep(b,dt);
     S.trip?.after()
  }
@@ -1856,6 +1917,58 @@ return{init,style,resize,driveZoom,frame,begin,wardrobe,push,base,mul,tr,sc,rx,r
 <script src="./harjoitus/valineet.js?v=5"></script>
 <script src="./botit/botit.js?v=8"></script>
 <script src="./auto/auto.js?v=2"></script>
+<script id="pelitilat">
+// Kokeen tarkoitus ratkaistaan ennen tallennusavaimen tai alueen valintaa.
+// Ainoa kokeesta säilytettävä tieto on viiden kytkimen asetus.
+const Pelitilat=(()=>{
+ const pref='lautturi:vapaa:valinnat:1';
+ const fields=['Zombit','Välineet','Kulkijat','Auto','Pyörä'];
+ const phases=[
+   {id:'penkki',title:'Penkki',before:'Luvun alku · tyhjät kädet',step:0},
+   {id:'ratikka',title:'Ratikka',before:'Penkki tutkittu · ennen ratikkaa',step:1},
+   {id:'puhelu',title:'Puhelu',before:'Ratikka tutkittu · vastaus vielä auki',step:2}
+ ];
+ const valid=s=>typeof s==='string'&&/^[01]{5}$/.test(s);
+ function read(query){
+   const p=new URLSearchParams(query);
+   if(!p.has('tila'))return null;
+   if(p.get('tila')==='vapaa'&&valid(p.get('osat'))){
+     const mask=p.get('osat'),[foes,kit,people,car,bike]=Array.from(mask,c=>c==='1');
+     return {free:true,mask,foes,kit,people,car,bike,label:'Vapaa'}
+   }
+   const phase=phases.find(o=>o.id===p.get('vaihe'));
+   if(p.get('tila')==='koe'&&phase)return {phase,label:'Vaihekoe · '+phase.title};
+   return {invalid:true}
+ }
+ function snapshot(t,phase){
+   // Tee löytöjen oikeat tilasiirtymät puhtaassa V1-pelissä. Ei keinotekoisia lopputietoja.
+   if(!phases.includes(phase)||t.city)throw Error('Tuntematon vaihe');
+   const s=t.create();
+   for(let i=0;i<=phase.step;i++){
+     const {x,z}=t.route[i];
+     if(!s.W.free(x,z,.33))throw Error('Vaiheen lähtöpaikka ei ole vapaa');
+     Object.assign(s.P,{x,z});
+     if(s.nearby()?.type!=='main'||i<phase.step&&!s.act())throw Error('Löytöä ei voi tehdä')
+   }
+   const data=s.dump();
+   if(data.stage!==phase.step||data.ending||!t.okSave(data))throw Error('Vaiheen lähtö ei kelpaa');
+   return data
+ }
+ function prepare(s,run){
+   if(!run?.free)return;
+   if(!run.kit)s.emptyHands=true;
+   if(!run.people)s.robots=[];
+   if(!run.foes){s.foes=[];return}
+   // Käytä olemassa olevaa vastusta ja asematorin vapaata kohtaa. Ei kosketa V1-sijainteihin.
+   const f=s.foes[0],{x,z}=s.P;
+   const p=[-6,-5,-7].map(d=>({x,z:z+d})).find(o=>s.W.free(o.x,o.z,.62)&&s.W.sight(s.P,o));
+   if(!p||!f)throw Error('Tarkista kokeilualueen vapaa kohta');
+   Object.assign(f,p,{hx:p.x,hz:p.z,seen:false,st:'idle'});
+   s.waitForStart=true
+ }
+ return {pref,fields,phases,read,valid,snapshot,prepare}
+})();
+</script>
 <script id="ui">
 /* Luuranko ja liike: jalat tarttuvat maahan, vartalo elää painon mukana. Sama kaikille kaksijalkaisille. */
 const Rig=(()=>{
@@ -2126,11 +2239,12 @@ return{dude,raato,collapse,path,range,walkers,get tip(){return D.tip},reset(){D=
 })();
 (()=>{
 'use strict';
-const requested=new URLSearchParams(location.search).get('alue');
+const run=Pelitilat.read(location.search);
+const requested=run?(run.free?'hki':''):new URLSearchParams(location.search).get('alue');
 const areaId=Object.hasOwn(CITIES,requested)?requested:'';
 const entry=areaId?CITIES[areaId]:null;
 const slot=id=>id?'laituri11:koe:'+id+':v1':'laituri11:v1';
-const $=i=>document.getElementById(i),KEY=slot(areaId),{clamp,lerp,wrap,TAU}=TJ,U=1/14,rnd=Math.random;
+const $=i=>document.getElementById(i),KEY=run?null:slot(areaId),{clamp,lerp,wrap,TAU}=TJ,U=1/14,rnd=Math.random;
 const {sin,cos,hypot,min,max,abs,atan2,PI}=Math;
 let save=null,set={pitch:62,zoom:14,mini:true,snd:true,shake:!matchMedia('(prefers-reduced-motion: reduce)').matches,kam:0,saa:[2,2]},canSave=true;
 const KAM=['Käsin','Automaatti'];
@@ -2159,7 +2273,7 @@ async function excursions(){
      packs.push(pack)
    }
    let roads=null;
-   if(HAS_ROADS){
+   if(HAS_ROADS&&!run){
      const res=await fetch('./maailma/tiet3/reitit.json',{cache:'no-cache'});
      if(!res.ok)throw Error('Tieaineisto');
      roads=await res.json()
@@ -2176,26 +2290,27 @@ async function excursions(){
 function connectTrip(practice=false){
  if(!practice&&TJ.city){
    S.explore();
+   Pelitilat.prepare(S,run);
    S.priorDemo=save?.kokeilu&&typeof save.kokeilu==='object'?save.kokeilu:{};
-   if(globalThis.LautturiValineet?.city){
+   if((!run||run.kit)&&globalThis.LautturiValineet?.city){
      S.pack=LautturiValineet.city(S,S.priorDemo.pack);
      S.lastKit=['linko','puukko'].includes(S.priorDemo.lastKit)?S.priorDemo.lastKit:'maila';
      S.emptyHands=S.priorDemo.emptyHands===true&&S.pack.select('maila');
      S.calm=S.emptyHands&&S.priorDemo.calm===true;
      S.gear=S.pack.gear()
    }
-   if(globalThis.LautturiBotit){
-     S.people=LautturiBotit.create(S,areaId,S.priorDemo.people);
+   if((!run||run.people)&&globalThis.LautturiBotit){
+     S.people=LautturiBotit.create(S,areaId,S.priorDemo.people,run?{seed:2710}:{});
      S.walkers=S.people.list();Gfx.wardrobe(S.walkers)
    }
  }
  if(!globalThis.LautturiRetki)return;
- const B=globalThis.LautturiPyora;
+ const B=run&&!run.bike&&!practice?null:globalThis.LautturiPyora;
  if(practice&&!B||!practice&&!TJ.city)return;
  const data=practice?{rooms:[],routes:[]}:extra;
  actions=LautturiRetki.controller({t:TJ,area:areaId,S:()=>S,data,B,ui:{$,button,para,menu,row,resume,say,el,body,store:()=>{store();return canSave}}});
  actions.attach(practice?null:save?.retki);
- if(S.exploring&&globalThis.LautturiAuto){
+ if(S.exploring&&(!run||run.car)&&globalThis.LautturiAuto){
    const old=S.priorDemo.auto;
    const parked=S.trip.arrived||S.trip.cycling()||S.trip.local();
    S.car=LautturiAuto.create(S,areaId,old&&parked?{...old,riding:false}:old)
@@ -2205,12 +2320,12 @@ function connectTrip(practice=false){
    updatePeople()
  }
 }
-function restore(){try{save=readGame(JSON.parse(localStorage.getItem(KEY)))}catch(e){canSave=false}}
+function restore(){if(!KEY)return;try{save=readGame(JSON.parse(localStorage.getItem(KEY)))}catch(e){canSave=false}}
 let S,mode='title',view={},hud,hx,hw,hh,safe=[0,0,0,0],px=2,shx=0,shy=0,shakeV=0,hurt=0,stop=0,flashL=0,q=true,slow=0,frames=0,last=0,fade=0,T=0;
 const I={lx:0,ly:0,ready:false,fire:null,hold:false,shot:null,L:null,go:0,steer:0};
 let played=false,autoSave=0,dirty=true,lastHp=-1,fromTitle=true;
 function store(){
- if(!played||S.drill||mode==='training')return;
+ if(!KEY||!played||S.drill||mode==='training')return;
  try{localStorage.setItem(KEY,JSON.stringify({game:S.dump(),set}));canSave=true}catch(e){canSave=false}
 }
 /* ---------- Äänet: kaikki syntetisoidaan ---------- */
@@ -2564,7 +2679,7 @@ $('turn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagatio
 for(const n of['pointerup','pointercancel'])$('turn').addEventListener(n,e=>{if(btn.id!==e.pointerId)return;btn.id=null;if(n==='pointerup'&&!btn.done)align();});
 $('turn').addEventListener('click',e=>{if(e.detail===0)align();});
 addEventListener('keydown',e=>{
-  if($('districts').open)return;
+  if($('districts').open||$('picker').open)return;
   if(mode==='play'){
     if(!pack.hidden&&e.code==='Escape'){closePack();bag.focus({preventScroll:true});return}
     if(!e.repeat&&onStreet()){
@@ -2610,6 +2725,7 @@ function button(txt,fn,cls='',parent=body){
 }
 const para=(txt,cls='')=>body.append(el('p',txt,cls));
 function chooseArea(){
+ if(run)return;
  const dialog=$('districts'),list=$('choices');list.replaceChildren();
  for(const id of ['',...Object.keys(CITIES)]){
    const spec=CITIES[id],label=spec?.name||'Alkuperäinen peli';
@@ -2635,7 +2751,7 @@ const task=()=>TJ.city?(S.target()?.name||TJ.city.name+' · '+S.seen.size+'/'+TJ
 function menu(kicker,title,kind='menu'){
  closePack();
  mode=kind;dropInput();S.aim=null;$('bar').hidden=true;$('veil').hidden=false;
- $('section').textContent=kicker;$('heading').textContent=title;
+ $('section').textContent=run&&kicker!==run.label?run.label+' · '+kicker:kicker;$('heading').textContent=title;
  $('say').classList.remove('on');body.replaceChildren();panel.className=kind==='map'?'chart':'';panel.scrollTop=0;dirty=true;store()
 }
 function resume(){
@@ -2665,7 +2781,12 @@ function story(e){
    menu('Ensimmäinen luku päättyy',a?'Tiedän äänesi':'Yksitoista','story');
    para(a?'”Sinulla on ihan isäsi ääni.” Äiti nauraa ja itkee yhtä aikaa. ”Mene laiturille yksitoista. Minä tuon sinut sinne.”':'”Nuku vain, Eeli.” Kuulen äidin painavan luurin rintaansa vasten. Taustalta erottuu kuulutus. Juna pohjoiseen lähtee laiturilta yksitoista.');
    para('Raiteissa tuntuu värinä. Ensimmäistä kertaa elämässäni.');para('Voit jatkaa kaupungin tutkimista. Löytöjä '+S.notes.length+' / 3.','muted');
-   button('Jää kaupunkiin',resume,'primary')
+   button('Jää kaupunkiin',resume,'primary');
+   if(run?.phase){
+     button('Kokeile toista valintaa',()=>location.reload());
+     button('Vaihda vaihetta',()=>pickMode(false));
+     button('Palaa aloitukseen',goHome)
+   }
  }else if(e.e==='note'){
    const o=TJ.records[e.j];menu(o.title+'   /   '+S.notes.length+' löydetty',o.line,'story');para(o.text);button('Taita taskuun',resume,'primary')
  }
@@ -3046,7 +3167,7 @@ function cityJournal(fromChat=false){
    article.append(el('strong',quality),el('p',n.text),el('small',n.source));
    body.append(article)
  }
- if(S.pack&&!S.P.dead&&!driving()&&!S.trip?.cycling()&&!S.trip?.local()){
+ if((!run||run.foes)&&S.pack&&!S.P.dead&&!driving()&&!S.trip?.cycling()&&!S.trip?.local()){
    const calm=button(S.calm?'Lopeta rauhallinen kävely':'Rauhallinen kävely',()=>{
      if(S.calm)S.calm=false;
      else{if(!equip('empty'))return;S.calm=true}
@@ -3083,7 +3204,7 @@ function lightDismiss(surface,close){
  let press=null;
  const outside=e=>{
    if(e.target!==surface)return false;
-   if(surface!==$('districts'))return true;
+   if(surface!==$('districts')&&surface!==$('picker'))return true;
    const r=surface.getBoundingClientRect();
    return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom
  };
@@ -3116,6 +3237,85 @@ lightDismiss($('veil'),()=>{
  // Vain luettu teksti. Valinta, kaatuminen ja vahvistus vaativat oman painikkeen.
  else if(mode==='story'&&body.querySelectorAll('button').length===1&&body.querySelector('button').onclick===resume)resume()
 });
+
+const picker=$('picker');
+lightDismiss(picker,()=>picker.close());
+on('pickBack',()=>picker.close());
+function goHome(){
+ if(!run&&played){
+   store();
+   if(!canSave){say('Tallennus epäonnistui. Ota kopio ennen vaihtoa.',4000);return}
+ }
+ location.replace(location.pathname)
+}
+function pickMode(free){
+ const list=$('pickList'),start=$('pickStart');
+ list.replaceChildren();
+ $('pickTag').textContent=free?'Vapaa   /   Helsinki':'Tarina   /   Kehitys';
+ $('pickTitle').textContent=free?'Mitä kokeillaan?':'Kokeile vaihetta';
+ const hint=el('p',free?'Aloitat aukiolta. Vain valinnat muistetaan.':'Aikajana · uusi kertakäyttöinen koe. Oma tarina säilyy.');
+ list.append(hint);
+ let destination;
+ if(free){
+   let mask=run?.mask||'11111';
+   if(!run?.free)try{
+     const last=localStorage.getItem(Pelitilat.pref);
+     if(Pelitilat.valid(last))mask=last
+   }catch{}
+   const presets=el('div','','presets'),toggles=el('div','','toggles');
+   list.append(presets,toggles);
+   const choices=[['Kaikki','11111'],['Kohtaaminen','00100'],['Tyhjä','00000']];
+   const quick=choices.map(([name,m])=>button(name,()=>update(m),'',presets));
+   const fields=Pelitilat.fields.map((name,i)=>button(name,()=>update(mask.slice(0,i)+(mask[i]==='1'?'0':'1')+mask.slice(i+1)),'',toggles));
+   function update(value){
+     mask=value;
+     fields.forEach((b,i)=>b.setAttribute('aria-pressed',String(mask[i]==='1')));
+     quick.forEach((b,i)=>b.setAttribute('aria-pressed',String(choices[i][1]===mask)));
+     destination='?tila=vapaa&osat='+mask
+   }
+   update(mask);
+   start.textContent='Aloita kokeilu';
+   start.onclick=()=>{
+     try{localStorage.setItem(Pelitilat.pref,mask)}catch{}
+     location.replace(destination)
+   }
+ }else{
+   const track=el('div','','phases');list.append(track);
+   const buttons=Pelitilat.phases.map((p,i)=>{
+     const b=button('',()=>select(p),'',track);
+     b.append(el('b','0'+(i+1)),document.createTextNode(p.title),el('span',p.before));
+     b.dataset.phase=p.id;return b
+   });
+   function select(p){
+     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.phase===p.id)));
+     destination='?tila=koe&vaihe='+p.id;
+     start.textContent='Kokeile · '+p.title
+   }
+   select(run?.phase||Pelitilat.phases.at(-1));
+   start.onclick=()=>location.replace(destination)
+ }
+ picker.showModal();picker.scrollTop=0
+}
+on('free',()=>pickMode(true));
+on('timeline',()=>pickMode(false));
+function trialMenu(){
+ const trial=run.free;
+ menu(run.label,'Kokeilu kesken');panel.classList.add('pauseMenu');
+ para(trial?'Helsinki · '+(Pelitilat.fields.filter((_,i)=>run.mask[i]==='1').join(', ')||'Tyhjä alue'):'Aikajana · '+run.phase.before,'muted');
+ button('Jatka kokeilua',resume,'primary');
+ const row1=row();
+ button('Uusi yritys',()=>location.reload(),'',row1);
+ button(trial?'Muuta valintoja':'Vaihda vaihetta',()=>pickMode(trial),'',row1);
+ const row2=row();
+ button('Kartta',chart,'',row2);
+ if(!trial)button('Muistot',journal,'',row2);
+ if(S.people)button('Päiväkirja',()=>cityJournal(),'',row2);
+ if(S.trip&&!S.trip.local())button('Ovet ja kulku',actions.places,'routes');
+ button('Ohjaus ja asetukset',settings);
+ button('Palaa aloitukseen',goHome);
+ para('Uusi yritys palauttaa kokeen alkuun. Oma tarina ja kaupunkitallenteet säilyvät.','muted')
+}
+
 function gearHelp(kind){
  return kind==='linko'?'Vedä oikealla siihen suuntaan, johon haluat heittää. Linko pyörii pään päällä niin kauan kuin pidät sormea. Päästä irti, niin kivi lähtee. Paluu aloituskohtaan peruu. Napautus heittää nopean, lyhyemmän kiven katseen suuntaan. Taulun pysähdys pitenee taidon karttuessa. Näppäimillä nuolet, R ja E.':'Vedä oikealla siihen suuntaan, johon haluat heittää, ja päästä irti. Paluu aloituskohtaan peruu. Puukko jää sinne, mihin se osuu. Kävele sen luo, niin se tulee mukaan itsestään. Napautus on lähiliike. Näppäimillä nuolet, R ja E.'
 }
@@ -3181,6 +3381,7 @@ function explainMoves(){
 function pause(){
  if(S.P.dead)return;
  if(S.drill){trainingMenu();return}
+ if(run){trialMenu();return}
  menu('Lautturi   /   Tauko',TJ.city?.name||'18. lokakuuta 2044');panel.classList.add('pauseMenu');
  if(TJ.city)para('Kokeilualue · '+S.seen.size+' / '+TJ.city.landmarks.length+' paikkaa löydetty','muted');
  else para(task()+'   ·   Löytöjä '+S.notes.length+' / 3','muted');
@@ -3192,6 +3393,7 @@ function pause(){
  button('Harjoittele',trainingMenu);
  button('Ohjaus ja asetukset',settings);
  button('Tallennus ja uusi peli',backups);
+ button('Pelitilat',goHome);
  if(S.stage){
    const rank=S.skill(),next=!S.exploring&&TJ.ranks.find(r=>r.at>S.hits);
    para('Taito · '+rank.name+' · '+rank.info+(next?' · '+(next.at-S.hits)+' osumaa tasoon '+next.name:''),'muted')
@@ -3235,15 +3437,17 @@ function settings(){
     options.hidden=!set.kam;camera.textContent=set.kam?'Kamera kääntyy itsestään':'Kamera kääntyy napista';store()
  }
  update();
- if(TJ.city)para('Juttele lähellä kulkijaa (F). Ilme kertoo ensivaikutelman. Reppu → Tyhjät kädet tai 0 piilottaa välineen. Paina 0 uudelleen tai valitse väline repusta. Tauko → Päiväkirja (J) näyttää havaintosi ja lähteet.');
- if(TJ.city)para('Kartta → Ovet ja kulku näyttää pyörän, ovet ja tiet. Nouse pyörälle tai jätä se painikkeesta tai B-näppäimellä. Aja samalla ohjauksella kuin kävellessä. Ajossa maila on poissa käytöstä. Kulje ovesta jalan toimintopainikkeella tai E-näppäimellä.');
+ if(run?.free)para('Helsinki · '+(Pelitilat.fields.filter((_,i)=>run.mask[i]==='1').join(', ')||'Tyhjä alue')+'. Muuta sisältöä kokeen tauolta.');
+ if(TJ.city&&!run)para('Juttele lähellä kulkijaa (F). Ilme kertoo ensivaikutelman. Reppu → Tyhjät kädet tai 0 piilottaa välineen. Paina 0 uudelleen tai valitse väline repusta. Tauko → Päiväkirja (J) näyttää havaintosi ja lähteet.');
+ if(TJ.city&&!run)para('Kartta → Ovet ja kulku näyttää pyörän, ovet ja tiet. Nouse pyörälle tai jätä se painikkeesta tai B-näppäimellä. Aja samalla ohjauksella kuin kävellessä. Ajossa maila on poissa käytöstä. Kulje ovesta jalan toimintopainikkeella tai E-näppäimellä.');
  para('Liiku vasemmalla peukalolla. Mitä pidemmälle vedät, sitä kovempaa juokset. Käännä kuva selän taakse nuolesta. Pitkä painallus vaihtaa kameratilaa.');
- explainMoves();
- para('Vanhat ovat hauraita ja laahustavat. Punatakkiset ovat tuoreita. Väistä, kun punainen rengas syttyy.');
- para('Näppäimistöllä liikut WASD-näppäimillä. E toimii tai lyö. Q kääntää kameran, M avaa kartan ja Esc avaa tauon.','muted');
+ if(!run?.free||run.kit)explainMoves();
+ if(!run?.free||run.foes)para('Vanhat ovat hauraita ja laahustavat. Punatakkiset ovat tuoreita. Väistä, kun punainen rengas syttyy.');
+ if(!run?.free||run.kit)para('Näppäimistöllä liikut WASD-näppäimillä. E toimii tai lyö. Q kääntää kameran, M avaa kartan ja Esc avaa tauon.','muted');
  button('Takaisin',pause)
 }
 function backups(){
+ if(!KEY)return;
  menu(TJ.city?.name||'Tauko','Tallennus');
  if(TJ.city)para('Vain tämän kokeilualueen tallenne muuttuu.');
  para('Peli tallentaa tähän selaimeen. Siirrä matka toiseen laitteeseen tiedostolla tai kopioimalla teksti.','muted');
@@ -3517,9 +3721,14 @@ function hudDraw(){
 }
 function labels(){}
 on('go',()=>{
- if(!S)return;
+ if(!S||played||run?.invalid)return;
  if(save){S=TJ.create(save);restoreFX()}
+ if(run)$('goal').dataset.run=run.label;
  connectTrip();played=true;fromTitle=false;$('title').hidden=true;S.setCam(set.kam,set.saa);Rig.reset();resume();
+ if(run){
+   say(run.free?(run.foes?'Vapaa · zombit odottavat lähtöäsi':'Vapaa · ei zombeja'):run.label+' · oma peli säilyy',3000);
+   return
+ }
  if(actions?.confirmArrival())return;
  if(TJ.city&&!S.trip?.local())say(S.pack?'Reppu → Tyhjät kädet · juttele läheltä':'Kartta · Ovet ja kulku',3000);
  else if(!save)say(matchMedia('(pointer:coarse)').matches?'Liiku vasemmalla peukalolla kohti kultaista merkkiä.':'Liiku WASD-näppäimillä. Poimi maila E:llä.',4300)
@@ -3609,6 +3818,17 @@ addEventListener('pagehide',store);
 addEventListener('blur',()=>{if(mode==='play'&&!S.P.dead)pause();else dropInput()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(mode==='play'&&!S.P.dead)pause();Snd.pause();store()}});
 async function init(){
+ function unavailable(reason){
+   $('prologue').textContent=reason;
+   $('introTag').textContent='Kokeilu ei käynnistynyt';
+   $('go').textContent='Palaa aloitukseen';
+   $('go').disabled=false;$('go').onclick=goHome;
+   $('areas').hidden=true;$('train').hidden=true
+ }
+ if(run){
+   $('timeline').hidden=$('free').hidden=$('more').hidden=true;
+   if(run.invalid){unavailable('Tuntematon kokeilulinkki.');return}
+ }
  if(entry){
    document.title='Lautturi · '+entry.name;
    document.querySelector('.kicker').textContent=entry.name;
@@ -3621,21 +3841,27 @@ async function init(){
      const parts=await loadAreas(entry,fetch,(i,n)=>{$('go').textContent='Ladataan aluetta '+i+' / '+n+'…'});
      TJ=makeEngine(joinCity(areaId,parts));await excursions()
    }catch(e){
+     if(run){unavailable('Tarkista yhteys ja avaa kokeilu uudestaan.');return}
      $('prologue').textContent='Aluetta ei voitu avata. Tarkista yhteys tai valitse toinen alue.';
      $('go').textContent='Yritä uudelleen';$('go').disabled=false;$('go').onclick=()=>location.reload();
      console.warn(e);return
    }
  }
  restore();
+ if(run?.phase){
+   try{save=Pelitilat.snapshot(TJ,run.phase)}
+   catch{unavailable('Vaihetta ei voitu palauttaa.');return}
+ }
  try{
    hud=$('hud');hx=hud.getContext('2d');S=TJ.create();Gfx.init($('c'),S.W,true);layout();
    $('go').textContent=save?'Jatka matkaa':'Astu torille';$('go').disabled=$('train').disabled=false;
-   if(save&&!entry){
-     $('introTag').textContent='Edellinen tallennus';
+   if(save&&!entry&&!run){
+     $('introTag').textContent='Tarina · Edellinen tallennus';
      $('prologue').textContent=['Rautatientorin penkille on unohtunut jotain.','Äidin ääni kuuluu Kaivokadun ratikasta.','Numero yksitoista. Minun on päästävä aseman pääoville.','Raiteet värisevät yhä. Voin jatkaa tutkimista.'][save.stage]
    }
    $('c').addEventListener('webglcontextlost',e=>{e.preventDefault();store();setTimeout(()=>location.reload(),850)});
-   if(entry||requested==='tarina')$('go').click();
+   if(run||entry||requested==='tarina')$('go').click();
+   else $('free').disabled=$('timeline').disabled=false;
    requestAnimationFrame(tick)
  }catch(e){$('go').textContent='Päivitä sivu';$('go').disabled=false;$('go').onclick=()=>location.reload();$('prologue').textContent='Piirto ei käynnistynyt. Tarvitset WebGL 2 -selaimen.';console.error(e);throw e}
 }
