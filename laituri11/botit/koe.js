@@ -5,7 +5,9 @@ const {hypot,atan2,cos,sin,abs,min,max,round}=Math;
 const clamp=n=>min(1,max(0,n)),dist=(a,b)=>hypot(a.x-b.x,a.z-b.z);
 const point=({x,z})=>({x,z}),angle=(a,b)=>atan2(b.z-a.z,b.x-a.x);
 const side=(a,b)=>abs(a.x-b.x)<1.25?(b.z>a.z?'etelässä':'pohjoisessa'):(b.x>a.x?'idässä':'lännessä');
+const shift=typeof module!=='undefined'&&module.exports?require('./vuoro.js'):root.LautturiVuoro;
 const plans={
+ ...shift.plans,
  arki:{name:'Tavallinen päivä',intro:'Juttele ja auta. Kokeile sitten pamausta. Päätät itse, milloin tapahtuu.',events:[]},
  palo:{name:'Sama tulipalo',intro:'Tuli syttyy 3 s kohdalla ja voimistuu 13 s kohdalla. Kuka huomaa muutoksen?',events:[[3,'fire'],[13,'grow']]},
  risti:{name:'Kaksi suuntaa',intro:'Lännessä syttyy tuli 3 s kohdalla. Idästä kuuluu pamaus 8 s kohdalla. Ketä kukin seuraa?',events:[[3,'fire'],[8,'east']]}
@@ -41,7 +43,8 @@ function create(S,{koe,seat=0}){
      history:[],steps:[],surprise:0,fear:0,doubt:0,freeze:0,action:null,since:0,help:0,helped:false,
      talk:0,known:i===1 ? .36:0,playerSeen:false,speed:0,detour:null,arrived:false,visits:0};
  });
- const clear=(p,q,range)=>dist(p,q)<=range&&W.sight(p,q);
+ shift.setup(koe,seat,actors,place);
+ const clear=(p,q,range)=>!p.offstage&&!q.offstage&&dist(p,q)<=range&&W.sight(p,q);
  const sees=(p,q)=>clear(p,q,8.4)&&(dist(p,q)<1.85||cos(angle(p,q)-p.a)>.22);
  const street=()=>!S.trip?.local()&&!S.trip?.cycling()&&!S.car?.riding()&&!P.dead;
  function near(){
@@ -80,6 +83,8 @@ function create(S,{koe,seat=0}){
  function observe(p){
    const f=p.fire,b=p.profile;
    p.notice=[];
+   if(p.offstage)return;
+   shift.perceive(p,actors,sees,tick,Hz,recall);
    if(pulse&&pulse.tick===tick&&p.heard!==tick&&dist(p,pulse)<=9.3){
      p.heard=tick;
      const d=dist(p,pulse),dir=side(p,pulse),power=clamp(1.05-d/13);
@@ -150,6 +155,8 @@ function create(S,{koe,seat=0}){
      options.push({id,name,score:round(100*max(0,score)),why,target,range,speed})
    }
    const job=p.route[p.next],flight=1.88+fear*.73;
+   if(p.work||p.spar)shift.offer(p,add,.68+p.capacity*.15-urgency*.78-p.surprise*.3,info,P);
+   else{
    // Tarkastele vaaralliseksi muistettua työpistettä turvallisen välin päästä.
    const offset=knownFire&&dist(job,f)<margin;
    const goal=offset?{x:f.x+Math.sqrt(margin**2-(job.z-f.z)**2),z:job.z}:job;
@@ -157,6 +164,7 @@ function create(S,{koe,seat=0}){
    add('job',p.job.name,.65+p.capacity*.18-urgency*.87-p.surprise*.34-dangerAt(goal)*.3,
      pause?'Teen tehtävääni paikan päällä':offset?'Katson työpistettä kauempaa tulen takia':'Oma tehtävä ja tuttu reitti',
      pause?null:goal,.32);
+   }
    if(p.surprise>.12||noise>.1||p.doubt>.4||heat>.32)add('watch','Pysähdy katsomaan',.18+.41*p.surprise+.28*p.doubt+.22*p.capacity-.24*fear,
      'Tilanteen syy on epäselvä',source,0,0);
    if(p.freeze>0)add('freeze','Jähmety',.86+b.freeze*.45,'Yllätys ylitti oman sietokyvyn',source,0,0);
@@ -173,7 +181,8 @@ function create(S,{koe,seat=0}){
        .04+urgency*(.36+.56*b.social)+.31*friend.trust*friend.recent*b.social-.76*dangerAt(friend),
        friend.time===tick?'Luotan häneen':'Muistan viimeisen sijainnin',friend,1.18,flight);
    }
-   if(info?.locked||info?.mode==='retreat'){
+   if(p.offstage){p.beliefs=['Poistuin aukiolta.'];options.length=0;add('gone','Poistunut',1,p.work.delivered?'Toimitus on valmis.':p.work.report)}
+   else if((info?.locked||info?.mode==='retreat')&&!(p.spar&&info.mode==='conflict')){
      const q=info.locked?null:[place(-5,-1.7),place(4.7,-2.3)].sort((a,b)=>dist(b,info.escape)-dist(a,info.escape))[0];
      options.length=0;add('state',info.label,1,info.reason,q,.85,flight)
    }else if(p.talk>0||p.help>0)add('stay',p.help>0?'Tee yhdessä':'Kuuntele pelaajaa',
@@ -229,7 +238,7 @@ function create(S,{koe,seat=0}){
    if(!speed){p.a=angle(p,q);return}
    const d=dist(p,q),by=S.car?.pose(),bike=S.trip?.bicycle?.(),others=[...actors,P];
    // Työpistettä voi käyttää vierestä, jos joku seisoo siinä.
-   const occupied=id==='job'&&d<=1.05&&others.some(r=>r!==p&&dist(r,q)<.77);
+   const occupied=(id==='job'||id==='shift'||id==='check')&&d<=1.05&&others.some(r=>!r.offstage&&r!==p&&dist(r,q)<.77);
    p.arrived=d<=range||occupied;
    if(p.arrived){
      p.detour=null;
@@ -238,9 +247,9 @@ function create(S,{koe,seat=0}){
    }
    const f=p.fire;
    const allowed=(n,margin=0)=>{
-     if(abs(n.x-origin.x)>5.85||n.z<origin.z-4||n.z>origin.z+2.35||!W.free(n.x,n.z,.36))return false;
+     if(n.x>origin.x+5.85||n.x<origin.x-(p.work?15.5:5.85)||n.z<origin.z-4||n.z>origin.z+2.35||!W.free(n.x,n.z,.36))return false;
      const blocked=(r,radius)=>r&&dist(n,r)<radius+margin&&dist(n,r)<dist(p,r);
-     if(others.some(r=>r!==p&&blocked(r,.77))||blocked(by,1.36)||blocked(bike,.89))return false;
+     if(others.some(r=>!r.offstage&&r!==p&&blocked(r,.77))||blocked(by,1.36)||blocked(bike,.89))return false;
      return !f||tick-f.time>=Hz*19||!blocked(f,1.45)
    };
    const step=to=>{
@@ -250,6 +259,7 @@ function create(S,{koe,seat=0}){
    const walk=to=>{
      const next=step(to);
      if(!allowed(next))return false;
+     if(p.work)p.work.distance+=dist(p,next);
      p.rest=0;Object.assign(p,next);return true
    };
    const route=p.detour;
@@ -268,6 +278,9 @@ function create(S,{koe,seat=0}){
  function activity(p){
    const a=p.action;
    if(p.detour&&!p.speed&&!p.arrived)return 'Etsii reittiä';
+   if(p.offstage)return 'Poistunut';
+   if(a.id==='shift'&&p.work.hands)return p.work.loaded?'Purkaa kuormaa':'Nostaa tavaraa';
+   if(a.id==='spar'&&p.spar.guard)return 'Puolustautuu';
    switch(a.id){
      case 'job':return !a.target||p.arrived?p.job.work:'Matkalla töihin';
      case 'shelter':return p.arrived?'Suojassa':'Hakee suojaa';
@@ -309,7 +322,9 @@ function create(S,{koe,seat=0}){
        else if(!--p.help)closeHelp(p,true)
      }
      if(p.action.id==='job'&&p.rest>0)p.rest=max(0,p.rest-1/Hz);
+     if(p.work)p.arrived=false;
      move(p);
+     shift.run(p,tick,Hz,record,recall);
      const doing=activity(p);
      if(doing!==p.steps[0]?.text)clip(p.steps,stamp(doing))
    }
@@ -324,7 +339,7 @@ function create(S,{koe,seat=0}){
  function choices(){
    const p=near();if(!p)return [];
    const a=[{id:'talk',label:'Kysy, mitä kuuluu'}];
-   if(!p.helped&&!p.help&&gear==='none')a.push({id:'help',label:p.job.help});
+   if(!p.spar&&(!p.work||p.work.phase<2)&&!p.helped&&!p.help&&gear==='none')a.push({id:'help',label:p.job.help});
    a.push({id:'leave',label:'Anna tilaa'});
    return a
  }
@@ -338,12 +353,12 @@ function create(S,{koe,seat=0}){
      p.help=3*Hz;think();return 'Jää lähelle kolmeksi sekunniksi.'
    }
    const answer=p.helped?'Muistan, kun autoit minua. '+p.beliefs[0]:
-     p.action.id==='freeze'?'Hetkinen…':p.beliefs[0]+' '+(p.fear<.28?'Voisitko auttaa hetken?':'');
+     p.action.id==='freeze'?'Hetkinen…':p.beliefs[0]+' '+(!p.spar&&(!p.work||p.work.phase<2)&&p.fear<.28?'Voisitko auttaa hetken?':'');
    note(p,'talk',p.name+' · ”'+answer+'”');return answer
  }
  function inspect(){
    return {name:plan.name,time:tsec(tick),log:log.slice(),events:events.slice(),fire,seat,
-     people:actors.map(p=>({name:p.name,color:p.color,trait:p.profile.trait,job:p.job.name,
+     people:actors.map(p=>({gone:!!p.offstage,outcome:shift.describe(p),name:p.name,color:p.color,trait:p.profile.trait,job:p.job.name,
        notice:p.notice.slice(),beliefs:p.beliefs.slice(),trust:p.trust.map(n=>round(100*n)),
        threat:round(100*p.threat),fear:round(100*max(p.targetFear,p.fear)),surprise:round(100*p.surprise),
        capacity:round(100*p.capacity),doubt:round(100*p.doubt),memory:p.memory.slice(),history:p.history.slice(),
@@ -360,7 +375,7 @@ function create(S,{koe,seat=0}){
    recall(p,text);note(p,'help',p.name+' huomasi avun.')
  }
  function interrupt(p){if(p.help)closeHelp(p,false);p.talk=0}
- return {step,activity,list:()=>actors,near,choices,act,signal,scene,inspect,journal:()=>notes.slice(),save:()=>null,
+ return {step,activity,parcel:shift.parcel,list:()=>actors,near,choices,act,signal,scene,inspect,journal:()=>notes.slice(),save:()=>null,
    trust:p=>p.trust[player],event:recall,support,interrupt}
 }
 const api={plans,create};

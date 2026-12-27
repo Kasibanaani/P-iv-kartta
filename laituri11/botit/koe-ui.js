@@ -13,7 +13,7 @@ function picker({list,start,city,el,button}){
  function show(id){
    choice=id;
    for(const b of grid.children)b.setAttribute('aria-pressed',String(b.dataset.plan===id));
-   desc.textContent=plans[id].intro+' Tutki pysäyttää ajan ja näyttää, mitä kukin huomasi.'
+   desc.textContent=plans[id].intro+' Tutki pysäyttää ajan.'
  }
  for(const [id,p] of Object.entries(plans))button(p.name,()=>show(id),'',grid).dataset.plan=id;
  list.append(el('small','Tilanne'),grid,desc);
@@ -32,13 +32,41 @@ function attach({S,run,el,button,menu,body,panel,resume,say,street,cancel,bar,so
    if(model.signal(kind))say(model.inspect().log[0].text,1300);
    update()
  }
- const bang=button('Pamaus',()=>trigger('east'),'',tools);
+ const duel=run.koe==='kaksin',team=run.koe==='jengi',deliver=team||run.koe==='katu';
+ const actors=model.list(),pair=actors[0],summary=el('div','','koeResult');
+ if(duel||deliver)status.append(summary);
+ const fighting=()=>S.voima.state(pair)==='conflict';
+ function spar(){
+   if(!street())return;
+   cancel();
+   const reply=S.voima.spar(pair,!fighting());
+   model.step(0,{gear:S.emptyHands?'none':'held'});
+   if(reply)say(reply,1600);
+   update()
+ }
+ const bang=button('Pamaus',duel?spar:()=>trigger('east'),'',tools);
  bang.id='koeBang';bang.setAttribute('aria-label','Pamaus idässä');
  const fire=button('',()=>trigger(fireNext[model.scene().fire]),'',tools);fire.id='koeFire';
  const read=button('Tutki',()=>{if(street()){cancel();inspect()}},'',tools);read.id='koeRead';
  function update(){
    const visible=street();
    tools.hidden=!visible;
+   summary.hidden=!visible;
+   if(duel){
+     fire.hidden=true;
+     const label=fighting()?'Rauha':'Haasta';
+     if(bang.textContent!==label){bang.textContent=label;bang.setAttribute('aria-label',label)}
+   }
+   if(duel||deliver){
+     const done=actors.filter(n=>n.work?.delivered).length,left=actors.filter(n=>n.offstage).length;
+     let text;
+     if(duel){
+       const info=S.voima.detail(pair);
+       const status=fighting()?Math.floor(info.value)+'/100':info.mode!=='calm'?info.label:info.value<S.voima.limits.green?'lepää':'valmis';
+       text=pair.name+' · '+status
+     }else text=left===3?'Kaikki lähtivät · '+done+'/3':(team?'Vuoro':'Perillä')+' '+done+'/3 · lähti '+left+'/3';
+     if(summary.textContent!==text)summary.textContent=text
+   }
    bar.classList.toggle('koeActive',visible);
    const v=model.scene();
    if(v.fire!==previous){
@@ -59,18 +87,24 @@ function attach({S,run,el,button,menu,body,panel,resume,say,street,cancel,bar,so
    const first=row();
    button('Jatka',resume,'primary',first);
    button('Sama alusta',()=>location.replace(url(run.city,run.koe,run.seat)),'',first).id='koeRestart';
+   const swap=()=>location.replace(url(run.city,run.koe,(run.seat+1)%3));
+   if(duel||deliver)button(duel?'Vaihda vastustaja':'Vaihda vuoroa',swap,'',first).id='koeSwap';
    const tabs=row();
-   people.forEach((q,i)=>{
+   if(!duel)people.forEach((q,i)=>{
      const b=button(q.name,()=>{inspect(i);body.querySelector('[aria-pressed=true]').focus({preventScroll:true})},'',tabs);
      b.dataset.actor=i;b.style.setProperty('--coat',q.color);b.setAttribute('aria-pressed',String(i===current))
    });
-   const winner=p.options[0],step=p.help?'Yhdessä vielä '+p.help+' s':p.speed?'Liikkuu':'Paikallaan';
+   const winner=p.options[0],step=p.gone?'Poissa aukiolta':p.help?'Yhdessä vielä '+p.help+' s':p.speed?'Liikkuu':'Paikallaan';
    const summary=add('article','','koeRead');
    summary.style.setProperty('--coat',p.color);
    summary.append(el('small',p.name+' · '+step),el('strong',p.activity),el('p',winner.name+' · '+winner.why));
    const field=(title,text,host=body)=>{
      const line=el('p','');line.append(el('b',title+'  '),document.createTextNode(text));host.append(line)
    };
+   if(p.outcome){
+     field(p.outcome.role,p.outcome.result);
+     add('p',p.outcome.detail,'muted')
+   }
    field('Havainto',p.notice.join(' · ')||'Ei tuoretta havaintoa.');
    field('Tulkinta',p.beliefs.join(' '));
    const bars=add('div','','koeMeters');
@@ -80,9 +114,9 @@ function attach({S,run,el,button,menu,body,panel,resume,say,street,cancel,bar,so
    }
    if(p.power)field('Voimavarat',Math.floor(p.power.value)+'/100 · '+p.power.label+' · taito '+(p.power.skill+1)+'/5');
    field('Tehtävä',p.job+'. '+p.trait);
-   field('Luottamus',people.map((q,i)=>i===index?'':q.name+' '+p.trust[i]).filter(Boolean).join(' · '));
+   if(!duel)field('Luottamus',people.map((q,i)=>i===index?'':q.name+' '+p.trust[i]).filter(Boolean).join(' · '));
    add('h3','Mitä '+p.name+' teki');
-   field('Käyntejä työpisteillä',String(p.visits));
+   if(!duel)field('Käyntejä työpisteillä',String(p.visits));
    for(const m of p.steps)field(m.time+' s',m.text);
    add('h3','Valinnan painot');
    for(const o of p.options){
@@ -104,16 +138,18 @@ function attach({S,run,el,button,menu,body,panel,resume,say,street,cancel,bar,so
    if(!data.log.length)add('p','Aukiolla on rauhallista.');
    for(const [time,kind] of data.events)field('Tulossa '+time+' s',labels[kind]);
    add('h3','Kokeile toisin');
+   if(!duel){
    add('p','Muuta tulta tai laukaise pamaus. Peli jatkuu heti. Tulen muuttaminen peruu ajastetut palon muutokset.','muted');
    const controls=row();
    for(const [kind,text] of [['west','Pamaus lännessä'],['east','Pamaus idässä'],[fireNext[data.fire],fireNames[data.fire]]]){
      const b=button(text,()=>{resume();trigger(kind)},'',controls);
      b.disabled=!!(S.trip?.local()||S.car?.riding()||S.trip?.cycling())
    }
+   }
    const again=row();
-   button('Vaihda tehtävät',()=>location.replace(url(run.city,run.koe,(run.seat+1)%3)),'',again).id='koeSwap';
+   if(!duel&&!deliver)button('Vaihda tehtävät',swap,'',again).id='koeSwap';
    button('Jatka',resume,'primary',again);
-   add('p','Tehtävien vaihto siirtää jokaisen eri lähtöpaikalle. Luonne ja lähtömuistot seuraavat mukana. Uusi koe alkaa alusta.','muted');
+   add('p',duel?'Vastustajan vaihto aloittaa uuden harjoituksen. Hahmon luonne vaikuttaa luovutuspäätökseen.':'Tehtävien vaihto siirtää jokaisen eri lähtöpaikalle. Luonne ja lähtömuistot seuraavat mukana. Uusi koe alkaa alusta.','muted');
    for(const [id,scenario] of Object.entries(plans))if(id!==run.koe)
      button('Aloita · '+scenario.name,()=>location.replace(url(run.city,id,run.seat)));
    body.scrollTop=0;first.firstChild.focus({preventScroll:true})
@@ -123,11 +159,38 @@ function attach({S,run,el,button,menu,body,panel,resume,say,street,cancel,bar,so
    const {refuge,burn,fire,time,pulse}=model.scene();
    const visible=q=>Math.hypot(S.P.x-q.x,S.P.z-q.z)<15&&S.W.sight(S.P,q);
    c.save();c.textAlign='center';c.textBaseline='middle';
-   if(visible(refuge)){
-     const [x,y]=pos(refuge.x,refuge.z);
+   if(!duel&&(!deliver||team)&&visible(refuge)){
+     const [x,ground]=pos(refuge.x,refuge.z);
+     // Jätä yhteisen toimituksen värimerkit näkyviin katoksen nimen yläpuolelle.
+     const y=team?ground+40:ground;
      c.beginPath();c.ellipse(x,y,27,12,0,0,2*Math.PI);c.fillStyle='#153f42ce';c.fill();
      c.strokeStyle='#7edcca';c.lineWidth=1.5;c.stroke();
      c.fillStyle='#ccfff2';c.font='bold 11px system-ui';c.fillText('Katos',x,y)
+   }
+   // Tavara lähtee lähtöpisteestä, seuraa kantajaa ja jää toimituspaikkaan.
+   if(deliver)for(const p of actors){
+     const w=p.work,slot=w.to;
+     if(visible(slot)&&!w.delivered){
+       const [x,y]=pos(slot.x,slot.z,.05);
+       c.strokeStyle=p.color;c.lineWidth=1.6;c.beginPath();c.ellipse(x,y,12,6,0,0,2*Math.PI);c.stroke()
+     }
+     const parcel=model.parcel(p);
+     if(!visible(parcel))continue;
+     const [x,y]=pos(parcel.x,parcel.z,parcel.y);
+     c.save();c.translate(x,y);
+     c.lineWidth=1.5;c.strokeStyle='#11202b';c.fillStyle=p.color;
+     c.beginPath();c.roundRect(-9,-6,18,13,2);c.fill();c.stroke();
+     c.fillStyle='#122631a8';c.fillRect(-8,2,16,4);c.fillRect(-2,-6,4,12);
+     if(w.delivered){
+       c.fillStyle='#0c392e';c.beginPath();c.arc(8,-6,7,0,Math.PI*2);c.fill();
+       c.strokeStyle='#b4ffda';c.lineWidth=2;c.beginPath();c.moveTo(4,-6);c.lineTo(7,-3);c.lineTo(12,-9);c.stroke()
+     }
+     c.restore();
+     if(w.called!=null&&time-w.called/20<2&&visible(p)){
+       const [cx,cy]=pos(p.x,p.z,.1);
+       c.save();c.globalAlpha=1-(time-w.called/20)/2;c.strokeStyle='#b2ffee';c.lineWidth=2;
+       c.beginPath();c.arc(cx,cy,14+26*(time-w.called/20),0,2*Math.PI);c.stroke();c.restore()
+     }
    }
    if(fire&&visible(burn)){
      const [x,y]=pos(burn.x,burn.z,.15),size=fire===2?1.32:.88,t=motion()?time:0;

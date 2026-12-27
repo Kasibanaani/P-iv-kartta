@@ -424,8 +424,15 @@ body.writing #goal{line-height:1.25}
 /* Hiekkalaatikko ja Vapaan oikotie */
 #picker .koeLink{width:100%;color:#96ebd6}
 #picker .planGrid,.koeRow,.koeTools{display:flex;gap:4px}
-#picker .planGrid button{flex:1;padding:5px 2px;font-size:13px}
-#picker .planGrid{margin-bottom:5px}
+#picker .planGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:5px 0}
+#picker .planGrid button{padding:5px 2px;font-size:clamp(12px,3.7vw,14px);text-wrap:balance}
+#picker:has(.planGrid) .cityList{flex-direction:row}
+#picker:has(.planGrid) .cityList button{justify-content:center;font-size:13px;padding:4px 2px}
+#picker:has(.planGrid) .cityList b{margin:0}
+#picker:has(.planGrid) .cityList span{display:none}
+#picker:has(.planGrid) footer{position:sticky;bottom:0;background:#0e1c26}
+@media(min-width:540px){#picker .planGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#bar .koeResult{width:max-content;max-width:150px;margin-top:4px;font:600 12px system-ui;color:#c9faeb;background:#091d27dd;border-radius:6px;padding:3px 6px}
 #bar.koeActive #status #goal{display:none}
 #bar .koeTools{gap:3px;white-space:nowrap;align-items:center}
 #bar .koeTools button{background:#0b1c28ed;border:1px solid #91bac282;min-width:44px;min-height:44px;border-radius:13px;letter-spacing:-.02em;color:#ffe9bd;padding:3px 4px;font-size:12px}
@@ -2487,9 +2494,10 @@ return{init,style,resize,driveZoom,fitStudio,frame,level,begin,wardrobe,push,bas
 <script src="./harjoitus/valineet.js?v=17"></script>
 <script src="./botit/botit.js?v=9"></script>
 <script src="./botit/tappelu.js?v=1"></script>
-<script src="./botit/toiminta.js?v=3"></script>
-<script src="./botit/koe.js?v=2"></script>
-<script src="./botit/koe-ui.js?v=3"></script>
+<script src="./botit/toiminta.js?v=4"></script>
+<script src="./botit/vuoro.js?v=1"></script>
+<script src="./botit/koe.js?v=3"></script>
+<script src="./botit/koe-ui.js?v=4"></script>
 <script src="./auto/auto.js?v=2"></script>
 <script id="pelitilat">
 // Vapaa ja kirjoittaminen aloittavat aina kaupungin omasta lähtöpisteestä.
@@ -2499,7 +2507,7 @@ const Pelitilat=(()=>{
    const q=new URLSearchParams(search),city=q.get('kaupunki'),mode=q.get('tila');
    if(!Object.hasOwn(CITIES,city)||!['vapaa','tarina','hiekkalaatikko'].includes(mode))return null;
    const story=mode==='tarina',amount=q.get('vihut');
-   const koe=q.get('koe'),seat=q.get('paikat'),valid=['arki','palo','risti'].includes(koe);
+   const koe=q.get('koe'),seat=q.get('paikat'),valid=['arki','palo','risti','kaksin','jengi','katu'].includes(koe);
    // Aiemmat tila=vapaa&koe=… -linkit avaavat saman kokeen.
    if(mode==='hiekkalaatikko'||mode==='vapaa'&&valid)
      return {city,story:false,level:0,label:'Hiekkalaatikko',koe:valid?koe:'arki',seat:/^[0-2]$/.test(seat)?Number(seat):0};
@@ -2744,7 +2752,7 @@ const strides=new Map(),Rested=LautturiTappelu.shape(null);
 const inside=(C,q)=>{const v=q.map((u,i)=>u-C[i*4+3]);return [0,1,2].map(i=>C[i]*v[0]+C[4+i]*v[1]+C[8+i]*v[2])};
 function walkers(list,P,cx,cz,far,t,dt,play){
  for(const [i,n] of list.entries()){
-   if(hypot(n.x-cx,n.z-cz)>far)continue;
+   if(n.offstage||hypot(n.x-cx,n.z-cz)>far)continue;
    const R=strides.get(n.id)||{x:n.x,z:n.z,a:n.a,w:0,p:i*2,f:[]};
    strides.set(n.id,R);
    const dx=n.x-R.x,dz=n.z-R.z,travel=min(.14,hypot(dx,dz));
@@ -2767,6 +2775,10 @@ function walkers(list,P,cx,cz,far,t,dt,play){
      R.f[side<0?0:1]={s:side,x:n.x+cos(a)*z+sin(a)*x,z:n.z+sin(a)*z-cos(a)*x,y:lift*.08,p:0,a};
      const gesture=n.symbol==='☹'?.42:n.symbol==='!'?.2+.08*sin(t*8):n.face==='happy'&&side>0?.11*(1+sin(t*6)):0;
      let tg=[.32*side,.015+gesture,.09-wave*.14+gesture*.65];
+     if(n.work?.hands||n.work?.loaded){
+       const q=n.work.hands?sin(n.work.progress*PI):0;
+       tg=[.22*side,.19+.12*q,.37+.12*q]
+     }
      const which=side>0?'left':'right',hit=!!fight&&fight.limb===which;
      if(fight){const q=fight[which],g=inside(C,[n.x+q[2]*cos(a)+q[0]*sin(a),q[1],n.z+q[2]*sin(a)-q[0]*cos(a)]);tg=tg.map((v,j)=>lerp(v,g[j],own))}
      arm(R,'hand'+side,C,side,[.225*side,.35,0],flung(tg,side,s),fight?68+900*own:s.flail||s.flop?26:22,dt,baseKey+'dUArm',baseKey+'dFArm',0,id,[side,-.3,-.8],hit?.55*fight.blow:0,hit)
@@ -3588,6 +3600,7 @@ function activityMenu(){
  body.append(el('h3','Kokeile palautumista'));
  para('Valitse alkutilanne. Kokeen merkinnät eivät siirry tarinaan.','muted');
  for(const p of [S.P,...S.walkers]){
+   if(p.offstage)continue;
    const r=el('div','','koeRow skillTest');body.append(r);
    r.append(el('span',(p===S.P?'Sinä':p.name)+' · '+roundValue(v.get(p).value)));
    for(const [txt,num] of [['Keltainen',35],['Punainen',12]]){
@@ -3726,7 +3739,7 @@ function updateMini(){
  const r=S.trip,p=S.P,target=S.target(),x=Math.round(p.x*2),z=Math.round(p.z*2),big=size===2;
  const local=r?.local(),where=place13(r,p),label=$('place13');
  const key=[size,x,z,Math.round(p.ta*50),S.stage,S.pin,S.seen.size,S.notes.length,S.used.length,
-   local?[where,r.person.x,r.person.z,r.person.a,r.trip?.d]:S.people?S.walkers.map(p=>Math.round(2*p.x)+","+Math.round(2*p.z)).join(";"):""].join('/');
+   local?[where,r.person.x,r.person.z,r.person.a,r.trip?.d]:S.people?S.walkers.filter(p=>!p.offstage).map(p=>Math.round(2*p.x)+","+Math.round(2*p.z)).join(";"):""].join('/');
  if(key===miniKey)return;
  const measure=!miniKey||label.textContent!==where;
  miniKey=key;
@@ -3772,7 +3785,7 @@ function updateMini(){
    const bike=S.trip.bicycle();if(bike)mark(bike,'#a3eab9',4);
    const car=S.trip.parkedCar?.();if(car)mark(car,'#ffac46',5)
  }
- if(S.people)for(const n of S.walkers)if(TJ.DIST(p,n)<20&&S.W.sight(p,n))mark(n,n.color,3.5);
+ if(S.people)for(const n of S.walkers)if(!n.offstage&&TJ.DIST(p,n)<20&&S.W.sight(p,n))mark(n,n.color,3.5);
  if(TJ.city)for(const o of TJ.city.landmarks)mark(o,S.seen.has(o.id)?'#aae2b4':'#f8cb80',5);
  TJ.records.forEach((v,i)=>{if(!S.notes.includes(i))mark(v,'#79daed',4)});
  TJ.clinics.forEach((v,i)=>{if(!S.used.includes(i))mark(v,'#b4e8a4',4)});
@@ -4981,6 +4994,7 @@ function conversations(c,pos,w,h){
  const near=S.people.near(),spots=[],list=[];
  // Enintään kolme kuplaa, vain näkyville lähihahmoille. Lähin saa etusijan.
  for(const n of S.walkers){
+   if(n.offstage)continue;
    const d=TJ.DIST(n,S.P);
    if(d>12||!S.W.sight(S.P,n))continue;
    const [x,y]=pos(n.x,n.z,1.78);
@@ -5001,7 +5015,7 @@ function conversations(c,pos,w,h){
      if(d<0||info.value<100||info.mode!=='calm'){
        c.save();c.fillStyle='#061320';c.fillRect(x-18,v+r+4,36,6);
        c.fillStyle=info.color;c.fillRect(x-17,v+r+5,.34*info.value,4);
-       if(info.mode!=='calm'){
+       if(info.mode!=='calm'&&!n.spar){
          c.font='bold 11px system-ui';c.lineWidth=3;c.textAlign='center';
          c.strokeStyle='#07151e';c.fillStyle='#f9eddb';
          c.strokeText(info.label,x,v+r+22);c.fillText(info.label,x,v+r+22)
@@ -5401,7 +5415,7 @@ async function init(){
      if(run.koe)trial=LautturiKoeUI.attach({S,run,el,button,menu,body,panel,resume,say,street:onStreet,
        bar:$('bar'),cancel:()=>{closePack();cancelAim()},motion:()=>!stillFaces.matches&&set.shake,
        sound:p=>Snd.noise(.26*Snd.vol(p.x,p.z),.33,740,65)});
-     const message=run.koe?LautturiKoe.plans[run.koe].name+' · Tutki pysäyttää ajan':linkedStart();
+     const message=run.koe==='kaksin'?'Haasta aloittaa · Rauha päättää harjoituksen':run.koe?LautturiKoe.plans[run.koe].name+' · Tutki pysäyttää ajan':linkedStart();
      refreshMarks();Rig.reset();resume();
      if(!actions?.confirmArrival())say(message||(run.story?'Kynä · uusi lappu  /  Tauko · aikajana':run.level?'Reppu ja kyydit vieressä · vastustajat odottavat lähtöäsi':'Reppu ja kyydit vieressä · ei vastustajia'),3200)
    }else{
