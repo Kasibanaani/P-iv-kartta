@@ -20,6 +20,17 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
  const data=()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
  const story=()=>p.evaluate(()=>localStorage.getItem('laituri11:v1'));
  const frame=()=>p.evaluate(()=>{nextFrame(window.tm=(window.tm||performance.now()+90)+45)});
+ const turn=async sz=>{
+   if(p.viewportSize().width===sz.width&&p.viewportSize().height===sz.height)return;
+   await p.setViewportSize(sz);
+   await p.waitForFunction(s=>innerWidth===s.width&&innerHeight===s.height,sz);
+   // Anna selaimen viimeistellä koonvaihto ennen kuin otat kuvan WebGL-pinnasta.
+   await p.evaluate(async()=>{
+     for(let i=0;i<3;i++)await new Promise(done=>requestAnimationFrame(()=>{
+       nextFrame(window.tm+=12);done()
+     }))
+   })
+ };
  const outside=async (sel='#veil',x=6,y=p.viewportSize().height-42)=>{
    const n=await p.evaluate(()=>window.padEvents);
    await at(x,y);await p.locator(sel).waitFor({state:'hidden',timeout:30000});
@@ -43,6 +54,8 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
    }
    if(width<=height){assert(Math.abs(bag.x+bag.w/2-width/2)<2);assert(height-bag.y-bag.h<=45)}
    else{assert(width-bag.x-bag.w<=70);assert(bag.y+bag.h/2<height*.59)}
+   const corners=await p.evaluate(()=>[14,innerWidth-14].map(x=>document.elementFromPoint(x,innerHeight-36)?.id));
+   assert.deepEqual(corners,['pad','pad'],'Alakulmat kuuluvat pelieleille');
    return boxes
  };
  try{
@@ -66,9 +79,7 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
    console.log('OK aloitus, harjoitus ja aluevalinta',p.url());
    for(const sz of sizes){
      screen=sz.width+'x'+sz.height;mouse=sz.width>=1100;
-     if(p.viewportSize().width!==sz.width||p.viewportSize().height!==sz.height){
-       await p.setViewportSize(sz);await p.waitForFunction(s=>innerWidth===s.width&&innerHeight===s.height,sz);await frame()
-     }
+     await turn(sz);
      await shot('bar');const boxes=await controls();
      // Varataan tila myös tilanteelle, jossa neljäs toiminto on tarjolla.
      const original=await p.evaluate(()=>{const e=document.querySelector('#use'),o=[e.hidden,e.textContent];e.textContent='Sisään · Kahvila';e.hidden=false;return o});
@@ -88,7 +99,7 @@ const sizes=SIZES.split(',').map(s=>{const [width,height]=s.split('x').map(Numbe
      await id('#talk');await fit('#panel');assert(await p.isVisible('.visage'));await shot('meeting');await outside();
      console.log('OK',screen,'reppu, tauko',menu,'asetukset, kartta, kohtaaminen');
      if(sz===sizes.at(-1)){
-       mouse=false;await p.setViewportSize(sizes[0]);screen='first';await p.waitForFunction(w=>innerWidth===w,sizes[0].width);await frame();
+       mouse=false;screen='first';await turn(sizes[0]);
        await controls();
        await id('#pause');await button('Päiväkirja');await outside();
        await id('#pause');await button('Tallennus ja uusi peli');await outside();assert(await data());
