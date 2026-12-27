@@ -1,12 +1,16 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Kulkijoiden ilmeet ja päiväkirja · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Valikot ja reppu · [Peli](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 Oma peli ja osoite. Tuhkajäbän ja Vajoaman WebGL 2 -piirto, hahmojen liike, valaistus, äänet ja kosketusohjaus on sovitettu uuteen maailmaan. Aiemmat pelit säilyvät. Eeli, lokakuu 2044 ja perhetarina ovat tämän toteutuksen ehdotuksia.
 
 ## Kokeile kaupungissa
 
-Valitse aloituksesta tai tauolta **Valitse alue** ja avaa Helsinki, Tampere tai Jyväskylä. Käytössä ovat suoraan kaikki liikkeet ja välineet. Avaa kadulla jalan kulkiessa oikean alakulman **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
+Reppu on pystynäytön alareunassa keskellä ja vaakakuvassa oikean reunan tuntumassa ylempänä. Paina nykyisen välineen kuvaketta vaihtaaksesi varustetta. Kulkuneuvojen ja keskustelun painikkeet ovat omalla rivillään.
+
+Napauta tai klikkaa valikon ulkopuolella. Peli säilyttää valitsemasi asetukset. Aluevalinnasta palaat edelliseen näkymään. Taustan napautus ei käytä välinettä, valitse vastausta tai hyväksy tallennuksen poistoa. Pakollinen tarinavalinta ja kaatumisen jälkeinen jatko vaativat oman painikkeen.
+
+Valitse aloituksesta tai tauolta **Valitse alue** ja avaa Helsinki, Tampere tai Jyväskylä. Käytössä ovat suoraan kaikki liikkeet ja välineet. Avaa kadulla jalan kulkiessa **Reppu** ja valitse maila, heittolinko tai puukko. Näppäin I avaa repun, numerot 1–3 vaihtavat välinettä. Puukko pysyy maailmassa vaihdon yli. Kävele sen luo noutaaksesi sen.
 
 Asemien lähellä on kolme uutta zombia. Lisäys koko Helsingissä on 87, Tampereella ja Jyväskylässä kummassakin 63. Vanhat tunnisteet ja osumat säilyvät. Valittu väline ja puukon paikka tallentuvat kaupungin omaan tallenteeseen.
 
@@ -117,6 +121,8 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Kohdevalikko käyttää selaimen omaa `dialog`-elementtiä.
 
 ## Testit ja jatko
+
+- `node laituri11/testit/valikot9.cjs` käy läpi aloituksen, taustanapautukset, repun, kartan, kohtaamisen, ajoneuvot, asetusten säilymisen ja V1-tallenteet. Käytä WebKitillä etuliitettä `WEBKIT=1`, julkisessa pelissä lisäksi `LIVE=1`. Testi pysäyttää pelikellon tarkistusten ajaksi. `SHOTS=/tmp/valikot` tallentaa kuvat. Näkymät ovat 320 × 568, 390 × 844, 844 × 390, 820 × 1180 ja 1280 × 800. Seuraava tarkistus fyysisellä puhelimella on näytön kääntö ja kosketus lähellä näytön turva-alueita.
 
 - `node laituri11/testit/kohtaamiset8.cjs` tarkistaa V1-henkilöiden etenemisen, tunnukset ja luottamuksen, yksittäisen viallisen kentän sekä paluun rauhallisesta kävelystä. Voit antaa argumentiksi edellisen version laituri11-hakemiston. Ulompi tallenne pysyy V1:nä. Vain kaupungin `kokeilu.people` siirtyy versioon 2.
 - `WEBKIT=1 WIDTH=320 HEIGHT=568 SEED=1 node laituri11/testit/kohtaamiset8-selain.cjs` tarkistaa kasvot, kädet, kaksi tietolähdettä, roolin, yhteistyön ja ensimmäisen tiedon viennin ja tuonnin. Kokeile myös `SEED=0` päinvastaisessa järjestyksessä. Testi vakioi kellon ja arvonnan sekä siirtää pelaajan toisen kulkijan viereen.

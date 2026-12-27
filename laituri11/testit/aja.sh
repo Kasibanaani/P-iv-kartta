@@ -52,3 +52,4 @@ node ../harjoitus/selain.cjs
 node ilme3b.cjs
 node kokeilu5-selain.cjs
 node kohtaamiset8-selain.cjs
+node valikot9.cjs
