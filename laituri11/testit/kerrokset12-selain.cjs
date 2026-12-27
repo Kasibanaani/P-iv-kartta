@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{
  if(!name.startsWith('/laituri11/')||!file.startsWith(root+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile()){
    res.writeHead(404);return res.end()
  }
- res.setHeader('Content-Type',({'js':'text/javascript','json':'application/json','html':'text/html'}[file.split('.').pop()]||'application/octet-stream')+'; charset=utf-8');
+ res.setHeader('Content-Type',({'js':'text/javascript','json':'application/json','html':'text/html','svg':'image/svg+xml'}[file.split('.').pop()]||'application/octet-stream')+'; charset=utf-8');
  fs.createReadStream(file).pipe(res)
 });
 const kit=process.env.WEBKIT==='1',shot=process.env.SHOTS;

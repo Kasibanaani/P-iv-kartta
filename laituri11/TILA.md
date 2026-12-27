@@ -1,6 +1,6 @@
 # Lautturi
 
-Päivitetty 27.12.2026 · Valopaja 15 · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 27.12.2026 · Valopaja 15 ja kohdekohtainen lähikuva · Vapaa ja Tarina · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
 
 ## Kaksi aloitusvalintaa
 
@@ -9,6 +9,16 @@ Päivitetty 27.12.2026 · Valopaja 15 · Vapaa ja Tarina · [Pelin osoite](https
 **Tarina** → valitse kaupunki ja avaa se. Tämä on tekijän työtila kehityksen ajaksi. Kaupunkien ympäristöt, ihmiset, välineet, ajoneuvot ja ohjaimet tulevat samasta pelistä. Kirjoittaessa ei ole vastustajia eikä pakollisia tapahtumia. Emil kirjoittaa sisällön itse. Pitkät maantiet ovat käytössä Vapaassa.
 
 Kummassakin tilassa **Tauko → Palaa alkuun** avaa kaksi aloituspainiketta. Uudelleenlataus aloittaa liikkumisen samasta kaupunkikohtaisesta lähtöpaikasta. Selain säilyttää ohjausasetukset erikseen avaimessa `lautturi:ohjaus:1`. Kummallakaan pelitilalla ei ole pelitilanteen välitallennusta. Aiemmat V1-tiedot säilyvät.
+
+## Tarkastele Valopajan ilmoitusta
+
+**Vapaa → Helsinki → Lähde liikkeelle**. Valitse halutessasi **Ei yhtään**. Napauta heti aloituksessa turkoosista Valopajan merkistä oikealla olevaa keltaista suurennuslasia. Sama paperi näkyy Tarinassa Helsingissä. Kiveyksellä lepäävä ilmoitus on fiktiivinen painotuote. Se ei muuta tarinan tapahtumia eikä kirjoittajan omia lappuja.
+
+Peli ja sen ääni pysähtyvät lähikuvan ajaksi. Kuva pysyy edestä kuvattuna. Kevyen liikkeen saa pois laitteen **Vähennä liikettä** -asetuksella. Sulje painikkeella, taustasta tai Esc-näppäimellä. Aloita liikkuminen uudella eleellä. Jos kuvaa ei saada, kokeile uudelleen tai sulje.
+
+**Uusi kohde** lisätään `index.html`-tiedoston `inspectNearby`-luetteloon. Käytä pysyvää yksilöllistä `id`-tunnusta, kaupungin avainta `city`, näkyvyyslistaa `modes` (vapaa, tarina tai molemmat), sijaintia `x,z`, merkin korkeutta `y` ja etäisyysrajaa `reach` metreinä. Kohteen on vastattava näkyvää esinettä. Sisätilassa lisää kerroksen tarkka `room`-tunnus ja käytä kerroksen paikallisia metrejä. Valinnainen `zone` rajaa laatikolla merkittyyn osaan. Valopajan kohteet tarkistetaan aina myös sen näkyvän alueen mukaan. Tee etupuolelta oma 5:4-kuva, jossa näkyy paikan pinta ja valo. Lisää paikallinen `src`, lyhyt `title` ja kuvan tekstin sisältävä `alt`. Julkiseen repoon kuuluu vain julkinen aineisto. Tarkastelukohteet ovat pelin yhteistä sisältöä ja Tarinan tallennusmuoto säilyy.
+
+Valopajan vedos liittyy Helsingin olemassa olevaan paperiin kohdassa (368.7, 203.5). Rajana on 2,8 metriä jalan, näköyhteys ja vapaa pelitila ilman valikoita. Vain lähin kelpaava kohde saa merkin. Kuvapyyntö syntyy vasta avauksessa. Vedos on oma 1 500 × 1 200 SVG-kuva (7 123 tavua). Kuvaelementti vapautetaan sulkiessa. Kuvan virhe tai 12 sekunnin aikakatkaisu säilyttää Sulje-toiminnon. Selaimen oma välimuisti voi säilyttää tiedoston.
 
 ## Kokeile Valopajaa Helsingissä
 
@@ -133,6 +143,12 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmoa. Vain aktiivinen kerros varaa mallipuskurit. Kerroskartta on kaavio. Kierroksen 12 yhteensä 99 ovea, 254 tasoa ja 1 648 nimettyä paikkaa täydentävät 120 vanhaa tilaa. Näiden lisäksi Valopajalla on yksi ovi ja neljä nimettyä tilaa. Paikkoihin sisältyy myös käytäviä ja istumapaikkoja.
 
 ## Testit ja jatko
+
+**Kohdekohtainen lähikuva · 27.12.2026**
+
+`testit/tarkastelu-selain.cjs` ajettu erillistä paikallista HTTP-peliä vasten Chromiumilla ja WebKitillä. Vapaa ja Tarina avattiin aloitusvalikosta. Koot 320 × 568, 390 × 844, 568 × 320 ja 844 × 390. Tarkistettu sijainti, suunta, peliaika, kulkijat, pelin piirtotauko, paluu ilman näppäintoiston liikettä, asennonvaihto, vähennetty liike, kuva vasta avattaessa, HTTP 404 ja uusi yritys, 12 sekunnin aikakatkaisu, viivästynyt kosketus sekä repun, auton, etäisyyden ja sisätilan vaikutus. Vanhat paikallistiedot säilyivät. Kokeessa pelikelloa askelletaan käsin. Erillisessä lisäkokeessa molemmilla selaimilla käytettiin käyvää pelikelloa ja Vapaa-tilan oletusmäärää (390 × 844, pikselisuhde 3). Sulkeminen kesken latauksen, uudelleenavaus ja aiemman kosketuksen irrotus eivät liikuttaneet pelaajaa. Modern Web Guidance -ohjeet dialog ja motion.
+
+Kokeile yhdistämisen jälkeen aidolla iPhonella myös pienimmän tekstin luettavuus, äänien jatkuminen ja kahden sormen kosketukset. Ensimmäisessä aineistossa on vain yksi ulkokohde. Sisäkohteet ja varsinainen tarinasisältö jäävät myöhempään päätökseen.
 
 **Valopaja 15**
 
