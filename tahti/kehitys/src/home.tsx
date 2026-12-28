@@ -47,8 +47,8 @@ export function Goals({store,date,browse,log,quick}:{store:Data,date:string,log:
     const area=rootOf(store.tree,n)
     const result=evaluate(store,n,date)
     const resting=n.field?.key==='min'&&n.method==='today'&&days[date]?.sport?.type==='Lepopäivä'
-    const text=n.kind==='choice'&&!n.goal?answerNames(n,days[date])||'–':resting?'Lepopäivä':n.kind==='group'&&result.score!=null?round(result.score)+' / 100':
-      buttonLike(n)&&!n.goal?(days[date]?.actions?.[markKey(n)]?(days[date]?.actions?.[markKey(n)]==='done'?'Tehty':'Aion'):'–'):
+    const text=n.kind==='choice'&&!n.goal?answerNames(n,days[date])||'–':resting?'Lepopäivä':n.kind==='group'&&!n.goal&&result.score!=null?round(result.score)+' / 100':
+      buttonLike(n)&&!n.goal&&!n.calc?(days[date]?.skipped?.[markKey(n)]?'Ei':days[date]?.actions?.[markKey(n)]?(days[date]?.actions?.[markKey(n)]==='done'?'Tehty':'Aion'):'–'):
       amountText(n,result.value)+(n.goal?' / '+amountText(n,n.goal):'')
     return {n,area,met:result.full,ratio:result.ratio,text}
   })

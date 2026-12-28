@@ -1,3 +1,6 @@
+import {Shortcuts} from './daily.tsx'
+import {withDay} from './entries.ts'
+import {ActiveTimers,DayTimeline} from './controls.tsx'
 import {useVault,SyncButton,VaultPanel,Transfer} from './vault-ui.tsx'
 import {SymbolIcon} from './history.tsx'
 import {colors} from './ui.tsx'
@@ -9,7 +12,7 @@ import {Trackers} from './tracking.tsx'
 import {Studio} from './studio.tsx'
 import {Library} from './library.tsx'
 import {AreaScores} from './creator.tsx'
-import {panels,type Node,type Data,type Place,withTree} from './tree.ts'
+import {panels,type Node,type Data,type Place,withTree,preserveScores} from './tree.ts'
 import {useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BookOpen,CalendarDays,ChartSpline,Check,ChevronDown,ChevronLeft,ChevronRight,Download,RefreshCw,FileJson,Flag,House,Info,Plus,Settings,SlidersHorizontal,Target} from 'lucide-react'
@@ -27,6 +30,7 @@ import './daily.css'
 import './points.css'
 import './tree.css'
 import './branches.css'
+import './next.css'
 
 type Page='tree'|'home'|'stats'|'journal'|'challenge'
 type Modal='vault'|'transfer'|'daily'|'pick'|'entry'|'detail'|'score'|'settings'|'calendar'|'data'
@@ -48,6 +52,7 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
       const legacy=classic&&day[area]
       const points=nodes.flatMap(n=>{
         if(buttonLike(n)){
+          if(day.skipped?.[markKey(n)])return [n.label+' · Jäi väliin']
           const v=day.actions?.[markKey(n)]
           return v?[n.label+' · '+(v==='plan'?'Aion':'Tehty')]:[]
         }
@@ -63,6 +68,7 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
     <div className="page-title"><h1>Päiväkirja</h1><button className="secondary" onClick={add}><Plus size={18}/> Kirjaa</button></div>
     <div className="chips"><button aria-pressed={!filter} onClick={()=>setFilter(undefined)}>Kaikki</button>
       {roots.map(n=><button key={n.id} aria-pressed={filter===n.id} onClick={()=>setFilter(n.id)}>{n.label}</button>)}</div>
+    <DayTimeline s={store} date={date} open={n=>quick(date,n)}/>
     {days.slice(0,more).map(({key,entries})=><section className="card journal" key={key}>
       <h2 className="capital">{dateLabel(key,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2>
       {entries.map(({points,root,legacy,area})=><div key={root.id}>
@@ -86,7 +92,7 @@ function App(){
   const [area,setArea]=useState<Area>('sport')
   const [entryDate,setEntryDate]=useState(today)
   const [start,setStart]=useState<string>()
-  const [quickTab,setQuickTab]=useState<Place>('day')
+  const [quickTab,setQuickTab]=useState<string>('day')
   const [focused,focus]=useState<string>()
   const [toast,setToast]=useState('')
   const modal=stack.at(-1),sample=mode==='sample'
@@ -101,15 +107,16 @@ function App(){
   function close(){setStack([])}
   function go(p:Page){setPage(p);close();window.scrollTo(0,0)}
   function select(key:string){setDate(key);close()}
-  function edit(a:Area,key=date){setArea(a);setEntryDate(key);show('entry')}
+  function edit(a:Area,key=modal==='daily'?entryDate:date){setArea(a);setEntryDate(key);show('entry')}
   function open(a:Area){setArea(a);show('detail')}
-  function daily(key=date,n?:Node,mode:Place='day'){setEntryDate(key);focus(n?.id);setQuickTab(mode);show('daily')}
+  function daily(key=date,n?:Node,mode:string='day'){setEntryDate(key);focus(n?.id);setQuickTab(mode);show('daily')}
   const log=(n?:Node,mode:Place='day')=>daily(date,n,mode)
   const [visit,setVisit]=useState(0)
   const [ring,selectRing]=useState<Slot>()
   const [editing,setEditing]=useState(false)
+  const [writing,write]=useState(false)
   function library(id?:string){setVisit(v=>v+1);setStart(id);go('tree')}
-  const vault=useVault({store,mode,blocked:editing||!!modal,replace:setStore,notify:setToast,open:()=>show('vault'),close})
+  const vault=useVault({store,mode,blocked:editing||writing||!!modal,replace:setStore,notify:setToast,open:()=>show('vault'),close})
   const failed=vault.failed||vault.stale
   if(editing)return <Studio store={store} date={today} exit={data=>{
     if(data){setStore(data);setToast('Muutokset tallennettu')}
@@ -148,7 +155,12 @@ function App(){
       if(key==='home')setDate(today)
       go(key)
     }}><Icon size={21}/>{name}</button>
-  return <div className="shell">
+  return <div className="shell" onClickCapture={e=>{
+    if(writing&&e.target instanceof Element&&e.target.closest('nav button:not(.add),header.top button')){
+      e.stopPropagation()
+      setToast('Tallenna tai peruuta kortin muokkaus ensin.')
+    }
+  }}>
     <header className="top">
       <button className="brand" aria-label="Tahti, etusivu" onClick={()=>{setDate(today);go('home')}}><Logo/>Tahti</button>
       <div className="date-nav">
@@ -166,9 +178,10 @@ function App(){
       </div>
     </header>
     {failed&&<p role="alert">{vault.stale?'Toinen välilehti muuttui. Lataa tiedot talteen ja avaa Tahti uudelleen.':'Selain ei salli tallennusta. Kirjaukset säilyvät vain tässä näkymässä.'} <button className="textbtn" onClick={backup}>Lataa tiedot</button></p>}
+    <ActiveTimers s={store} open={daily} stop={(k,d)=>setStore(old=>withDay(old,k,d))}/>
     <main key={page}>
       {page==='home'&&[...(store.tree.layout??panels),...(store.tree.layout&&!store.tree.layout.includes('tracking')?['tracking']:[])].map(panel=>panel==='tracking'&&!store.tree.tracking?.length?null:<div key={panel} className={'panel-'+panel}>
-        {panel==='tracking'?<Trackers {...props}/>:panel==='hero'?<Hero {...props} open={open} challenge={()=>go('challenge')} explain={k=>{selectRing(k);show('score')}}/>:panel==='overview'?
+        {panel==='tracking'?<Trackers {...props}/>:panel==='hero'?<><Hero {...props} open={open} challenge={()=>go('challenge')} explain={k=>{selectRing(k);show('score')}}/><Shortcuts s={store} date={date} open={id=>daily(date,undefined,id)}/></>:panel==='overview'?
           <div className="columns"><Trends {...props} explain={explain}/><Goals {...props} log={log} quick={add} browse={library}/></div>:categories}
       </div>)}
       {page==='stats'&&<>
@@ -182,7 +195,7 @@ function App(){
         {categories}
         {!store.tree.general&&<Strength {...props} edit={edit}/>}
       </>}
-      {page==='tree'&&<Library key={visit+mode} {...props} initial={start} log={log}
+      {page==='tree'&&<Library key={visit+mode} {...props} initial={start} log={log} editingChanged={write} save={t=>{setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Kortti tallennettu')}}
         challenge={()=>go('challenge')} snooze={n=>setStore({...store,snooze:{...store.snooze,[n.id]:offset(date,14)}})}/>}
       {page==='journal'&&<Journal {...props} quick={daily} add={add} edit={edit}/>}
       {page==='challenge'&&<Challenge {...props} log={log} browse={library} select={select}/>}
@@ -190,7 +203,7 @@ function App(){
     <nav>{tabs.slice(0,2).map(tab)}<button className="add" onClick={()=>daily(today)} aria-label="Uusi kirjaus"><Plus size={26} strokeWidth={2.2}/></button>{tabs.slice(2).map(tab)}</nav>
     {modal&&<Sheet key={modal} title={modal==='score'&&ring&&store.tree.meters?.[ring]?.method&&store.tree.meters[ring]?.method!=='default'?store.tree.meters[ring]?.label??labels.score:labels[modal]||titles[area]} close={close} back={stack.length>1?()=>setStack(stack.slice(0,-1)):undefined}>
       {modal==='calendar'&&<Calendar {...props} today={today} pick={select}/>}
-      {modal==='daily'&&<Daily today={today} setDate={setEntryDate} transfer={(n,to)=>{
+      {modal==='daily'&&<Daily configure={tree=>setStore(old=>withTree(old,tree))} today={today} setDate={setEntryDate} transfer={(n,to)=>{
         setStore(old=>moveLog(old,n,entryDate,to));setEntryDate(to)
       }} initial={quickTab} focus={focused} date={entryDate} store={store} edit={a=>edit(a,entryDate)} pick={()=>show('pick')} failed={failed} close={close}
         update={d=>setStore(old=>{

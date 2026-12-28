@@ -2,6 +2,7 @@ import {type Data,type Node,withTree,treeNode,kinds} from './tree.ts'
 import {areas,goalKeys} from './model.ts'
 import {newStore} from './demo.ts'
 import {validMix} from './windows.ts'
+import {recursiveView,conditionLabels} from './views.ts'
 import {checkMeter,meterKeys} from './meters.ts'
 
 const repository='https://api.github.com/repos/Kasibanaani/vault123'
@@ -21,7 +22,7 @@ function verifyNodes(nodes:Node[]){
   const byId=new Map(nodes.map(n=>[n.id,n]))
   if(byId.size!==nodes.length)throw Error()
   for(const n of nodes){
-    if(typeof n.id!=='string'||typeof n.label!=='string'||!Object.hasOwn(kinds,n.kind)||(!n.parent&&n.kind!=='group'))throw Error()
+    if(typeof n.id!=='string'||typeof n.label!=='string'||!Object.hasOwn(kinds,n.kind))throw Error()
     if(n.period!=null&&!period(n.period)||n.method==='blend'&&!validMix(n.mix)||n.curve&&(!Array.isArray(n.curve)||n.curve.length!==101||n.curve.some(v=>!Number.isFinite(v))))throw Error()
     if(n.kind==='choice'&&(!Array.isArray(n.options)||n.options.some(o=>typeof o.label!=='string'||!Number.isFinite(o.value))))throw Error()
     if(!['group','button'].includes(n.kind)&&(!n.field||typeof n.field.key!=='string'||!Number.isFinite(n.field.max)))throw Error()
@@ -29,7 +30,7 @@ function verifyNodes(nodes:Node[]){
     let parent=n.parent
     while(parent){
       const p=byId.get(parent)
-      if(!p||seen.has(parent)||p.kind!=='group')throw Error()
+      if(!p||seen.has(parent))throw Error()
       seen.add(parent);parent=p.parent
     }
   }
@@ -42,6 +43,9 @@ function verify(data:Data,allowSample=false){
       const e=d[a]
       if(e&&(!object(e.values)||!Object.values(e.values).every(Number.isFinite)||e.note!=null&&typeof e.note!=='string'||e.exercises&&!Array.isArray(e.exercises)))throw Error()
     }
+    if(d.tags&&(!Array.isArray(d.tags)||d.tags.some(v=>typeof v!=='string')))throw Error()
+    for(const samples of Object.values(d.samples??{}))if(!Array.isArray(samples)||samples.some(row=>!Number.isFinite(row.value)||!Number.isFinite(row.at)||row.picks&&!Array.isArray(row.picks)))throw Error()
+    for(const spans of Object.values(d.spans??{}))if(!Array.isArray(spans)||spans.some(row=>!Number.isFinite(row.start)||row.end!=null&&(!Number.isFinite(row.end)||row.end<row.start)))throw Error()
     if(d.extra&&!Object.values(d.extra).every(Number.isFinite)||d.answers&&!Object.values(d.answers).every(Array.isArray))throw Error()
   }
   const t=data.tree
@@ -50,6 +54,16 @@ function verify(data:Data,allowSample=false){
   for(const ids of [t.am,t.day,t.home])if(!Array.isArray(ids)||ids.some(id=>!treeNode(t,id)))throw Error()
   for(const ids of [t.layout,t.ringOrder,t.ringBreaks])if(ids!=null&&(!Array.isArray(ids)||ids.some(id=>typeof id!=='string')))throw Error()
   if(t.tracking&&(!Array.isArray(t.tracking)||t.tracking.some(c=>!period(c.period)||typeof c.source!=='string'||typeof c.label!=='string'||c.method==='blend'&&!validMix(c.mix))))throw Error()
+  if(t.schedule&&(!Array.isArray(t.schedule.tags)||!Array.isArray(t.schedule.work)))throw Error()
+  if(t.views){
+    if(!Array.isArray(t.views)||new Set(t.views.map(v=>v.id)).size!==t.views.length)throw Error()
+    for(const v of t.views){
+      if(typeof v.label!=='string'||!Array.isArray(v.blocks)||recursiveView(t.views,v))throw Error()
+      for(const rule of [v,...v.blocks])if(rule.rules&&(!Array.isArray(rule.rules)||rule.rules.some(c=>!Object.hasOwn(conditionLabels,c.kind))))throw Error()
+      if(v.blocks.some(b=>!['view','title','plans','set'].includes(b.type)||b.ids&&!Array.isArray(b.ids)))throw Error()
+    }
+  }
+  if(t.nodes.some(n=>n.calc&&(!n.field||!Array.isArray(n.calc.inputs)||checkMeter(data,'user-draft',n.id))))throw Error()
   if(meterKeys(data).some(k=>checkMeter(data,k)))throw Error()
   return copy(data)
 }
@@ -59,13 +73,13 @@ export function unpack(text:string,backup=false,allowSample=false):Data{
       if(['__proto__','constructor','prototype'].includes(key))throw Error()
       return v
     })
-    if(value.app==='tahti'&&value.version===1)return verify(value.data,allowSample)
+    if(value.app==='tahti'&&(value.version===1||value.version===2))return verify(value.data,allowSample)
     if(backup&&value.tree&&value.days)return verify(value,allowSample)
   }catch{ /* Always leave an unrecognized file untouched. */ }
   throw Error('Tiedosto ei ole luettavissa tällä Tahdin versiolla. Tarkista tiedosto ja seurantatila. Mitään ei korvattu.')
 }
 export function pack(data:Data){
-  return JSON.stringify({app:'tahti',version:1,savedAt:new Date().toISOString(),data:verify(data)})
+  return JSON.stringify({app:'tahti',version:2,savedAt:new Date().toISOString(),data:verify(data)})
 }
 export const isEmpty=(d:Data)=>same(copy(d),copy(withTree(newStore(d.start))))
 export type Remote={data:Data,sha:string}

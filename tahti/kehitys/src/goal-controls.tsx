@@ -5,6 +5,7 @@ import {clamp,num,localKey} from './model.ts'
 import {redistribute,level} from './distribution.ts'
 import {type Curve,type PenPoint,reward,stroke,templates} from './curve.ts'
 import {WindowCurve} from './window-curve.tsx'
+import {makeReader} from './meters.ts'
 import {validMix} from './windows.ts'
 
 type GoalEdit={store:Data,n:Node,date:string,change:(node:Node)=>void}
@@ -79,7 +80,7 @@ export function quickGoal(n:Node){
 export function GoalFields({store,date,n,change}:GoalEdit){
   const rate=n.kind==='button'&&(n.method==='mean'||n.method==='blend')
   const unit=n.field?.unit??(rate?'%':'pv')
-  const [mix,expand]=useState(false)
+  const [mix,expand]=useState(true)
   const [temp,set]=useState<number[]>()
   function update(p:Partial<Node>){
     const next={...n,...p,changed:localKey()}
@@ -99,7 +100,7 @@ export function GoalFields({store,date,n,change}:GoalEdit){
   return <>
     <div className="goal-parameters">
       <div className="edit-amount">
-        {n.kind!=='button'&&<button aria-label={'Raja · '+n.label} title={n.upper?'Enintään':'Vähintään'} onClick={()=>update({upper:!n.upper})}>{n.upper?'≤':'≥'}</button>}
+        {n.kind!=='button'&&<button aria-label={'Raja · '+n.label} title={n.upper?'Enintään':'Vähintään'} onClick={()=>update({upper:!n.upper,precise:false,ceiling:undefined})}>{n.upper?'≤':'≥'}</button>}
         <NumberEdit label={'Tavoite · '+n.label} min={whole?1:.000001} max={max} step={whole?1:'any'} value={n.goal!} change={goal=>update({goal})}/>
         <span>{unit}</span>
       </div>
@@ -112,7 +113,7 @@ export function GoalFields({store,date,n,change}:GoalEdit){
     </div>
     <small className="bad-goal">Tarkista tavoite ja jakso. Arvo säilyy ennallaan, kunnes se on kelvollinen.</small>
     {n.method==='blend'&&mix&&<>
-      <WindowCurve date={date} read={key=>goalValue(n,store.days[key])} mix={temp??n.mix}
+      <WindowCurve date={date} read={n.calc?((r)=>key=>r.sample('value:'+n.id,key))(makeReader(store)):key=>goalValue(n,store.days[key])} mix={temp??n.mix}
         format={v=>amountText(n,v)} change={value=>{if(validMix(value)){set(undefined);update({mix:value})}else set(value)}}/>
       {temp&&<small role="alert">Anna ainakin yhdelle jaksolle paino. Edellinen painotus on yhä käytössä.</small>}
     </>}
@@ -124,11 +125,11 @@ export function GoalCurve({store,n,result,change}:{store:Data,n:Node,result:Resu
   const [undo,setUndo]=useState<Curve[]>([])
   const pen=useRef<{id:number,last:PenPoint,curve:Curve}|null>(null)
   const points=n.curve??templates[0].points
-  const top=n.upper||n.kind==='group'?100:n.goal!
-  const weight=share(store.tree,n)
+  const top=n.upper||n.ceiling||n.precise||n.kind==='group'&&!n.goal?100:n.goal!
+  const weight=n.independent?100:share(store.tree,n)
   const ratio=seen??(result.value!=null?result.ratio:.75)
   const x=clamp(ratio)*100,y=reward(points,ratio)*100
-  const text=(v:number)=>n.upper?round(v)+' %':n.kind==='group'?round(v)+' p':amountText(n,v)
+  const text=(v:number)=>n.upper||n.ceiling||n.precise?round(v)+' %':n.kind==='group'&&!n.goal?round(v)+' p':amountText(n,v)
   const line=points.map((p,i)=>(i?'L':'M')+i+' '+(100-p)).join(' ')
   function record(){setUndo(old=>[...old.slice(-9),points])}
   function changeCurve(curve:Curve){change({...n,curve,changed:localKey()})}

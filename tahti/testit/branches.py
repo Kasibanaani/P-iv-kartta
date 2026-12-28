@@ -26,6 +26,7 @@ with sync_playwright() as p:
             c('Asetukset')
             c('Muokkaustila')
             page.wait_for_selector('.studio')
+            c('Aiempi ryhmämuokkain')
         def checkPlay():
             assert not page.locator('.studio,.node-tools,.creator-actions,.order-list,.add-node,.node-editor,.draw-plot,.node-curve,.archive,.blend-plot,.ring-tabs,.symbol-picker,.meter-editor').count()
             assert not page.get_by_text('Järjestys',exact=True).count()
@@ -128,9 +129,9 @@ with sync_playwright() as p:
             c('Avaa Rinta')
             s('bdetails')
             checkPlay()
-            assert page.locator('.library-open .history-card').count()==1
+            assert page.locator('.library-open .history-card').count()==3
             c('Sulje Salitreeni')
-            assert not page.locator('.library-open .history-card').count()
+            assert page.locator('.library-open .history-card').count()==1
             studio()
             c('Avaa Liikunta')
             c('Avaa Salitreeni')

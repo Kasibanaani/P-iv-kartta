@@ -1,6 +1,8 @@
+import type {Aggregate} from './entries.ts'
+import type {View,Schedule} from './views.ts'
 import {distribute} from './distribution.ts'
 import {type TrackingCard,longest,rolling} from './windows.ts'
-import type {Meters} from './meters.ts'
+import {makeReader,type Meters,type Meter} from './meters.ts'
 import {type Store,type Area,type Day,type GoalKey,areas,titles,clamp,format,goals,goalKeys,range,rest,offset,num,asDate} from './model.ts'
 import {setValue,type FormSettings,type Rule,type Metric,formFor,metrics,readValue} from './insights.ts'
 import {reward} from './curve.ts'
@@ -8,12 +10,15 @@ import {reward} from './curve.ts'
 export type Kind='group'|'button'|'amount'|'slider'|'choice'
 export type Answer={id:string,label:string,value:number}
 export type Node=Rule&{
+  calc?:Meter,control?:'slider'|'number'|'amount'|'timer',repeat?:Aggregate,check?:boolean,timer?:boolean,
+  precise?:boolean,ceiling?:number,stepSize?:number,sliderMax?:number,independent?:boolean,
+
   icon?:string,tone?:Area,options?:Answer[],multi?:boolean,
   id:string,label:string,parent?:string,kind:Kind,field?:Metric,amount?:number,
   plan?:boolean,locked?:boolean,archived?:boolean,upper?:boolean,source?:string,changed?:string
 }
 export type Place='am'|'day'|'home'
-export type Tree={ringOrder?:string[],ringBreaks?:string[],ringColumns?:number,tracking?:TrackingCard[],meters?:Meters,headline?:string,caption?:string,general?:boolean,layout?:Panel[],nodes:Node[],am:string[],day:string[],home:string[]}
+export type Tree={views?:View[],schedule?:Schedule,ringOrder?:string[],ringBreaks?:string[],ringColumns?:number,tracking?:TrackingCard[],meters?:Meters,headline?:string,caption?:string,general?:boolean,layout?:Panel[],nodes:Node[],am:string[],day:string[],home:string[]}
 export type Data=Store&{tree:Tree}
 export const places:Record<Place,string>={am:'Aamu',day:'Päivä',home:'Etusivu'}
 export const kinds:Record<Kind,string>={group:'Ryhmä',button:'Painike',amount:'Määrä',slider:'Liukusäädin',choice:'Valinnat'}
@@ -50,13 +55,13 @@ export function place(t:Tree,key:Place,id:string){
 }
 export function append(t:Tree,node:Node) {
   const parent=treeNode(t,node.parent)
-  if((node.parent?parent?.kind!=='group':node.kind!=='group')||treeNode(t,node.id))throw Error('Virheellinen kohderyhmä.')
+  if((node.parent&&!parent)||treeNode(t,node.id))throw Error('Virheellinen kohderyhmä.')
   return {...t,nodes:[...t.nodes,node]}
 }
 export function replace(t:Tree,node:Node) {
   const parent=treeNode(t,node.parent)
   const original=treeNode(t,node.id)
-  if(!original||isRoot(original)!==isRoot(node)||(!isRoot(node)&&(!parent||parent.kind!=='group'||lineage(t,parent).some(p=>p.id===node.id))))throw Error('Virheellinen siirto.')
+  if(!original||(!isRoot(node)&&(!parent||lineage(t,parent).some(p=>p.id===node.id))))throw Error('Virheellinen siirto.')
   return {...t,nodes:t.nodes.map(n=>n.id===node.id?n.parent!==node.parent?{...node,locked:false}:node:n)}
 }
 
@@ -116,9 +121,9 @@ export function withTree(store:Store,t=store.tree??buildTree(store)):Data{
   const prefs={...store.prefs,goals:{...store.prefs.goals,sleep:sleep??store.prefs.goals.sleep}}
   return {...store,tree:t,prefs,form:formFrom(t)}
 }
-export const amountText=(n:Node,v?:number)=>v==null?'–':n.kind==='button'&&(n.method==='mean'||n.method==='blend')?num(v)+' %':n.field?format(n.field.key==='sleep'?Math.round(v):v,n.field):num(v)+' pv'
+export const amountText=(n:Node,v?:number)=>v==null?'–':n.calc?.format==='minutes'?format(Math.round(v),{key:'sleep',label:n.label,max:1440,unit:'min'}):n.kind==='button'&&(n.method==='mean'||n.method==='blend')?num(v)+' %':n.field?format(n.field.key==='sleep'?Math.round(v):v,n.field):num(v)+' pv'
 export function rawValue(n:Node,d?:Day){
-  if(buttonLike(n))return d?.actions?.[markKey(n)]==='done'?1:undefined
+  if(buttonLike(n))return d?.actions?.[markKey(n)]==='done'?1:d?.skipped?.[markKey(n)]?0:undefined
   return n.field&&readValue(d,n.field)
 }
 export function goalValue(n:Node,d?:Day){
@@ -136,7 +141,7 @@ export function mark(day:Day,n:Node,planMode=false){
   return d
 }
 export function scoreEnabled(t:Tree,n:Node):boolean{
-  return n.kind!=='group'?!!n.goal:children(t,n.id).some(ch=>scoreEnabled(t,ch))
+  return n.calc?!!n.goal||n.calc.format==='points':n.kind!=='group'||n.independent?!!n.goal:children(t,n.id).some(ch=>scoreEnabled(t,ch))
 }
 export function allocation(t:Tree,parent:string){
   const kids=children(t,parent).filter(c=>scoreEnabled(t,c))
@@ -168,12 +173,19 @@ export function assignWeights(t:Tree,parent:string,ticks:number[]){
 }
 export function share(t:Tree,n:Node){
   if(!n.parent)return 100
+  const p=treeNode(t,n.parent)
+  if(p?.calc){
+    const inputs=p.calc.inputs
+    const sum=inputs.reduce((v,i)=>v+i.weight,0)
+    return p.calc.method==='weighted'&&sum?100*inputs.filter(i=>i.source==='score:'+n.id).reduce((v,i)=>v+i.weight,0)/sum:0
+  }
+  if(p?.independent||p?.kind!=='group')return 0
   return (allocation(t,n.parent).find(row=>row.node.id===n.id)?.ticks??0)/10
 }
 export type Result={value?:number,score?:number,ratio:number,full:boolean,observations:number}
 function rules(nodes:Node[]){
   return JSON.stringify(nodes.filter(n=>n.goal||n.kind==='group').map(n=>[
-    n.id,n.parent,!!n.archived,n.goal,n.weight??10,!!n.locked,n.method,n.period,n.mix,n.curve,!!n.upper
+    n.id,n.parent,!!n.archived,n.goal,n.weight??10,!!n.locked,n.method,n.period,n.mix,n.curve,!!n.upper,n.precise,n.ceiling,n.calc
   ]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))))
 }
 // One snapshot per change day, so a later correction to an old log uses that day's scoring rules.
@@ -184,21 +196,22 @@ export function preserveScores(before:Data,after:Data,today:string):Data{
 }
 export function dailyRules(store:Data,n:Node,date:string){
   const version=store.scoreRules?.find(v=>date<v.until)
-  const tree=version&&{...store.tree,nodes:version.nodes}
+  const tree=version&&(store.tree.nodes===version.nodes?store.tree:{...store.tree,nodes:version.nodes})
   const previous=tree&&treeNode(tree,n.id)
   if(tree&&previous&&scoreEnabled(tree,previous))return {tree,n:previous}
   return {tree:store.tree,n}
 }
-export function evaluate(store:Data,n:Node,date:string):Result{
+export type Sampler=(key:string,date:string)=>number|undefined
+export function evaluate(store:Data,n:Node,date:string,sample?:Sampler):Result{
   const daily=dailyRules(store,n,date)
-  return calculate(daily.tree===store.tree?store:{...store,tree:daily.tree},daily.n,date)
+  return calculate(daily.tree===store.tree?store:{...store,tree:daily.tree},daily.n,date,daily.tree===store.tree?sample:undefined)
 }
-function calculate(store:Data,n:Node,date:string):Result{
-  if(n.kind==='group'){
+function calculate(store:Data,n:Node,date:string,sample?:Sampler):Result{
+  if(n.kind==='group'&&!n.calc&&!n.independent){
     const list=allocation(store.tree,n.id).filter(k=>k.fraction>0)
     let sum=0,count=0
     for(const {node,fraction} of list){
-      const r=calculate(store,node,date)
+      const r=calculate(store,node,date,sample)
       if(r.score!=null){sum+=r.score*fraction;count++}
     }
     const value=count?clamp(sum,0,100):undefined
@@ -207,15 +220,21 @@ function calculate(store:Data,n:Node,date:string):Result{
       full:value!=null?value>=99.999999:marked}
   }
   const today=periodDays(n)===1||!n.goal
-  const {value,count}=rolling(date,k=>goalValue(n,store.days[k]),{method:n.goal?n.method??'sum':'today',period:today?1:periodDays(n),mix:n.mix})
+  const get=sample??(n.calc?makeReader(store).sample:undefined)
+  const {value,count}=rolling(date,k=>n.calc?get!('value:'+n.id,k):goalValue(n,store.days[k]),{method:n.goal?n.method??'sum':'today',period:today?1:periodDays(n),mix:n.mix})
   const resting=n.field?.key==='min'&&today&&store.days[date]?.sport?.type===rest
-  const ratio=resting?1:value==null?0:n.goal?clamp(n.upper?(value<=n.goal?1:n.goal/value):value/n.goal):1
-  const score=n.goal!=null&&(value!=null||resting)?100*reward(n.curve,ratio):undefined
+  const target=n.goal??(n.calc?.format==='points'?100:undefined)
+  const upper=n.ceiling??(n.precise||n.upper?target:undefined)
+  const ratio=resting?1:value==null?0:!target?1:upper!=null&&value>upper?clamp(upper/value):n.upper?1:clamp(value/target)
+  const score=target!=null&&(value!=null||resting)?100*reward(n.curve,ratio):undefined
   return {value,score,ratio,observations:count,full:ratio>=1}
 }
-export const history=(s:Data,n:Node,date:string,length:number)=>range(date,length).map(key=>evaluate(s,n,key))
+export function history(s:Data,n:Node,date:string,length:number){
+  const read=makeReader(s)
+  return range(date,length).map(key=>evaluate(s,n,key,read.sample))
+}
 export function historyValues(s:Data,n:Node,date:string,length:number){
-  if(!scoreEnabled(s.tree,n))return range(date,length).map(k=>rawValue(n,s.days[k]))
+  if(!scoreEnabled(s.tree,n)){const read=makeReader(s);return range(date,length).map(k=>n.calc?read.sample('value:'+n.id,k):rawValue(n,s.days[k]))}
   return history(s,n,date,length).map(r=>r.score)
 }
 export function week(s:Data,date:string){

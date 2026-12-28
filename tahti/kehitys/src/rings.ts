@@ -26,7 +26,7 @@ export function track(t:Tree,card:TrackingCard,ring:boolean):Tree{
   return toggleRing({...t,tracking},card.id,ring)
 }
 export function fromGoal(n:Node,score:boolean,blend=false):TrackingCard{
-  return {id:'avg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),source:score?'score:'+n.id:n.source??n.id,
+  return {id:'avg-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),source:score?'score:'+n.id:n.calc?'value:'+n.id:n.source??n.id,
     label:blend?n.label+' · suunta':n.label,method:blend?'blend':'mean',period:blend?7:1}
 }
 export const isDaily=(c:TrackingCard)=>c.method==='mean'&&c.period===1

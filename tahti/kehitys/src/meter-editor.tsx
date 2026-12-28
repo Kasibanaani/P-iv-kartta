@@ -13,8 +13,8 @@ import {dateLabel} from './model.ts'
 const operations:Record<Meter['method'],string>={default:'Oletus',raw:'Yksi arvo',weighted:'Painotus',formula:'Kaava'}
 const notes:Record<Slot,string>={power:'Aamun palautuminen sekä kolmen edellisen päivän palautuminen ja kuormitus.',load:'Treenikuorma, työn kuormitus ja koettu stressi.',third:'Kirjattu yöuni verrattuna omaan unitavoitteeseen.'}
 const numberValue=(v:number)=>Number.isFinite(v)?v:''
-function Factor({date,read,item,options,edit,remove,mode,total,measured}:{date:string,read:(k:string)=>number|undefined,item:Input,options:SourceOption[],mode:Meter['method'],total:number,measured?:number,edit:(v:Input)=>void,remove?:()=>void}){
-  const [detail,expand]=useState(false)
+export function Factor({inline,date,read,item,options,edit,remove,mode,total,measured}:{inline?:boolean,date:string,read:(k:string)=>number|undefined,item:Input,options:SourceOption[],mode:Meter['method'],total:number,measured?:number,edit:(v:Input)=>void,remove?:()=>void}){
+  const [detail,expand]=useState(!!inline&&item.method==='blend')
   const patch=(p:Partial<Input>)=>edit({...item,...p})
   const picked=options.find(o=>o.source===item.source)
   const weight=mode==='weighted'
@@ -48,7 +48,7 @@ function Factor({date,read,item,options,edit,remove,mode,total,measured}:{date:s
       <button aria-pressed={item.method==='sum'} onClick={()=>patch({method:'sum'})}>Summa</button><button aria-pressed={item.method==='blend'} onClick={()=>patch({method:'blend',period:1})}>Painotettu</button></div>
       {item.method==='blend'&&<WindowCurve date={Number.isInteger(item.lag)&&item.lag>=0&&item.lag<=365?offset(date,-item.lag):date} read={read} mix={item.mix} change={mix=>patch({mix})} format={formatAverage(picked?.unit??'')}/>}
       <small>1–365 päivää. Siirto 1 päättää jakson eiliseen. Tehty-merkintöjen määrän saat summalla. Muut kirjauspäivät tuovat nollan.</small></>}
-    {weight&&<><div className="line inputs">
+    {weight&&!inline&&<><div className="line inputs">
       <label className="edit-line">Paino <small>{round(total?item.weight*100/total:0)} %</small><input type="number" aria-label={'Paino '+id} step="any" min={0} max={100} value={numberValue(item.weight)} onChange={e=>patch({weight:e.target.valueAsNumber})}/></label>
       <label className="edit-line">Alaraja<input type="number" aria-label={'Alaraja '+id} step="any" value={numberValue(item.low)} onChange={e=>patch({low:e.target.valueAsNumber})}/></label>
       <label className="edit-line">Yläraja<input type="number" aria-label={'Yläraja '+id} step="any" value={numberValue(item.high)} onChange={e=>patch({high:e.target.valueAsNumber})}/></label>
@@ -58,8 +58,8 @@ function Factor({date,read,item,options,edit,remove,mode,total,measured}:{date:s
 }
 
 const autoCard=(id:string)=>({id:'auto-'+id,source:'meter:'+id,label:'',period:1,method:'mean' as const})
-export function MeterEditor({store,date,save,formula=false,source}:{store:Data,date:string,save:(t:Tree)=>void,formula?:boolean,source?:string}){
-  const [slot,pick]=useState<Slot>(()=>formula?'user-'+Date.now().toString(36) as Slot:'power')
+export function MeterEditor({store,date,save,formula=false,source,initialSlot}:{initialSlot?:Slot,store:Data,date:string,save:(t:Tree)=>void,formula?:boolean,source?:string}){
+  const [slot,pick]=useState<Slot>(()=>formula?'user-'+Date.now().toString(36) as Slot:initialSlot??'power')
   const [tree,set]=useState<Tree>(()=>{
     if(!formula)return store.tree
     const m=createMeter(store)
@@ -85,8 +85,9 @@ export function MeterEditor({store,date,save,formula=false,source}:{store:Data,d
   const options=sources(s,slot)
   const keys=meterKeys(s),extra=isExtra(slot)
   const pinned=tree.tracking?.some(c=>c.source==='meter:'+slot&&c.id==='auto-'+slot)
-  const usesCard=(id:string)=>keys.some(k=>descriptor(s,k).inputs.some(i=>i.source==='card:'+id))
+  const usesCard=(id:string)=>tree.nodes.some(n=>n.calc?.inputs.some(i=>i.source==='card:'+id))||keys.some(k=>descriptor(s,k).inputs.some(i=>i.source==='card:'+id))
   const usedBy=keys.filter(k=>k!==slot&&descriptor(s,k).inputs.some(i=>i.source==='meter:'+slot||(i.source.startsWith('card:')&&tree.tracking?.find(c=>c.id===i.source.slice(5))?.source==='meter:'+slot)))
+  const dependencies=tree.nodes.filter(n=>n.calc?.inputs.some(i=>i.source==='meter:'+slot||i.source.startsWith('card:')&&tree.tracking?.find(c=>c.id===i.source.slice(5))?.source==='meter:'+slot))
   const [picked,setPicked]=useState(0)
   const [confirm,ask]=useState(false)
   const issues=keys.map(k=>({slot:k,error:checkMeter(s,k)}))
@@ -133,7 +134,7 @@ export function MeterEditor({store,date,save,formula=false,source}:{store:Data,d
     }else save({...tree,meters})
   }
   return <div className="meter-editor" style={{'--accent':slotColor[slot]??'var(--mint)'} as React.CSSProperties}>
-    {!formula&&<><div className="ring-tabs">
+    {!formula&&!initialSlot&&<><div className="ring-tabs">
       {slots.map((k,i)=>{
         const metric=descriptor(s,k),Icon=symbolByName(metric.icon??slotIcons[k])??Activity
         const current=error?undefined:read(k,date)
@@ -203,7 +204,7 @@ export function MeterEditor({store,date,save,formula=false,source}:{store:Data,d
           {m.format==='points'&&<small>Pistemäärä rajataan välille 0–100. Valitse Luku, jos haluat näyttää tuloksen ilman tätä rajausta.</small>}
         </>}
       </>}
-      {formula?null:extra?usedBy.length?<p className="sub">Käytössä myös mittarissa {usedBy.map(k=>descriptor(s,k).label).join(', ')}.</p>:
+      {formula?null:extra?usedBy.length||dependencies.length?<p className="sub">Käytössä myös mittarissa {[...usedBy.map(k=>descriptor(s,k).label),...dependencies.map(n=>n.label)].join(', ')}.</p>:
         <><button className="textbtn reset-meter" onClick={()=>ask(!confirm)}>Poista mittari</button>
         {confirm&&<><p className="sub">Mittari ja sen omat seurantakortit poistuvat. Alkuperäiset kirjaukset säilyvät.</p>
          <button className="danger" onClick={remove}>Poista mittari ja kortit</button></>}</>:

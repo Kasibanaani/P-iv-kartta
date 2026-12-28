@@ -1,3 +1,4 @@
+import type {Records} from './entries.ts'
 import type {Tree} from './tree.ts'
 import type {FormSettings,Comparison} from './insights.ts'
 export const areas = ['sport','food','sleep','money','social','work','mind'] as const
@@ -9,7 +10,7 @@ export type Exercise = {name:string, sets:number, reps:number, kg:number, rir:nu
 export type Entry = {
   values:Record<string,number>, note?:string, type?:string, exercises?:Exercise[]
 }
-export type Day = Partial<Record<Area,Entry>> & {actions?:Record<string,"plan"|"done">,extra?:Record<string,number>,answers?:Record<string,string[]>}
+export type Day = Records & Partial<Record<Area,Entry>> & {actions?:Record<string,"plan"|"done">,extra?:Record<string,number>,answers?:Record<string,string[]>}
 export type Diary = Record<string,Day>
 export type Field = {
   key:string, label:string, unit:string, max:number, step?:number, min?:number,

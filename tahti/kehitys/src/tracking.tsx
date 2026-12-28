@@ -16,9 +16,9 @@ import {Spark,Chart,Period} from './chart.tsx'
 export function details(store:Data,card:TrackingCard,reader=makeReader(store)){
   const s=card.source,slot=s.startsWith('meter:')?s.slice(6) as Slot:undefined
   const option=sources(store).find(o=>o.source===s)
-  const n=treeNode(store.tree,s.replace(/^score:/,''))
-  const rate=n&&buttonLike(n)&&!s.startsWith('score:')
-  const minutes=s==='field-sleep'||slot&&descriptor(store,slot).format==='minutes'
+  const n=treeNode(store.tree,s.replace(/^(score|value):/,''))
+  const rate=n&&buttonLike(n)&&!/^(value|score):/.test(s)
+  const minutes=s==='field-sleep'||s.startsWith('value:')&&n?.calc?.format==='minutes'||slot&&descriptor(store,slot).format==='minutes'
   const color=slot?slotColor[slot]??'#68dcc2':n?colors[rootOf(store.tree,n)]:'var(--mint)'
   const label=card.label||n?.label||option?.label.split(' › ').at(-1)||'Keskiarvo'
   const unit=rate?'%':option?.unit??''
@@ -28,7 +28,7 @@ export function details(store:Data,card:TrackingCard,reader=makeReader(store)){
   const format=(v?:number)=>v==null?'–':minutes?duration(Math.round(v)):(num(v)+' '+unit).trim()
   const at=(k:string)=>rolling(k,read,card)
   const subtitle=card.method==='blend'?'Painotettu keskiarvo':card.period===1?'Päivän arvo':card.period+' pv keskiarvo'
-  const points=s.startsWith('score:')||!!slot&&descriptor(store,slot).format==='points'
+  const points=s.startsWith('score:')||s.startsWith('value:')&&n?.calc?.format==='points'||!!slot&&descriptor(store,slot).format==='points'
   const low=card.min??(rate?0:option?.low??0)
   const high=card.max??(points||rate?100:n?.goal&&n.goal>low?n.goal:Math.max(low+1,option?.high??100))
   return {option,rate,label,color,read,format,at,icon,subtitle,low,high,minutes,points,unit}
@@ -81,11 +81,12 @@ export function TrackingEditor({store:s,date,save}:{store:Data,date:string,save:
   const edit=(c:TrackingCard)=>{display(order.includes(c.id));select(c)}
   const options=sources(s)
   const groups=[...new Set(options.map(o=>o.group))]
-  const uses=(key:string)=>meterKeys(s).filter(k=>descriptor(s,k).inputs.some(i=>i.source==='card:'+key))
+  const uses=(key:string)=>[...meterKeys(s).map(k=>descriptor(s,k)),...s.tree.nodes.flatMap(n=>n.calc?[n.calc]:[])]
+    .filter(m=>m.inputs.some(i=>i.source==='card:'+key)).map(m=>m.label)
   function apply(){
     const ringOrder=ringIds({...s.tree,tracking:list,ringOrder:order})
     const next={...s,tree:{...s.tree,tracking:list,ringOrder,ringBreaks:s.tree.ringBreaks?.filter(id=>ringOrder.includes(id))}}
-    const broken=meterKeys(s).map(k=>checkMeter(next,k)).find(Boolean)
+    const broken=meterKeys(s).map(k=>checkMeter(next,k)).find(Boolean)??next.tree.nodes.map(n=>n.calc&&checkMeter(next,'user-draft',n.id)).find(Boolean)
     if(broken)return warn(broken)
     save(next.tree)
   }
@@ -128,7 +129,7 @@ export function TrackingEditor({store:s,date,save}:{store:Data,date:string,save:
       {ok&&<div className="eq"><div className="line">{v.label} <b>{v.format(v.at(date).value)}</b></div><small>Kirjauksia {v.at(date).count}/{draft.period} päivältä</small></div>}
     </>:<WindowCurve date={date} read={v.read} mix={draft.mix} change={mix=>patch({mix})} format={v.format}/>}
     {v.rate&&<p className="sub">Tehtyjen päivien osuus kaikista päivistä, joilla on jokin kirjaus.</p>}
-    {original&&uses(draft.id).length>0&&<p className="sub">Kortti on käytössä mittarissa {uses(draft.id).map(k=>descriptor(s,k).label).join(', ')}.</p>}
+    {original&&uses(draft.id).length>0&&<p className="sub">Kortti on käytössä mittarissa {uses(draft.id).join(', ')}.</p>}
     {original&&!uses(draft.id).length&&<button className="textbtn"  onClick={()=>{set(list.filter(c=>c.id!==draft.id));select(undefined)}}><Trash2 size={16}/> Poista kortti</button>}
     <div className="quick-bottom">
       {!ok&&<p role="alert">{draft.method==='mean'?'Valitse 1–365 päivää.':'Anna ainakin yhdelle jaksolle paino.'}</p>}

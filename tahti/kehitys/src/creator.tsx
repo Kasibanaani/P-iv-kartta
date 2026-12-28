@@ -1,6 +1,7 @@
+import {Library} from './library.tsx'
 import {useState,useRef} from 'react'
 import {ArrowUpDown,ArrowUp,ArrowDown,X,Archive,ChartSpline,ChevronDown,ChevronUp,Sunrise,Plus,Flag,Settings2,ArrowUpRight,CalendarDays,House,Gauge,CircleGauge,ChartNoAxesCombined,FunctionSquare,Target,ChartLine,Check} from 'lucide-react'
-import {type Data,type Tree,type Node,type Place,treeNode,children,share,rootOf,path,lineage,active,placed,evaluate,history,historyValues,amountText,scoreEnabled,place,moveNode,replace,round,kinds} from './tree.ts'
+import {type Data,type Tree,type Node,type Place,treeNode,children,share,rootOf,path,lineage,active,placed,evaluate,historyValues,amountText,scoreEnabled,place,moveNode,replace,round,kinds} from './tree.ts'
 import {avg} from './model.ts'
 import {OrderEditor,TreeEditor,Selections,placementIcons} from './tree-editor.tsx'
 import {SymbolIcon,HistoryView} from './history.tsx'
@@ -122,6 +123,7 @@ function EditorBranch({n,store:s,date,save,added,opened,toggle,searchTerm}:Branc
 }
 
 export function Creator({store:s,date,initial,save,challenge}:Props&{initial:Focus,challenge:()=>void}){
+  const [legacy,old]=useState(false)
   const t=s.tree
   const [expanded,setExpanded]=useState<Set<string>>(()=>new Set(initial.id?[initial.id]:[]))
   const [dialog,show]=useState<Focus>(initial.mode?initial:{})
@@ -174,12 +176,13 @@ export function Creator({store:s,date,initial,save,challenge}:Props&{initial:Foc
       <button onClick={challenge}><Flag size={16}/>Haaste</button>
       {!!arch.length&&<button onClick={()=>show({mode:'archive'})}><Archive size={16}/>Arkisto</button>}
     </div>
-    <div className="line root-heading"><h2>Osa-alueet</h2><input type="search" aria-label="Etsi kortteja" placeholder="Etsi kortteja" value={find} onChange={e=>searchTree(e.target.value)}/></div>
+    {!s.tree.nodes.some(n=>n.independent)&&<button className="textbtn" onClick={()=>old(!legacy)}>{legacy?'Takaisin kortteihin':'Aiempi ryhmämuokkain'}</button>}
+    {!legacy||s.tree.nodes.some(n=>n.independent)?<Library studio save={save} store={s} date={date} challenge={challenge} log={()=>{}} snooze={()=>{}}/>:<><div className="line root-heading"><h2>Osa-alueet</h2><input type="search" aria-label="Etsi kortteja" placeholder="Etsi kortteja" value={find} onChange={e=>searchTree(e.target.value)}/></div>
     <div className="goal-tree">
       {visible.map(n=><EditorBranch key={n.id} n={n} store={s} date={date} save={save} added={saveNode} opened={expanded} toggle={toggle} searchTerm={term}/>)}
       {!term&&<button className="add-root" onClick={()=>show({mode:'new'})}><Plus size={21}/>Lisää osa-alue</button>}
       {!visible.length&&<p>Ei osumia.</p>}
-    </div>
+    </div></>}
     {dialog.mode&&<Sheet title={labels[dialog.mode]} key={dialog.mode+dialog.id} close={close}>
       {(dialog.mode==='edit'||dialog.mode==='new')&&<TreeEditor store={s} date={date} n={dialog.mode==='edit'?selected:undefined} t={t} save={saveNode} parent={dialog.mode==='new'?dialog.id:undefined}/>}
       {dialog.mode==='history'&&selected&&<HistoryView store={s} date={date} n={selected} setup={()=>show({mode:'edit',id:selected.id})}/>}
@@ -194,13 +197,14 @@ export function Creator({store:s,date,initial,save,challenge}:Props&{initial:Foc
 export function AreaScores({store:s,date,open}:{store:Data,date:string,open:(id?:string)=>void}){
   return <section className="card score-summary"><div className="line"><h2>Tavoitepisteet</h2><button className="textbtn" onClick={()=>open()}>Tavoitteet <ArrowUpRight size={15}/></button></div>
     <div className="range-summary">{children(s.tree).map(n=>{
-      const v=history(s,n,date,7).map(r=>r.score)
+      const v=historyValues(s,n,date,7)
       const valid=v.filter((x):x is number=>x!=null)
       const color=colors[rootOf(s.tree,n)]
+      const scored=scoreEnabled(s.tree,n)
       return <button key={n.id} onClick={()=>open(n.id)}><span><SymbolIcon t={s.tree} n={n} size={16}/>{n.label}</span>
-        <b style={{color}}>{round(v.at(-1))} <small>/ 100</small></b><small>7 pv ka. {round(avg(valid))}</small><Spark color={color} values={v}/></button>
+        <b style={{color}}>{scored?round(v.at(-1)):amountText(n,v.at(-1))} {scored&&<small>/ 100</small>}</b><small>7 pv ka. {scored?round(avg(valid)):amountText(n,avg(valid))}</small><Spark color={color} values={v}/></button>
     })}</div>
-    <small>Jokaisella tasolla on 100 pistettä. Päiväpisteet lasketaan päivän omilla tavoitteilla. Kirjaus jälkikäteen päivittää myös pisteet.</small>
+    <small>Tavoitteesta voi saada 100 pistettä. Päiväpisteet lasketaan päivän omilla tavoitteilla. Kirjaus jälkikäteen päivittää myös pisteet.</small>
   </section>
 }
 export type {Focus}

@@ -7,15 +7,16 @@ import {correlate,type Comparison} from './insights.ts'
 
 export function review(store:Data,n:Node,date:string){
   const span=n.method==='today'?7:periodDays(n)
-  if(!n.goal||n.kind==='group'||n.archived||n.changed&&n.changed>offset(date,-3*span))return
+  if(!n.goal||n.kind==='group'&&!n.calc||n.archived||n.changed&&n.changed>offset(date,-3*span))return
   // Compare three disjoint, complete windows, never seven copies of the same rolling result.
   const values:number[]=[]
+  const read=n.calc?makeReader(store):undefined
   for(let week=0;week<3;week++){
     const end=offset(date,-1-week*span)
-    const series=range(end,span).map(d=>goalValue(n,store.days[d])).filter((v):v is number=>v!=null)
+    const series=range(end,span).map(d=>read?read.sample('value:'+n.id,d):goalValue(n,store.days[d])).filter((v):v is number=>v!=null)
     if(series.length<(n.method==='sum'||!n.method?1:Math.ceil(span/2)))return
     const v=n.method==='blend'?evaluate(store,n,end).value!:n.method==='today'||n.method==='mean'?avg(series)!:series.reduce((s,v)=>s+v,0)
-    if(n.upper?v<=n.goal:v>=n.goal)return
+    if(n.upper?v<=n.goal:n.precise?v===n.goal:v>=n.goal&&v<=(n.ceiling??Infinity))return
     values.unshift(v)
   }
   return values

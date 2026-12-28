@@ -1,3 +1,4 @@
+import {makeReader} from './meters.ts'
 import {WindowCurve} from './window-curve.tsx'
 import {symbolByName} from './symbols.tsx'
 import {useState} from 'react'
@@ -27,7 +28,7 @@ export function MiniCurve({n}:{n:Node}){
   </svg>
 }
 export function valueName(n:Node,value?:number){
-  return n.kind==='group'?round(value)+' p':amountText(n,value)
+  return n.kind==='group'&&!n.calc?round(value)+' p':amountText(n,value)
 }
 export function HistoryView({store:s,date,n,setup,log,inline}:{inline?:boolean,store:Data,date:string,n:Node,setup?:()=>void,log?:()=>void}){
   const [length,setLength]=useState(30)
@@ -36,13 +37,14 @@ export function HistoryView({store:s,date,n,setup,log,inline}:{inline?:boolean,s
   const color=colors[rootOf(s.tree,n)]
   const dates=range(date,length)
   const score=scoresOnly&&scored
-  const values=score?historyValues(s,n,date,length):dates.map(k=>rawValue(n,s.days[k]))
+  const reader=makeReader(s)
+  const values=score?historyValues(s,n,date,length):dates.map(k=>n.calc?reader.sample('value:'+n.id,k):rawValue(n,s.days[k]))
   const valid=values.filter((v):v is number=>v!=null)
   const mean=avg(valid),r=evaluate(s,n,date)
   const {n:rule,tree}=dailyRules(s,n,date)
-  const button=buttonLike(n)
+  const button=buttonLike(n)&&!n.calc
   const label=score?'Pisteet':button?'Tehty':n.label
-  const text=(x?:number)=>x==null?'–':score?round(x)+' p':button?'Tehty':amountText(n,n.field?.key==='sleep'?Math.round(x):+x.toFixed(2))
+  const text=(x?:number)=>x==null?'–':score?round(x)+' p':button?x?'Tehty':'Ei tehty':amountText(n,n.field?.key==='sleep'?Math.round(x):+x.toFixed(2))
   const attention=s.snooze?.[n.id]&&s.snooze[n.id]>=date?undefined:review(s,n,date)
   return <div className="history-card" style={{'--accent':color} as React.CSSProperties}>
     {!inline&&<p className="sub">{path(s.tree,n)}</p>}
@@ -53,16 +55,16 @@ export function HistoryView({store:s,date,n,setup,log,inline}:{inline?:boolean,s
     </div>
     <div className="history-totals">
       <div><small>Valittu päivä</small><b>{text(values.at(-1))}</b></div>
-      <div><small>{button&&!score?'Tehty':'Keskiarvo'}</small><b>{button&&!score?valid.length+' pv':text(mean)}</b></div>
+      <div><small>{button&&!score?'Tehty':'Keskiarvo'}</small><b>{button&&!score?valid.filter(x=>x>0).length+' pv':text(mean)}</b></div>
       <div><small>Havaintoja</small><b>{valid.length} / {length}</b></div>
     </div>
     <Chart key={n.id+label+length} dates={dates} bars={!score&&(button||n.kind==='amount')} limit={score?100:button?1:undefined}
       lines={[{label,color,values,format:text}]} labelY={button&&!score?v=>v===1?'1':v===0?'0':'' : n.field?.key==='sleep'&&!score?v=>num(v/60)+' h':undefined}/>
     {scored&&<div className="scoring-tip"><MiniCurve n={rule}/><div>
-      <strong>{n.kind==='group'?'Alatavoitteiden tulos':periodName(rule)} · {valueName(rule,r.value)} / {n.kind==='group'?'100 p':amountText(rule,rule.goal)}</strong>
-      <p className="sub">{round(r.score)} / 100 p{n.parent?' · paino '+round(share(tree,rule))+' %':''}</p>
+      <strong>{rule.kind==='group'&&!rule.goal?rule.calc?'Laskettu arvo':'Alatavoitteiden tulos':periodName(rule)} · {valueName(rule,r.value)} / {rule.kind==='group'&&!rule.goal?'100 p':amountText(rule,rule.goal)}</strong>
+      <p className="sub">{round(r.score)} / 100 p{n.parent&&share(tree,rule)>0?' · paino '+round(share(tree,rule))+' %':''}</p>
     </div></div>}
-    {rule.method==='blend'&&rule.goal&&<WindowCurve date={date} mix={rule.mix} read={k=>goalValue(rule,s.days[k])} format={v=>amountText(n,v)}/>}
+    {rule.method==='blend'&&rule.goal&&<WindowCurve date={date} mix={rule.mix} read={k=>rule.calc?reader.sample('value:'+rule.id,k):goalValue(rule,s.days[k])} format={v=>amountText(n,v)}/>}
     {attention&&<p className="sub review-text">Tavoite jäi saavuttamatta kolmella edellisellä jaksolla. Kokeilisitko pienempää tavoitetta vai eri toteutustapaa?</p>}
     <div className="actions">{log&&<button className="secondary" onClick={log}>Kirjaa</button>}{setup&&<button className="primary full" onClick={setup}>Muokkaa tavoitetta</button>}</div>
   </div>
