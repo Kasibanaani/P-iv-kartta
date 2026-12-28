@@ -10,7 +10,7 @@ import {reward} from './curve.ts'
 export type Kind='group'|'button'|'amount'|'slider'|'choice'
 export type Answer={id:string,label:string,value:number}
 export type Node=Rule&{
-  calc?:Meter,control?:'slider'|'number'|'amount'|'timer',repeat?:Aggregate,check?:boolean,timer?:boolean,
+  tags?:string[],calc?:Meter,control?:'slider'|'number'|'amount'|'timer',repeat?:Aggregate,check?:boolean,timer?:boolean,
   precise?:boolean,ceiling?:number,stepSize?:number,sliderMax?:number,independent?:boolean,
 
   icon?:string,tone?:Area,options?:Answer[],multi?:boolean,
@@ -18,12 +18,12 @@ export type Node=Rule&{
   plan?:boolean,locked?:boolean,archived?:boolean,upper?:boolean,source?:string,changed?:string
 }
 export type Place='am'|'day'|'home'
-export type Tree={views?:View[],schedule?:Schedule,ringOrder?:string[],ringBreaks?:string[],ringColumns?:number,tracking?:TrackingCard[],meters?:Meters,headline?:string,caption?:string,general?:boolean,layout?:Panel[],nodes:Node[],am:string[],day:string[],home:string[]}
+export type Tree={gridOrder?:string[],tagNames?:string[],views?:View[],schedule?:Schedule,ringOrder?:string[],ringBreaks?:string[],ringColumns?:number,tracking?:TrackingCard[],meters?:Meters,headline?:string,caption?:string,general?:boolean,layout?:Panel[],nodes:Node[],am:string[],day:string[],home:string[]}
 export type Data=Store&{tree:Tree}
 export const places:Record<Place,string>={am:'Aamu',day:'Päivä',home:'Etusivu'}
 export const kinds:Record<Kind,string>={group:'Ryhmä',button:'Painike',amount:'Määrä',slider:'Liukusäädin',choice:'Valinnat'}
 export const round=(n?:number)=>n==null?'–':num(Math.round(n*10)/10)
-export const periodDays=(m:Rule)=>m.method==='blend'?longest(m.mix):m.method==='today'?1:Math.round(clamp(m.period??7,1,365))
+export const periodDays=(m:{method?:string,mix?:number[],period?:number})=>m.method==='blend'?longest(m.mix):m.method==='today'?1:Math.round(clamp(m.period??7,1,365))
 export const periodName=(m:Rule)=>m.method==='blend'?'Painotettu ka.':m.method==='today'?'Päivä':periodDays(m)+' pv '+(m.method==='mean'?'keskiarvo':'summa')
 export const fieldId=(key:string)=>'field-'+key
 export const isRoot=(node:Node)=>node.parent==null
@@ -41,7 +41,7 @@ export function lineage(t:Tree,n:Node){
 }
 export function rootOf(t:Tree,n:Node):Area {
   const root=lineage(t,n)[0]
-  return root.tone??(areas.includes(root.id as Area)?root.id as Area:'money')
+  return n.tone??root.tone??(areas.includes(root.id as Area)?root.id as Area:'money')
 }
 export const path=(t:Tree,n:Node)=>lineage(t,n).map(m=>m.label).join(' › ')
 export const active=(t:Tree,n:Node)=>!lineage(t,n).some(m=>m.archived)

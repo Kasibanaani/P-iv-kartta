@@ -70,9 +70,14 @@ with sync_playwright() as pw:
             check('bulk')
             c('Käytä valituille')
             assert s.input_value()=='10' and f('Päiviä · Rinta').input_value()=='14'
-            c('Lukitse paino · Rinta')
-            f('Paino · Selkä').fill('32,7')
-            assert f('Paino · Rinta').is_disabled() and f('Paino · Rinta').input_value()=='20'
+            assert not p.locator('.row-weight,.row-indent').count()
+            c('Avaa kortti · Salitreeni')
+            c('Lukitse paino A')
+            f('Paino B').dblclick()
+            f('Tarkka paino B').fill('32,7')
+            f('Tarkka paino B').press('Enter')
+            assert f('Paino A').is_disabled() and f('Paino A').get_attribute('aria-valuenow')=='20'
+            assert f('Paino B').get_attribute('aria-valuenow')=='32.7'
             pos=p.locator('.table-window')
             y=pos.evaluate('e=>e.scrollTop=370')
             c('Kirjaus')
@@ -99,8 +104,13 @@ with sync_playwright() as pw:
             copy=p.locator('tr[data-active=true] input[data-col=label]')
             assert copy.input_value()=='Yläselkä (kopio)'
             copy.fill('Alaselkä')
-            c('Liitä')
-            assert f('Paino · Alaselkä').is_visible()
+            c('Avaa kortti · Salitreeni')
+            p.keyboard.press('p')
+            assert button('Poimi Liikunta · Arvo').is_disabled()
+            c('Poimi Alaselkä · Pisteet')
+            assert f('Paino G').is_visible()
+            assert f('Paino A').get_attribute('aria-valuenow')=='20'
+            p.keyboard.press('Escape')
             assert 'counter-gym0' not in stored()['am']
             c('Tallenna muutokset')
             p.locator('.library-tools').wait_for()
@@ -127,6 +137,52 @@ with sync_playwright() as pw:
             p.locator('.library-tools').wait_for()
             assert any(n['label']=='Uusi tavoite' for n in stored()['nodes'])
             c('Muokkaa taulukkona')
+            c('Kortit')
+            p.goto(url+'?nakyma=taulukko')
+            c('Uusi lasku')
+            p.locator('tr[data-active=true] input[data-col=label]').fill('Kokeilu')
+            c('Poimi lähteitä P')
+            button('Poimi Olkapäät · Sarjat').drag_to(p.locator('.drop-source'))
+            assert f('Tieto A').input_value()=='counter-gym3'
+            f('Jakso A').fill('7')
+            f('Laskentatapa A').select_option('sum')
+            c('Lähteen asetukset A')
+            f('Yläraja A').fill('8')
+            c('Lähteen asetukset A')
+            c('Poimi Olkapäät · Pisteet')
+            f('Jakso B').fill('30')
+            f('Laskentatapa B').select_option('max')
+            p.locator('.grid-filter').get_by_text('Uni',exact=True).click()
+            assert p.locator('.detail-title h2').inner_text()=='Kokeilu'
+            assert not p.get_by_role('button',name='Poimi Olkapäät · Pisteet').count()
+            p.locator('.pick-chip').first.click()
+            assert f('Paino C').is_visible()
+            c('Poista lähde C')
+            check('picking')
+            p.keyboard.press('Escape')
+            assert f('Nimi · Kokeilu').is_visible()
+            box=f('Paino A').bounding_box()
+            y=box['y']+box['height']/2
+            p.mouse.move(box['x']+8,y);p.mouse.down()
+            p.mouse.move(box['x']+box['width']*.75,y,steps=6);p.mouse.up()
+            assert 73<float(f('Paino A').get_attribute('aria-valuenow'))<77
+            c('Näkyvyys ja tunnisteet')
+            f('Uusi tunniste').fill('Voima')
+            f('Uusi tunniste').press('Enter')
+            p.locator('.grid-filter').get_by_text('Voima',exact=True).click()
+            assert p.locator('tbody tr').count()==1
+            separator=p.get_by_role('separator',name='Palstojen leveys')
+            separator.press('ArrowRight')
+            width=separator.get_attribute('aria-valuenow')
+            c('Tallenna muutokset')
+            p.locator('.library-tools').wait_for()
+            p.goto(url+'?nakyma=taulukko')
+            assert separator.get_attribute('aria-valuenow')==width
+            f('Nimi · Kokeilu').click()
+            assert f('Jakso A').input_value()=='7' and f('Laskentatapa A').input_value()=='sum'
+            assert f('Jakso B').input_value()=='30' and f('Laskentatapa B').input_value()=='max'
+            assert f('Tieto B').input_value()=='score:counter-gym3'
+            assert p.locator('.preview-result .plot').count()
             c('Kortit')
             assert 'nakyma=' not in p.url
             check('exit')

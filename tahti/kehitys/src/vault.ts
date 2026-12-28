@@ -23,6 +23,7 @@ function verifyNodes(nodes:Node[]){
   if(byId.size!==nodes.length)throw Error()
   for(const n of nodes){
     if(typeof n.id!=='string'||typeof n.label!=='string'||!Object.hasOwn(kinds,n.kind))throw Error()
+    if(n.tags!=null&&(!Array.isArray(n.tags)||n.tags.some(tag=>typeof tag!=='string')))throw Error()
     if(n.period!=null&&!period(n.period)||n.method==='blend'&&!validMix(n.mix)||n.curve&&(!Array.isArray(n.curve)||n.curve.length!==101||n.curve.some(v=>!Number.isFinite(v))))throw Error()
     if(n.kind==='choice'&&(!Array.isArray(n.options)||n.options.some(o=>typeof o.label!=='string'||!Number.isFinite(o.value))))throw Error()
     if(!['group','button'].includes(n.kind)&&(!n.field||typeof n.field.key!=='string'||!Number.isFinite(n.field.max)))throw Error()
@@ -52,7 +53,7 @@ function verify(data:Data,allowSample=false){
   verifyNodes(t.nodes)
   for(const v of data.scoreRules??[]){if(!date(v.until))throw Error();verifyNodes(v.nodes)}
   for(const ids of [t.am,t.day,t.home])if(!Array.isArray(ids)||ids.some(id=>!treeNode(t,id)))throw Error()
-  for(const ids of [t.layout,t.ringOrder,t.ringBreaks])if(ids!=null&&(!Array.isArray(ids)||ids.some(id=>typeof id!=='string')))throw Error()
+  for(const ids of [t.layout,t.ringOrder,t.ringBreaks,t.gridOrder,t.tagNames])if(ids!=null&&(!Array.isArray(ids)||ids.some(id=>typeof id!=='string')))throw Error()
   if(t.tracking&&(!Array.isArray(t.tracking)||t.tracking.some(c=>!period(c.period)||typeof c.source!=='string'||typeof c.label!=='string'||c.method==='blend'&&!validMix(c.mix))))throw Error()
   if(t.schedule&&(!Array.isArray(t.schedule.tags)||!Array.isArray(t.schedule.work)))throw Error()
   if(t.views){

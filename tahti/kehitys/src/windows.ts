@@ -7,6 +7,8 @@ export type TrackingCard=Blend&{min?:number,max?:number,id:string,label:string,i
 export type DailyValue=(date:string)=>number|undefined
 export const validMix=(mix:number[]=defaultMix)=>mix.length===windows.length&&mix.some(w=>w>0)&&mix.every(w=>Number.isFinite(w)&&w>=0&&w<=100)
 export const longest=(mix:number[]=defaultMix)=>windows.filter((_,i)=>mix[i]>0).at(-1)??1
+export const intervalNames={mean:'Keskiarvo',sum:'Summa',max:'Suurin',min:'Pienin',median:'Mediaani',last:'Viimeisin',count:'Kirjauskerrat',blend:'Painotettu'}
+export type Interval=keyof typeof intervalNames
 // One backwards pass serves all nested time windows. Empty dates do not become zero.
 export function blend(date:string,read:DailyValue,mix:number[]=defaultMix,all=false){
   const max=all?365:longest(mix)
@@ -27,11 +29,29 @@ export function blend(date:string,read:DailyValue,mix:number[]=defaultMix,all=fa
 }
 export function rolling(date:string,read:DailyValue,settings:Blend&{method:string,period:number}){
   if(settings.method==='blend')return blend(date,read,settings.mix)
-  const data=range(date,settings.period)
-  let count=0,sum=0
-  for(const k of data){
+  const days=range(date,settings.period)
+  const values:number[]=[]
+  for(const k of days){
     const value=read(k)
-    if(value!=null&&Number.isFinite(value)){count++;sum+=value}
+    if(value!=null&&Number.isFinite(value))values.push(value)
   }
-  return {value:count?(settings.method==='sum'?sum:sum/count):undefined,count}
+  const count=values.length
+  if(!count)return {value:undefined,count}
+  let value:number
+  switch(settings.method){
+    case 'max':value=Math.max(...values);break
+    case 'min':value=Math.min(...values);break
+    case 'last':value=values[count-1];break
+    case 'count':value=count;break
+    case 'median':{
+      values.sort((a,b)=>a-b)
+      value=(values[Math.floor((count-1)/2)]+values[Math.floor(count/2)])/2
+      break
+    }
+    default:{
+      const sum=values.reduce((a,b)=>a+b,0)
+      value=settings.method==='sum'?sum:sum/count
+    }
+  }
+  return {value,count}
 }

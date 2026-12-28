@@ -1,3 +1,4 @@
+import {type Mode,methods,calculation,emptyMeter} from './composition.ts'
 import {useState,useRef} from 'react'
 import {ArrowUp,ArrowDown,Plus,LockKeyhole,LockKeyholeOpen,Archive,X,Check} from 'lucide-react'
 import {type Data,type Tree,type Node,children,active,path,lineage,treeNode,moveNode,scoreEnabled,replace,append,amountText,evaluate,periodDays,place} from './tree.ts'
@@ -39,15 +40,6 @@ function NumberBox({value,label,change,min=0}:{value:number,label:string,change:
 export const controls={slider:'Liukusäädin',number:'Numero',amount:'− / +',button:'Kyllä / ei',choice:'Valinta',multi:'Monivalinta',timer:'Ajanotto'}
 type Control=keyof typeof controls
 export const controlOf=(n:Node):Control=>n.kind==='choice'?n.multi?'multi':'choice':n.control??(n.kind==='group'?'button':n.kind)
-const methods={weighted:'Painotus',raw:'Yksi arvo',KA:'Keskiarvo',SUMMA:'Summa',MIN:'Pienin',MAX:'Suurin',difference:'Erotus',ratio:'Suhde',formula:'Oma kaava'}
-type Mode=keyof typeof methods
-function calculation(m:Meter,method:Mode,inputs:Input[]){
-  const names=inputs.map(i=>i.name)
-  const formula=method==='difference'?names.join(' - '):method==='ratio'?names.join(' / '):method==='formula'?m.formula:method+'('+names.join('; ')+')'
-  if(method==='raw')return {...m,method,inputs:inputs.slice(0,1),formula:names[0]??'A'}
-  if(method==='weighted')return {...m,method,inputs,format:'points' as const,min:0,max:100}
-  return {...m,inputs,method:'formula' as const,formula}
-}
 function normalize(inputs:Input[],weights=distribute(inputs.map(i=>i.weight))){
   return inputs.map((r,j)=>({...r,weight:weights[j]/10}))
 }
@@ -163,6 +155,7 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
       control:undefined,repeat:undefined,check:!m?!!n.plan:n.check})
   }
   function convert(){
+    if(desktop){calcChange(emptyMeter(title));return}
     const opts=sources(s)
     const kids=children(t,n.id).filter(c=>scoreEnabled(t,c)).map(c=>opts.find(o=>o.source==='score:'+c.id)!)
     const presets=opts.filter(v=>v.group==='Tavoitepisteet'&&v.source!=='score:'+n.id)
@@ -207,7 +200,7 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
           {n.repeat&&<small>Havainnoille tallennetaan kellonaika. Muutos koskee uusia kirjauksia.</small>}
         </>}
       </>}
-      {m&&desktop&&<Calculation s={s} date={date} n={n} update={calcChange} issue={resultIssue}/>}
+
       <h3>Lisätoiminnot</h3>
       <div className="chips">
         {n.kind!=='button'&&<button aria-pressed={canMark(n)} onClick={()=>patch({check:!canMark(n),plan:false})}>Kuittaus</button>}

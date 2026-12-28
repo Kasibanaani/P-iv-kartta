@@ -1,8 +1,10 @@
+import {type Pick,allTags,orderedRows,gridBase,emptyMeter,pickOptions,archiveOne,addInput,combined,calculated} from './composition.ts'
+import {type PickControls,SourceTable,Tags,References,PickButton,dragType} from './source-table.tsx'
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
-import {ArrowDown,ArrowLeft,ArrowUp,ChartSpline,Check,ChevronDown,ChevronRight,ChevronsDownUp,ChevronsUpDown,CircleAlert,Copy,CornerDownRight,LockKeyhole,LockKeyholeOpen,PanelRightClose,PanelRightOpen,Plus,Redo2,Search,SlidersHorizontal,Table2,Undo2,X,Archive,Timer,MousePointerClick,ListChecks,List,Hash,Calculator} from 'lucide-react'
-import {type Data,type Tree,type Node,type Place,treeNode,moveNode,scoreEnabled,rootOf,path,lineage,children,evaluate,periodDays,round,place,amountText,goalValue} from './tree.ts'
-import {type DataColumn,tableRows,weightRow,changeWeight,changePeriod,changeMethod,changeTarget,quickGoal,updateNode,putValue,rowIssue,duplicateRow,insertNode,pasteCells,setQuickRing,allowedParents,connectScore} from './goal-table.ts'
-import {independent,makeReader} from './meters.ts'
+import {ArrowLeft,Tags as TagIcon,GripVertical,MousePointer2,ChartSpline,Check,CircleAlert,Copy,PanelRightClose,PanelRightOpen,Plus,Redo2,Search,SlidersHorizontal,Table2,Undo2,X,Archive,Timer,MousePointerClick,ListChecks,List,Hash,Calculator} from 'lucide-react'
+import {type Data,type Tree,type Node,type Place,treeNode,scoreEnabled,rootOf,evaluate,periodDays,round,place,amountText,goalValue} from './tree.ts'
+import {type DataColumn,changePeriod,changeMethod,changeTarget,quickGoal,updateNode,putValue,rowIssue,duplicateRow,insertNode,pasteCells,setQuickRing} from './goal-table.ts'
+import {makeReader} from './meters.ts'
 import {canMark} from './views.ts'
 import {summaries} from './entries.ts'
 import {MetricInputs,controls,controlOf,controlFields,fresh,sentence} from './metric-edit.tsx'
@@ -24,20 +26,20 @@ const names={...controls,amount:'Määrä',slider:'Liuku',timer:'Ajanotto'}
 const modes={score:'Pisteytys',input:'Kirjaus',visibility:'Näkyvyys'}
 type Mode=keyof typeof modes
 const columns={
-  score:['target','count','method','share','type','curve','points'],
+  score:['target','count','method','curve','points'],
   input:['controls','repeat','intent','time'],
   visibility:['am','day','pin','quick','mark']
 }
-const headers={score:['Tavoite','Jakso','Laskutapa','Paino','Kirjaus','Käyrä','Pisteet'],input:['Kirjaustapa','Päivän arvo','Aion','Ajastin'],visibility:['Aamu','Päivä','Etusivun kortti','Etusivun rengas','Kuittaus']}
+const headers={score:['Tavoite','Jakso','Tapa','Käyrä','Pisteet'],input:['Kirjaustapa','Päivän arvo','Aion','Ajastin'],visibility:['Aamu','Päivä','Etusivun kortti','Etusivun rengas','Kuittaus']}
 const aggregations=[['sum','Summa'],['mean','Keskiarvo'],['blend','Painotettu']] as const
 const desc=(n:Node)=>n.calc?({weighted:'Painotus',raw:'Arvo',formula:'Kaava',default:'Oletus'})[n.calc.method]:names[controlOf(n)]
 const unit=(n:Node)=>n.field?.unit??(n.method==='mean'||n.method==='blend'?'%':'pv')
 const style=(t:Tree,n:Node)=>({'--accent':colors[rootOf(t,n)],'--branch':colors[rootOf(t,n)]} as React.CSSProperties)
-const columnNames={label:'Nimi',goal:'Tavoite',period:'Päiviä',weight:'Paino'}
+const columnNames={label:'Nimi',goal:'Tavoite',period:'Päiviä'}
 const str=(v?:number)=>v==null?'':String(v).replace('.',',')
 const errorText=(e:unknown)=>e instanceof Error?e.message:'Tarkista arvo.'
 type Edit=(value:Tree,group?:string)=>void
-type Jump='repeat'|'input'|'score'|'symbol'|'range'|'place'
+type Jump='sources'|'repeat'|'input'|'score'|'symbol'|'range'|'place'
 type Props={store:Data,date:string,initial?:string,studio?:boolean,exit:(t?:Tree)=>void}
 type Focus={id:string,col:DataColumn}
 type PageInfo={t:Tree,selected:string}
@@ -46,15 +48,18 @@ export function TableButton({open}:{open?:()=>void}){
   return open?<button className="secondary open-grid" onClick={open}><Table2 size={17}/>Muokkaa taulukkona</button>:null
 }
 
-function Side({s,n,old,date,commit,issue,show}:{s:Data,n:Node,old?:Node,date:string,commit:Edit,issue?:string,show:(id:string,next:Tree)=>void}){
+function Side({s,n,old,date,commit,issue,show,controls:pick}:{controls:PickControls,s:Data,n:Node,old?:Node,date:string,commit:Edit,issue?:string,show:(id:string,next:Tree)=>void}){
   const t=s.tree,scored=scoreEnabled(t,n)
   const [confirm,ask]=useState(false)
+  const scroll=useRef<HTMLDivElement>(null)
+  function jumpTo(panel:string){
+    const area=scroll.current!
+    const section=area.querySelector<HTMLElement>('[data-panel="'+panel+'"]')!
+    area.scrollTop+=section.getBoundingClientRect().top-area.getBoundingClientRect().top
+  }
   const patch=(fields:Partial<Node>)=>commit(updateNode(t,{...n,...fields}),'detail-'+n.id)
   const set=(node:Node)=>commit(updateNode(t,node),'goal-'+n.id)
   const result=issue?undefined:evaluate(s,n,date)
-  const previous=treeNode(t,n.parent)
-  const siblings=children(t,n.parent)
-  const idx=siblings.indexOf(n)
   const ringId='quick-'+n.id
   const ring=ringIds(t).includes(ringId)?t.tracking?.find(c=>c.id===ringId)?.source.startsWith('score:')?'score':'value':'off'
   const reading=makeReader(s)
@@ -65,11 +70,18 @@ function Side({s,n,old,date,commit,issue,show}:{s:Data,n:Node,old?:Node,date:str
   return <div className="grid-details metric-form">
     <div className="detail-title">
       <Gauge value={result?.score} size={44} color={colors[rootOf(t,n)]}><SymbolIcon n={n} t={t} size={19}/></Gauge>
-      <div><small>{previous?path(t,previous):'Ylin taso'}</small><h2>{header}</h2></div>
+      <div><small>{n.calc?'Laskettu mittari':'Kirjattava mittari'}</small><h2 title={header}>{header}</h2></div>
+      <div className="detail-shortcuts">
+        {n.calc&&<button className="grid-icon" title="Laskenta" aria-label="Siirry laskentaan" onClick={()=>jumpTo('sources')}><Calculator size={16}/></button>}
+        <button className="grid-icon" title="Näkyvyys ja tunnisteet" aria-label="Näkyvyys ja tunnisteet" onClick={()=>jumpTo('place')}><TagIcon size={16}/></button>
+        <button className="grid-icon" title="Kuvake ja väri" aria-label="Kuvake ja väri" onClick={()=>jumpTo('symbol')}><SlidersHorizontal size={16}/></button>
+      </div>
       {result?.score!=null&&<b>{round(result.score)} <small>p</small></b>}
     </div>
     {issue&&<p className="grid-error" role="alert">{issue}</p>}
-    <div className="detail-scroll" key={n.id}>
+    <div className="detail-scroll" ref={scroll} key={n.id}>
+      {n.calc&&<SourceTable s={s} n={n} date={date} {...pick} issue={issue}
+        update={(m,key)=>commit(updateNode(t,calculated(n,m)),key?'detail-'+n.id+'-'+key:undefined)}/>}
       {n.calc&&input}
       <section data-panel="range">
         <div className="line"><h3>Tavoite</h3>
@@ -90,27 +102,19 @@ function Side({s,n,old,date,commit,issue,show}:{s:Data,n:Node,old?:Node,date:str
         <div className="chips curve-chips">{templates.map(q=><button key={q.name} aria-pressed={q.points.every((v,i)=>v===(n.curve??templates[0].points)[i])} onClick={()=>patch({curve:q.points})}>{q.name}</button>)}</div>
       </section>}
       {!n.calc&&input}
+      <References s={s} n={n} show={show}/>
       <section data-panel="place">
         <h3>Näkyvyys</h3>
         <div className="chips">{(['am','day','home'] as Place[]).map((p,i)=><button key={p} aria-pressed={t[p].includes(n.id)} onClick={()=>commit(place(t,p,n.id))}>{['Aamu','Päivä','Etusivu'][i]}</button>)}</div>
         <small>Etusivun rengas</small>
         <div className="chips">{(['off','value','score'] as const).map((v,i)=><button key={v} disabled={v==='score'&&!scored} aria-pressed={ring===v} onClick={()=>commit(setQuickRing(t,n,v))}>{['Ei rengasta','Arvo','Pisteet'][i]}</button>)}</div>
-        <h3>Järjestys</h3>
-        <div className="line">
-          <select aria-label="Ylempi kortti" value={n.parent??''} onChange={e=>{const next=updateNode(t,{...n,parent:e.target.value||undefined});commit(next);show(n.id,next)}}>
-            <option value="">Ylin taso</option>
-            {allowedParents(t,n).map(item=><option key={item.id} value={item.id}>{path(t,item)}</option>)}
-          </select>
-          <button className="plain" aria-label="Rivi ylemmäs" disabled={idx===0} onClick={()=>{const next=moveNode(t,n,-1);commit(next);show(n.id,next)}}><ArrowUp size={16}/></button>
-          <button className="plain" aria-label="Rivi alemmas" disabled={idx===siblings.length-1} onClick={()=>{const next=moveNode(t,n,1);commit(next);show(n.id,next)}}><ArrowDown size={16}/></button>
-        </div>
-        <small>Siirtäminen säilyttää laskennan lähteet.</small>
+        <Tags tree={t} n={n} commit={commit} show={show}/>
       </section>
       <section data-panel="symbol">
         <h3>Kuvake ja väri</h3>
         <SymbolPicker value={n.icon} choose={icon=>patch({icon})} preview={<SymbolIcon n={n} t={t}/>}/>
-        {!n.parent&&<div className="chips">{areas.map(a=><button key={a} aria-label={'Sävy · '+titles[a]} aria-pressed={rootOf(t,n)===a} onClick={()=>patch({tone:a})}><i style={{background:colors[a]}} className="color-dot"/></button>)}</div>}
-        <button className="textbtn archive-row" disabled={children(t).length===1&&!n.parent} onClick={()=>confirm?patch({archived:true}):ask(true)}><Archive size={15}/>{confirm?'Vahvista arkistointi alakortteineen':'Arkistoi kortti'}</button>
+        <div className="chips">{areas.map(a=><button key={a} aria-label={'Sävy · '+titles[a]} aria-pressed={rootOf(t,n)===a} onClick={()=>patch({tone:a})}><i style={{background:colors[a]}} className="color-dot"/></button>)}</div>
+        <button className="textbtn archive-row" disabled={orderedRows(t).length===1} onClick={()=>confirm?commit(archiveOne(t,n.id)):ask(true)}><Archive size={15}/>{confirm?'Vahvista arkistointi':'Arkistoi kortti'}</button>
       </section>
     </div>
   </div>
@@ -139,7 +143,7 @@ function ExtraCells({t,n,old,mode,commit,open}:{t:Tree,n:Node,old?:Node,mode:Mod
   const frozen=!!old?.field?.area&&!old.calc
   const amounts=['','sum','mean','more']
   return <>
-    <td>{n.calc?<button className="grid-mini" onClick={()=>open('input')}><Calculator size={15}/>{desc(n)} · Muokkaa lähteitä</button>:
+    <td>{n.calc?<button className="grid-mini" onClick={()=>open('sources')}><Calculator size={15}/>{desc(n)} · Muokkaa lähteitä</button>:
       <div className="grid-toggle kind-strip">{(Object.keys(controls) as (keyof typeof controls)[]).map(k=>{
         const Icon=icons[k]
         const name=controls[k]
@@ -202,28 +206,40 @@ function MassEdit({nodes,t,commit,clear,warn,mode}:{mode:Mode,nodes:Node[],t:Tre
 
 export function GoalTable({store,date,initial,studio,exit}:Props){
   const [mode,view]=useState<Mode>('score')
-  const [base]=useState(()=>independent(store.tree))
+  const [base]=useState(()=>gridBase(store.tree))
   const [t,setTree]=useState(base)
   const s:Data={...store,tree:t,scoreRules:undefined}
   const [root,filter]=useState(''),[query,search]=useState('')
   const [searchBase,setSearchBase]=useState(base)
-  const [folded,fold]=useState<string[]>([]),[checked,check]=useState<string[]>([])
+  const [checked,check]=useState<string[]>([])
+  const [pin,pinTo]=useState<string>()
+  const [dragging,drag]=useState(false)
+  const [lastPick,flash]=useState('')
+  const [split,resize]=useState(()=>{
+    try{return Math.min(64,Math.max(34,Number(localStorage.getItem('tahti-list-width'))||46))}catch{return 46}
+  })
+  const beforePick=useRef({root:'',query:'',top:0})
+  const holder=useRef<HTMLDivElement>(null)
+  const splitRef=useRef<HTMLDivElement>(null)
   const [side,inspect]=useState(true),[cancel,ask]=useState(false)
   const [notice,warn]=useState('')
-  const [selected,select]=useState(()=>initial??tableRows(base).find(n=>n.goal&&!n.calc)?.id??children(base)[0]?.id??'')
+  const [selected,select]=useState(()=>initial??orderedRows(base)[0]?.id??'')
   const history=useRef<{past:PageInfo[],future:PageInfo[],key?:string}>({past:[],future:[]})
   const grid=useRef<HTMLDivElement>(null),pane=useRef<HTMLDivElement>(null)
   const searchBox=useRef<HTMLInputElement>(null)
   const [cell,edit]=useState<(Focus&{value:string})>()
   const [jump,go]=useState<{panel:Jump,id?:string}>()
   const changed=t!==base
+  const all=useMemo(()=>orderedRows(t),[t])
+  const pinned=pin&&all.find(n=>n.id===pin&&n.calc)
+  const picking=!!pinned
   const rows=useMemo(()=>{
-    if(!query)return tableRows(t,root,'',folded)
-    // Keep an edited row in place even if its new name no longer matches the original query.
-    const ids=new Set(tableRows(searchBase,root,query).map(n=>n.id))
-    return tableRows(t,root).filter(n=>ids.has(n.id))
-  },[t,root,query,folded,searchBase])
-  const active=rows.find(n=>n.id===selected)??rows[0]
+    const word=query.trim().toLocaleLowerCase('fi')
+    return all.filter(n=>(!root||n.tags?.includes(root))&&(!word||(treeNode(searchBase,n.id)??n).label.toLocaleLowerCase('fi').includes(word)))
+  },[all,root,query,searchBase])
+  const active=pinned||rows.find(n=>n.id===selected)||rows[0]
+  const opts=useMemo(()=>active?.calc?pickOptions(s,active.id):[],[t,active?.id])
+  const other=opts.filter(v=>!v.owner&&!root&&v.title.toLocaleLowerCase('fi').includes(query.toLocaleLowerCase('fi')))
   const picked=rows.filter(n=>checked.includes(n.id))
   const errors=new Map<string,string>()
   for(const n of t.nodes)if(!n.archived&&treeNode(base,n.id)!==n){
@@ -234,6 +250,70 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
   const bad=[...errors.keys()][0]
   const session=history.current
   const reader=makeReader(s)
+  useEffect(()=>{
+    try{localStorage.setItem('tahti-list-width',String(split))}catch{/* transient layout */}
+  },[split])
+  useEffect(()=>{if(pin&&!pinned)pinTo(undefined)},[pin,pinned])
+  useEffect(()=>{
+    // Shortcuts work immediately after loading and after a click outside form controls.
+    function handle(e:KeyboardEvent){
+      if(e.target!==document.body||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return
+      if(e.key.toLowerCase()==='p'){e.preventDefault();toggle()}
+      if(e.key==='Escape'&&picking)stopPick()
+    }
+    document.addEventListener('keydown',handle)
+    return ()=>document.removeEventListener('keydown',handle)
+  })
+  function adjust(v:number){resize(Math.min(64,Math.max(34,Math.round(v))))}
+  function stopPick(){
+    if(!picking)return
+    pinTo(undefined);drag(false);flash('');warn('')
+    const saved=beforePick.current
+    filter(saved.root);search(saved.query)
+    select(pin!)
+    requestAnimationFrame(()=>{if(grid.current)grid.current.scrollTop=saved.top})
+  }
+  function toggle(){
+    if(picking){stopPick();return}
+    if(!active?.calc){warn('Valitse laskettu mittari tai luo uusi lasku.');return}
+    beforePick.current={root,query,top:grid.current?.scrollTop??0}
+    inspect(true);pinTo(active.id);select(active.id);check([]);warn('');flash('');go({id:active.id,panel:'sources'})
+    search('');setSearchBase(t)
+    requestAnimationFrame(()=>holder.current?.focus({preventScroll:true}))
+  }
+  function take(opt:Pick){
+    if(!pinned||!pinned.calc||opt.blocked)return
+    const m=pinned.calc
+    if(m.method==='weighted'&&m.inputs.length&&m.inputs.every(i=>i.locked)){
+      warn('Vapauta paino ennen uuden lähteen lisäämistä.');return
+    }
+    const items=addInput(m.method==='raw'?[]:m.inputs,opt)
+    const value=combined(m,items,opts)
+    commit(updateNode(t,calculated(pinned,value)))
+    requestAnimationFrame(()=>{
+      const area=pane.current?.querySelector<HTMLElement>('.detail-scroll')
+      const row=area?.querySelector<HTMLElement>('.drop-source')
+      if(area&&row&&row.getBoundingClientRect().bottom>area.getBoundingClientRect().bottom)
+        area.scrollTop+=row.getBoundingClientRect().bottom-area.getBoundingClientRect().bottom+10
+    })
+    flash((m.method==='raw'?'Valittu':'Lisätty')+' · '+opt.title+' · '+opt.kind)
+  }
+  function tokens(options:Pick[]){
+    return options.map(opt=><PickButton key={opt.source} item={opt} onPick={take}
+      amount={active?.calc?.inputs.filter(v=>v.source===opt.source).length??0}/>)
+  }
+  function pickRow(n:Node){
+    const options=opts.filter(v=>v.owner===n.id)
+    if(n.source){
+      const linked=opts.find(v=>v.source===n.source)
+      if(linked)options.unshift({...linked,kind:'Tehty',title:n.label})
+    }
+    const target=n.id===active.id
+    return <tr key={n.id} data-id={n.id} data-active={target} style={style(t,n)}>
+      <td><div className="pick-title"><SymbolIcon t={t} n={n} size={16}/><span>{n.label}</span></div></td>
+      <td><div className="pick-items">{target?<span>Muokattava mittari</span>:tokens(options)}</div></td>
+    </tr>
+  }
   useEffect(()=>{
     if(!changed)return
     const warnExit=(e:BeforeUnloadEvent)=>e.preventDefault()
@@ -250,11 +330,12 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
   },[active?.id,jump,side,mode])
   function commit(value:Tree,key?:string){
     if(value===t)return
+    if(!picking&&root&&active?.tags?.includes(root)&&!treeNode(value,active.id)?.tags?.includes(root))filter('')
     if(!key||session.key!==key){
       session.past=[...session.past.slice(-79),{t,selected:active?.id??''}]
     }
     session.future=[];session.key=key
-    setTree(value);warn('');ask(false)
+    setTree(value);warn('');flash('');ask(false)
   }
   function changeSelection(id:string,panel?:Jump){
     if(id!==selected){select(id);go(undefined)}
@@ -262,8 +343,8 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
   }
   function reveal(id:string,col?:DataColumn,next=t){
     const target=treeNode(next,id)
-    if(!target||root&&lineage(next,target)[0].id!==root)filter('')
-    if(target)fold(folded.filter(key=>!lineage(next,target).some(n=>n.id===key)))
+    if(picking){pinTo(undefined);drag(false);flash('')}
+    if(!target||root&&!target.tags?.includes(root))filter('')
     if(query&&!rows.some(n=>n.id===id))search('')
     check([]);changeSelection(id)
     requestAnimationFrame(()=>{
@@ -278,7 +359,7 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
     if(!item)return
     ;(redo?session.past:session.future).push({t,selected})
     session.key=undefined
-    edit(undefined);ask(false);warn('');setTree(item.t);select(item.selected)
+    edit(undefined);ask(false);warn('');setTree(item.t);select(item.selected);flash('')
   }
   function save(){
     if(!changed||cell&&notice)return
@@ -289,16 +370,24 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
     })
     exit({...t,nodes})
   }
-  function add(mode:'sibling'|'child'|'copy'|'root'){
-    const parent=mode==='root'?undefined:mode==='child'?active?.id:active?.parent
-    const item=fresh(parent)
-    const n=mode==='copy'&&active?duplicateRow(active,item.id):item
-    const next=insertNode(t,n,mode==='sibling'||mode==='copy'?active?.id:undefined)
+  function add(kind:'sibling'|'copy'|'calc'){
+    if(picking)return
+    const item=fresh()
+    const original=kind==='copy'&&active?duplicateRow(active,item.id):{...item,tags:root?[root]:[],tone:active?rootOf(t,active):undefined}
+    const n=kind==='calc'?calculated(original,emptyMeter('')):original
+    const order=all.map(v=>v.id)
+    order.splice(active?order.indexOf(active.id)+1:order.length,0,n.id)
+    const next={...insertNode(t,n,active?.id),gridOrder:order}
     commit(next)
     reveal(n.id,'label',next)
   }
   function keyboard(e:React.KeyboardEvent){
     const ctrl=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),el=e.target as HTMLInputElement
+    if(e.nativeEvent.isComposing)return
+    if(k==='escape'&&picking){e.preventDefault();stopPick();return}
+    if(!ctrl&&!e.altKey&&k==='p'&&!e.repeat&&!el.matches('input:not([inputmode=decimal]),textarea,select,[contenteditable=true]')){
+      e.preventDefault();toggle();return
+    }
     if(ctrl&&['z','y','s'].includes(k)&&!(k!=='s'&&(el===searchBox.current||el.closest('.batch-tools')))){
       e.preventDefault()
       if(k==='s')save()
@@ -317,7 +406,12 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
   }
   function field(n:Node,col:DataColumn,v:string,disabled=false){
     const editing=cell?.id===n.id&&cell.col===col
-    return <input data-col={col} title={col==='label'?path(t,n):undefined} aria-label={columnNames[col]+' · '+(n.label||'Uusi rivi')} autoComplete="off" disabled={disabled}
+    return <input data-col={col} title={col==='label'?n.calc?n.label+' · Muokkaa nimeä kaksoisnapsauttamalla':n.label:undefined}
+      onMouseDown={e=>{
+        if(col==='label'&&n.calc&&e.detail===1&&document.activeElement!==e.currentTarget){
+          e.preventDefault();changeSelection(n.id,'sources');holder.current?.focus({preventScroll:true})
+        }
+      }} aria-label={columnNames[col]+' · '+(n.label||'Uusi rivi')} autoComplete="off" disabled={disabled}
       inputMode={col==='label'?'text':'decimal'} value={editing?cell.value:v} spellCheck={false} placeholder={col==='label'?'Nimeä rivi':'–'}
       onFocus={e=>{changeSelection(n.id);e.currentTarget.select()}}
       onBlur={()=>{edit(undefined);session.key=undefined}}
@@ -347,26 +441,21 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
   }
 
   function row(n:Node){
-    const kids=children(t,n.id),parent=treeNode(t,n.parent)
-    const w=weightRow(t,n),error=errors.get(n.id)
-    const collapsed=folded.includes(n.id)&&!query
+    const error=errors.get(n.id)
     const val=error?undefined:evaluate(s,n,date,reader.sample).score
     const method=n.method??'sum',isBlend=method==='blend'
-    const Icon=n.calc?Calculator:icons[controlOf(n)]
-    const depth=lineage(t,n).length-1
     const label=n.label||'Uusi rivi'
-    const direct=scoreEnabled(t,n)&&parent?.calc?.method==='weighted'&&!parent.calc.inputs.some(i=>i.source==='score:'+n.id)
-    return <tr key={n.id} data-id={n.id} data-root={!n.parent} data-active={active===n} data-edited={dirty.includes(n)} data-issue={!!error}
+    return <tr key={n.id} data-id={n.id} data-calculated={!!n.calc} data-active={active===n} data-edited={dirty.includes(n)} data-issue={!!error}
       style={style(t,n)} onClick={()=>{if(active!==n)select(n.id)}}>
       <td><input type="checkbox" aria-label={'Valitse · '+label} checked={checked.includes(n.id)} onChange={()=>check(checked.includes(n.id)?checked.filter(k=>k!==n.id):[...checked,n.id])}/></td>
-      <td><div className="row-name" style={{'--indent':Math.min(4,depth)*13+'px',paddingLeft:'var(--indent)'} as React.CSSProperties}>
-        {kids.length?<button className="grid-icon" aria-label={(collapsed?'Avaa ':'Sulje ')+label} aria-expanded={!collapsed} disabled={!!query} onClick={()=>fold(collapsed?folded.filter(id=>id!==n.id):[...folded,n.id])}>{collapsed?<ChevronRight size={14}/>:<ChevronDown size={14}/>}</button>:<span className="row-indent"/>}
-        <button className="row-symbol" title={path(t,n)} aria-label={'Kuvake · '+label} onClick={()=>changeSelection(n.id,'symbol')}><SymbolIcon n={n} t={t} size={16}/></button>
+      <td><div className="row-name">
+        <button className="row-symbol" title={n.calc?'Avaa laskenta':'Avaa kirjaustapa'} aria-label={'Avaa kortti · '+label} onClick={()=>changeSelection(n.id,n.calc?'sources':'input')}><SymbolIcon n={n} t={t} size={16}/></button>
         {field(n,'label',n.label)}
+        {n.calc&&<button className="fx" onClick={()=>changeSelection(n.id,'sources')} title={desc(n)} aria-label={'Lasku · '+label}><Calculator size={13}/></button>}
         {error&&<span title={error}><CircleAlert size={14}/></span>}
       </div></td>
       {mode!=='score'?<ExtraCells n={n} t={t} mode={mode} commit={commit} old={treeNode(base,n.id)} open={panel=>changeSelection(n.id,panel)}/>:<>
-      <td><div className="row-target">
+      <td><div className="row-target" data-long={str(n.goal).length>3}>
         <button className="compare" aria-label={'Tavoiteraja · '+label} title={ruleNames[rule(n)]} onClick={()=>changeSelection(n.id,'range')}>{n.goal?marks[rule(n)]:'+'}</button>
         {field(n,'goal',str(n.goal))}
         <span title={unit(n)}>{unit(n)}</span>
@@ -378,19 +467,13 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
           if(method!==key||!n.method)commit(updateNode(t,changeMethod(!n.goal&&key==='blend'?quickGoal(n):n,key)))
           changeSelection(n.id,key==='blend'?'range':undefined)
         }}>{i===2?<ChartSpline size={14}/>:i===0?'Σ':'KA'}</button>)}</div></td>
-      <td>{w?<div className="row-weight" title={'Osuus laskussa '+w.parent.label}>
-        <div style={{'--weight':w.value+'%'} as React.CSSProperties}>{field(n,'weight',str(w.value),w.locked||w.free<2)}<span>%</span></div>
-        <button className="grid-icon lock" aria-label={(w.locked?'Vapauta paino · ':'Lukitse paino · ')+label} aria-pressed={w.locked} disabled={!w.locked&&w.free<2} onClick={()=>commit(changeWeight(t,n,'lock'))}>
-          {w.locked?<LockKeyhole size={13}/>:<LockKeyholeOpen size={13}/>}</button></div>:direct?
-        <button className="grid-mini" title={'Liitä pisteet laskuun '+parent!.label} onClick={()=>commit(connectScore(t,n))}><Plus size={13}/> Liitä</button>:<span className="dash">–</span>}</td>
-      <td><button className="input-type" onClick={()=>changeSelection(n.id,'input')} aria-label={'Kirjaustapa · '+label}><Icon size={14}/>{desc(n)}</button></td>
       <td><button className="grid-curve" aria-label={'Pistekäyrä · '+label} onClick={()=>changeSelection(n.id,scoreEnabled(t,n)?'score':'range')}>
         {scoreEnabled(t,n)?<MiniCurve n={n}/>:<span className="dash">–</span>}</button></td>
       <td><b className="row-score">{round(val)}</b></td></>}
     </tr>
   }
 
-  return <div className="goal-workspace" onKeyDown={keyboard} onBlurCapture={()=>session.key=undefined}
+  return <div className="goal-workspace" tabIndex={-1} ref={holder} onKeyDown={keyboard} onDragEnd={()=>drag(false)} onBlurCapture={()=>session.key=undefined}
     onPointerUp={()=>{if(session.key?.startsWith('detail-')||session.key?.startsWith('goal-'))session.key=undefined}}>
     <div className="grid-top">
       <button className="grid-back" onClick={()=>changed?ask(!cancel):exit()}><ArrowLeft size={17}/>{studio?'Asetukset':'Kortit'}</button>
@@ -399,58 +482,84 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
       <small className="data-kind">{store.sampleSections?'Esimerkkidata':'Oma seuranta'}</small>
       <div className="grid-spacer"/>
       {!cancel&&<div className="grid-toggle mode-switch">{(Object.keys(modes) as Mode[]).map(v=><button key={v} aria-pressed={mode===v} onClick={()=>{
-        view(v);check([]);go({id:active?.id,panel:v==='visibility'?'place':v==='input'?'input':active?.calc?'input':'range'})
+        stopPick();view(v);check([]);go({id:active?.id,panel:v==='visibility'?'place':v==='input'?'input':active?.calc?'sources':'range'})
         if(grid.current)grid.current.scrollLeft=0
       }}>{modes[v]}</button>)}</div>}
       <div className="grid-spacer"/>
       {cancel?<><strong>Hylätäänkö muutokset?</strong><button className="textbtn" onClick={()=>ask(false)}>Jatka</button><button className="secondary" onClick={()=>exit()}>Hylkää muutokset</button></>:<>
         <button className="grid-icon" title="Kumoa (Ctrl + Z)" aria-label="Kumoa" disabled={!session.past.length} onClick={()=>undo()}><Undo2 size={18}/></button>
         <button className="grid-icon" title="Tee uudelleen (Ctrl + Y)" aria-label="Tee uudelleen" disabled={!session.future.length} onClick={()=>undo(true)}><Redo2 size={18}/></button>
-        <button className="secondary" onClick={()=>add('root')}><Plus size={16}/> Uusi päätaso</button>
+        <button className="secondary" disabled={picking} onClick={()=>add('calc')}><Calculator size={16}/> Uusi lasku</button>
         <button className="primary" disabled={!changed} onClick={save}><Check size={17}/>{studio?'Siirrä asetuksiin':'Tallenna muutokset'}</button>
       </>}
     </div>
     <div className="grid-filter">
-      <button aria-pressed={!root} onClick={()=>{filter('');check([])}}>Kaikki <b>{tableRows(t).length}</b></button>
-      {children(t).map(n=><button key={n.id} style={style(t,n)} aria-pressed={root===n.id} onClick={()=>{filter(root===n.id?'':n.id);fold([]);check([]);select(n.id)}}>
-        <SymbolIcon t={t} n={n} size={16}/><span>{n.label||'Uusi rivi'}</span></button>)}
+      <button aria-pressed={!root} onClick={()=>{filter('');check([])}}>Kaikki <b>{all.length}</b></button>
+      {allTags(t).map(tag=>{
+        const item=all.find(n=>n.label===tag&&n.tags?.includes(tag))
+        const sample=item??all.find(n=>n.tags?.includes(tag))
+        return <button key={tag} style={sample?style(t,sample):undefined} aria-pressed={root===tag} onClick={()=>{filter(root===tag?'':tag);check([]);if(!picking&&sample)select(sample.id)}}>
+          {item?<SymbolIcon t={t} n={item} size={16}/>:<TagIcon size={15}/>}<span>{tag}</span></button>
+      })}
     </div>
-    <div className={'grid-split'+(side?'':' no-detail')}>
-      <div className="grid-table" data-mode={mode}>
+    <div ref={splitRef} className={'grid-split'+(side?'':' no-detail')} style={{'--split':split+'%'} as React.CSSProperties}>
+      <div className="grid-table" data-mode={picking?'pick':mode}>
         <div className="grid-toolbar">
           {picked.length?<MassEdit key={mode} mode={mode} nodes={picked} t={t} commit={commit} clear={()=>check([])} warn={warn}/>:<>
             <label className="grid-search"><Search size={16}/><input ref={searchBox} placeholder="Hae rivejä" aria-label="Hae rivejä" value={query} onChange={e=>{setSearchBase(t);search(e.target.value)}}/>
              {query?<button aria-label="Tyhjennä haku" onClick={()=>search('')}><X size={15}/></button>:<kbd>/</kbd>}</label>
-            <button className="grid-icon" aria-label={folded.length?'Avaa kaikki':'Sulje kaikki'} title={folded.length?'Avaa kaikki':'Sulje kaikki'} disabled={!!query} onClick={()=>fold(folded.length?[]:t.nodes.filter(n=>children(t,n.id).length).map(n=>n.id))}>
-              {folded.length?<ChevronsUpDown size={17}/>:<ChevronsDownUp size={17}/>}</button>
             <span className="row-count">{rows.length} riviä</span>
             <div className="grid-spacer"/>
-            <button className="bar-add" disabled={!active} onClick={()=>add('copy')}><Copy size={15}/>Kopioi rivi</button>
-            <button className="bar-add" disabled={!active} onClick={()=>add('child')}><CornerDownRight size={15}/>Lisää alarivi</button>
-            <button className="bar-add new" onClick={()=>add('sibling')}><Plus size={16}/>Lisää rivi</button>
+            {picking?<button className="bar-add new" onClick={stopPick}><MousePointer2 size={15}/>Poiminta <kbd>Esc</kbd></button>:<>
+              <button className="bar-add" disabled={!active} onClick={()=>add('copy')}><Copy size={15}/>Kopioi rivi</button>
+              <button className="bar-add new" onClick={()=>add('sibling')}><Plus size={16}/>Lisää rivi</button>
+            </>}
           </>}
-          <button className="grid-icon pane-button" aria-label={side?'Piilota tiedot':'Näytä tiedot'} title={side?'Piilota tiedot':'Näytä tiedot'} onClick={()=>inspect(!side)}>{side?<PanelRightClose size={18}/>:<PanelRightOpen size={18}/>}</button>
+          {!picking&&<button className="grid-icon pane-button" aria-label={side?'Piilota tiedot':'Näytä tiedot'} title={side?'Piilota tiedot':'Näytä tiedot'} onClick={()=>inspect(!side)}>{side?<PanelRightClose size={18}/>:<PanelRightOpen size={18}/>}</button>}
         </div>
         <div className="table-window" ref={grid}>
-          <table aria-label="Muokattavat tavoitteet">
+          {picking?<table className="pick-table" aria-label="Poimittavat tiedot">
+            <colgroup><col style={{width:'31%'}}/><col/></colgroup>
+            <thead><tr><th>Kortti</th><th>Poimittavat tiedot</th></tr></thead>
+            <tbody>{rows.map(pickRow)}
+              {other.map(o=><tr key={o.source}><td><div className="pick-title"><Calculator size={15}/><span>{o.title}</span></div></td><td><div className="pick-items">{tokens([o])}</div></td></tr>)}
+            </tbody></table>:<table aria-label="Muokattavat tavoitteet">
             <colgroup>{['tick','title',...columns[mode]].map(k=><col key={k} className={'col-'+k}/>)}</colgroup>
             <thead><tr><th><input type="checkbox" aria-label="Valitse näkyvät rivit" disabled={!rows.length} checked={!!rows.length&&picked.length===rows.length} onChange={()=>check(picked.length===rows.length?[]:rows.map(n=>n.id))}/></th>
-              <th>Kortti</th>{headers[mode].map(h=><th key={h} title={h==='Paino'?'Paino ylemmän kortin laskussa':h}>{h}</th>)}</tr></thead>
+              <th>Kortti</th>{headers[mode].map(h=><th key={h} title={h==='Tapa'?'Summa, keskiarvo tai painotetut jaksot':h}>{h}</th>)}</tr></thead>
             <tbody>{rows.map(row)}</tbody>
-          </table>
-          {!rows.length&&<p className="grid-empty">Ei osumia. <button className="textbtn" onClick={()=>{search('');filter('')}}>Näytä kaikki</button></p>}
+          </table>}
+          {!rows.length&&(!picking||!other.length)&&<p className="grid-empty">Ei osumia. <button className="textbtn" onClick={()=>{search('');filter('')}}>Näytä kaikki</button></p>}
         </div>
         <div className="grid-foot" role="status">
-          {notice?<button onClick={()=>warn('')}>{notice}<X size={14}/></button>:bad?
+          {notice?<button onClick={()=>warn('')}>{notice}<X size={14}/></button>:picking?<span>{lastPick||'Valitse tieto tai vedä se oikealle.'}</span>:bad?
             <button className="grid-error" onClick={()=>reveal(bad)}><CircleAlert size={15}/>{treeNode(t,bad)?.label||'Uusi rivi'} · {errors.get(bad)}</button>:
             mode==='input'?<span>Liuku · numero · määrä · kyllä/ei · valinta · monivalinta · ajanotto</span>:mode==='visibility'?<span>Valitse kortin paikat. Kuittaus lisää painikkeen kirjaukseen.</span>:
-            <><span><kbd>Tab</kbd> seuraava solu</span><span><kbd>Enter</kbd> alas</span><span>Σ summa · KA keskiarvo</span><span className="paste-tip"><kbd>Ctrl V</kbd> nimi · tavoite · pv</span></>}
+            <><span><kbd>Tab</kbd> eteen</span><span><kbd>Enter</kbd> alas</span><span>Σ summa · KA keskiarvo</span><span className="paste-tip"><kbd>Ctrl V</kbd> nimi · tavoite · pv</span></>}
           <div className="grid-spacer"/><strong>{changed?'Tallentamattomia muutoksia':dateLabel(date)}</strong>
         </div>
       </div>
-      {side&&<aside ref={pane} className="grid-aside" style={active?style(t,active):undefined}>
-        {active?<Side key={active.id} s={s} n={active} date={date} old={treeNode(base,active.id)} issue={errors.get(active.id)} commit={commit} show={(id,next)=>reveal(id,undefined,next)}/>:<p className="grid-empty">Valitse rivi taulukosta.</p>}
-      </aside>}
+      {side&&<>
+        <div role="separator" aria-label="Palstojen leveys" aria-orientation="vertical" aria-valuenow={split} aria-valuemax={64} aria-valuemin={34} tabIndex={0} className="resize-grip"
+          onDoubleClick={()=>adjust(46)}
+          onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
+          onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId)){
+            const r=splitRef.current!.getBoundingClientRect();adjust(100*(e.clientX-r.left)/r.width)
+          }}}
+          onKeyDown={e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();adjust(split+(e.key==='ArrowRight'?2:-2))}}}>
+          <GripVertical size={17}/></div>
+        <aside ref={pane} className="grid-aside" data-dragging={dragging} style={active?style(t,active):undefined}
+          onDragOver={e=>{if(picking&&e.dataTransfer.types.includes(dragType)){e.preventDefault();e.dataTransfer.dropEffect='copy';drag(true)}}}
+          onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Element))drag(false)}}
+          onDrop={e=>{
+            e.preventDefault();drag(false)
+            const src=e.dataTransfer.getData(dragType)
+            const opt=opts.find(v=>v.source===src)
+            if(opt)take(opt)
+          }}>
+          {active?<Side key={active.id} s={s} n={active} date={date} old={treeNode(base,active.id)} issue={errors.get(active.id)} controls={{picking,toggle,opts,warn}} commit={commit} show={(id,next)=>reveal(id,undefined,next)}/>:<p className="grid-empty">Valitse rivi taulukosta.</p>}
+        </aside>
+      </>}
     </div>
   </div>
 }

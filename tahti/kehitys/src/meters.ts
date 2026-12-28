@@ -1,4 +1,4 @@
-import {validMix,rolling} from './windows.ts'
+import {type Interval,validMix,rolling} from './windows.ts'
 import {clamp,duration,num,offset,scores} from './model.ts'
 import {type Data, type Tree,allocation,markKey,active,buttonLike,path,rawValue,evaluate,scoreEnabled,periodDays} from './tree.ts'
 import {advice,morning} from './insights.ts'
@@ -9,7 +9,7 @@ export type Slot=typeof slots[number]|`user-${string}`
 export const isExtra=(k:Slot)=>k.startsWith('user-')
 export const meterKeys=(s:Data):Slot[]=>[...slots,...(Object.keys(s.tree.meters??{}) as Slot[]).filter(k=>isExtra(k)&&!!s.tree.meters?.[k])]
 export type Input={
-  locked?:boolean,name:string,source:string,period:number,lag:number,mix?:number[],method:'mean'|'sum'|'blend',
+  locked?:boolean,name:string,source:string,period:number,lag:number,mix?:number[],method:Interval,
   low:number,high:number,invert:boolean,weight:number
 }
 export type Meter={
@@ -42,6 +42,12 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
     const srcGroup=archived?'Arkisto':buttonLike(n)?'Tehty-merkinnät':group
     if(!n.source&&(!n.calc||n.plan||n.check))options.push({source:n.id,label:n.calc?label+' · tehty':label,unit:n.calc?'pv':unit,low:n.calc?0:field?.min??0,high:n.calc?1:high,group:srcGroup})
     if(n.calc)options.push({source:'value:'+n.id,label:label+' · arvo',unit:meterUnit(n.calc),low:n.calc.min,high:n.calc.max,group:'Lasketut arvot'})
+    if(n.goal){
+      const scoredUnit=n.kind==='button'&&(n.method==='mean'||n.method==='blend')?'%':unit
+      options.push({source:'total:'+n.id,label:label+' · toteuma',unit:scoredUnit,low:0,high:n.goal,group:'Tavoitejakson toteumat'},
+        {source:'rate:'+n.id,label:label+' · täyttymisaste',unit:'%',low:0,high:100,group:'Täyttymisasteet'},
+        {source:'target:'+n.id,label:label+' · tavoite',unit:scoredUnit,low:0,high:n.goal,group:'Tavoitemäärät'})
+    }
     if(n.timer||n.control==='timer'||s.tree.views?.some(v=>v.session===n.id)||n.id==='gym')options.push({source:'time:'+n.id,label:label+' · kesto',unit:'min',low:0,high:60,group:'Ajanotto'})
     if(n.repeat)options.push({source:'visits:'+n.id,label:label+' · havaintoja',unit:'kpl',low:0,high:10,group:'Havaintomäärät'})
     if(n.plan)options.push({source:'intent:'+n.id,label:label+' · aikomus',unit:'pv',low:0,high:1,group:'Aikomukset'})
@@ -127,7 +133,7 @@ function ensureAcyclic(s:Data,slot:string,trail:string[]=[],seen=new Set<string>
   if(!m&&n?.kind==='group'&&!n.independent)for(const ch of allocation(s.tree,n.id))ensureAcyclic(s,'value:'+ch.node.id,[...trail,slot],seen)
   for(const input of m?validInputs(m):[]){
     const edge=input.source.startsWith('card:')?s.tree.tracking?.find(c=>c.id===input.source.slice(5))?.source:input.source
-    if(edge?.startsWith('value:')||edge?.startsWith('score:'))ensureAcyclic(s,'value:'+edge.slice(6),[...trail,slot],seen)
+    if(edge&&/^(value|score|total|rate):/.test(edge))ensureAcyclic(s,'value:'+edge.split(':')[1],[...trail,slot],seen)
     if(edge?.startsWith('meter:'))ensureAcyclic(s,edge.slice(6) as Slot,[...trail,slot],seen)
   }
   seen.add(slot)
@@ -195,6 +201,14 @@ export function makeReader(s:Data){
     }else if(id.startsWith('base:')){
       const prop=id.slice(5) as 'power'|'physical'|'recovery'|'load'
       v=prop==='power'?morning(s,date).value:scores(s.days[date]??{},s.prefs)[prop]
+    }else if(id.startsWith('target:')){
+      v=index.get(id.slice(7))?.goal
+    }else if(id.startsWith('total:')||id.startsWith('rate:')){
+      const n=index.get(id.split(':')[1])
+      if(n){
+        const r=evaluate(s,n,date,(id,k)=>sample(id,k,trail))
+        if(r.value!=null)v=id.startsWith('rate:')?r.ratio*100:r.value
+      }
     }else if(id.startsWith('score:')){
       const n=index.get(id.slice(6))
       if(n)v=evaluate(s,n,date,(id,k)=>sample(id,k,trail)).score
@@ -218,6 +232,21 @@ export function makeReader(s:Data){
     cache.set(key,r)
     return r
   }
+  function component(input:Input,date:string,trail:Slot[]=[]){
+    const day=input.lag?offset(date,-input.lag):date
+    const raw=index.get(input.source)
+    const occurrences=input.method==='count'&&raw
+    const {value,count}=rolling(day,k=>{
+      if(!occurrences)return sample(input.source,k,trail)
+      const d=s.days[k]
+      if(!d)return
+      const samples=raw.field&&d.samples?.[raw.field.key]
+      return samples?.length??(rawValue(raw,d)!=null?1:0)
+    },{...input,method:occurrences?'sum':input.method,period:periodDays(input)})
+    const ratio=clamp(((value??0)-input.low)/(input.high-input.low))
+    const scaled=value==null?undefined:100*(input.invert?1-ratio:ratio)
+    return {input,value,count,scaled}
+  }
   function calculate(slot:Slot,m:Meter,date:string,trail:Slot[]):Reading{
     if(m.method==='default'){
       const v=slot==='power'?morning(s,date).value:scores(s.days[date]??{},s.prefs)[slot==='third'?'sleep':'load']
@@ -227,12 +256,7 @@ export function makeReader(s:Data){
     try{
       if(m.method==='formula'&&!formulas.has(m))formulas.set(m,parseFormula(m.formula,m.inputs.map(i=>i.name)))
       const parsed=formulas.get(m)
-      components=m.inputs.filter(i=>!parsed||parsed.used.has(i.name)).map(input=>{
-        const {value,count}=rolling(input.lag?offset(date,-input.lag):date,k=>sample(input.source,k,trail),{...input,period:periodDays(input)})
-        const ratio=clamp(((value??0)-input.low)/(input.high-input.low))
-        const scaled=value==null?undefined:100*(input.invert?1-ratio:ratio)
-        return {input,value,count,scaled}
-      })
+      components=m.inputs.filter(i=>!parsed||parsed.used.has(i.name)).map(input=>component(input,date,trail))
       if(m.method==='raw')return result(m,components[0]?.value,components)
       if(parsed){
         const refs=Object.fromEntries(components.map(c=>[c.input.name,c.value]))
@@ -244,7 +268,7 @@ export function makeReader(s:Data){
       return result(m,total&&valid.some(c=>c.input.weight>0)?valid.reduce((sum,c)=>sum+c.scaled!*c.share!,0):undefined,components)
     }catch(error){return result(m,undefined,components,(error as Error).message)}
   }
-  return Object.assign(read,{node:(id:string,date:string)=>read(('node:'+id) as Slot,date),sample:(id:string,date:string)=>sample(id,date,[])})
+  return Object.assign(read,{component,node:(id:string,date:string)=>read(('node:'+id) as Slot,date),sample:(id:string,date:string)=>sample(id,date,[])})
 }
 export function headline(s:Data,date:string,read=makeReader(s)){
   if(!wellnessRoles(s))return [s.tree.headline||'Oma päivä',s.tree.caption||'Pienetkin askeleet näkyvät ajan mittaan.']

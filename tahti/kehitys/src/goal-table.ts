@@ -1,7 +1,6 @@
 import {type Data,type Tree,type Node,active,children,lineage,treeNode,replace,periodDays,scoreEnabled,append} from './tree.ts'
-import {type Input,checkMeter,newInput,letter} from './meters.ts'
+import {checkMeter} from './meters.ts'
 import {localKey} from './model.ts'
-import {distribute,redistribute} from './distribution.ts'
 import {validMix} from './windows.ts'
 import {ringIds,toggleRing,track,fromGoal} from './rings.ts'
 
@@ -81,40 +80,7 @@ export function setQuickRing(t:Tree,n:Node,show:'value'|'score'|'off'){
   return track(t,{...fromGoal(n,show==='score'),...previous,id,label:n.label,icon:n.icon,source:fromGoal(n,show==='score').source},true)
 }
 
-// Only a unique, explicit reference in a weighted parent has an editable share.
-export function weightRow(t:Tree,n:Node){
-  const parent=treeNode(t,n.parent)
-  const m=parent?.calc
-  if(!parent||!m||m.method!=='weighted')return
-  const rows=m.inputs.filter(i=>i.source==='score:'+n.id||i.source==='value:'+n.id||i.source===n.id)
-  if(rows.length!==1)return
-  const index=m.inputs.indexOf(rows[0]),ticks=distribute(m.inputs.map(i=>i.weight)),locks=m.inputs.map(i=>!!i.locked)
-  const free=locks.filter(v=>!v).length
-  const max=ticks.reduce((v,w,i)=>locks[i]?v:v+w,0)/10
-  return {parent,m,index,ticks,locks,max,free,value:ticks[index]/10,locked:locks[index]}
-}
-export function changeWeight(t:Tree,n:Node,value:number|'lock'){
-  const row=weightRow(t,n)
-  if(!row)return t
-  const {parent,m,ticks,locks,index,locked,free}=row
-  if(!locked&&free<2)return t
-  if(value==='lock')locks[index]=!locked
-  else if(locked)return t
-  const next=typeof value==='number'?redistribute(ticks,locks,index,value):ticks
-  return updateNode(t,{...parent,calc:{...m,inputs:m.inputs.map((input,i)=>({...input,weight:next[i]/10,locked:locks[i]}))}})
-}
-export function connectScore(t:Tree,n:Node){
-  const parent=treeNode(t,n.parent),m=parent?.calc
-  if(!parent||!m||m.method!=='weighted'||!scoreEnabled(t,n)||weightRow(t,n))return t
-  if(m.inputs.some(input=>input.source==='score:'+n.id)||m.inputs.every(i=>i.locked))return t
-  let i=0
-  while(m.inputs.some(v=>v.name===letter(i)))i++
-  const item:Input=newInput(letter(i),{label:n.label,source:'score:'+n.id,unit:'p',low:0,high:100,group:''})
-  const ticks=distribute(m.inputs.map(v=>v.weight)),locks=m.inputs.map(v=>!!v.locked)
-  const weights=redistribute([...ticks,0],[...locks,false],ticks.length,100/(ticks.length+1))
-  return updateNode(t,{...parent,calc:{...m,inputs:[...m.inputs,item].map((v,j)=>({...v,weight:weights[j]/10}))}})
-}
-export type DataColumn='label'|'goal'|'period'|'weight'
+export type DataColumn='label'|'goal'|'period'
 export function decimal(text:string){
   const value=text.trim().replace(',','.')
   return /^\d+(?:\.\d+)?$/.test(value)&&Number.isFinite(Number(value))?Number(value):undefined
@@ -128,12 +94,6 @@ export function putValue(t:Tree,id:string,col:DataColumn,text:string):Tree{
   const v=decimal(text)
   if(col==='goal'&&!text.trim())return updateNode(t,changeTarget(n))
   if(v==null)throw Error('Syötä numero.')
-  if(col==='weight'){
-    const w=weightRow(t,n)
-    if(!w||w.locked||w.free<2)throw Error('Painoa ei voi muuttaa tällä rivillä.')
-    if(v>w.max)throw Error('Suurin vapaa paino on '+w.max+' %.')
-    return changeWeight(t,n,v)
-  }
   if(col==='period'&&(!Number.isInteger(v)||v<1||v>365))throw Error('Jakso on 1–365 päivää.')
   if(col==='goal'&&v<=0)throw Error('Tavoitteen on oltava suurempi kuin nolla.')
   return updateNode(t,col==='period'?changePeriod(n,v):changeTarget(n,v))
@@ -142,7 +102,6 @@ export function putValue(t:Tree,id:string,col:DataColumn,text:string):Tree{
 export function pasteCells(t:Tree,ids:string[],first:DataColumn,source:string){
   const cols:DataColumn[]=['label','goal','period']
   const rows=source.replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n')
-  if(first==='weight')throw Error('Muuta painot yksi kerrallaan, jotta osuudet pysyvät sadassa prosentissa.')
   if(rows.length>ids.length)throw Error('Liitettävälle alueelle ei ole tarpeeksi näkyviä rivejä.')
   let out=t
   for(const [i,row] of rows.entries()){

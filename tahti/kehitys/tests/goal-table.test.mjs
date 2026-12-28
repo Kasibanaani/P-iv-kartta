@@ -1,10 +1,11 @@
+import {setWeight,addInput,pickOptions} from '../src/composition.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newStore,extendSample} from '../src/demo.ts'
 import {withTree,treeNode,preserveScores,dailyRules} from '../src/tree.ts'
 import {independent} from '../src/meters.ts'
 import {ringIds} from '../src/rings.ts'
-import {tableRows,weightRow,changeWeight,changePeriod,changeMethod,changeTarget,updateNode,putValue,rowIssue,duplicateRow,insertNode,pasteCells,setQuickRing,allowedParents,connectScore} from '../src/goal-table.ts'
+import {tableRows,changePeriod,changeMethod,changeTarget,updateNode,putValue,rowIssue,duplicateRow,insertNode,pasteCells,setQuickRing,allowedParents} from '../src/goal-table.ts'
 
 const today='2026-03-30'
 const store=withTree(extendSample(newStore(today,true)))
@@ -35,27 +36,30 @@ test('Liitä kokonainen alue pilkkudesimaalein tai jätä kaikki rivit ennalleen
   assert.equal(find(first).goal,8)
 })
 test('Painot pysyvät sadassa prosentissa lukkojen kanssa',()=>{
-  assert.equal(weightRow(base,find(first)).value,20)
-  const locked=changeWeight(base,find(first),'lock')
-  assert.throws(()=>putValue(locked,first,'weight','30'),/ei voi/)
-  assert.throws(()=>putValue(locked,second,'weight','81'),/80/)
-  const next=putValue(locked,second,'weight','32,7')
-  assert.deepEqual(weights(next).slice(0,2),[200,327])
-  assert.equal(weights(next).reduce((a,b)=>a+b),1000)
-  assert.equal(weightRow(base,find(first)).locked,false)
+  const inputs=find('gym').calc.inputs
+  const locked=inputs.map((v,i)=>({...v,locked:i===0}))
+  const changed=setWeight(locked,1,32.7)
+  assert.deepEqual(changed.slice(0,2).map(i=>i.weight),[20,32.7])
+  assert.equal(changed.reduce((total,row)=>total+Math.round(row.weight*10),0),1000)
+  assert.equal(setWeight(locked,0,45)[0].weight,20)
+  assert.equal(setWeight(locked,1,81)[1].weight,80)
+  assert.equal(!!inputs[0].locked,false)
 })
 test('Kopio saa uudet kirjausavaimet. Vain erillinen liittäminen muuttaa laskun lähteitä',()=>{
   const copy=duplicateRow(find(first),'new-row')
   assert.notEqual(copy.field.key,find(first).field.key)
   const t=insertNode(base,copy,first)
   assert.equal(tableRows(t,'sport')[3].id,copy.id)
-  assert.equal(weightRow(t,copy),undefined)
-  const linked=connectScore(t,copy)
-  assert.ok(weightRow(linked,copy).value>0)
+  const owner=find('gym',t)
+  const target=pickOptions({...store,tree:t},owner.id).find(o=>o.source==='score:'+copy.id)
+  assert.ok(!owner.calc.inputs.some(i=>i.source===target.source))
+  const inputs=addInput(owner.calc.inputs,target)
+  const linked=updateNode(t,{...owner,calc:{...owner.calc,inputs}})
+  assert.ok(inputs.at(-1).weight>0)
   assert.equal(weights(linked).reduce((a,b)=>a+b),1000)
   const moved=updateNode(linked,{...copy,parent:'money'})
   assert.deepEqual(find('gym',linked).calc,find('gym',moved).calc)
-  assert.equal(weightRow(moved,find(copy.id,moved)),undefined)
+  assert.ok(!find('money',moved).calc?.inputs.some(i=>i.source===target.source))
   assert.equal(duplicateRow(find('gym'),'gym-copy').field.key,'virtual-gym-copy')
 })
 test('Väärä tavoite estää tallentamisen ja uuden tavoitteen asetus säilyttää aiemmat pisteet',()=>{

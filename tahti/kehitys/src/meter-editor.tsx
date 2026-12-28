@@ -1,3 +1,4 @@
+import {intervalNames,type Interval} from './windows.ts'
 import {DisplayChoice} from './display-choice.tsx'
 import {ringIds,toggleRing,track} from './rings.ts'
 import {WindowCurve,WeightPlot,formatAverage} from './window-curve.tsx'
@@ -35,7 +36,7 @@ export function Factor({inline,date,read,item,options,edit,remove,mode,total,mea
     </div>
     <div className="line factor-status">
       <button className="textbtn" aria-expanded={detail} aria-label={'Jakso ja laskenta '+id} onClick={()=>expand(!detail)}>
-        {item.method==='blend'?'Painotettu ka.':item.period===1?(item.lag?'Aiempi päivä':'Päivä'):item.period+' pv '+(item.method==='sum'?'summa':'ka.')}
+        {item.method==='blend'?'Painotettu ka.':item.period===1?(item.lag?'Aiempi päivä':'Päivä'):item.period+' pv '+intervalNames[item.method].toLowerCase()}
         {item.lag>0?' · −'+item.lag+' pv':''}<ChevronDown size={14}/>
       </button>
       <small>{round(measured)} {picked?.unit}</small>
@@ -45,7 +46,8 @@ export function Factor({inline,date,read,item,options,edit,remove,mode,total,mea
       {item.method!=='blend'&&<label className="edit-line">Päiviä<input aria-label={'Päiviä '+id} type="number" min={1} max={365} value={numberValue(item.period)} onChange={e=>patch({period:e.target.valueAsNumber})}/></label>}
       <label className="edit-line">Siirrä taakse (pv)<input type="number" aria-label={'Siirrä taakse '+id} min={0} max={365} value={numberValue(item.lag)} onChange={e=>patch({lag:e.target.valueAsNumber})}/></label>
     </div><div className="chips"><button aria-pressed={item.method==='mean'} onClick={()=>patch({method:'mean'})}>Keskiarvo</button>
-      <button aria-pressed={item.method==='sum'} onClick={()=>patch({method:'sum'})}>Summa</button><button aria-pressed={item.method==='blend'} onClick={()=>patch({method:'blend',period:1})}>Painotettu</button></div>
+      <button aria-pressed={item.method==='sum'} onClick={()=>patch({method:'sum'})}>Summa</button><button aria-pressed={item.method==='blend'} onClick={()=>patch({method:'blend',period:1})}>Painotettu</button>
+      {(['min','max','last','median','count'] as Interval[]).map(k=><button key={k} aria-pressed={item.method===k} onClick={()=>patch({method:k})}>{intervalNames[k]}</button>)}</div>
       {item.method==='blend'&&<WindowCurve date={Number.isInteger(item.lag)&&item.lag>=0&&item.lag<=365?offset(date,-item.lag):date} read={read} mix={item.mix} change={mix=>patch({mix})} format={formatAverage(picked?.unit??'')}/>}
       <small>1–365 päivää. Siirto 1 päättää jakson eiliseen. Tehty-merkintöjen määrän saat summalla. Muut kirjauspäivät tuovat nollan.</small></>}
     {weight&&!inline&&<><div className="line inputs">

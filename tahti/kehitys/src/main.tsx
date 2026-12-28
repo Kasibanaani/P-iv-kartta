@@ -33,6 +33,7 @@ import './tree.css'
 import './branches.css'
 import './next.css'
 import './goal-grid.css'
+import './composition.css'
 
 type Page='tree'|'home'|'stats'|'journal'|'challenge'
 type Modal='vault'|'transfer'|'daily'|'pick'|'entry'|'detail'|'score'|'settings'|'calendar'|'data'
