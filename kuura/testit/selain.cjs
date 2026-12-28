@@ -31,6 +31,11 @@ async function open(b,url,mobile,w,h){
     Rinne.fresh=()=>{const p=factory();window.watch=()=>p;return p};
     window.paint(window.stamp);
     const gl=document.querySelector('canvas').getContext('webgl'),draw=gl.drawArrays.bind(gl);
+    // Mittaa piirtäjälle annettu oikea kamera myös säädöillä ja kahden sormen eleillä.
+    const matrix=gl.uniformMatrix3fv.bind(gl),vec=gl.uniform3fv.bind(gl);
+    let yaw=0,eye;
+    gl.uniformMatrix3fv=(l,t,v)=>{yaw=Math.atan2(v[2],v[8]);matrix(l,t,v)};
+    gl.uniform3fv=(l,v)=>{eye=v;vec(l,v)};
     window.runFrames=(n,stop)=>{
       // Väliruudut voi laskea myös ilman pikselien rasterointia hitaalla ohjelmistopiirrolla.
       gl.drawArrays=()=>{};
@@ -45,7 +50,7 @@ async function open(b,url,mobile,w,h){
       window.paint(window.stamp+=4);
       const p=window.watch?.();
       if(!p)return {};
-      return {x:p.x,s:p.s,lean:p.lean,trim:p.trim,t:p.time,v:p.v,move:p.move?.id,
+      return {yaw,back:p.s-eye[2],x:p.x,s:p.s,lean:p.lean,trim:p.trim,t:p.time,v:p.v,move:p.move?.id,
         spin:p.spin,flip:p.flip,pose:p.pose,score:p.score,air:p.air?.total-p.air?.t,
         height:p.air?.height,done:p.done,last:p.last,err:gl.getError()};
     };
@@ -60,11 +65,20 @@ async function open(b,url,mobile,w,h){
     if(mobile)await page.tap('#'+id);else await page.click('#'+id);
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>done())));
   };
-  const shot=async label=>{if(shots)await page.screenshot({path:shots+'-'+label+'.png'})};
+  const shot=async label=>{
+    if(!shots)return;
+    // Anna WebKitin vaihtaa kuvapuskuri myös käsin tahdistetun käännön jälkeen.
+    if(!live)await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>{
+      const delay=document.querySelector('#home').hidden?1:50;
+      window.paint(window.stamp+=delay);
+      requestAnimationFrame(()=>{window.paint(window.stamp+=delay);requestAnimationFrame(()=>done())});
+    })));
+    await page.screenshot({path:shots+'-'+label+'.png'});
+  };
   async function checkLayout(){
     const layout=await page.evaluate(()=>{
       const body=document.scrollingElement,inner=el=>el.getBoundingClientRect();
-      const clipped=[...document.querySelectorAll('button,a,#brand,#tools,#air,#result,#cue,#path,#hint span,#scoreBox,#speedBox')].filter(el=>{
+      const clipped=[...document.querySelectorAll('button,a,#brand,#tools,#air,#result,#cue,#path,.tune input,#scoreBox,#speedBox')].filter(el=>{
         const r=inner(el);
         return r.width&&(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1);
       }).map(el=>el.id||el.textContent);
@@ -87,7 +101,11 @@ async function desktop(b,url){
   }
   await p.setViewportSize({width:1280,height:720});await go();await checkLayout();await shot('1280');
   await button('guide');assert.match(await p.innerText('#info'),/W S/);await button('again');
-  await button('start');await go(20);await checkLayout();
+  await button('start');const start=await go(20);await checkLayout();
+  assert.equal(await p.locator('#hint').count(),0);
+  await p.keyboard.down('j');assert.ok((await go(8)).yaw<start.yaw-.35);
+  await p.keyboard.up('j');assert.ok(Math.abs((await go(12)).yaw-start.yaw)<.06);
+  await p.keyboard.press('r');await go(20);
   await p.mouse.move(170,390);await p.mouse.down();await p.mouse.move(235,410);
   const right=await go(14);assert.ok(right.x>.5&&right.lean>.8);
   await p.mouse.move(110,410);const left=await go(13);
@@ -124,7 +142,32 @@ async function desktop(b,url){
   assert.match(await p.innerText('#result'),/42 %/);await shot('kova');
   await button('pause');await button('back');await go(1);await checkLayout();
   const record=await p.innerText('#best');assert.ok(record.includes(String(finish.score).slice(-3)));
+  await button('guide');await button('settings');
+  const sliders=['steer','camera','distance'];
+  const values=()=>Promise.all(sliders.map(k=>p.inputValue('#'+k)));
+  assert.deepEqual(await values(),['3','3','3']);
+  for(const k of sliders)await p.locator('#'+k).press('End');
+  await button('again');await button('start');const far=await go(20);
+  assert.ok(far.back>start.back+1);
+  await p.mouse.move(911,400);await p.mouse.down();await p.mouse.move(975,400);
+  const look=await go(9);await p.mouse.up();
+  assert.ok(look.yaw>far.yaw+.39&&Math.abs(look.lean)<.01);
+  await p.mouse.move(110,290);await p.mouse.down();await p.mouse.move(142,290);
+  const sensitive=await go(9);await p.mouse.up();
+  await button('pause');await button('settings');
+  assert.deepEqual(await values(),['5','5','5']);
+  for(const k of sliders)await p.locator('#'+k).press('Home');
+  await button('again');await button('secondary');const near=await go(20);
+  assert.ok(near.back<start.back-1);
+  await p.mouse.move(911,400);await p.mouse.down();await p.mouse.move(975,400);
+  assert.ok((await go(9)).yaw<look.yaw-.16);await p.mouse.up();
+  await p.mouse.move(110,290);await p.mouse.down();await p.mouse.move(142,290);
+  assert.ok((await go(9)).lean<sensitive.lean-.24);await p.mouse.up();
   await p.reload();assert.equal(await p.innerText('#best'),record);
+  await button('guide');await button('settings');
+  assert.deepEqual(await values(),['1','1','1']);
+  await button('settings');assert.deepEqual(await values(),['3','3','3']);
+  console.log('Kameran etäisyys, sivukatselu, herkkyydet, tallennus ja palautus OK');
   assert.deepEqual(errors,[]);await p.close();
   console.log('Hiiri, näppäimistö, temput, tauko, maali, uusinta ja ennätys OK',finish.score,
     'p. Kaksi takavolttia eri hypyissä',clean.last.value,repeat.last.value);
@@ -140,7 +183,7 @@ async function mobile(b,url){
       requestAnimationFrame(()=>{window.paint(window.stamp+=60);requestAnimationFrame(()=>done())});
     })));
     await shot('alku-'+width);
-    await button('guide');await checkLayout();await button('again');
+    await button('guide');await checkLayout();await button('settings');await checkLayout();await shot('saadot-'+width);await button('again');
     await button('start');await go(20);await checkLayout();await shot('ajo-'+width);
     await button('pause');await checkLayout();await button('back');
   }
@@ -148,7 +191,7 @@ async function mobile(b,url){
   await checkLayout();await button('start');await go(10);await checkLayout();
   const bounds=await p.evaluate(()=>{
     const box=id=>document.getElementById(id).getBoundingClientRect();
-    return [box('pause').right,box('scoreBox').left,box('hint').bottom];
+    return [box('pause').right,box('scoreBox').left,box('path').bottom];
   });
   assert.ok(bounds[0]<=785&&bounds[1]>=59&&bounds[2]<=369);
   await inset.evaluate(el=>el.remove());
@@ -169,8 +212,12 @@ async function mobile(b,url){
     },{type,points});
   };
   const a={id:1,x:106,y:240},z={id:2,x:680,y:213};
-  await send('touchStart',a,z);await send('touchMove',{...a,x:172},z);
-  const main=await go(24);assert.ok(main.x>.45&&main.lean>.75);
+  await send('touchStart',a,z);await send('touchMove',{...a,x:172},{...z,x:558});
+  const main=await go(24);assert.ok(main.x>.45&&main.lean>.75&&main.yaw<0);
+  await send('touchCancel');await button('pause');await button('secondary');
+  await go(40);await send('touchStart',z);await send('touchMove',{...z,x:775});
+  const glance=await go(180,'air');assert.ok(glance.yaw>.37&&glance.air>1.8);
+  await send('touchMove',{...z,x:532});assert.ok(!(await go(6)).move);
   await send('touchCancel');assert.ok(Math.abs((await go(11)).lean)<.05);
   await checkLayout();await button('pause');await button('secondary');
   for(const [id,dx,dy]of [['up',0,-88],['down',0,84],['left',-93,0],['right',83,0],['tap',0,0]]){

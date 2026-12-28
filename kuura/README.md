@@ -10,11 +10,14 @@ Valikossa on kolme lajia. Takaisin pääset kesken pelin nuolesta. [Lumisodassa]
 
 Valitse **Rattikelkka** ja tähtää oranssien lippujen väliin. Kuuravaaran rinteen pituus on 1,6 km ja korkeusero 364 m. Rinne antaa vauhdin ja nostaa kelkan ilmaan. Vaihtele temppuja ja laskeudu jalaksille. Kaikki temput ovat käytettävissä ensimmäisestä laskusta lähtien.
 
+Laskualue on 80 metriä leveä. Suoraan laskiessa ensimmäinen nokka on 58 metrin kohdalla. Vasemmalla tuulenpuoleisessa maastossa on pitkävälistä hyppelyä ja leveitä kumpuja. Hissin puolella oikealla on tiheämpi hyppyrisarja. Linjaa saa vaihtaa kesken laskun ja kaikki päättyvät samalle maaliviivalle. Voit myös kiertää hyppyrit.
+
 ## Pelaaminen
 
 Toiminto | Puhelin tai hiiri | Näppäimistö
 ---|---|---
 Käänny | Liu’uta ruudun vasemmalla puolella sivulle. Nosta sormi oikaistaksesi. | ← ja → tai A ja D
+Katso sivulle | Aloita vaakaveto lumella oikealla puolella. Nosta sormi palauttaaksesi kameran. | J ja L
 Kallista ilmassa | Vedä vasenta sormea ylös painaaksesi keulaa tai alas nostaaksesi sitä. | W ja S
 Etusaltti | Pyyhkäise oikealla ylös | ↑
 Takavoltti | Pyyhkäise oikealla alas | ↓
@@ -23,7 +26,9 @@ Kotka | Napauta oikealla | Välilyönti
 Tauko tai ohjeet | Taukopainike, sitten kysymysmerkki | Esc tai P avaa tauon
 Uusi lasku | Tauolta tai maalin jälkeen **Uusi lasku** | R kesken laskun
 
-Kumpikin peukalo voi olla ruudulla yhtä aikaa. Ensimmäinen kosketuskohta on ohjauksen keskikohta. Uusi temppu tarvitsee uuden pyyhkäisyn tai napautuksen. Hiiri käyttää samoja ruudun puoliskoja.
+Kumpikin peukalo voi olla ruudulla yhtä aikaa. Ensimmäinen kosketuskohta on ohjauksen keskikohta. Tiukka mutka syö vauhtia loivaa enemmän. Lumella alkanut kameraveto jatkuu hypyn yli. Nosta oikea peukalo ja aloita uusi ele temppua varten. Hiiri käyttää samoja ruudun puoliskoja.
+
+**Säädöt** löytyvät valikon kysymysmerkistä ja laskun aikana tauolta. Valitse ohjausherkkyys, kameran herkkyys ja etäisyys asteikolla 1–5. Suurempi ohjausherkkyys lyhentää peukalon tai hiiren liikematkaa. Kameran herkkyys vaikuttaa sekä sivukatseluun että seurannan nopeuteen. Etäisyys siirtää kameraa matalaa takakulmaa pitkin. **Oletukset** palauttaa kaikki kolme tasolle 3. Asetukset tallentuvat avaimeen `kuura:rattikelkka:saadot:1`. Laitteen vähennetty liike poistaa hypyn kamerajouston ja alastulon tärähdyksen.
 
 **Ilmamittari** näyttää korkeuden lumenpinnasta, sekunnit kosketukseen sekä keulan asentokulman suhteessa alastuloon. Palkki vaihtuu keltaiseksi alle 0,91 sekunnissa ja oranssiksi alle 0,60 sekunnissa. Kesken liikkeen kulman tilalla näkyy kolme pistettä. Muulloin OK tarkoittaa, että keula on lähellä rinteen kulmaa. Vapauta vasen peukalo ajoissa, niin kelkka hakeutuu alastulon suuntaan.
 
@@ -63,4 +68,4 @@ KUURA_URL=https://kasibanaani.github.io/P-iv-kartta/kuura/ node kuura/testit/sel
 
 `CHROMIUM` voi osoittaa paikalliseen selaimeen. `SHOTS` on valinnainen kuvien tiedostopolun alku, käytä absoluuttista polkua repon ulkopuolelle. [Yhteistesti](testit/valikko.py) avaa kaikki kolme lajia ja tarkistaa paluut myös julkaistulta sivustolta valinnalla `--live`.
 
-Rinnetesti kokeilee eri ohjauksia ja laskeutumisia. Selainkoe avaa pelin normaalisti, lukee laskun tilaa, ohjaa kelloa ja jättää osan väliruutujen piirtokutsuista väliin. Se ei aseta pisteitä, sijaintia tai nopeutta. Chromiumissa kaksi kosketusta kulkee selaimen CDP-syötteen kautta, WebKitissä PointerEvent-tapahtumina. `LIVE=1` pelaa oikealla ruutukellolla maaliviivan yli ja aloittaa uuden laskun. Julkisella osoitteella testi vertaa myös sivun tavut paikalliseen tiedostoon.
+Rinnetesti vertaa keskilinjaa, molempien sivujen hyppyreitä, reunoja ja eri alastuloja. Se mittaa kaarteen vauhtivaikutuksen ja kameran iskun keston. Selaintesti tarkistaa myös kameran suunnan ja etäisyyden, säätöjen tallennuksen ja palautuksen sekä katselun jatkumisen hypyn yli. Selainkoe avaa pelin normaalisti, lukee laskun tilaa, ohjaa kelloa ja jättää osan väliruutujen piirtokutsuista väliin. Se ei aseta pisteitä, sijaintia tai nopeutta. Chromiumissa kaksi kosketusta kulkee selaimen CDP-syötteen kautta, WebKitissä PointerEvent-tapahtumina. `LIVE=1` pelaa oikealla ruutukellolla maaliviivan yli ja aloittaa uuden laskun. Julkisella osoitteella testi vertaa myös sivun tavut paikalliseen tiedostoon.
