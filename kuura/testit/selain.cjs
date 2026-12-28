@@ -158,11 +158,12 @@ async function desktop(b,url){
   const first=await go(220,'air');assert.ok(first.air>2);
   await p.mouse.move(953,320);await p.mouse.down();await p.mouse.move(953,406);
   const turn=await go(9);assert.ok(turn.omega[0]>6&&turn.height>1);
-  await checkLayout();await shot('voltti');await go(11);await p.mouse.up();
+  await checkLayout();await shot('voltti');await go(11);await p.mouse.move(953,239);await go(2);await p.mouse.up();
   const clean=await go(55,'land');
   assert.equal(clean.last.value,390,JSON.stringify(clean.last));
   assert.match(await p.innerText('#result'),/Vauhti säilyi/);
   await go(130,'air');await p.keyboard.down('ArrowDown');await go(20);await p.keyboard.up('ArrowDown');
+  await p.keyboard.down('ArrowUp');await go(2);await p.keyboard.up('ArrowUp');
   const repeat=await go(80,'land');
   assert.deepEqual([clean.last.log[0].reward,repeat.last.log[0].reward],[340,222]);
   await go(160,'air');await p.keyboard.press('Space');assert.ok((await go(6)).pose>.95);
@@ -170,6 +171,7 @@ async function desktop(b,url){
   const long=await go(190,'air');assert.ok(long.air>4);
   await p.keyboard.down('q');await go(30);
   const mid=await go(10);await p.keyboard.up('q');assert.ok(mid.log.length>=1&&mid.omega[1]<-6);
+  await p.keyboard.down('e');await go(2);await p.keyboard.up('e');
   const double=await go(166,'land');assert.equal(double.last.log.length,2);
   assert.deepEqual(double.last.log.map(l=>l.reward),[230,150]);
   await shot('osuma');
@@ -184,6 +186,7 @@ async function desktop(b,url){
     await p.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
     await p.keyboard.press('r');await go(220,'air');
     await p.keyboard.down('ArrowLeft');await go(3);await p.keyboard.up('ArrowLeft');
+    await p.keyboard.down('ArrowRight');await go(2);await p.keyboard.up('ArrowRight');
     const hard=await go(58,'land');
     assert.equal(hard.balance?.side,-1,JSON.stringify(hard));
     assert.match(await p.innerText('#result'),/vasemmalle/);
@@ -383,23 +386,44 @@ async function mobile(b,url){
   const pop=await go(15,'air');assert.ok(pop.timed&&pop.bonus>5&&pop.air>2.9);
   await send('touchStart',z);await send('touchMove',{...z,x:z.x+90});
   const spinning=await go(33);assert.equal(spinning.log.length,1);assert.ok(spinning.omega[1]>6);
-  await go(7);await send('touchEnd');
-  const stop=await go(16);assert.ok(Math.abs(stop.omega[1])<.001);
+  await go(7);await send('touchMove',{...z,x:z.x-90});await go(1);await send('touchEnd');
+  const stop=await go(15);assert.ok(Math.abs(stop.omega[1])<.001);
   const two=await go(30,'land');
   assert.ok(!two.crash&&two.last.log.length===2&&two.last.peak>13);
   console.log('Ponnistus, kaksi kierrosta',two.last.peak.toFixed(2),two.last.log.map(m=>m.reward));
   await button('pause');await button('secondary');
+  const twist=async dir=>{
+    await send('touchStart',z);await send('touchMove',{...z,x:z.x+dir*87});
+  };
   await go(210,'air');
-  await send('touchStart',z);await send('touchMove',{...z,x:z.x+87});
-  await go(7);await send('touchEnd');
-  const off=await go(9);assert.ok(Math.abs(off.rotation[1])>.8);
-  await send('touchStart',z);await send('touchMove',{...z,x:z.x-87});
-  await go(7);await send('touchEnd');
-  const recovered=await go(60,'land');assert.equal(recovered.last.grade,2);
-  assert.equal(recovered.last.log.length,0);
+  await twist(1);const pulse=await go(6);
+  await send('touchMove',{...z,x:z.x-87});const braked=await go(4);await send('touchEnd');
+  assert.ok(pulse.omega[1]>6.2&&Math.abs(braked.omega[1])<.001);
+  // Pelkkä pysäytys jättää laskijan poikittain eikä oikaise alastuloon.
+  const stuck=await go(52,'land');assert.ok(stuck.crash&&stuck.last.degrees>90);
+  await go(32,'end');await button('again');
+  for(const id of ['sled','board','skis']){
+    await button('games');await button('start',id);
+    await go(210,'air');await twist(1);const initial=await go(6);await send('touchEnd');
+    const coast=await go(4);
+    assert.ok(initial.omega[1]>6.2&&coast.omega[1]>.72*initial.omega[1]&&coast.arc[1]>braked.arc[1]+.6);
+    await twist(-1);const reversed=await go(13);
+    assert.ok(reversed.omega[1]<-5);
+    await send('touchMove',{...z,x:z.x+87});await go(1);await send('touchEnd');
+    const recovered=await go(56,'land');
+    console.log(id,'vapaa / pysäytetty / korjattu',coast.omega[1].toFixed(2),braked.omega[1].toFixed(2),recovered.last.degrees+'°');
+    assert.ok(recovered.last.grade===2&&!recovered.crash&&!recovered.last.log.length);
+    await button('pause');await button('secondary');await go(210,'air');
+    await send('touchStart',a);await send('touchMove',{...a,x:a.x-82});await go(3);
+    await send('touchMove',{...a,x:a.x+82});await go(1);await send('touchEnd');
+    const unsteady=await go(60,'land');assert.equal(unsteady.balance?.side,-1);
+    await send('touchStart',a);await send('touchMove',{...a,x:a.x-75});
+    const upright=await go(12);await send('touchEnd');
+    assert.ok(upright.last.saved&&!upright.crash&&!upright.balance);
+  }
   await button('pause');await button('secondary');await go(230,'air');
   await send('touchStart',z);await send('touchMove',{...z,y:z.y-81});
-  await go(10);await send('touchEnd');
+  await go(10);await send('touchMove',{...z,y:z.y+81});await go(1);await send('touchEnd');
   const failed=await go(55,'land');assert.ok(failed.crash&&failed.last.degrees>155);
   await go(8);await shot('ryna');await go(30,'end');await checkLayout();
   assert.equal(await p.innerText('#heading'),'Kaatuminen');
@@ -422,7 +446,8 @@ async function mobile(b,url){
     await send('touchMove',{...a,x:a.x-67},{...z,y:z.y+81});
     const diag=await go(8);
     assert.ok(diag.omega[0]>4&&diag.omega[2]>4&&Math.abs(diag.omega[1])<.01);
-    await checkLayout();await shot('viisto-'+id);await go(12);await send('touchEnd');
+    await checkLayout();await shot('viisto-'+id);await go(12);
+    await send('touchMove',{...a,x:a.x+67},{...z,y:z.y-81});await go(2);await send('touchEnd');
     const result=await go(59,'land');assert.equal(result.last.log[0]?.key,'diagonal',JSON.stringify(result));
     assert.equal(result.last.grade,2);assert.equal(result.score,460);
     await go(145,'air');await p.touchscreen.tap(z.x,z.y);

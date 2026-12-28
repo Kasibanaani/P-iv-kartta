@@ -85,39 +85,64 @@ assert.ok(!normal.timed&&!early.timed&&good.timed&&good.peak-normal.peak>5&&earl
 assert.ok(jump.timed&&jump.total-hill.total>.6);
 console.log('Ponnistus, tavallinen, aikainen, ajoitettu, kumpu ilman ja kanssa',
   ...[normal,early,good,hill,jump].map(h=>[h.total.toFixed(2),h.peak.toFixed(2)]));
-function attempt(steps,input={roll:1},dir=0){
-  const p=fly(R.fresh());
-  frames(p,steps,input);land(p);
+const stop=(p,input,n=6)=>frames(p,n,Object.fromEntries(Object.entries(input).map(([key,v])=>[key,-v])));
+function attempt(steps,input={roll:1},dir=0,id='sled'){
+  const p=fly(R.fresh(id));
+  if(steps)stop(frames(p,steps,input),input);
+  land(p);
   const side=p.balance?.side||0,initial=p.balance?.angle||0,t=p.time;
   if(!p.crash)until(p,r=>r.crash||r.time>t+1.4,r=>({steer:r.balance?dir*side:0}));
   return {p,side,initial,last:p.last};
 }
-const clean=attempt(0),save=attempt(16,{roll:1},1),wrong=attempt(16,{roll:1},-1),fail=attempt(60);
-assert.ok(clean.last.grade===2&&!clean.p.crash&&clean.last.keep===1);
-assert.ok(save.side===-1&&save.initial>.7&&save.last.saved&&!save.p.crash&&!save.p.balance);
-assert.ok(wrong.p.crash&&wrong.p.score===0&&fail.p.crash&&fail.last.degrees>159);
-until(fail.p,p=>p.done);assert.ok(fail.p.crash.t>=1&&fail.p.v<1);
-assert.ok(save.last.after<clean.last.after&&fly(save.p).air.total<fly(clean.p).air.total);
-const recovery=fly(R.fresh());
-frames(recovery,45,{yaw:1});frames(recovery,56);
-const q=recovery.rotation;
-frames(recovery,28);
-assert.ok(R.landingError(recovery).angle>2&&Math.abs(q[1]-recovery.rotation[1])<.001);
-frames(recovery,45,{yaw:-1});land(recovery);
-assert.ok(recovery.last.grade===2&&!recovery.crash&&recovery.last.log.length===0);
+const yaw={yaw:1};
+for(const id of Object.keys(R.gear)){
+  const pulse=()=>frames(fly(R.fresh(id)),36,yaw);
+  const coast=pulse(),start=coast.air.omega[1],braked=pulse(),hold=pulse();
+  frames(coast,24);stop(braked,yaw,24);stop(hold,yaw,24);
+  const drift=coast.air.omega[1],rest=braked.air.omega[1];
+  assert.ok(start>6.2&&drift>.72*start&&drift<start&&Math.abs(rest)<1e-6);
+  assert.ok(coast.air.arc[1]>braked.air.arc[1]+.6);
+  frames(coast,36);assert.ok(coast.air.omega[1]>3&&land(coast).crash);
+  const angle=R.landingError(braked).angle;
+  frames(braked,36);
+  assert.ok(angle>1.8&&Math.abs(R.landingError(braked).angle-angle)<.0001);
+  stop(hold,yaw,24);assert.ok(hold.air.omega[1]<-5); // jatkuva vastaveto vaihtaa suunnan
+  const recover=frames(pulse(),24);
+  stop(recover,yaw,81);frames(recover,6,yaw);
+  land(recover);
+  assert.ok(recover.last.grade===2&&!recover.crash&&recover.last.log.length===0);
+  const clean=attempt(0,{},0,id),save=attempt(18,{roll:1},1,id),wrong=attempt(18,{roll:1},-1,id),fail=attempt(60,{roll:1},0,id);
+  assert.ok(clean.last.grade===2&&!clean.p.crash&&clean.last.keep===1);
+  assert.ok(save.side===-1&&save.initial>.7&&save.last.saved&&!save.p.crash&&!save.p.balance);
+  assert.ok(wrong.p.crash&&wrong.p.score===0&&fail.p.crash&&fail.last.degrees>159);
+  until(fail.p,p=>p.done);assert.ok(fail.p.crash.t>=1&&fail.p.v<1);
+  assert.ok(save.last.after<clean.last.after&&fly(save.p).air.total<fly(clean.p).air.total);
+  console.log(id,'0,30 s veto, 0,20 s irti tai vastaan (rad/s)',...[start,drift,rest].map(v=>v.toFixed(2)),
+    'asteet puhdas / vastakierto / tasapaino',clean.last.degrees,recover.last.degrees,save.last.degrees,
+    'väärin ja ylösalaisin',wrong.p.crash.why,fail.p.crash.why);
+}
 for(const [key,input] of [['up',{pitch:-1}],['down',{pitch:1}],['spin',{yaw:1}],['roll',{roll:-1}],
   ['diagonal',{roll:1,pitch:1}],['diagonal',{roll:-1,yaw:1,pitch:1}]]){
   const {p,last}=attempt(120,input);
   assert.ok(last.grade===2&&!p.crash);assert.equal(last.log[0].key,key);
   assert.equal(last.value,50+R.moves[key][1]);
 }
+const split=frames(fly(R.fresh()),36,{roll:1,pitch:1});
+frames(split,24,{roll:-1});
+assert.ok(Math.abs(split.air.omega[2])<1e-6&&split.air.omega[0]>3);
+for(const id of Object.keys(R.gear)){
+  // Jätä vastavedon pituudelle pelivaraa. Sama yhden kierroksen ajoitus.
+  for(const ticks of [3,8,14,22,26]){
+    const r=fly(R.fresh(id));
+    stop(frames(r,120,yaw),yaw,ticks);
+    land(r);assert.ok(!r.crash&&r.last.grade===2&&r.score===280);
+  }
+}
 const chain=attempt(240,{yaw:1});
 assert.deepEqual(chain.last.log.map(m=>m.reward),[230,150]);assert.equal(chain.last.value,430);
 const eagle=fly(R.fresh());R.tap(eagle);frames(eagle,31);
 assert.ok(eagle.pose>.95);assert.equal(land(eagle).score,200);
 assert.ok(attempt(173,{roll:1}).p.crash);
-console.log('Puhdas ja pelastettu',...[clean.last,save.last].map(l=>[l.degrees,Math.round(l.after*3.6)]),
-  'väärä ja ylösalaisin',wrong.p.crash.why,fail.p.crash.why);
 const hit=(peak,skew,time=.06,reduced=false)=>bounce({time,last:{time:0,grade:0,peak,skew}},reduced);
 assert.ok(hit(12,.6).shake<hit(4,.6).shake&&hit(12,.6).swing>.08);
 assert.equal(hit(12,-.6).swing,-hit(12,.6).swing);

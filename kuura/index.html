@@ -451,10 +451,25 @@ const Rinne=(()=>{
     return size===pitch?(a.arc[0]<0?'up':'down'):size===yaw?'spin':'roll';
   }
   function rotateAir(p,a,input,dt){
-    // Vapautus vaimentaa vain kulmanopeutta. Asentoa ei koskaan nollata lennossa.
+    // Irrotus säilyttää kierteen. Pienen hienosäädön jälkiliike on lyhyempi.
     const want=[input.pitch||0,input.yaw||0,input.roll||0],scale=TAU/max(1,hypot(...want));
+    const drag=1.35+2.9*(1-smooth((hypot(...a.omega)-1.4)/1.9));
     for(let i=0;i<3;i++){
-      a.omega[i]=follow(a.omega[i],want[i]*scale,16,dt);
+      const target=want[i]*scale,v=a.omega[i];
+      let brake=a.brake[i];
+      if(brake&&target*brake.dir<0)brake=a.brake[i]=null;
+      // Lyhyt vastaveto riittää pysäyttämään kyseisen akselin. Jatkuva
+      // vastaveto vaihtaa suunnan pienen pitoajan jälkeen. Ei asentolukkoa.
+      if(!brake&&v*target<0&&abs(v)>.14){
+        brake=a.brake[i]={dir:Math.sign(target),torque:8*max(.32*TAU,abs(target),.8*abs(v)),hold:.125};
+      }
+      if(brake){
+        a.omega[i]=Math.sign(v)*max(0,abs(v)-brake.torque*dt);
+        if(!a.omega[i]){
+          brake.hold-=dt;
+          if(!target||brake.hold<=0)a.brake[i]=null;
+        }
+      }else a.omega[i]=follow(v,target,target?16:drag,dt);
       a.arc[i]+=dt*a.omega[i];
     }
     const [pitch,yaw,roll]=a.omega;
@@ -496,7 +511,7 @@ const Rinne=(()=>{
     const pitch=p.pitch,roll=p.roll,angle=p.yaw-track;
     p.air={t:0,total:hi,s,x,y,vz,vy,side,at,pos,alt,speed,landing,bank,tangent:tangent(hi),
       roll:roll*Math.exp(-2.6*hi),yaw:angle*Math.exp(-4*hi),incline:tangent,launch:pitch,
-      log:[],value:0,height:0,peak:0,omega:[0,0,0],arc:[0,0,0],bonus,timed};
+      log:[],value:0,height:0,peak:0,omega:[0,0,0],brake:[null,null,null],arc:[0,0,0],bonus,timed};
     p.rotation=neutral;p.pop=null;p.jumps++;
     return true;
   }
@@ -1764,7 +1779,7 @@ const Kelkkapeli=(()=>{
       '<p><strong>Lumella</strong> ← → tai A D ohjaa, Shift loiventaa. J L katsoo sivulle. Välilyönti ponnistaa. Hiirellä vedä vasemmalla ohjataksesi, oikealla katsoaksesi tai napauta hypätäksesi.</p>'+
       '<p><strong>Ilmassa</strong> pidä ↑ ↓ volttiin, Q E kierteeseen, ← → sivuvolttiin. W S hienosäätää keulaa. Yhdistä suunnat. Välilyönti tekee kotkan. Esc avaa tauon ja R aloittaa uuden laskun.</p>',
       'Takaisin');
-    byId('info').insertAdjacentHTML('beforeend','<p><strong>Vapauta ajoissa.</strong> Pyörintä hiipuu, asento jää. Tavoittele alle 15° kulmaa alastuloon. Korjaa vastaliikkeellä. Seuraa nuolta, jos toinen reuna nousee. Vaihtele temppuja, sillä toisto vähentää pisteitä.</p>');
+    byId('info').insertAdjacentHTML('beforeend','<p><strong>Pyörintä jatkuu irrottaessa.</strong> Pysäytä lyhyellä vastavedolla tai vastanäppäimellä. Pidempi vastaliike vaihtaa suunnan. Tähtää alle 15° alastuloon. Seuraa nuolta, jos toinen reuna nousee. Vaihtele temppuja, sillä toisto vähentää pisteitä.</p>');
   }
   function pause(){
     if(mode!=='ride')return;
