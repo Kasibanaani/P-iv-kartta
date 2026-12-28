@@ -1,13 +1,13 @@
 # Kuuravaaran animaatiot ja koodin kartta
 
-[Kuura](https://kasibanaani.github.io/P-iv-kartta/kuura/) → **Kuuravaara**. Emilin linja (28.12.2026): elävännäköistä, hallittavaa ja palkitsevaa, saa olla vähän överiä. Hahmo on 10-vuotias poika, mutta kuva ei saa olla lapsellinen. Lautturi on vaikuttavuuden malli. Kaikki muodot ja pinnat syntyvät koodista.
+[Kuura](https://kasibanaani.github.io/P-iv-kartta/kuura/) → **Kuuravaara**. Emilin linja (28.12.2026): elävännäköistä, hallittavaa ja palkitsevaa, saa olla vähän överiä. Kuva on tietoisesti piirretyn näköinen, ei valokuvamainen eikä kulmikas, ja vahvasti kolmiulotteinen. Hahmo on 10-vuotias poika, mutta kuva ei saa olla lapsellinen. Voimakas koko kehon kieli kuuluu tyyliin. Lautturi on vaikuttavuuden malli. Kaikki muodot ja pinnat syntyvät koodista.
 
 ## Kolme osaa
 
 Kaikki on tiedostossa `kuura/index.html`. Yksiköt ovat metri, sekunti ja radiaani. +X oikealle, +Y ylös, +Z laaksoon (`p.s`).
 
 1. `#rinne` ratkaisee fysiikan 120 kertaa sekunnissa. `advance(p,dt,input)` saa akselit `steer, pitch, yaw, roll` ja pidon `hold`. `tap` ponnistaa, `trick(p,key,side,keep)` aloittaa tempun ja `steady(p)` oikaisee. Ei piirtoa eikä selainta.
-2. `#kuva` lukee tilan ja piirtää. Se ei muuta laskua. `jousto(p,reduced)` antaa tärähdyksen, kallistuksen ja kellon nopeuden `tempo`.
+2. `#kuva` lukee tilan ja piirtää. Se ei muuta laskua. `jousto(p,reduced)` antaa tärähdyksen, kallistuksen ja kellon nopeuden `tempo`. Kello ei saa pysähtyä tai hypätä, koska se näyttää nykäykseltä. `valikuva()` piirtää kuvan kahden viimeisen fysiikan askeleen välistä: piirto saa kopion, ei laskua itseään.
 3. `#talvipelit` hoitaa valikon, kellon, eleet ja mittarit. `simulate` hidastaa fysiikan kelloa `tempo`-arvolla, ohjaus luetaan silti joka ruudulla.
 
 ## Laskun tila piirrolle
@@ -25,15 +25,18 @@ Kenttä | Merkitys
 ## Hahmon liike
 
 - `stance` tekee ajoasennon ja `figures` yhden avainasennon jokaiselle tempulle. `aimPose` yhdistää ne vaiheen mukaan, `settleBody` pehmentää jousilla ja `skeleton` ratkaisee kädet ja jalat kahden luun käänteiskinematiikalla. Kädet voi sitoa välineeseen kentällä `tie`.
+- `strike(u)` ajoittaa temppuasennon: lyhyt vastaliike, nopea isku asentoon hieman yli, pitkä pito, jossa asento elää, ja nopea purku. Tempun kesto ja pisteet tulevat osiosta `#rinne`.
+- Käännöksessä katse ja hartiat johtavat, lantio ja jalat seuraavat, ja keho nousee kantin vaihdossa. Kelkassa roikutaan ulkona, laudalla on varvas- ja kantapuoli, suksilla sisäjalka on edessä. Käsi ei mene lumen alle (`floor`).
 - Pyörähdyksessä keho käpertyy. Vastavedossa hartiat lähtevät ensin takaisin menosuuntaan ja lantio seuraa. Voima tulee kentästä `p.air.fix`.
 - `limp` muuttaa kaatumisen nivelet samoiksi luiksi, joten poika on sama malli koko ajan. Lumi tarttuu takkiin osumista ja karisee hiljalleen.
 - `drawKit` piirtää kelkan, laudan tai sukset kehon mukaan tai omalla radallaan, kun väline on irti.
 
 ## Lumi, kamera ja maisema
 
-- `spray` hoitaa kaarteen verhon, alastulon aurauksen, kaatumisen ja irtoamisen. `burst` on yksi pöllähdys. `mark` piirtää urat.
+- `spray` hoitaa kaarteen verhon, alastulon aurauksen, kaatumisen ja irtoamisen. `burst` on yksi pöllähdys. Lumi on peittäviä varjostettuja palloja ryppäinä: ei läpikuultavia kerroksia, jotka maalaisivat ruudun moneen kertaan. `mark` piirtää urat.
 - `camera` pitää pojan kuvassa myös 30 metrin lennoissa, laajentaa kuvakulmaa vauhdissa ja kiertää kaatumisessa sivulle.
-- Puista on neljä tarkkuutta, maastosta laatat 16–1 024 metriin. `adapt(level)` keventää tarkkuutta, puita ja pölyä yhdessä.
+- Värit ovat valmiita ruudun värejä ilman sävykorjausta. Valo jaetaan sävyportaisiin varjostimissa. Ääriviiva on mallin takapinta hieman paisutettuna (`inkProgram`), vain lähellä. Taivas, pilvet ja tunturit maalataan kerran kuvaksi `panorama`.
+- Puista on neljä tarkkuutta, maastosta laatat 16–1 024 metriin. Puuttuvat laatat lasketaan lähin ensin, kaksi ruudussa, ja menosuunta ennakoidaan. `adapt(level)` keventää tarkkuutta, puita ja pölyä yhdessä, vain alaspäin.
 - Hyppyreillä ei ole merkkejä. Lumen varjostin korostaa poikkeamaa rinteen yleisestä kaltevuudesta, jotta nokka erottuu.
 
 ## Uusi temppu

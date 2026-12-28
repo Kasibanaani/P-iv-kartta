@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const script=id=>html.split('<script id="'+id+'">')[1].split('</script>')[0];
 const R=vm.runInThisContext(script('rinne')+';Rinne');
-const bounce=vm.runInNewContext(script('kuva')+';jousto',{Rinne:R});
+const [bounce,between]=vm.runInNewContext(script('kuva')+';[jousto,valikuva()]',{Rinne:R});
 const deg=180/Math.PI,kits=Object.keys(R.gear),neg=i=>Object.fromEntries(Object.entries(i).map(([k,v])=>[k,-v]));
 function check(p,s){
   assert.ok(Number.isFinite(p.y+p.x+p.v+p.pitch+p.track+p.s+p.score)&&Math.abs(p.x)<=R.edge+1e-6,'luvut '+p.s);
@@ -142,9 +142,36 @@ until(bang,p=>p.crash||p.s>wood.s+4);assert.match(bang.crash.why,/ei väistänyt
 /* Iskun tuntu ja kellon hidastus */
 const hit=(impact,skew,time=.06,reduced=false)=>bounce({time,air:null,last:{time:0,impact,skew}},reduced);
 assert.ok(hit(12,.6).shake<hit(4,.6).shake&&Math.abs(hit(12,.6).swing)>.05&&hit(12,-.6).swing===-hit(12,.6).swing);
-assert.ok(hit(12,0,.01).tempo<.4&&hit(12,0,.3).tempo===1&&hit(1,0,.01).tempo===1);
 const plain=hit(16,.6,.06,true);assert.ok(!plain.shake&&!plain.swing&&plain.tempo===1);
-for(let t=0;t<1.2;t+=.02)assert.ok(bounce({time:1,crash:{t}},false).tempo>=.2);
+for(let t=0;t<1.2;t+=.02)assert.ok(bounce({time:1,crash:{t}},false).tempo>=.6);
+// Iso alastulo hidastuu pehmeästi: kello ei pysähdy eikä hyppää iskun yli. Pieni alastulo ei hidasta lainkaan.
+for(const [peak,low] of [[14,.7],[4,1]]){
+  let last=1,least=1;
+  for(let t=-1.2;t<1;t+=1/120){
+    const v=bounce(t<0?{time:t,air:{peak,total:1.2,t:1.2+t}}:{time:t,air:null,last:{time:0,impact:12,skew:0,peak}},false).tempo;
+    assert.ok(v>=.69&&v<=1&&Math.abs(v-last)<.02,[peak,t,v].join());last=v;least=Math.min(least,v);
+  }
+  assert.ok(last===1&&Math.abs(least-low)<.02,[peak,least].join());
+}
+
+/* Välikuva: piirretty liike on tasaista, vaikka ruutu osuu fysiikan askelten väliin, eikä lasku muutu piirtämisestä */
+for(const pace of [1/60,1/90,1/120,.7/60,.62/120])for(const crash of [false,true]){
+  const p=jump(58),q=jump(58);let need=0,old=null,step=0,frames=0;
+  if(crash){for(const w of [p,q]){until(w,w=>w.air.total-w.air.t<.35);land(w,{pitch:1,roll:.5})}}
+  for(let i=0;i<120;i++){
+    need+=pace;
+    while(need>=R.step){need-=R.step;between.before(p);R.advance(p,R.step);R.advance(q,R.step)}
+    const g=between.show(p,need/R.step),at=crash?g.crash.now[0]:[g.x,g.y,g.s];
+    assert.ok(at.every(Number.isFinite)&&Math.abs(Math.hypot(...g.q)-1)<1e-6&&g.score===p.score);
+    if(old&&i>3){
+      const d=Math.hypot(...at.map((v,k)=>v-old[k]));
+      if(frames++&&!crash)assert.ok(Math.abs(d-step)<step*.12,['nykäys',pace,i,d,step].join());
+      assert.ok(d>0||p.done);step=d;
+    }
+    old=at.slice();
+  }
+  assert.equal(JSON.stringify([p.s,p.x,p.y,p.v,p.rotation]),JSON.stringify([q.s,q.x,q.y,q.v,q.rotation]),'piirto muutti laskua');
+}
 
 /* Satunnaisia laskuja */
 const stress=process.env.STRESS?120:12;let goals=0;

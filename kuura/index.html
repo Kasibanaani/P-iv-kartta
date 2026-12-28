@@ -994,16 +994,54 @@ function jousto(p,reduced){
   const still=reduced||!force||phase===0||phase===1;
   const shake=still?0:-.20*force*pulse;
   const swing=reduced||!last||phase===1?0:(last.skew||0)*(.10+.20*force)*pulse;
-  // Osuma pysäyttää kellon hetkeksi. Iso lasku hidastuu juuri ennen lunta, kaatuminen alussa.
+  // Iso alastulo hidastuu pehmeästi ja kiihtyy takaisin. Kello ei koskaan pysähdy, koska pysähdys näyttää nykäykseltä.
+  const slow=peak=>.30*smooth((peak-5)/9);
   let tempo=1;
   if(!reduced){
-    if(c)tempo=c.t<.05?.22:lerp(.38,1,smooth((c.t-.10)/.55));
-    else if(a){
-      const left=a.total-a.t,size=smooth((a.peak-5)/9);
-      tempo=1-.40*size*smooth((.50-left)/.16);
-    }else if(force&&t<.10)tempo=lerp(1-.86*force,1,smooth((t-.010)/.09));
+    if(c)tempo=lerp(.62,1,smooth(c.t/.7));
+    else if(a)tempo=1-slow(a.peak)*smooth((.62-(a.total-a.t))/.42);
+    else if(last&&t<.4)tempo=1-slow(last.peak||0)*(1-smooth(t/.4));
   }
   return {shake,swing,force,tempo};
+}
+// Fysiikka askeltaa 120 kertaa sekunnissa, näyttö omaan tahtiinsa. Kuva piirretään kahden viimeisen askeleen välistä,
+// joten liike on tasaista myös hidastuksessa. Laskun omaan tilaan ei kosketa.
+function valikuva(){
+  const {lerp,frame,compose}=Rinne;
+  const plain=['x','y','s','yaw','track','pitch','roll','bank','lean','slip','v','bob','pose','time'];
+  const a={},b={};
+  let owner=null,ghost=null,open=null,crash=null,kit=null;
+  function keep(p,to){
+    for(const k of plain)to[k]=p[k];
+    to.q=compose(frame(p.yaw,p.pitch,p.roll),p.rotation);
+    to.open=p.open;to.t=p.open?p.open.t:0;
+    to.crash=p.crash;
+    if(p.crash){to.now=p.crash.now.map(n=>n.slice());to.o=p.crash.kit.o.slice();to.kq=p.crash.kit.q.slice();to.ct=p.crash.t}
+  }
+  const turn=(q,r,f)=>{
+    const e=q[0]*r[0]+q[1]*r[1]+q[2]*r[2]+q[3]*r[3]<0?-1:1,o=q.map((v,i)=>lerp(v,r[i]*e,f)),n=Math.hypot(...o)||1;
+    return o.map(v=>v/n);
+  };
+  return {
+    before(p){keep(p,a);if(owner!==p){owner=p;ghost=null}},
+    show(p,f){
+      if(owner!==p){owner=p;ghost=null;keep(p,a)}
+      if(!ghost)ghost=Object.create(p);
+      keep(p,b);
+      for(const k of plain)ghost[k]=lerp(a[k],b[k],f);
+      ghost.q=turn(a.q,b.q,f);
+      ghost.open=p.open;ghost.crash=p.crash;
+      if(p.open){if(!open||Object.getPrototypeOf(open)!==p.open)open=Object.create(p.open);open.t=a.open===p.open?lerp(a.t,b.t,f):b.t;ghost.open=open}
+      if(p.crash){
+        if(!crash||Object.getPrototypeOf(crash)!==p.crash){crash=Object.create(p.crash);kit=Object.create(p.crash.kit);crash.kit=kit}
+        const same=a.crash===p.crash;
+        crash.now=same?b.now.map((n,i)=>n.map((v,k)=>lerp(a.now[i][k],v,f))):b.now;
+        kit.o=same?b.o.map((v,k)=>lerp(a.o[k],v,f)):b.o;kit.q=same?turn(a.kq,b.kq,f):b.kq;
+        crash.t=same?lerp(a.ct,b.ct,f):b.ct;ghost.crash=crash;
+      }
+      return ghost;
+    }
+  };
 }
 // Piirto. Fysiikka päättää sijainnin ja tapahtumat, tämä lohko näyttää ne.
 function talvimaisema(canvas,prefs){
@@ -1161,31 +1199,19 @@ function talvimaisema(canvas,prefs){
   /* ---- WebGL 2 ---- */
   const glsl=v=>'vec3('+v.map(n=>n.toFixed(5)).join(',')+')';
   const sideways=unit(cross(sun,Y)),upward=cross(sideways,sun);
+  // Valon suunta piirroksessa: vasemmalta ylhäältä, hieman katsojan puolelta. Varjot kulkevat auringon mukaan.
+  const key=unit([-.66,.68,-.06]);
   const head=`#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;
-uniform vec3 eye;uniform mat3 view;uniform vec2 lens;uniform float clock,expo;
-const vec3 SUN=${glsl(sun)};
-const vec3 WARM=vec3(3.25,2.42,1.62),COLD=vec3(.27,.44,.80),BOUNCE=vec3(.74,.74,.88);
+uniform vec3 eye;uniform mat3 view;uniform vec2 lens;uniform float clock;
+const vec3 SUN=${glsl(sun)},KEY=${glsl(key)};
+const vec3 MIST=vec3(.745,.862,.965),GLOW=vec3(1.,.905,.775);
 `;
+  // Värit ovat valmiita ruudun värejä. Etäisyys haalistuu taivaanrannan sävyyn jo kärjissä, ei joka pisteessä.
   const place=`
-vec4 place(vec3 q){vec3 c=view*(q-eye);return vec4(c.xy*lens,1.00004*c.z-.44,c.z);}
-`;
-  const air=`
-vec3 heaven(vec3 d){
-  float h=max(d.y,0.),s=max(dot(d,SUN),0.);
-  vec3 c=mix(vec3(.86,.93,1.13),vec3(.33,.55,.93),smoothstep(-.01,.20,h));
-  c=mix(c,vec3(.045,.16,.44),smoothstep(.06,.66,h));
-  return mix(c,vec3(1.62,1.06,.74),.72*pow(s,4.)*smoothstep(.62,.0,h))+vec3(1.,.55,.24)*(pow(s,9.)*.30+pow(s,40.)*.6);
-}
-vec3 haze(vec3 c,vec3 q,float k){
-  vec3 d=q-eye;float l=length(d);d/=l;
-  float f=1.-exp(-l*k*.00036-pow(l*k*.00033,2.));
-  return mix(c,heaven(vec3(d.x,.035,d.z))*.94,f);
-}
-vec3 tone(vec3 c){
-  c*=expo;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
-  return pow(clamp(c,0.,1.),vec3(.4545));
-}
+vec4 place(vec3 q){vec3 c=view*(q-eye);return vec4(c.xy*lens,1.000015*c.z-.44,c.z);}
+vec3 rim(vec2 d){float s=max(dot(normalize(d),normalize(SUN.xz)),0.);return mix(MIST,GLOW,.8*s*s*s);}
+vec4 mist(vec3 q,float k){vec3 d=q-eye;float l=length(d)*k;return vec4(rim(d.xz),1.-exp(-l*.00040-l*l*.00000014));}
 `;
   function program(vert,frag){
     const p=gl.createProgram();
@@ -1216,80 +1242,86 @@ vec3 tone(vec3 c){
   const sharp=gl.getExtension('EXT_texture_filter_anisotropic');
 
   /* ---- Lumi ---- */
-  // Korkeus tulee laatoista. Laatta sulautuu matkan päässä karkeampaan naapuriinsa ilman hyppäystä.
+  // Laakso maalataan selvärajaisina alueina: metsää, avointa hankea ja järvi.
   const lowland=`
 vec3 plain(vec2 q){
-  float a=texture(grain,q*.00013+.21).z,b=texture(grain,q*.00057).z,c=texture(grain,q*.0031).z;
-  float wood=smoothstep(.40,.50,a*.44+b*.36+.20*c),lake=smoothstep(.66,.70,texture(grain,q*.000052+.63).z+.05*b);
-  vec3 h=mix(vec3(.74,.80,.90),vec3(.05,.09,.13)+.20*c,wood*(1.-lake));
-  return h*(WARM*.36*(.8+.4*c)+COLD*.8);
+  float a=texture(grain,q*.00013+.21).z,c=texture(grain,q*.0011).z;
+  float wood=smoothstep(.475,.505,a*.62+c*.38),lake=smoothstep(.665,.68,texture(grain,q*.000052+.63).z+.03*c+.3*exp(-dot(q-vec2(0.,3900.),q-vec2(0.,3900.))*.00000032));
+  vec3 h=mix(vec3(.90,.945,.985),mix(vec3(.36,.53,.66),vec3(.47,.64,.75),smoothstep(.50,.54,c)),wood);
+  return mix(h,vec3(.76,.88,.965),lake);
 }
 `;
+  // Korkeus tulee laatoista. Laatta sulautuu matkan päässä karkeampaan naapuriinsa ilman hyppäystä.
   const snowProgram=program(place+`
 uniform vec4 tile;uniform vec2 fade;
 layout(location=0) in vec2 at;layout(location=1) in vec2 high;layout(location=2) in vec4 dir;
-out vec3 P,N;
+out vec3 P,N;out vec4 F;
 void main(){
   vec2 q=tile.xy+at*tile.z;
   float d=distance(q,eye.xz),t=clamp((d-fade.x)*fade.y,0.,1.);
   P=vec3(q.x,mix(high.x,high.y,t),q.y);N=dir.xyz;
+  float away=max(smoothstep(2440.,2585.,q.y),smoothstep(690.,800.,abs(q.x))*smoothstep(2100.,2350.,q.y));
+  F=mist(P,mix(1.,.115,away));
   gl_Position=place(P);
-}`,air+`
-in vec3 P,N;out vec4 o;
+}`,`
+in vec3 P,N;in vec4 F;out vec4 o;
 uniform sampler2D grain,ground;uniform sampler2DShadow veil;uniform vec4 under;uniform vec3 center;
 ${lowland}
 const vec3 A=${glsl(sideways)},B=${glsl(upward)};
 void main(){
-  vec3 to=eye-P;float d=length(to);vec3 v=to/d,n=normalize(N);
-  vec2 q=P.xz;
-  vec4 wide=texture(grain,q*.0137),mid=texture(grain,vec2(q.x*.115+q.y*.03,q.y*.061)),fine=texture(grain,q*.43);
-  float near=1./(1.+d*.018),flat_=smoothstep(.45,.9,n.y);
-  vec2 rough=(wide.xy-.5)*.44+(mid.xy-.5)*(.60*flat_+.12)+(fine.xy-.5)*.62*near;
-  // Matala aurinko korostaa kumpareet: poikkeama rinteen yleisestä kaltevuudesta varjostuu voimakkaammin.
-  vec3 bold=normalize(n+(n-vec3(0.,.925,.38))*vec3(.75,.35,.85));
-  vec3 m=normalize(bold+vec3(rough.x,0.,rough.y));
+  vec3 n=normalize(N);vec2 q=P.xz;
+  float d=gl_FragCoord.w>0.?1./gl_FragCoord.w:1.;
+  // Leveä sivellin antaa muodolle käden jäljen, kapea piirtää tuulen vedot rinteen suuntaan.
+  vec4 wide=texture(grain,q*vec2(.021,.0125)),fine=texture(grain,vec2(q.x*.21+q.y*.03,q.y*.062));
+  float near=1./(1.+d*.020);
+  // Muodot liioitellaan: poikkeama rinteen yleisestä kaltevuudesta ratkaisee sävyn.
+  vec3 m=normalize(n+(n-vec3(0.,.925,.38))*vec3(1.05,.35,1.05));
+  vec4 tiny=texture(grain,vec2(q.x*.66+q.y*.08,q.y*.21));
   vec4 g=texture(ground,vec2(q.x/1640.+.5,(q.y+20.)/2620.));
   if(abs(q.x)>818.||q.y>2590.)g=vec4(1.,0.,0.,1.);
-  float lit=g.r;
+  float lit=smoothstep(.50,.66,g.r);
   vec3 r=P-center;vec2 s=vec2(dot(r,A),dot(r,B));
   if(max(abs(s.x),abs(s.y))<2.3)lit*=texture(veil,vec3(s/4.6+.5,clamp(.5-dot(r,SUN)/8.-.004,0.,.999)));
   // Laskijan alla oleva varjo kertoo korkeuden myös ilmassa.
-  vec2 e=q-under.xy;float hold=1.-under.w*exp(-dot(e,e)*under.z);
-  float edge=g.g;
-  vec3 c=vec3(.90,.925,.96)*(.95+.10*wide.z);
-  // Jyrkänteessä paistaa kallio, varjossa kylmä jää.
-  float steep=smoothstep(.64,.49,n.y+(mid.z-.5)*.26+(wide.z-.5)*.22);
-  vec2 wall=vec2(P.x-P.z*.8,P.y*1.5);
-  vec4 crag=texture(grain,wall*.085),chip=texture(grain,wall*.55);
-  vec3 rock=mix(vec3(.045,.05,.062),vec3(.25,.215,.195),smoothstep(.25,.8,crag.z*.5+chip.z*.5));
-  m=normalize(m+steep*(vec3(crag.x-.5,crag.y-.5,.5-crag.x)+vec3(chip.x-.5,chip.y-.5,.5-chip.x))*1.3);
-  float ice=smoothstep(.60,.74,texture(grain,vec2((P.x-P.z)*.11,P.y*.02)).z+.10*wide.z);
-  rock=mix(rock,vec3(.42,.63,.76),ice*.85);
-  c=mix(c,rock,steep*.94);
-  float sunny=dot(m,SUN),l=max(0.,sunny)*lit;
-  // Hanki hohtaa hieman läpi: vastavalossa reuna jää lämpimäksi.
-  l*=mix(.50,.90,smoothstep(.1,.95,l))+(mid.z+wide.z-1.)*.34;
-  l+=.10*lit*smoothstep(-.35,.25,sunny);
-  vec3 sky=COLD*(.62+.38*m.y)+vec3(.16,.10,.10)*(1.-m.y);
-  vec3 h=c*(WARM*l+sky*hold*mix(1.,.82,edge));
-  float spark=texture(grain,q*1.7+v.xz*.9).w*texture(grain,q*2.3-v.zx*.7).w;
-  h+=WARM*smoothstep(.80,.97,spark)*(1.-steep)*1.5*(lit*.85+.15)*smoothstep(90.,6.,d);
-  float glow=pow(max(0.,dot(reflect(-v,m),SUN)),14.);
-  h+=WARM*glow*lit*mix(.05,.24,steep*ice);
-  // Rinteen reuna sulautuu laaksoon ilman näkyvää rajaa.
+  vec2 e=q-under.xy;lit*=1.-under.w*exp(-dot(e,e)*under.z);
+  // Sivellinvedot tummentavat valoakin, jotta jyrkkä rinne ei pala puhki.
+  float brush=fine.z*.62+wide.z*.38,l=min(dot(m,SUN),.62);
+  l+=dot((wide.xy-.5)*.30+(fine.xy-.5)*(.12+.50*near)+(tiny.xy-.5)*.46*near*near,vec2(-.47,.81))-smoothstep(.52,.70,brush)*(.05+.12*near);
+  float soft=.060+d*.00018;
+  // Neljä sävyä kapein liukumin: valo, puolivalo, varjo ja syvä varjo.
+  float hi=smoothstep(.485-soft,.485+soft,l),mid=smoothstep(.235-soft,.235+soft,l),low=smoothstep(-.06-soft,-.06+soft,l);
+  vec3 shade=mix(vec3(.445,.595,.885),vec3(.585,.735,.955),low);
+  vec3 c=mix(mix(shade,vec3(.790,.885,.985),mid),vec3(.995,.985,.965),hi);
+  c+=(l-.45)*vec3(.11,.095,.055);
+  c=mix(mix(shade,vec3(.635,.780,.970),mid),c,lit);
+  // Tuulen piirtämät lyhyet vedot antavat vauhdille vastinpinnan.
+  float dash=smoothstep(.66,.72,fine.z+.12*(wide.z-.5))*near*smoothstep(3.,8.,d);
+  c=mix(c,mix(vec3(.70,.83,.975),vec3(1.),1.-lit),dash*.60);
+  c*=1.-.10*smoothstep(.10,.18,g.g)*(1.-hi*.4);
+  // Jyrkänteessä paistaa kallio lohkottuna valoon ja varjoon.
+  float steep=n.y+(fine.z-.5)*.20+(wide.z-.5)*.20;
+  if(steep<.53){
+    float mip=clamp(log2(d*.05),0.,6.);
+    vec4 crag=textureLod(grain,vec2(P.x-P.z*.8,P.y*1.5)*.052,mip);
+    float face=smoothstep(.47,.52,crag.z*.8+.35*dot(n,KEY));
+    vec3 rock=mix(vec3(.235,.275,.430),vec3(.50,.505,.600),face);
+    rock=mix(rock,vec3(.62,.83,.95),smoothstep(.60,.64,textureLod(grain,vec2((P.x-P.z)*.09,P.y*.018),mip).z)*.9);
+    c=mix(c,rock*mix(.82,1.06,lit*mid),smoothstep(.53,.495,steep));
+  }
   float away=max(smoothstep(2440.,2585.,q.y),smoothstep(690.,800.,abs(q.x))*smoothstep(2100.,2350.,q.y));
-  h=mix(h,plain(q),away);
-  o=vec4(tone(haze(h,P,mix(1.,.115,away))),1.);
+  if(away>0.)c=mix(c,plain(q),away);
+  o=vec4(mix(c,F.rgb,F.a),1.);
 }`);
 
   // Tausta: laakso, jäätynyt järvi ja metsät. Etäisyys sulautuu tunturijonoon.
   const valley=program(place+`
-layout(location=0) in vec3 at;out vec3 P;void main(){P=at+vec3(eye.x,0.,eye.z)*0.;gl_Position=place(P);}`,air+`
+layout(location=0) in vec3 at;out vec3 P;void main(){P=at;gl_Position=place(P);}`,`
 in vec3 P;out vec4 o;uniform sampler2D grain;
+vec3 rim(vec2 d){float s=max(dot(normalize(d),normalize(SUN.xz)),0.);return mix(MIST,GLOW,.8*s*s*s);}
 ${lowland}
 void main(){
-  vec3 h=plain(P.xz);
-  o=vec4(tone(haze(h,P,.115)),1.);
+  vec3 d=P-eye;float l=length(d)*.150;
+  o=vec4(mix(plain(P.xz),rim(d.xz),1.-exp(-l*.00040-l*l*.00000014)),1.);
 }`);
 
   /* ---- Kappaleet: sama ohjelma puille, rakennuksille, laskijalle ja välineelle ---- */
@@ -1297,9 +1329,9 @@ void main(){
 layout(location=0) in vec3 at;layout(location=1) in vec4 dir;layout(location=2) in vec4 paint;
 layout(location=3) in vec4 m0;layout(location=4) in vec4 m1;layout(location=5) in vec4 m2;layout(location=6) in vec4 mark;
 `;
-  const solid=program(place+attributes+`
-out vec3 P,N,Q;out vec4 C,E;out float S;
-void main(){
+  const shape=`
+vec3 P,N;
+void form(){
   vec3 q=at;
   // Tuuli lepattaa vaatteen pintaa vauhdin mukaan.
   if(mark.x>0.)q+=dir.xyz*sin(dot(at,vec3(43.,31.,37.))-clock*41.)*sin(at.y*29.+clock*23.)*.0042*mark.x;
@@ -1307,36 +1339,55 @@ void main(){
   P=vec3(dot(m0,h),dot(m1,h),dot(m2,h));
   // Mittakaava voi olla epätasainen puissa.
   vec3 k=vec3(dot(vec3(m0.x,m1.x,m2.x),vec3(m0.x,m1.x,m2.x)),dot(vec3(m0.y,m1.y,m2.y),vec3(m0.y,m1.y,m2.y)),dot(vec3(m0.z,m1.z,m2.z),vec3(m0.z,m1.z,m2.z)));
-  vec3 n=dir.xyz/k;N=vec3(dot(m0.xyz,n),dot(m1.xyz,n),dot(m2.xyz,n));
-  C=paint;S=dir.w;E=mark;Q=at;
-  gl_Position=place(P);
-}`,air+`
-in vec3 P,N,Q;in vec4 C,E;in float S;out vec4 o;
-uniform sampler2D grain,ground;uniform sampler2DShadow veil;uniform vec3 center;
-const vec3 A=${glsl(sideways)},B=${glsl(upward)};
+  vec3 n=dir.xyz/k;N=normalize(vec3(dot(m0.xyz,n),dot(m1.xyz,n),dot(m2.xyz,n)));
+}
+`;
+  const solid=program(place+attributes+shape+`
+uniform sampler2D ground;
+out vec3 n,v,Q;out vec4 C,F;out vec3 E;
 void main(){
-  vec3 to=eye-P,n=normalize(N),v=normalize(to);
-  vec3 a=C.rgb*C.rgb;float gloss=max(S,0.);
-  float lit=mix(texture(ground,vec2(P.x/1640.+.5,(P.z+20.)/2620.)).r,1.,min(E.z,1.));
-  if(E.w>0.){
-    vec3 r=P-center+n*.022;vec2 s=vec2(dot(r,A),dot(r,B));
-    if(max(abs(s.x),abs(s.y))<2.3)lit*=mix(1.,texture(veil,vec3(s/4.6+.5,clamp(.5-dot(r,SUN)/8.-.0025,0.,.999))),E.w);
-  }
+  form();
+  // Metsän varjo riittää kärjittäin. Laskija ei jää puun varjoon epäselväksi.
+  float lit=mix(smoothstep(.40,.70,textureLod(ground,vec2(P.x/1640.+.5,(P.z+20.)/2620.),0.).r),1.,min(mark.z,1.));
+  n=N;v=normalize(eye-P);Q=at;C=paint;E=vec3(dir.w,mark.y,lit);F=mist(P,1.);
+  gl_Position=place(P);
+}`,`
+in vec3 n,v,Q;in vec4 C,F;in vec3 E;out vec4 o;
+uniform sampler2D grain;
+void main(){
+  vec3 m=normalize(n),a=C.rgb;float gloss=max(E.x,0.);
   if(E.y>0.){
     // Lumi tarttuu vaatteisiin laikkuina, eniten ylöspäin osoittaviin pintoihin.
-    float w=texture(grain,Q.xy*2.7+Q.z*1.9).z*.7+texture(grain,Q.zy*6.1).z*.3+.12*n.y;
-    float k=smoothstep(1.02-.62*E.y,1.12-.62*E.y,w+.14);
-    a=mix(a,vec3(.88,.91,.96),k);gloss*=1.-k;
+    float w=texture(grain,Q.xy*2.7+Q.z*1.9).z*.7+texture(grain,Q.zy*6.1).z*.3+.12*m.y;
+    float k=smoothstep(1.06-.62*E.y,1.09-.62*E.y,w+.14);
+    a=mix(a,vec3(.97,.98,1.),k);gloss*=1.-k;
   }
-  float d=dot(n,SUN),l=(max(d,0.)+.10*smoothstep(-.5,.3,d))*lit;
-  vec3 c=a*(WARM*l+(COLD*(.58+.42*n.y)+BOUNCE*.52*(.5-.5*n.y))*C.a*(1.+.55*E.w)+vec3(.13,.08,.05)*E.w*C.a);
-  float f=pow(1.-max(dot(n,v),0.),3.);
-  c+=(WARM*.17*(.25+max(dot(-v,SUN),0.))*lit+COLD*.10)*f*C.a*(.35+a*1.4);
-  vec3 r=reflect(-v,n);
-  c+=gloss*(WARM*pow(max(dot(r,SUN),0.),36.)*1.3*lit+COLD*.30*smoothstep(-.1,.9,r.y)*(.25+f));
-  if(S<0.)c=a*-S*5.;
-  o=vec4(tone(haze(c,P,1.)),1.);
+  // Valo, puolivarjo ja varjo. Varjo siirtyy kohti sinistä, valo kohti keltaista.
+  float d=dot(m,KEY)+(C.a-.86)*.9;
+  float light=smoothstep(.20,.30,d)*E.z,half_=smoothstep(-.30,-.18,d);
+  // Lämmin väri varjostuu punaiseen, viileä siniseen.
+  float warm=clamp((a.r-a.b)*1.5,0.,1.);
+  vec3 dark=a*mix(vec3(.475,.575,.830),vec3(.76,.56,.70),warm)+vec3(.018,.030,.075),dim=a*mix(vec3(.715,.815,.965),vec3(.90,.78,.82),warm)+vec3(.02,.03,.05);
+  vec3 c=mix(mix(dark,dim,half_),a*vec3(1.05,1.02,.97)+vec3(.022,.012,0.),light);
+  // Vastavalo piirtää lämpimän reunan auringon puolelle.
+  float edge=1.-max(dot(m,v),0.);
+  c+=smoothstep(.60,.70,edge)*smoothstep(.05,.30,dot(m,SUN))*E.z*(vec3(.30,.22,.12)+a*.22);
+  c+=gloss*smoothstep(.80,.86,dot(reflect(-v,m),KEY))*vec3(.42,.42,.40);
+  if(E.x<0.)c=a*1.12;
+  o=vec4(mix(c,F.rgb,F.a),1.);
 }`);
+  // Mustereuna: sama kappale hieman paksumpana, vain takapinnat. Viiva on sävytetty kappaleen omasta väristä.
+  const inkProgram=program(place+attributes+shape+`
+uniform vec2 pixel;out vec4 K;
+void main(){
+  form();
+  vec4 g=place(P);vec2 m=(view*N).xy;
+  float w=g.w,wide=min(w,mark.w>0.?26.:15.)*(mark.w>0.?1.:smoothstep(38.,22.,w));
+  g.xy+=m/max(length(m),.12)*pixel*wide;g.z+=.010+.0007*w;
+  vec4 f=mist(P,1.);
+  K=vec4(mix(paint.rgb*vec3(.24,.22,.34)+vec3(.035,.045,.115),f.rgb,f.a),1.);
+  gl_Position=g;
+}`,'in vec4 K;out vec4 o;void main(){o=K;}');
   // Laskijan varjo piirretään auringon suunnasta omaan karttaansa.
   const shadow=program(attributes+`
 uniform vec3 center;const vec3 A=${glsl(sideways)},B=${glsl(upward)};
@@ -1351,73 +1402,67 @@ void main(){
 float hash(float n){return fract(sin(n*127.1)*43758.5453);}
 float grid(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float n=i.x+i.y*57.;
   return mix(mix(hash(n),hash(n+1.),f.x),mix(hash(n+57.),hash(n+58.),f.x),f.y);}
-float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*grid(p);p=p*2.03+7.1;a*=.5;}return s;}
-float ridge(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){float n=1.-abs(2.*grid(p)-1.);s+=a*n*n;p=p*2.07+3.7;a*=.5;}return s;}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*grid(p);p=p*2.03+7.1;a*=.5;}return s;}
+float ridge(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){float n=1.-abs(2.*grid(p)-1.);s+=a*n*n;p=p*2.07+3.7;a*=.5;}return s;}
 `;
-  // Tunturijono maalataan kerran kuvaksi. Alla kerroksittain vaaleneva etäisyys.
-  const panorama=program(full,air+noise+`
+  // Koko taivas maalataan kerran kuvaksi: väriliuku, aurinko, pilvet ja neljä tunturijonoa.
+  const panorama=program(full,`
+vec3 rim(vec2 d){float s=max(dot(normalize(d),normalize(SUN.xz)),0.);return mix(MIST,GLOW,.8*s*s*s);}
+`+noise+`
 in vec2 T;out vec4 o;
 void main(){
-  float az=T.x*3.14159,y=T.y*.17+.075;
-  vec3 dir=normalize(vec3(sin(az),0.,cos(az)));
-  vec4 sum=vec4(0.);
+  float az=T.x*3.14159,v=T.y*.5+.5,y=v*v*.9-.1;
+  vec3 dir=normalize(vec3(sin(az),y,cos(az)));vec2 side=normalize(dir.xz);
+  vec3 low=rim(dir.xz);
+  // Käsin vedetyt värivyöhykkeet.
+  float e=y+.050*(fbm(vec2(az*3.1,y*5.)+3.)-.5);
+  vec3 c=mix(low,vec3(.590,.800,.965),smoothstep(.02,.17,e));
+  c=mix(c,vec3(.365,.640,.915),smoothstep(.15,.36,e));
+  c=mix(c,vec3(.225,.485,.820),smoothstep(.36,.78,e));
+  float s=max(dot(dir,SUN),0.);
+  c=1.-(1.-c)*(1.-vec3(1.,.80,.52)*(.42*smoothstep(.90,.995,s)+.30*smoothstep(.60,.93,s)));
+  c=mix(c,vec3(1.,.985,.90),smoothstep(.99835,.99855,s)*.75+smoothstep(.99935,.99945,s)*.25);
+  // Pilvet: litteä pohja, pyöreä valoisa selkä.
+  for(int i=0;i<3;i++){
+    float k=float(i),h=.115+k*.10,flat_=.030+.018*k;
+    float x=az*(2.3-k*.45)+k*4.7,b=fbm(vec2(x*1.3,k*9.))*1.05+.34*fbm(vec2(x*5.2,k*3.+2.));
+    float top=(b-.60)*flat_*6.4,q=y-h;
+    float puffy=.010*fbm(vec2(az*34.,y*70.+k*5.));
+    float body=smoothstep(0.,.0035,top+puffy-q)*smoothstep(-.0035,.002,q+.010*fbm(vec2(az*16.,k)));
+    float bright=smoothstep(.38,.46,q/max(top,.004)+.5*(fbm(vec2(az*21.,y*44.))-.5));
+    vec3 w=mix(mix(vec3(.72,.82,.95),low,.35),mix(vec3(1.,.985,.96),vec3(1.,.94,.83),s*s),bright);
+    c=mix(c,w,body*(.92-.2*k));
+  }
+  // Tunturijonot: terävä harjanne jakaa rinteen valoon ja varjoon, kauimmainen on haalein.
   for(int i=0;i<4;i++){
     float k=float(i),x=az*(2.6+k*1.7)+k*9.3+20.;
-    float tall=mix(.082,.016,k/3.)*(.55+.9*smoothstep(-.6,.9,sin(az*1.7+k*2.1)+.4*sin(az*4.1+k)));
-    float top=(ridge(vec2(x,k*4.))*1.45-.12)*tall+.030-k*.016;
+    float tall=mix(.092,.018,k/3.)*(.55+.9*smoothstep(-.6,.9,sin(az*1.7+k*2.1)+.4*sin(az*4.1+k)));
+    float top=(i==3?fbm(vec2(x*.8,3.))*.95-.10:ridge(vec2(x,k*4.))*1.45-.12)*tall+.030-k*.011;
     if(y>top)continue;
-    float e=.004,slope=(ridge(vec2(x+e*(3.+k),k*4.))-ridge(vec2(x-e*(3.+k),k*4.)))/(2.*e);
+    float g=.004,slope=(ridge(vec2(x+g*(3.+k),k*4.))-ridge(vec2(x-g*(3.+k),k*4.)))/(2.*g);
     float depth=(top-y)/max(tall,.01);
-    float face=fbm(vec2(x*7.+depth*3.*sign(slope),depth*4.+k*7.));
-    float side=dir.x*SUN.x+dir.z*SUN.z;
-    float lit=smoothstep(.35,.62,face+slope*.035*(1.-side)-.10*side);
-    float snow=smoothstep(1.25,.25,depth+.7*face-.25);
-    vec3 c=mix(vec3(.20,.28,.40),vec3(.62,.72,.92),snow);
-    c=mix(c*vec3(.42,.56,.86),c*vec3(1.95,1.55,1.25),lit*.8);
-    c=mix(c,heaven(vec3(dir.x,.035,dir.z))*.94,mix(.50,.22,k/3.)+(1.-mix(.50,.22,k/3.))*smoothstep(.25,1.05,depth));
-    float soft=smoothstep(0.,.0016,top-y);
-    sum=vec4(mix(sum.rgb,c,soft),max(sum.a,soft));
+    float broad=ridge(vec2(x+.07,k*4.))-ridge(vec2(x-.07,k*4.)),from=clamp((az+.53)*2.5,-1.,1.);
+    float face=fbm(vec2(x*2.3+depth*1.5,depth*1.3-x*1.2+k*7.))-.47;
+    float lit=smoothstep(-.03,.03,clamp(broad*from*1.1,-.11,.11)+face*.75+clamp(slope*from*.012,-.05,.05));
+    vec3 m=mix(vec3(.500,.655,.900),vec3(1.,.965,.905),lit);
+    float bare=smoothstep(.60,.64,fbm(vec2(x*9.,depth*7.+k))+.10*depth);
+    m=mix(m,vec3(.42,.54,.76),bare*.38);
+    if(i==3)m=mix(m,vec3(.43,.59,.73),smoothstep(.42,.47,fbm(vec2(x*7.,y*160.))+.35*depth));
+    m=mix(m,low,max(mix(.50,.20,k/3.)+.42*smoothstep(.35,1.1,depth),smoothstep(.026,-.022,y)));
+    c=mix(c,m,smoothstep(0.,.0014,top-y));
   }
-  vec3 far=heaven(vec3(dir.x,.035,dir.z))*.94;
-  o=vec4(sqrt(mix(far*.86,sum.rgb,sum.a)*.5),sum.a);
+  o=vec4(c,1.);
 }`);
-  const sky=program(full,air+`
-in vec2 T;out vec4 o;uniform sampler2D grain,far;uniform mat3 back;
+  const sky=program(full,`
+in vec2 T;out vec4 o;uniform sampler2D far;uniform mat3 back;uniform float sink;
 void main(){
-  vec3 d=normalize(back*vec3(T/lens,1.));
-  vec3 c=heaven(d);
-  float s=max(dot(d,SUN),0.);
-  c+=vec3(9.,6.4,3.6)*smoothstep(.99955,.9998,s)+vec3(1.5,.8,.35)*pow(s,420.);
-  if(d.y>.0){
-    vec2 q=d.xz/(d.y+.16);
-    float w=texture(grain,q*vec2(.045,.115)+vec2(clock*.0004,.3)).z*.62+texture(grain,q*vec2(.13,.37)+.4).z*.38;
-    float k=smoothstep(.50,.80,w)*smoothstep(.02,.16,d.y)*smoothstep(1.,.35,d.y);
-    c=mix(c,vec3(.95,.80,.74)+vec3(1.4,.72,.30)*pow(s,8.),k*.55);
-  }
-  float az=atan(d.x,d.z)/6.28318+.5,y=(d.y/length(d.xz)-.075)/.34+.5;
-  if(y<1.){vec4 m=texture(far,vec2(az,max(y,.004)));c=mix(c,m.rgb*m.rgb*2.,m.a);}
-  o=vec4(tone(c),1.);
+  vec3 d=back*vec3(T/lens,1.);
+  // Tunturit seisovat laakson reunalla: ylhäältä katsottuna reuna on alempana, joten kuva laskeutuu sen mukana.
+  float y=d.y/length(d.xz);y=(y+sink*smoothstep(.55,.0,y)+.1)/.9;
+  o=vec4(textureLod(far,vec2(atan(d.x,d.z)/6.28318+.5,sqrt(clamp(y,0.,.998))),0.).rgb,1.);
 }`);
 
-  /* ---- Lumipöly, ura ja viima ---- */
-  const powder=program(place+`
-layout(location=0) in vec2 at;layout(location=1) in vec4 a;layout(location=2) in vec4 b;
-out vec2 T;out vec3 P;out float K,H;
-void main(){
-  float c=cos(b.y),s=sin(b.y);vec2 r=vec2(c*at.x-s*at.y,s*at.x+c*at.y)*a.w;
-  vec3 X=vec3(view[0].x,view[1].x,view[2].x),Y=vec3(view[0].y,view[1].y,view[2].y);
-  P=a.xyz+X*r.x+Y*r.y;T=at*.5+.5;H=b.z;
-  gl_Position=place(P);K=b.x*smoothstep(.7,3.6,gl_Position.w-a.w);
-}`,air+`
-in vec2 T;in vec3 P;in float K,H;out vec4 o;uniform sampler2D puff;
-void main(){
-  vec4 t=texture(puff,T);float a=t.a*K;
-  if(a<.004)discard;
-  vec3 v=normalize(P-eye);
-  // Aurinko paistaa pilven läpi: vastavalossa reuna hehkuu.
-  vec3 c=vec3(.93,.95,.98)*(WARM*(.10+1.15*t.r*t.r*H+.6*pow(max(dot(v,SUN),0.),6.))+COLD*(.42+.55*t.r));
-  o=vec4(tone(haze(c,P,1.))*a,a);
-}`);
+  /* ---- Ura ja viima ---- */
   const streak=program(place+`
 layout(location=0) in vec2 at;layout(location=1) in vec4 a;uniform vec3 wind;uniform vec2 thin;
 out float K;out vec2 T;
@@ -1428,24 +1473,24 @@ void main(){
   vec3 e=q-wind*(at.y*.5+.5);
   vec4 g=place(e),h=place(q-wind),k=place(q);
   vec2 d=normalize((h.xy/max(h.w,.2)-k.xy/max(k.w,.2))/lens.yx*vec2(lens.y,lens.x)+1e-5);
-  float w=(.004+.007*a.w)*thin.x;
+  float w=(.005+.008*a.w)*thin.x;
   g.xy+=vec2(-d.y,d.x)*at.x*w*lens*1.4;
   if(length(wind)<.03)g.xy+=d*at.y*w*lens*1.4;
   float z=k.w;K=smoothstep(.7,2.6,z)*smoothstep(17.,8.,z)*thin.y*(.35+.65*a.w);T=at;
   gl_Position=min(h.w,k.w)<.3?vec4(2.,2.,2.,1.):g;
-}`,'in float K;in vec2 T;out vec4 o;void main(){float a=K*(1.-T.x*T.x);o=vec4(vec3(1.,.985,.96)*a,a);}');
+}`,'in float K;in vec2 T;out vec4 o;void main(){float a=K*(1.-T.x*T.x);o=vec4(vec3(1.,1.,1.)*a,a);}');
   const trackProgram=program(place+`
-layout(location=0) in vec4 at;layout(location=1) in vec2 b;out vec3 P;out vec2 T;
-void main(){P=at.xyz;T=vec2(at.w,b.x);gl_Position=place(P);gl_Position.z-=.0016*gl_Position.w;}`,air+`
-in vec3 P;in vec2 T;out vec4 o;uniform sampler2D grain;
+layout(location=0) in vec4 at;layout(location=1) in vec2 b;out vec2 T;out vec4 F;
+void main(){T=vec2(at.w,b.x);F=mist(at.xyz,1.);gl_Position=place(at.xyz);gl_Position.z-=min(.0016,.00007*gl_Position.w)*gl_Position.w;}`,`
+in vec2 T;in vec4 F;out vec4 o;
 void main(){
-  float x=abs(T.x),k=T.y*smoothstep(1.,.82,x);
-  float n=texture(grain,P.xz*.9).z;
-  float groove=1.-smoothstep(.5,.72,x+.14*(n-.5)),bank=smoothstep(.55,.78,x)*smoothstep(1.,.86,x);
-  vec3 c=mix(vec3(.36,.52,.86),vec3(1.9,1.62,1.36),bank*step(0.,T.x)*.8+.12*n);
-  float a=k*(groove*.40+bank*.30);
-  o=vec4(tone(haze(c,P,1.))*a,a);
+  float x=abs(T.x),k=T.y*smoothstep(1.,.90,x);
+  float bank=smoothstep(.60,.66,x);
+  vec3 c=mix(mix(vec3(.52,.68,.93),vec3(.64,.79,.97),step(0.,T.x)),vec3(1.),bank);
+  float a=k*mix(.80,.70*step(0.,T.x)+.2,bank);
+  o=vec4(mix(c,F.rgb,F.a)*a,a);
 }`);
+
 
   /* ---- Kuviot ---- */
   const grain=(()=>{
@@ -1465,19 +1510,8 @@ void main(){
       d[i+2]=255*(h[y*n+x]-low)/(high-low);d[i+3]=random()*255;
     }
     const t=texture(n,n,d);
-    if(sharp)gl.texParameterf(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,4);
+    if(sharp)gl.texParameterf(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,2);
     return t;
-  })();
-  const puff=(()=>{
-    const n=96,d=new Uint8Array(n*n*4),b=Array.from({length:26},()=>{const a=random()*TAU,r=sqrt(random())*.5;return [cos(a)*r,sin(a)*r,rand(.16,.36)]});
-    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-      const u=x/(n-1)*2-1,v=y/(n-1)*2-1,i=(y*n+x)*4;
-      let a=0,l=0;
-      for(const [p,q,r] of b){const k=max(0,1-((u-p)**2+(v-q)**2)/(r*r));a+=k*k*.42;l+=k*k*(.55+.9*(v-q))}
-      const e=smooth((1-hypot(u,v))/.55);
-      d[i]=d[i+1]=d[i+2]=255*sat(.35+l*.5);d[i+3]=255*sat(a)*e;
-    }
-    return texture(n,n,d,{clamp:1});
   })();
   const quadBuffer=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,quadBuffer);
@@ -1486,7 +1520,7 @@ void main(){
   gl.bindVertexArray(plain);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   gl.bindVertexArray(null);
   const far=(()=>{
-    const w=2048,h=256,t=texture(w,h,null,{plain:1,clamp:1,round:1}),f=gl.createFramebuffer();
+    const w=min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),h=640,t=texture(w,h,null,{plain:1,clamp:1,round:1}),f=gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER,f);
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
     gl.viewport(0,0,w,h);gl.disable(gl.DEPTH_TEST);
@@ -1556,13 +1590,13 @@ void main(){
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,c);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-    if(sharp)gl.texParameterf(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,4);
+    if(sharp)gl.texParameterf(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,2);
     c.width=c.height=1;
     return t;
   })();
 
-  /* ---- Maaston laatat. Sivu 16–1024 m, aina 32 × 32 ruutua. ---- */
-  const cells=32,row=cells+1,levels=6,tileBytes=12*row*row;
+  /* ---- Maaston laatat. Sivu 16–1024 m, aina 24 × 24 ruutua. ---- */
+  const cells=24,row=cells+1,levels=6,tileBytes=12*row*row;
   const tileGrid=gl.createBuffer(),tileIndex=gl.createBuffer(),tileCount=cells*cells*6;
   {
     const v=new Uint8Array(row*row*2),q=new Uint16Array(tileCount);
@@ -1602,22 +1636,22 @@ void main(){
     Object.assign(t,{x,z,size,key,mid:(low+high)/2,r:hypot(size*.71,(high-low)/2),used:turnCount});
     tiles.set(key,t);return t;
   }
-  let turnCount=0,budget=1e9,chosen=[];
-  const reach=l=>38*2**l;
-  function find(x,z,l,must){
-    const size=16<<l,key=l*1e8+(x/16+400)*1e4+z/16+400;
-    let t=tiles.get(key);
-    if(!t){if(budget<=0&&!must)return null;budget--;t=bake(x,z,size,key)}
-    t.used=turnCount;return t;
-  }
-  function choose(t,l,cam){
-    if(!sees(cam,t.x+t.size/2,t.mid,t.z+t.size/2,t.r))return;
-    const d=hypot(max(t.x-cam.eye[0],0,cam.eye[0]-t.x-t.size),max(t.z-cam.eye[2],0,cam.eye[2]-t.z-t.size));
+  let turnCount=0,budget=1e9,chosen=[],wanted=[];
+  const reach=l=>36*2**l,tileKey=(x,z,l)=>l*1e8+(x/16+400)*1e4+z/16+400;
+  // Puuttuva laatta menee jonoon; siihen asti sen paikalla on karkeampi.
+  function choose(t,l,eye,cam){
+    if(cam&&!sees(cam,t.x+t.size/2,t.mid,t.z+t.size/2,t.r))return;
+    t.used=turnCount;
+    const d=hypot(max(t.x-eye[0],0,eye[0]-t.x-t.size),max(t.z-eye[2],0,eye[2]-t.z-t.size));
     if(l&&d<reach(l-1)){
-      const h=t.size/2,four=[[0,0],[h,0],[0,h],[h,h]].map(([a,b])=>find(t.x+a,t.z+b,l-1));
-      if(four.every(Boolean)){for(const c of four)choose(c,l-1,cam);return}
+      const h=t.size/2,four=[];
+      for(const [a,b] of [[0,0],[h,0],[0,h],[h,h]]){
+        const key=tileKey(t.x+a,t.z+b,l-1),c=tiles.get(key);
+        if(c)four.push(c);else wanted.push({x:t.x+a,z:t.z+b,size:h,key,d:(cam?0:1e4)+d});
+      }
+      if(four.length===4){for(const c of four)choose(c,l-1,eye,cam);return}
     }
-    t.level=l;chosen.push(t);
+    if(cam){t.level=l;t.d=d;chosen.push(t)}
   }
   function sees({eye,view:v,lens:[a,b]},x,y,z,r){
     x-=eye[0];y-=eye[1];z-=eye[2];
@@ -1625,11 +1659,21 @@ void main(){
     if((abs(v[0]*x+v[3]*y+v[6]*z)*a-f)>r*hypot(1,a))return false;
     return (abs(v[1]*x+v[4]*y+v[7]*z)*b-f)<=r*hypot(1,b);
   }
-  function snowfield(cam){
-    turnCount++;chosen=[];
-    for(let x=-2048;x<2048;x+=1024)for(let z=-1024;z<3072;z+=1024)choose(find(x,z,levels,true),levels,cam);
-    budget=3;
+  const roots=[];for(let x=-2048;x<2048;x+=1024)for(let z=-1024;z<3072;z+=1024)roots.push([x,z]);
+  function snowfield(cam,ahead){
+    turnCount++;
+    do{
+      chosen=[];wanted=[];
+      for(const [x,z] of roots)choose(tiles.get(tileKey(x,z,levels))||bake(x,z,1024,tileKey(x,z,levels)),levels,cam.eye,cam);
+      // Sama kysely sekunnin päästä joka suuntaan: käännös tai vauhti ei paljasta keskeneräistä rinnettä.
+      for(const [x,z] of roots)choose(tiles.get(tileKey(x,z,levels)),levels,ahead);
+      wanted.sort((a,b)=>a.d-b.d);
+      for(const q of wanted){if(budget<=0)break;if(!tiles.has(q.key)){bake(q.x,q.z,q.size,q.key);budget--}}
+    }while(wanted.length&&budget>1e3);
+    budget=2;
     if(tiles.size>460&&turnCount%30===0)for(const [k,t] of tiles)if(turnCount-t.used>240&&t.size<1024){tiles.delete(k);spare.push(t)}
+    // Lähin ensin: kumpareen taakse jäävää ei maalata turhaan.
+    chosen.sort((a,b)=>a.d-b.d);
     const {u}=snowProgram;
     for(const t of chosen){
       const r=reach(t.level);
@@ -1653,7 +1697,7 @@ void main(){
   /* ---- Mallit näytönohjaimelle ja ruudun kaikki kappaleet yhteen puskuriin ---- */
   const models=[],instances=gl.createBuffer();
   let packed=new Float32Array(16*2048);
-  function model(sheets){
+  function model(sheets,ink=0){
     // Usea malli samaan osaan: lähimmästä kaukaisimpaan.
     const s=sheets,n=s.p.length,raw=new ArrayBuffer(n*20),f=new Float32Array(raw),b=new Int8Array(raw),c=new Uint8Array(raw);
     s.p.forEach(([a,m,col,k,shine],i)=>{
@@ -1663,7 +1707,12 @@ void main(){
       b[i*20+15]=clamp(gloss,-1,1)*127;
       c[i*20+16]=col>>16&255;c[i*20+17]=col>>8&255;c[i*20+18]=col&255;c[i*20+19]=k*255;
     });
-    const m={vao:gl.createVertexArray(),n:s.i.length,big:n>65535,data:new Float32Array(16*4),count:0,own:0};
+    // Kolmiot samaan kiertosuuntaan normaalin kanssa, jotta mustereuna löytää takapinnat.
+    for(let i=0;i<s.i.length;i+=3){
+      const [a,b,c]=[0,1,2].map(k=>s.p[s.i[i+k]]),m=cross(sub(b[0],a[0]),sub(c[0],a[0]));
+      if(dot(m,add(a[1],add(b[1],c[1])))<0){const q=s.i[i+1];s.i[i+1]=s.i[i+2];s.i[i+2]=q}
+    }
+    const m={vao:gl.createVertexArray(),n:s.i.length,big:n>65535,data:new Float32Array(16*4),count:0,own:0,ink};
     gl.bindVertexArray(m.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,raw,gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
@@ -1693,10 +1742,10 @@ void main(){
     gl.bindBuffer(gl.ARRAY_BUFFER,instances);
     gl.bufferData(gl.ARRAY_BUFFER,packed.subarray(0,n*16),gl.DYNAMIC_DRAW);
   }
-  function paintModels(own){
+  function paintModels(own,ink){
     gl.bindBuffer(gl.ARRAY_BUFFER,instances);
     for(const m of models){
-      if(!(own?m.own:m.count))continue;
+      if(!(own?m.own:m.count)||ink&&!m.ink)continue;
       gl.bindVertexArray(m.vao);
       for(let k=0;k<4;k++)gl.vertexAttribPointer(3+k,4,gl.FLOAT,false,64,m.at+k*16);
       gl.drawElementsInstanced(gl.TRIANGLES,m.n,m.big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0,own?m.own:m.count);
@@ -1704,8 +1753,8 @@ void main(){
   }
 
   /* ---- Laskija: 10-vuotias, noin 140 cm. Oranssi talvitakki, musta pipo. ---- */
-  const paint={coat:0xee5a14,seam:0xb8410c,trim:0x23262d,band:0xd9dde0,pants:0x24282f,knee:0x2d323a,boot:0x1b1c20,sole:0x55585c,
-    glove:0x17181c,palm:0x3a3d44,skin:0xe2ad8d,cheek:0xd98a70,lip:0xb8705e,hair:0x6d4a30,hat:0x16171a,eye:0x1d2430,white:0xf2f0ec};
+  const paint={coat:0xf46a1f,seam:0xd64f14,trim:0x2b3047,band:0xf3f5f2,pants:0x37405f,knee:0x434d70,boot:0x3a3346,sole:0x9aa0ae,
+    glove:0x2a2f45,palm:0x525a78,skin:0xf2bd98,cheek:0xee9378,lip:0xcf6f62,hair:0x8a5631,hat:0x22263a,eye:0x232a44,white:0xffffff};
   // Toppauksen tikkaukset vaakaan, laskokset niiden väliin.
   const quilt=(p,gap=.062,deep=.006,at=0)=>bump(p,(x,y,z)=>{
     const w=(y-at)/gap,t=abs(w-Math.round(w))*2;
@@ -1713,15 +1762,15 @@ void main(){
   },.01);
   const folds=(p,k=.004)=>bump(p,(x,y,z)=>k*(sin(y*47+x*30)*.6+sin(y*83-z*41+x*17)*.4),.008);
   const stripe=(y,a,b)=>(X,Yy)=>abs(Yy-y)<.011?paint.band:abs(Yy-y)<.016?paint.trim:b!==undefined&&Yy<b?paint.trim:a;
-  const G=.0135;
+  const G=.0185;
   const parts={};
   // Lantio: housut takin helman alla.
   parts.hips=model(sculpt([folds(el(0,-.01,-.012,.135,.105,.112,paint.pants),.003),
-    both(cap(.05,-.02,0,.085,-.075,.01,.088,.08,paint.pants,.03))],G));
+    both(cap(.05,-.02,0,.085,-.075,.01,.088,.08,paint.pants,.03))],G),1);
   // Takin alaosa seuraa vyötäröä, yläosa rintakehää. Nivel jää limityksen alle.
   parts.coat=model(sculpt([quilt(el(0,.055,-.004,.152,.13,.122,(x,y)=>y<-.045?paint.trim:paint.coat),.062,.006),
     both(el(.108,-.005,.05,.03,.032,.045,paint.seam,.02)),
-    cut(el(0,-.135,0,.13,.07,.10,paint.trim),paint.trim)],G));
+    cut(el(0,-.135,0,.13,.07,.10,paint.trim),paint.trim)],G),1);
   parts.chest=model(sculpt([
     quilt(el(0,.085,0,.156,.155,.118,stripe(.062,paint.coat)),.062,.006,.03),
     both(el(.105,.165,-.004,.075,.062,.08,paint.coat,.05)),
@@ -1730,44 +1779,48 @@ void main(){
     cap(-.062,.225,-.092,.062,.225,-.092,.05,.05,paint.seam,.04),el(0,.19,-.125,.085,.075,.05,paint.coat,.035),
     cut(el(0,.262,-.055,.062,.035,.052,paint.trim),paint.trim),
     ring(0,.235,.006,.068,.022,.034,paint.trim,.02,.95),
-    cap(0,-.02,.121,0,.20,.103,.0065,.0065,paint.trim)],G));
-  parts.arm=model(sculpt([quilt(cap(0,-.005,0,0,.2,.004,.066,.054,stripe(.132,paint.coat)),.055,.005,.02)],G));
+    cap(0,-.02,.121,0,.20,.103,.0065,.0065,paint.trim)],G),1);
+  parts.arm=model(sculpt([quilt(cap(0,-.005,0,0,.2,.004,.066,.054,stripe(.132,paint.coat)),.055,.005,.02)],G),1);
   parts.fore=model(sculpt([quilt(cap(0,0,0,0,.165,0,.056,.045,paint.coat),.05,.004,.01),
-    cap(0,.178,0,0,.195,0,.041,.04,paint.trim)],G));
+    cap(0,.178,0,0,.195,0,.041,.04,paint.trim)],G),1);
   parts.thigh=model(sculpt([folds(cap(0,-.01,0,0,.30,.004,.083,.066,(x,y)=>y>.235?paint.knee:paint.pants),.005),
-    el(0,.30,.026,.055,.058,.05,paint.knee,.03)],G));
+    el(0,.30,.026,.055,.058,.05,paint.knee,.03)],G),1);
   parts.shin=model(sculpt([folds(cap(0,0,.002,0,.205,-.004,.067,.066,(x,y)=>y<.05?paint.knee:paint.pants),.005),
-    ring(0,.225,-.004,.055,.016,.022,paint.trim,.012)],G));
+    ring(0,.225,-.004,.055,.016,.022,paint.trim,.012)],G),1);
   // Kenkä: pohja nilkan alapuolella, kärki eteen.
   parts.boot=model(sculpt([cap(0,.03,-.012,0,-.02,-.008,.05,.05,paint.boot),
     cap(0,-.034,-.012,0,-.044,.085,.043,.038,paint.boot,.04),
-    box(0,-.082,.036,.045,.014,.105,.012,paint.sole,.004),cap(-.03,-.004,.04,.03,-.004,.04,.006,.006,paint.band)],.0115));
+    box(0,-.082,.036,.045,.014,.105,.012,paint.sole,.004),cap(-.03,-.004,.04,.03,-.004,.04,.006,.006,paint.band)],.0155),1);
+  const reflect_=s=>{const o=sheet();for(const [a,n,c,k,g] of s.p)o.v([-a[0],a[1],a[2]],[-n[0],n[1],n[2]],c,k,g);o.i.push(...s.i);return o};
   // Nyrkki ja avokämmen. Sormet osoittavat y:hyn, kämmen z:aan.
-  parts.fist=model(sculpt([box(0,.045,.004,.037,.042,.031,.024,paint.glove),cap(.038,.03,.012,.022,.055,.036,.014,.013,paint.glove,.01),
-    ...[-.024,-.008,.008,.024].map(x=>cap(x,.075,.012,x,.05,.034,.0105,.0105,paint.glove,.006)),cap(0,-.012,0,0,.008,0,.038,.036,paint.palm,.01)],.009));
-  parts.palm=model(sculpt([box(0,.04,0,.036,.038,.017,.016,paint.glove),cap(.034,.026,.004,.062,.058,.012,.0125,.0105,paint.glove,.012),
+  {const s=sculpt([box(0,.045,.004,.037,.042,.031,.024,paint.glove),cap(.038,.03,.012,.022,.055,.036,.014,.013,paint.glove,.01),
+    ...[-.024,-.008,.008,.024].map(x=>cap(x,.075,.012,x,.05,.034,.0105,.0105,paint.glove,.006)),cap(0,-.012,0,0,.008,0,.038,.036,paint.palm,.01)],.0125);parts.fist=[model(s,1),model(reflect_(s),1)]}
+  {const s=sculpt([box(0,.04,0,.036,.038,.017,.016,paint.glove),cap(.034,.026,.004,.062,.058,.012,.0125,.0105,paint.glove,.012),
     ...[[-.027,.108],[-.009,.122],[.009,.12],[.026,.106]].map(([x,y])=>cap(x,.07,0,x*1.32,y,.004,.0115,.009,paint.glove,.006)),
-    el(0,.035,.014,.024,.026,.008,paint.palm),cap(0,-.012,0,0,.008,0,.038,.036,paint.palm,.01)],.009));
-  parts.neck=model(sculpt([cap(0,-.06,0,0,.09,.008,.05,.046,paint.trim)],.013));
+    el(0,.035,.014,.024,.026,.008,paint.palm),cap(0,-.012,0,0,.008,0,.038,.036,paint.palm,.01)],.0125);parts.palm=[model(s,1),model(reflect_(s),1)]}
+  parts.neck=model(sculpt([cap(0,-.06,0,0,.09,.008,.05,.046,paint.trim)],.018),1);
   // Pään origo on leuan ja niskan nivelessä. Mittasuhteet kouluikäisen, ei sarjakuvan.
   parts.head=model(sculpt([
-    el(0,.105,-.012,.077,.094,.09,(x,y,z)=>{
-      if(z>.045&&abs(x)>.030&&abs(x)<.062&&y>.05&&y<.082)return paint.cheek;return paint.skin}),
-    el(0,.05,.018,.056,.052,.062,(x,y,z)=>y>.038&&y<.0445&&abs(x)<.021&&z>.05?paint.lip:paint.skin,.035),
-    el(0,.018,.052,.024,.02,.022,paint.skin,.022),
-    cap(0,.098,.074,0,.071,.09,.008,.0125,paint.skin,.014),both(el(.0095,.066,.081,.008,.0065,.009,paint.skin,.008)),
-    both(el(.0275,.1,.066,.0175,.0105,.014,paint.white)),both(el(.027,.1,.0745,.0085,.0088,.007,paint.eye)),
-    both(cap(.0145,.117,.0765,.042,.1185,.066,.0045,.0038,paint.hair,.004)),
-    both(cap(.013,.1085,.0745,.043,.107,.0635,.0042,.0042,paint.skin,.006)),
-    // Hiusta näkyy niskassa ja ohimoilla pipon alta.
-    el(0,.075,-.062,.072,.052,.044,paint.hair,.012),both(el(.068,.098,.006,.013,.034,.028,paint.hair,.008)),
-    both(el(.079,.078,-.006,.011,.021,.014,paint.skin,.004))],.0072));
-  const rib=(p,k)=>bump(p,(x,y,z)=>.0024*cos(atan2(x,z)*k)*sat((.235-y)*16),.006);
-  parts.hat=model(sculpt([rib(el(0,.142,-.012,.091,.10,.104,paint.hat),34),rib(ring(0,.128,-.01,.083,.0125,.034,paint.hat,.012,1.13),34),
-    cut(el(0,.062,.012,.082,.072,.115,paint.hat)),cut(box(0,.0,-.02,.2,.092,.2,.01,paint.hat))],.0085));
+    el(0,.106,-.012,.082,.092,.09,(x,y,z)=>{
+      if(z>.036&&abs(x)>.030&&abs(x)<.066&&y>.044&&y<.076)return paint.cheek;return paint.skin}),
+    el(0,.052,.016,.060,.046,.060,(x,y,z)=>z>.045&&abs(x)<.030&&abs(y-.036-x*x*14)<.0042?paint.lip:z>.036&&abs(x)>.030&&y>.044?paint.cheek:paint.skin,.035),
+    el(0,.022,.050,.022,.016,.020,paint.skin,.022),
+    el(0,.072,.082,.0125,.0105,.013,paint.skin,.010),
+    both(el(.031,.099,.064,.0205,.0185,.0145,paint.white)),both(el(.0305,.0985,.0725,.0125,.0148,.0085,paint.eye)),both(el(.0345,.1045,.0797,.0036,.0040,.003,paint.white)),
+    both(cap(.017,.1265,.0745,.046,.1285,.062,.0050,.0040,paint.hair,.003)),
+    // Hiukset pörröttävät pipon alta otsalla, ohimoilla ja niskassa.
+    ...[[-.046,.05],[-.022,.071],[.004,.075],[.030,.067],[.052,.044]].map(([x,z],i)=>cap(x*.9,.146,z*.98,x+.006,.127-.006*(i&1),z+.007,.0125,.004,paint.hair,.006)),
+    el(0,.070,-.064,.074,.052,.046,paint.hair,.012),cap(-.03,.05,-.095,-.038,.018,-.108,.018,.006,paint.hair,.01),cap(.02,.05,-.097,.03,.012,-.106,.018,.006,paint.hair,.01),
+    both(el(.072,.096,.004,.014,.040,.030,paint.hair,.008)),
+    both(el(.083,.080,-.006,.011,.020,.014,paint.skin,.004))],.0088),1);
+  const rib=(p,k)=>bump(p,(x,y,z)=>.0022*cos(atan2(x,z)*k)*sat((.235-y)*16),.006);
+  // Pipo: paksu taite otsalla ja löysä lakki, joka lysähtää taakse.
+  parts.hat=model(sculpt([rib(el(0,.150,-.016,.088,.088,.100,paint.hat),26),el(.004,.222,-.056,.046,.040,.052,paint.hat,.055),
+    rib(ring(0,.146,-.012,.083,.0165,.030,(x,y)=>y<.121?0x171a2a:0x30364f,.006,1.13),26),
+    cut(el(0,.066,.012,.082,.072,.115,paint.hat)),cut(box(0,.0,-.02,.2,.1,.2,.01,paint.hat))],.0118),1);
 
   /* ---- Välineet. Origo lumen pinnassa, z eteen. ---- */
-  const deckPaint={red:0xc02a20,dark:0x1c2026,steel:0x9aa6ae,black:0x101216,seat:0x23272e,white:0xe9edf0,wood:0xb98a56,mint:0x2f9d8b};
+  const deckPaint={red:0xe03a2c,dark:0x2b3047,steel:0xb9c6d4,black:0x23273a,seat:0x363c56,white:0xf8fafc,wood:0xd0a066,mint:0x35b8a4};
   const kits={sled:(()=>{
     // Rattikelkka: muottikuori, pehmustettu istuin, kaksi takajalasta ja ohjattava etusuksi.
     const body=sculpt([
@@ -1780,16 +1833,16 @@ void main(){
       both(box(.19,.012,-.12,.011,.012,.34,.004,deckPaint.steel)),
       both(cap(.12,.16,.3,.2,.155,.3,.018,.02,deckPaint.dark)),
       cap(0,.19,.33,0,.12,.44,.038,.035,deckPaint.dark,.02)
-    ],.0165);
+    ],.0225);
     const fork=sculpt([cap(0,-.02,.14,0,.31,-.03,.016,.015,deckPaint.steel),el(0,.0,.14,.055,.045,.065,deckPaint.red,.02),
       cap(0,-.04,.14,0,-.1,.14,.022,.018,deckPaint.steel),
       cap(0,-.125,-.04,0,-.125,.3,.03,.026,deckPaint.black),cap(0,-.125,.3,0,-.055,.4,.026,.016,deckPaint.black,.01),
       box(0,-.152,.12,.012,.012,.17,.004,deckPaint.steel),
       swing(ring(0,.32,-.03,.118,.0165,.0165,deckPaint.dark),'x',[0,.32,-.03],-.62),
       swing(box(0,.32,-.03,.112,.009,.018,.008,deckPaint.steel,.01),'x',[0,.32,-.03],-.62),
-      swing(el(0,.327,-.03,.038,.018,.038,deckPaint.red,.01),'x',[0,.32,-.03],-.62)],.0145);
+      swing(el(0,.327,-.03,.038,.018,.038,deckPaint.red,.01),'x',[0,.32,-.03],-.62)],.0185);
     body.shine=c=>c===deckPaint.red?.55:c===deckPaint.steel?.8:.18;fork.shine=body.shine;
-    return {body:model(body),fork:model(fork)};
+    return {body:model(body,1),fork:model(fork,1)};
   })(),board:(()=>{
     const s=sheet(),n=28,L=.66,top=[],low=[];
     // Kärjet kaartuvat, pohjassa iso raita näkyy tempuissa.
@@ -1811,7 +1864,7 @@ void main(){
       for(const x of [-.062,.062])s.tube([x,.05,z-.05],[x*.5,.13,z],.012,deckPaint.black,.012,5);
     }
     s.shine=c=>c===deckPaint.black?.1:.6;
-    return {body:model(s)};
+    return {body:model(s,1)};
   })(),skis:(()=>{
     const s=sheet(),n=20,L=.46;
     let last=null;
@@ -1828,13 +1881,13 @@ void main(){
     const o=basis([0,0,0]);
     s.box(o,0,.04,-.09,.07,.034,.075,deckPaint.black);s.box(o,0,.04,.1,.07,.034,.06,deckPaint.black);
     s.shine=c=>c===deckPaint.black?.1:.6;
-    return {body:model(s)};
+    return {body:model(s,1)};
   })()};
 
   /* ---- Puut yksikön korkuisina. Kolme tarkkuutta samasta muodosta. ---- */
-  const frost=(low,high=0xf3f6fc,edge=-.12)=>(c,x,y,z,n)=>c||tint(low,high,smooth((n[1]-edge)/.36));
+  const frost=(low,high=0xfafcff,edge=-.12)=>(c,x,y,z,n)=>c||tint(low,high,smooth((n[1]-edge)/.16));
   const flora=[[],[],[],[],[]];
-  const three=(make,h,paintBy,ao)=>[1,1.75,3.1].map(k=>model(sculpt(make(),h*k,paintBy,ao)));
+  const three=(make,h,paintBy,ao)=>[1.1,1.9,3.3].map((k,i)=>model(sculpt(make(),h*k,paintBy,ao),i?0:1));
   // Taivaanrannan puu on muutaman pikselin korkuinen: kaksi kartiota riittää.
   const distant=(low,high,r)=>{const s=sheet();s.tube([0,-.03,0],[0,.62,0],r,low,r*.62,5);s.tube([0,.5,0],[0,1,0],r*.62,high,.004,5);return model(s)};
   for(let v=0;v<3;v++){
@@ -1842,14 +1895,14 @@ void main(){
     const lean=rand(-.05,.05),curl=rand(-.06,.06),knobs=Array.from({length:17},(_,i)=>{
       const y=.1+.76*i/17,a=i*2.4+v,r=.098*(1-y*.82);return [cos(a)*r,y,sin(a)*r,rand(.036,.066)*(1.25-y*.6)]});
     flora[0].push(three(()=>[cap(0,-.05,0,lean*.4,.5,0,.092,.062,0),cap(lean*.4,.5,0,lean+curl,.95,curl*.5,.062,.024,0,.03),
-      ...knobs.map(([x,y,z,r])=>el(x+lean*y,y,z,r,r*1.35,r,0,.03))],.034,frost(0x7f95ad),.05).concat(distant(0xc3cedf,0xdde4f0,.105)));
+      ...knobs.map(([x,y,z,r])=>el(x+lean*y,y,z,r,r*1.35,r,0,.03))],.034,frost(0x9db9dc),.05).concat(distant(0xb9cfeb,0xe6eefa,.105)));
     // Kuusi: kerroksittaiset oksat, lumi päällä ja tumma havu alla.
-    const tiers=8+v,turnBy=v*1.3;
+    const tiers=6+v,turnBy=v*1.3;
     const crown={c:0,k:0,b:[-.2,-.04,-.2,.2,1.02,.2],f:(x,y,z)=>{
-      const a=atan2(z,x),t=(1-y)*tiers,i=floor(t),s=t-i,R=.178*max(0,1-y)**.82*(.52+.48*s)*(1+.17*sin(a*5+i*2.1+turnBy)+.09*sin(a*9-i*3.3));
+      const a=atan2(z,x),t=(1-y)*tiers,i=floor(t),s=t-i,R=.186*max(0,1-y)**.80*(.44+.56*s)*(1+.20*sin(a*5+i*2.1+turnBy)+.05*sin(a*9-i*3.3));
       return max((hypot(x,z)-R-.006)*.62,-y-.03,y-1);
     }};
-    flora[1].push(three(()=>[crown],.026,(c,x,y,z,n)=>tint(0x23413c,0xeef3fa,smooth((n[1]+.02+.16*sin(x*70+y*40)*sin(z*60))/.42)),.05).concat(distant(0x8496a0,0xaebac6,.15)));
+    flora[1].push(three(()=>[crown],.026,(c,x,y,z,n)=>tint(0x2f6b6c,0xf8fbff,smooth((n[1]-.10+.12*sin(x*44+y*30)*sin(z*41))/.12)),.05).concat(distant(0x5f8f9b,0xb4cadb,.15)));
     // Kivi: lohkeama, jonka laelle lumi kerääntyy.
     const cuts=Array.from({length:7},()=>[unit([rand(-1,1),rand(-.3,1),rand(-1,1)]),rand(.33,.47)]);
     const boulder={c:0,k:0,b:[-.62,-.25,-.62,.62,.9,.62],f:(x,y,z)=>{
@@ -1857,7 +1910,7 @@ void main(){
       for(const [n,r] of cuts)d=max(d,(x*n[0]+(y-.25)*n[1]+z*n[2])-r);
       return d-.016*sin(x*17+v)*sin(y*15)*sin(z*19);
     }};
-    flora[4].push(three(()=>[boulder],.062,(c,x,y,z,n)=>tint(tint(0x56545a,0x7d7673,.5+.5*sin(y*31+x*9)),0xf1f4fa,smooth((n[1]-.52+.1*sin(x*13+z*11))/.16)),.08));flora[4][v].push(flora[4][v][2]);
+    flora[4].push(three(()=>[boulder],.062,(c,x,y,z,n)=>tint(tint(0x6d7291,0x8b8ca3,smooth(.5+1.4*sin(y*23+x*9))),0xf8fbff,smooth((n[1]-.50+.1*sin(x*13+z*11))/.07)),.08));flora[4][v].push(flora[4][v][2]);
   }
   // Kuurakoivu ja kelo ovat ohutta oksaa: putkia ja kuuran säikeitä.
   function branch(s,a,d,l,r,c,depth,sides,out){
@@ -1875,11 +1928,11 @@ void main(){
     flora[2].push([0,1,2,3].map(l=>{
       seed=start;
       const s=sheet(),tips=[];
-      branch(s,[0,-.03,0],unit([rand(-.08,.08),1,rand(-.08,.08)]),.42,.016,0xb7b3b8,l<2?3:l<3?2:1,l?3:5,tips);
+      branch(s,[0,-.03,0],unit([rand(-.08,.08),1,rand(-.08,.08)]),.42,.017,0x8f8fb0,l<2?3:l<3?2:1,l?3:5,tips);
       for(let i=0,m=[330,150,54,18][l],w=[.006,.0105,.02,.036][l];i<m;i++){
         const [o,d]=tips[floor(random()*tips.length)],a=add(o,[rand(-.075,.075),rand(-.06,.07),rand(-.075,.075)]);
         const b=add(a,add(mul(d,.05),[rand(-.06,.06),rand(-.075,.03),rand(-.06,.06)])),e=unit(cross(sub(b,a),[rand(-1,1),rand(-1,1),rand(-1,1)]));
-        const n=unit([a[0]*2.4,a[1]-.62,a[2]*2.4]),c=tint(0xdce4f4,0xfaf3f4,random());
+        const n=unit([a[0]*2.4,a[1]-.62,a[2]*2.4]),c=tint(0xd6e4f8,0xfff4f2,random());
         s.i.push(s.v(add(a,mul(e,w)),n,c),s.v(sub(a,mul(e,w)),n,c),s.v(b,n,c));
       }
       return model(s);
@@ -1889,11 +1942,11 @@ void main(){
       const s=sheet(),n=l>2?3:l?4:7;let a=[0,-.03,0],d=unit([rand(-.09,.09),1,rand(-.09,.09)]),r=.024;
       for(let i=0;i<7;i++){
         const b=add(a,mul(d,.13));
-        s.tube(a,b,r,tint(0x8d8a88,0xb4aca4,random()),r*.86,n);
+        s.tube(a,b,r,tint(0x8c869c,0xb3a9b4,random()),r*.86,n);
         if(i>1)for(let k=0;k<2;k++){
           const q=unit([rand(-1,1),rand(-.35,.5),rand(-1,1)]),e=add(b,mul(q,rand(.05,.17)*(1-i*.07)));
           if(l>2&&k)continue;
-          s.tube(b,e,r*.36,0x9d9690,.0025,3);
+          s.tube(b,e,r*.36,0x9a92a6,.0025,3);
           if(l<2&&q[1]>-.1)s.tube(add(b,[0,r*.4,0]),add(mix(b,e,.8),[0,r*.32,0]),r*.3,0xeef2f9,r*.12,3);
         }
         a=b;r*=.87;d=unit([d[0]+rand(-.11,.11),1,d[2]+rand(-.11,.11)]);
@@ -1904,7 +1957,7 @@ void main(){
   }
 
   /* ---- Mökit, köysirata, maali ja elävä tunturi ---- */
-  const wood={log:0x7d5136,dark:0x4d3224,plank:0x92613f,light:0xffb65a,snow:0xf2f5fb,steel:0x5d6a78};
+  const wood={log:0xa8643c,dark:0x6a3f35,plank:0xc07b48,light:0xffca62,snow:0xf8fbff,steel:0x7387a3};
   const cabinModel=(()=>{
     const s=sheet(),o=basis([0,0,0]),W=2.5,D=3.1,H=2.35;
     for(let i=0;i<9;i++){
@@ -1922,26 +1975,27 @@ void main(){
     };
     glow(-1.25,1.25,-D,.95,.9);glow(1.25,1.25,-D,.95,.9);glow(-W,1.25,1,1.1,.9,1);glow(W,1.25,-.8,1.1,.9,1);glow(0,2.95,-D,.6,.55);
     s.box(o,0,.95,-D-.18,.95,1.95,.1,wood.dark);
-    s.box(o,.9,3.9,1.4,.75,1.9,.75,0x6a6562);
-    return model(s);
+    s.box(o,.9,3.9,1.4,.75,1.9,.75,0x868aa2);
+    return model(s,1);
   })();
   // Paksu lumi katolla, räystäältä pyöristynyt.
-  const roofModel=model(sculpt([
+  const roofShape=()=>[
     swing(box(-1.62,3.42,0,1.95,.23,3.75,.2,0),'z',[-1.62,3.42,0],.6),swing(box(1.62,3.42,0,1.95,.23,3.75,.2,0),'z',[1.62,3.42,0],-.6),
-    cap(0,4.28,-3.5,0,4.28,3.5,.3,.3,0,.4),box(.9,4.95,1.4,.47,.16,.47,.14,0),el(0,-.5,0,4.2,.75,4.9,0)],.17,(c,x,y,z,n)=>n[1]<-.35?0x6d5648:0xf2f5fb,.3));
+    cap(0,4.28,-3.5,0,4.28,3.5,.3,.3,0,.4),box(.9,4.95,1.4,.47,.16,.47,.14,0),el(0,-.5,0,4.2,.75,4.9,0)],roofPaint=(c,x,y,z,n)=>n[1]<-.35?0x8a5b48:0xf8fbff;
+  const roofModel=[.33,.62].map((h,i)=>model(sculpt(roofShape(),h,roofPaint,.3),i?0:1));
   const pylonModel=(()=>{
     const s=sheet(),o=basis([0,0,0]);
     s.tube([0,-1.5,0],[0,14.6,0],.36,wood.steel,.2,9);s.box(o,0,14.5,0,6.3,.28,.34,wood.steel);
     for(const x of [-2.9,2.9]){s.box(o,x,14.75,0,.16,.2,2.6,0x39424d);s.box(o,x,14.92,0,.34,.12,2.4,wood.snow)}
     s.box(o,0,14.75,0,5.2,.16,.42,wood.snow);s.tube([0,-.6,0],[0,.35,0],1.1,wood.snow,.3,9);
-    return model(s);
+    return model(s,1);
   })();
   const gondola=(()=>{
-    const s=sculpt([box(0,-2.6,0,.82,.92,1.05,.3,(x,y,z)=>y>-2.75&&y<-2.05&&(abs(x)<.62||abs(z)<.82)?0x24394c:0xc9452d),
-      box(0,-1.66,0,.84,.11,1.07,.1,wood.snow,.06),cap(0,-1.7,0,0,-.75,.1,.045,.045,wood.steel),cap(0,-.75,.1,0,0,0,.045,.05,wood.steel)],.085);
+    const s=sculpt([box(0,-2.6,0,.82,.92,1.05,.3,(x,y,z)=>y>-2.75&&y<-2.05&&(abs(x)<.62||abs(z)<.82)?0x2f5674:0xe8512f),
+      box(0,-1.66,0,.84,.11,1.07,.1,wood.snow,.06),cap(0,-1.7,0,0,-.75,.1,.045,.045,wood.steel),cap(0,-.75,.1,0,0,0,.045,.05,wood.steel)],.15);
     const f=sheet(),o=basis([0,0,0]);
-    f.box(o,0,-2.62,0,1.6,1.8,2.04,0xc9452d);f.box(o,0,-2.4,0,1.64,.7,1.6,0x24394c);f.box(o,0,-1.63,0,1.66,.24,2.1,wood.snow);f.tube([0,-1.6,0],[0,0,0],.05,wood.steel,.05,4);
-    f.shine=s.shine=c=>c===0x24394c?.9:.3;return [model(s),model(f)];
+    f.box(o,0,-2.62,0,1.6,1.8,2.04,0xe8512f);f.box(o,0,-2.4,0,1.64,.7,1.6,0x2f5674);f.box(o,0,-1.63,0,1.66,.24,2.1,wood.snow);f.tube([0,-1.6,0],[0,0,0],.05,wood.steel,.05,4);
+    f.shine=s.shine=c=>c===0x2f5674?.9:.3;return [model(s,1),model(f)];
   })();
   const gate=(()=>{
     const s=sheet(),o=basis([0,0,0]);
@@ -1951,48 +2005,61 @@ void main(){
       s.tube([x,-.7,0],[x,.5,0],1.7,wood.snow,.5,10);s.box(o,x,8.35,0,1.6,.45,1.5,wood.snow);
     }
     s.box(o,0,7.1,0,26,.3,.5,wood.dark);s.box(o,0,5.1,0,26,.22,.4,wood.dark);s.box(o,0,7.42,0,26.6,.4,.85,wood.snow);
-    s.box(o,0,6.08,.04,24.6,1.8,.12,0x16293c);
+    s.box(o,0,6.08,.04,24.6,1.8,.12,0x1e3a5c);
     // Peliin saapuvalle näkyy nimi, kirjaimet laudoista.
     const letters={K:[[0,0,0,1],[0,.45,.6,1],[.12,.52,.62,0]],U:[[0,.14,0,1],[.6,.14,.6,1],[0,.12,.6,.12]],R:[[0,0,0,1],[0,.95,.58,.95],[.6,.95,.6,.5],[0,.5,.6,.5],[.16,.5,.62,0]],A:[[0,0,.3,1],[.3,1,.62,0],[.12,.36,.5,.36]]};
     [...'KUURA'].forEach((l,i)=>{for(const [a,b,c,d] of letters[l]){
       const x=k=>4.55-i*2.0-k*1.5-.0,y=k=>5.52+k*1.12;
       s.tube([-x(a)+.0,y(b),-.1],[-x(c),y(d),-.1],.105,0xf6f1e6,.105,6);
     }});
-    s.shine=()=>0;return model(s);
+    s.shine=()=>0;return model(s,1);
   })();
   const kota=model(sculpt([cap(0,-.3,0,0,3.3,0,2.0,.16,0),cut(el(0,.6,-2.0,.55,1.25,.6,0)),
-    ...[0,1,2,3,4].map(i=>cap(0,3,0,cos(i*1.26)*.42,4.1,sin(i*1.26)*.42,.05,.045,wood.dark)),el(0,-.4,0,2.9,.75,2.9,1)],.13,
-    (c,x,y,z,n)=>c>1?c:y>3.2?wood.dark:z<-1.1&&abs(x)<.55&&y<1.75&&y>.1&&n[2]>-.6?0xd88a3c:c||n[1]>.45+.2*sin(x*5+z*4)?0xf0f4fa:0x7b5a41,.3));
+    ...[0,1,2,3,4].map(i=>cap(0,3,0,cos(i*1.26)*.42,4.1,sin(i*1.26)*.42,.05,.045,wood.dark)),el(0,-.4,0,2.9,.75,2.9,1)],.23,
+    (c,x,y,z,n)=>c>1?c:y>3.2?wood.dark:z<-1.1&&abs(x)<.55&&y<1.75&&y>.1&&n[2]>-.6?0xffb84e:c||n[1]>.45+.2*sin(x*5+z*4)?0xf8fbff:0xa36c48,.3),1);
   const deer=(()=>{
-    const f=0x8d7a69,l=0xd9d0c4,d=0x54463b;
-    return model(sculpt([el(0,1.0,0,.22,.25,.48,(x,y)=>y>.92?f:l),cap(0,1.1,.38,0,1.28,.66,.14,.1,l,.1),cap(0,1.34,.7,0,1.2,.95,.09,.055,f,.05),
+    const f=0xa58872,l=0xeee3d6,d=0x6c5248;
+    const q=[el(0,1.0,0,.22,.25,.48,(x,y)=>y>.92?f:l),cap(0,1.1,.38,0,1.28,.66,.14,.1,l,.1),cap(0,1.34,.7,0,1.2,.95,.09,.055,f,.05),
       both(cap(.13,.85,.32,.14,-.12,.36,.065,.034,d,.04)),both(cap(.13,.85,-.34,.15,-.12,-.4,.08,.034,d,.05)),el(0,1.08,-.5,.06,.09,.05,l,.03),
-      both(cap(.05,1.42,.68,.2,1.75,.5,.022,.02,l)),both(cap(.2,1.75,.5,.2,2.05,.74,.02,.014,l,.02)),both(cap(.16,1.66,.55,.22,1.8,.86,.016,.012,l,.02))],.042));
+      both(cap(.05,1.42,.68,.2,1.75,.5,.022,.02,l)),both(cap(.2,1.75,.5,.2,2.05,.74,.02,.014,l,.02)),both(cap(.16,1.66,.55,.22,1.8,.86,.016,.012,l,.02))];
+    return [model(sculpt(q,.058),1),model(sculpt(q,.105))];
   })();
-  const bird=(()=>{const s=sculpt([el(0,0,0,.07,.075,.14,0xf4f6fa),el(0,.06,.13,.042,.042,.05,0xf4f6fa,.03),cap(0,.05,.17,0,.045,.2,.012,.004,0x23262d),cap(0,.0,-.12,0,.01,-.24,.03,.045,0x2b2d33,.02)],.024);return model(s)})();
+  const bird=(()=>{const s=sculpt([el(0,0,0,.07,.075,.14,0xf4f6fa),el(0,.06,.13,.042,.042,.05,0xf4f6fa,.03),cap(0,.05,.17,0,.045,.2,.012,.004,0x23262d),cap(0,.0,-.12,0,.01,-.24,.03,.045,0x2b2d33,.02)],.04);return model(s)})();
   const wing=(()=>{const s=sheet();s.quad([0,0,-.08],[.3,.02,-.1],[.27,.02,.05],[0,0,.09],0xf4f6fa,[0,1,0]);s.tri([.3,.02,-.1],[.5,0,-.09],[.27,.02,.05],0x9aa2ad,[0,1,0]);return model(s)})();
+  // Lumi on piirroksessa kiinteitä palloja: pilvi syntyy niiden reunaviivasta, eikä ruutua peitetä läpikuultavilla kerroksilla.
+  const ball=(()=>{
+    const g=(1+sqrt(5))/2,v=[[-1,g,0],[1,g,0],[-1,-g,0],[1,-g,0],[0,-1,g],[0,1,g],[0,-1,-g],[0,1,-g],[g,0,-1],[g,0,1],[-g,0,-1],[-g,0,1]].map(unit),s=sheet();
+    const f=[0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1];
+    const at=q=>s.v(q,q,0xfbfdff,.86);
+    for(let i=0;i<f.length;i+=3){
+      const [a,b,c]=[f[i],f[i+1],f[i+2]].map(k=>v[k]),d=unit(add(a,b)),e=unit(add(b,c)),h=unit(add(c,a)),k=[a,b,c,d,e,h].map(at);
+      s.i.push(k[0],k[3],k[5],k[3],k[1],k[4],k[5],k[4],k[2],k[3],k[4],k[5]);
+    }
+    return model(s);
+  })();
 
   /* ---- Laskijan asento. Kaikki paikat laskijan omassa kehyksessä: x oikealle, y ylös, z eteen. ----
      h lantio, hr sen kierto, c rinta, n pään lisäkierto, R ja L kädet, E ja D kyynärpäiden suunta,
      F ja G oikea ja vasen jalka, K ja M polvien suunta, k väline, kr sen kierto,
      w otteet: oikea käsi, vasen käsi, oikea jalka, vasen jalka, avoin oikea, avoin vasen, katse eteen, nilkat.
+     s sukset: oikea edellä, haara-asento. Viimeinen on kehon venytys (+) ja litistys (−).
      Kierrot: [käännös oikealle, kallistus eteen, kallistus oikealle]. Välineellä keskimmäinen nostaa keulaa. */
-  const keysOf=['h','hr','c','n','R','L','E','D','F','G','K','M','k','kr','w'];
+  const keysOf=['h','hr','c','n','R','L','E','D','F','G','K','M','k','kr','w','s'];
   const copy=p=>{const o={};for(const k of keysOf)o[k]=p[k].slice();return o};
   const blend=(a,b,t)=>{const o={};for(const k of keysOf)o[k]=a[k].map((v,i)=>v+(b[k][i]-v)*t);return o};
   const mirror=p=>{
     const f=v=>[-v[0],v[1],v[2]],r=v=>[-v[0],v[1],-v[2]],w=p.w;
     return {h:f(p.h),hr:r(p.hr),c:r(p.c),n:r(p.n),R:f(p.L),L:f(p.R),E:f(p.D),D:f(p.E),F:f(p.G),G:f(p.F),K:f(p.M),M:f(p.K),
-      tie:p.tie&&{...p.tie,by:[p.tie.by[1],p.tie.by[0]],grip:f(p.tie.grip)},k:f(p.k),kr:r(p.kr),w:[w[1],w[0],w[3],w[2],w[5],w[4],w[6],w[7]]};
+      tie:p.tie&&{...p.tie,by:[p.tie.by[1],p.tie.by[0]],grip:f(p.tie.grip)},k:f(p.k),kr:r(p.kr),w:[w[1],w[0],w[3],w[2],w[5],w[4],w[6],w[7]],s:[-p.s[0],p.s[1],p.s[2]]};
   };
   const Q=PI/2;
   const stance={
     sled:{h:[0,.35,-.2],hr:[0,.24,0],c:[0,.14,0],n:[0,0,0],R:[.2,.5,.2],L:[-.2,.5,.2],E:[.8,-.5,-.3],D:[-.8,-.5,-.3],
-      F:[.15,.255,.24],G:[-.15,.255,.24],K:[.35,1,.2],M:[-.35,1,.2],k:[0,0,0],kr:[0,0,0],w:[1,1,1,1,0,0,1,0]},
+      F:[.15,.255,.24],G:[-.15,.255,.24],K:[.35,1,.2],M:[-.35,1,.2],k:[0,0,0],kr:[0,0,0],w:[1,1,1,1,0,0,1,0],s:[0,0,0]},
     board:{h:[-.03,.66,-.02],hr:[1.12,.32,0],c:[-.30,.22,0],n:[0,0,0],R:[.17,.76,-.44],L:[.2,.80,.42],E:[-.2,-.8,-.6],D:[-.1,-.8,.6],
-      F:[-.01,.147,-.2],G:[-.01,.147,.2],K:[1,.3,-.42],M:[1,.3,.42],k:[0,0,0],kr:[0,0,0],w:[0,0,1,1,.3,.3,1,0]},
+      F:[-.01,.147,-.2],G:[-.01,.147,.2],K:[1,.3,-.42],M:[1,.3,.42],k:[0,0,0],kr:[0,0,0],w:[0,0,1,1,.3,.3,1,0],s:[0,0,0]},
     skis:{h:[0,.67,-.09],hr:[0,.42,0],c:[0,.24,0],n:[0,0,0],R:[.36,.70,.24],L:[-.36,.70,.24],E:[.8,-.4,-.7],D:[-.8,-.4,-.7],
-      F:[.12,.153,0],G:[-.12,.153,0],K:[.15,.3,1],M:[-.15,.3,1],k:[0,0,0],kr:[0,0,0],w:[0,0,1,1,0,0,1,0]}
+      F:[.12,.153,0],G:[-.12,.153,0],K:[.15,.3,1],M:[-.15,.3,1],k:[0,0,0],kr:[0,0,0],w:[0,0,1,1,0,0,1,0],s:[0,0,0]}
   };
   const wheel=[0,.485,.23],slant=[0,.58,.81];
   // Jalkojen paikat ja kahvat välineen omassa kehyksessä.
@@ -2117,10 +2184,17 @@ void main(){
 
   /* ---- Asento laskun tilasta. Jouset tuovat massan ja jälkiliikkeen. ---- */
   // Vapaan jousen taajuus kanavittain. Kädet reagoivat nopeimmin, lantio raskaimmin.
-  const tension={h:15,hr:14,c:15,n:13,R:19,L:19,E:14,D:14,F:19,G:19,K:16,M:16,k:26,kr:40,w:17};
-  let body=null,joints=null,gaze=[0,0,0,0],fall=null,whip=[0,0,0],before=[0,0,0],lastTrick=null,frostOn=0;
+  const tension={h:15,hr:14,c:15,n:13,R:19,L:19,E:14,D:14,F:19,G:19,K:16,M:16,k:26,kr:40,w:17,s:16};
+  let body=null,joints=null,gaze=[0,0,0,0],fall=null,whip=[0,0,0],before=[0,0,0],drive=0,leaned=0,lastTrick=null,frostOn=0;
+  // Tempun asento ei liu'u tasaisesti: pieni vastaliike, napsahdus asentoon, pitkä poseeraus ja nopea paluu.
+  function strike(q){
+    const u=sat(q.t/q.len),t=q.t,wind=.075,snap=sat((t-wind)/min(.17,q.len*.2)),out=sat((u-.80)/.20);
+    if(t<wind)return -.24*sin(PI*.5*t/wind);
+    const hit=1-(1-snap)**3.2,over=.13*sin(PI*sat((t-wind-.09)/.26)),drift=.05*smooth((u-.3)/.5);
+    return lerp(-.24,1,hit)+over+drift*(1-out)-(1+drift*0)*out**2.4;
+  }
   function aimPose(p,time,menu){
-    const id=p.id,o=copy(stance[id]),a=p.air,l=p.last,v=p.v,fast=sat((v-17)/20);
+    const id=p.id,o=copy(stance[id]),a=p.air,l=p.last,v=p.v,fast=sat((v-14)/20);
     const since=l&&!a?p.time-l.time:9;
     if(menu){
       const s=sin(time*1.1);
@@ -2130,100 +2204,132 @@ void main(){
     }
     const flying=a&&!a.hop;
     if(!flying){
-      // Kaarre: lantio sisäkaarteeseen, ylävartalo vastaan ja sisäkäsi hipaisemaan lunta.
-      const n=p.lean,deep=abs(n)*sat(v/20),load=p.carve.load,b=p.bob;
-      o.h[1]-=.10*fast+.05*load+.05*deep;o.hr[1]+=.16*fast;o.c[1]+=.13*fast;
-      o.h[0]+=n*(.05+.09*deep);o.c[2]-=n*(.10+.24*deep);o.c[0]+=n*.16;o.hr[0]+=n*.10;
-      const inner=n>0?'R':'L',outer=n>0?'L':'R',s=sign(n);
+      // Käännös tehdään koko keholla. Hartiat ja katse lähtevät ensin, vartalo ojentuu kantilta toiselle vaihtaessa
+      // ja painuu syvälle kaarteeseen, jossa lantio on lähellä lunta ja ulkokäsi pitää tasapainoa.
+      const n=p.lean,A=abs(n),deep=A*sat(v/17),load=p.carve.load,b=p.bob,s=sign(n)||1;
+      const swap=clamp(drive*.085,-1,1),rise=smooth(abs(swap)*1.5)*(1-.85*smooth((A-.45)/.45));
+      const race=smooth((v-15)/16)*(1-smooth((A-.10)/.35))*(1-rise)*(p.balance||p.pop?0:1);
+      o.c[0]+=swap*.62+n*.20;o.hr[0]+=swap*.26+n*.12;o.n[0]+=swap*.35+n*.34*sat(v/12);o.n[2]-=n*.26;
+      const inner=n>0?'R':'L',outer=n>0?'L':'R',wi=n>0?0:1,wo=1-wi;
       if(id==='sled'){
-        const drag=smooth((deep-.62)/.3);
-        o[inner]=mix(o[inner],[s*.56,.20,-.16],drag);o.w[n>0?0:1]=1-drag;o.w[n>0?4:5]=drag;
-        o.h[1]+=b>0?b*.7:b*.12;o.c[1]-=b*1.15;o.hr[1]-=b*.45;o.k[1]=0;
+        // Kelkkaa ohjataan roikkumalla sisäpuolella kuin sivuvaunussa.
+        const drag=smooth((deep-.46)/.34);
+        o.h[1]+=.05*rise-.03*load;o.h[0]+=n*(.06+.17*deep);o.h[2]-=.06*deep;
+        o.hr[1]+=.10*fast-.10*deep;o.hr[2]+=n*.42*deep;o.c[1]+=.10*fast-.12*deep;o.c[2]+=n*(.06+.30*deep)-swap*.25;
+        o[inner]=mix(o[inner],[s*.66,.17,-.20],drag);o[n>0?'E':'D']=[s*.7,.5,-.6];o.w[wi]=1-drag;o.w[4+wi]=drag;
+        const kick=smooth((deep-.62)/.3);
+        o[n>0?'G':'F']=mix(o[n>0?'G':'F'],[-s*.40,.34,.52],kick);o.w[2+wo]=1-kick;
+        o.kr[2]+=n*.13*deep;o.k[1]+=.025*deep;
+        o.h[1]+=b>0?b*.8:b*.16;o.c[1]-=b*1.35;o.hr[1]-=b*.6;
+        o.hr[1]+=.20*race;o.c[1]+=.26*race;o.n[1]-=.18*race;
       }else{
-        const drag=smooth((deep-.55)/.35);
+        const drag=smooth((deep-.42)/.36);
+        o.h[1]+=.10*rise-.11*deep-.07*load-.05*fast;o.hr[1]+=.14*fast*(1-deep);o.c[1]+=.10*fast*(1-deep)-.20*rise;
+        o.h[0]+=n*(.05+.15*deep);o.c[2]-=n*(.10+.36*deep)+swap*.30;
+        o.R[1]+=.24*rise;o.L[1]+=.24*rise;
         if(id==='board'){
           const front=n>0;
-          o.hr[1]+=front?.10*deep:-.42*deep;o.c[1]+=front?.10*deep:-.10*deep;
-          o.L=mix(o.L,front?[.52,.30,.24]:[-.44,.48,.30],drag);o.R=mix(o.R,front?[.16,1.06,-.52]:[.10,1.04,-.50],drag);o.w[5]=max(.3,drag);
+          if(front){
+            // Varvaskantti: polvet ja lantio kohti lunta, rinta auki ja takakäsi korkealla.
+            o.hr[1]-=.16*deep;o.c[1]-=.26*deep;o.c[0]-=.22*deep;
+            o.L=mix(o.L,[.58,.24,.26],drag);o.R=mix(o.R,[-.04,1.16,-.60],drag);
+          }else{
+            // Kantakantti: istutaan syvälle ja nojataan taakse, etukäsi viistää lunta.
+            o.h[1]-=.07*deep;o.hr[1]-=.50*deep;o.c[1]-=.04*deep;o.c[0]+=.25*deep;
+            o.L=mix(o.L,[-.56,.38,.34],drag);o.R=mix(o.R,[.30,1.14,-.52],drag);
+          }
+          o.w[4]=o.w[5]=max(.3,drag);
+          o.h[1]-=.10*race;o.hr[1]+=.20*race;o.c[1]+=.14*race;o.c[0]-=.20*race;
+          o.L=mix(o.L,[.10,.74,.62],race*.85);o.R=mix(o.R,[-.02,.86,-.60],race*.85);
         }else{
-          o[inner]=mix(o[inner],[s*.50,.34,.12],drag);o[outer]=mix(o[outer],[-s*.50,.92,.12],drag);
-          const F=n>0?'F':'G',G=n>0?'G':'F';o[F][2]+=.07*deep;o[F][1]+=.04*deep;o[G][2]-=.05*deep;
+          // Sukset: sisäjalka edelle, ulkojalka suoraksi, sisäkäsi alas ja ulkokäsi siiveksi.
+          o[inner]=mix(o[inner],[s*.60,.26,.10],drag);o[outer]=mix(o[outer],[-s*.62,.84,.10],drag);o.w[4]=o.w[5]=drag;
+          o.s[0]+=n*(.05+.13*deep);o.s[1]+=.05*deep;o.hr[0]-=n*.22*deep;
+          // Suorassa kovassa vauhdissa keho painuu munaan.
+          o.h[1]-=.10*race;o.h[2]-=.05*race;o.hr[1]+=.26*race;o.c[1]+=.22*race;o.n[1]-=.34*race;
+          o.R=mix(o.R,[.24,.68,.40],race);o.L=mix(o.L,[-.24,.68,.40],race);o.E=mix(o.E,[.7,-.6,-.2],race);o.D=mix(o.D,[-.7,-.6,-.2],race);
         }
-        o.h[1]+=clamp(b,-.36,.13)*.92;o.hr[1]-=b*.95;o.c[1]-=b*.75;o.h[2]+=b*.16;
-        o.R[1]+=b*.45;o.L[1]+=b*.45;
+        o.h[1]+=clamp(b,-.36,.13)*.95;o.hr[1]-=b*.80;o.c[1]-=b*.55;o.h[2]+=b*.2;
+        o.R[1]+=b*.3;o.L[1]+=b*.3;
       }
-      // Ponnistuksen painallus ennen nokkaa.
-      if(p.pop){const k=sin(PI*sat((p.time-p.pop.start)/.26));o.h[1]-=(id==='sled'?.02:.15)*k;o.hr[1]+=.35*k;o.c[1]+=.22*k;if(id!=='sled'){o.R[2]-=.35*k;o.L[2]-=.35*k}}
+      o.s[2]+=.05*rise-.03*load;o.floor=true;
+      // Ponnistuksen painallus ennen nokkaa: kädet taakse ja keho kasaan.
+      if(p.pop){const k=sin(PI*sat((p.time-p.pop.start)/.26));o.h[1]-=(id==='sled'?.03:.20)*k;o.hr[1]+=.46*k;o.c[1]+=.34*k;o.s[2]-=.07*k;if(id!=='sled'){o.R=add(o.R,[.06*k,-.10*k,-.52*k]);o.L=add(o.L,[-.06*k,-.10*k,-.52*k])}}
       if(p.balance){
         const w=p.balance.angle,q=time*15;
         o.w[0]*=.0;o.w[1]*=w>0?1:0;if(id==='sled'&&w>0){o.w[0]=1;o.w[1]=0}
-        o.R=[.46,.84+.18*sin(q)+.25*w,.12*cos(q)];o.L=[-.46,.84+.18*sin(q+2.2)-.25*w,.12*cos(q+2.2)];
-        o.c[2]-=w*.8;o.w[4]=o.w[5]=1;
+        o.R=[.50,.84+.30*sin(q)+.30*w,.22*cos(q)];o.L=[-.50,.84+.30*sin(q+2.2)-.30*w,.22*cos(q+2.2)];
+        o.c[2]-=w*1.15;o.hr[2]-=w*.3;o.w[4]=o.w[5]=1;
       }
       const near=p.time-p.close.at;
-      if(near<.4)o.n[2]+=p.close.side*-.3*sin(PI*near/.4);
+      if(near<.4){o.n[2]+=p.close.side*-.4*sin(PI*near/.4);o.c[2]+=p.close.side*-.22*sin(PI*near/.4)}
       if(l&&since<1.5){
-        // Alastulossa kädet painuvat alas, sitten nousevat. Hyvästä tempusta nyrkki pystyyn.
-        const down=smooth(since/.05)*(1-smooth((since-.10)/.20)),up=smooth((since-.14)/.16)*(1-smooth((since-.36)/.34));
-        const hard=.4+.6*sat(l.impact/10);
+        // Alastulo litistää kehon, kädet painuvat alas ja nousevat sitten siiviksi. Hyvästä tempusta nyrkki pystyyn.
+        const down=smooth(since/.05)*(1-smooth((since-.13)/.24)),up=smooth((since-.18)/.16)*(1-smooth((since-.42)/.34));
+        const hard=.35+.65*sat(l.impact/9);
         for(const [k,s] of [['R',1],['L',-1]]){
           if(id==='sled'&&hard<.8&&k==='L')continue;
-          o[k]=add(o[k],[s*.16*(down+up)*hard,(-.20*down+.30*up)*hard,-.1*down]);
+          o[k]=add(o[k],[s*.24*(down+up)*hard,(-.26*down+.42*up)*hard,-.14*down]);
         }
+        o.h[1]-=(id==='sled'?.03:.07)*down*hard-.05*up*hard;o.hr[1]+=.14*down*hard;o.c[1]+=.12*down*hard-.24*up*hard;o.n[1]-=.20*down*hard;
+        o.s[2]+=(-.11*down+.06*up)*hard;
         if(id==='sled')o.w[0]=1-max(down,up)*hard;
-        const cheer=l.grade===2&&l.log.length?smooth((since-.42)/.12)*(1-smooth((since-1.12)/.22)):0;
+        const cheer=l.grade===2&&l.log.length?smooth((since-.46)/.10)*(1-smooth((since-1.18)/.20)):0;
         if(cheer){
-          o.R=mix(o.R,[.27,1.24+.05*sin(time*19),.10],cheer);o.E=mix(o.E,[1,-.2,.2],cheer);o.w[0]*=1-cheer;o.w[4]*=1-cheer;o.n[1]-=.16*cheer;o.c[1]-=.16*cheer;
+          o.R=mix(o.R,[.24,1.34+.06*sin(time*19),.10],cheer);o.E=mix(o.E,[1,-.2,.2],cheer);o.w[0]*=1-cheer;o.w[4]*=1-cheer;o.n[1]-=.22*cheer;o.c[1]-=.26*cheer;o.c[2]-=.14*cheer;
         }
       }
-      // Rannekkeet lepattavat ja selkä elää kuoppien mukaan.
-      const j=fast*.006;o.c[2]+=j*2*sin(time*31);o.h[1]+=j*sin(time*37);
       return o;
     }
-    const [wx,wy,wz]=a.omega,spin=hypot(wx,wy,wz),left=a.total-a.t;
-    const tuck=smooth((spin-1.2)/3.4)*(1-a.fix)*smooth((left-.22)/.3),reach=smooth((.62-left)/.42),launch=sin(PI*sat(a.t/.42));
-    const calm=1-tuck,wave=time*2.4;
-    // Vapaa lento: selkä suorana, kädet hakevat tasapainoa.
-    o.h[1]+=.05*launch;o.hr[1]-=.16*calm;o.c[1]-=.18*calm;
+    const [wx,wy,wz]=a.omega,spin=hypot(wx,wy,wz),left=a.total-a.t,big=smooth((a.peak-1)/4);
+    const tuck=smooth((spin-1.2)/3.0)*(1-a.fix)*smooth((left-.22)/.3),reach=smooth((.70-left)/.40),launch=sin(PI*sat(a.t/.46))*big;
+    const calm=1-tuck,wave=time*3.1;
+    // Vapaa lento: ponnistus venyttää kehon, kädet hakevat isoin liikkein tasapainoa ja selkä kaartuu.
+    o.h[1]+=.09*launch;o.hr[1]-=(.18+.14*launch)*calm;o.c[1]-=(.20+.26*launch)*calm;o.n[1]-=.10*launch;o.s[2]+=.08*launch-.05*tuck+.05*reach;
     if(id==='sled'){
       o.h[1]+=.03+.02*launch;
       const free=calm*smooth((a.peak-1.5)/2.5)*(1-reach);
-      o.w[0]=1-free;o.R=[.52,.82+.05*sin(wave),-.10+.05*cos(wave)];o.E=[.4,-.8,-.4];o.w[4]=free;
-      o.kr[1]=.14*calm*(1-reach);
-      if(tuck>.1){o.hr[1]+=.34*tuck;o.c[1]+=.42*tuck;o.n[1]+=.25*tuck}
+      o.w[0]=1-free;o.R=[.54,.88+.13*sin(wave)+.22*launch,-.08+.12*cos(wave)];o.E=[.4,-.8,-.4];o.w[4]=free;o.c[2]+=.12*sin(wave)*free;
+      o.kr[1]=.18*calm*(1-reach);
+      if(tuck>.1){o.hr[1]+=.44*tuck;o.c[1]+=.55*tuck;o.n[1]+=.30*tuck}
     }else{
-      const arm=id==='board'?[[.05,1.0,-.52],[.14,.98,.50]]:[[.50,.92,.10],[-.50,.92,.10]];
-      o.R=add(mix(o.R,arm[0],calm*.9),[0,.05*sin(wave)+.16*launch,0]);o.L=add(mix(o.L,arm[1],calm*.9),[0,.05*sin(wave+1.7)+.16*launch,0]);
-      o.w[4]=o.w[5]=calm;o.k[1]=.20*tuck+.06*calm*(1-reach);o.h[1]+=.04*reach;
-      o.kr[1]=.10*calm*(1-reach);
+      const arm=id==='board'?[[.02,1.04,-.55],[.10,1.02,.54]]:[[.55,.96,.08],[-.55,.96,.08]];
+      o.R=add(mix(o.R,arm[0],calm),[0,.12*sin(wave)+.26*launch,.10*cos(wave)]);o.L=add(mix(o.L,arm[1],calm),[0,.12*sin(wave+2.4)+.26*launch,.10*cos(wave+2.4)]);
+      o.w[4]=o.w[5]=calm;o.k[1]=.22*tuck+.08*calm*(1-reach);o.h[1]+=.05*reach;o.c[2]+=.10*sin(wave)*calm;
+      o.kr[1]=.16*calm*(1-reach);
+      if(id==='skis')o.s[0]+=.10*sin(wave)*calm*(1-reach);
       if(tuck>.02){
         const g=id==='board'?[[.14,.32,-.14],[.13,.33,.16]]:[[.21,.34,.04],[-.21,.34,.04]];
-        o.h[1]-=.10*tuck;o.hr[1]+=.42*tuck;o.c[1]+=.50*tuck;o.n[1]+=.2*tuck;o.R=mix(o.R,g[0],tuck);o.L=mix(o.L,g[1],tuck);
+        o.h[1]-=.13*tuck;o.hr[1]+=.52*tuck;o.c[1]+=.62*tuck;o.n[1]+=.24*tuck;o.R=mix(o.R,g[0],tuck);o.L=mix(o.L,g[1],tuck);
       }
       if(id==='skis'&&spin>1)o.kr[0]+=.18*clamp(wy/6,-1,1);
     }
     // Vastaveto avaa kehon: kädet auki, hartiat vastaan ja jalat kohti alastuloa.
     if(a.fix>.02){
       const f=a.fix,y=clamp(wy/7,-1,1),x=clamp(wx/7,-1,1),z=clamp(wz/7,-1,1);
-      o.c[0]-=.75*y*f;o.hr[0]+=.25*y*f;o.c[1]+=.35*x*f;o.c[2]+=.4*z*f;
-      const wide=id==='board'?[[-.14,1.0-.2*y,-.56],[.08,1.0+.2*y,.56]]:[[.56,.98-.28*y,.06-.2*y],[-.56,.98+.28*y,.06+.2*y]];
+      o.c[0]-=1.0*y*f;o.hr[0]+=.34*y*f;o.c[1]+=.5*x*f;o.c[2]+=.6*z*f;o.n[0]-=.35*y*f;
+      const wide=id==='board'?[[-.14,1.0-.3*y,-.60],[.08,1.0+.3*y,.60]]:[[.60,.98-.36*y,.06-.28*y],[-.60,.98+.36*y,.06+.28*y]];
       o.R=mix(o.R,wide[0],f);if(id!=='sled')o.L=mix(o.L,wide[1],f);
       o.w[0]*=1-f;o.w[4]=max(o.w[4],f);o.w[5]=max(o.w[5],id==='sled'?0:f);
     }
-    // Hartiat ja katse johtavat pyörähdystä, välineellä on hitautta.
-    o.c[0]+=clamp(whip[1]*.020,-.6,.6);o.c[1]-=clamp(whip[0]*.014,-.4,.4);o.c[2]-=clamp(whip[2]*.014,-.4,.4);
-    o.hr[1]+=.10*reach;o.c[1]+=.06*reach;
+    // Hartiat ja kädet heittävät pyörähdyksen liikkeelle, lantio ja väline seuraavat.
+    const wind=[clamp(whip[0]*.022,-.7,.7),clamp(whip[1]*.030,-.95,.95),clamp(whip[2]*.022,-.7,.7)];
+    o.c[0]+=wind[1];o.c[1]-=wind[0];o.c[2]-=wind[2];o.hr[0]-=wind[1]*.35;
+    o.R=add(o.R,[0,-.22*wind[2]-.18*wind[0],-.32*wind[1]*calm]);if(id!=='sled')o.L=add(o.L,[0,.22*wind[2]-.18*wind[0],.32*wind[1]*calm]);
+    // Ennen lunta jalat ojentuvat, kädet nousevat ja katse etsii alastulon.
+    o.hr[1]+=.12*reach;o.c[1]+=.10*reach;o.n[1]+=.14*reach;
+    if(reach&&id!=='sled'){const r=reach*calm*.7;o.R=mix(o.R,id==='board'?[-.02,1.12,-.58]:[.56,1.10,-.04],r);o.L=mix(o.L,id==='board'?[.10,1.08,.56]:[-.56,1.10,-.04],r)}
     const q=p.open;
     if(q){
-      const u=sat(q.t/q.len),e=p.pose;
+      const u=sat(q.t/q.len),k=strike(q),e=sat(k);
       let f=copy(o);
       const flip=q.side<0&&(id!=='board'||q.off);
       if(flip)f=mirror(f);
       f.kr=[0,0,0];f.k=[0,0,0];
       figures[q.key](id,u,f,holds[id]);
       if(flip)f=mirror(f);
-      // Pieni vastaliike ennen temppua, ylilyönti huipussa.
-      const dip=q.t<.13?sin(PI*q.t/.13)*.16:0,k=e+.10*sin(PI*sat(u/.34))*(u<.34)-dip,m=blend(o,f,k);
+      const m=blend(o,f,k);
+      m.s[2]=o.s[2]*(1-e)+.07*sin(PI*sat((q.t-.05)/.2))-.05*(k<0?1:0);
       // Kieppi lasketaan suoraan: se ei saa kutistua sekoituksessa.
       if(f.tie)m.tie={...f.tie,k:smooth(e*1.5-.3)};
       m.kr=f.kr.map((n,i)=>{const r=Math.round(n/TAU)*TAU;return abs(n)>PI*1.2||q.key==='flippi'||q.key==='heitto'||q.key==='vispila'?n*(u<.68?1:0)+(u<.68?0:(n-r)*e):lerp(o.kr[i],n,k)});
@@ -2232,16 +2338,16 @@ void main(){
     return o;
   }
   // Kriittistä löysempi jousi: liike menee hieman yli ja asettuu.
-  function settleBody(want,dt){
-    if(body)body.p.tie=want.tie;
+  function settleBody(want,dt,sharp=1){
+    if(body){body.p.tie=want.tie;body.p.floor=want.floor}
     if(!body){body={p:copy(want),v:{}};for(const k of keysOf)body.v[k]=want[k].map(()=>0);return}
     const n=max(1,Math.ceil(dt/.0085)),h=dt/n;
     for(const k of keysOf){
-      const p=body.p[k],v=body.v[k],w=want[k],f=tension[k];
+      const p=body.p[k],v=body.v[k],w=want[k],f=tension[k]*(k==='kr'||k==='k'?1:sharp),c=(sharp>1?1.16:1.34)*f;
       // Täysi kierros on sama asento: jousi ei pura sitä takaisin.
       if(k==='kr')for(let i=0;i<3;i++)if(abs(w[i]-p[i])>PI*1.3)p[i]+=Math.round((w[i]-p[i])/TAU)*TAU;
       for(let i=0;i<p.length;i++)for(let j=0;j<n;j++){
-        v[i]+=(f*f*(w[i]-p[i])-1.42*f*v[i])*h;p[i]+=v[i]*h;
+        v[i]+=(f*f*(w[i]-p[i])-c*v[i])*h;p[i]+=v[i]*h;
       }
     }
   }
@@ -2267,7 +2373,7 @@ void main(){
     const d=unit(o.w[6]<0?sub(camera,C.o):toward),e=[dot(d,C.x),dot(d,C.y),dot(d,C.z)];
     const yaw=atan2(e[0],e[2]),behind=smooth((abs(yaw)-1.9)/.7),k=min(1,abs(o.w[6]))*(1-behind);
     const want=[clamp(yaw,-1.18,1.18)*k+o.n[0],clamp(-Math.asin(clamp(e[1],-1,1)),-.62,.62)*k+o.n[1],o.n[2]];
-    const f={H,C,kit,want,arms:[],legs:[],open:[o.w[4],o.w[5]]};
+    const f={H,C,kit,want,arms:[],legs:[],open:[o.w[4],o.w[5]],stretch:o.s[2]};
     const sled=id==='sled',steerer=sled?turn(shift(kit,0,.165,.26),steer,0,0):null;
     f.fork=steerer;
     // Kädessä kannettu väline seuraa todellista kättä, ei tavoitetta.
@@ -2282,6 +2388,7 @@ void main(){
     for(let i=0;i<2;i++){
       const s=i?-1:1,S=pt(C,s*.152,.168,-.004),name=i?'L':'R';
       let t=pt(R,...o[name]);
+      if(o.floor)t[1]=max(t[1],snow(t[2],t[0])+.075);
       if(o.w[i]>.01&&sled){
         // Kädet ratin molemmin puolin.
         const g=add([0,.32,-.03],[s*.108,-.032*.58,-.032*.81]);
@@ -2289,7 +2396,7 @@ void main(){
       }
       const a=limb(S,t,upper,fore,vec(R,...o[i?'D':'E']));
       f.arms.push({a:S,b:a.mid,c:a.tip,pole:a.pole,hold:o.w[i]});
-      const P=pt(H,s*size.hip,-.045,0),q=pt(kit,...feet[id][i]),w=sat(o.w[2+i]);
+      const P=pt(H,s*size.hip,-.045,0),q=pt(kit,feet[id][i][0]+s*o.s[1],feet[id][i][1],feet[id][i][2]+s*o.s[0]),w=sat(o.w[2+i]);
       const g=limb(P,mix(pt(R,...o[i?'G':'F']),q,w),thigh,shin,vec(R,...o[i?'M':'K']));
       const free=turn(bone(g.tip,g.mid,g.pole),0,-.16-.62*o.w[7],0);
       const [ty,tp]=toes[id][i],planted=turn(basis(g.tip,kit.x,kit.y,kit.z),ty,tp,0);
@@ -2311,18 +2418,21 @@ void main(){
     }
     return f;
   }
+  // Kouluikäisen mittasuhteet piirroksen tapaan: iso pää, kapea kaula, isot käsineet ja kengät. Nivelet ovat fysiikan omat.
+  const headSize=1.2;
   function figure(f,flutter,white,shade,own=1){
-    const part=(m,b,sy=1)=>put(m,b,1,sy,1,flutter,white,shade,own);
+    const s=f.stretch||0,tall=1+s,broad=1-s*.7;
+    const part=(m,b,sy=1,sx=1,sz=sx)=>put(m,b,sx,sy,sz,flutter,white,shade,own);
     const {H,C,N}=f;
-    part(parts.hips,H);part(parts.coat,blendBasis(H,basis(H.o,C.x,C.y,C.z),.45));part(parts.chest,C);
-    part(parts.neck,bone(pt(C,0,.225,0),pt(N,0,.05,0),N.z));part(parts.head,N);part(parts.hat,N);
+    part(parts.hips,H,1,broad*.97);part(parts.coat,blendBasis(H,basis(H.o,C.x,C.y,C.z),.45),tall,broad);part(parts.chest,C,tall,broad*.96);
+    part(parts.neck,bone(pt(C,0,.225,0),pt(N,0,.05,0),N.z),1,.86);
+    part(parts.head,N,headSize,headSize);part(parts.hat,N,headSize*1.02,headSize*1.02);
     for(let i=0;i<2;i++){
       const a=f.arms[i],l=f.legs[i],w=bone(a.b,a.c,mul(a.pole,-1));
       part(parts.arm,bone(a.a,a.b,mul(a.pole,-1)));part(parts.fore,w);
-      const hand=basis(add(a.c,mul(w.y,.012)),i?mul(w.x,-1):w.x,w.y,w.z);
       // Peilattu käsi vasemmalle: peukalo pysyy sisäpuolella.
-      part(f.open[i]>.5?parts.palm:parts.fist,hand);
-      part(parts.thigh,bone(l.a,l.b,l.pole));part(parts.shin,bone(l.b,l.c,l.pole));part(parts.boot,l.foot);
+      part((f.open[i]>.5?parts.palm:parts.fist)[i],basis(add(a.c,mul(w.y,.012)),w.x,w.y,w.z),1.2,1.2);
+      part(parts.thigh,bone(l.a,l.b,l.pole),1,.96);part(parts.shin,bone(l.b,l.c,l.pole));part(parts.boot,l.foot,1.06,1.12);
     }
   }
   function drawKit(id,f,free,white,shade,own=1){
@@ -2337,14 +2447,8 @@ void main(){
   }
 
   /* ---- Lumipöly ---- */
-  let motes=[],trail=[],moteLimit=520,seen={last:null,bump:null,brush:null,hit:0,crash:false,carve:-9};
-  const moteBuffer=gl.createBuffer(),moteArray=new Float32Array(8*620);
-  const moteVao=gl.createVertexArray();
-  gl.bindVertexArray(moteVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER,quadBuffer);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,moteBuffer);gl.bufferData(gl.ARRAY_BUFFER,moteArray.byteLength,gl.DYNAMIC_DRAW);
-  for(const k of [1,2]){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,4,gl.FLOAT,false,32,(k-1)*16);gl.vertexAttribDivisor(k,1)}
-  const flakeVao=gl.createVertexArray(),flakes=300;
+  let motes=[],trail=[],moteLimit=340,seen={last:null,bump:null,brush:null,hit:0,crash:false,carve:-9};
+  const flakeVao=gl.createVertexArray(),flakes=170;
   gl.bindVertexArray(flakeVao);
   gl.bindBuffer(gl.ARRAY_BUFFER,quadBuffer);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from({length:flakes*4},random),gl.STATIC_DRAW);
@@ -2354,20 +2458,22 @@ void main(){
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,16);
   gl.bindVertexArray(null);
   let trailCount=0;
-  // o paikka, v nopeus, r koko, g kasvu, a peitto, l kesto, w paino.
-  function mote(o,v,r,g,a,l,w=3.4,d=2.2,h=1){
-    if(motes.length<moteLimit)motes.push({o,v,r,g,a,l,t:0,w,d,h,q:rand(0,TAU),e:rand(-1.6,1.6)});
+  // o paikka, v nopeus, r suurin koko, l kesto, w paino, d ilmanvastus, e venytys suuntaan a.
+  function mote(o,v,r,l,w=4,d=1.8,e=1,a=Y){
+    if(motes.length<moteLimit)motes.push({o,v,r,l,t:0,w,d,e,a});
   }
-  let owed=0,plowed=0,dustKick=0;
+  let owed=0,plowed=0;
   function burst(o,power,vel,wide=1){
-    // Kaksi kerrosta: matala sivuille leviävä pöllähdys ja korkeampi, harvempi verho.
-    // Osa lumesta lähtee laskijan mukaan, joten pilvi näkyy vielä vauhdissakin.
-    const n=Math.round(18+104*power),f=hypot(vel[0],vel[2])||1,ux=vel[0]/f,uz=vel[2]/f;
+    // Lumi räjähtää kahdeksi siiveksi laskijan sivuille ja kulkee hetken mukana. Laskija jää näkyviin keskelle.
+    // Pallot kulkevat ryppäinä, joten siivestä tulee yhtenäinen pilvi eikä kuplia.
+    const n=Math.round(4+17*power),f=hypot(vel[0],vel[2])||1,ux=vel[0]/f,uz=vel[2]/f;
     for(let i=0;i<n;i++){
-      const low=i%3>0,along_=i%5<2,e=(i%2?1:-1)*rand(.24,1),out=sign(e)*(1+abs(e)*(low?3+7.5*power:1.6+3.4*power))*wide;
-      const go=along_?rand(.72,1.02):rand(.32,.74),up=low?rand(.3,1.5+2.2*power):rand(1.6,3.2+5.8*power);
-      mote([o[0]+uz*e*.6,o[1]+rand(0,.2),o[2]-ux*e*.6],[vel[0]*go+uz*out,up+max(0,vel[1])*.3,vel[2]*go-ux*out],
-        rand(.13,.34)*(1+.5*power),rand(1.4,3.2)*(1+power*.5),rand(.20,.46),rand(.45,1.0)*(1+.6*power),rand(2.2,6),along_?.7:1.7);
+      const s=i%2?1:-1,e=s*rand(.15,1),out=e*(2.4+6.2*power)*wide,go=rand(.66,1.0),up=(1.2+3.6*power)*rand(.35,1)*(1.25-abs(e)*.6),l=rand(.38,.72)*(1+.3*power),big=rand(.10,.20)*(1+1.0*power);
+      for(let j=0;j<5;j++){
+        const chip=j===4,q=[rand(-1,1),rand(-.4,.9),rand(-1,1)],k=chip?1.5:1,side=[uz*out*k+q[0]*(chip?2:.7),up*k+q[1]*(chip?2:.6),-ux*out*k+q[2]*(chip?2:.7)];
+        mote([o[0]+uz*e*.6+q[0]*big,o[1]+q[1]*big*.8,o[2]-ux*e*.6+q[2]*big],[vel[0]*go+side[0],side[1]+max(0,vel[1])*.3,vel[2]*go+side[2]],
+          chip?rand(.025,.06):big*rand(.6,1.1),l*rand(.8,1.15),chip?9:5.5,chip?.6:1.1,chip?2:1.25,unit(side));
+      }
     }
   }
   function spray(p,dt){
@@ -2375,75 +2481,78 @@ void main(){
     const vel=[p.v*u*.9,p.v*slope*.7,p.v*v*.9];
     if(p.last&&p.last!==seen.last&&!c){
       seen.last=p.last;const k=smooth((p.last.impact-1)/11);
-      burst([p.x,y,p.s],.12+.88*k,vel);dustKick=max(dustKick,.25+.75*k);
+      burst([p.x,y,p.s],.12+.88*k,vel);
     }
     if(p.bump&&p.bump!==seen.bump){seen.bump=p.bump;if(p.bump.force>.03)burst([p.x,y,p.s],p.bump.force*.32,vel,.7)}
     if(p.brush&&p.brush!==seen.brush){
       // Osuma oksistoon karistaa puun koko lumikuorman.
       seen.brush=p.brush;const t=p.brush.t;
-      if(t.k<4)for(let i=0;i<64;i++){
+      if(t.k<4)for(let i=0;i<40;i++){
         const a=random()*TAU,h=random()**.8,r=t.c*(1.05-h)*sqrt(random())*1.3;
-        mote([t.x+cos(a)*r,t.y+h*t.h,t.s+sin(a)*r],[rand(-.7,.7)+u*p.v*.10,rand(-1.6,.6),rand(-.7,.7)+v*p.v*.10],rand(.12,.42),rand(.3,1.1),rand(.5,.95),rand(.8,1.9),rand(3,8),1.2);
+        mote([t.x+cos(a)*r,t.y+h*t.h,t.s+sin(a)*r],[rand(-.7,.7)+u*p.v*.10,rand(-1.6,.6),rand(-.7,.7)+v*p.v*.10],rand(.10,.38),rand(.8,1.7),rand(4,9),1.0);
       }
     }
     if(c){
       if(!seen.crash){seen.crash=true;burst([p.x,y,p.s],1,vel,1.15)}
       if(c.hits!==seen.hit){seen.hit=c.hits;if(c.hit)burst(c.hit.at,.12+.7*c.hit.power,mul(vel,.8),.9)}
-      owed+=dt*min(1,p.v/12)*60;
-      while(owed>1){owed--;const i=floor(random()*14),n=c.now[i];if(n[1]<snow(n[2],n[0])+.3)mote(n.slice(),[vel[0]*rand(.3,.8)+rand(-1,1),rand(.8,3.2),vel[2]*rand(.3,.8)],rand(.1,.24),rand(.8,1.8),rand(.3,.7),rand(.4,1))}
+      owed+=dt*min(1,p.v/12)*45;
+      while(owed>1){owed--;const i=floor(random()*14),n=c.now[i];if(n[1]<snow(n[2],n[0])+.3)mote(n.slice(),[vel[0]*rand(.3,.8)+rand(-1,1),rand(.8,3.2),vel[2]*rand(.3,.8)],rand(.07,.24),rand(.4,.9))}
       return;
     }
     if(air){
       const n=p.air;
-      if(n.t<.55&&p.v>9){owed+=dt*90*(1-n.t/.55);while(owed>1){owed--;mote([p.x+rand(-.25,.25),p.y+rand(-.05,.1),p.s-rand(.1,.7)],[vel[0]*.6,vel[1]*.3+n.lift(n.t)*.55+rand(-.8,.4),vel[2]*rand(.55,.8)],rand(.05,.13),rand(.4,1.1),rand(.25,.6),rand(.4,.9),4.5)}}
+      if(n.t<.55&&p.v>9){owed+=dt*60*(1-n.t/.55);while(owed>1){owed--;mote([p.x+rand(-.25,.25),p.y+rand(-.05,.1),p.s-rand(.1,.7)],[vel[0]*.6,vel[1]*.3+n.lift(n.t)*.55+rand(-.8,.4),vel[2]*rand(.55,.8)],rand(.03,.11),rand(.35,.8),4.5)}}
       return;
     }
     if(p.v<3)return;
     // Kova alastulo auraa lunta molemmille puolille vielä puoli sekuntia iskun jälkeen.
     const since=p.last&&!p.air?p.time-p.last.time:9,plow=since<.62?smooth((p.last.impact-2)/9)*(1-since/.62):0;
     if(plow>.02){
-      plowed+=dt*300*plow;
+      plowed+=dt*150*plow;
       while(plowed>1){
         plowed--;
         const s=random()<.5?-1:1,x=s*rand(.2,.42),z=rand(-.7,.3),o=[p.x+v*x+u*z,0,p.s-u*x+v*z],out=s*rand(1.2,3.5+6*plow),keep=rand(.55,.95);
         o[1]=snow(o[2],o[0])+.04;
-        mote(o,[vel[0]*keep+v*out,vel[1]*keep+rand(.8,2+4.2*plow),vel[2]*keep-u*out],rand(.10,.24),rand(1.3,3)*(1+.5*plow),rand(.3,.62),rand(.4,.95),rand(3,7),1.2);
+        mote(o,[vel[0]*keep+v*out,vel[1]*keep+rand(.8,2+4.2*plow),vel[2]*keep-u*out],rand(.08,.24)*(1+.6*plow),rand(.35,.8),rand(4,9),1.1,1.4,unit([v*out,2.5,-u*out]));
       }
     }
     const n=p.lean,s=sign(n),deep=smooth((abs(n)-.22)/.6),skid=abs(p.slip),fast=sat(p.v/34),load=p.carve.load;
     // Kaarteen ulkoreunalle nousee lumiverho. Kuorma tekee siitä korkeamman.
-    owed+=dt*(14*fast+300*deep*fast*(.6+.9*load)+120*skid*fast)*(p.air?.3:1);
+    owed+=dt*(10*fast+260*deep*fast*(.6+.8*load)+60*skid*fast)*(p.air?.3:1);
     while(owed>1){
       owed--;
       const e=random(),side=deep>.05&&e<.88,z=rand(-.55,.35),x=side?s*.17:rand(-.22,.22),o=[p.x+v*x+u*z,0,p.s-u*x+v*z];
       o[1]=snow(o[2],o[0])+.03;
       const out=side?-s*rand(1.2,3.2+7.4*deep*fast*(1+load)):rand(-.8,.8),up=side?rand(.8,2.0+4.6*deep*fast*(1+.7*load)):rand(.4,1.7),keep=side?rand(.42,.8):rand(.3,.6);
-      mote(o,[vel[0]*keep+v*out,vel[1]*keep+up,vel[2]*keep-u*out],rand(.07,.17),rand(.9,2.3)*(1+load*.7),side?rand(.42,.9):rand(.2,.45),rand(.35,.85)*(1+.45*load),rand(3,8));
+      mote(o,[vel[0]*keep+v*out,vel[1]*keep+up,vel[2]*keep-u*out],(side?(random()<.3?rand(.10,.17):rand(.03,.10))*(1+.8*load):rand(.02,.042)),rand(.30,.66)*(1+.4*load),rand(4,9),1.3,side?1.3:1,unit([v*out,up,-u*out]));
     }
     if(p.carve.at!==seen.carve&&p.carve.chain){
       seen.carve=p.carve.at;
-      for(let i=0;i<26*p.carve.power;i++)mote([p.x+rand(-.3,.3),y+.05,p.s-rand(0,.7)],[vel[0]*.5+p.carve.from*-v*rand(1,5),rand(1,4.6),vel[2]*rand(.3,.6)],rand(.09,.2),rand(1,2.2),rand(.3,.7),rand(.5,1.1),5);
+      for(let i=0;i<22*p.carve.power;i++)mote([p.x+rand(-.3,.3),y+.05,p.s-rand(0,.7)],[vel[0]*.5+p.carve.from*-v*rand(1,5),rand(1,4.6),vel[2]*rand(.3,.6)],rand(.06,.22),rand(.4,.9),6);
     }
   }
   function smoke(p){
     for(const t of things){
       if(t.s>p.s+230)break;
       if(t.k!==5||t.s<p.s-10||abs(t.x-p.x)>200||random()>.10)continue;
-      const b=t.base;if(b)mote(pt(b,.9,5.0,1.4),[rand(.1,.5),rand(.7,1.2),rand(-.1,.2)],.22,.55,.26,rand(3.5,6),-.35,.35,.5);
+      const b=t.base;if(b)mote(pt(b,.9,5.0,1.4),[rand(.1,.5),rand(.7,1.2),rand(-.1,.2)],rand(.3,.55),rand(3,5),-.35,.35);
     }
   }
-  function moveMotes(dt){
+  function moveMotes(dt,eye){
     let n=0;
-    motes=motes.filter(m=>(m.t+=dt)<m.l);
     for(const m of motes){
-      const k=exp(-m.d*dt),{o,v}=m;
+      if((m.t+=dt)>=m.l)continue;
+      motes[n++]=m;
+      const k=exp(-m.d*dt),{o,v}=m,f=m.t/m.l;
       v[1]-=m.w*dt;
       for(let i=0;i<3;i++){v[i]*=k;o[i]+=v[i]*dt}
-      m.r+=m.g*dt*k;m.q+=m.e*dt;
-      const f=m.t/m.l;
-      moteArray.set([o[0],o[1],o[2],m.r,m.a*(1-f)*(1-f*.5)*smooth(f*14),m.q,m.h,0],n*8);n++;
+      // Pallo paisuu nopeasti ja kutistuu pois. Linssin edessä se häviää kokonaan.
+      const away=hypot(o[0]-eye[0],o[1]-eye[1],o[2]-eye[2]),r=m.r*smooth(f/.22+.25)*(1-smooth((f-.34)/.66))*smooth((away-2.6)/3.0);
+      if(r<.008)continue;
+      const e=1+(m.e-1)*(1-f);
+      if(e===1)put(ball,basis(o),r);else{const x=unit(cross(m.a,abs(m.a[1])>.95?X:Y));put(ball,basis(o,x,m.a,cross(x,m.a)),r/sqrt(e),r*e,r/sqrt(e))}
     }
-    return n;
+    motes.length=n;
   }
   function mark(p){
     const a=p.air,c=p.crash,last=trail[trail.length-1];
@@ -2501,7 +2610,7 @@ void main(){
       }
       const hop=d.run&&d.run<7?abs(sin(d.q*1.1))*.32:0;
       const b=turn(basis([d.x,snow(d.s,d.x)+hop-.04,d.s]),d.a,d.run?-.10+.22*cos(d.q*2.2):.03*sin(time*.7+d.q),0);
-      put(deer,b,d.z);
+      put(deer[hypot(d.s-p.s,d.x-p.x)<70?0:1],b,d.z);
     }
     for(const b of flock){
       if(b.t>5||b.s<p.s-30&&!b.v||b.s>p.s+120)continue;
@@ -2509,7 +2618,7 @@ void main(){
         if(hypot(b.x-p.x,b.s-p.s-8)>25+b.q)continue;
         b.y=snow(b.s,b.x)+.1;const a=(b.x>p.x?1:-1)*(.35+.09*b.q);
         b.v=[sin(a)*11,3.6+.35*b.q,cos(a)*11];
-        for(let i=0;i<5;i++)mote([b.x,b.y,b.s],[rand(-1,1),rand(.6,2.2),rand(-1,1)],.12,1,.6,.7);
+        for(let i=0;i<5;i++)mote([b.x,b.y,b.s],[rand(-1,1),rand(.6,2.2),rand(-1,1)],.12,.6);
       }
       b.t+=dt;b.x+=b.v[0]*dt;b.y+=b.v[1]*dt;b.s+=b.v[2]*dt;b.v[1]+=(.6-b.v[1])*.6*dt;
       b.y=max(b.y,snow(b.s,b.x)+.8);
@@ -2534,10 +2643,10 @@ void main(){
       let o=t.base;
       if(!o)o=t.base=t.k===6?basis([t.x,t.y,t.s]):t.k===5?turn(basis([t.x,t.y-.1,t.s]),t.a):turn(basis([t.x,t.y-t.h*.015,t.s]),t.a,.05*sin(t.a*7),.05*sin(t.a*5));
       if(t.k===6){put(pylonModel,o);continue}
-      if(t.k===5){if(d<900){put(cabinModel,o);put(roofModel,o)}continue}
+      if(t.k===5){if(d<900){put(cabinModel,o);put(roofModel[d<120?0:1],o)}continue}
       if(d<2.4+t.c*.8&&!menu)continue;
       if(e?.t===t&&shake<1.4)o=turn(o,0,.10*sin(shake*19)*exp(-shake*3.4),.13*cos(shake*17)*exp(-shake*3.4));
-      const l=d<(t.k===2?52:40)*detail?0:d<150*detail?1:d<390*detail?2:3;
+      const l=d<(t.k===2?44:34)*detail?0:d<96*detail?1:d<290*detail?2:3;
       put(flora[t.k][t.i][l],o,t.h,t.h,t.h,0,0,.72);
     }
     if(abs(p.s-1100)<1400)put(cable,basis([0,0,0]));
@@ -2551,12 +2660,12 @@ void main(){
   }
 
   /* ---- Kamera ---- */
-  let w=1,h=1,ratio=1,quality=1,detail=1,cam=null,kick=0,flash=0,wobbleTime=0;
+  let w=1,h=1,ratio=1,quality=1,detail=1,cam=null,kick=0,wobbleTime=0,warm=false;
   function resize(){
     const rect=canvas.getBoundingClientRect();
     if(!rect.width||!rect.height)return;
     w=rect.width;h=rect.height;ratio=w/h;
-    const dpr=min(max(devicePixelRatio||1,1),2.5,sqrt(1500000/(w*h)))*quality;
+    const dpr=min(max(devicePixelRatio||1,1),2.5,sqrt(1350000/(w*h)))*quality;
     const a=Math.round(w*dpr),b=Math.round(h*dpr);
     if(canvas.width!==a)canvas.width=a;
     if(canvas.height!==b)canvas.height=b;
@@ -2595,32 +2704,35 @@ void main(){
       cam.x=clamp(cam.x,p.x-1.1,p.x+1.1);cam.y=clamp(cam.y,p.y-1.25,p.y+1.0);
       cam.px=p.x;cam.py=p.y;
     }
-    const c=cam,{shake,swing}=jousto(p,calmView),rumble=menu||calmView||a||c0?0:.0075*fast*fast;
+    const c=cam,{shake,swing}=jousto(p,calmView),rumble=menu||calmView||a||c0?0:.004*fast*fast;
     wobbleTime+=dt;
     const j=wobbleTime,ly=((wide?1.88:1.5)-c.zoom*(wide?1:.72)),lx=ly/ratio,turnBy=c.yaw+c.orbit;
     const u=sin(turnBy),v=cos(turnBy),side=c.back*(menu?(wide?.43:0):.03*(1-c.high))/lx;
     const anchor=menu?(wide?.60:(h<660?.40:.455)):(wide?.715:.655)-.125*c.high,offset=atan(2*(anchor-.5)/ly);
-    const lift=menu?0:shake+kick*.16*sin(j*57)+rumble*sin(j*83);
+    const lift=menu?0:shake+kick*.17*sin(j*31)+rumble*sin(j*83);
     const mid=.62+.20*c.high,up=mid+c.back*Math.tan(c.pitch+offset);
-    const eye=[c.x-c.back*u-v*side+(menu?0:kick*.10*sin(j*49)),c.y+up+lift,p.s-c.back*v+u*side];
+    const eye=[c.x-c.back*u-v*side+(menu?0:kick*.08*sin(j*27)),c.y+up+lift,p.s-c.back*v+u*side];
     // Katseen linja pysyy lumen yläpuolella.
     for(let i=0;i<6;i++){
       const f=i*.14,z=lerp(eye[2],p.s,f),x=lerp(eye[0],p.x,f);
       eye[1]=max(eye[1],(relief(z,x)+(i?.12:.42)-p.y*f)/(1-f));
     }
     const tilt=max(c.pitch,atan((eye[1]-c.y-mid-lift)/c.back)-offset),st=sin(tilt),ct=cos(tilt);
-    const bank=c.roll+(menu?0:swing+kick*.035*sin(j*41)+rumble*.25*sin(j*71)),cr=cos(bank),sr=sin(bank);
+    const bank=c.roll+(menu?0:swing+kick*.035*sin(j*24)+rumble*.25*sin(j*71)),cr=cos(bank),sr=sin(bank);
     const view=[v*cr+u*st*sr,u*st*cr-v*sr,u*ct,ct*sr,ct*cr,-st,-u*cr+v*st*sr,v*st*cr+u*sr,v*ct];
     return {eye,view,lens:[lx,ly]};
   }
 
   /* ---- Laskija ruudulle ---- */
   function riderBasis(p){
-    const k=Rinne.pivot(p.id),q=Rinne.compose(Rinne.frame(p.yaw,p.pitch,p.roll),p.rotation);
+    const k=Rinne.pivot(p.id),q=p.q||Rinne.compose(Rinne.frame(p.yaw,p.pitch,p.roll),p.rotation);
     let R=shift(orient(basis([p.x,p.y+k,p.s]),q),0,-k,0);
-    if(p.air&&!p.air.hop||p.balance)return R;
+    if(p.air&&!p.air.hop)return R;
+    // Pinta on piirroksessa hieman kulmikkaampi kuin fysiikassa: väline pysyy hangen päällä.
+    R.o=add(R.o,mul(R.y,p.id==='sled'?.012:.028));
+    if(p.balance)return R;
     // Kantti: mitä kovempi vauhti, sitä syvemmälle keho kallistuu.
-    const n=p.lean,tilt=n*(p.id==='sled'?.10+.36*sat(p.v/26):.16+.56*sat(p.v/26))*(.75+.4*p.carve.load);
+    const n=p.lean,tilt=n*(p.id==='sled'?.10+.38*sat(p.v/24):p.id==='skis'?.16+.52*sat(p.v/24):.16+.62*sat(p.v/24))*(.78+.4*p.carve.load);
     R=turn(R,0,0,-tilt);
     R.o=add(R.o,mul(R.y,abs(sin(tilt))*(p.id==='sled'?.15:.05)));
     return R;
@@ -2642,7 +2754,9 @@ void main(){
     fall=null;
     const a=p.air,o=a&&!a.hop?a.omega:[0,0,0];
     for(let i=0;i<3;i++){const e=dt>0?(o[i]-before[i])/dt:0;whip[i]=follow(whip[i],clamp(e,-60,60),16,dt);before[i]=o[i]}
-    settleBody(aimPose(p,time,menu),dt);
+    drive=follow(drive,dt>0?(p.lean-leaned)/dt:0,14,dt);leaned=p.lean;
+    const open=p.open,eager=open&&(open.t<.32||open.t>open.len*.78);
+    settleBody(aimPose(p,time,menu),dt,eager?1.5:1);
     const R=riderBasis(p),left=a?a.total-a.t:9;
     let toward=[sin(p.track),along(p.s,p.x)*.55-.10,cos(p.track)];
     if(a&&!a.hop)toward=left<1.5?sub([a.at(a.total),snow(a.pos(a.total),a.at(a.total))+.5,a.pos(a.total)],R.o):[sin(p.track),-.42,cos(p.track)];
@@ -2661,17 +2775,17 @@ void main(){
     if(previous!==p){previous=p;reset()}
     const sd=dt*tempo,e=p.last;
     // Isku näkyy kuvassa vain hetken: tärähdys, valon välähdys ja lumi.
-    if(e&&e!==seen.kick){seen.kick=e;const k=smooth((e.impact-2)/11);kick=max(kick,k*1.15);flash=max(flash,.55*k)}
-    if(p.crash&&p.crash.hits!==seen.jolt){seen.jolt=p.crash.hits;if(p.crash.hit)kick=max(kick,.3+.9*p.crash.hit.power)}
-    if(p.crash&&!seen.fell){seen.fell=true;kick=1.2;flash=.6}
-    kick*=exp(-7.5*dt);flash*=exp(-11*dt);
-    if(reduced.matches){kick=0;flash=0}
+    if(e&&e!==seen.kick){seen.kick=e;const k=smooth((e.impact-2)/11);if(k*1.15>kick){kick=k*1.15;wobbleTime=0}}
+    if(p.crash&&p.crash.hits!==seen.jolt){seen.jolt=p.crash.hits;const k=p.crash.hit?.3+.9*p.crash.hit.power:0;if(k>kick*1.5){kick=k;wobbleTime=0}}
+    if(p.crash&&!seen.fell){seen.fell=true;kick=1.2;wobbleTime=0}
+    kick*=exp(-6.5*dt);
+    if(reduced.matches)kick=0;
     const shot=camera(p,menu,dt,look),{eye,view,lens}=shot;
     for(const m of models)m.count=m.own=0;
     rider(p,time,menu,sd,eye);
     scenery(p,shot,time,menu);animals(p,sd,time);
     if(!menu){spray(p,sd);mark(p)}
-    smoke(p);
+    smoke(p);moveMotes(sd,eye);
     pack();
     const center=p.crash?[p.x,p.y+.35,p.s]:[p.x,p.y+.72,p.s];
     // Varjokartta
@@ -2680,31 +2794,29 @@ void main(){
     gl.useProgram(shadow.p);gl.uniform3fv(shadow.u.center,center);paintModels(true);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    [grain,ground,depthMap,far,puff].forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});
-    const units={grain:0,ground:1,veil:2,far:3,puff:4},expo=.44*(1+flash);
+    [grain,ground,depthMap,far].forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});
+    const units={grain:0,ground:1,veil:2,far:3};
     function use({p:prog,u}){
       gl.useProgram(prog);
       gl.uniform2fv(u.lens,lens);gl.uniformMatrix3fv(u.view,false,view);
       if(u.eye)gl.uniform3fv(u.eye,eye);
-      if(u.expo)gl.uniform1f(u.expo,expo);if(u.clock)gl.uniform1f(u.clock,time);
+      if(u.clock)gl.uniform1f(u.clock,time);
       for(const k in units)if(u[k])gl.uniform1i(u[k],units[k]);
       return u;
     }
     let u=use(snowProgram);
     const gap=p.air?p.air.height:p.crash?.2:0;
     gl.uniform3fv(u.center,center);gl.uniform4f(u.under,p.x,p.s,2.4/(1+.10*gap*gap*.2),(menu?.55:.5)/(1+.06*gap));
-    snowfield(shot);
-    u=use(solid);gl.uniform3fv(u.center,center);paintModels(false);
+    snowfield(shot,[p.x+p.v*sin(p.track)*1.1,0,p.s+p.v*cos(p.track)*1.1]);
+    use(solid);paintModels(false);
+    u=use(inkProgram);gl.uniform2f(u.pixel,2.7/w,2.7/h);
+    gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);paintModels(false,true);gl.disable(gl.CULL_FACE);
     use(valley);gl.bindVertexArray(plainField.vao);gl.drawElements(gl.TRIANGLES,plainField.n,gl.UNSIGNED_SHORT,0);
-    u=use(sky);gl.uniformMatrix3fv(u.back,false,[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]]);
+    u=use(sky);gl.uniform1f(u.sink,.014+max(0,eye[1]-floorY)/25500);gl.uniformMatrix3fv(u.back,false,[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]]);
     gl.depthFunc(gl.LEQUAL);gl.bindVertexArray(plain);gl.drawArrays(gl.TRIANGLES,4,3);
     gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-    if(trailCount&&!menu){use(trackProgram);gl.bindVertexArray(trailVao);gl.drawArrays(gl.TRIANGLES,0,trailCount)}
-    const n=moveMotes(sd);
-    if(n){
-      use(powder);gl.bindBuffer(gl.ARRAY_BUFFER,moteBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,moteArray.subarray(0,n*8));
-      gl.bindVertexArray(moteVao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,n);
-    }
+    // Ensimmäinen ruutu piirtää myös tyhjän uran: ohjelma on valmiina ennen laskua.
+    if(trailCount&&!menu||!warm){warm=true;use(trackProgram);gl.bindVertexArray(trailVao);gl.drawArrays(gl.TRIANGLES,0,trailCount||6)}
     {
       u=use(streak);const k=menu||reduced.matches?0:p.v*.017*tempo,s=sat((p.v-16)/26);
       gl.uniform3f(u.wind,-sin(p.track)*k,(p.air?-p.air.lift(p.air.t):p.v*.2)*(k?.012:0),-cos(p.track)*k);
@@ -2714,13 +2826,13 @@ void main(){
     gl.disable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.bindVertexArray(null);
   }
   function reset(){
-    cam=null;motes=[];trail=[];trailCount=0;body=null;joints=null;fall=null;kick=flash=0;frostOn=0;gaze=[0,0,0];whip=[0,0,0];before=[0,0,0];
+    cam=null;motes=[];trail=[];trailCount=0;body=null;joints=null;fall=null;kick=0;frostOn=0;gaze=[0,0,0];whip=[0,0,0];before=[0,0,0];drive=leaned=0;
     seen={last:null,bump:null,brush:null,hit:0,crash:false,carve:-9};lastTrick=null;budget=1e9;wildlife();
   }
   resize();
   return {draw,resize,reset,adapt(level){
     // Hitaalla laitteella tarkkuus, puut ja lumipöly kevenevät yhdessä.
-    quality=level;detail=lerp(.45,1,sat((level-.62)/.38));moteLimit=Math.round(lerp(240,520,sat((level-.62)/.38)));resize();
+    quality=level;detail=lerp(.45,1,sat((level-.62)/.38));moteLimit=Math.round(lerp(160,340,sat((level-.62)/.38)));resize();
   }};
 }
 </script>
@@ -2757,7 +2869,8 @@ const Kelkkapeli=(()=>{
     try{localStorage.setItem(prefKey,JSON.stringify(original));localStorage.setItem(followKey,String(follow))}catch{}
   }
   let player=Rinne.fresh(), view=null, mode='home', previous='home',best=0,record=false;
-  let clock=0,stamp=0,rem=0,dirty=true,animate=0,quality=1,frames=0,elapsed=0;
+  let clock=0,stamp=0,rem=0,dirty=true,animate=0,quality=1,settled=false,firstFps=60,frames=0,elapsed=0,part=1;
+  const between=valikuva();
   let byTouch=false,layoutDirty=false,waiting=null,shown={};
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
   const touch=()=>byTouch||matchMedia('(pointer:coarse)').matches;
@@ -2803,7 +2916,7 @@ const Kelkkapeli=(()=>{
   }
   function start(id=selected){
     if(!view)return;
-    rem=0;shown={};byId('pop').textContent='';choose(false);preview(id);display('ride');hud();
+    rem=0;part=1;shown={};byId('pop').textContent='';choose(false);preview(id);display('ride');hud();
   }
   function dialog(name,title,content,label,action2){
     text('heading',title);byId('info').innerHTML=content;
@@ -3177,15 +3290,18 @@ const Kelkkapeli=(()=>{
   canvas.addEventListener('webglcontextrestored',()=>init(true));
   function simulate(dt){
     rem+=dt;sample();
+    let need=step;
     // Isku ja iso alastulo hidastavat laskun kelloa hetkeksi. Ohjaus luetaan silti joka ruudulla.
     for(;;){
-      const need=step/jousto(player,calm.matches).tempo;
+      need=step/jousto(player,calm.matches).tempo;
       if(rem<need||player.done)break;
       const air=flying(player);
+      between.before(player);
       advance(player,step,controls);
       if(air!==flying(player))phaseChange(!air);
       rem-=need;
     }
+    part=player.done?1:sat(rem/need);
     hud();if(player.done)finish();
   }
   function tick(t){
@@ -3202,15 +3318,19 @@ const Kelkkapeli=(()=>{
       if(layoutDirty){view.resize();layoutDirty=false}
       if(playing){
         simulate(dt);frames++;elapsed+=dt;
-        if(elapsed>1.8){
+        if(elapsed>1.5){
           const fps=frames/elapsed;
-          const q=clamp(quality+(fps<36?-.13:fps>56?.05:0),.66,1);
-          if(q!==quality){quality=q;view.adapt(q)}
+          // Kevennys tehdään vain alaspäin: edestakainen vaihtelu näkyisi nykäyksinä. Jos se ei auta, vika ei ole piirrossa.
+          if(fps<50&&quality>.6&&!settled){
+            if(quality<.8&&fps<firstFps*1.08){settled=true;quality=1}
+            else{if(quality===1)firstFps=fps;quality=max(.6,quality-.14)}
+            view.adapt(quality);
+          }
           elapsed=frames=0;
         }
       }
       if(playing||title)clock+=dt;
-      view.draw(player,clock,title,dt,controls.look,playing?jousto(player,calm.matches).tempo:1);
+      view.draw(between.show(player,title?1:part),clock,title,dt,controls.look,playing?jousto(player,calm.matches).tempo:1);
     }
     requestAnimationFrame(tick);
   }
