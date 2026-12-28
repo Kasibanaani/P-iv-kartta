@@ -61,6 +61,70 @@ for(const a of [-2,-.2,0,.4,1.8]){
   const g=still();frames(g,3601);
   assert(g.over);assert.equal(g.left,0);assert.deepEqual(g.score,[0,0]);
 }
+// Lautturin automaattikameran kääntönopeus ja vapaa etukeila.
+{
+  function turn(rate,cone){
+    const g=still();
+    Object.assign(g.cam,{rate,cone});
+    E.pushStick(g,1,0);frames(g,36);
+    return g.cam.a;
+  }
+  assert(turn(0,2)<turn(2,2)&&turn(2,2)<turn(4,2));
+  assert(turn(2,0)<turn(2,2)&&turn(2,2)<turn(2,4));
+}
+// Pehmeä kuvaseuranta ja käsiohjauksen kävely. Napautus oikaisee kummassakin tilassa.
+{
+  const g=E.game(171,false,true),p=g.players[0];
+  E.pushStick(g,.25,0);frames(g,24);
+  assert(p.x>.2&&p.x<.5&&g.cam.x>0&&g.cam.x<p.x);
+  near(g.cam.a,0);
+  E.releaseStick(g);E.align(g);frames(g,60);
+  near(g.cam.a,Math.PI/2);near(g.cam.x,p.x,.001);
+}
+// Esteiden väliin täytyy mahtua pelaaja myös kulmasta tullessa.
+for(let i=0;i<E.walls.length;i++)for(const b of E.walls.slice(i+1)){
+  const a=E.walls[i];
+  assert(Math.max(Math.abs(a.x-b.x)-a.w-b.w,Math.abs(a.z-b.z)-a.d-b.d)>=.73,
+    'Kapea väli '+a.x+','+a.z+' / '+b.x+','+b.z);
+}
+// Kuljetaan oikeilla ohjaussyötteillä torilta katujen kautta alueen reunoille
+// ja takaisin. Bottien peli jatkuu torilla ajasta ja pisteistä riippumatta.
+for(const side of [1,-1]){
+  const g=E.game(1,false,true),p=g.players[0];
+  function walk(x,y,n){
+    E.pushStick(g,x,y);
+    for(let i=0;i<n;i++){
+      E.tick(g,dt);
+      assert(!E.walls.some(w=>E.inside(p,w,.36)));
+    }
+    E.releaseStick(g);frames(g,15);
+    return E.area(p.x,p.z);
+  }
+  assert.equal(walk(0,1,67),'Puistokatu');
+  assert.equal(walk(side,0,595),side===1?'Rantakatu':'Koivupuisto');
+  assert(side*p.x>38&&side*p.x<E.court.x);
+  if(side===1)assert.equal(walk(-1,0,270),'Kioskipiha');
+  assert.equal(walk(-side,0,side===1?264:534),'Puistokatu');
+  assert.equal(walk(0,-1,600),'Patsasaukio');
+  assert(p.z<-15&&p.z>-16);
+  assert.equal(walk(0,1,960),'Kauppakuja');
+  assert(p.z>31&&p.z<E.court.z);
+  frames(g,1400);
+  assert(g.t>60&&Math.max(...g.score)>E.goal);
+  assert(!g.over);
+  assert(g.players.slice(1).every(q=>Math.abs(q.x)<10&&Math.abs(q.z)<9));
+  assert.equal(walk(0,-1,379),'Kivitori');
+}
+{
+  const g=still(),p=g.players[0],before=JSON.stringify(g);
+  const shapes=new Set();
+  const draw={shape(type,...args){shapes.add(type);assert(args.every(Number.isFinite))},
+    limb(a,b,r){assert([...a,...b,r].every(Number.isFinite))}};
+  Animation.intro(draw,0);
+  Animation.person(draw,p,0);
+  assert(shapes.has('coat')&&shapes.has('cylinder'));
+  assert.equal(JSON.stringify(g),before);
+}
 let longest=0;
 for(let seed=1;seed<=36;seed++){
   const g=E.game(seed),rnd=E.random(101+seed);
@@ -81,4 +145,4 @@ for(let seed=1;seed<=36;seed++){
   for(let i=0;i<2;i++)assert.equal(g.score[i],g.players[2*i].hits+g.players[2*i+1].hits);
   longest=Math.max(longest,g.t);
 }
-console.log('OK · Ohjaus, kamera, vallit, animaatiot, heitot, pisteet, aikaraja ja 36 kierrosta. Pisin '+longest.toFixed(1)+' s.');
+console.log('OK · Ohjaus, kamera, kadut, vapaa peli, vallit, animaatiot, heitot, pisteet, aikaraja ja 36 kierrosta. Pisin '+longest.toFixed(1)+' s.');
