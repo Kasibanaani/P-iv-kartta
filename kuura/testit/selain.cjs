@@ -12,7 +12,7 @@ const host=http.createServer((req,res)=>{
   res.setHeader('content-type','text/html;charset=utf-8');res.end(entry);
 });
 async function open(b,url,mobile,w,h){
-  const page=await b.newPage({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile});
+  const page=await b.newPage({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1});
   page.setDefaultTimeout(25000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
@@ -34,7 +34,42 @@ async function open(b,url,mobile,w,h){
     // Mittaa piirtäjälle annettu oikea kamera myös säädöillä ja kahden sormen eleillä.
     const matrix=gl.uniformMatrix3fv.bind(gl),vec=gl.uniform3fv.bind(gl);
     let yaw=0,eye;
-    gl.uniformMatrix3fv=(l,t,v)=>{yaw=Math.atan2(v[2],v[8]);matrix(l,t,v)};
+    const lens2=gl.uniform2fv.bind(gl),send=gl.bufferData.bind(gl);
+    let lens,view,mesh;
+    gl.uniform2fv=(l,v)=>{lens=v;lens2(l,v)};
+    gl.uniformMatrix3fv=(l,t,v)=>{view=v;yaw=Math.atan2(v[2],v[8]);matrix(l,t,v)};
+    gl.bufferData=(kind,buf,use)=>{
+      if(use===gl.DYNAMIC_DRAW&&buf.length>15000)mesh=buf.slice();
+      send(kind,buf,use);
+    };
+    // Todelliset WebGL-verteksit ja saman ruudun kameramatriisi. Vertaa
+    // CSS-pikseleihin projisoitua kuskia ja kameraan päin olevaa ympyrää.
+    window.proportions=()=>{
+      window.paint(window.stamp);
+      const p=window.watch(),rect=gl.canvas.getBoundingClientRect();
+      const {width:w,height:h}=rect;
+      const dot=(i,x,y,z)=>x*view[i]+y*view[i+3]+z*view[i+6];
+      function project(x,y,z){
+        x-=eye[0];y-=eye[1];z-=eye[2];
+        const d=dot(2,x,y,z);
+        return [.5*w*lens[0]*dot(0,x,y,z)/d,.5*h*lens[1]*dot(1,x,y,z)/d];
+      }
+      const rider=[],circle=[];
+      for(let i=0;i<mesh.length;i+=6){
+        const x=mesh[i],y=mesh[i+1],z=mesh[i+2];
+        if(Math.abs(x-p.x)<1&&Math.abs(y-p.y)<2&&Math.abs(z-p.s)<1.15)rider.push(project(x,y,z));
+      }
+      for(let i=0;i<64;i++){
+        const a=i*Math.PI/32;
+        const delta=j=>.3*(view[j]*Math.cos(a)+view[j+1]*Math.sin(a));
+        circle.push(project(p.x+delta(0),p.y+.7+delta(3),p.s+delta(6)));
+      }
+      const extent=(list,k)=>Math.max(...list.map(a=>a[k]))-Math.min(...list.map(a=>a[k]));
+      const aspect=list=>extent(list,0)/extent(list,1);
+      return {w,h,pixels:[gl.drawingBufferWidth,gl.drawingBufferHeight],viewport:[...gl.getParameter(gl.VIEWPORT)],
+        circle:aspect(circle),rider:aspect(rider),n:rider.length,dpr:devicePixelRatio,
+        state:[p.time,p.s,p.x,p.score,yaw],scale:visualViewport.scale};
+    };
     gl.uniform3fv=(l,v)=>{eye=v;vec(l,v)};
     window.runFrames=(n,stop)=>{
       // Väliruudut voi laskea myös ilman pikselien rasterointia hitaalla ohjelmistopiirrolla.
@@ -50,7 +85,7 @@ async function open(b,url,mobile,w,h){
       window.paint(window.stamp+=4);
       const p=window.watch?.();
       if(!p)return {};
-      return {yaw,back:p.s-eye[2],x:p.x,s:p.s,lean:p.lean,trim:p.trim,t:p.time,v:p.v,move:p.move?.id,
+      return {yaw,roll:Math.atan2(view[3],view[4]),track:p.track,back:p.s-eye[2],x:p.x,s:p.s,lean:p.lean,trim:p.trim,t:p.time,v:p.v,move:p.move?.id,
         spin:p.spin,flip:p.flip,pose:p.pose,score:p.score,air:p.air?.total-p.air?.t,
         height:p.air?.height,done:p.done,last:p.last,err:gl.getError()};
     };
@@ -78,9 +113,11 @@ async function open(b,url,mobile,w,h){
   async function checkLayout(){
     const layout=await page.evaluate(()=>{
       const body=document.scrollingElement,inner=el=>el.getBoundingClientRect();
-      const clipped=[...document.querySelectorAll('button,a,#brand,#tools,#air,#result,#cue,#path,.tune input,#scoreBox,#speedBox')].filter(el=>{
+      const clipped=[...document.querySelectorAll('button,a,#brand,#tools,#air,#result,#cue,#path,.panel,.tune input,#scoreBox,#speedBox')].filter(el=>{
         const r=inner(el);
-        return r.width&&(r.left<-1||r.top<-1||r.right>innerWidth+1||r.bottom>innerHeight+1);
+        const panel=el.parentElement.closest('.panel');
+        const scroll=panel&&panel.scrollHeight>panel.clientHeight&&getComputedStyle(panel).overflowY==='auto';
+        return r.width&&(r.left<-1||r.right>innerWidth+1||!scroll&&(r.top<-1||r.bottom>innerHeight+1));
       }).map(el=>el.id||el.textContent);
       const taps=[...document.querySelectorAll('button,a[href]')].filter(el=>{
         const r=inner(el);return r.width&&(r.height<43.95||r.width<43.95);
@@ -140,12 +177,23 @@ async function desktop(b,url){
   await p.keyboard.down('s');await go(33);const hard=await go(30,'land');await p.keyboard.up('s');
   assert.equal(hard.last.grade,0);assert.ok(hard.v<clean.v*.7);
   assert.match(await p.innerText('#result'),/42 %/);await shot('kova');
+  const swing=await go(1);
+  assert.ok(Math.abs(swing.roll)>.018&&Math.abs(swing.last.skew)>.3);
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.keyboard.press('r');await go(210,'air');await p.keyboard.down('s');
+  await go(33);await go(30,'land');await p.keyboard.up('s');
+  const still=await go(1);
+  assert.equal(still.last.grade,0);assert.ok(Math.abs(still.roll)<.0001);
+  assert.equal(still.last.after,hard.last.after);
+  await p.emulateMedia({reducedMotion:'no-preference'});
+  console.log('Kameran kallistus alastulossa ja vähennetyllä liikkeellä',
+    (swing.roll*57.296).toFixed(1),(still.roll*57.296).toFixed(1));
   await button('pause');await button('back');await go(1);await checkLayout();
   const record=await p.innerText('#best');assert.ok(record.includes(String(finish.score).slice(-3)));
   await button('guide');await button('settings');
-  const sliders=['steer','camera','distance'];
+  const sliders=['steer','camera','distance','follow'];
   const values=()=>Promise.all(sliders.map(k=>p.inputValue('#'+k)));
-  assert.deepEqual(await values(),['3','3','3']);
+  assert.deepEqual(await values(),['3','3','3','4']);
   for(const k of sliders)await p.locator('#'+k).press('End');
   await button('again');await button('start');const far=await go(20);
   assert.ok(far.back>start.back+1);
@@ -154,19 +202,43 @@ async function desktop(b,url){
   assert.ok(look.yaw>far.yaw+.39&&Math.abs(look.lean)<.01);
   await p.mouse.move(110,290);await p.mouse.down();await p.mouse.move(142,290);
   const sensitive=await go(9);await p.mouse.up();
-  await button('pause');await button('settings');
-  assert.deepEqual(await values(),['5','5','5']);
+  await button('pause');
+  assert.deepEqual(await values(),['5','5','5','5']);
   for(const k of sliders)await p.locator('#'+k).press('Home');
-  await button('again');await button('secondary');const near=await go(20);
-  assert.ok(near.back<start.back-1);
+  await button('secondary');const near=await go(20);
+  assert.ok(near.back<start.back-.7);
   await p.mouse.move(911,400);await p.mouse.down();await p.mouse.move(975,400);
   assert.ok((await go(9)).yaw<look.yaw-.16);await p.mouse.up();
   await p.mouse.move(110,290);await p.mouse.down();await p.mouse.move(142,290);
   assert.ok((await go(9)).lean<sensitive.lean-.24);await p.mouse.up();
+  await button('pause');await button('back');await button('guide');await button('settings');
+  assert.deepEqual(await values(),['1','1','1','1']);
+  await button('settings');
+  await button('again');await button('start');
+  for(const [dir,gentle,count] of [[1,true,505],[-1,false,960],[1,false,960]]){
+    await p.keyboard.press('r');
+    const key=dir>0?'ArrowRight':'ArrowLeft';
+    if(gentle)await p.keyboard.down('Shift');
+    await p.keyboard.down(key);
+    const ride=await go(count);
+    assert.ok(dir*ride.x>(gentle?95:310)&&dir*ride.yaw>(gentle?.14:.62),JSON.stringify(ride));
+    assert.ok(Math.abs(ride.yaw-ride.track)<.14);
+    console.log('Linja s, x, suunta, kamera',...[ride.s,ride.x,ride.track*57.296,ride.yaw*57.296].map(Math.round));
+    await shot(gentle?'loiva':dir>0?'ita':'lansi');
+    await p.keyboard.up(key);if(gentle)await p.keyboard.up('Shift');
+  }
+  for(const [setting,limit] of [['Home',.55],['End',.05]]){
+    await button('pause');await p.locator('#follow').press(setting);await button('secondary');
+    await p.keyboard.down('ArrowRight');const v=await go(70);await p.keyboard.up('ArrowRight');
+    if(setting==='Home')assert.ok(v.yaw>0&&v.yaw<limit);
+    else assert.ok(Math.abs(v.yaw-v.track)<limit);
+  }
+  await button('pause');
+  for(const k of sliders)await p.locator('#'+k).press('Home');
   await p.reload();assert.equal(await p.innerText('#best'),record);
   await button('guide');await button('settings');
-  assert.deepEqual(await values(),['1','1','1']);
-  await button('settings');assert.deepEqual(await values(),['3','3','3']);
+  assert.deepEqual(await values(),['1','1','1','1']);
+  await button('settings');assert.deepEqual(await values(),['3','3','3','4']);
   console.log('Kameran etäisyys, sivukatselu, herkkyydet, tallennus ja palautus OK');
   assert.deepEqual(errors,[]);await p.close();
   console.log('Hiiri, näppäimistö, temput, tauko, maali, uusinta ja ennätys OK',finish.score,
@@ -212,8 +284,77 @@ async function mobile(b,url){
     },{type,points});
   };
   const a={id:1,x:106,y:240},z={id:2,x:680,y:213};
+  // Sama lasku ja sama pysäytetty testihetki joka asennossa, ei pelitilan kirjoituksia.
+  let base;
+  const rotations=[];
+  for(const [width,height] of [[844,390],[390,844],[568,320],[320,568],[844,390]]){
+    await p.setViewportSize({width,height});
+    await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+    const m=await p.evaluate(()=>window.proportions());
+    if(!base)base=m;
+    assert.deepEqual(m.state,base.state);
+    assert.deepEqual([Math.round(m.w),Math.round(m.h)],[width,height]);assert.deepEqual(m.viewport,[0,0,...m.pixels]);
+    assert.ok(m.n>500&&m.rider>.2&&m.rider<2,JSON.stringify(m));
+    assert.ok(Math.abs(m.pixels[0]/m.pixels[1]*height/width-1)<.004);
+    assert.ok(Math.abs(m.circle-1)<.001&&Math.abs(m.rider/base.rider-1)<.03,JSON.stringify(m));
+    assert.ok(Math.abs(m.scale-1)<.001);
+    rotations.push([width,height,+m.rider.toFixed(4),+m.circle.toFixed(5)]);
+    await checkLayout();
+  }
+  console.log('Kesken laskun, DPR',base.dpr,'leveys, korkeus, kuski ja ympyrä',rotations);
+  if(cdp){
+    const sizes=[];
+    for(const dpr of [1,3,2]){
+      await cdp.send('Emulation.setDeviceMetricsOverride',{
+        width:844,height:390,mobile:true,deviceScaleFactor:dpr,
+        screenOrientation:{type:'landscapePrimary',angle:90}
+      });
+      await p.waitForFunction(d=>devicePixelRatio===d,dpr);
+      const m=await p.evaluate(()=>window.proportions());
+      assert.deepEqual(m.state,base.state);
+      assert.ok(Math.abs(m.circle-1)<.001&&Math.abs(m.rider/base.rider-1)<.001);
+      sizes.push(m.pixels);
+    }
+    assert.ok(sizes[0][0]<sizes[2][0]&&sizes[1][0]>=sizes[2][0]);
+    assert.deepEqual(sizes[2],base.pixels);
+    console.log('DPR 1 → 3 → 2, piirtopuskurit',sizes);
+  }
+  for(let i=0;i<3;i++)await p.touchscreen.tap(530,136);
+  const stopped=await p.evaluate(()=>['gesturestart','gesturechange','gestureend','dblclick'].every(k=>
+    !document.querySelector('canvas').dispatchEvent(new Event(k,{bubbles:true,cancelable:true}))));
+  assert.ok(stopped);
+  await send('touchStart',{...a,x:330},{...z,x:510});
+  await send('touchMove',a,z);await send('touchEnd');
+  assert.ok(await p.evaluate(()=>Math.abs(visualViewport.scale-1)<.001));
+  await p.setViewportSize({width:568,height:320});await go(1);
+  await button('pause');await checkLayout();await shot('tauko');
+  await p.locator('#steer').press('End');
+  const panel=p.locator('.panel');
+  assert.ok(await panel.evaluate(el=>el.scrollHeight>el.clientHeight));
+  if(cdp){
+    const f={id:1,x:116,y:267};
+    await send('touchStart',f);
+    for(let i=1;i<=8;i++)await send('touchMove',{...f,y:f.y-i*25});
+    await send('touchEnd');
+  }else{
+    // Mobiili-WebKitin Playwright ei tue hiiren rullaa eikä raahaavaa Touch API:a.
+    assert.ok(await panel.evaluate(el=>getComputedStyle(el).touchAction.includes('pan-y')));
+    await panel.evaluate(el=>el.scrollBy(0,180));
+  }
+  await p.waitForFunction(()=>document.querySelector('.panel').scrollTop>10);
+  await panel.evaluate(el=>el.scrollTop=el.scrollHeight);
+  await p.locator('#distance').press('End');
+  await p.touchscreen.tap(10,145);
+  assert.ok(await p.isHidden('#modal'));
+  const dismissed=await go(6);
+  assert.ok(!dismissed.move&&Math.abs(dismissed.lean)<.02&&dismissed.t>base.state[0]);
+  await button('pause');
+  assert.deepEqual(await p.locator('.tune input').evaluateAll(list=>list.map(el=>el.value)),['5','3','4','5']);
+  await p.setViewportSize({width:844,height:390});
+  await button('settings');await button('secondary');await go(10);
+  console.log('Vieritys, sulkeminen asetukset säilyttäen, kolmoisnapautus ja zoomin rajaus OK');
   await send('touchStart',a,z);await send('touchMove',{...a,x:172},{...z,x:558});
-  const main=await go(24);assert.ok(main.x>.45&&main.lean>.75&&main.yaw<0);
+  const main=await go(24);assert.ok(main.x>.45&&main.lean>.75&&main.yaw<main.track-.55);
   await send('touchCancel');await button('pause');await button('secondary');
   await go(40);await send('touchStart',z);await send('touchMove',{...z,x:775});
   const glance=await go(180,'air');assert.ok(glance.yaw>.37&&glance.air>1.8);
@@ -236,8 +377,12 @@ async function mobile(b,url){
   await p.setViewportSize({width:320,height:568});await go(6);await checkLayout();
   const air=await go(200,'air');assert.ok(air.air>1.75);
   await go(12);await checkLayout();await shot('pysty-ilma');
+  await button('pause');await p.touchscreen.tap(313,233);
+  assert.ok(await p.isHidden('#modal'));
+  const afterTap=await go(1);
+  assert.ok(afterTap.air&&!afterTap.move&&afterTap.score===0);
   await p.setViewportSize({width:844,height:390});await go(5);
-  await go(19);await send('touchStart',z);await send('touchMove',{...z,y:307});await send('touchEnd');
+  await go(18);await send('touchStart',z);await send('touchMove',{...z,y:307});await send('touchEnd');
   const late=await go(30,'land');assert.equal(late.last.missed,true);assert.equal(late.score,0);
   assert.match(await p.innerText('#result'),/kesken/);await checkLayout();
   await button('pause');await button('back');
@@ -273,6 +418,6 @@ async function realtime(b,url){
     browser=await (kit?webkit:chromium).launch(opts);
     console.log(browser.browserType().name(),url);
     if(live)await realtime(browser,url);
-    else{await desktop(browser,url);await mobile(browser,url)}
+    else{await mobile(browser,url);await desktop(browser,url)}
   } finally {await browser?.close();host.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

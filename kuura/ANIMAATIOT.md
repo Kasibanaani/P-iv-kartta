@@ -15,8 +15,8 @@ Kaikki on tiedostossa `kuura/index.html`. Hae funktiot nimellä. Mallin mittayks
 1. `Rinne.advance` ratkaisee kontaktin 120 askeleella sekunnissa. `fly` ennustaa ilmalennon ja `touchDown` päättää alastulon. `moves` määrittelee temppujen kestot ja `moveStep` ajastaa rotaation, jonon ja hyväksytyt pisteet. Nämä ovat pelisääntöjä.
 2. `poseFor(p,time,menu)` lukee tilan ja palauttaa piirtoasennon. Pidä tämä funktio puhtaana. Animaatiosta ei saa kirjoittaa fysiikkaan, ohjaimiin tai pisteisiin. `time` on piirtoaika, `p.time` laskun aika. Tauolla kuva pysähtyy.
 3. `rider` sitoo mallin lumeen, siirtää pyörityskeskipistettä 0,613 m ylöspäin ja kiertää pojan sekä kelkan yhdessä. `snowRacer` piirtää rungon, jalakset, etusuksen ja ratin. `boy` rakentaa asennon lantiosta vartaloon, käsiin, päähän ja huiviin. Perusmuotoja ovat `box`, `tube`, `oval`, `tri` ja `quad`. Ulkoisia tiedostoja tai luurankomallia ei tarvita.
-4. `jousto(p,reduced)` lukee laskun kelloa ja huippukorkeutta. `lift` kestää 0,37 s irtoamisesta, `compression` huipentuu 65 ms kosketuksesta. `shake` on kameran pystysiirtymä metreinä. Se loppuu 235 ms kohdalla. Korkeampi lento ja kovempi osuma voimistavat iskua. Alle 1,4 metrin hypyt eivät täräytä kameraa. Vähennetty liike ohittaa kameran molemmat joustot ja jättää asennon luettavaksi.
-5. `spray` laskee urat, ulkokaarteen lumipölyn ja osumapöllähdyksen. `snowDust` piirtää jäähileet ja hienon lumen yhdellä WebGL-pistepiirrolla. `camera(p,menu,dt,look)` pitää kelkan kuvassa riippumatta tempun kierrosta. Sivukatselu tulee syötteestä `look`. `prefs.camera` ja `prefs.distance` säätävät seurantaa ja etäisyyttä. `prefs.steer` vaikuttaa peukalon liikerataan.
+4. `jousto(p,reduced)` lukee laskun kelloa ja huippukorkeutta. `lift` kestää 0,37 s irtoamisesta, `compression` huipentuu 65 ms kosketuksesta. `shake` on kameran pystysiirtymä metreinä. `swing` on vastakkaiseen suuntaan palautuva kulma radiaaneina. Molemmat vaimenevat 320 millisekunnissa. Korkeampi lento ja kovempi osuma voimistavat iskua. Alle 1,4 metrin hypyt eivät täräytä kameraa. Vähennetty liike ohittaa kallistuksen ja kameran joustot ja jättää asennon luettavaksi.
+5. `spray` laskee urat, ulkokaarteen lumipölyn ja osumapöllähdyksen. `snowDust` piirtää jäähileet ja hienon lumen yhdellä WebGL-pistepiirrolla. `camera(p,menu,dt,look)` pitää kelkan kuvassa riippumatta tempun kierrosta. Sivukatselu tulee syötteestä `look`. `prefs.camera` säätää sivukatselun herkkyyttä ja kameran nopeutta, `prefs.follow` kulkusuunnan seuraamista ja `prefs.distance` etäisyyttä. Vältä kiinteää kuvasuhdetta. Kamera säilyttää tilansa näytön käännössä ja johtaa molemmat projektiokertoimet samasta mittauksesta. `prefs.steer` vaikuttaa peukalon liikerataan.
 
 Kenttä tai tila | Merkitys
 ---|---
@@ -24,6 +24,10 @@ Kenttä tai tila | Merkitys
 `p.air.t / p.air.total` | Hypyn vaihe 0–1. `height` on pystyetäisyys lumeen, `landing` ennustettu kaltevuus
 `p.move.id`, `p.move.t / p.move.duration` | up, down, left, right tai tap ja animaation vaihe. `p.move` on tyhjä liikkeiden välissä
 `p.queue` | Seuraava pyydetty temppu. Näkyy mittarissa plusmerkkinä
+`p.track`, `p.yaw` | Kulkusuunta ja kelkan rungon suunta. Luisussa jalakset kääntyvät liikerataa enemmän
+`p.slip`, `p.lean` | Luiston voimakkuus 0–1 ja pehmennetty ohjaus −1…1. Lumen suihku ja jäljet käyttävät rungon suuntaa
+`p.bank`, `p.roll` | Lumen poikittainen kulma kulkusuuntaan nähden ja rungon kallistus. Lumikurussa seinämä vaihtaa etumerkkiä
+`p.last.skew` | Osuman suunnallinen asentovirhe −1…1. Suunta ja voimakkuus ohjaavat kameran sivuheilahdusta
 `f.yaw, pitch, roll` | Suunta, kaltevuus ja sivukallistus
 `f.spin, flip, open` | Kierteen ja voltin kulmat sekä kotkan avautuminen 0–1
 `f.steer, speed, tuck, bob` | Peukalon vaikutus −1…1, suhteellinen vauhti, kyyristyminen ja vartalon jousto
@@ -35,6 +39,7 @@ Kenttä tai tila | Merkitys
 
 ## Ehdotettu viimeistelyjärjestys
 
+- Aja Shift + oikea ja sen jälkeen uusi lasku täydellä vasemmalla. Kokeile viirien välistä Lumikurua noin 180 m lähdöstä länteen. Pidä katse kulkusuunnassa, vaikka kelkka kääntyy poikittain. Lisää mahdollinen luiston painonsiirto vain `poseFor`- ja `boy`-piirtoon. Vertaile seurannan asetuksia 1 ja 5. Älä muuta alamäen suuntaa tai kameran korkeutta animaatiosta.
 - Kytke käsineiden tartuntapisteet suoraan ratin paikallisiin pisteisiin. Pidä kyynärpäiden matka uskottavana myös suurimmassa kallistuksessa. Säilytä kotkan avautuminen ja paluu.
 - Vaiheista nykyistä kuormitusta polviin, hartioihin ja kyynärpäihin. Testaa palautumisen pieni viive puhtaassa ja kovassa alastulossa. Nyt kesken jäänyt pyöritys oikenee heti kosketuksessa. Pehmennä tätä vain piirrossa ja säilytä osumahetken arvosana sekä vauhti.
 - Viimeistele huivin taipuminen, suksien lumikontakti ja käsien liike käännöksessä. Pidä lumipöly jalasten alapuolella kuvassa, jotta alastulo näkyy myös pystyssä. Tarkista ääriasennot myös hitaassa toistossa. Älä vaihda kuvakulmaa tai lisää automaattista hidastusta.

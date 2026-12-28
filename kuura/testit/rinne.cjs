@@ -3,11 +3,13 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const code=html.split('<script id="rinne">')[1].split('</script>')[0];
-const R=vm.runInNewContext(code+';Rinne');
+const R=vm.runInThisContext(code+';Rinne');
 function until(p,end,input=()=>({steer:0})){
-  while(!end(p)&&!p.done&&p.time<170){
+  while(!end(p)&&!p.done&&p.time<270){
+    const s=p.s;
     R.advance(p,R.step,input(p));
-    assert.ok(Number.isFinite(p.s+p.y+p.x+p.v+p.pitch)&&Math.abs(p.x)<=R.edge);
+    assert.ok(Number.isFinite(p.s+p.y+p.x+p.v+p.pitch+p.track)&&Math.abs(p.x)<=R.edge);
+    assert.ok(p.s>s&&p.v>0&&Math.abs(p.track)<.92,'eteneminen '+p.s);
     assert.ok(p.y>=R.snow(p.s,p.x)-.03,'kelkka lumen alla');
   }
   assert.ok(end(p),'lasku jäi kesken kohdassa '+p.s);
@@ -15,7 +17,7 @@ function until(p,end,input=()=>({steer:0})){
 const p=R.fresh();
 assert.equal(p.v,0);
 assert.ok(p.y-R.snow(R.end,0)>360);
-assert.ok(R.ramps.every(r=>R.snow(r.s,r.x)>R.base(r.s)+2));
+assert.ok(R.ramps.every(r=>R.snow(r.s,r.x)>R.terrain(r.s,r.x)+2));
 assert.equal(R.trick(p,'up'),false);
 until(p,p=>p.time>4);
 assert.ok(p.v>10&&p.s>22);
@@ -37,23 +39,30 @@ function turn(strength){
   const r=R.fresh();
   until(r,p=>p.s>=100);
   const first=r.v;
-  until(r,p=>p.s>=136,p=>({steer:strength*(p.s<107?1:p.s<121?-1:p.s<128?1:0)}));
-  const v=r.v,x=r.x;
+  for(let i=0;i<112;i++)R.advance(r,R.step,{steer:strength});
+  assert.ok(!r.air);
+  const {v,track,slip,yaw}=r;
   until(r,p=>p.air);
-  const next=r.s,duration=r.air.total;
+  const next=r.s;
   until(r,p=>p.done);
-  return {strength,first,v,x,next,duration,time:r.time};
+  return {strength,first,v,track,slip,yaw,next};
 }
-const [straight,gentle,tight]=[0,.5,1].map(turn);
-assert.equal(straight.first,tight.first);
-assert.ok(straight.v>gentle.v&&gentle.v>tight.v&&tight.v/straight.v>.92);
-for(const t of [straight,gentle,tight]){
-  assert.equal(t.next,156);
-  assert.ok(Math.abs(t.x)<1&&t.duration>2&&t.time<90);
+const turns=[0,.3,.54,.75,.85,1].map(turn);
+const [straight,gentle,mediumTurn,drift,strong,tight]=turns;
+assert.ok(turns.every(t=>t.first===straight.first&&t.next>135));
+assert.ok(turns.every((t,i)=>!i||t.v<turns[i-1].v&&t.track>turns[i-1].track));
+assert.ok(straight.v-gentle.v<.14&&strong.v-tight.v>6*(straight.v-mediumTurn.v));
+assert.ok(tight.v/straight.v>.82&&tight.slip>.95&&drift.slip>.2&&mediumTurn.slip===0);
+assert.ok(tight.yaw-tight.track>.24&&tight.track>gentle.track*4);
+console.log('Ohjaus',turns.map(t=>[t.strength,Math.round(t.track*180/Math.PI),(3.6*t.v).toFixed(1)]));
+function descent(x){
+  const r=Object.assign(R.fresh(),{x,s:276,v:17,y:R.snow(276,x)});
+  until(r,p=>p.s>=315);
+  return 3.6*r.v;
 }
-assert.ok(straight.duration>tight.duration);
-console.log('S-mutka, 136 m',...[straight,gentle,tight].map(t=>
-  (3.6*t.v).toFixed(1)+' km/h → '+t.duration.toFixed(2)+' s'));
+const shallow=descent(-280),steep=descent(490);
+assert.ok(steep-shallow>25);
+console.log('276–315 m, Kallioselkä ja Itäseinä',shallow.toFixed(1),steep.toFixed(1),'km/h');
 const visuals=html.split('<script id="kuva">')[1].split('</script>')[0];
 const bounce=vm.runInNewContext(visuals+';jousto',{Rinne:R});
 function shake(peak,time,reduced=false,grade=2){
@@ -64,36 +73,39 @@ assert.ok(shake(7,.05)<shake(4,.05)&&shake(4,.05)<0);
 assert.ok(shake(7,.05,false,0)<shake(7,.05));
 for(let i=0;i<=60;i++){
   const t=i/120;
-  assert.ok(Math.abs(shake(12,t,false,0))<.10);
+  assert.ok(Math.abs(shake(12,t,false,0))<.19);
   assert.ok(!shake(1,t)&&!shake(7,t,true));
-  if(t>=.235)assert.equal(shake(12,t),0);
+  if(t>=.32)assert.equal(shake(12,t),0);
 }
+const swing=(skew,peak=8,time=.06,reduced=false)=>bounce({time,last:{skew,peak,time:0,grade:1}},reduced).swing;
+assert.ok(swing(.68)>.07&&swing(.68)>swing(.32)&&swing(.68)>swing(.68,3));
+assert.equal(swing(.68),-swing(-.68));
+assert.ok(!swing(0)&&!swing(.68,8,.32)&&!swing(.68,8,.06,true));
 console.log('OK · iskussa hypyn korkeus, voimakkuus, kesto ja vähennetty liike');
-function line(side){
-  const p=R.fresh(),targets=R.ramps.filter(r=>r.x*side>10);
-  let index=0,maxX=0,maxH=0,total=0,marked=0,peak=0;
-  until(p,p=>p.done,p=>{
-    if(p.air&&p.air.t===0){
-      total+=p.air.total;
-      marked+=targets.some(r=>r.s===p.s)?1:0;
-    }
-    peak=Math.max(peak,p.v);
-    maxX=Math.max(maxX,p.x*side);
-    maxH=Math.max(maxH,p.air?.height||0);
-    while(index<targets.length&&p.s>=targets[index].s)index++;
-    const x=targets[index]?.x??side*23;
-    return {steer:Math.min(1,Math.max(-1,(x-p.x-.28*p.dx)*.25))};
-  });
-  assert.ok(maxX>28&&marked===targets.length&&p.time<100);
-  return {side,maxX,maxH,total,peak,jumps:p.jumps,marked,time:p.time};
+function line(steer){
+  const r=R.fresh();
+  const input=()=>({steer});
+  until(r,p=>p.s>=400,input);
+  const x=Math.round(r.x),degree=Math.round(r.track*180/Math.PI),district=R.district(r.s,r.x);
+  until(r,p=>p.done,input);
+  return {steer,x,degree,district,jumps:r.jumps,end:Math.round(r.x),t:r.time.toFixed(1)};
 }
-
-const west=line(-1),east=line(1);
-assert.ok(R.edge>=38&&west.jumps!==east.jumps&&west.jumps!==p.jumps&&east.jumps!==p.jumps);
-assert.ok(east.total-west.total>5&&Math.abs(west.peak-east.peak)>.1);
-for(const run of [west,east])console.log(run.side<0?'Tuulenpuoli':'Hissinpuoli',
-  run.jumps,'hyppyä,',run.marked,'liputettua, ilmassa',run.total.toFixed(1),'s, huippu',
-  (run.peak*3.6).toFixed(1),'km/h, maali',run.time.toFixed(1),'s');
+const lines=[-1,-.78,0,.5,.78,.92,1].map(line);
+console.table(lines);
+assert.ok(R.edge>=700&&R.ramps.length>=90);
+assert.ok(lines[0].end< -650&&lines.at(-1).end>650&&lines.every(l=>Math.abs(l.end)<R.edge));
+assert.ok(lines[3].x>95&&lines[4].x>215&&lines[5].x>350&&lines[1].x< -210);
+assert.ok(new Set(lines.map(l=>l.jumps)).size>=4&&new Set(lines.map(l=>l.district)).size>=5);
+const west=R.gully(400);
+assert.ok(R.across(400,west-9)<-.45&&R.across(400,west+9)>.45);
+const tube=R.fresh();
+let inside=0;
+until(tube,r=>r.done,r=>{
+  if(R.district(r.s,r.x)==='Lumikuru')inside+=R.step;
+  return {steer:R.clamp((R.gully(r.s+5)-r.x-.18*r.dx)*.095,-.75,.75)};
+});
+assert.ok(inside>25);
+console.log('Lumikurussa',inside.toFixed(1),'s');
 function experiment(id,trim=0,late=false){
   const r=R.fresh();
   until(r,p=>p.air&&(late?p.air.total-p.air.t<.37:p.air.t>.19));

@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
 from urllib.parse import urljoin, urldefrag
 
@@ -323,15 +324,68 @@ def navigation(browser, base):
         page.close()
 
 
+def persistent(engine, base, options):
+    """Uusi väliaikainen profiili, kaksi erillistä selaimen käynnistystä."""
+    hub = urljoin(base, "kuura/")
+    with TemporaryDirectory(prefix="kuura-pwa-") as folder:
+        for visit in (1, 2):
+            context = engine.launch_persistent_context(
+                folder, viewport={"width": 390, "height": 844}, device_scale_factor=2,
+                is_mobile=True, has_touch=True, locale="fi-FI", **options)
+            try:
+                page = context.pages[0] if context.pages else context.new_page()
+                errors = []
+                page.on("pageerror", lambda exc: errors.append(str(exc)))
+                page.on("popup", lambda popup: errors.append(popup.url))
+                page.add_init_script("""Object.defineProperty(navigator,'standalone',{get:()=>true});""")
+                if visit == 1:
+                    page.add_init_script("""if (window === top) {
+                        localStorage.setItem('kuura:rattikelkka:ennatys:1', '4321');
+                        localStorage.setItem('kuura:rattikelkka:saadot:1','{"steer":3,"camera":4,"distance":2}');
+                    }""")
+                assert page.goto(hub).ok
+                assert page.evaluate("navigator.standalone")
+                assert "4321" in "".join(page.inner_text("#best").split())
+                page.locator("#start").tap()
+                page.locator("#pause").tap()
+                assert page.locator(".tune input").evaluate_all("list => list.map(el=>el.value)") == [
+                    "3", "4", "4" if visit == 1 else "5", "2"]
+                if visit == 1:
+                    page.locator("#follow").press("End")
+                page.touchscreen.tap(6, 266)
+                page.locator("#hud #games").tap()
+                history = page.evaluate("history.length")
+                for choice, path, start, back in ROUTES[1:]:
+                    page.locator(choice).tap()
+                    child = frame(page, base, path)
+                    child.locator(start).tap()
+                    page.set_viewport_size({"width": 844, "height": 390})
+                    child.locator(back).tap()
+                    page.wait_for_url(hub)
+                    page.locator("#home #menu").wait_for(state="visible")
+                    page.set_viewport_size({"width": 390, "height": 844})
+                    assert page.evaluate("history.length") == history
+                    assert len(page.frames) == 1 and len(context.pages) == 1 and not errors, errors
+            finally:
+                context.close()
+        print("Kaksi käynnistystä samalla levyprofiililla • simuloitu standalone, vanhat tiedot, seuranta ja molemmat paluut OK", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="käytä julkaistua GitHub Pages -osoitetta")
     parser.add_argument("--webkit", action="store_true", help="käytä WebKitiä Chromiumin sijaan")
+    parser.add_argument("--profiili", action="store_true", help="testaa vain pysyvä profiili ja simuloitu sovellustila")
     args = parser.parse_args()
     with site(args.live) as base, sync_playwright() as pw:
         options = {}
         if args.live and os.getenv("HTTPS_PROXY"):
             options["proxy"] = {"server": os.environ["HTTPS_PROXY"]}
+        if args.profiili:
+            if not args.webkit:
+                options.update(executable_path=os.getenv("CHROMIUM_BIN"), args=["--enable-unsafe-swiftshader"])
+            persistent(pw.webkit if args.webkit else pw.chromium, base, options)
+            return
         browser = pw.webkit.launch(**options) if args.webkit else pw.chromium.launch(
             executable_path=os.getenv("CHROMIUM_BIN"), args=["--enable-unsafe-swiftshader"], **options)
         try:
