@@ -28,7 +28,7 @@ async function open(b,url,mobile,w,h){
   if(!live)await page.evaluate(()=>{
     // Tarkkailu käyttää oikean uuden laskun viitettä. Testi ei kirjoita sijainteja, nopeuksia tai pisteitä.
     const factory=Rinne.fresh;
-    Rinne.fresh=()=>{const p=factory();window.watch=()=>p;return p};
+    Rinne.fresh=(...args)=>{const p=factory(...args);window.watch=()=>p;return p};
     window.paint(window.stamp);
     const gl=document.querySelector('canvas').getContext('webgl'),draw=gl.drawArrays.bind(gl);
     // Mittaa piirtäjälle annettu oikea kamera myös säädöillä ja kahden sormen eleillä.
@@ -85,8 +85,10 @@ async function open(b,url,mobile,w,h){
       window.paint(window.stamp+=4);
       const p=window.watch?.();
       if(!p)return {};
-      return {yaw,roll:Math.atan2(view[3],view[4]),track:p.track,back:p.s-eye[2],x:p.x,s:p.s,lean:p.lean,trim:p.trim,t:p.time,v:p.v,move:p.move?.id,
-        spin:p.spin,flip:p.flip,pose:p.pose,score:p.score,air:p.air?.total-p.air?.t,
+      return {yaw,roll:Math.atan2(view[3],view[4]),track:p.track,back:p.s-eye[2],x:p.x,s:p.s,lean:p.lean,t:p.time,v:p.v,
+        id:p.id,rotation:p.rotation,arc:p.air?.arc,omega:p.air?.omega,log:p.air?.log,
+        slip:p.slip,balance:p.balance,crash:p.crash,bonus:p.air?.bonus,timed:p.air?.timed,
+        pose:p.pose,score:p.score,air:p.air?.total-p.air?.t,
         height:p.air?.height,done:p.done,last:p.last,err:gl.getError()};
     };
   });
@@ -96,8 +98,9 @@ async function open(b,url,mobile,w,h){
     assert.deepEqual(errors,[]);
     return v;
   };
-  const button=async id=>{
+  const button=async (id,gear='sled')=>{
     if(mobile)await page.tap('#'+id);else await page.click('#'+id);
+    if(id==='start'&&gear)await button(gear);
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>done())));
   };
   const shot=async label=>{
@@ -152,42 +155,54 @@ async function desktop(b,url){
   assert.ok(await p.isVisible('#modal'));await button('helpPause');await button('again');await button('again');
   assert.ok((await go(10)).t>paused.t);
   await p.keyboard.press('r');
-  const first=await go(220,'air');assert.ok(first.air>1.8);
-  await p.mouse.move(953,320);await p.mouse.down();await p.mouse.move(966,404);await p.mouse.up();
-  const turn=await go(9);assert.equal(turn.move,'down');assert.ok(turn.flip>2&&turn.height>1);
-  await checkLayout();await shot('voltti');
-  const clean=await go(55,'land');assert.equal(clean.last.value,390);assert.match(await p.innerText('#result'),/Vauhti säilyi/);
-  await go(130,'air');await p.keyboard.press('ArrowDown');const repeat=await go(70,'land');
-  assert.ok(repeat.last.value>50&&repeat.last.value<390);
-  await go(110,'air');await p.keyboard.press('Space');assert.ok((await go(6)).pose>.95);
-  assert.equal((await go(48,'land')).last.value,200);
-  const long=await go(170,'air');assert.ok(long.air>2);
-  await p.keyboard.press('q');assert.ok((await go(8)).spin< -2);
-  await go(8);await p.keyboard.press('e');assert.ok((await go(7)).spin>2);
-  const double=await go(80,'land');assert.equal(double.last.log.length,2);
-  await go(200,'air');await p.keyboard.press('ArrowUp');assert.ok((await go(6)).flip<0);
-  await go(60,'land');
-  const finish=await go(2200,'end');
-  assert.equal(finish.done,true);assert.ok(finish.score>1300);
+  const first=await go(220,'air');assert.ok(first.air>2);
+  await p.mouse.move(953,320);await p.mouse.down();await p.mouse.move(953,406);
+  const turn=await go(9);assert.ok(turn.omega[0]>6&&turn.height>1);
+  await checkLayout();await shot('voltti');await go(11);await p.mouse.up();
+  const clean=await go(55,'land');
+  assert.equal(clean.last.value,390,JSON.stringify(clean.last));
+  assert.match(await p.innerText('#result'),/Vauhti säilyi/);
+  await go(130,'air');await p.keyboard.down('ArrowDown');await go(20);await p.keyboard.up('ArrowDown');
+  const repeat=await go(80,'land');
+  assert.deepEqual([clean.last.log[0].reward,repeat.last.log[0].reward],[340,222]);
+  await go(160,'air');await p.keyboard.press('Space');assert.ok((await go(6)).pose>.95);
+  const eagle=await go(98,'land');assert.equal(eagle.last.log[0].key,'tap');
+  const long=await go(190,'air');assert.ok(long.air>4);
+  await p.keyboard.down('q');await go(30);
+  const mid=await go(10);await p.keyboard.up('q');assert.ok(mid.log.length>=1&&mid.omega[1]<-6);
+  const double=await go(166,'land');assert.equal(double.last.log.length,2);
+  assert.deepEqual(double.last.log.map(l=>l.reward),[230,150]);
+  await shot('osuma');
+  const finish=await go(2300,'end');
+  assert.ok(finish.done&&!finish.crash&&finish.score>900,JSON.stringify(finish));
   await checkLayout();await shot('maali');assert.ok(await p.isVisible('#again'));
   await button('secondary');await button('again');assert.equal(await p.innerText('#heading'),'Uusi ennätys!');
   await button('again');const restart=await go(2);assert.ok(restart.s<.1&&restart.score===0);
-  await p.keyboard.down('ArrowLeft');const key=await go(42);await p.keyboard.up('ArrowLeft');assert.ok(key.x< -1);
-  await p.keyboard.press('r');await go(210,'air');
-  await p.keyboard.down('s');await go(33);const hard=await go(30,'land');await p.keyboard.up('s');
-  assert.equal(hard.last.grade,0);assert.ok(hard.v<clean.v*.7);
-  assert.match(await p.innerText('#result'),/42 %/);await shot('kova');
-  const swing=await go(1);
-  assert.ok(Math.abs(swing.roll)>.018&&Math.abs(swing.last.skew)>.3);
-  await p.emulateMedia({reducedMotion:'reduce'});
-  await p.keyboard.press('r');await go(210,'air');await p.keyboard.down('s');
-  await go(33);await go(30,'land');await p.keyboard.up('s');
-  const still=await go(1);
-  assert.equal(still.last.grade,0);assert.ok(Math.abs(still.roll)<.0001);
-  assert.equal(still.last.after,hard.last.after);
-  await p.emulateMedia({reducedMotion:'no-preference'});
-  console.log('Kameran kallistus alastulossa ja vähennetyllä liikkeellä',
-    (swing.roll*57.296).toFixed(1),(still.roll*57.296).toFixed(1));
+  await p.keyboard.down('ArrowLeft');const key=await go(42);await p.keyboard.up('ArrowLeft');
+  const drift=await go(5);assert.ok(key.x< -1&&drift.x<key.x&&drift.track<key.track*.75&&drift.slip<0);
+  const rescue=async reduced=>{
+    await p.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
+    await p.keyboard.press('r');await go(220,'air');
+    await p.keyboard.down('ArrowLeft');await go(3);await p.keyboard.up('ArrowLeft');
+    const hard=await go(58,'land');
+    assert.equal(hard.balance?.side,-1,JSON.stringify(hard));
+    assert.match(await p.innerText('#result'),/vasemmalle/);
+    return go(1);
+  };
+  const tilted=await rescue(false);
+  await p.keyboard.down('ArrowLeft');const saved=await go(11);await p.keyboard.up('ArrowLeft');
+  assert.ok(!saved.balance&&saved.last.saved&&!saved.crash);
+  assert.match(await p.innerText('#result'),/Pelastettu/);await shot('pelastus');
+  const still=await rescue(true);
+  assert.ok(Math.abs(tilted.roll)>.03&&Math.abs(still.roll)<.0001);
+  assert.equal(still.last.after,tilted.last.after);
+  await p.keyboard.down('ArrowRight');const failed=await go(46,'end');await p.keyboard.up('ArrowRight');
+  assert.ok(failed.crash&&failed.score===0&&failed.done);
+  assert.match(await p.innerText('#info'),/hylätty/);await shot('kaatuminen');
+  await p.emulateMedia({reducedMotion:'no-preference'});await button('again');
+  const retry=await go(4);assert.ok(!retry.crash&&retry.s<.2&&retry.id==='sled');
+  console.log('Pelastettu ja kaaduttu samalla kulmalla',tilted.last.degrees,
+    'keinahdus, normaali / vähennetty',Math.round(57.296*tilted.roll),Math.round(57.296*still.roll));
   await button('pause');await button('back');await go(1);await checkLayout();
   const record=await p.innerText('#best');assert.ok(record.includes(String(finish.score).slice(-3)));
   await button('guide');await button('settings');
@@ -242,7 +257,7 @@ async function desktop(b,url){
   console.log('Kameran etäisyys, sivukatselu, herkkyydet, tallennus ja palautus OK');
   assert.deepEqual(errors,[]);await p.close();
   console.log('Hiiri, näppäimistö, temput, tauko, maali, uusinta ja ennätys OK',finish.score,
-    'p. Kaksi takavolttia eri hypyissä',clean.last.value,repeat.last.value);
+    'p. Takavoltit alastuloineen',clean.last.value,repeat.last.value);
 }
 async function mobile(b,url){
   const {page:p,advance:go,button,checkLayout,shot,errors}=await open(b,url,true,844,390);
@@ -347,7 +362,7 @@ async function mobile(b,url){
   await p.touchscreen.tap(10,145);
   assert.ok(await p.isHidden('#modal'));
   const dismissed=await go(6);
-  assert.ok(!dismissed.move&&Math.abs(dismissed.lean)<.02&&dismissed.t>base.state[0]);
+  assert.ok(!dismissed.pose&&Math.abs(dismissed.lean)<.02&&dismissed.t>base.state[0]);
   await button('pause');
   assert.deepEqual(await p.locator('.tune input').evaluateAll(list=>list.map(el=>el.value)),['5','3','4','5']);
   await p.setViewportSize({width:844,height:390});
@@ -355,40 +370,81 @@ async function mobile(b,url){
   console.log('Vieritys, sulkeminen asetukset säilyttäen, kolmoisnapautus ja zoomin rajaus OK');
   await send('touchStart',a,z);await send('touchMove',{...a,x:172},{...z,x:558});
   const main=await go(24);assert.ok(main.x>.45&&main.lean>.75&&main.yaw<main.track-.55);
-  await send('touchCancel');await button('pause');await button('secondary');
+  await send('touchCancel');const coasting=await go(5);
+  assert.ok(coasting.track>main.track*.7&&coasting.x>main.x);
+  await button('pause');await button('secondary');
   await go(40);await send('touchStart',z);await send('touchMove',{...z,x:775});
   const glance=await go(180,'air');assert.ok(glance.yaw>.37&&glance.air>1.8);
-  await send('touchMove',{...z,x:532});assert.ok(!(await go(6)).move);
-  await send('touchCancel');assert.ok(Math.abs((await go(11)).lean)<.05);
-  await checkLayout();await button('pause');await button('secondary');
-  for(const [id,dx,dy]of [['up',0,-88],['down',0,84],['left',-93,0],['right',83,0],['tap',0,0]]){
-    const air=await go(220,'air');assert.ok(air.air>1.8);
+  await send('touchMove',{...z,x:532});assert.ok((await go(6)).omega.every(v=>v===0));
+  await send('touchCancel');await checkLayout();await button('pause');await button('secondary');
+  const launch=await go(113);
+  assert.ok(launch.s>54&&launch.s<58,'ponnistuspaikka '+launch.s);
+  await p.touchscreen.tap(645,205);
+  const pop=await go(15,'air');assert.ok(pop.timed&&pop.bonus>5&&pop.air>2.9);
+  await send('touchStart',z);await send('touchMove',{...z,x:z.x+90});
+  const spinning=await go(33);assert.equal(spinning.log.length,1);assert.ok(spinning.omega[1]>6);
+  await go(7);await send('touchEnd');
+  const stop=await go(16);assert.ok(Math.abs(stop.omega[1])<.001);
+  const two=await go(30,'land');
+  assert.ok(!two.crash&&two.last.log.length===2&&two.last.peak>13);
+  console.log('Ponnistus, kaksi kierrosta',two.last.peak.toFixed(2),two.last.log.map(m=>m.reward));
+  await button('pause');await button('secondary');
+  await go(210,'air');
+  await send('touchStart',z);await send('touchMove',{...z,x:z.x+87});
+  await go(7);await send('touchEnd');
+  const off=await go(9);assert.ok(Math.abs(off.rotation[1])>.8);
+  await send('touchStart',z);await send('touchMove',{...z,x:z.x-87});
+  await go(7);await send('touchEnd');
+  const recovered=await go(60,'land');assert.equal(recovered.last.grade,2);
+  assert.equal(recovered.last.log.length,0);
+  await button('pause');await button('secondary');await go(230,'air');
+  await send('touchStart',z);await send('touchMove',{...z,y:z.y-81});
+  await go(10);await send('touchEnd');
+  const failed=await go(55,'land');assert.ok(failed.crash&&failed.last.degrees>155);
+  await go(8);await shot('ryna');await go(30,'end');await checkLayout();
+  assert.equal(await p.innerText('#heading'),'Kaatuminen');
+  await button('again');await go(6);await button('games');
+  await button('start','');await checkLayout();await button('kitBack');
+  const totals=[];
+  for(const id of ['sled','board','skis']){
+    await button('start','');await checkLayout();await shot('valinta-'+id);
+    await button(id);const ride=await go(31);assert.equal(ride.id,id);
+    await shot('lasku-'+id);
+    const air=await go(200,'air');assert.ok(air.air>2);
+    await p.setViewportSize({width:320,height:568});await go(2);await checkLayout();
+    await button('pause');await p.touchscreen.tap(313,233);
+    assert.ok(await p.isHidden('#modal'));
+    const paused=await go(1);assert.ok(paused.air&&paused.pose===0&&paused.score===0);
+    await shot('pysty-'+id);
+    await p.setViewportSize({width:844,height:390});const same=await go(1);
+    assert.ok(same.s>=paused.s&&same.id===id&&same.air>1.7);
     await send('touchStart',a,z);
-    if(dx||dy){
-      await send('touchMove',{...a,y:279},{...z,x:z.x+dx,y:z.y+dy});
-      const v=await go(4);assert.ok(v.trim>.32,'vasemman sormen kallistus');assert.equal(v.move,id);
-      await send('touchMove',a,{...z,x:z.x+dx,y:z.y+dy});
-    }
-    await send('touchEnd');
-    const v=await go(4);assert.equal(v.move,id);await checkLayout();await shot('ilma-'+id);
-    const land=await go(60,'land');assert.equal(land.last.log[0].id,id);assert.equal(land.last.grade,2);
-    await checkLayout();await button('pause');await button('secondary');
+    await send('touchMove',{...a,x:a.x-67},{...z,y:z.y+81});
+    const diag=await go(8);
+    assert.ok(diag.omega[0]>4&&diag.omega[2]>4&&Math.abs(diag.omega[1])<.01);
+    await checkLayout();await shot('viisto-'+id);await go(12);await send('touchEnd');
+    const result=await go(59,'land');assert.equal(result.last.log[0]?.key,'diagonal',JSON.stringify(result));
+    assert.equal(result.last.grade,2);assert.equal(result.score,460);
+    await go(145,'air');await p.touchscreen.tap(z.x,z.y);
+    const open=await go(6);assert.ok(open.pose>.93);
+    const bird=await go(78,'land');assert.equal(bird.last.log[0]?.key,'tap');
+    const finish=await go(2300,'end');
+    assert.ok(finish.done&&!finish.crash&&finish.score>=460,JSON.stringify(finish));
+    totals.push(finish.score);
+    await checkLayout();await button('again');
+    const next=await go(5);assert.ok(next.id===id&&next.score===0&&next.s<.4);
+    await button('games');
   }
-  await p.setViewportSize({width:320,height:568});await go(6);await checkLayout();
-  const air=await go(200,'air');assert.ok(air.air>1.75);
-  await go(12);await checkLayout();await shot('pysty-ilma');
-  await button('pause');await p.touchscreen.tap(313,233);
-  assert.ok(await p.isHidden('#modal'));
-  const afterTap=await go(1);
-  assert.ok(afterTap.air&&!afterTap.move&&afterTap.score===0);
-  await p.setViewportSize({width:844,height:390});await go(5);
-  await go(18);await send('touchStart',z);await send('touchMove',{...z,y:307});await send('touchEnd');
-  const late=await go(30,'land');assert.equal(late.last.missed,true);assert.equal(late.score,0);
-  assert.match(await p.innerText('#result'),/kesken/);await checkLayout();
-  await button('pause');await button('back');
-  await p.goto(url+'#rattikelkka');await p.reload();
-  assert.ok(await p.isVisible('#pause'));assert.deepEqual(errors,[]);
-  await p.close();console.log(kit?'WebKit PointerEvent':'Chromium CDP','kaksi sormea, peruutus, neljä pyyhkäisyä, kotka, myöhäinen temppu, kääntö ja suora pelilinkki OK');
+  await p.reload();await button('start','');
+  const records=await p.locator('#kit small').evaluateAll(nodes=>nodes.map(n=>Number(n.innerText.replace(/\D/g,''))));
+  assert.deepEqual(records,totals);
+  console.log('Kolme välinettä maaliin, uusinta ja ennätykset',totals);
+  for(const id of ['rattikelkka','lumilauta','minisukset']){
+    await p.goto(url+'#'+id);await p.reload();
+    assert.ok(await p.isVisible('#pause'));await button('games');
+  }
+  assert.deepEqual(errors,[]);await p.close();
+  console.log(kit?'WebKit PointerEvent':'Chromium CDP','kaksi sormea, suunnan säilyminen, vinovoltti, vastakierto, kaatuminen, kääntö ilmassa ja suorat linkit OK');
 }
 async function realtime(b,url){
   const {page:p,button,shot,errors}=await open(b,url,true,844,390);

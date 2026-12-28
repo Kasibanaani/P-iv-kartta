@@ -54,13 +54,14 @@ def target(locator):
 
 def observe_round(page, folder):
     # Ota talteen normaalisti käynnistetty kierros yhtä tarkistusta varten.
-    # Tehdas palautetaan heti. Testi ei aseta pelitilaa tai muuta kelloa.
+    # Välineen esikatselu voi luoda mallin jo ennen lähtöä. Palauta tehdas lähdön jälkeen.
     page.evaluate("""folder => {
         const [api, key] = folder === 'kuura/' ? [Rinne, 'fresh'] :
             folder === 'lumisota/' ? [Snow, 'game'] : [Hockey, 'create'];
         const create = api[key];
+        window.stopWatch = () => { api[key] = create };
         api[key] = (...args) => {
-            api[key] = create;
+            if (folder !== 'kuura/') window.stopWatch();
             const state = create(...args);
             window.readRound = () => state;
             return state;
@@ -148,9 +149,13 @@ def run(browser, base, size):
         for choice, folder, start, back in ROUTES:
             page.wait_for_url(hub)
             item = page.locator("#menu " + choice)
-            if not start:
-                observe_round(page, folder)
             press(item)
+            if not start:
+                for equipment in ("#sled", "#board", "#skis"):
+                    target(page.locator(equipment))
+                observe_round(page, folder)
+                press(page.locator("#sled"))
+                page.evaluate("stopWatch()")
             game = frame(page, base, folder) if start else page.main_frame
             if start:
                 home = game.locator("#menu a[href='../kuura/']")
@@ -347,6 +352,8 @@ def persistent(engine, base, options):
                 assert page.evaluate("navigator.standalone")
                 assert "4321" in "".join(page.inner_text("#best").split())
                 page.locator("#start").tap()
+                assert "4321" in "".join(page.inner_text("#sledBest").split())
+                page.locator("#sled").tap()
                 page.locator("#pause").tap()
                 assert page.locator(".tune input").evaluate_all("list => list.map(el=>el.value)") == [
                     "3", "4", "4" if visit == 1 else "5", "2"]
