@@ -79,10 +79,10 @@ def exercise(browser, base, size, from_menu):
     page.on("response", lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
     play = urljoin(base, "talvilatka/")
     hub = urljoin(base, "kuura/")
-    read = page.evaluate
+    game = page.main_frame
 
     def press(selector):
-        button = page.locator(selector)
+        button = game.locator(selector)
         target(button)
         if touch:
             button.tap()
@@ -93,21 +93,24 @@ def exercise(browser, base, size, from_menu):
         if from_menu:
             assert page.goto(hub).ok
             press("#menu #hockey")
-            page.wait_for_url(play)
+            page.wait_for_url(hub + "#talvilatka")
+            game = page.wait_for_selector("#laji iframe", state="visible").content_frame()
+            assert game.url == play
         else:
             assert page.goto(play).ok
+        read = game.evaluate
         assert read("document.body.dataset.mode==='menu'")
         assert read("document.querySelector('#menu a').href") == hub
         assert read("menu.scrollWidth<=innerWidth && menu.scrollHeight<=innerHeight+1")
-        target(page.locator("#menu a"))
-        assert page.locator(".fingers" if touch else ".keys").is_visible()
+        target(game.locator("#menu a"))
+        assert game.locator(".fingers" if touch else ".keys").is_visible()
         read(CLOCK)
         press("#action")
         read("advance(1)")
         assert read("document.body.dataset.mode==='play' && matchGame.time===90")
         assert read("document.querySelector('#exit').href") == hub
-        target(page.locator("#exit"))
-        target(page.locator("#pause"))
+        target(game.locator("#exit"))
+        target(game.locator("#pause"))
         assert read("""() => {
             const a=score.getBoundingClientRect(),b=document.getElementById('pause').getBoundingClientRect();
             return a.left>exit.getBoundingClientRect().right && a.right<b.left;
@@ -126,7 +129,7 @@ def exercise(browser, base, size, from_menu):
                 else:
                     event = {"touchStart": "pointerdown", "touchMove": "pointermove",
                              "touchEnd": "pointerup", "touchCancel": "pointercancel"}[kind]
-                    page.dispatch_event("#rink", event, dict(pointerType="touch", pointerId=i,
+                    game.dispatch_event("#rink", event, dict(pointerType="touch", pointerId=i,
                                                             clientX=x, clientY=y, bubbles=True))
 
             left, right, y = round(w*.24), round(w*.74), round(h*.72)
@@ -151,7 +154,7 @@ def exercise(browser, base, size, from_menu):
             read("window.addEventListener('pointercancel',()=>window.cancelSeen=true,{once:true})")
             finger("touchCancel", 1, left+dx, y+dy)
             # Chromium toimittaa peruutuksen joskus vasta seuraavalla tapahtumakierroksella.
-            page.wait_for_function("window.cancelSeen===true", polling=20)
+            game.wait_for_function("window.cancelSeen===true", polling=20)
             read("advance(1)")
             assert read("matchGame.players[matchGame.selected].effort===0")
             # Nopea sivuttaisveto takaisin lähtökohtaan peruuttaa eleen.
@@ -166,8 +169,8 @@ def exercise(browser, base, size, from_menu):
             assert read("matchGame.selected!==0")
             if w == 390:
                 page.set_viewport_size({"width": h, "height": w})
-                page.wait_for_function("!View.portrait", polling=50)
-                target(page.locator("#pause"))
+                game.wait_for_function("!View.portrait", polling=50)
+                target(game.locator("#pause"))
                 assert read("document.body.dataset.mode==='play' && matchGame.puck.team===1")
             press("#pause")
         else:

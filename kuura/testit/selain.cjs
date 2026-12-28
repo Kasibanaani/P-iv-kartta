@@ -96,8 +96,8 @@ async function desktop(b,url){
   await checkLayout();await shot('1440');
   if(!process.env.KUURA_URL){
     await p.waitForSelector('#fight[href]');
-    assert.equal(await p.getAttribute('#fight','href'),'../lumisota/');
-    assert.equal(await p.getAttribute('#hockey','href'),'../talvilatka/');
+    assert.equal(await p.getAttribute('#fight','href'),'#lumisota');
+    assert.equal(await p.getAttribute('#hockey','href'),'#talvilatka');
   }
   await p.setViewportSize({width:1280,height:720});await go();await checkLayout();await shot('1280');
   await button('guide');assert.match(await p.innerText('#info'),/W S/);await button('again');

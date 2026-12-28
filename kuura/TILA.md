@@ -12,7 +12,7 @@ Matala takakamera seuraa koko matkan hieman aiempaa kauempaa. Oikean puolen vaak
 
 Hahmo, rattikelkka, lumi, hyppyrit, metsä, hissi, vuoret ja kylä ovat itse mallinnettuja. Ohjata voi kahdella peukalolla, hiirellä tai näppäimistöllä. Neljä tempputyyppiä, kierteen molemmat suunnat, vaihtelua palkitseva pisteytys ja paikallinen ennätys ovat käytössä heti. Pelissä ei ole musiikkia, lukituksia eikä uraa.
 
-Kuuran valikossa on Rattikelkka sekä suorat linkit [Lumisotaan](../lumisota/TILA.md) ja [Lätkään](../talvilatka/TILA.md). Jokaisen pelin nuoli palaa yhdellä painalluksella valikkoon. Kelkan yläkulman nuoli kutsuu `home()`-toimintoa ja muut lajit avaavat `../kuura/`. Jos rinteen WebGL-piirto ei käynnisty, muut linkit toimivat edelleen. Laajennukset, työhaarat, vastuut ja animaatioiden suunnat on koottu [suunnitelmaan](SUUNNITELMA.md).
+Kuura pysyy samassa ikkunassa kaikissa lajeissa. [Manifesti](manifest.webmanifest) rajaa sovelluksen polkuun `kuura/`. [Lumisota](../lumisota/TILA.md) ja [Lätkä](../talvilatka/TILA.md) käynnistyvät reiteillä `#lumisota` ja `#talvilatka`. Pelin nuoli palauttaa yhdellä painalluksella samaan valikkoon. Vanhat lajiosoitteet ja ennätysavain säilyvät. Jos rinteen WebGL-piirto ei käynnisty, muut linkit toimivat edelleen. Laajennukset, työhaarat, vastuut ja animaatioiden suunnat on koottu [suunnitelmaan](SUUNNITELMA.md).
 
 [Ohjaus, tiedostot ja testikomennot](README.md) · [Rattikelkan animaatiot](ANIMAATIOT.md)
 
@@ -29,7 +29,8 @@ Kuuran valikossa on Rattikelkka sekä suorat linkit [Lumisotaan](../lumisota/TIL
 - Chromium ja WebKit tietokoneella. Aloitusvalikko, ohjeet, säätöjen vaikutus, tallennus ja palautus, sivukatselun jatkuminen nokan yli, tauko, hiiri, näppäimistö, monikosketus, kesken jäänyt liike, maali, ennätyksen säilyminen, uusinta ja suora pelilinkki. Sama takavoltti tuotti peräkkäisillä hypyillä 390 ja 272 pistettä. Testilasku 2 212 pistettä kummallakin selaimella.
 - 320 × 568, 390 × 844, 568 × 320, 844 × 390, 1280 × 720 ja 1440 × 900. Näytön kääntö, vierimättömyys ja simuloidut turvarajat. Kaksi kosketusta Chromiumissa CDP:n kautta ja WebKitissä PointerEvent-tapahtumina. [Yhteistesti](testit/valikko.py) käy läpi kaikki kolme oikeaa lajia. Se tarkistaa käännöksen, lumipallon heiton, kiekkosyötön ja paluun jälkeen kaikki kolme valintaa.
 - Chromiumin omalla kellolla läpi maalin ja uudelleen lähtöön. Kotka ensimmäisestä hypystä, lopputulos 950 p. Keskilinjan peliaika 80,8 s, 16 puhdasta alastuloa. Testikoneen ohjelmistopiirrossa kahden kokonaisen laskun neljän sekunnin otokset olivat 16 ja 17 ruutukutsua sekunnissa. Pelkkä ohjelmistopiirto ei kerro puhelimen ruutunopeutta. WebKitin omalla kellolla tarkistettiin neljä puhelinasentoa, ensimmäinen temppu, alastulo, tauko, säädöt ja jatkaminen.
-- Modern Web Guidance, form-factor-adaptation ja physics-based-easing. Kosketuskohteet, turvarajat ja liikkeen vaimennus.
+- [Yhteistesti](testit/valikko.py) tarkistaa manifestin ja kuvakkeet, pääikkunan pysymisen Kuuran osoitteessa, paluun myös tauolta ja suorista osoitteista, näytön reunat, selaushistorian sekä ennätyksen ja kameran säätöjen säilymisen.
+- Modern Web Guidance, form-factor-adaptation, stack-drill-down ja physics-based-easing. Kosketuskohteet, turvarajat ja liikkeen vaimennus.
 
 ## Ei tarkistettu
 
@@ -37,7 +38,7 @@ Oikean iPhonen Safari, kotinäytön tila, laitekohtaiset näyttöreunat, pitkän
 
 ## Seuraavaksi
 
-Tarkista puhelimella molempien peukaloiden yhteispeli, kameran palautuminen ja alastulon luettavuus eri etäisyyksillä. Animaatioiden viimeistelyohje on ANIMAATIOT.md:ssä. Mahdollisia myöhempiä vaiheita ovat uudet laskuvälineet ja uratila.
+Avaa Kuura nykyisestä Koti-valikon kuvakkeesta ja testaa, pysyykö ikkuna ilman selaimen palkkeja kaikissa lajeissa. Tarkista puhelimella molempien peukaloiden yhteispeli, kameran palautuminen ja alastulon luettavuus eri etäisyyksillä. Animaatioiden viimeistelyohje on ANIMAATIOT.md:ssä. Mahdollisia myöhempiä vaiheita ovat uudet laskuvälineet ja uratila.
 
 ## Avoimet kysymykset
 

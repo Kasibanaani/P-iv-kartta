@@ -6,12 +6,14 @@
 
 Aloita repon [ohjeista](../AGENTS.md). Hae tuore `main`, valitse yksi laji ja lue sen `TILA.md`. Avaa peli valikosta ja katso liike ennen muutosta. Ensiversion pelituntuma on vertailukohta. Tee uusi haara tuoreesta päähaarasta, esimerkiksi `peli/lumisota-liike`. Alla olevat v1-haarat kertovat ensimmäisen version työnjaon.
 
-| Vastuu | Ensiversion haara | Tiedostot |
+| Vastuu | Työhaara | Tiedostot |
 | --- | --- | --- |
 | Rattikelkan rakentaja | `peli/kuura-v1` | [Rinne ja ensimmäinen valikko](index.html) |
+| Rattikelkan rakentaja | `peli/kuura-rinnekuva` | [Avoin rinne, sivukatselu ja kameran jousto](ANIMAATIOT.md) |
 | Lumisodan rakentaja | `peli/lumisota-v1` | [Lumisota](../lumisota/index.html) |
 | Jääkiekon rakentaja | `peli/talvilatka-v1` | [Lätkä](../talvilatka/index.html) |
 | Pääarkkitehti | `peli/talvipelit-integraatio` | Valikon lajilinkit, paluu, tämä suunnitelma ja [yhteistesti](testit/valikko.py) |
+| Pääarkkitehti | `peli/kuura-standalone` | [Manifesti](manifest.webmanifest), `#lajireitit`, paluu ja kuvaruudun turvarajat |
 
 Yksi rakentaja kerrallaan muokkaa samaa lajia. Kuuran valikko ja rinne ovat samassa tiedostossa. Sovi niiden muutosten järjestys. Pääarkkitehti tarkistaa kunkin lajihaaran tiedostot ja testitulokset, yhdistää haarat yksi kerrallaan ja kokeilee koko reitin tuoreella päähaaralla. Julkaisu on GitHub Pagesissa.
 
@@ -21,7 +23,7 @@ Vaihda ensin yksi ele. Lajin oma simulaatio päättää sijainnin, suunnan, peli
 
 | Laji | Piirron rajapinta | Ensimmäinen viimeistely ja tarkistus |
 | --- | --- | --- |
-| [Rattikelkka](ANIMAATIOT.md) | `poseFor(p,time,menu)` lukee asennon, kallistuksen ja tempun vaiheen. `rider` käyttää `snowRacer`- ja `boy`-piirtoja, `spray` hoitaa lumen. | Painonsiirto ja alastulo. Tarkista sama hyppy ennen ja jälkeen. Älä muuta `Rinne.advance`-askelta tai tempun kestoa. |
+| [Rattikelkka](ANIMAATIOT.md) | `poseFor(p,time,menu)` lukee asennon, kallistuksen ja tempun vaiheen. `rider` käyttää `snowRacer`- ja `boy`-piirtoja, `spray` hoitaa lumen. | Tarkista `jousto`, huivin liike ja jalasten lumikontakti samassa hypyssä eri kameraetäisyyksillä sekä vähennetyllä liikkeellä. Älä muuta `Rinne.advance`-askelta tai tempun kestoa. |
 | [Lumisota](../lumisota/TILA.md#animaatiot-ja-jatkotyö) | `#animation` → `pose(p,t)` → `person`. Askel, valmistelu, saatto ja osumareaktio luetaan pelaajasta. `kits` sisältää värit. | Sovita käsi pallon lähtöön ja paino tukevalle jalalle. Pallon lähtö ja lentorata pysyvät `Snow`-simulaatiossa. |
 | [Lätkä](../talvilatka/TILA.md#animaatiot-claudelle) | `#animation` → `pose(p,g,portrait)` → `skater`. Asento sisältää luisteluvaiheen, suunnan ja lavan sijainnin. Värit ovat `kits`-taulukossa. | Potku ja liuku erilleen, mailaan saatto. Tarkista lavan ja kiekon kohtaaminen kummassakin asennossa. Säilytä `Hockey.step` ja tekoälyn ajoitus. |
 
@@ -37,10 +39,11 @@ Käytä omia muotoja ja paikallisia resursseja. Säilytä syvänsininen käyttö
 
 ## Pieni yhteinen rajapinta
 
-- Kuuran `#menu` käynnistää rattikelkan samassa sivussa. Lumisota ja Lätkä ovat tavallisia saman välilehden linkkejä polkuihin `../lumisota/` ja `../talvilatka/`. Omat aloitusosoitteet ovat [Rattikelkka](https://kasibanaani.github.io/P-iv-kartta/kuura/#rattikelkka), [Lumisota](https://kasibanaani.github.io/P-iv-kartta/lumisota/) ja [Lätkä](https://kasibanaani.github.io/P-iv-kartta/talvilatka/).
-- Paluu vie yhdellä painalluksella valikkoon myös pelaamisen aikana. Käytä lajisivulla linkkiä `../kuura/`, kelkassa omaa valikkotoimintoa. Käyttäjä voi tulla sivulle kirjanmerkistä, joten selaimen historiaan ei tarvitse luottaa.
+- [Kuuran](https://kasibanaani.github.io/P-iv-kartta/kuura/) `#menu` käynnistää [Rattikelkan](https://kasibanaani.github.io/P-iv-kartta/kuura/#rattikelkka) samalla sivulla. [Lumisota](https://kasibanaani.github.io/P-iv-kartta/kuura/#lumisota) ja [Lätkä](https://kasibanaani.github.io/P-iv-kartta/kuura/#talvilatka) vaihtavat vain osoitteen loppuosaa. [Manifestin](manifest.webmanifest) sovellusalue, tunniste ja aloitusosoite rajoittuvat kansioon `kuura/`. Älä laajenna aluetta koko repon juureen.
+- `#lajireitit` avaa valitun pelin koko ruudun kokoiseen saman alkuperän kehykseen. Kuuran valikko piiloutuu ja rinteen piirto pysähtyy. Käytössä ovat samat tiedostot kuin suorissa osoitteissa [lumisota/](https://kasibanaani.github.io/P-iv-kartta/lumisota/) ja [talvilatka/](https://kasibanaani.github.io/P-iv-kartta/talvilatka/). Kehys saa näytön turvarajat muuttujissa `--kuura-top`, `--kuura-right`, `--kuura-bottom` ja `--kuura-left`. Itsenäisessä pelissä käytetään laitteen omia `env(safe-area-inset-*)`-arvoja.
+- Säilytä lajin jokainen paluulinkki muodossa `<a href="../kuura/">`. Kuura kytkee ne ennen pelin näyttämistä niin, että yhdellä napautuksella kehys poistuu ja sama valikko näkyy. Suoraan avattu `#lumisota` tai `#talvilatka` palaa Kuuraan myös ilman aiempaa valikkokäyntiä. Kelkka käyttää `home()`-toimintoa.
 - Vasen puoli ohjaa liikettä, oikea tekee lajikohtaisen toiminnon. Tietokoneella ohje vaihtuu näppäimistölle. Jätä kosketuskohteelle vähintään 44 × 44 CSS-pikseliä, huomioi näytön reunat ja vapauta syötteet tauolla sekä keskeytyksissä.
-- Lajit eivät lataa toistensa moottoreita. Älä siirrä tilaa URL-parametreissa tai jaetussa muuttujassa. Mahdolliselle ennätykselle oma versioitu avain. Älä tyhjennä koko sivuston selainmuistia. Muut saman sivuston sovellukset käyttävät sitä myös.
+- Jokaisella lajilla on oma simulaatio. Älä siirrä tilaa URL-parametreissa tai jaetussa muuttujassa. Mahdolliselle ennätykselle oma versioitu avain. Älä tyhjennä koko sivuston selainmuistia. Muut saman sivuston sovellukset käyttävät sitä myös.
 
 ## Käynnistys ja tarkistus
 
@@ -58,11 +61,13 @@ python3 kuura/testit/valikko.py --webkit
 
 Julkaisun jälkeen aja reittitesti uudelleen valinnalla `--live` kummallakin selaimella. Se käyttää oikeaa Pages-osoitetta ja puhdasta selainprofiilia. Testi kääntää kelkkaa oikealle, heittää lumipallon ja syöttää kiekon. Se tarkistaa jokaisen toiminnon pelitilasta, matkan tai kellon etenemisen, suoran paluun, kaikkien kolmen valinnan pysymisen käytössä ja toisen sovelluksen tallennusavaimen säilymisen. Koot ovat 320 × 568, 390 × 844, 568 × 320, 844 × 390, 1280 × 720 ja 1440 × 900. Testi vaihtaa myös näytön suuntaa kesken pelin, tarkistaa Lumisodan paluun 320 × 480 -ruudulla ja kokeilee valikkoa ilman rinteen WebGL-piirtoa.
 
-Tarkista myös oikealla puhelimella peukaloiden ulottuvuus, samanaikaiset kosketukset, reunukset, kääntö kesken pelin ja sovellukseen palaaminen. Selainemulointi ei mittaa laitteen ruudunpäivitystä tai lämpenemistä.
+Testi lukee manifestin, tarkistaa sovellusalueen ja kuvakkeet sekä käy läpi vanhat suorat osoitteet, pelin aloitusnäkymän, tauolta paluun ja selaushistorian. Se seuraa pääikkunan osoitetta ja tarkistaa, että alkuperäinen sivu, ennätys, kelkan säädöt ja kaikki kolme valintaa säilyvät. Chromiumissa mukana ovat myös selaimen omat manifesti- ja asennettavuustarkistukset.
+
+Tarkista oikealla iPhonella avaamalla Kuura nykyisestä Koti-valikon kuvakkeesta. Käy jokaisessa lajissa, pelaa, käännä puhelin ja palaa nuolesta. Koko kierroksen pitäisi pysyä samassa sovellusikkunassa ilman erillistä selainpalkkia. Tavallisessa Safari-välilehdessä selaimen omat palkit voivat näkyä. Varmista myös peukaloiden ulottuvuus, samanaikaiset kosketukset, reunukset, kääntö kesken pelin ja sovellukseen palaaminen. Selainemulointi ei mittaa laitteen ruudunpäivitystä tai lämpenemistä.
 
 ## Kun mukaan tulee uusi laji
 
 1. Varaa tekijä, kansio ja oma haara. Tee kansioon itsenäinen `index.html`, `TILA.md` ja `testit/aja.sh`. Sisällytä suora paluu Kuuraan.
 2. Kuvaa tilat, syötteet, piirron aloituskohta ja vaihdettavat resurssit. Lisää pelituntuman testit lajin omaan kansioon.
-3. Lisää Kuuran valikkoon yksi suhteellinen linkki ja yhteistestiin uusi reitti. Tarkista kapean ja matalan ruudun asettelu. Muiden lajien pelilogiikkaan ei tarvitse koskea.
+3. Lisää Kuuran valikkoon `#lajitunnus`, `#lajireitit`-osion `routes`-taulukkoon vastaava valinta ja yhteistestiin uusi reitti. Tarkista kapean ja matalan ruudun asettelu. Muiden lajien pelilogiikkaan ei tarvitse koskea.
 4. Päivitä tämä kartta ja Kuuran tilatiedosto. Tarkista julkaistu valikko, uuden lajin suora osoite, toiminta ja paluu.

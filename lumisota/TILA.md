@@ -4,7 +4,7 @@ Päivitetty 28.12.2026 · Ensimmäinen pelattava versio · [Talvipelien suunnite
 
 ## Tilanne
 
-Yksi peli tiedostossa [index.html](index.html). Kuuran lajivalikosta linkki `../lumisota/`. Takaisin pääsee alusta, kentän nuolesta, tauolta ja tuloksesta linkillä `../kuura/`. Peli käynnistyy myös suoraan omasta hakemistosta. Ensiversion työhaara on `peli/lumisota-v1`. Kuuran yhteisessä versiossa otsikko jättää tilaa paluulle myös lyhyessä 320 × 480 -pystynäkymässä.
+Yksi peli tiedostossa [index.html](index.html). Kuuran valikon `#lumisota` avaa pelin Kuuran ikkunaan. Turvarajat tulevat Kuuralta tai suoraan laitteelta. Takaisin pääsee alusta, kentän nuolesta, tauolta ja tuloksesta linkillä `../kuura/`. Peli käynnistyy myös suoraan omasta hakemistosta. Ensiversion työhaara on `peli/lumisota-v1`. Kuuran yhteisessä versiossa otsikko jättää tilaa paluulle myös lyhyessä 320 × 480 -pystynäkymässä.
 
 Sinä ja yksi kaveri pelaatte kahta punaista pipoa vastaan. Keltainen nuoli osoittaa sinut. Jokainen pallon osuma vastapuoleen tuo pisteen. Lumivallit pysäyttävät pallot. Osuman jälkeen takki pysyy lumisena 1,15 sekuntia, jolloin uutta pistettä samasta pelaajasta ei saa. Juoksua voi jatkaa koko ajan. Ensimmäinen seitsemään ehtinyt voittaa. Muuten minuutin kohdalla johtava joukkue voittaa tai tulee tasapeli. **Uusi peli** aloittaa suoraan uuden kierroksen.
 

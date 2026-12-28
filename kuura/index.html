@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#15304b">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kuura">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./kuura-180.png">
 <title>Kuura · Talvipelit</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315304b'/%3E%3Cpath d='M4 50L26 12L35 28L42 18L60 50H48L41 37L35 47L26 32L16 50Z' fill='%23ffbf46'/%3E%3C/svg%3E">
 <style>
@@ -165,6 +169,11 @@ h2{font-size:clamp(25px,5.4vmin,38px);letter-spacing:-.04em;margin:4px 0 12px;li
 }
 @media(orientation:landscape) and (max-width:510px){#path{display:none}}
 @media(min-height:501px) and (orientation:landscape){#titleBox{width:min(36vw,51vh,390px)}}
+/* Pääikkunan turvarajat välitetään pelille myös näytön kääntyessä. */
+#laji{position:fixed;inset:0;background:var(--navy);display:grid;place-content:center;text-align:center;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#laji iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--navy)}
+#laji button{padding:10px 18px}
 </style>
 </head>
 <body>
@@ -184,11 +193,11 @@ h2{font-size:clamp(25px,5.4vmin,38px);letter-spacing:-.04em;margin:4px 0 12px;li
     <svg viewBox="0 0 36 36"><path d="M3 27H25Q31 27 33 22M8 26l3-7M21 27l-3-7M5 19H22L28 25M8 16h10M25 25l2-14M22 10l10 2M4 9H13M2 13h7"/></svg>
     <span>Rattikelkka<small>Kuuravaara · 1,6 km</small><small id="problem" role="alert" hidden>Vaatii WebGL-tuen</small></span><svg><use href="#arrow"/></svg>
    </button>
-   <a id="fight" class="choice dark" href="../lumisota/">
+   <a id="fight" class="choice dark" href="#lumisota">
     <svg viewBox="0 0 36 36"><circle cx="10" cy="24" r="7"/><circle cx="26" cy="24" r="7"/><circle cx="18" cy="10" r="7"/><path d="m15 9 2-2m6 16 2-2M7 23l2-2"/></svg>
     <span>Lumisota<small>2 vastaan 2</small></span><svg aria-hidden="true"><use href="#arrow"/></svg>
    </a>
-   <a id="hockey" class="choice dark" href="../talvilatka/">
+   <a id="hockey" class="choice dark" href="#talvilatka">
     <svg viewBox="0 0 36 36"><path d="M29 4 18 27Q17 30 14 30H5Q2 30 3 26L4 24H16L26 3Z"/><ellipse cx="27" cy="27" rx="5" ry="2"/><path d="M22 27v3a5 2 0 0 0 10 0v-3M8 24v6M12 24v6"/></svg>
     <span>Lätkä<small>Halla – Hehku</small></span><svg aria-hidden="true"><use href="#arrow"/></svg>
    </a>
@@ -230,6 +239,12 @@ h2{font-size:clamp(25px,5.4vmin,38px);letter-spacing:-.04em;margin:4px 0 12px;li
  </div>
 </section>
 </main>
+<section id="laji" aria-label="Valittu talvipeli" hidden>
+ <div id="lataus">
+  <p role="status" id="latausviesti"></p>
+  <button class="main" id="paluu">Takaisin Talvipeleihin</button>
+ </div>
+</section>
 <script id="rinne">
 // Kuuravaara. s = etenemä, x = sivuetäisyys rinteen keskilinjasta, y = korkeus (m).
 const Rinne=(()=>{
@@ -1490,7 +1505,7 @@ const Kelkkapeli=(()=>{
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   const keyboard={ArrowUp:'up',ArrowDown:'down',KeyQ:'left',KeyE:'right',Space:'tap'};
   addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey||!view)return;
+    if(e.metaKey||e.ctrlKey||e.altKey||!view||!byId('laji').hidden)return;
     const k=e.code;
     if(k==='Escape'){
       e.preventDefault();
@@ -1544,6 +1559,7 @@ const Kelkkapeli=(()=>{
   }
   function tick(t){
     if(!view)return;
+    if(!byId('laji').hidden){stamp=0;requestAnimationFrame(tick);return}
     const title=mode==='home'||mode==='guide'&&previous==='home';
     const playing=mode==='ride';
     if(dirty||playing||title&&t-animate>=40){
@@ -1581,6 +1597,90 @@ const Kelkkapeli=(()=>{
   }
   init();
   return {start,home};
+})();
+</script>
+<script id="lajireitit">
+'use strict';
+(()=>{
+  // Vain Kuuran oma osoite vaihtuu. Lajit toimivat myös itsenäisissä osoitteissaan.
+  const routes=new Map([
+    ['#lumisota',{link:byId('fight'),src:'../lumisota/',name:'Lumisota'}],
+    ['#talvilatka',{link:byId('hockey'),src:'../talvilatka/',name:'Lätkä'}]
+  ]);
+  const host=byId('laji'),main=document.querySelector('main'),loading=byId('lataus');
+  const message=byId('latausviesti');
+  let frame,opener,timer,fromMenu=false;
+
+  function insets(){
+    const root=frame?.contentDocument?.documentElement;
+    if(!root)return;
+    const style=getComputedStyle(host);
+    for(const side of ['top','right','bottom','left']){
+      root.style.setProperty('--kuura-'+side,style.getPropertyValue('padding-'+side));
+    }
+  }
+  if(window.ResizeObserver)new ResizeObserver(insets).observe(host);
+  addEventListener('resize',insets);
+
+  function back(e){
+    e.preventDefault();
+    // Kirjanmerkistä käynnistetty peli ei saa palata ulkopuoliselle sivulle.
+    if(fromMenu&&history.state?.kuura===location.hash){history.back();return}
+    history.replaceState(null,'',location.pathname+location.search);
+    route();
+  }
+  function route(){
+    clearTimeout(timer);
+    frame?.remove();
+    frame=null;
+    const game=routes.get(location.hash);
+    main.hidden=!!game;
+    host.hidden=!game;
+    if(!game){
+      if(!byId('home').hidden)opener?.focus({preventScroll:true});
+      opener=null;
+      return;
+    }
+    if(byId('home').hidden)Kelkkapeli.home();
+    opener=game.link;
+    loading.hidden=false;
+    message.textContent='Avataan peliä…';
+    const fail=()=>{message.textContent='Peli ei latautunut. Tarkista yhteys ja yritä uudelleen.'};
+    timer=setTimeout(fail,15000);
+    const child=document.createElement('iframe');
+    frame=child;
+    child.title=game.name;
+    child.style.visibility='hidden';
+    child.onload=()=>{
+      if(frame!==child)return;
+      clearTimeout(timer);
+      const links=child.contentDocument?.querySelectorAll('a[href="../kuura/"]');
+      if(!links?.length){fail();return}
+      // Kytke kaikki paluut ennen kuin kehys ottaa vastaan kosketuksia.
+      for(const link of links){
+        link.target='_top';
+        link.addEventListener('click',back);
+      }
+      insets();
+      loading.hidden=true;
+      child.style.visibility='visible';
+      child.focus({preventScroll:true});
+    };
+    child.src=game.src;
+    host.append(child);
+  }
+  byId('paluu').onclick=back;
+  for(const [hash,game] of routes){
+    game.link.addEventListener('click',e=>{
+      if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return;
+      e.preventDefault();
+      history.pushState({kuura:hash},'',hash);
+      fromMenu=true;
+      route();
+    });
+  }
+  addEventListener('hashchange',route);
+  route();
 })();
 </script>
 </body>
