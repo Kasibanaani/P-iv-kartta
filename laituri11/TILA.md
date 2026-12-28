@@ -250,4 +250,20 @@ Juuresta `sh laituri11/testit/aja.sh [edellinen-index.html]`. Tiedot ja vanhat t
 
 Pelin aikaisen yläpalkin tummentava liukuväri on poistettu. Kartta alkaa turva-alueen alapuolelta. Oikean iPhonen yläreunan terävyyttä kotinäytöltä avatussa pelissä ei ole varmennettu. [WebKit 301994, kommentti 20](https://bugs.webkit.org/show_bug.cgi?id=301994#c20) kuvaa vastaavaa järjestelmän ilmiötä. Tarkista yhdistämisen jälkeen nykyisessä asennuksessa myös kotieleen tila, varusteviuhka liikkeessä ja näppäimistön kanssa toimiva paluu. Testaa myös järjestelmän tiedostonjako. Valmiin pelin tarinavalikko sekä mahdollinen tunnukseton yksityinen synkronointi jäävät avoimiksi.
 
+## Suunnitelmat
+
+**Emilin toive 28.12.2026:** Lautturin pitäisi näyttää yhtä vaikuttavalta kuin Kuuravaara. Kuva hahmon takaa, ja esimerkiksi moottoripyörällä voisi ajaa Mannerheimintietä pohjoiseen. Ei rakennettu, ei vielä toteutuslupaa.
+
+**Miksi takakamera ei vielä riitä** (katsottu Chromiumilla pyörän selästä Eduskuntatalolta Hakasalmenpuistoon):
+
+- Talot ovat 2,45–5,65 metriä korkeita, koska maailma tehtiin ylhäältä katsottavaksi. Katukuilua ei synny.
+- Mannerheimintiellä ei ole kaistaviivoja, reunakiviä eikä raitiokiskoja. Maa on kaikkialla y = 0.
+- Sumu alkaa 17 metristä ja peittää kaiken 112 metrissä. Esineet piirretään noin 28 metriin, sen takana on vain kevyitä puita ja valaisimia. Horisontissa on musta vyö.
+- Pyörä kulkee 20 km/h eikä ajossa ole kallistusta tai muuta kehonkieltä.
+- Yhtenäinen Mannerheimintie on kartassa noin 900 metriä ja päättyy Hesperian kohdalle (z = −500). Talojen korkeudet ja maanpinta puuttuvat aineistosta.
+
+**Tekoälyn ehdotus:** ensin erillinen ajokoe Kuuravaaran piirtotavalla ja Lautturin karttapohjalla, yksi pätkä Kiasmalta Hesperiaan. Kadun varrella 400 metrin säteellä on noin 300 taloa, joiden seinät ja katot ovat alle 20 000 kolmiota, joten kuorma ei ole este. Zombit, sisätilat ja Tarina pysyvät ennallaan, kunnes kokeen tuntuma on hyväksytty.
+
+**Avoimet kysymykset:** Tehdäänkö ajokoe erillisenä vai suoraan Lautturiin? Onko tunnelma sininen iltahämärä vai päivä?
+
 ## Emilin kommentit
