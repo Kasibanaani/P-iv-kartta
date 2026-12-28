@@ -24,7 +24,7 @@ Vaihda ensin yksi ele. Lajin oma simulaatio päättää sijainnin, suunnan, peli
 
 | Laji | Piirron rajapinta | Ensimmäinen viimeistely ja tarkistus |
 | --- | --- | --- |
-| [Rattikelkka](ANIMAATIOT.md) | `poseFor(p,time,menu)` lukee asennon, kallistuksen ja tempun vaiheen. `rider` käyttää `snowRacer`- ja `boy`-piirtoja, `spray` hoitaa lumen. | Tarkista `jousto`, huivin liike ja jalasten lumikontakti samassa hypyssä eri kameraetäisyyksillä sekä vähennetyllä liikkeellä. Älä muuta `Rinne.advance`-askelta tai tempun kestoa. |
+| [Rattikelkka](ANIMAATIOT.md) | `stance`, `figures`, `aimPose` ja `skeleton` tekevät asennon laskun tilasta. `figure` ja `drawKit` piirtävät pojan ja välineen, `spray` lumen. | Tarkista sama temppu kaikilla välineillä, alastulo, kaatuminen ja vähennetty liike. Älä muuta `Rinne.advance`-askelta. |
 | [Lumisota](../lumisota/TILA.md#animaatiot-ja-jatkotyö) | `#animation` → `pose(p,t)` → `person`. Askel, valmistelu, saatto ja osumareaktio luetaan pelaajasta. `kits` sisältää asut ja `#world-models` Kivitorin ympäristön. | Tarkista käden ja tukijalan ajoitus molemmissa pelitiloissa myös vasten juoksusuuntaa. Pallon lähtö ja lentorata pysyvät `Snow`-simulaatiossa. |
 | [Lätkä](../talvilatka/TILA.md#animaatiot-claudelle) | `#animation` → `pose(p,g,portrait)` → `skater`. Asento sisältää luisteluvaiheen, suunnan ja lavan sijainnin. Värit ovat `kits`-taulukossa. | Potku ja liuku erilleen, mailaan saatto. Tarkista lavan ja kiekon kohtaaminen kummassakin asennossa. Säilytä `Hockey.step` ja tekoälyn ajoitus. |
 
@@ -32,7 +32,7 @@ Vaihda ensin yksi ele. Lajin oma simulaatio päättää sijainnin, suunnan, peli
 
 Käytä animaation kestoon sekunteja ja kulmiin radiaaneja. Piirtonopeus vaihtelee. Älä laske liikkeen kestoa kuvien tai fysiikka-askelten lukumäärästä. Pidä muunnokset lajin omassa piirtäjässä.
 
-- **Rattikelkka** etenee alamäkeen +Z-suuntaan. +X on oikealle ja +Y ylöspäin. Fysiikkamoottori laskee 120 askelta sekunnissa (120 Hz). Laskuaika on `p.time`, piirron aika `time`. Tempun etenemä on `p.move.t / p.move.duration` aktiivisen tempun aikana.
+- **Rattikelkka** etenee alamäkeen +Z-suuntaan. +X on oikealle ja +Y ylöspäin. Fysiikkamoottori laskee 120 askelta sekunnissa (120 Hz). Laskuaika on `p.time`, piirron aika `time`. Tempun etenemä on `p.open.t / p.open.len` tempun aikana.
 - **Lumisodassa** kulma 0 osoittaa −Z-suuntaan. Positiivinen kulma kääntyy kohti +X-suuntaa. +Y on ylöspäin. Simulaatio etenee 60 Hz:n taajuudella. Pelissä käytetään `g.t`-aikaa, alkukuvassa `worldTime`-aikaa. `g.free` erottaa vapaan liikkumisen 60 sekunnin ottelusta. Kummassakin tilassa kello käynnistyy ensimmäisellä syötteellä.
 - **Lätkässä** Halla hyökkää +X-suuntaan. Simulaatio etenee 120 Hz:n taajuudella ja `g.t` mittaa peliaikaa. Vaakakuvassa hyökkäys näkyy oikealle ja pystykuvassa ylös. Käytä valmiiksi käännettyä suuntaa ja lavan paikkaa, jotta et kierrä niitä toiseen kertaan.
 

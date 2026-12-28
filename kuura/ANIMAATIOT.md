@@ -1,46 +1,43 @@
-# Kuuravaaran animaatiot · jatkotyö Claudelle
+# Kuuravaaran animaatiot ja koodin kartta
 
-[Kuura](https://kasibanaani.github.io/P-iv-kartta/kuura/) → **Kuuravaara** → **Rattikelkka**, **Lumilauta** tai **Minisukset**. Emilin toiveena on hieman ”mässyä” liikkeeseen. Säilytä matala takakamera, valoisa talvimaailma ja uskottavat ihmisproportiot. Kiinnitä huomio painon siirtymiseen ennen irtoamista sekä siihen, miltä tuntuu saada tasapaino takaisin yhdellä kantilla.
+[Kuura](https://kasibanaani.github.io/P-iv-kartta/kuura/) → **Kuuravaara**. Emilin linja (28.12.2026): elävännäköistä, hallittavaa ja palkitsevaa, saa olla vähän överiä. Hahmo on 10-vuotias poika, mutta kuva ei saa olla lapsellinen. Lautturi on vaikuttavuuden malli. Kaikki muodot ja pinnat syntyvät koodista.
 
-## Piirron ja pelin raja
+## Kolme osaa
 
-Kaikki funktiot löytyvät nimellä tiedostosta `kuura/index.html`. Mallin mittayksikkö on metri, aika sekunteja ja kulmat radiaaneja. +X on oikealle, +Y ylös, +Z kohti laaksoa. `p.s` on Z. Positiivinen pitch nostaa keulaa, yaw kääntää oikealle, roll nostaa oikeaa reunaa.
+Kaikki on tiedostossa `kuura/index.html`. Yksiköt ovat metri, sekunti ja radiaani. +X oikealle, +Y ylös, +Z laaksoon (`p.s`).
 
-1. `#rinne` ratkaisee fysiikan 120 kertaa sekunnissa. `Rinne.advance` saa normalisoidut akselit `steer, pitch, yaw, roll`. `Rinne.tap` käynnistää ponnistuksen tai kotkan. Syötteen tulkinta on osiossa `#talvipelit`. `phaseChange` ottaa peukaloiden sijainneista uuden nollakohdan pinnan vaihtuessa. Lumella alkanut kameraveto saa jatkua lennon yli.
-2. `#kuva` lukee tilan puhtaalla funktiolla `poseFor(p,time,menu)`. Sen palautusarvo on alla `f`. `time` ohjaa piirtoa ja valikon esikatselua, `p.time` laskua. Käytä laskun tapahtumiin sen omaa kelloa. Tauolla kuva pysähtyy. Pidä pisteet, syöte ja kontaktit fysiikan omistuksessa.
-3. `rider` asettaa juuren kosketuspintaan. `turn` kiertää kannan järjestyksessä yaw, pitch, roll. `shift` siirtää pyörityskeskuksen ylös 0,606 m kelkalla ja 0,818 m seisten. `orient` kiertää mallin paikallisella kvaterniolla `f.rotation` tämän pisteen ympäri. Hahmo ja väline jakavat saman kannan. Vältä toista temppukiertoa nivelissä tai kamerassa.
-4. `kitModel(b,f)` valitsee mallin `f.id`:n perusteella. `sled` käyttää `snowRacer`-runkoa, `board` yhtä ja `skis` kahta lyhyttä `deck`-pintaa. `boy` rakentaa lantion, selän, käsivarret, jalat ja kypärän. Kelkkailija istuu, lautailija seisoo sivuttain ja minisuksilla kädet ovat vapaana. Mallit ovat Kuuran omia. Lautturista tarkasteltiin vain ihmisen mittasuhteita ja nivelten rakennetta.
+1. `#rinne` ratkaisee fysiikan 120 kertaa sekunnissa. `advance(p,dt,input)` saa akselit `steer, pitch, yaw, roll` ja pidon `hold`. `tap` ponnistaa, `trick(p,key,side,keep)` aloittaa tempun ja `steady(p)` oikaisee. Ei piirtoa eikä selainta.
+2. `#kuva` lukee tilan ja piirtää. Se ei muuta laskua. `jousto(p,reduced)` antaa tärähdyksen, kallistuksen ja kellon nopeuden `tempo`.
+3. `#talvipelit` hoitaa valikon, kellon, eleet ja mittarit. `simulate` hidastaa fysiikan kelloa `tempo`-arvolla, ohjaus luetaan silti joka ruudulla.
 
-## Lumelta ilmaan
+## Laskun tila piirrolle
 
-Kenttä | Merkitys piirrolle
+Kenttä | Merkitys
 ---|---
-`p.track, p.yaw, p.bank, p.roll` | Kulkusuunta, välineen suunta, lumen sivukaltevuus ja rungon kallistus. Kaarre jatkuu irrotetun peukalon jälkeen.
-`p.slip, p.lean, p.skid` | Suunnallinen luisto ja pehmennetty ohjaus −1…1 sekä pitkän poikittaisen luiston kuormitusaika. Luisto voi jatkua ohjausta pidempään.
-`f.weight, load, speed, steer` | Sisäkaarteen paino, nokan kuormitus, suhteellinen nopeus ja ohjaus.
-`p.pop.start, f.charge` | Ponnistus alkaa oikeasta napautuksesta. Painu 0,14 s aikana. Tasaisella irtoaminen alkaa 0,21 s kohdalla. Kumpareella ajoitusikkuna on enintään 0,23 s, paras kohta noin 0,095 s ennen irtoamista. Laukaisu voi tulla ennen täyttä kyykkyä.
-`p.air` | Lennolla `t / total` on vaihe, `height` ja `peak` korkeus lumesta ja huippu metreinä. `bonus` on ponnistuksen lisänopeus, `timed` hyvä ajoitus. `landing, bank` antavat ennustetun alastulopinnan.
-`f.lift, tuck, bob, turnHead, flutter, kick` | Irtoamisen 0,37 s pulssi, kyykky 0…1, vartalon jousto metreinä, pään kääntö, huivi ja vaimeneva osuma.
-`p.open.t, f.open` | Kotka avautuu ja sulkeutuu 0,56 s aikana. Voi limittyä jatkuvaan pyörintään.
+`p.track, yaw, bank, roll, lean, slip` | Kulkusuunta, välineen suunta, rinteen sivukaltevuus, kallistus, pehmennetty ohjaus ja luisto.
+`p.carve` | `load` lataus 0–1, `chain` ketju, `at, value, power` viimeisin palkinto.
+`p.air` | `t / total` vaihe, `height`, `peak`, `omega` kulmanopeus, `mode` (`spin`, `free`, `fix`), `fix` oikaisun voima, `log` ja `combo`. `hop` on pieni pomppu, jossa ohjaus toimii kuin lumella: käytä `Rinne.flying(p)`.
+`p.open` | Käynnissä oleva temppu: `key, side, t, len, held`. `off` tarkoittaa, että väline on irti.
+`p.last` | Viimeisin alastulo: `grade, impact, peak, value, combo, skew`.
+`p.crash` | `now` ja `old` ovat 14 nivelen paikat, `kit` irronnut väline, `flips` kuperkeikat, `hit` viimeisin osuma, `rest` pysähtyminen 0–1.
+`p.brush, p.close, p.bump` | Oksaosuma, läheltä piti -ketju ja kumpareen isku.
 
-## Jatkuva pyörintä
+## Hahmon liike
 
-`rotateAir` integroi `p.air.omega`-vektorin [pitch, yaw, roll] radiaaneina sekunnissa. Täysi veto tuottaa yhdelle tai usealle akselille yhteensä 2π rad/s. Ohjaus vaikuttaa paikallisiin akseleihin. `p.rotation` on [x, y, z, w] suhteessa lentoradan mukana liikkuvaan kantaan. Kertolaskun kiertovektori on [−pitch, yaw, roll] × dt. Vapautuksen jälkeen täydessä pyörinnässä kulmanopeus vaimenee kertoimella exp(−1,35 × dt). Alle 3,3 rad/s nopeudella vaimennus kasvaa pehmeästi hienosäätöä varten. `landingError` vertaa tätä asentoa sekä ennustettua lentoradan kallistusta ja suuntaa alastulopintaan.
+- `stance` tekee ajoasennon ja `figures` yhden avainasennon jokaiselle tempulle. `aimPose` yhdistää ne vaiheen mukaan, `settleBody` pehmentää jousilla ja `skeleton` ratkaisee kädet ja jalat kahden luun käänteiskinematiikalla. Kädet voi sitoa välineeseen kentällä `tie`.
+- Pyörähdyksessä keho käpertyy. Vastavedossa hartiat lähtevät ensin takaisin menosuuntaan ja lantio seuraa. Voima tulee kentästä `p.air.fix`.
+- `limp` muuttaa kaatumisen nivelet samoiksi luiksi, joten poika on sama malli koko ajan. Lumi tarttuu takkiin osumista ja karisee hiljalleen.
+- `drawKit` piirtää kelkan, laudan tai sukset kehon mukaan tai omalla radallaan, kun väline on irti.
 
-`p.air.brake[i]` on tyhjä tai akselin vastavedon tila. `dir` on vastavedon etumerkki, `torque` kulmanopeuden muutos rad/s² ja `hold` jäljellä oleva pitoaika sekunteina. Täysi lyhyt vastaveto pysäyttää kierron noin 0,125 sekunnissa. Jos pelaaja pitää vastavetoa yllä, suunnanvaihto alkaa vielä noin 0,125 s kuluttua. Yhden akselin pysäytys jättää muut akselit pyörimään. Käytä asennon ja painonsiirron lähteenä todellisia `omega`-arvoja myös jarruttaessa. Pysähtyminen voi osua mihin tahansa asentoon.
+## Lumi, kamera ja maisema
 
-`p.air.arc` seuraa saman kierroksen akseleita pisteytystä varten. `turnKey` nimeää liikkeen ja `award` lisää merkinnän `p.air.log`-listaan. Kokonainen kierros ei vaihda mallin asentoa eikä katkaise pyöritystä. Käytä `omega`-vektoria hartioiden ja käsien ennakointiin ja `rotation`-kenttää malliin. Jos myöhemmin lisätään pyyhkäisy- tai napautussarjoja, erota eleen tunnistus, ajastettu eleasento ja valmis pistekirjaus kotkan tapaan. Nykyisillä volteilla ei ole valmista kestoa tai temppujonoa.
+- `spray` hoitaa kaarteen verhon, alastulon aurauksen, kaatumisen ja irtoamisen. `burst` on yksi pöllähdys. `mark` piirtää urat.
+- `camera` pitää pojan kuvassa myös 30 metrin lennoissa, laajentaa kuvakulmaa vauhdissa ja kiertää kaatumisessa sivulle.
+- Puista on neljä tarkkuutta, maastosta laatat 16–1 024 metriin. `adapt(level)` keventää tarkkuutta, puita ja pölyä yhdessä.
+- Hyppyreillä ei ole merkkejä. Lumen varjostin korostaa poikkeamaa rinteen yleisestä kaltevuudesta, jotta nokka erottuu.
 
-## Osuma, horjahdus ja kaatuminen
+## Uusi temppu
 
-- `touchDown` säilyttää osuman asennon. `p.last` antaa ajan, huipun, lennon keston, virheen asteina (`degrees`), suunnallisen kallistuksen (`skew`), vauhdit ennen ja jälkeen sekä `grade`-arvon 0 kova, 1 hyvä tai 2 puhdas. `p.settle.rotation` palauttaa jäljelle jääneen kierron 0,36 sekunnissa. Sivukallistus palautuu erikseen.
-- `p.balance` kantaa horjahduksen syyn `landing`, `ridge` tai `grip`, ajan `t`, kulman `angle` ja nopeuden `rate`. `side` osoittaa lumen puolelle (−1 vasen, +1 oikea). Oikea liike korjaa. Vastaliike kasvattaa horjahdusta. `f.balance` ja `f.reach` sopivat hartioiden ja käsien vastapainoon. Juurta nostetaan reunan ympäri jo `rider`-funktiossa. Pelastetussa alastulossa `p.last.saved` ja `savedAt` merkitsevät korjauksen.
-- `p.crash` on hylätty lasku, myös silloin kun `p.air` on tyhjä. `why, side, start, from, v` kertovat syyn, suunnan, alkukierron, kallistuksen ja lähtövauhdin. `tumble` kiertää juurta ja vaimentaa etenemisen. `f.crash` on kulunut aika 0…1,12 s. Tulokset avautuvat lopussa. Pidä pää ja kädet suojassa, ei väkivaltaisia efektejä.
-- `jousto` antaa `compression`-huipun 0,065 s kohdalla. `shake` metreinä ja `swing` radiaaneina vaimenevat 0,32 s kuluessa. Pystytärähdys alkaa yli 1,4 m pudotuksissa. `spray` synnyttää urat ja lumipöllähdyksen kerran osumaa kohden. `snowDust` piirtää hiukkaset, enintään 0,34 s linssiroiskeen ja yli 28 m/s nopeudella reunaviivat. Vähennetty liike ohittaa kameraliikkeen tehosteet, roiskeen ja vauhtiviivat.
-- `camera(p,menu,dt,look)` seuraa kulkusuuntaa. Säilytä kentät `prefs.camera, follow, distance, steer`, kuvasuhteen mittaus ja kameran tila puhelimen käännössä.
+Lisää nimi, pisteet ja kesto taulukkoon `moves`, ele taulukkoon `gestures`, asento taulukkoon `figures` ja näppäin taulukkoon `trickKeys`. Ohjelista ja testit lukevat samat taulukot, mutta ohjeen eleteksti kirjoitetaan funktioon `guide`.
 
-## Viimeistelyn tarkistus
-
-Kokeile kaikilla välineillä ensimmäistä 58 m hyppyä ja ajoitettua ponnistusta 56 metrissä. Pidä viistovolttia noin sekunti ja pysäytä molemmat akselit lyhyellä vastavedolla. Vertaa vapautusta ja vastaliikettä 0,30 s kierteestä. Testaa lisäksi puolikas kierros ja vastakierto, kaksi täyttä kierrosta sekä myöhäinen irrotus. Vertaa alastulossa saman kallistuksen korjausta ja kaatumista. Tarkista jalasten tai kantin tukipiste, polvien jousto, käsineiden osuminen rattiin ja huivin viive. Säilytä luettava siluetti pystyssä ja vaakasuunnassa myös kameran molemmilla äärietäisyyksillä.
-
-Aja `sh kuura/testit/aja.sh` ja `WEBKIT=1 sh kuura/testit/aja.sh`. Kuvia varten aseta `SHOTS` absoluuttiseen polkuun repon ulkopuolella. [Testit ja ohjaus](README.md) · [Tila](TILA.md).
+Aja `sh kuura/testit/aja.sh`. Kuvat saa asettamalla `SHOTS` absoluuttiseen polkuun repon ulkopuolelle. [Testit ja ohjaus](README.md) · [Tila](TILA.md).

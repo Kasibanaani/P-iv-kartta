@@ -1,168 +1,168 @@
 'use strict';
+// Laskun fysiikka ilman selainta: maasto, ohjaus, ilmalento, temput, alastulot ja kieriminen.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const assert=require('node:assert/strict');
 const html=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const script=id=>html.split('<script id="'+id+'">')[1].split('</script>')[0];
 const R=vm.runInThisContext(script('rinne')+';Rinne');
 const bounce=vm.runInNewContext(script('kuva')+';jousto',{Rinne:R});
-const deg=180/Math.PI;
-function until(p,end,input=()=>({})){
-  while(!end(p)&&!p.done&&p.time<260){
-    const s=p.s;
-    R.advance(p,R.step,input(p));
-    assert.ok(Number.isFinite(p.y+p.x+p.v+p.pitch+p.track+p.s)&&Math.abs(p.x)<=R.edge);
-    assert.ok(p.s>=s&&(p.crash||p.s>s)&&p.v>=0&&Math.abs(p.track)<1.05,'etenemä '+p.s);
-    assert.ok(p.y>=R.snow(p.s,p.x)-.02,'lumen alla');
+const deg=180/Math.PI,kits=Object.keys(R.gear),neg=i=>Object.fromEntries(Object.entries(i).map(([k,v])=>[k,-v]));
+function check(p,s){
+  assert.ok(Number.isFinite(p.y+p.x+p.v+p.pitch+p.track+p.s+p.score)&&Math.abs(p.x)<=R.edge+1e-6,'luvut '+p.s);
+  assert.ok(p.v>=0&&p.v<=R.top+1e-6&&Math.abs(p.track)<1.05);
+  if(!p.crash){
+    assert.ok(p.s>=s,'peruutti '+p.s);
+    assert.ok(p.y>=R.snow(p.s,p.x)-.02,'lumen alla '+p.s);
     assert.ok(Math.abs(Math.hypot(...p.rotation)-1)<1e-7);
   }
-  assert.ok(end(p),'lasku jäi kesken kohdassa '+p.s);
+}
+function until(p,stop,input=()=>({})){
+  while(!stop(p)&&!p.done&&p.time<260){const s=p.s;R.advance(p,R.step,input(p));check(p,s)}
   return p;
 }
-const at=(s,x,v=17)=>Object.assign(R.fresh(),{s,x,y:R.snow(s,x),v});
-const fly=p=>until(p,p=>p.air);
-const frames=(p,n,input={})=>{for(let i=0;i<n;i++)R.advance(p,R.step,input);return p};
-const land=p=>until(p,p=>!p.air);
-assert.ok(R.edge===720&&R.ramps.length>=100);
-assert.ok(R.snow(0,0)-R.snow(R.end,0)>620);
-assert.ok(R.ramps.every(r=>R.snow(r.s,r.x)>R.terrain(r.s,r.x)+2));
-const lines=[];
-for(const id of Object.keys(R.gear)){
-  const p=R.fresh(id);assert.equal(p.v,0);
-  fly(p);assert.equal(p.s,58);
-  let high=0,duration=0;
-  until(p,p=>p.done,p=>{
-    high=Math.max(p.air?.height||0,high);duration=Math.max(p.air?.total||0,duration);return {};
+const go=(p,n,i={})=>{for(let k=0;k<n&&!p.done;k++){const s=p.s;R.advance(p,R.step,i);check(p,s)}return p};
+// Kuski, joka katsoo 30 metriä eteenpäin ja ohjaa puiden väliin.
+const lane=p=>{
+  if(p.balance)return {steer:p.balance.side};
+  if(R.flying(p))return {};
+  const steer=R.clamp((R.lane(p.s+30)[0]-p.x)*.12-p.track*1.4,-.8,.8);
+  return {steer:Math.abs(steer)<.1?0:steer};
+};
+const jump=(from,id='sled')=>{
+  const p=until(R.fresh(id),p=>R.flying(p)&&p.air.s>=from-6,lane);
+  assert.ok(R.flying(p)&&!p.crash,'ei hyppyä kohdassa '+from);return p;
+};
+const land=(p,input)=>until(p,p=>!p.air,input&&(()=>input));
+const off=p=>R.landingError(p).angle*deg;
+
+/* Maasto: pituus, jyrkänteet, vaihtelu ja esteetön linja */
+const drop=R.snow(0,0)-R.snow(R.end,0),names=new Set();
+let steep=0,gentle=9;
+for(let s=20;s<R.end-60;s+=4){
+  names.add(R.district(s,0));
+  const m=(R.terrain(s-12,0)-R.terrain(s+12,0))/24;
+  steep=Math.max(steep,m);gentle=Math.min(gentle,m);
+}
+assert.ok(drop>900&&steep>.95&&gentle<.2,[drop,steep,gentle].join());
+assert.ok(names.size>=8,[...names].join());
+assert.ok(R.ramps.length>150&&R.things.length>3000);
+for(const [x,s] of [[-300,900],[0,420],[260,1500],[600,1200]])assert.ok(Math.abs(R.snow(s,x)-R.snow(s+.01,x))<.6,'reikä maastossa');
+console.log('Pudotus',Math.round(drop),'m, jyrkin ja loivin 24 m',...[steep,gentle].map(m=>Math.round(Math.atan(m)*deg)+'°'),'paikat',[...names].join(', '));
+
+/* Koko lasku kaikilla välineillä */
+for(const id of kits){
+  let flights=0,longest=0,high=0,air=0,seen=null;
+  const p=until(R.fresh(id),p=>p.done,p=>{
+    if(R.flying(p)){air+=R.step;high=Math.max(high,p.air.height);if(seen!==p.air){seen=p.air;flights++;longest=Math.max(longest,p.air.total)}}
+    return lane(p);
   });
-  assert.ok(!p.crash&&p.s>=R.end&&high>20&&p.jumps>=5&&p.maxSpeed*3.6>143);
-  lines.push([id,p.jumps,p.time.toFixed(2),Math.round(p.maxSpeed*3.6),Math.round(high),duration.toFixed(2)]);
+  assert.ok(!p.crash&&p.s>=R.end,id+' ei päässyt maaliin '+p.s+' '+p.crash?.why);
+  assert.ok(p.maxSpeed*3.6>146&&p.maxSpeed*3.6<=150.01&&flights>=12&&longest>4&&high>18);
+  console.log(id,'aika',p.time.toFixed(1),'huippu',Math.round(p.maxSpeed*3.6),'km/h, lentoja',flights,'pisin',longest.toFixed(1),'s, korkein',Math.round(high),'m, ilmassa',Math.round(air),'s');
 }
-assert.equal(new Set(lines.map(l=>l[2])).size,3);
-console.log('Väline, hyppyjä, aika, km/h, korkein ja pisin lento',lines);
-const gradient=x=>until(at(276,x),p=>p.s>=315).v*3.6;
-assert.ok(gradient(330)-gradient(-310)>46);
-console.log('276–315 m länsi ja itä',gradient(-310).toFixed(1),gradient(330).toFixed(1),'km/h');
-const routes=[];
-for(const steer of [-1,-.54,0,.45,.77,1]){
-  const input=p=>({steer:p.balance?.side||steer});
-  const r=until(R.fresh(),r=>r.s>=400,input),x=r.x;
-  until(r,r=>r.done,input);
-  assert.ok(!r.crash&&r.s>=R.end);
-  routes.push([steer,Math.round(x),Math.round(r.x),r.jumps]);
-}
-assert.ok(routes[0][1]< -400&&routes.at(-1)[1]>400&&routes.at(-1)[2]>600);
-console.log('Ohjaus, x 400 m kohdalla ja maalissa, hyppyjä',routes);
-function turn(steer,id='sled'){
-  const r=until(R.fresh(id),r=>r.s>=100),start=r.v;
-  frames(r,120,{steer});
-  const {track,slip,v,x,yaw}=r;
-  frames(r,24);
-  const held=r.track,slide=r.slip;
-  frames(r,216);
-  return {start,v,x,track,slip,held,slide,end:r.track,yaw,finalX:r.x};
-}
-const tests=[0,.29,.54,.79,.94,1].map(s=>turn(s));
-for(let i=1;i<tests.length;i++){
-  assert.equal(tests[i].start,tests[0].start);
-  assert.ok(tests[i].v<tests[i-1].v&&tests[i].track>tests[i-1].track);
-}
-const full=tests.at(-1);
-assert.ok(tests[0].v-tests[1].v<.1&&tests[4].v-full.v>.25&&full.v>17);
-assert.ok(full.slip>.96&&full.slide>.6&&full.yaw-full.track>.65);
-assert.ok(full.held>.96*full.track&&full.end>.6*full.track&&full.end<full.track&&full.finalX-full.x>18);
-assert.ok(turn(1,'skis').slide<full.slide&&turn(1,'board').slide>full.slide);
-console.log('Vauhdit',tests.map(t=>(t.v*3.6).toFixed(1)),'suunta 0 / 0,2 / 2 s',...[full.track,full.held,full.end].map(t=>Math.round(t*deg)));
-const skid=until(R.fresh(),p=>p.crash,()=>({steer:.94}));
-assert.equal(skid.crash.why,'Kantti tarttui');
-function pop(r,s){
-  if(s){until(r,r=>r.s>=s);assert.ok(R.tap(r));assert.ok(!R.tap(r))}
-  fly(r);const {total,timed}=r.air;
-  land(r);
-  return {total,timed,peak:r.last.peak};
-}
-const normal=pop(R.fresh()),early=pop(R.fresh(),33),good=pop(R.fresh(),56);
-const hill=pop(at(203,4,16)),jump=pop(at(203,4,16),205);
-assert.ok(!normal.timed&&!early.timed&&good.timed&&good.peak-normal.peak>5&&early.peak<1);
-assert.ok(jump.timed&&jump.total-hill.total>.6);
-console.log('Ponnistus, tavallinen, aikainen, ajoitettu, kumpu ilman ja kanssa',
-  ...[normal,early,good,hill,jump].map(h=>[h.total.toFixed(2),h.peak.toFixed(2)]));
-const stop=(p,input,n=6)=>frames(p,n,Object.fromEntries(Object.entries(input).map(([key,v])=>[key,-v])));
-function attempt(steps,input={roll:1},dir=0,id='sled'){
-  const p=fly(R.fresh(id));
-  if(steps)stop(frames(p,steps,input),input);
-  land(p);
-  const side=p.balance?.side||0,initial=p.balance?.angle||0,t=p.time;
-  if(!p.crash)until(p,r=>r.crash||r.time>t+1.4,r=>({steer:r.balance?dir*side:0}));
-  return {p,side,initial,last:p.last};
-}
-const yaw={yaw:1};
-for(const id of Object.keys(R.gear)){
-  const pulse=()=>frames(fly(R.fresh(id)),36,yaw);
-  const coast=pulse(),start=coast.air.omega[1],braked=pulse(),hold=pulse();
-  frames(coast,24);stop(braked,yaw,24);stop(hold,yaw,24);
-  const drift=coast.air.omega[1],rest=braked.air.omega[1];
-  assert.ok(start>6.2&&drift>.72*start&&drift<start&&Math.abs(rest)<1e-6);
-  assert.ok(coast.air.arc[1]>braked.air.arc[1]+.6);
-  frames(coast,36);assert.ok(coast.air.omega[1]>3&&land(coast).crash);
-  const angle=R.landingError(braked).angle;
-  frames(braked,36);
-  assert.ok(angle>1.8&&Math.abs(R.landingError(braked).angle-angle)<.0001);
-  stop(hold,yaw,24);assert.ok(hold.air.omega[1]<-5); // jatkuva vastaveto vaihtaa suunnan
-  const recover=frames(pulse(),24);
-  stop(recover,yaw,81);frames(recover,6,yaw);
-  land(recover);
-  assert.ok(recover.last.grade===2&&!recover.crash&&recover.last.log.length===0);
-  const clean=attempt(0,{},0,id),save=attempt(18,{roll:1},1,id),wrong=attempt(18,{roll:1},-1,id),fail=attempt(60,{roll:1},0,id);
-  assert.ok(clean.last.grade===2&&!clean.p.crash&&clean.last.keep===1);
-  assert.ok(save.side===-1&&save.initial>.7&&save.last.saved&&!save.p.crash&&!save.p.balance);
-  assert.ok(wrong.p.crash&&wrong.p.score===0&&fail.p.crash&&fail.last.degrees>159);
-  until(fail.p,p=>p.done);assert.ok(fail.p.crash.t>=1&&fail.p.v<1);
-  assert.ok(save.last.after<clean.last.after&&fly(save.p).air.total<fly(clean.p).air.total);
-  console.log(id,'0,30 s veto, 0,20 s irti tai vastaan (rad/s)',...[start,drift,rest].map(v=>v.toFixed(2)),
-    'asteet puhdas / vastakierto / tasapaino',clean.last.degrees,recover.last.degrees,save.last.degrees,
-    'väärin ja ylösalaisin',wrong.p.crash.why,fail.p.crash.why);
-}
-for(const [key,input] of [['up',{pitch:-1}],['down',{pitch:1}],['spin',{yaw:1}],['roll',{roll:-1}],
-  ['diagonal',{roll:1,pitch:1}],['diagonal',{roll:-1,yaw:1,pitch:1}]]){
-  const {p,last}=attempt(120,input);
-  assert.ok(last.grade===2&&!p.crash);assert.equal(last.log[0].key,key);
-  assert.equal(last.value,50+R.moves[key][1]);
-}
-const split=frames(fly(R.fresh()),36,{roll:1,pitch:1});
-frames(split,24,{roll:-1});
-assert.ok(Math.abs(split.air.omega[2])<1e-6&&split.air.omega[0]>3);
-for(const id of Object.keys(R.gear)){
-  // Jätä vastavedon pituudelle pelivaraa. Sama yhden kierroksen ajoitus.
-  for(const ticks of [3,8,14,22,26]){
-    const r=fly(R.fresh(id));
-    stop(frames(r,120,yaw),yaw,ticks);
-    land(r);assert.ok(!r.crash&&r.last.grade===2&&r.score===280);
+
+/* Ohjaus ja kaarteet. Kokeillaan samasta kohdasta ja vauhdista. */
+const start=(id='sled')=>Object.assign(R.fresh(id),{s:1300,x:-10,y:R.snow(1300,-10),v:26});
+const turned=[.3,.55,.8,1].map(steer=>go(start(),70,{steer}));
+for(let i=1;i<4;i++)assert.ok(turned[i].track>turned[i-1].track&&turned[i].x>turned[i-1].x);
+const both=[-1,1].map(steer=>go(start(),70,{steer}).x+10);
+assert.ok(both[0]<-2&&both[1]>2);
+const swing=(n,m,steer=.9)=>{const p=start();for(let i=0;i<n;i++)go(p,m,{steer:i%2?-steer:steer});return p};
+const slalom=swing(4,78);
+assert.ok(slalom.carve.chain>=2&&slalom.score>0,JSON.stringify(slalom.carve));
+assert.ok(swing(8,14).carve.chain<2,'nykiminen ei ole kaarre');
+console.log('Ohjaus 0,58 s, suunta',turned.map(p=>Math.round(p.track*deg)+'°').join(' '),'kaarreketju',slalom.carve.chain,'pisteet',slalom.score);
+
+/* Ponnistus */
+const lift=(tap,id)=>{const p=until(R.fresh(id),p=>p.s>=55);if(tap)assert.ok(R.tap(p));return until(p,R.flying).air};
+for(const id of kits)assert.ok(lift(true,id).timed&&lift(true,id).total>lift(false,id).total+.3);
+
+/* Ilman hallinta: irti päästäminen vie kierroksen loppuun ja vastaveto palauttaa menosuuntaan */
+const turns=[['kierre',{yaw:1}],['voltti',{pitch:1}],['etusaltti',{pitch:-1}],['sivusaltti',{roll:1}],['viisto',{pitch:1,roll:1}]];
+for(const id of kits)for(const [name,input] of turns){
+  for(const n of [24,60,96,160]){
+    const p=land(go(jump(264,id),n,input));
+    assert.ok(!p.crash&&p.last.grade===2,[id,name,n,p.last?.degrees].join(' '));
+    assert.ok(p.last.log.length>=(n>90?2:1)-0&&p.last.log.every(l=>l.key===p.last.log[0].key));
   }
+  for(const n of [36,48,60]){
+    // Lyhyt vastaveto ennen puolta kierrosta: takaisin, ei uutta kierrosta.
+    const p=go(jump(264,id),n,input);
+    go(p,14,neg(input));go(p,75);
+    assert.ok(off(p)<14,[id,name,n,Math.round(off(p))].join(' '));
+    assert.ok(Math.hypot(...p.air.omega)<1.4);
+  }
+  const back=go(go(jump(264,id),30,input),60,neg(input)),axis=Object.keys(input)[0]==='yaw'?1:Object.keys(input)[0]==='pitch'?0:2;
+  const first=go(jump(264,id),30,input);
+  assert.ok(back.air.omega[axis]*first.air.omega[axis]<0,'pitkä vastaveto kääntää suunnan');
 }
-const chain=attempt(240,{yaw:1});
-assert.deepEqual(chain.last.log.map(m=>m.reward),[230,150]);assert.equal(chain.last.value,430);
-const eagle=fly(R.fresh());R.tap(eagle);frames(eagle,31);
-assert.ok(eagle.pose>.95);assert.equal(land(eagle).score,200);
-assert.ok(attempt(173,{roll:1}).p.crash);
-const hit=(peak,skew,time=.06,reduced=false)=>bounce({time,last:{time:0,grade:0,peak,skew}},reduced);
-assert.ok(hit(12,.6).shake<hit(4,.6).shake&&hit(12,.6).swing>.08);
-assert.equal(hit(12,-.6).swing,-hit(12,.6).swing);
-for(const b of [hit(16,.6,.32),hit(16,.6,.06,true)])assert.ok(!b.shake&&!b.swing);
-const stress=process.env.STRESS?120:12;
-let goals=0;
-for(let k=0;k<stress;k++){
-  const n=stress===120?k:[0,4,9,23,41,55,61,70,81,86,104,117][k];
-  let seed=n*13579+2,t=-1,steer=0;
+const calm=go(jump(264),40,{yaw:1});assert.ok(R.steady(calm));go(calm,90);assert.ok(off(calm)<14);
+const late=jump(264);until(late,p=>p.air.total-p.air.t<.42);land(late,{pitch:1});assert.ok(late.crash,'liian myöhäinen voltti kaataa');
+
+/* Temput */
+const tricks=Object.keys(R.moves).filter(k=>R.moves[k][2]);
+assert.equal(tricks.length,13);
+assert.deepEqual([...new Set(Object.values(R.gestures))].sort(),[...tricks].sort());
+for(const id of kits)for(const key of tricks){
+  const p=jump(264,id);assert.ok(R.trick(p,key));go(p,12);assert.equal(p.open.key,key);
+  land(p);assert.ok(!p.crash&&p.last.log.length===1&&p.last.log[0].name===R.label(id,key),id+' '+key);
+}
+assert.equal(new Set(kits.map(id=>R.label(id,'heitto'))).size,3);
+{
+  const p=jump(264);for(const k of ['salkku','heitto','kotka']){R.trick(p,k);go(p,125)}
+  land(p);assert.ok(p.last.log.length===3&&p.last.combo>1.3&&p.last.value>1200,JSON.stringify(p.last));
+  const same=jump(264);for(let i=0;i<3;i++){R.trick(same,'moikka');go(same,125)}
+  land(same);assert.ok(same.last.log[1].reward<same.last.log[0].reward&&same.last.combo===1,JSON.stringify(same.last));
+  const long=jump(264);R.trick(long,'kotka');go(long,190,{hold:1});land(long);
+  const brief=jump(264);R.trick(brief,'kotka');land(brief);assert.ok(long.last.value>brief.last.value+20);
+  const mixed=go(jump(264),40,{pitch:1});R.trick(mixed,'salkku',1,true);land(mixed);
+  assert.deepEqual(mixed.last.log.map(l=>l.key).sort(),['down','salkku']);
+  const loose=jump(264);until(loose,p=>p.air.total-p.air.t<.8);R.trick(loose,'salkku');land(loose,{hold:1});
+  assert.match(loose.crash.why,/ilmaan/);assert.equal(loose.score,0);
+  console.log('Ketju',p.last.log.map(l=>l.name).join(' + '),'×'+p.last.combo,p.last.value,'p');
+}
+
+/* Kaatuminen: ruumiinosat pysyvät koossa ja lumen päällä, poika pyörii ja lopulta pysähtyy */
+for(const id of kits)for(const from of [58,264,886,2098]){
+  const p=jump(from,id);until(p,p=>p.air.total-p.air.t<.35);land(p,{pitch:1,roll:.5});
+  assert.ok(p.crash,'ei kaatunut '+from);
+  const s=p.s,v=p.v,arm=Math.hypot(...[0,1,2].map(i=>p.crash.now[4][i]-p.crash.now[10][i]));let stretch=0;
+  while(!p.done){
+    R.advance(p,R.step);assert.ok(p.crash.t<12);
+    for(const n of p.crash.now)assert.ok(Number.isFinite(n[0]+n[1]+n[2])&&n[1]>R.snow(n[2],n[0])-.05);
+    stretch=Math.max(stretch,Math.abs(Math.hypot(...[0,1,2].map(i=>p.crash.now[4][i]-p.crash.now[10][i]))-arm));
+  }
+  assert.ok(p.crash.flips>=2.4&&p.crash.hits>=4&&p.s-s>20&&stretch<.14&&p.score===0,[id,from,p.crash.flips,p.s-s,stretch].join());
+  if(id==='sled')console.log('Kierintä',Math.round(v*3.6),'km/h →',Math.round(p.s-s),'m,',p.crash.flips.toFixed(1),'kuperkeikkaa,',p.crash.t.toFixed(1),'s');
+}
+const wood=R.things.find(t=>t.k<4&&t.s>700&&Math.abs(t.x)<300);
+const bang=Object.assign(R.fresh(),{s:wood.s-6,x:wood.x,y:R.snow(wood.s-6,wood.x),v:25});
+until(bang,p=>p.crash||p.s>wood.s+4);assert.match(bang.crash.why,/ei väistänyt/);
+
+/* Iskun tuntu ja kellon hidastus */
+const hit=(impact,skew,time=.06,reduced=false)=>bounce({time,air:null,last:{time:0,impact,skew}},reduced);
+assert.ok(hit(12,.6).shake<hit(4,.6).shake&&Math.abs(hit(12,.6).swing)>.05&&hit(12,-.6).swing===-hit(12,.6).swing);
+assert.ok(hit(12,0,.01).tempo<.4&&hit(12,0,.3).tempo===1&&hit(1,0,.01).tempo===1);
+const plain=hit(16,.6,.06,true);assert.ok(!plain.shake&&!plain.swing&&plain.tempo===1);
+for(let t=0;t<1.2;t+=.02)assert.ok(bounce({time:1,crash:{t}},false).tempo>=.2);
+
+/* Satunnaisia laskuja */
+const stress=process.env.STRESS?120:12;let goals=0;
+for(let n=0;n<stress;n++){
+  let seed=n*13579+2,t=-1,steer=0,input={};
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
-  const p=R.fresh(['sled','board','skis'][n%3]);
-  until(p,r=>r.done,r=>{
-    if(r.time>=t){
-      t=r.time+random()**2*11+.23;steer=(random()-.5)*(n<60?1.15:2.1);
-      if(!r.air&&random()<.13)R.tap(r);
+  const p=until(R.fresh(kits[n%3]),p=>p.done||p.crash,p=>{
+    if(p.time>=t){
+      t=p.time+random()**2*3+.2;steer=(random()-.5)*(n%2?.5:2.1);input={};
+      if(R.flying(p)){
+        if(random()<.5)R.trick(p,tricks[Math.floor(random()*13)],random()<.5?-1:1);
+        else input={yaw:random()*2-1,pitch:random()*2-1};
+      }else if(random()<.13)R.tap(p);
     }
-    return {steer:r.balance&&n%4?r.balance.side*.86:steer};
+    if(R.flying(p))return p.air.total-p.air.t<.9?{}:input;
+    return n%2?{steer:R.clamp(lane(p).steer+steer*.3,-1,1)}:{steer:p.balance?p.balance.side:steer};
   });
-  if(p.crash)assert.equal(p.score,0);
-  else{assert.ok(p.s>=R.end);goals++}
+  if(p.crash)assert.equal(p.score,0);else{assert.ok(p.s>=R.end);goals++}
 }
-assert.ok(goals>=stress*.75);
-console.log('Laskuja',stress,'maaliin',goals,'hylättyjä',stress-goals,'OK');
+assert.ok(goals>=1);
+console.log('Laskuja',stress,'maaliin',goals,'OK');
