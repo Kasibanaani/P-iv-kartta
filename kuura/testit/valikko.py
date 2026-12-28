@@ -170,6 +170,9 @@ def run(browser, base, size):
             target(game.locator("#pause"))
             action = play(page, game, folder, size, touch)
             if size == (390, 844):
+                if folder == "lumisota/":
+                    press(game.locator("#camera"))
+                    assert game.locator("#camera span").inner_text() == "M"
                 page.set_viewport_size({"width": height, "height": width})
                 target(game.locator("#pause"))
                 target(game.locator(back))
@@ -201,12 +204,30 @@ def run(browser, base, size):
             assert not errors, errors
             print(f"  {width}×{height}  {folder} {action} → Kuura (3/3)", flush=True)
         if size == (390, 844):
+            # Sulje näkymä ja avaa samassa profiilissa ilman alustusskriptiä.
+            page.close()
+            page = context.new_page()
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            assert page.goto(hub).ok
+            assert "4321" in "".join(page.locator("#best").inner_text().split())
             press(page.locator("#guide"))
             press(page.locator("#settings"))
             assert page.locator("#camera").input_value() == "4"
             assert page.locator("#distance").input_value() == "2"
             press(page.locator("#again"))
+            press(page.locator("#menu #fight"))
+            snow = frame(page, base, "lumisota/")
+            observe_round(snow, "lumisota/")
+            press(snow.locator("#roam"))
+            assert snow.locator("#camera span").inner_text() == "M"
+            assert snow.locator("#clock").inner_text() == "Vapaa"
+            page.touchscreen.tap(304, 516)
+            snow.wait_for_function("() => readRound().free && readRound().balls.some(b => b.by === 0)")
+            press(snow.locator("#hud a[href='../kuura/']"))
+            page.wait_for_url(hub)
             target(page.locator("#menu #fight"))
+            assert len(page.frames) == 1 and not errors, errors
+            print("  Sama profiili avattu uudelleen • ennätys, kelkan säädöt, Lumisodan M-kamera ja Vapaa-heitto OK", flush=True)
     finally:
         if errors:
             print(errors)

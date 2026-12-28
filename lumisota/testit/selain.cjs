@@ -41,6 +41,11 @@ async function check(browser,type,url,width,height){
     assert((await page.goto(url)).ok());
     await back('#menu');
     await page.evaluate(()=>localStorage.setItem('testi:toinen','tallessa'));
+    if(width===320){
+      await page.setViewportSize({width,height:480});await back('#menu');await checkTarget('#roam');
+      assert(await el('#title h1').evaluate(h=>h.getBoundingClientRect().top>=document.querySelector('.back').getBoundingClientRect().bottom));
+      await page.setViewportSize({width,height});
+    }
     await press('#help');await press('#go');
     await press('#start');await back('#hud');await checkTarget('#pause');
     assert.equal(await el('#clock').innerText(),'1:00');
@@ -82,6 +87,73 @@ async function check(browser,type,url,width,height){
       assert.equal(await el('#blue').innerText(),'0');assert.equal(await el('#red').innerText(),'0');
     }
     await press('#pause');await press('#home');await back('#menu');
+    if(type==='chromium'&&width===844){
+      // Katso normaalin käynnistyksen tilaa muuttamatta peliä tai sen kelloa.
+      await page.evaluate(()=>{
+        const create=Snow.game;
+        Snow.game=(...args)=>{
+          Snow.game=create;
+          const g=create(...args);window.observe=()=>g;
+          return g;
+        };
+      });
+      await press('#roam');await press('#pause');await press('#settings');
+      await press('#camMode');
+      await el('#split').press('End');await el('#steer').press('End');
+      await press('#go');await press('#go');
+      // Alueen laajennus 65 prosenttiin. Liike alkaa oletusrajan oikealta puolelta.
+      const session=await page.context().newCDPSession(page);
+      const move=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints});
+      await move('touchStart',{id:1,x:470,y:267});await move('touchMove',{id:1,x:490,y:267});
+      await page.waitForFunction(()=>observe().players[0].x>.41);
+      const walk=await page.evaluate(()=>[observe().cam.a,observe().players[0].pace]);
+      await move('touchEnd');
+      assert.equal(walk[0],0);
+      assert(walk[1]>3.25&&walk[1]<3.5);
+      await page.touchscreen.tap(470,246);
+      await page.waitForFunction(()=>Math.abs(observe().cam.a-Math.PI/2)<.001);
+      await press('#pause');await press('#settings');await press('#defaults');
+      await press('#go');await press('#home');
+    }
+    if(width===390||width===320||width===568){
+      if(width===320)await page.setViewportSize({width,height:480});
+      await press('#roam');
+      assert.equal(await el('#clock').innerText(),'Vapaa');
+      assert.equal(await el('#map').getAttribute('data-area'),'Kivitori');
+      await press('#pause');await press('#settings');
+      for(const button of ['#camMode','#mapMode','#defaults','#go'])await checkTarget(button);
+      if(width===390){
+        await press('#camMode');await press('#mapMode');
+        const settings={pitch:45,zoom:18,rate:4,cone:0,steer:4,split:65};
+        for(const [key,v] of Object.entries(settings)){
+          const input=el('#'+key);
+          await input.press(v===Number(await input.getAttribute('min'))?'Home':'End');
+          assert.equal(Number(await input.inputValue()),v);
+        }
+        const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('lumisota:ohjaus:1')));
+        assert.deepEqual(await saved(),{...settings,manual:true,mini:2});
+        await page.reload();
+        await press('#roam');await checkTarget('#camera');
+        assert.equal(await el('#camera span').innerText(),'M');
+        assert(await el('#map.large').isVisible());
+        if(type==='webkit'){
+          await page.keyboard.down('s');
+          try{await el('#map[data-area="Kauppakuja"]').waitFor({state:'visible',timeout:55000})}
+          finally{await page.keyboard.up('s')}
+          assert.equal(await el('#clock').innerText(),'Vapaa');
+        }
+        await press('#pause');await press('#settings');
+        for(const [key,v] of Object.entries(settings))assert.equal(Number(await el('#'+key).inputValue()),v);
+        await press('#mapMode');await press('#go');await press('#go');
+        assert(await el('#map').isHidden());
+        await press('#pause');await press('#settings');
+        await press('#defaults');
+        assert.deepEqual(await saved(),{pitch:62,zoom:14,rate:2,cone:2,steer:2,split:50,manual:false,mini:1});
+      }
+      await press('#go');await press('#go');
+      assert.equal(await el('#camera span').innerText(),'A');await back('#hud');
+      assert(await el('#map').isVisible());
+    }
     assert.equal(await page.evaluate(()=>localStorage.getItem('testi:toinen')),'tallessa');
     assert.deepEqual(errors,[]);
     console.log('OK · '+type+' '+width+'×'+height);

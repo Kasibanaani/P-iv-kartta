@@ -2,7 +2,7 @@
 
 [Avaa valikko](https://kasibanaani.github.io/P-iv-kartta/kuura/) · [Lähde suoraan laskuun](https://kasibanaani.github.io/P-iv-kartta/kuura/#rattikelkka)
 
-Valikossa on kolme lajia. Takaisin pääset kesken pelin nuolesta. [Lumisodassa](../lumisota/TILA.md) sinä ja kaveri pelaatte kahta vastustajaa vastaan. [Lätkässä](../talvilatka/TILA.md) Halla ja Hehku kohtaavat 90 sekunnin ottelussa.
+Valikossa on kolme lajia. Takaisin pääset kesken pelin nuolesta. [Lumisodassa](../lumisota/TILA.md) sinä ja kaveri pelaatte kahta vastustajaa vastaan. Valitse minuutin ottelu tai tutki Kivitorin ympäristöä Vapaa-tilassa ilman aikarajaa. Kameraa, karttaa ja peukalo-ohjausta voi säätää tauolla. [Lätkässä](../talvilatka/TILA.md) Halla ja Hehku kohtaavat 90 sekunnin ottelussa.
 
 [Suunnitelma ja ohjeet animaatioiden viimeistelyyn](SUUNNITELMA.md)
 
