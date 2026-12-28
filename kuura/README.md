@@ -2,6 +2,12 @@
 
 [Avaa valikko](https://kasibanaani.github.io/P-iv-kartta/kuura/) · [Lähde suoraan laskuun](https://kasibanaani.github.io/P-iv-kartta/kuura/#rattikelkka)
 
+Valikossa on kolme lajia. Takaisin pääset kesken pelin nuolesta. [Lumisodassa](../lumisota/TILA.md) sinä ja kaveri pelaatte kahta vastustajaa vastaan. [Lätkässä](../talvilatka/TILA.md) Halla ja Hehku kohtaavat 90 sekunnin ottelussa.
+
+[Suunnitelma ja ohjeet animaatioiden viimeistelyyn](SUUNNITELMA.md)
+
+## Rattikelkka
+
 Valitse **Rattikelkka** ja tähtää oranssien lippujen väliin. Kuuravaaran rinteen pituus on 1,6 km ja korkeusero 364 m. Rinne antaa vauhdin ja nostaa kelkan ilmaan. Vaihtele temppuja ja laskeudu jalaksille. Kaikki temput ovat käytettävissä ensimmäisestä laskusta lähtien.
 
 ## Pelaaminen
@@ -35,7 +41,7 @@ Ennätys tallentuu maalissa tämän selaimen paikallismuistiin avaimella `kuura:
 
 - Valikko on `../kuura/`. Se avautuu ilman parametreja. Suora pelilinkki on `../kuura/#rattikelkka`.
 - Lumisota käyttää osoitetta `../lumisota/` ja lätkä osoitetta `../talvilatka/`. Paluu kumpaankin suuntaan on tavallinen HTML-linkki. Pelien välille ei kulje pelitilaa tai tunnisteita.
-- Valikko tarkistaa sisarhakemistojen saatavuuden saman palvelimen HEAD-pyynnöllä. Painike aktivoituu, kun polku palauttaa onnistuneen HTML-vastauksen. Muuten se näyttää **Tulossa**. Tarkistus uusitaan avattaessa valikko ja palattaessa sivulle. Paikallinen tiedosto-osoite ohittaa tarkistuksen.
+- Lajilinkit ovat suoraan valikossa. Rattikelkka käyttää WebGL:ää ja Lumisota WebGL 2:ta. Lätkä piirtää Canvas 2D:llä. Jos rinne ei käynnisty, muut valinnat pysyvät käytettävissä.
 
 ## Kehitys
 
@@ -55,6 +61,6 @@ LIVE=1 node kuura/testit/selain.cjs
 KUURA_URL=https://kasibanaani.github.io/P-iv-kartta/kuura/ node kuura/testit/selain.cjs
 ```
 
-`CHROMIUM` voi osoittaa paikalliseen selaimeen. `SHOTS` on valinnainen kuvien tiedostopolun alku, käytä absoluuttista polkua repon ulkopuolelle. Testipalvelin vastaa sisarpeleille tyhjillä testisivuilla, jotta valikon linkit voidaan tarkistaa erillään muista peleistä.
+`CHROMIUM` voi osoittaa paikalliseen selaimeen. `SHOTS` on valinnainen kuvien tiedostopolun alku, käytä absoluuttista polkua repon ulkopuolelle. [Yhteistesti](testit/valikko.py) avaa kaikki kolme lajia ja tarkistaa paluut myös julkaistulta sivustolta valinnalla `--live`.
 
 Rinnetesti kokeilee eri ohjauksia ja laskeutumisia. Selainkoe avaa pelin normaalisti, lukee laskun tilaa, ohjaa kelloa ja jättää osan väliruutujen piirtokutsuista väliin. Se ei aseta pisteitä, sijaintia tai nopeutta. Chromiumissa kaksi kosketusta kulkee selaimen CDP-syötteen kautta, WebKitissä PointerEvent-tapahtumina. `LIVE=1` pelaa oikealla ruutukellolla maaliviivan yli ja aloittaa uuden laskun. Julkisella osoitteella testi vertaa myös sivun tavut paikalliseen tiedostoon.

@@ -1,6 +1,6 @@
 # Talvipelit · Lätkä
 
-Päivitetty 28.12.2026. Ensimmäinen pelattava versio on tehty omalle haaralle `peli/talvilatka-v1`. Pääarkkitehti vastaa yhdistämisestä ja Pages-julkaisusta.
+Päivitetty 28.12.2026. Ensimmäinen pelattava versio on tehty omalle haaralle `peli/talvilatka-v1`. Lätkä avataan Kuuran yhteisestä valikosta.
 
 [Oma sivu](index.html) · [Kuuran yhteinen suunnitelma](../kuura/SUUNNITELMA.md) · [Palaa valikkoon](../kuura/)
 
@@ -44,7 +44,7 @@ Aloita lohkosta `<script id="animation">`. Se lukee tilaa kerran kuvaa kohti. Pi
 - Repon juuressa `sh talvilatka/testit/aja.sh` ajaa Node-testit ja paikallisen selaintestin. Käytä tarvittaessa `CHROMIUM_BIN`-muuttujaa. `sh talvilatka/testit/aja.sh --webkit` käyttää WebKitiä. Selaintesti tarvitsee Pythonin ja Playwrightin. Yhdistämisen jälkeen lisää `--from-menu` ja julkaistuun versioon lisäksi `--base https://kasibanaani.github.io/P-iv-kartta/`.
 - `peli.cjs` tarkistaa liu’un, kaarteen, jarrutuksen, laidat, syötön, vedon, vaihdon, riiston, torjunnan, maalit molempiin päihin, maalin takaseinän ja kuusi ottelua. `selain.py` tarkistaa käyttöliittymän, kahden kosketuksen yhteispelin, peruutuksen, käännön, näppäimet, tauon, maalitauon, kellon ja uusinnan ohjatuin kuvaruuduin.
 - Tarkistettu paikallisesti tietokoneen Chromiumilla ja WebKitillä koossa 320 × 568, 390 × 844, 568 × 320, 844 × 390, 1280 × 720 ja 1440 × 900. Myös Kuuran paikallisesta valikosta lätkään ja takaisin. Chromiumin monikosketus on selaimen kosketusemulointia, WebKitissä kaksi osoitinta simuloidaan tapahtumina. Selainohjeena Modern Web Guidance, `drag` ja `form-factor-adaptation`.
-- Ei tarkistettu oikealla iPhonella, kotinäytön kirjanmerkistä eikä julkaistussa Pages-versiossa. Fyysinen peukalotuntuma, loven reunat ja pitkäkestoinen suorituskyky ovat vielä avoinna. V1 on yksittäinen ottelu ilman paitsioita, jäähyjä, jatkoaikaa, uratilaa tai verkkopeliä.
-- Seuraavaksi yhdistä valikkoon ja tarkista julkaistu reitti. Avoin kysymys on, tuntuuko vastustajan riisto sopivalta oikealla puhelimella.
+- Ei tarkistettu oikealla iPhonella tai kotinäytön kirjanmerkistä. Fyysinen peukalotuntuma, loven reunat ja pitkäkestoinen suorituskyky ovat vielä avoinna. V1 on yksittäinen ottelu ilman paitsioita, jäähyjä, jatkoaikaa, uratilaa tai verkkopeliä.
+- [Yhteistesti](../kuura/testit/valikko.py) tarkistaa syötön, ohjauksen vaihdon ja paluun valikkoon. Kokeile seuraavaksi ottelua oikealla puhelimella. Avoin kysymys on, tuntuuko vastustajan riisto sopivalta oikealla puhelimella.
 
 ## Emilin kommentit

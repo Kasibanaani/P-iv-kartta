@@ -4,7 +4,7 @@ Päivitetty 28.12.2026 · Ensimmäinen pelattava versio · [Talvipelien suunnite
 
 ## Tilanne
 
-Yksi peli tiedostossa [index.html](index.html). Kuuran lajivalikosta linkki `../lumisota/`. Takaisin pääsee alusta, kentän nuolesta, tauolta ja tuloksesta linkillä `../kuura/`. Peli käynnistyy myös suoraan omasta hakemistosta. Työhaara `peli/lumisota-v1`, yhdistäminen ja Pages-julkaisu pääarkkitehdin vuorolla.
+Yksi peli tiedostossa [index.html](index.html). Kuuran lajivalikosta linkki `../lumisota/`. Takaisin pääsee alusta, kentän nuolesta, tauolta ja tuloksesta linkillä `../kuura/`. Peli käynnistyy myös suoraan omasta hakemistosta. Ensiversion työhaara on `peli/lumisota-v1`. Kuuran yhteisessä versiossa otsikko jättää tilaa paluulle myös lyhyessä 320 × 480 -pystynäkymässä.
 
 Sinä ja yksi kaveri pelaatte kahta punaista pipoa vastaan. Keltainen nuoli osoittaa sinut. Jokainen pallon osuma vastapuoleen tuo pisteen. Lumivallit pysäyttävät pallot. Osuman jälkeen takki pysyy lumisena 1,15 sekuntia, jolloin uutta pistettä samasta pelaajasta ei saa. Juoksua voi jatkaa koko ajan. Ensimmäinen seitsemään ehtinyt voittaa. Muuten minuutin kohdalla johtava joukkue voittaa tai tulee tasapeli. **Uusi peli** aloittaa suoraan uuden kierroksen.
 
@@ -44,9 +44,9 @@ Aja repon juuresta `sh lumisota/testit/aja.sh`. Node ja Playwrightin Chromium se
 - Paikallisen Kuuran kehitysvalikosta avaus, heitto ja suora paluu onnistuvat WebKitissä koossa 390 × 844, 844 × 390 ja 1280 × 720.
 - Selainohjeena käytettiin Modern Web Guidancen `drag`-ohjetta.
 
-**Ei tarkistettu** oikeaa iPhonea, peukalotuntumaa laitteella, kotinäytön kirjanmerkkiä, saareketta tai julkaistua Pages-versiota tässä työhaarassa.
+**Ei tarkistettu** oikeaa iPhonea, peukalotuntumaa laitteella, kotinäytön kirjanmerkkiä tai saareketta.
 
-**Seuraava askel** on yhteinen valikkokoe yhdistetyssä versiossa ja sen jälkeen oikean puhelimen kierros kummassakin asennossa.
+[Yhteistesti](../kuura/testit/valikko.py) tarkistaa Kuuran valikon, oman pallon lennon ja paluun. **Seuraava askel** on kierros oikealla puhelimella kummassakin asennossa.
 
 **Avoin kysymys** on, miltä pikaheiton suunta-apu ja kierroksen pituus tuntuvat oikeilla peukaloilla.
 

@@ -1,0 +1,68 @@
+# Talvipelit · Kuura
+
+[Valitse laji](https://kasibanaani.github.io/P-iv-kartta/kuura/) · [Kuuran tila](TILA.md) · [Lumisodan tila](../lumisota/TILA.md) · [Lätkän tila](../talvilatka/TILA.md)
+
+## Jatka tästä, Claude
+
+Aloita repon [ohjeista](../AGENTS.md). Hae tuore `main`, valitse yksi laji ja lue sen `TILA.md`. Avaa peli valikosta ja katso liike ennen muutosta. Ensiversion pelituntuma on vertailukohta. Tee uusi haara tuoreesta päähaarasta, esimerkiksi `peli/lumisota-liike`. Alla olevat v1-haarat kertovat ensimmäisen version työnjaon.
+
+| Vastuu | Ensiversion haara | Tiedostot |
+| --- | --- | --- |
+| Rattikelkan rakentaja | `peli/kuura-v1` | [Rinne ja ensimmäinen valikko](index.html) |
+| Lumisodan rakentaja | `peli/lumisota-v1` | [Lumisota](../lumisota/index.html) |
+| Jääkiekon rakentaja | `peli/talvilatka-v1` | [Lätkä](../talvilatka/index.html) |
+| Pääarkkitehti | `peli/talvipelit-integraatio` | Valikon lajilinkit, paluu, tämä suunnitelma ja [yhteistesti](testit/valikko.py) |
+
+Yksi rakentaja kerrallaan muokkaa samaa lajia. Kuuran valikko ja rinne ovat samassa tiedostossa. Sovi niiden muutosten järjestys. Pääarkkitehti tarkistaa kunkin lajihaaran tiedostot ja testitulokset, yhdistää haarat yksi kerrallaan ja kokeilee koko reitin tuoreella päähaaralla. Julkaisu on GitHub Pagesissa.
+
+## Animaatiot
+
+Vaihda ensin yksi ele. Lajin oma simulaatio päättää sijainnin, suunnan, peliajan ja tapahtumat. Piirto lukee tilan jokaista kuvaa varten. Käytä pelin aikaa, jotta liike pysähtyy tauolla. Pidä osumat, pisteet, tekoäly, kamera ja tallennukset ennallaan. Tarkista sama ele ennen muutosta ja sen jälkeen sekä normaalinopeudella että hitaalla laitteella.
+
+| Laji | Piirron rajapinta | Ensimmäinen viimeistely ja tarkistus |
+| --- | --- | --- |
+| [Rattikelkka](ANIMAATIOT.md) | `poseFor(p,time,menu)` lukee asennon, kallistuksen ja tempun vaiheen. `rider` käyttää `snowRacer`- ja `boy`-piirtoja, `spray` hoitaa lumen. | Painonsiirto ja alastulo. Tarkista sama hyppy ennen ja jälkeen. Älä muuta `Rinne.advance`-askelta tai tempun kestoa. |
+| [Lumisota](../lumisota/TILA.md#animaatiot-ja-jatkotyö) | `#animation` → `pose(p,t)` → `person`. Askel, valmistelu, saatto ja osumareaktio luetaan pelaajasta. `kits` sisältää värit. | Sovita käsi pallon lähtöön ja paino tukevalle jalalle. Pallon lähtö ja lentorata pysyvät `Snow`-simulaatiossa. |
+| [Lätkä](../talvilatka/TILA.md#animaatiot-claudelle) | `#animation` → `pose(p,g,portrait)` → `skater`. Asento sisältää luisteluvaiheen, suunnan ja lavan sijainnin. Värit ovat `kits`-taulukossa. | Potku ja liuku erilleen, mailaan saatto. Tarkista lavan ja kiekon kohtaaminen kummassakin asennossa. Säilytä `Hockey.step` ja tekoälyn ajoitus. |
+
+### Aika ja suunnat
+
+Käytä animaation kestoon sekunteja ja kulmiin radiaaneja. Piirtonopeus vaihtelee. Älä laske liikkeen kestoa kuvien tai fysiikka-askelten lukumäärästä. Pidä muunnokset lajin omassa piirtäjässä.
+
+- **Rattikelkka** etenee alamäkeen +Z-suuntaan. +X on oikealle ja +Y ylöspäin. Fysiikkamoottori laskee 120 askelta sekunnissa (120 Hz). Laskuaika on `p.time`, piirron aika `time`. Tempun etenemä on `p.move.t / p.move.duration` aktiivisen tempun aikana.
+- **Lumisodassa** kulma 0 osoittaa −Z-suuntaan. Positiivinen kulma kääntyy kohti +X-suuntaa. +Y on ylöspäin. Simulaatio etenee 60 Hz:n taajuudella. Pelissä käytetään `g.t`-aikaa, alkukuvassa `worldTime`-aikaa.
+- **Lätkässä** Halla hyökkää +X-suuntaan. Simulaatio etenee 120 Hz:n taajuudella ja `g.t` mittaa peliaikaa. Vaakakuvassa hyökkäys näkyy oikealle ja pystykuvassa ylös. Käytä valmiiksi käännettyä suuntaa ja lavan paikkaa, jotta et kierrä niitä toiseen kertaan.
+
+Käytä omia muotoja ja paikallisia resursseja. Säilytä syvänsininen käyttöliittymä, vaalea lumi, selvä korostusväri, ymmärrettävät siluetit ja lajin oma ilme. Ei musiikkia. Kirjaa muuttuneet piirtofunktiot, käytetyt kentät, vaihdettavat resurssit, ajetut testit ja avoimet kohdat lajin omaan tilatiedostoon.
+
+## Pieni yhteinen rajapinta
+
+- Kuuran `#menu` käynnistää rattikelkan samassa sivussa. Lumisota ja Lätkä ovat tavallisia saman välilehden linkkejä polkuihin `../lumisota/` ja `../talvilatka/`. Omat aloitusosoitteet ovat [Rattikelkka](https://kasibanaani.github.io/P-iv-kartta/kuura/#rattikelkka), [Lumisota](https://kasibanaani.github.io/P-iv-kartta/lumisota/) ja [Lätkä](https://kasibanaani.github.io/P-iv-kartta/talvilatka/).
+- Paluu vie yhdellä painalluksella valikkoon myös pelaamisen aikana. Käytä lajisivulla linkkiä `../kuura/`, kelkassa omaa valikkotoimintoa. Käyttäjä voi tulla sivulle kirjanmerkistä, joten selaimen historiaan ei tarvitse luottaa.
+- Vasen puoli ohjaa liikettä, oikea tekee lajikohtaisen toiminnon. Tietokoneella ohje vaihtuu näppäimistölle. Jätä kosketuskohteelle vähintään 44 × 44 CSS-pikseliä, huomioi näytön reunat ja vapauta syötteet tauolla sekä keskeytyksissä.
+- Lajit eivät lataa toistensa moottoreita. Älä siirrä tilaa URL-parametreissa tai jaetussa muuttujassa. Mahdolliselle ennätykselle oma versioitu avain. Älä tyhjennä koko sivuston selainmuistia. Muut saman sivuston sovellukset käyttävät sitä myös.
+
+## Käynnistys ja tarkistus
+
+Käynnistä repon juuresta `python3 -m http.server 8000 --bind 127.0.0.1` ja avaa [paikallinen valikko](http://127.0.0.1:8000/kuura/). Peli ei tarvitse koontivaihetta. Testit tarvitsevat omat työkalunsa.
+
+Aja lajin omat testit ja niiden jälkeen yhteinen reitti. Reittitesti tarvitsee Pythonin ja Playwrightin. Asenna tarvittaessa erilliseen testiympäristöön `python3 -m pip install playwright` ja `python3 -m playwright install chromium webkit`. Valmiin Chromiumin polun voi antaa muuttujissa `CHROMIUM_BIN` ja `CHROMIUM`. Lajikohtaiset testit käyttävät myös Node.js:ää sekä sen Playwright-pakettia.
+
+```sh
+sh kuura/testit/aja.sh
+sh lumisota/testit/aja.sh
+sh talvilatka/testit/aja.sh
+python3 kuura/testit/valikko.py
+python3 kuura/testit/valikko.py --webkit
+```
+
+Julkaisun jälkeen aja reittitesti uudelleen valinnalla `--live` kummallakin selaimella. Se käyttää oikeaa Pages-osoitetta ja puhdasta selainprofiilia. Testi kääntää kelkkaa oikealle, heittää lumipallon ja syöttää kiekon. Se tarkistaa jokaisen toiminnon pelitilasta, matkan tai kellon etenemisen, suoran paluun, kaikkien kolmen valinnan pysymisen käytössä ja toisen sovelluksen tallennusavaimen säilymisen. Koot ovat 320 × 568, 390 × 844, 568 × 320, 844 × 390, 1280 × 720 ja 1440 × 900. Testi vaihtaa myös näytön suuntaa kesken pelin, tarkistaa Lumisodan paluun 320 × 480 -ruudulla ja kokeilee valikkoa ilman rinteen WebGL-piirtoa.
+
+Tarkista myös oikealla puhelimella peukaloiden ulottuvuus, samanaikaiset kosketukset, reunukset, kääntö kesken pelin ja sovellukseen palaaminen. Selainemulointi ei mittaa laitteen ruudunpäivitystä tai lämpenemistä.
+
+## Kun mukaan tulee uusi laji
+
+1. Varaa tekijä, kansio ja oma haara. Tee kansioon itsenäinen `index.html`, `TILA.md` ja `testit/aja.sh`. Sisällytä suora paluu Kuuraan.
+2. Kuvaa tilat, syötteet, piirron aloituskohta ja vaihdettavat resurssit. Lisää pelituntuman testit lajin omaan kansioon.
+3. Lisää Kuuran valikkoon yksi suhteellinen linkki ja yhteistestiin uusi reitti. Tarkista kapean ja matalan ruudun asettelu. Muiden lajien pelilogiikkaan ei tarvitse koskea.
+4. Päivitä tämä kartta ja Kuuran tilatiedosto. Tarkista julkaistu valikko, uuden lajin suora osoite, toiminta ja paluu.

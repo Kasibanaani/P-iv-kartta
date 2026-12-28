@@ -42,15 +42,14 @@ svg{display:block;width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentC
 .choice svg:last-child{margin-left:auto}
 .choice small{display:block;font-size:.63em;font-weight:660;margin-top:3px;letter-spacing:0}
 #fight{margin-top:16px}
-#fight[aria-disabled=true]{cursor:default;color:#dbe8f6;background:#102842cf}
 #fight small{color:#b4d7ed}
 #tools{display:flex;align-items:center;gap:10px;position:absolute;right:var(--right);top:var(--top)}
 .record{padding:8px 13px;border-radius:25px;display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:800}
 .record svg{width:19px;height:19px;color:var(--gold)}
 #hud{pointer-events:none;text-shadow:0 1px 3px #00132b87}
 #strip{display:flex;align-items:flex-start;justify-content:space-between;position:absolute;top:var(--top);left:var(--left);right:var(--right)}
-#rightBox{display:flex;align-items:center;gap:8px}
-#pause{pointer-events:auto}
+#leftBox,#rightBox{display:flex;align-items:center;gap:8px}
+#games,#pause{pointer-events:auto}
 #pause svg{stroke-width:4}
 #speedBox,#scoreBox{padding:7px 13px;font-size:clamp(20px,3.8vmin,28px);font-weight:900;line-height:1.05;letter-spacing:-.03em}
 #scoreBox{min-width:94px}
@@ -89,7 +88,8 @@ h2{font-size:clamp(25px,5.4vmin,38px);letter-spacing:-.04em;margin:4px 0 12px;li
 .actions{margin-top:20px;display:grid;gap:12px}
 .actions button{border-radius:13px;width:100%;padding:10px 12px}
 .pair{display:flex;gap:9px}
-#problem{padding:24px;display:grid;place-items:center;text-align:center;background:#162c46}
+#start:disabled{background:#213e5c;color:#fff;cursor:default;box-shadow:none}
+#start:disabled svg:last-child{visibility:hidden}
 @media(orientation:portrait){
  #home{padding-left:var(--left);align-items:flex-start;justify-content:center;background:linear-gradient(#0b203f99 0%,#0b203f00 37%,#0b203f00 63%,#0c2544b8)}
  #titleBox{width:min(92%,350px);min-width:0;margin-top:max(48px,6vh);text-align:center}
@@ -133,7 +133,6 @@ h2{font-size:clamp(25px,5.4vmin,38px);letter-spacing:-.04em;margin:4px 0 12px;li
 }
 
 #hockey{margin-top:10px}
-#hockey[aria-disabled=true]{cursor:default;color:#dbe8f6;background:#102842cf}
 #hockey small{color:#b4d7ed}
 #helpPause{position:absolute;left:var(--left);top:var(--top)}
 @media(orientation:portrait){
@@ -181,15 +180,15 @@ h2{font-size:clamp(25px,5.4vmin,38px);letter-spacing:-.04em;margin:4px 0 12px;li
   <nav id="menu" aria-label="Valitse peli">
    <button id="start" class="choice main">
     <svg viewBox="0 0 36 36"><path d="M3 27H25Q31 27 33 22M8 26l3-7M21 27l-3-7M5 19H22L28 25M8 16h10M25 25l2-14M22 10l10 2M4 9H13M2 13h7"/></svg>
-    <span>Rattikelkka<small>Kuuravaara · 1,6 km</small></span><svg><use href="#arrow"/></svg>
+    <span>Rattikelkka<small>Kuuravaara · 1,6 km</small><small id="problem" role="alert" hidden>Vaatii WebGL-tuen</small></span><svg><use href="#arrow"/></svg>
    </button>
-   <a id="fight" class="choice dark" aria-disabled="true">
+   <a id="fight" class="choice dark" href="../lumisota/">
     <svg viewBox="0 0 36 36"><circle cx="10" cy="24" r="7"/><circle cx="26" cy="24" r="7"/><circle cx="18" cy="10" r="7"/><path d="m15 9 2-2m6 16 2-2M7 23l2-2"/></svg>
-    <span>Lumisota<small id="fightState">Tulossa</small></span><svg id="fightGo" hidden><use href="#arrow"/></svg>
+    <span>Lumisota<small>2 vastaan 2</small></span><svg aria-hidden="true"><use href="#arrow"/></svg>
    </a>
-    <a id="hockey" class="choice dark" aria-disabled="true">
+   <a id="hockey" class="choice dark" href="../talvilatka/">
     <svg viewBox="0 0 36 36"><path d="M29 4 18 27Q17 30 14 30H5Q2 30 3 26L4 24H16L26 3Z"/><ellipse cx="27" cy="27" rx="5" ry="2"/><path d="M22 27v3a5 2 0 0 0 10 0v-3M8 24v6M12 24v6"/></svg>
-    <span>Lätkä<small id="hockeyState">Tulossa</small></span><svg id="hockeyGo" hidden><use href="#arrow"/></svg>
+    <span>Lätkä<small>Halla – Hehku</small></span><svg aria-hidden="true"><use href="#arrow"/></svg>
    </a>
   </nav>
  </div>
@@ -200,7 +199,10 @@ h2{font-size:clamp(25px,5.4vmin,38px);letter-spacing:-.04em;margin:4px 0 12px;li
 </section>
 <section class="layer" id="hud" hidden aria-label="Lasku">
  <div id="strip">
-  <div class="glass" id="scoreBox"><span id="score">0</span><small id="high">PISTETTÄ</small></div>
+  <div id="leftBox">
+   <button id="games" class="round" aria-label="Takaisin Talvipeleihin" title="Talvipelit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg></button>
+   <div class="glass" id="scoreBox"><span id="score">0</span><small id="high">PISTETTÄ</small></div>
+  </div>
   <div id="rightBox">
    <div id="speedBox" class="glass"><span id="speed">0</span><small>km/h</small></div>
    <button id="pause" class="round" aria-label="Tauko"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19"/></svg></button>
@@ -225,7 +227,6 @@ h2{font-size:clamp(25px,5.4vmin,38px);letter-spacing:-.04em;margin:4px 0 12px;li
   </div>
  </div>
 </section>
-<section class="layer" id="problem" role="alert" hidden>Kuura tarvitsee WebGL-tuen. Avaa peli ajantasaisessa selaimessa ja salli laitteistokiihdytys.</section>
 </main>
 <script id="rinne">
 // Kuuravaara. s = etenemä, x = sivuetäisyys rinteen keskilinjasta, y = korkeus (m).
@@ -1139,18 +1140,6 @@ function talvimaisema(canvas){
 <script id="talvipelit">
 'use strict';
 const byId=id=>document.getElementById(id);
-function menuLinks(){
-  if(!/^https?:$/.test(location.protocol))return;
-  for(const [id,path] of [['fight','../lumisota/'],['hockey','../talvilatka/']]){
-    const a=byId(id);
-    if(a.hasAttribute('href'))continue;
-    fetch(path,{method:'HEAD',cache:'no-store',credentials:'omit',redirect:'error'}).then(res=>{
-      if(!res.ok||!res.headers.get('content-type')?.includes('text/html'))return;
-      a.setAttribute('href',path);a.removeAttribute('aria-disabled');
-      byId(id+'State').textContent='Pelaa';byId(id+'Go').removeAttribute('hidden');
-    }).catch(()=>{});
-  }
-}
 // Muiden talvipelien ei tarvitse ladata tai muuttaa rattikelkan tilaa.
 const Kelkkapeli=(()=>{
   const {min,max,abs,round,sign}=Math;
@@ -1178,12 +1167,11 @@ const Kelkkapeli=(()=>{
     else if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
   }
   function home(){
-    view.reset();player=Rinne.fresh();display('home');
+    view?.reset();player=Rinne.fresh();display('home');
     text('best',best?'Ennätys '+points(best):'Ennätys 0');
     if(location.hash==='#rattikelkka'){
       try{history.replaceState(null,'',location.pathname+location.search)}catch{}
     }
-    menuLinks();
   }
   function start(){
     if(!view)return;
@@ -1360,6 +1348,8 @@ const Kelkkapeli=(()=>{
   byId('start').onclick=start;byId('pause').onclick=pause;byId('guide').onclick=guide;
   // Selain voi jättää klikkauksen lähettämättä heti pyyhkäisyn jälkeen.
   byId('pause').addEventListener('pointerup',e=>{if(e.pointerType==='touch')pause()});
+  byId('games').onclick=home;
+  byId('games').addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&mode==='ride')home()});
   byId('back').onclick=home;byId('again').onclick=resume;byId('helpPause').onclick=guide;
   byId('secondary').onclick=()=>mode==='pause'?start():guide();
   function resize(){
@@ -1371,10 +1361,8 @@ const Kelkkapeli=(()=>{
   addEventListener('blur',()=>{clear();pause()});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden)pause();
-    else if(mode==='home')menuLinks();
     stamp=0;
   });
-  addEventListener('pageshow',event=>{if(mode==='home'&&event.persisted)menuLinks()});
   addEventListener('hashchange',()=>{if(mode==='home'&&location.hash==='#rattikelkka')start()});
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();view=null});
   canvas.addEventListener('webglcontextrestored',()=>init(true));
@@ -1417,7 +1405,15 @@ const Kelkkapeli=(()=>{
       view=talvimaisema(canvas);
       if(!restored){if(location.hash==='#rattikelkka')start();else home()}
       dirty=true;requestAnimationFrame(tick);
-    }catch(error){byId('problem').hidden=false;console.error(error)}
+    }catch(error){
+      // Rinne vaatii WebGL:n. Muiden lajien linkit toimivat itsenäisesti.
+      view=null;display('home');
+      byId('tools').hidden=true;
+      byId('start').disabled=true;
+      byId('start').querySelector('small').hidden=true;
+      byId('problem').hidden=false;
+      console.warn('Rinnettä ei voitu piirtää.',error);
+    }
   }
   init();
   return {start,home};
