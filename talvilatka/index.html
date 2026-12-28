@@ -1,0 +1,1134 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a2033">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Lätkä · Talvipelit</title>
+<style>
+:root {
+  color-scheme:dark;
+  --paper:#f6faf8; --mint:#68f6d5; --night:#0a2033; --ember:#ff8e63;
+  --left:max(16px,env(safe-area-inset-left,0px));
+  --right:max(16px,env(safe-area-inset-right,0px));
+  --top:max(10px,env(safe-area-inset-top,0px));
+  --bottom:max(18px,env(safe-area-inset-bottom,0px));
+  font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--paper); background:var(--night);
+}
+* {box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+[hidden],.touch .keys,body:not(.touch) .fingers {display:none!important}
+body,h1,p {margin:0}
+body {overscroll-behavior:none; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none}
+button,a {font:inherit; border:0; color:inherit; text-decoration:none; cursor:pointer; touch-action:manipulation}
+button:focus-visible,a:focus-visible {outline:3px solid #ffdc72; outline-offset:3px}
+svg {fill:none; stroke:currentColor; stroke-width:2.1; stroke-linecap:round; stroke-linejoin:round; flex:none}
+#rink {position:fixed; inset:0; width:100%; height:100%; touch-action:none; display:block}
+#menu {position:fixed; inset:0; overflow:auto;
+  background:linear-gradient(90deg,rgba(6,23,41,.99),rgba(6,24,43,.9) 26%,rgba(6,24,43,.52) 46%,transparent 73%)}
+.sheet {display:flex; flex-direction:column; min-height:100%; width:max-content; max-width:100%;
+  padding:var(--top) var(--right) var(--bottom) max(var(--left),6vw)}
+.back {display:inline-flex; gap:7px; align-items:center; min-height:44px; margin-left:-6px;
+  font-size:15px; font-weight:650; align-self:flex-start; padding:0 6px; color:#e1edf6}
+.back:hover {color:var(--mint)}
+#cover {margin:auto 0; padding:16px 0 0}
+#word {display:block; width:clamp(280px,31vw,445px); height:auto; color:var(--paper); fill:currentColor; stroke:none;
+  filter:drop-shadow(0 5px 0 #205879)}
+#tag {display:flex; align-items:center; gap:10px; text-transform:uppercase; font-weight:800;
+  letter-spacing:.12em; font-size:clamp(12px,1.2vw,15px); color:var(--mint); margin:17px 0 0}
+#tag::before {content:""; width:34px; height:3px; background:currentColor; transform:skewX(-17deg)}
+#headline {font-size:clamp(40px,6vw,84px); font-weight:900; letter-spacing:-.05em; font-style:italic; line-height:1.04}
+#result {display:flex; gap:16px; font-size:20px; font-weight:750; align-items:center; margin:9px 0 0}
+#result strong {color:white; font-size:32px; font-variant-numeric:tabular-nums}
+.guide {display:grid; grid-template-columns:max-content auto; align-items:center; gap:11px 17px;
+  font-size:clamp(14px,1.3vw,17px); font-weight:530; margin:0 0 26px}
+.guide b {display:flex; gap:7px; align-items:center; font-weight:750; color:var(--mint)}
+.guide svg {width:23px; height:23px}
+#action {display:flex; align-items:center; justify-content:space-between; gap:30px; background:var(--mint);
+  color:#062337; padding:14px 21px; border-radius:15px; min-height:54px; width:100%;
+  box-shadow:0 4px 0 #259c92; font-size:18px; font-weight:800; letter-spacing:-.02em; margin-bottom:5px}
+#action:hover {background:#9affe3}
+#action:active {transform:translateY(3px); box-shadow:0 1px 0 #259c92}
+#action svg {width:23px; height:23px; stroke-width:2.6}
+#instructions {margin:clamp(15px,4.4vh,46px) 0 auto; width:clamp(300px,28vw,360px); max-width:100%}
+body[data-mode="over"] #instructions {margin-top:24px}
+#hud {position:fixed; inset:0; pointer-events:none; text-align:center}
+#score {position:absolute; top:var(--top); left:50%; transform:translateX(-50%); display:flex; align-items:center;
+  height:44px; border-radius:14px; background:#0a2033f5; color:white; box-shadow:0 3px 9px #02132332;
+  font-weight:750; font-size:14px; overflow:hidden; font-variant-numeric:tabular-nums}
+.club {display:flex; align-items:center; gap:9px; color:var(--mint); padding:0 12px}
+.club.away {color:var(--ember)}
+.club b {font-size:24px; font-weight:900}
+#clock {font:800 18px/1 ui-monospace,Menlo,Consolas,monospace; padding:4px 10px;
+  border-left:1px solid #c9eeff38; border-right:1px solid #c9eeff38}
+#clock.last {color:#ffd561}
+#exit,#pause {position:absolute; top:var(--top); right:var(--right); background:#0a2033ed; border-radius:14px;
+  width:44px; height:44px; display:grid; place-items:center; pointer-events:auto; box-shadow:0 3px 9px #02132332}
+#pause svg {width:22px; stroke-width:4}
+#exit {left:var(--left); right:auto}
+#exit svg {width:23px; stroke-width:2.5}
+#notice {position:absolute; left:50%; top:calc(var(--top) + 52px); transform:translateX(-50%); width:max-content;
+  max-width:94%; padding:6px 15px; font-size:15px; font-weight:750; background:#0a2033ec; border-radius:10px; color:var(--mint)}
+#notice.goal {top:30%; font-weight:900; font-size:clamp(24px,5vw,54px); font-style:italic; padding:7px 22px; letter-spacing:-.03em}
+#notice.foe {color:var(--ember)}
+@media (orientation:portrait) {
+  #menu {background:linear-gradient(#071c32f7,#071c32bf 20%,#071c3208 39%,#071c3206 51%,#071c32ed 73%,#071c32 100%)}
+  .sheet {padding-left:max(var(--left),7vw); padding-right:max(var(--right),7vw); width:100%}
+  #cover {margin:clamp(5px,2vh,28px) auto auto 0; padding:0}
+  #word {width:min(72vw,390px)}
+  #tag {margin-top:12px}
+  #instructions {width:min(100%,410px); margin:20vh auto 0}
+  body[data-mode="over"] #instructions {margin-top:auto}
+  body[data-mode="pause"] #menu,body[data-mode="over"] #menu {
+    background:linear-gradient(#071c32f7,#071c32db 31%,#071c3255 43%,#071c3255 49%,#071c32f0 69%,#071c32 100%)
+  }
+  .guide {margin-bottom:20px; gap:10px 15px; font-size:clamp(14px,3.8vw,18px)}
+  .club {padding:0 9px; gap:6px}
+}
+@media (max-width:414px) {
+  .club {padding:0 7px; gap:5px; font-size:12px}
+  .club b {font-size:21px}
+  #clock {padding:4px 7px; font-size:16px}
+}
+@media (max-width:359px) {
+  #score {height:42px}
+  .club {font-size:11px; gap:4px; padding:0 5px}
+  .club b {font-size:19px}
+  #clock {padding:4px 5px; font-size:14px}
+  #exit {left:max(7px,env(safe-area-inset-left,0px))}
+  #pause {right:max(7px,env(safe-area-inset-right,0px))}
+  .guide {gap:8px 11px; font-size:13px}
+}
+@media (orientation:portrait) and (max-height:680px) {
+  #cover {margin-top:0}
+  #word {width:min(65vw,260px)}
+  #instructions {margin-top:14vh}
+  #menu {background:linear-gradient(#071c32ef,#071c32bb 24%,transparent 33%,transparent 47%,#071c32ec 68%,#071c32 100%)}
+  #tag {margin-top:8px}
+  body[data-mode="pause"] #menu,body[data-mode="over"] #menu {
+    background:linear-gradient(#071c32f7,#071c32dd 33%,#071c3244 45%,#071c32ed 66%,#071c32 100%)
+  }
+  .guide {margin-bottom:14px; row-gap:6px}
+}
+@media (orientation:landscape) and (max-height:500px) {
+  .sheet {padding-left:max(var(--left),5vw); padding-top:max(2px,env(safe-area-inset-top,0px)); padding-bottom:max(10px,env(safe-area-inset-bottom,0px))}
+  #cover {padding:0; margin:auto 0 0}
+  #word {width:clamp(180px,55vh,240px)}
+  #instructions {margin-top:clamp(8px,4vh,22px); width:260px}
+  .guide {font-size:13px; gap:4px 12px; margin-bottom:12px}
+  .guide svg {width:19px; height:19px}
+  #action {padding:8px 15px; min-height:44px; font-size:16px; border-radius:12px}
+  #tag {margin-top:7px}
+  #menu {background:linear-gradient(90deg,#06182bfd,#06182bea 32%,#06182bc9 48%,transparent 77%)}
+}
+</style>
+</head>
+<body data-mode="menu">
+<canvas id="rink" aria-label="Jääkiekkokenttä. Pelaat Hallan joukkueessa."></canvas>
+<section id="hud" hidden aria-label="Ottelu">
+  <a id="exit" href="../kuura/" aria-label="Takaisin Talvipeleihin" title="Talvipelit">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8"/></svg>
+  </a>
+  <div id="score">
+    <span class="club" aria-label="Halla">Halla <b id="home">0</b></span>
+    <span id="clock">1:30</span>
+    <span class="club away" aria-label="Hehku"><b id="away">0</b> Hehku</span>
+  </div>
+  <button type="button" id="pause" aria-label="Tauko" title="Tauko (Esc)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+  </button>
+  <div id="notice" role="status" hidden></div>
+</section>
+<main id="menu">
+  <div class="sheet">
+    <a class="back" href="../kuura/"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>Talvipelit</a>
+    <header id="cover">
+      <h1 id="title">
+        <svg id="word" role="img" aria-label="Lätkä" viewBox="0 0 328 91">
+          <defs><linearGradient id="iceType" x2="0" y2="1"><stop offset=".923" stop-color="#f6faf8"/><stop offset=".925" stop-color="#68f6d5"/></linearGradient><path id="letter" fill-rule="evenodd" d="M0 87 14 23H52L62 87H42L41 75H24L21 87ZM26 60H39L36 39H31ZM15 4H31V17H15ZM36 4H52V17H36Z"/></defs>
+          <g transform="translate(21 0) skewX(-13)" fill="url(#iceType)">
+            <path d="M0 23H21V69H48V87H0Z"/>
+            <use href="#letter" x="51"/>
+            <path d="M110 23H171V41H151V87H130V41H110ZM176 23H197V47L215 23H239L214 54L237 87H211L197 62V87H176Z"/>
+            <use href="#letter" x="240"/>
+          </g>
+        </svg>
+      </h1>
+      <h1 id="headline" hidden></h1>
+      <div id="result" hidden><span style="color:var(--mint)">Halla</span><strong id="total"></strong><span style="color:var(--ember)">Hehku</span></div>
+      <p id="tag">3 vastaan 3 · 90 sekuntia</p>
+    </header>
+    <section id="instructions" aria-label="Ohjaus">
+      <div id="controls">
+        <div class="guide fingers">
+          <b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M2 12h20M9 5l3-3 3 3M5 9l-3 3 3 3m14-6 3 3-3 3M9 19l3 3 3-3"/></svg>Vasen</b><span>Luistele vetämällä</span>
+          <b><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="9"/></svg>Oikea</b><span>Napauta · syöttö tai vaihto</span>
+          <b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 20 15-15M7 5h12v12"/></svg>Oikea</b><span>Pyyhkäise · veto tai riisto</span>
+        </div>
+        <div class="guide keys">
+          <b>WASD / nuolet</b><span>Luistele</span>
+          <b>E</b><span>Syötä tai vaihda</span>
+          <b>Välilyönti</b><span>Lauo tai riistä</span>
+        </div>
+      </div>
+      <button id="action" type="button"><span id="label">Aloita ottelu</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+      </button>
+    </section>
+  </div>
+</main>
+<script id="engine">
+'use strict';
+// Kenttä metreinä. Hallan hyökkäyssuunta on +x. z kasvaa oikean laidan suuntaan.
+const Hockey=(()=>{
+  const {hypot,abs,min,max,sin,cos,atan2,exp,sign}=Math;
+  const X=20, Z=10, CORNER=4.5, NET=17.4, POST=1.84, DEPTH=1.13;
+  const TIME=90, STEP=1/120;
+  const clamp=(n,lo,hi)=>max(lo,min(hi,n));
+  const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z);
+  const dir=t=>t===0?1:-1;
+  const wrap=a=>atan2(sin(a),cos(a));
+  const speed=p=>hypot(p.vx,p.vz);
+  // Pyöristetty kaukalo. Törmäys poistaa vain laitaa vasten suuntautuvan nopeuden.
+  function boards(p,r,bounce){
+    const x=clamp(p.x,-X+CORNER,X-CORNER),z=clamp(p.z,-Z+CORNER,Z-CORNER);
+    const dx=p.x-x,dz=p.z-z,d=hypot(dx,dz),limit=CORNER-r;
+    if(d<=limit)return;
+    const nx=dx/d,nz=dz/d,v=max(0,p.vx*nx+p.vz*nz);
+    p.x=x+nx*limit;p.z=z+nz*limit;
+    p.vx-=nx*v*(1+bounce);p.vz-=nz*v*(1+bounce);
+    return v;
+  }
+  function netBody(p,r,bounce){
+    const side=sign(p.x),x=abs(p.x),z=abs(p.z);
+    const front=x-NET+r,rear=NET+DEPTH+r-x,edge=POST+r-z;
+    if(min(front,rear,edge)<=0)return;
+    if(edge<min(front,rear)){
+      p.z=(sign(p.z)||1)*(POST+r);
+      if(p.vz*p.z<0)p.vz*=-bounce;
+    }else{
+      const outside=rear<front;
+      p.x=side*(outside?NET+DEPTH+r:NET-r);
+      if((outside?-1:1)*p.vx*side>0)p.vx*=-bounce;
+    }
+  }
+  function create(random=Math.random){
+    const g={random,time:TIME,t:0,phase:'play',score:[0,0],scorer:null,wait:0,events:[],
+      players:[],keepers:[],puck:{},selected:0,owner:null,target:null};
+    faceoff(g,0);
+    return g;
+  }
+  function faceoff(g,team){
+    g.players=[];g.keepers=[];g.target=null;g.fire=0;
+    for(let t=0;t<2;t++){
+      const d=dir(t);
+      for(let j=0;j<3;j++){
+        const id=3*t+j,first=j===0;
+        const x=first?(t===team?-.85:-5.5):(j===1?-2.8:-6.6);
+        g.players.push({id,team:t,number:[9,17,4,8,21,5][id],x:x*d,z:first?0:(j===1?-5.1:4.7)*d,
+          vx:0,vz:0,a:t?Math.PI:0,stride:j*2,lean:0,effort:0,action:'',anim:0,
+          cooldown:0,noCatch:0,protection:0,held:0,decision:0,lane:1});
+      }
+      g.keepers.push({team:t,x:-d*(NET-.82),z:0,vx:0,vz:0,a:t?Math.PI:0,save:0,watch:0});
+    }
+    g.phase='play';g.selected=0;g.start=g.t;g.off=team;g.wait=0;
+    Object.assign(g.puck,{x:0,z:dir(team)*.62,vx:0,vz:0,flight:'',age:0,team});
+    take(g,g.players[team*3]);
+  }
+  function take(g,p){
+    const k=g.puck;
+    g.owner=p;g.target=null;k.flight='';k.team=p.team;k.age=0;
+    p.protection=p.team ? 0.66:.54;p.held=0;p.decision=.24+g.random()*.28;
+    p.lane=abs(p.z)>1.5?sign(p.z):(g.random()<.5?1:-1);
+    if(!p.team)g.selected=p.id;
+  }
+  function closest(g,team,to,skip=-1){
+    let best=null,low=Infinity;
+    for(const p of g.players)if(p.team===team&&p.id!==skip){
+      const d=dist(p,to);
+      if(d<low){low=d;best=p}
+    }
+    return best;
+  }
+  function laneSpace(g,p,x,z){
+    const dx=x-p.x,dz=z-p.z;
+    let free=20;
+    for(const q of g.players)if(q.team!==p.team){
+      const f=clamp(((q.x-p.x)*dx+(q.z-p.z)*dz)/(dx*dx+dz*dz||1),0,1);
+      const lead=.08+.2*f;
+      free=min(free,hypot(q.x+q.vx*lead-p.x-dx*f,q.z+q.vz*lead-p.z-dz*f));
+    }
+    return free;
+  }
+  function passTarget(g,p,input){
+    let best=null,high=-Infinity;
+    const aim=hypot(input.x,input.z);
+    for(const q of g.players)if(q.team===p.team&&q!==p){
+      const dx=q.x-p.x,dz=q.z-p.z,d=hypot(dx,dz)||1;
+      const space=laneSpace(g,p,q.x,q.z);
+      const score=(aim>.2?4*(dx*input.x+dz*input.z)/(aim*d):0)+clamp(dir(p.team)*dx*.14,-2,2)
+        +min(space,2.1)*1.8+min(dist(closest(g,1-p.team,q),q),3)*.65-.12*d-(d<2?3:0);
+      if(score>high){high=score;best=q}
+    }
+    return best;
+  }
+  function launch(g,p,target,aim=0){
+    const k=g.puck,d=dir(p.team);
+    let tx,tz,v;
+    if(target){
+      v=clamp(14+dist(target,p)*.7,16,24);
+      const lead=min(.54,dist(k,target)/v)*.7;
+      tx=clamp(target.x+target.vx*lead,-X+.7,X-.7);
+      tz=clamp(target.z+target.vz*lead,-Z+.7,Z-.7);
+      k.flight='pass';
+    }else{
+      const goalie=g.keepers[1-p.team],range=hypot(d*NET-k.x,k.z);
+      const error=(p.team ? 0.65:.52)+max(0,range-7)*(p.team ? 0.17:.16);
+      const far=abs(goalie.z)>.17&&g.random()<.58?-sign(goalie.z):(g.random()>.5?1:-1);
+      tz=(abs(aim)>.22?sign(aim)*(1.02+.48*abs(aim)):far*(p.team?1.14:1.13))+(2*g.random()-1)*error;
+      tx=d*(NET+.05);
+      v=(p.team?21:25)+min(4,speed(p)*.45)+g.random()*3;
+      k.flight='shot';
+    }
+    const dx=tx-k.x,dz=tz-k.z,n=hypot(dx,dz)||1;
+    k.vx=v*dx/n;k.vz=v*dz/n;k.age=0;k.team=p.team;
+    g.owner=null;g.target=target;
+    p.action=k.flight;p.anim=.3;p.noCatch=.22;p.cooldown=.28;
+    p.a=atan2(dz,dx);
+    if(target&&!p.team)g.selected=target.id;
+    g.events.push(k.flight);
+  }
+  function action(g,cmd,input){
+    if(g.phase!=='play')return;
+    const p=g.players[g.selected];
+    if(g.owner===p){
+      if(cmd==='tap')launch(g,p,passTarget(g,p,input));
+      else launch(g,p,null,input.aim||0);
+    }else if(cmd==='tap'){
+      g.selected=closest(g,0,g.puck,p.id).id;
+      g.fire=0;
+    }else if(p.cooldown<=0){
+      p.action='poke';p.anim=.25;p.cooldown=.72;
+      const a=atan2(g.puck.z-p.z,g.puck.x-p.x);
+      p.vx+=cos(a)*2.1;p.vz+=sin(a)*2.1;p.a=a;
+      if(!g.owner){g.fire=.22;g.aim=input.aim||0}
+    }
+  }
+  // Botin vaihto laitaan ja syöttöpäätös tapahtuvat harvemmin kuin luistelu.
+  function carryAI(g,p){
+    const left=NET+p.x,opponent=closest(g,0,p),pressure=dist(p,opponent);
+    if(p.decision<=0){
+      const space=laneSpace(g,p,-NET,0),q=passTarget(g,p,{x:0,z:0});
+      const canPass=laneSpace(g,p,q.x,q.z)>.75&&dist(p,q)>3;
+      if(left>2.8&&left<9.6&&abs(p.z)<5.4&&(space>.56||left<7||p.held>1.6)){
+        launch(g,p,null);
+      }else if(canPass&&p.held>.5&&(pressure<2.8||left<1.6||q.x<p.x-3||g.random()<.16)){
+        launch(g,p,q);
+      }else if(pressure<3.2||g.random()<.22){
+        p.lane=opponent.z>p.z?-1:1;
+      }
+      p.decision=.28+g.random()*.28;
+    }
+    if(left<3.1)return [-NET+7,p.lane*3.1];
+    const dodge=pressure<4?1.9*p.lane:0;
+    return [-NET+1.2,p.lane*(left<12 ? 0.6:3.7)+(left<10?0:dodge)];
+  }
+  function plan(g,p,press){
+    const team=p.team,d=dir(team),k=g.puck,owner=g.owner;
+    if(owner===p)return carryAI(g,p);
+    if(!owner&&g.target===p){
+      // Vastaanottaja leikkaa syöttölinjalle.
+      const t=clamp(((p.x-k.x)*k.vx+(p.z-k.z)*k.vz)/(k.vx*k.vx+k.vz*k.vz||1),0,.74);
+      return [k.x+k.vx*t,k.z+k.vz*t];
+    }
+    if(!owner&&press===p){
+      const t=clamp(dist(p,k)/18,.06,.36);
+      return [k.x+k.vx*t,k.z+k.vz*t];
+    }
+    const mates=g.players.filter(q=>q.team===team&&q!==(owner?.team===team?owner:press));
+    const s=mates[0]===p?-1:1;
+    if((owner&&owner.team===team)||(!owner&&k.team===team&&g.target)){
+      const opposite=k.z>0?-1:1;
+      const forward=s===opposite;
+      const netRush=k.x*d>9;
+      const tx=clamp(k.x*d+(forward?6.6:-3.8),-12.5,forward?14.1:10.3);
+      return [tx*d,s*(forward?(netRush?2.45:5.15):5.7)+sin(g.t*1.65+p.id)*.65];
+    }
+    if(press===p){
+      const t=clamp(dist(p,k)*.036,.025,.27);
+      return [k.x+(owner||k).vx*t,k.z+(owner||k).vz*t];
+    }
+    const attacker=g.players.find(q=>q.team!==team&&q!==owner&&sign(q.z)===s);
+    const defensive=clamp(k.x*d*.72-5.3,-14,8);
+    const mark=attacker?min(defensive,attacker.x*d-1.6):defensive;
+    return [d*max(-14.6,mark),s*(defensive<-9?2.75:4)+k.z*.19];
+  }
+  function steer(g,p,input,press,dt){
+    const human=p.id===g.selected;
+    let dx=input.x,dz=input.z,thrust;
+    if(human){
+      thrust=min(1,hypot(dx,dz));
+    }else{
+      let [tx,tz]=plan(g,p,press);
+      if(p.team===1&&p===press&&g.owner?.team===0&&g.owner.held>1.25&&
+          p.cooldown<=0&&dist(p,g.puck)<(g.owner.held>2.7?2.3:1.67)&&abs(p.x)<NET+.12){
+        p.action='poke';p.anim=.25;p.cooldown=.94;
+      }
+      // Maaliverkon takaa kierretään tolpan ulkopuolelta.
+      if(abs(p.x)>NET+DEPTH&&abs(p.x)>abs(tx)&&abs(p.z)<POST+.74){
+        tz=(sign(p.z)||1)*(POST+1.6);tx=p.x;
+      }else if(abs(tx)>NET&&abs(p.x)<NET-.6&&abs(p.z)<POST+1){
+        tx=sign(tx)*(NET-1);tz=(sign(tz)||1)*(POST+1.6);
+      }
+      dx=tx-p.x;dz=tz-p.z;
+      const length=hypot(dx,dz);
+      thrust=clamp(length/(press===p?1.1:2.1),.01,1);
+      if(g.t-g.start<.65&&p.team!==g.off)thrust*=.22;
+      for(const q of g.players)if(p.team===q.team&&q!==p&&dist(p,q)<2.1){
+        dx+=(p.x-q.x)*.8;dz+=(p.z-q.z)*.8;
+      }
+    }
+    const length=hypot(dx,dz)||1;
+    dx/=length;dz/=length;
+    const top=(human?8.6:g.owner===p?7.25:p.team?7.05:6.8)*(g.owner===p ? 0.94:1);
+    const old=speed(p),dot=(dx*p.vx+dz*p.vz)/(old||1);
+    if(thrust>.06){
+      // Vauhdissa sivuttaispito kaartaa luistimen. Vastaliike puree heti terään.
+      const turn=dot<-.45?6.6:4.5,limit=(dot<-.45?35:25)*dt;
+      let ax=(dx*top*thrust-p.vx)*(1-exp(-turn*dt));
+      let az=(dz*top*thrust-p.vz)*(1-exp(-turn*dt));
+      const scale=min(1,limit/(hypot(ax,az)||1));
+      p.vx+=ax*scale;p.vz+=az*scale;
+      const angle=wrap(atan2(dz,dx)-p.a);
+      p.lean+=(clamp(angle*old*.2,-1,1)-p.lean)*(1-exp(-10*dt));
+      if(p.anim<.17)p.a=wrap(p.a+angle*(1-exp(-16*dt)));
+    }else{
+      const coast=max(0,old*exp(-1.3*dt)-.82*dt)/(old||1);
+      p.vx*=coast;p.vz*=coast;p.lean*=exp(-7*dt);
+    }
+    p.effort=thrust;p.stride+=dt*speed(p)*1.95;
+    p.x+=p.vx*dt;p.z+=p.vz*dt;
+  }
+  function separate(g){
+    for(const p of g.players){
+      for(const q of g.players){
+        if(p.id>=q.id)continue;
+        const d=dist(p,q);
+        if(d>=.96)continue;
+        const nx=d?(p.x-q.x)/d:1,nz=d?(p.z-q.z)/d:0;
+        const push=(.96-d)*.5,hit=min(0,(p.vx-q.vx)*nx+(p.vz-q.vz)*nz)*.52;
+        p.x+=nx*push;p.z+=nz*push;q.x-=nx*push;q.z-=nz*push;
+        p.vx-=hit*nx;p.vz-=hit*nz;q.vx+=hit*nx;q.vz+=hit*nz;
+      }
+      for(const q of g.keepers){
+        const d=dist(p,q);
+        if(d<1.08){
+          const a=atan2(p.z-q.z,p.x-q.x);
+          p.x=q.x+1.08*cos(a);p.z=q.z+1.08*sin(a);
+        }
+      }
+      boards(p,.47,.12);netBody(p,.47,.12);
+    }
+  }
+  function keep(g,q,dt){
+    const k=g.puck,d=dir(q.team);
+    q.save=max(0,q.save-dt);
+    const far=abs(k.x-q.x);
+    q.a=atan2(k.z-q.z,k.x-q.x);
+    if(k.flight!=='shot'||k.age>(q.team ? 0.12:.145)){
+      const lead=k.vx*d<0?clamp(far/abs(k.vx),0,.25):0;
+      q.watch=clamp((k.z+lead*k.vz)*clamp(2.7/(far+1),.12,.85),-1.27,1.27);
+    }
+    const delta=clamp((q.watch-q.z)*12,-5.5,5.5);
+    q.vz+=(delta-q.vz)*(1-exp(-15*dt));
+    q.z+=q.vz*dt;
+  }
+  function stick(g,p,dt){
+    const k=g.puck,side=sin(g.t*7+p.id)*.115+.67;
+    const tx=p.x+cos(p.a)*.91-sin(p.a)*side,tz=p.z+sin(p.a)*.91+cos(p.a)*side;
+    const rate=1-exp(-36*dt);
+    k.vx=p.vx+(tx-k.x)*rate/dt;k.vz=p.vz+(tz-k.z)*rate/dt;
+    k.x+=k.vx*dt;k.z+=k.vz*dt;
+    boards(k,.17,0);netBody(k,.18,0);
+    for(const q of g.players)if(q.team!==p.team&&q.noCatch<=0&&p.protection<=0){
+      const poke=q.action==='poke'&&q.anim>.06;
+      if(dist(q,k)<(poke?(q.team&&p.held>2.7?2.35:1.72):q.id===g.selected?1.04:q.team ? 0.9:.73)){
+        p.noCatch=.28;p.vx*=.66;p.vz*=.66;
+        take(g,q);g.events.push('steal');return;
+      }
+    }
+  }
+  function free(g,dt){
+    const k=g.puck,prev=k.x;
+    k.age+=dt;
+    const drag=max(0,1-dt*(.33+1.35/(speed(k)||1)));
+    k.vx*=drag;k.vz*=drag;k.x+=k.vx*dt;k.z+=k.vz*dt;
+    for(const q of g.keepers)if(dist(k,q)<(q.team ? 0.97:.89)&&k.vx*dir(q.team)<0){
+      const s=sign(k.z-q.z)||1;
+      k.vx=dir(q.team)*max(5,abs(k.vx)*.38);k.vz=s*(5+abs(k.vz)*.35);
+      q.save=.31;k.flight='save';g.target=null;g.events.push('save');
+    }
+    const side=sign(k.x);
+    if(abs(prev)<NET&&abs(k.x)>=NET&&abs(k.z)<POST-.17){
+      const t=side>0?0:1;
+      g.score[t]++;g.scorer=t;g.phase='goal';g.wait=1.65;g.target=null;
+      k.x=side*(NET+.61);k.vx=k.vz=0;g.events.push('goal');return;
+    }
+    if(boards(k,.17,.79)>0||abs(k.x)>NET-.17&&abs(k.x)<NET+DEPTH+.17&&abs(k.z)<POST+.17&&(abs(prev)>=NET||abs(k.z)>=POST-.17)){
+      netBody(k,.17,.73);
+      if(speed(k)>5)g.events.push('board');
+      k.flight='bank';g.target=null;
+    }
+    let receiver=null,best=Infinity;
+    for(const p of g.players)if(p.noCatch<=0){
+      const radius=k.flight==='shot'&&speed(k)>10 ? 0.51:p===g.target?1.42:p.team===k.team ? 0.96:.81;
+      const d=dist(p,k);
+      if(d<radius&&d<best){best=d;receiver=p}
+    }
+    if(receiver){
+      if(k.flight==='shot'&&speed(k)>10){
+        k.vx*=-.23;k.vz=(sign(k.z-receiver.z)||1)*6.8;
+        k.flight='block';receiver.noCatch=.16;g.events.push('block');
+      }else{
+        take(g,receiver);
+        if(!receiver.team&&g.fire>0)launch(g,receiver,null,g.aim);
+        g.fire=0;
+      }
+    }else if(k.age>1.05)g.target=null;
+  }
+  function step(g,input,dt=STEP){
+    if(g.phase==='over')return;
+    g.t+=dt;
+    if(g.phase==='goal'){
+      g.wait-=dt;
+      if(g.wait<=0)faceoff(g,1-g.scorer);
+      return;
+    }
+    g.time=max(0,g.time-dt);
+    if(g.time<1e-8){g.time=0;g.phase='over';return}
+    g.fire=max(0,g.fire-dt);
+    for(const q of g.keepers)keep(g,q,dt);
+    const press=[0,1].map(t=>closest(g,t,g.puck));
+    for(const p of g.players){
+      p.anim=max(0,p.anim-dt);p.cooldown=max(0,p.cooldown-dt);p.noCatch=max(0,p.noCatch-dt);
+      p.protection=max(0,p.protection-dt);
+      if(p===g.owner){p.held+=dt;p.decision-=dt}
+      steer(g,p,input,press[p.team],dt);
+    }
+    separate(g);
+    if(g.owner)stick(g,g.owner,dt);else free(g,dt);
+  }
+  return {create,step,action,faceoff,passTarget,dist,speed,clamp,dir,boards,
+    X,Z,CORNER,NET,POST,DEPTH,STEP,TIME};
+})();
+</script>
+<script id="arena">
+'use strict';
+// Kenttä piirtyy tekstuuriksi vain koon tai katselusuunnan vaihtuessa.
+const Arena=(()=>{
+  const {X,Z,NET,POST,DEPTH,CORNER}=Hockey;
+  const {PI,abs,sin,cos,min,max}=Math;
+  const K=.74, TAU=2*PI;
+  function line(c,x,y,u,v,col,w){
+    c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+  }
+  function oval(c,x,y,rx,ry,col,edge,w=.05){
+    c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);
+    if(col){c.fillStyle=col;c.fill()}
+    if(edge){c.strokeStyle=edge;c.lineWidth=w;c.stroke()}
+  }
+  function poly(c,points,col,edge,w=.05){
+    c.beginPath();
+    for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+    c.closePath();
+    if(col){c.fillStyle=col;c.fill()}
+    if(edge){c.strokeStyle=edge;c.lineWidth=w;c.stroke()}
+  }
+  function shape(c,x,y,r){
+    c.beginPath();c.moveTo(-x+r,-y);
+    c.arcTo(x,-y,x,y,r);c.arcTo(x,y,-x,y,r);
+    c.arcTo(-x,y,-x,-y,r);c.arcTo(-x,-y,x,-y,r);
+    c.closePath();
+  }
+  function make(portrait,ppm){
+    const W=portrait?Z:X,H=portrait?X:Z;
+    const w=2*(W+10),h=2*(H*K+9);
+    const density=min(58,Math.ceil(ppm*1.1),Math.floor(3650/w),Math.floor(3650/h));
+    const map=document.createElement('canvas');
+    map.width=Math.round(w*density);map.height=Math.round(h*density);
+    const c=map.getContext('2d',{alpha:false});
+    c.setTransform(density,0,0,density,map.width/2,map.height/2);
+    c.lineJoin='round';c.lineCap='round';
+    let seed=3811;
+    const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const snow=c.createLinearGradient(0,-h/2,0,h/2);
+    snow.addColorStop(0,'#1b3857');snow.addColorStop(.58,'#6f98bc');snow.addColorStop(1,'#294568');
+    c.fillStyle=snow;c.fillRect(-w/2,-h/2,w,h);
+    for(let i=0;i<1800;i++){
+      const x=(rnd()-.5)*w,y=(rnd()-.5)*h;
+      if(abs(x)<W-3&&abs(y)<H*K-3)continue;
+      oval(c,x,y,.04+rnd()*.14,.055,rnd()>.5?'#b4d2ec52':'#2444645c');
+    }
+    function pine(x,y,s){
+      c.save();c.translate(x,y);c.scale(s,s);
+      oval(c,.4,.06,1.3,.44,'#12274770');
+      line(c,0,0,0,-1,'#1f2c42',.23);
+      for(let j=0;j<4;j++){
+        const r=1-j*.165,t=-.26-j*.51,b=t-1.42+j*.12;
+        poly(c,[-r,t,0,b,r,t,r*.55,t-.06,r*.33,t+.15,0,t+.09,-r*.55,t+.18,-r*.48,t-.1],
+          ['#112b40','#16324b','#193a50','#1d425a'][j]);
+        poly(c,[0,b,-r*.91,t-.21,-r*.57,t-.18,-r*.18,t-.25,r*.35,t-.04,r*.34,t-.25,r*.78,t-.26],
+          j<2?'#6790b3':'#92b9d1');
+        poly(c,[0,b,-r*.84,t-.26,-r*.45,t-.27,-r*.32,t-.43,0,t-.35,r*.18,t-.45],
+          j<2?'#9dbfd5':'#d0e7f2');
+      }
+      c.restore();
+    }
+    for(let y=-h/2;y<h/2+3;y+=1.38){
+      for(let x=-w/2;x<w/2;x+=1.2+rnd()*1.25){
+        const xx=x+rnd(),yy=y+rnd()*.6;
+        if(abs(xx)<W+2.9&&yy>-H*K-3.1&&yy<H*K+5.4)continue;
+        pine(xx,yy,.85+rnd()*.82);
+      }
+    }
+    // Takalaidan väki, puupenkki ja pakkasillan valosarja.
+    const top=-H*K-1.26;
+    for(const offset of [1.32,.42]){
+      line(c,-W+1,top-offset,W-1,top-offset,'#172e46',.49);
+      line(c,-W+1,top-offset-.08,W-1,top-offset-.08,'#9b7052',.28);
+      for(let x=-W+1.15;x<W-.85;x+=.57+rnd()*.36){
+        if(rnd()<.16)continue;
+        const y=top-offset-rnd()*.14,coat=['#14415a','#b45139','#28617c','#183049','#335087','#baa064'][Math.floor(rnd()*6)];
+        const hat=rnd()<.5?'#ff8a56':'#6addc9';
+        oval(c,x,y,.3,.43,coat,'#0e2741');
+        oval(c,x,y-.38,.235,.25,'#d7a47f','#192940');
+        oval(c,x,y-.53,.256,.186,hat,'#182c43');
+        oval(c,x,y-.753,.077,.081,'#fff0c5');
+        line(c,x-.16,y-.12,x+.16,y-.09,hat,.087);
+      }
+    }
+    function lamp(x,y,r){
+      const glow=c.createRadialGradient(x,y,.04,x,y,r);
+      glow.addColorStop(0,'#ffec9cdb');glow.addColorStop(.21,'#ffb03b70');glow.addColorStop(1,'#ffab3d00');
+      c.fillStyle=glow;c.fillRect(x-r,y-r,2*r,2*r);
+      oval(c,x,y,.078,.107,'#fff9ce');
+    }
+    for(let x=-W;x<W;x+=5){
+      const y=top-2.46;
+      line(c,x,y,x,top+.5,'#182f46',.12);
+      c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+2.5,y+1,x+5,y);
+      c.strokeStyle='#12293e';c.lineWidth=.043;c.stroke();
+      for(let i=0;i<7;i++){
+        const t=i/7;
+        lamp(x+t*5,y+2*t*(1-t)+.13,.77);
+      }
+    }
+    c.save();c.scale(1,K);
+    for(let j=0;j<5;j++){
+      shape(c,W+.45-j*.08,H+.45-j*.08,CORNER+.45-j*.08);
+      c.lineWidth=.56;c.strokeStyle=['#122a486e','#1a3148','#486789','#b5d5e0','#466687'][j];c.stroke();
+    }
+    shape(c,W,H,CORNER);c.clip();
+    const ice=c.createLinearGradient(-W,-H,W,H);
+    ice.addColorStop(0,'#abcde7');ice.addColorStop(.23,'#dceffc');ice.addColorStop(.55,'#e6f4fb');
+    ice.addColorStop(.85,'#d5eaf7');ice.addColorStop(1,'#9fc6e5');
+    c.fillStyle=ice;c.fillRect(-W,-H,2*W,2*H);
+    for(let i=0;i<18;i++){
+      const y=(rnd()-.5)*H*2;
+      line(c,-W,y,W,y-rnd()*10,'#ffffff14',rnd()*1.1);
+    }
+    c.save();if(portrait)c.rotate(-PI/2);
+    const red='#d9677999',blue='#538bc8a0',brand='#31759566';
+    for(const d of [-1,1]){
+      line(c,d*NET,-Z,d*NET,Z,red,.106);
+      line(c,d*6.25,-Z,d*6.25,Z,blue,.29);
+      line(c,d*6.25-.03,-Z,d*6.25-.03,Z,'#cae9fe44',.07);
+      c.save();c.scale(d,1);
+      c.beginPath();c.arc(NET,0,2.52,PI/2,PI*1.5);c.closePath();
+      c.fillStyle='#78c9ee66';c.fill();c.strokeStyle=red;c.lineWidth=.09;c.stroke();
+      c.restore();
+      for(const s of [-1,1]){
+        const x=d*12.3,y=s*4.85;
+        oval(c,x,y,3,3,null,red,.089);
+        oval(c,x,y,.33,.33,red);
+        oval(c,d*4.89,y,.23,.23,red);
+        for(const a of [-1,1])for(const b of [-1,1]){
+          line(c,x+a*.57,y+b*.51,x+a*1.23,y+b*.51,red,.078);
+          line(c,x+a*.57,y+b*.51,x+a*.57,y+b*1,red,.078);
+          line(c,x+a*.42,y+b*2.99,x+a*.42,y+b*3.35,red,.073);
+        }
+      }
+    }
+    line(c,0,-Z,0,Z,red,.24);
+    c.setLineDash([.26,.24]);line(c,0,-Z,0,Z,'#f8fffbad',.078);c.setLineDash([]);
+    c.restore();
+    oval(c,0,0,3.54,3.54,'#d9eef8',blue,.112);
+    oval(c,0,0,3.27,3.27,null,'#7facc673',.05);
+    poly(c,[-2.81,.94,-1.47,-1.05,-.97,-.35,.13,-2.23,1.26,-.43,1.76,-1.04,2.74,.94],brand);
+    poly(c,[-.62,-.54,.13,-1.88,.89,-.59,.23,-.83,-.06,-.34,-.32,-.78],'#def2fc');
+    for(let i=0;i<3;i++)line(c,-2.13+i*.39,1.27+i*.32,2.13-i*.39,1.27+i*.32,brand,.118);
+    // Terän jäljet on piirretty vain kerran. Tuoreet viillot ovat erillisessä liikekerroksessa.
+    for(let i=0;i<2900;i++){
+      const x=(rnd()-.5)*W*2,y=(rnd()-.5)*H*2,a=rnd()*PI,r=rnd()*3;
+      c.beginPath();c.moveTo(x,y);
+      c.quadraticCurveTo(x+r*cos(a),y+r*sin(a),x+2*r*cos(a+.16),y+2*r*sin(a+.16));
+      c.strokeStyle=rnd()>.38?'#ffffff64':'#4d82a21a';c.lineWidth=rnd()*.023+.008;c.stroke();
+    }
+    for(const [color,width] of [['#3071a216',1.8],['#397bac25',.72],['#ffd167',.23]]){
+      shape(c,W,H,CORNER);c.lineWidth=width;c.strokeStyle=color;c.stroke();
+    }
+    c.restore();
+    // Laitojen korkeus on kuvatasossa sama kummassakin pelisuunnassa.
+    c.save();c.scale(1,K);c.translate(0,-.8);
+    c.beginPath();c.moveTo(-W,-H+CORNER);
+    c.arcTo(-W,-H,0,-H,CORNER);c.arcTo(W,-H,W,0,CORNER);
+    for(const [col,weight] of [['#183651',1.36],['#d7eaf3',1.18]]){
+      c.lineWidth=weight;c.strokeStyle=col;c.stroke();
+    }
+    for(let i=-W+CORNER;i<=W-CORNER;i+=1.8){
+      line(c,i,-H+.51,i,-H-.5,'#7292a982',.044);
+    }
+    for(const d of [-1,1]){
+      line(c,d*W,-H+CORNER,d*W,H-CORNER,'#294964',.38);
+      line(c,d*W,-H+CORNER,d*W,H-CORNER,'#d4ebfc',.17);
+      for(let i=0;i<3;i++){
+        const x=d*(W-CORNER-1-i*.54);
+        line(c,x,-H+.22,x+.32,-H-.22,d>0?'#ec6345':'#128e96',.23);
+      }
+    }
+    line(c,-W+CORNER,-H-.47,W-CORNER,-H-.47,'#385976',.16);
+    c.restore();
+    return {map,w,h};
+  }
+  return {K,TAU,line,oval,poly,make};
+})();
+</script>
+<script id="animation">
+'use strict';
+// Animaatioiden vaihdettava rajapinta. Tässä lohkossa pelitilaa vain luetaan.
+const Animation=(()=>{
+  const {K,line,oval,poly}=Arena;
+  const {cos,sin,abs,min,max}=Math;
+  const kits=[
+    {shirt:'#087e91',light:'#39e4c9',dark:'#064359',hat:'#0d526b',trim:'#96ffdf',ink:'#092c41'},
+    {shirt:'#ed492e',light:'#ff9355',dark:'#9c2c2d',hat:'#cf341f',trim:'#ffe1a2',ink:'#3f1c2a'}
+  ];
+  function pose(p,g,portrait){
+    const goalie=p.save!=null,win=g.phase==='goal'&&g.scorer===p.team;
+    const a=p.a-(portrait?Math.PI/2:0);
+    const v=Hockey.speed(p);
+    const state=win?'cheer':goalie?(p.save>0?'save':'guard'):p.anim>0?p.action:
+      v<.4?'idle':p.effort<.12?'glide':abs(p.lean)>.46?'turn':'skate';
+    return {state,team:p.team,id:p.id,number:p.number,goalie,owner:p===g.owner,active:p.id===g.selected,
+      dx:cos(a),dy:sin(a),speed:v,lean:p.lean||0,phase:p.stride||0,t:g.t,
+      amount:win?sin((1.65-g.wait)*Math.PI*2)**2:goalie?(p.save/.31):p.anim/(p.action==='poke' ? 0.25:.30),
+      blade:portrait?[g.puck.z-p.z,(p.x-g.puck.x)*K]:[g.puck.x-p.x,(g.puck.z-p.z)*K]};
+  }
+  function shadow(c,r){
+    oval(c,.34,.15,.86,.37,'#19467230');
+    oval(c,.03,.035,r.goalie ? 0.66:.52,.235,'#153e6450');
+    oval(c,.1+r.dx*.15,.1+r.dy*.15,.34,.23,'#0c294235');
+  }
+  function skater(c,r){
+    const kit=kits[r.team],ink=kit.ink,goalie=r.goalie;
+    const cheer=r.state==='cheer',reach=r.state==='poke'?sin(r.amount*Math.PI):0;
+    const swing=r.state==='shot'||r.state==='pass'?sin(r.amount*Math.PI):0;
+    const save=r.state==='save'?sin(r.amount*Math.PI):0;
+    const glide=r.state==='glide'||r.state==='idle';
+    const power=goalie||cheer?0:min(1,r.speed/7)*(glide ? 0.12:1);
+    const pulse=sin(r.phase)*power;
+    const rise=cheer ? 0.25+r.amount*.21:-.06*abs(pulse)-save*.23;
+    const {dx,dy}=r;
+    const at=(f,s,height)=>[dx*f-dy*s,K*(dy*f+dx*s)-height];
+    const limb=(from,to,fill,width,outline=.08)=>{
+      line(c,...from,...to,ink,width+outline);line(c,...from,...to,fill,width);
+    };
+    const hip=at(-.04,0,.52+rise),chest=at(goalie ? 0.03:.13,-r.lean*.18,.94+rise);
+    const head=at(goalie ? 0.1:.26,-r.lean*.26,1.35+rise);
+    const side=dx>0?1:-1;
+    for(const s of [-side,side]){
+      const push=max(0,pulse*s);
+      const toe=at(-.05-push*.62,s*(.235+.22*push+(goalie ? 0.22+save*.25:0)),.025+push*.084);
+      const foot=at(.11-push*.62,s*(.258+.22*push+(goalie ? 0.23+save*.28:0)),.04+push*.084);
+      const knee=at(.14-.17*push,s*(goalie ? 0.38:.23),.33+rise*.44);
+      limb([toe[0]-dx*.1,toe[1]-dy*.1],foot,'#1a3047',.15);
+      line(c,toe[0]-.06,toe[1]+.045,foot[0]+.075,foot[1]+.045,'#c3d7dd',.035);
+      limb([toe[0],toe[1]-.08],knee,goalie?'#edf4f6':kit.shirt,goalie ? 0.29:.164);
+      line(c,toe[0],toe[1]-.13,knee[0],knee[1]-.025,goalie?'#9bb6cb':kit.trim,goalie ? 0.077:.094);
+      limb(hip,knee,'#182c44',.233);
+    }
+    const blade=r.owner?r.blade:at(1.05+reach*.86,.59-swing*.81,.035+swing*.32+(cheer?1.77:0));
+    const grip=at(.43,.34,.73+rise+swing*.27+reach*.05+(cheer ? 0.5:0));
+    const end=[grip[0]+(grip[0]-blade[0])*.52,grip[1]+(grip[1]-blade[1])*.52];
+    function stick(){
+      line(c,...end,...blade,'#13283d',goalie ? 0.097:.074);
+      line(c,...end,...grip,'#ecf1f0',.045);
+      line(c,...blade,blade[0]+dy*.32,blade[1]-dx*.26,'#101d2c',goalie ? 0.15:.102);
+      line(c,blade[0]+dy*.19,blade[1]-dx*.16,blade[0]+dy*.32,blade[1]-dx*.26,'#fdf9dd',.057);
+    }
+    function arm(s){
+      const shoulder=at(.08,-r.lean*.17+s*.26,.93+rise);
+      const elbow=at(.21,s*(.43+.17*save),.72+rise+(cheer ? 0.52:0));
+      const hand=cheer?at(.33,s*.62,1.52+rise):goalie?at(.49,s*(.58+.18*save),.62+rise):s>0?grip:end;
+      limb(shoulder,elbow,kit.shirt,.231);
+      line(c,shoulder[0]-.022,shoulder[1]-.013,shoulder[0]+.014,shoulder[1]-.048,kit.light,.168);
+      limb(elbow,hand,kit.trim,.142,.06);
+      oval(c,...hand,goalie ? 0.2:.139,goalie ? 0.182:.13,goalie?'#ecf2ea':kit.dark,ink,.058);
+    }
+    if(dy<0)stick();
+    arm(-side);
+    limb(hip,chest,kit.dark,.56,.11);
+    line(c,hip[0],hip[1]-.059,chest[0],chest[1]+.073,kit.trim,.533);
+    line(c,hip[0],hip[1]-.164,chest[0],chest[1],kit.shirt,.556);
+    line(c,...at(.15,-.2-r.lean*.17,1+rise),...at(.15,.2-r.lean*.17,1+rise),kit.light,.163);
+    if(dy<=.2&&!goalie){
+      c.textAlign='center';c.textBaseline='middle';c.font='900 .295px sans-serif';c.fillStyle='#fffbec';
+      c.fillText(String(r.number),chest[0]-dx*.076,chest[1]+.183);
+    }
+    if(dy>=0)stick();
+    arm(side);
+    const [hx,hy]=head;
+    oval(c,hx,hy+.038,.355,.343,ink);
+    if(dy>-.55){
+      const fx=hx+dx*.155,fy=hy+.13+dy*.102;
+      oval(c,fx,fy,.236,.195,goalie?'#d8e6e9':'#e7a176',ink,.049);
+      line(c,fx-.15,fy-.03,fx+.16,fy-.03,'#13293c',.093);
+      line(c,fx-.1,fy-.053,fx+.07,fy-.053,'#bce3f0',.032);
+      if(goalie)line(c,fx,fy,fx,fy+.14,ink,.043);
+    }
+    oval(c,hx-.018*dx,hy-.046,.337,.298,goalie?'#eeeede':kit.hat,ink,.058);
+    oval(c,hx-.051,hy-.116,.259,.191,goalie?'#ffffff':kit.shirt);
+    line(c,hx-.17,hy-.185,hx+.009,hy-.241,goalie?'#c3dce6':kit.light,.078);
+    line(c,hx+.17*dx-.084*dy,hy+.17*dy-.02,hx+.17*dx+.084*dy,hy+.17*dy+.012,
+      goalie?kit.shirt:kit.trim,.049);
+  }
+  function puck(c,k){
+    oval(c,.034,.052,.234,.123,'#1434516b');
+    oval(c,0,0,.206,.16,'#090e19','#f9fffd',.057);
+    oval(c,-.018,-.044,.158,.092,'#1c2432');
+    line(c,-.096,-.085,.024,-.1,'#667985',.029);
+  }
+  return {kits,pose,shadow,skater,puck};
+})();
+</script>
+<script id="camera">
+'use strict';
+const View=(()=>{
+  const {min,max,abs,cos,sin,PI,hypot}=Math;
+  const {X,Z,NET,POST,DEPTH,clamp,speed}=Hockey;
+  const {K,line,poly,oval}=Arena;
+  const canvas=document.getElementById('rink'),c=canvas.getContext('2d',{alpha:false});
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let width,height,pixel,portrait,scale,topInset,terrain,focus=null,trail=[],marks=[],lastMark=0;
+  function fit(){
+    width=canvas.clientWidth;height=canvas.clientHeight;portrait=height>=width;
+    topInset=parseFloat(getComputedStyle(document.getElementById('pause')).top)||10;
+    pixel=min(devicePixelRatio||1,2,Math.sqrt(4e6/(width*height)));
+    canvas.width=Math.round(width*pixel);canvas.height=Math.round(height*pixel);
+    scale=portrait?max(width/15.2,height/33):max(width/37,height/17.25);
+    terrain=Arena.make(portrait,scale*pixel);
+    reset();
+  }
+  function reset(){focus=null;marks=[];trail=[];lastMark=0}
+  const project=(x,z)=>portrait?[z,-x*K]:[x,z*K];
+  function camera(g,dt,menu){
+    const p=g.players[g.selected],k=g.puck;
+    const ppm=menu?scale*(portrait?1.54:1.75):scale;
+    const halfW=width/ppm*.5,halfH=height/ppm*.5;
+    const sx=(portrait?Z:X),sy=(portrait?X:Z)*K;
+    if(menu)return {x:portrait?0:NET-halfW*.75,y:portrait?-NET*K+halfH*.37:.1,ppm};
+    const distance=Hockey.dist(k,p);
+    const balance=clamp(.27+distance*.029,.27,.87);
+    const advance=g.owner?(g.owner.team?-1.35:2.4):clamp(k.vx*.085,-2,2);
+    const x=p.x+(k.x-p.x)*balance+advance;
+    const z=p.z+(k.z-p.z)*balance+clamp(k.vz*.09,-1.7,1.7);
+    let [tx,ty]=project(x,z);
+    const [kx,ky]=project(k.x,k.z);
+    const rangeX=max(.3,sx-halfW+2.55),rangeY=max(.5,sy-halfH+3.1);
+    const hud=clamp((portrait ? 0.086:.146)*height/ppm,.85,3.8);
+    tx=clamp(tx,-rangeX,rangeX);
+    ty=clamp(ty,-rangeY,rangeY)-hud*.5;
+    // Pienellä pystyruudulla vastustajan maali voi aloituksessa jäädä kellon alle.
+    if(portrait&&halfH>11&&k.team===0&&k.x>-.75){
+      ty=min(ty,halfH-NET*K-(topInset+86)/ppm-1.42);
+    }
+    if(!focus)focus={x:tx,y:ty};
+    // Lautturin aikavakio, ennakointi kiekon nopeudella. Rajaa myös nopea irtokiekko kuvaan.
+    const blend=1-Math.exp(-9*dt);
+    focus.x+=(tx-focus.x)*blend;focus.y+=(ty-focus.y)*blend;
+    focus.x=clamp(focus.x,kx-halfW+1.85,kx+halfW-1.85);
+    focus.y=clamp(focus.y,ky-halfH+1.42,ky+halfH-max(hud,(topInset+44)/ppm)-1.4);
+    return {...focus,ppm};
+  }
+  function net(side){
+    const A=project(side*NET,-POST),B=project(side*NET,POST);
+    const C=project(side*(NET+DEPTH),-POST),D=project(side*(NET+DEPTH),POST);
+    const up=(v,h)=>[v[0],v[1]-h];
+    poly(c,[...C,...A,...B,...D],'#51799749');
+    for(const [a,b] of [[C,D],[C,A],[D,B]]){
+      const h1=.81,h2=a===C&&b===D ? 0.81:1.13;
+      poly(c,[...a,...up(a,h1),...up(b,h2),...b],'#f4fcffc4','#547890',.042);
+      for(let j=1;j<16;j++){
+        const f=j/16,t=[a[0]*(1-f)+b[0]*f,a[1]*(1-f)+b[1]*f];
+        line(c,...t,...up(t,h1*(1-f)+h2*f),'#6891a99e',.022);
+      }
+      for(let j=1;j<6;j++)line(c,...up(a,h1*j/6),...up(b,h2*j/6),'#6891a99e',.022);
+    }
+    const a=up(A,1.13),b=up(B,1.13),e=up(C,.81),f=up(D,.81);
+    poly(c,[...a,...b,...f,...e],'#ecf5f8bf','#b62832',.073);
+    for(let i=0;i<16;i++){
+      const n=i/16;
+      line(c,a[0]+(b[0]-a[0])*n,a[1]+(b[1]-a[1])*n,e[0]+(f[0]-e[0])*n,e[1]+(f[1]-e[1])*n,'#83a0b7',.023);
+    }
+    for(const [u,v] of [[A,a],[a,b],[B,b]]){
+      line(c,...u,...v,'#832533',.153);line(c,...u,...v,'#f14337',.103);
+    }
+  }
+  function hero(p,t){
+    const [x,y]=project(p.x,p.z);
+    oval(c,x,y,.81,.81*K,'#4ef4db3d','#09395b',.18);
+    oval(c,x,y,.81,.81*K,null,'#35ffcb',.098);
+    const base=y-2.03+(reduced.matches?0:.06*sin(t*5));
+    poly(c,[x,base,x-.285,base-.36,x+.285,base-.36],'#35ffcb','#0c344b',.069);
+  }
+  function tracks(g){
+    if(reduced.matches)return;
+    const k=g.puck;
+    if(!g.owner&&speed(k)>6){
+      const here=project(k.x,k.z);
+      if(!trail.length||hypot(here[0]-trail.at(-1)[0],here[1]-trail.at(-1)[1])>.05)trail.push([...here,g.t]);
+      while(trail.length&&g.t-trail[0][2]>.105)trail.shift();
+      for(let i=1;i<trail.length;i++){
+        const [x,y]=trail[i-1],[u,v]=trail[i];
+        line(c,x,y,u,v,'#2443676e',.16*i/trail.length);
+      }
+    }else trail.length=0;
+    if(g.t-lastMark>1/24){
+      lastMark=g.t;
+      for(const p of g.players)if(speed(p)>3){
+        const [x,y]=project(p.x,p.z),[u,v]=project(p.x-p.vx*.069,p.z-p.vz*.069);
+        marks.push({x,y,u,v,t:g.t,brake:abs(p.lean)>.48});
+      }
+    }
+    while(marks.length&&g.t-marks[0].t>1.3)marks.shift();
+    for(const m of marks){
+      const f=(g.t-m.t)/1.3;
+      c.globalAlpha=(1-f)*.73;line(c,m.x,m.y,m.u,m.v,'white',m.brake ? 0.09:.042);
+      if(m.brake&&f<.26){
+        const a=cos(m.t*88);
+        oval(c,m.u+a*f*2,m.v-f*1.7,.062,.045,'#fff');
+      }
+    }
+    c.globalAlpha=1;
+  }
+  function draw(g,dt,menu=false){
+    const v=camera(g,dt,menu);
+    c.setTransform(pixel,0,0,pixel,0,0);
+    c.fillStyle='#132e49';c.fillRect(0,0,width,height);
+    c.translate(width/2,height/2);c.scale(v.ppm,v.ppm);c.translate(-v.x,-v.y);
+    c.drawImage(terrain.map,-terrain.w/2,-terrain.h/2,terrain.w,terrain.h);
+    c.lineJoin='round';c.lineCap='round';
+    tracks(g);
+    const selected=g.players[g.selected];
+    const sprites=[...g.players,...g.keepers].map(p=>{
+      const [x,y]=project(p.x,p.z);
+      return {x,y,pose:Animation.pose(p,g,portrait)};
+    });
+    for(const s of sprites){
+      c.save();c.translate(s.x,s.y);Animation.shadow(c,s.pose);c.restore();
+    }
+    if(!menu)hero(selected,g.t);
+    const [kx,ky]=project(g.puck.x,g.puck.z);
+    for(const side of [-1,1])sprites.push({side,y:project(side*NET,0)[1]});
+    sprites.sort((a,b)=>a.y-b.y);
+    for(const s of sprites){
+      if(s.side){net(s.side);continue}
+      c.save();c.translate(s.x,s.y);
+      Animation.skater(c,s.pose);
+      c.restore();
+    }
+    // Kiekko erottuu myös mailojen alta.
+    c.save();c.translate(kx,ky);
+    const extra=max(1,5.25/v.ppm);
+    c.scale(extra,extra);Animation.puck(c,g.puck);c.restore();
+    if(!menu){
+      const [hx,hy]=project(selected.x,selected.z);
+      const x=(hx-v.x)*v.ppm,y=(hy-v.y)*v.ppm;
+      const inset=26;
+      if(abs(x)>width/2-inset||abs(y)>height/2-inset){
+        const ratio=min((width/2-inset)/(abs(x)||1),(height/2-inset)/(abs(y)||1));
+        c.save();c.setTransform(pixel,0,0,pixel,pixel*(width/2+x*ratio),pixel*(height/2+y*ratio));
+        c.rotate(Math.atan2(y,x));poly(c,[9,0,-6,8,-3,0,-6,-8],'#35ffcb','#0c344b',2.4);c.restore();
+      }
+    }
+  }
+  function preview(){
+    const g=Hockey.create(()=>.44);
+    const poses=[[11.9,1.4,-.23,1.29],[14.5,-3.96,.83,3.5],[5,4.78,-.19,2],
+      [14.4,-1.4,2.4,.95],[9.1,3.1,-.38,4.05],[8,-3.85,.24,.1]];
+    g.players.forEach((p,i)=>{
+      const [x,z,a,stride]=poses[i];Object.assign(p,{x,z,a,stride,vx:7*cos(a),vz:7*sin(a),effort:1});
+    });
+    Object.assign(g.puck,{x:13.02,z:2.05});g.keepers[1].z=.29;
+    return g;
+  }
+  return {fit,reset,draw,preview,get portrait(){return portrait}};
+})();
+</script>
+<script id="ui">
+'use strict';
+(()=>{
+  const $=id=>document.getElementById(id);
+  const {min,max,hypot}=Math;
+  const canvas=$('rink'),keys=new Set();
+  const touch=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+  document.body.classList.toggle('touch',touch);
+  let mode='menu',game=View.preview(),left=null,right=null,last=null,credit=0,frameId=0;
+  function clearInput(){
+    keys.clear();left=right=null;
+  }
+  function vector(){
+    const down=(a,b)=>keys.has(a)||keys.has(b)?1:0;
+    const dx=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft');
+    const dy=down('KeyS','ArrowDown')-down('KeyW','ArrowUp');
+    let x=dx,z=dy;
+    if(!dx&&!dy&&left){
+      const size=hypot(left.vx,left.vy);
+      left.moving=size>(left.moving ? 0.30:.42);
+      const power=left.moving?Hockey.clamp((size-.22)/.45,.25,1):0;
+      x=left.vx*power/(size||1);z=left.vy*power/(size||1);
+    }
+    const length=min(1,hypot(x,z));
+    z/=Arena.K;
+    const m=length/(hypot(x,z)||1);
+    return View.portrait?{x:-z*m,z:x*m}:{x:x*m,z:z*m};
+  }
+  function act(cmd,aim=0){
+    if(mode==='play')Hockey.action(game,cmd,{...vector(),aim});
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(mode!=='play'||e.button!==0)return;
+    e.preventDefault();
+    const move=e.clientX<innerWidth/2;
+    if(move?left:right)return;
+    const s={id:e.pointerId,x:e.clientX,y:e.clientY,vx:0,vy:0,far:0,moving:false};
+    if(move)left=s;else right=s;
+    try{canvas.setPointerCapture(e.pointerId)}catch{}
+  });
+  function drag(e){
+    if(left&&left.id===e.pointerId){
+      // Sama liikkuva keskipiste ja 44 px säde kuin Lautturin automaattiohjauksessa.
+      left.vx+=(e.clientX-left.x)/44;left.vy+=(e.clientY-left.y)/44;
+      const n=max(1,hypot(left.vx,left.vy));left.vx/=n;left.vy/=n;
+      left.x=e.clientX;left.y=e.clientY;
+    }else if(right&&right.id===e.pointerId){
+      right.vx=e.clientX-right.x;right.vy=e.clientY-right.y;
+      right.far=max(right.far,hypot(right.vx,right.vy));
+    }
+  }
+  function release(e){
+    if(left?.id===e.pointerId){left=null;return}
+    if(right?.id!==e.pointerId)return;
+    drag(e);
+    const {vx,vy,far}=right;right=null;
+    if(e.type!=='pointerup'||mode!=='play')return;
+    const length=hypot(vx,vy);
+    if(length>=19)act('shot',(View.portrait?vx:vy)/length);
+    else if(far<19)act('tap');
+  }
+  canvas.addEventListener('pointermove',drag);
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(name,release);
+  for(const name of ['contextmenu','gesturestart','touchstart','touchmove'])canvas.addEventListener(name,e=>e.preventDefault(),{passive:false});
+  window.addEventListener('keydown',e=>{
+    if(e.metaKey||e.altKey||e.ctrlKey)return;
+    const key=e.code;
+    if(key==='Escape'&&(mode==='play'||mode==='pause')){
+      if(!e.repeat)mode==='play'?pause():start();return;
+    }
+    if(mode!=='play'){
+      if(key==='Enter'&&!e.repeat&&e.target===document.body)start();
+      return;
+    }
+    if(!['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyE','Space'].includes(key))return;
+    if((e.target===$('pause')||e.target===$('exit'))&&key==='Space')return;
+    e.preventDefault();
+    if(e.repeat)return;
+    keys.add(key);
+    if(key==='KeyE')act('tap');if(key==='Space')act('shot');
+  });
+  window.addEventListener('keyup',e=>keys.delete(e.code));
+  function setText(id,text){
+    if($(id).textContent!==text)$(id).textContent=text;
+  }
+  function hud(){
+    const g=game,t=Math.ceil(g.time);
+    setText('home',String(g.score[0]));setText('away',String(g.score[1]));
+    setText('clock',Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
+    $('clock').classList.toggle('last',t<=10);
+    const goal=g.phase==='goal',foe=goal?g.scorer===1:g.off===1;
+    const text=goal?(foe?'Hehku tekee maalin!':'Halla tekee maalin!'):
+      g.t-g.start<1.6?(foe?'Puolusta omaa maalia':'Halla · Hyökkää '+(View.portrait?'ylös ↑':'oikealle →')):'';
+    $('notice').hidden=!text;
+    if(text){
+      $('notice').classList.toggle('goal',goal);$('notice').classList.toggle('foe',foe);
+      setText('notice',text);
+    }
+  }
+  function show(next){
+    clearInput();mode=next;
+    document.body.dataset.mode=mode;
+    const play=mode==='play',menu=mode==='menu',end=mode==='over';
+    $('hud').hidden=!play;$('menu').hidden=play;
+    if(play){hud();return}
+    $('title').hidden=!menu;$('headline').hidden=menu;$('result').hidden=menu;
+    $('controls').hidden=end;
+    const [a,b]=game.score;
+    setText('total',a+' – '+b);
+    setText('headline',end?(a>b?'Voitto!':a===b?'Tasapeli':'Tappio'):'Tauko');
+    setText('tag',menu?'3 vastaan 3 · 90 sekuntia':end?'Ottelu päättyi':$('clock').textContent+' jäljellä');
+    setText('label',menu?'Aloita ottelu':end?'Pelaa uudelleen':'Jatka ottelua');
+    if(!menu)$('action').focus({preventScroll:true});
+  }
+  function frame(now){
+    if(mode!=='play')return;
+    const dt=last==null?0:max(0,min(.1,(now-last)/1000));
+    last=now;credit+=dt;
+    const input=vector();
+    while(credit>=Hockey.STEP&&game.phase!=='over'){
+      const was=game.phase;
+      Hockey.step(game,input);credit-=Hockey.STEP;
+      if(was==='goal'&&game.phase==='play')View.reset();
+    }
+    game.events.length=0;
+    View.draw(game,dt);hud();
+    if(game.phase==='over'){show('over');return}
+    frameId=requestAnimationFrame(frame);
+  }
+  function start(){
+    if(mode==='play')return;
+    if(mode!=='pause'){game=Hockey.create();View.reset();credit=0}
+    last=null;
+    $('action').blur();show('play');View.draw(game,0);
+    frameId=requestAnimationFrame(frame);
+  }
+  function pause(){
+    if(mode!=='play')return;
+    cancelAnimationFrame(frameId);show('pause');
+  }
+  function resize(){
+    clearInput();View.fit();View.draw(game,0,mode==='menu');
+    if(mode==='play')hud();
+    last=null;
+  }
+  $('pause').addEventListener('click',pause);
+  $('action').addEventListener('click',start);
+  window.addEventListener('blur',pause);
+  window.addEventListener('pagehide',pause);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+  window.addEventListener('resize',resize);
+  show('menu');resize();
+})();
+</script>
+</body>
+</html>
