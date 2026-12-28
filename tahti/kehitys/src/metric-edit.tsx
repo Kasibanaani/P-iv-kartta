@@ -36,9 +36,9 @@ function NumberBox({value,label,change,min=0}:{value:number,label:string,change:
       if(Number.isFinite(v)&&v>=min)change(v)
     }}/></label>
 }
-const controls={slider:'Liukusäädin',number:'Numero',amount:'− / +',button:'Kyllä / ei',choice:'Valinta',multi:'Monivalinta',timer:'Ajanotto'}
+export const controls={slider:'Liukusäädin',number:'Numero',amount:'− / +',button:'Kyllä / ei',choice:'Valinta',multi:'Monivalinta',timer:'Ajanotto'}
 type Control=keyof typeof controls
-const controlOf=(n:Node):Control=>n.kind==='choice'?n.multi?'multi':'choice':n.control??(n.kind==='group'?'button':n.kind)
+export const controlOf=(n:Node):Control=>n.kind==='choice'?n.multi?'multi':'choice':n.control??(n.kind==='group'?'button':n.kind)
 const methods={weighted:'Painotus',raw:'Yksi arvo',KA:'Keskiarvo',SUMMA:'Summa',MIN:'Pienin',MAX:'Suurin',difference:'Erotus',ratio:'Suhde',formula:'Oma kaava'}
 type Mode=keyof typeof methods
 function calculation(m:Meter,method:Mode,inputs:Input[]){
@@ -51,9 +51,9 @@ function calculation(m:Meter,method:Mode,inputs:Input[]){
 function normalize(inputs:Input[],weights=distribute(inputs.map(i=>i.weight))){
   return inputs.map((r,j)=>({...r,weight:weights[j]/10}))
 }
-function Calculation({s,date,n,update,issue}:{s:Data,date:string,n:Node,update:(m:Meter)=>void,issue?:string}){
+export function Calculation({s,date,n,update,issue}:{s:Data,date:string,n:Node,update:(m:Meter)=>void,issue?:string}){
   const m=n.calc!,opts=sources(s,'user-draft').filter(o=>!['score:'+n.id,'value:'+n.id].includes(o.source))
-  const [mode,pick]=useState<Mode>(m.shortcut as Mode??(m.method==='default'?'weighted':m.method))
+  const mode=m.shortcut as Mode??(m.method==='default'?'weighted':m.method)
   const inputs=m.inputs,weights=distribute(inputs.map(i=>i.weight)),locks=inputs.map(i=>!!i.locked)
   const movable=locks.filter(v=>!v).length
   const get=makeReader(s)
@@ -71,7 +71,7 @@ function Calculation({s,date,n,update,issue}:{s:Data,date:string,n:Node,update:(
     }else if(method!==mode&&['SUMMA','difference','ratio'].includes(method)){
       value.format='number';value.unit=method==='ratio'?'':source?.unit??''
     }
-    pick(method);update({...value,shortcut:method})
+    update({...value,shortcut:method})
   }
   function add(){
     let i=0
@@ -113,7 +113,7 @@ function Calculation({s,date,n,update,issue}:{s:Data,date:string,n:Node,update:(
       <div className="chips"><button aria-pressed={!m.missingZero} onClick={()=>update({...m,missingZero:false})}>Ohita puuttuvat</button>
         <button aria-pressed={!!m.missingZero} onClick={()=>update({...m,missingZero:true})}>Puuttuvasta 0 p</button></div>
     </>}
-    {m.method==='formula'&&<label className="edit-line">Kaava<input type="text" value={m.formula} onChange={e=>{pick('formula');update({...m,formula:e.target.value,shortcut:'formula'})}}/></label>}
+    {m.method==='formula'&&<label className="edit-line">Kaava<input type="text" value={m.formula} onChange={e=>{update({...m,formula:e.target.value,shortcut:'formula'})}}/></label>}
     {m.method==='formula'&&<small>Esim. A * 0,4 + B * 0,6 tai JOS(A &gt; 7; B; 0). Tyhjä arvo voidaan korvata kaavalla JOSPUUTTUU(A; 0).</small>}
     <h3>Lähteet</h3>
     <small>Valitse kirjattu arvo, pisteet tai toinen laskettu tulos. Avaa jakso päivän kohdalta.</small>
@@ -139,30 +139,24 @@ function Calculation({s,date,n,update,issue}:{s:Data,date:string,n:Node,update:(
   </div>
 }
 
-export function MetricEdit({store,date,original,cancel,save}:{store:Data,date:string,original:Node,cancel:()=>void,save:(t:Tree,n:Node)=>void}){
-  const [base]=useState(()=>independent(store.tree))
-  const old=treeNode(base,original.id)
-  const [n,set]=useState<Node>(old??original)
+export function controlFields(n:Node,kind:Control,old?:Node,original=n):Partial<Node>{
+    const title=n.label.trim(),m=n.calc
+    const choice=kind==='choice'||kind==='multi',timer=kind==='timer',button=kind==='button'
+    const prev=!n.calc&&n.field&&n.control!=='timer'&&(old||n.field.unit||n.field.max!==10)?n.field:old?.field&&!old.calc?old.field:undefined
+    const field=timer?{key:prev?.key??n.id,label:title,max:1440,unit:'min'}:prev??{key:original.field?.key&&!original.calc?original.field.key:n.id,label:title,max:timer?1440:kind==='amount'?9999:choice?100:10,unit:timer?'min':kind==='amount'?'kpl':''}
+    const options=n.options??[0,50,100].map((value,i)=>({id:key(),value,label:['Vähän','Jonkin verran','Paljon'][i]}))
+    return {calc:undefined,kind:button?'button':choice?'choice':kind==='amount'?'amount':'slider',
+      field:button?undefined:field,options:choice?options:undefined,multi:kind==='multi',
+      control:kind==='number'||timer||kind==='slider'||kind==='amount'?kind:undefined,amount:n.amount??1,
+      repeat:button||timer?undefined:n.repeat,check:button?true:n.check,timer:timer?false:n.timer,
+      goal:button!== (n.kind==='button')||m?undefined:n.goal,sliderMax:undefined,stepSize:undefined}
+}
+
+type InputsProps={s:Data,date:string,n:Node,old?:Node,original:Node,patch:(fields:Partial<Node>)=>void,issue?:string,desktop?:boolean}
+export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desktop}:InputsProps){
   const [trial,tryIt]=useState<Day>({})
-  const [prefs,arrange]=useState(base)
-  const [archive,confirm]=useState(false)
-  const ringId='quick-'+n.id
-  const existing=base.tracking?.find(c=>c.id===ringId)
-  const [ring,display]=useState(existing&&ringIds(base).includes(ringId)?existing.source.startsWith('score:')?'score':'value':'off')
-  const t=treeNode(prefs,n.id)?replace(prefs,n):append(prefs,n)
-  const s={...store,tree:t}
-  const title=n.label.trim(),f=n.field,m=n.calc
+  const title=n.label.trim(),f=n.field,m=n.calc,t=s.tree
   const type=controlOf(n)
-  const patch=(fields:Partial<Node>)=>set({...n,...fields})
-  const siblings=children(t,n.parent)
-  const idx=siblings.findIndex(v=>v.id===n.id)
-  const changeOrder=(step:number)=>arrange(moveNode(t,treeNode(t,n.id)!,step))
-  const scored=scoreEnabled(t,n)
-  const resultIssue=m?checkMeter(s,'user-draft',n.id):undefined
-  const issue=!title?'Anna kortille nimi.':resultIssue??(n.kind==='choice'&&(!n.options?.length||n.options.some(o=>!o.label.trim()))?'Nimeä kaikki vaihtoehdot.':
-    n.ceiling!=null&&n.goal&&n.ceiling<n.goal?'Ylärajan on oltava vähintään alarajan suuruinen.':
-    n.goal&&maximumGoal(n)<n.goal?'Tavoite ylittää asteikon. Muuta määrää tai jaksoa.':
-    f&&!m&&f.max<=(f.min??0)?'Ylärajan on oltava alarajaa suurempi.':undefined)
   const trialProps={n:{...n,label:title||'Uusi mittari'},t,date,d:trial,update:tryIt,preview:true}
   function calcChange(calc:Meter){
     patch({kind:'group',calc,field:{key:'virtual-'+n.id,unit:meterUnit(calc),max:calc.max,min:calc.min,label:n.label},
@@ -178,30 +172,11 @@ export function MetricEdit({store,date,original,cancel,save}:{store:Data,date:st
   }
   function select(kind:Control){
     tryIt({})
-    const choice=kind==='choice'||kind==='multi',timer=kind==='timer',button=kind==='button'
-    const prev=old?.field&&!old.calc?old.field:undefined
-    const field=timer?{key:prev?.key??n.id,label:title,max:1440,unit:'min'}:prev??{key:original.field?.key&&!original.calc?original.field.key:n.id,label:title,max:timer?1440:kind==='amount'?9999:choice?100:10,unit:timer?'min':kind==='amount'?'kpl':''}
-    const options=n.options??[0,50,100].map((value,i)=>({id:key(),value,label:['Vähän','Jonkin verran','Paljon'][i]}))
-    patch({calc:undefined,kind:button?'button':choice?'choice':kind==='amount'?'amount':'slider',
-      field:button?undefined:field,options:choice?options:undefined,multi:kind==='multi',
-      control:kind==='number'||timer||kind==='slider'||kind==='amount'?kind:undefined,amount:n.amount??1,
-      repeat:button||timer?undefined:n.repeat,check:button?true:n.check,timer:timer?false:n.timer,
-      goal:button!== (n.kind==='button')||m?undefined:n.goal,sliderMax:undefined,stepSize:undefined})
-  }
-  function submit(archived=false){
-    if(issue)return
-    const node:Node={...n,archived,changed:localKey(),label:title,field:f&&{...f,label:title,max:n.kind==='choice'?Math.max(1,...(n.options??[]).map(o=>o.value),n.multi?n.options!.reduce((sum,o)=>sum+o.value,0):0):f.max},calc:m&&{...m,label:title,icon:n.icon}}
-    let next=replace(t,node)
-    if(ring==='off'||archived)next=toggleRing(next,ringId,false)
-    else next=track(next,{...fromGoal(node,ring==='score'&&scored),id:ringId,icon:n.icon},true)
-    save(next,node)
+    patch(controlFields(n,kind,old,original))
   }
   const frozen=!!old?.field?.area&&!old.calc
   const style=f&&!m?sliderBounds(n):undefined
-  return <div className="metric-form inline-draft">
-    <div className="metric-section">
-      <label className="edit-line">Kortin nimi<input type="text" maxLength={70} placeholder="Esim. Kahvi" value={n.label} onChange={e=>patch({label:e.target.value,calc:m&&{...m,label:e.target.value}})}/></label>
-      <SymbolPicker value={n.icon} choose={icon=>patch({icon})} preview={<SymbolIcon n={n} t={t}/>}/>
+  return <>
       <h3>Mistä arvo saadaan?</h3>
       <div className="chips"><button aria-pressed={!m} onClick={()=>m&&select(old&&!old.calc?controlOf(old):'slider')}>Kirjaan itse</button>
         <button aria-pressed={!!m} disabled={frozen||!!n.source} onClick={()=>!m&&convert()}>Lasketaan</button></div>
@@ -225,13 +200,14 @@ export function MetricEdit({store,date,original,cancel,save}:{store:Data,date:st
               <button className="plain" aria-label="Poista vaihtoehto" disabled={n.options!.length<=1} onClick={()=>patch({options:n.options!.filter(v=>v!==o)})}><X size={15}/></button></div>)}
             <button className="textbtn" onClick={()=>patch({options:[...n.options!,{id:key(),label:'',value:1}]})}>＋ Lisää vaihtoehto</button>
           </>}
-          <label className="edit-line">Päivän arvo<select value={n.repeat??''} onChange={e=>{tryIt({});patch({repeat:e.target.value as Node['repeat']||undefined})}}>
+          <label className="edit-line" data-panel="repeat">Päivän arvo<select value={n.repeat??''} onChange={e=>{tryIt({});patch({repeat:e.target.value as Node['repeat']||undefined})}}>
             <option value="">Yksi kirjaus · korvaa edellisen</option>
             {Object.entries(summaries).map(([v,label])=><option key={v} value={v}>Monta havaintoa · {label.toLowerCase()}</option>)}
           </select></label>
           {n.repeat&&<small>Havainnoille tallennetaan kellonaika. Muutos koskee uusia kirjauksia.</small>}
         </>}
       </>}
+      {m&&desktop&&<Calculation s={s} date={date} n={n} update={calcChange} issue={resultIssue}/>}
       <h3>Lisätoiminnot</h3>
       <div className="chips">
         {n.kind!=='button'&&<button aria-pressed={canMark(n)} onClick={()=>patch({check:!canMark(n),plan:false})}>Kuittaus</button>}
@@ -245,8 +221,46 @@ export function MetricEdit({store,date,original,cancel,save}:{store:Data,date:st
           {n.timer&&<TimerControl {...trialProps}/>}
           {!m&&n.field&&<RecordControl {...trialProps}/>}
         </div></div>}
+    {m&&!desktop&&<Calculation s={s} date={date} n={n} update={calcChange} issue={resultIssue}/>}
+  </>
+}
+
+export function MetricEdit({store,date,original,cancel,save}:{store:Data,date:string,original:Node,cancel:()=>void,save:(t:Tree,n:Node)=>void}){
+  const [base]=useState(()=>independent(store.tree))
+  const old=treeNode(base,original.id)
+  const [n,set]=useState<Node>(old??original)
+  const [prefs,arrange]=useState(base)
+  const [archive,confirm]=useState(false)
+  const ringId='quick-'+n.id
+  const existing=base.tracking?.find(c=>c.id===ringId)
+  const [ring,display]=useState(existing&&ringIds(base).includes(ringId)?existing.source.startsWith('score:')?'score':'value':'off')
+  const t=treeNode(prefs,n.id)?replace(prefs,n):append(prefs,n)
+  const s={...store,tree:t}
+  const title=n.label.trim(),f=n.field,m=n.calc
+  const patch=(fields:Partial<Node>)=>set({...n,...fields})
+  const siblings=children(t,n.parent)
+  const idx=siblings.findIndex(v=>v.id===n.id)
+  const changeOrder=(step:number)=>arrange(moveNode(t,treeNode(t,n.id)!,step))
+  const scored=scoreEnabled(t,n)
+  const resultIssue=m?checkMeter(s,'user-draft',n.id):undefined
+  const issue=!title?'Anna kortille nimi.':resultIssue??(n.kind==='choice'&&(!n.options?.length||n.options.some(o=>!o.label.trim()))?'Nimeä kaikki vaihtoehdot.':
+    n.ceiling!=null&&n.goal&&n.ceiling<n.goal?'Ylärajan on oltava vähintään alarajan suuruinen.':
+    n.goal&&maximumGoal(n)<n.goal?'Tavoite ylittää asteikon. Muuta määrää tai jaksoa.':
+    f&&!m&&f.max<=(f.min??0)?'Ylärajan on oltava alarajaa suurempi.':undefined)
+  function submit(archived=false){
+    if(issue)return
+    const node:Node={...n,archived,changed:localKey(),label:title,field:f&&{...f,label:title,max:n.kind==='choice'?Math.max(1,...(n.options??[]).map(o=>o.value),n.multi?n.options!.reduce((sum,o)=>sum+o.value,0):0):f.max},calc:m&&{...m,label:title,icon:n.icon}}
+    let next=replace(t,node)
+    if(ring==='off'||archived)next=toggleRing(next,ringId,false)
+    else next=track(next,{...fromGoal(node,ring==='score'&&scored),id:ringId,icon:n.icon},true)
+    save(next,node)
+  }
+  return <div className="metric-form inline-draft">
+    <div className="metric-section">
+      <label className="edit-line">Kortin nimi<input type="text" maxLength={70} placeholder="Esim. Kahvi" value={n.label} onChange={e=>patch({label:e.target.value,calc:m&&{...m,label:e.target.value}})}/></label>
+      <SymbolPicker value={n.icon} choose={icon=>patch({icon})} preview={<SymbolIcon n={n} t={t}/>}/>
+      <MetricInputs s={s} date={date} n={n} old={old} original={original} patch={patch} issue={resultIssue}/>
     </div>
-    {m&&<Calculation s={s} date={date} n={n} update={calcChange} issue={resultIssue}/>}
     <div className="metric-section">
       <div className="line"><h3>Tavoite ja pisteet</h3><button className="textbtn" onClick={()=>n.goal?patch({goal:undefined,upper:false,precise:false,ceiling:undefined}):set(quickGoal(n))}>{n.goal?'Poista tavoite':'＋ Aseta tavoite'}</button></div>
       {n.goal?<><div className="chips">{['Vähintään','Enintään','Tasan','Välillä'].map((v,i)=><button key={v} aria-pressed={i===(n.ceiling!=null?3:n.precise?2:n.upper?1:0)}

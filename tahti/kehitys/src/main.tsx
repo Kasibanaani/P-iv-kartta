@@ -1,3 +1,4 @@
+import {GoalTable} from './goal-workspace.tsx'
 import {Shortcuts} from './daily.tsx'
 import {withDay} from './entries.ts'
 import {ActiveTimers,DayTimeline} from './controls.tsx'
@@ -31,6 +32,7 @@ import './points.css'
 import './tree.css'
 import './branches.css'
 import './next.css'
+import './goal-grid.css'
 
 type Page='tree'|'home'|'stats'|'journal'|'challenge'
 type Modal='vault'|'transfer'|'daily'|'pick'|'entry'|'detail'|'score'|'settings'|'calendar'|'data'
@@ -113,11 +115,20 @@ function App(){
   const log=(n?:Node,mode:Place='day')=>daily(date,n,mode)
   const [visit,setVisit]=useState(0)
   const [ring,selectRing]=useState<Slot>()
+  const [table,showTable]=useState<{id?:string}|undefined>(()=>window.innerWidth>=960&&new URLSearchParams(location.search).get('nakyma')==='taulukko'?{}:undefined)
+  function editTable(id?:string){close();showTable({id});window.scrollTo(0,0)}
   const [editing,setEditing]=useState(false)
   const [writing,write]=useState(false)
   function library(id?:string){setVisit(v=>v+1);setStart(id);go('tree')}
-  const vault=useVault({store,mode,blocked:editing||writing||!!modal,replace:setStore,notify:setToast,open:()=>show('vault'),close})
+  const vault=useVault({store,mode,blocked:!!table||editing||writing||!!modal,replace:setStore,notify:setToast,open:()=>show('vault'),close})
   const failed=vault.failed||vault.stale
+  if(table)return <GoalTable store={store} date={today} initial={table.id} exit={t=>{
+    if(t){setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Tavoitteet tallennettu')}
+    if(new URLSearchParams(location.search).get('nakyma')==='taulukko'){
+      const url=new URL(location.href);url.searchParams.delete('nakyma');window.history.replaceState(null,'',url)
+    }
+    showTable(undefined);library()
+  }}/>
   if(editing)return <Studio store={store} date={today} exit={data=>{
     if(data){setStore(data);setToast('Muutokset tallennettu')}
     setEditing(false);go('home')
@@ -195,7 +206,7 @@ function App(){
         {categories}
         {!store.tree.general&&<Strength {...props} edit={edit}/>}
       </>}
-      {page==='tree'&&<Library key={visit+mode} {...props} initial={start} log={log} editingChanged={write} save={t=>{setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Kortti tallennettu')}}
+      {page==='tree'&&<Library key={visit+mode} {...props} initial={start} log={log} table={editTable} editingChanged={write} save={t=>{setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Kortti tallennettu')}}
         challenge={()=>go('challenge')} snooze={n=>setStore({...store,snooze:{...store.snooze,[n.id]:offset(date,14)}})}/>}
       {page==='journal'&&<Journal {...props} quick={daily} add={add} edit={edit}/>}
       {page==='challenge'&&<Challenge {...props} log={log} browse={library} select={select}/>}
@@ -219,6 +230,7 @@ function App(){
       {modal==='vault'&&<VaultPanel vault={vault} sample={sample} personal={()=>toggle(true)} backup={backup}/>}
       {modal==='transfer'&&<Transfer store={store} sample={sample} backup={backup} apply={data=>{setStore(data);go('home');setToast('Tiedot tuotu')}}/>}
       {modal==='settings'&&<div className="list">
+        <button className="listrow open-grid" onClick={()=>editTable()}><SlidersHorizontal size={19}/> Tavoitetaulukko <ChevronRight className="push" size={18}/></button>
         <button className="listrow" onClick={()=>{close();setEditing(true);window.scrollTo(0,0)}}><SlidersHorizontal size={19}/> Muokkaustila <ChevronRight className="push" size={18}/></button>
         {store.prefs.story&&<button className="listrow" onClick={()=>go('challenge')}><Flag size={19}/> Viikkohaaste <ChevronRight className="push" size={18}/></button>}
         <button className="listrow" onClick={explain}><Info size={19}/> Näin pisteet lasketaan <ChevronRight className="push" size={18}/></button>

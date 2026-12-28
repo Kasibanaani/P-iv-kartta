@@ -1,0 +1,137 @@
+"""Taulukkoeditorin käyttö selaimessa. Vain eristettyä esimerkkidataa."""
+import os,sys
+from playwright.sync_api import sync_playwright
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
+    url=os.environ['TAHTI_URL']
+    for w in map(int,sys.argv[1:]):
+        p=browser.new_page(viewport={'width':w,'height':845},locale='fi-FI',timezone_id='Europe/Helsinki',reduced_motion='reduce')
+        errors=[]
+        p.on('pageerror',lambda e: errors.append(str(e)))
+        p.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
+        p.set_default_timeout(6000)
+        def button(name):return p.get_by_role('button',name=name,exact=True).last
+        def c(name):button(name).click()
+        def f(name):return p.get_by_label(name,exact=True).last
+        def stored():return p.evaluate('JSON.parse(localStorage.getItem("seuranta-v1-mode-sample")).tree')
+        def paste(el,text):
+            el.evaluate("""(el,text)=>{const d=new DataTransfer()
+                d.setData('text/plain',text)
+                el.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:d}))
+            }""",text)
+        def check(name):
+            assert not errors,errors
+            assert not p.locator('dialog').count()
+            assert p.evaluate("""['html','.table-window','.detail-scroll','.grid-toolbar','.grid-top'].every(s=>{
+                const el=document.querySelector(s)
+                return !el||el.clientWidth>=el.scrollWidth-1
+            })"""),name
+            if os.environ.get('TAHTI_SHOTS'):
+                p.screenshot(path=os.environ['TAHTI_SHOTS']+'/grid-'+name+str(w)+'.png')
+        try:
+            p.goto(url+('?nakyma=taulukko' if w<960 else ''))
+            c('Tavoitteet')
+            if w<960:
+                p.locator('.library-tools').wait_for()
+                assert not button('Muokkaa taulukkona').is_visible()
+                assert not p.locator('.goal-workspace').count()
+                check('mobile')
+                print(w,'Korttinäkymä säilyi puhelimessa')
+                continue
+            c('Muokkaa taulukkona')
+            r=f('Tavoite · Rinta')
+            s=f('Tavoite · Selkä')
+            assert r.input_value()=='8'
+            check('start')
+            r.fill('11')
+            r.press('Enter')
+            assert s.evaluate('e=>document.activeElement===e')
+            s.press('Tab')
+            assert f('Päiviä · Selkä').evaluate('e=>document.activeElement===e')
+            p.keyboard.press('Control+z')
+            assert r.input_value()=='8'
+            c('Tee uudelleen')
+            assert r.input_value()=='11'
+            days=f('Päiviä · Rinta')
+            days.focus()
+            days.press_sequentially('366')
+            days.press('Enter')
+            assert days.input_value()=='7'
+            paste(r,'9\t7\n12\t366')
+            assert r.input_value()=='11'
+            assert '365' in p.locator('.grid-foot').inner_text()
+            paste(r,'9\t10\n12\t14')
+            assert s.input_value()=='12' and f('Päiviä · Rinta').input_value()=='10'
+            c('Kumoa')
+            assert r.input_value()=='11' and s.input_value()=='8'
+            for name in ('Rinta','Selkä'):f('Valitse · '+name).check()
+            p.locator('.batch-tools input').first.fill('10')
+            p.locator('.batch-tools input').last.fill('14')
+            check('bulk')
+            c('Käytä valituille')
+            assert s.input_value()=='10' and f('Päiviä · Rinta').input_value()=='14'
+            c('Lukitse paino · Rinta')
+            f('Paino · Selkä').fill('32,7')
+            assert f('Paino · Rinta').is_disabled() and f('Paino · Rinta').input_value()=='20'
+            pos=p.locator('.table-window')
+            y=pos.evaluate('e=>e.scrollTop=370')
+            c('Kirjaus')
+            assert pos.evaluate('e=>e.scrollTop')==y
+            c('Numero · Rinta')
+            c('Keskiarvo · Rinta')
+            c('Ajastin · Selkä')
+            assert button('Numero · Rinta').get_attribute('aria-pressed')=='true'
+            check('input')
+            c('Näkyvyys')
+            for name in ('Rinta','Selkä'):f('Valitse · '+name).check()
+            c('Käytä valituille')
+            assert button('Aamu · Selkä').get_attribute('aria-pressed')=='true'
+            c('Pisterengas · Rinta')
+            check('visibility')
+            c('Pisteytys')
+            f('Hae rivejä').fill('selkä')
+            assert p.locator('tbody tr').count()==1
+            f('Nimi · Selkä').fill('Yläselkä')
+            assert p.locator('tbody tr').count()==1
+            c('Tyhjennä haku')
+            f('Tavoite · Yläselkä').click()
+            c('Kopioi rivi')
+            copy=p.locator('tr[data-active=true] input[data-col=label]')
+            assert copy.input_value()=='Yläselkä (kopio)'
+            copy.fill('Alaselkä')
+            c('Liitä')
+            assert f('Paino · Alaselkä').is_visible()
+            assert 'counter-gym0' not in stored()['am']
+            c('Tallenna muutokset')
+            p.locator('.library-tools').wait_for()
+            p.reload()
+            c('Tavoitteet')
+            c('Muokkaa taulukkona')
+            assert f('Päiviä · Alaselkä').input_value()=='14'
+            data=stored()
+            rows={v['label']:v for v in data['nodes']}
+            assert rows['Rinta']['control']=='number' and rows['Rinta']['repeat']=='mean'
+            assert rows['Yläselkä']['timer'] and rows['Yläselkä']['id'] in data['am']
+            assert 'quick-counter-gym0' in data['ringOrder']
+            assert rows['Yläselkä']['field']['key']!=rows['Alaselkä']['field']['key']
+            assert abs(sum(i['weight'] for i in rows['Salitreeni']['calc']['inputs'])-100)<.001
+            r.fill('24')
+            c('Kortit')
+            c('Hylkää muutokset')
+            p.goto(url+'?nakyma=taulukko')
+            assert r.input_value()=='10'
+            r.press('Control+Enter')
+            new=p.locator('tr[data-active=true] input[data-col=label]')
+            new.fill('Uusi tavoite')
+            c('Tallenna muutokset')
+            p.locator('.library-tools').wait_for()
+            assert any(n['label']=='Uusi tavoite' for n in stored()['nodes'])
+            c('Muokkaa taulukkona')
+            c('Kortit')
+            assert 'nakyma=' not in p.url
+            check('exit')
+            print(w,'Taulukon muokkaus, painot, siirtymät, liittäminen, peruminen ja tallennus OK')
+        finally:
+            if errors:print(errors[:2])
+            p.close()
+    browser.close()

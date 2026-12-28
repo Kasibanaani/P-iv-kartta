@@ -1,3 +1,4 @@
+import {TableButton} from './goal-workspace.tsx'
 import {MetricEdit,sentence,fresh} from './metric-edit.tsx'
 import {useState,useEffect} from 'react'
 import {ChevronRight,ChevronUp,Pencil,Plus,Flag,Lightbulb} from 'lucide-react'
@@ -12,7 +13,7 @@ import {MeterEditor} from './meter-editor.tsx'
 import {MeterReport} from './meter-report.tsx'
 import {symbolByName} from './symbols.tsx'
 
-export function Library({store:s,date,initial,log,challenge,snooze,save,studio=false,editingChanged}:{editingChanged?:(v:boolean)=>void,studio?:boolean,save:(t:Tree)=>void,store:Data,date:string,initial?:string,log:(n?:Node,mode?:Place)=>void,challenge:()=>void,snooze:(n:Node)=>void}){
+export function Library({store:s,date,initial,log,challenge,snooze,save,studio=false,editingChanged,table}:{table?:(id?:string)=>void,editingChanged?:(v:boolean)=>void,studio?:boolean,save:(t:Tree)=>void,store:Data,date:string,initial?:string,log:(n?:Node,mode?:Place)=>void,challenge:()=>void,snooze:(n:Node)=>void}){
   const t=s.tree
   const trail=(id?:string)=>{
     const node=treeNode(t,id)
@@ -106,6 +107,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
   return <>
     {!studio&&<div className="page-title"><h1>Tavoitteet</h1>{s.prefs.story&&<button className="secondary" onClick={challenge}><Flag size={16}/>Viikkohaaste</button>}</div>}
     {!customizing&&!editing&&<div className="line library-tools"><input type="search" aria-label="Hae korttia" placeholder="Hae korttia" value={query} onChange={e=>search(e.target.value)}/>
+      <TableButton open={table?()=>table(expanded.at(-1)):undefined}/>
       <button className="secondary" onClick={()=>start(fresh())}><Plus size={17}/> Uusi kortti</button></div>}
     {!studio&&!editing&&!!suggestions.length&&<button className="thought" onClick={()=>setThought(true)}><Lightbulb size={20}/><span><b>Pohdittavaa</b><small>{suggestions[0].n.label} jäi alle tavoitteen kolmena jaksona.</small></span><ChevronRight size={17}/></button>}
     {cards()}

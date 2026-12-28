@@ -122,7 +122,7 @@ function EditorBranch({n,store:s,date,save,added,opened,toggle,searchTerm}:Branc
   </article>
 }
 
-export function Creator({store:s,date,initial,save,challenge}:Props&{initial:Focus,challenge:()=>void}){
+export function Creator({store:s,date,initial,save,challenge,table}:Props&{table?:(id?:string)=>void,initial:Focus,challenge:()=>void}){
   const [legacy,old]=useState(false)
   const t=s.tree
   const [expanded,setExpanded]=useState<Set<string>>(()=>new Set(initial.id?[initial.id]:[]))
@@ -177,7 +177,7 @@ export function Creator({store:s,date,initial,save,challenge}:Props&{initial:Foc
       {!!arch.length&&<button onClick={()=>show({mode:'archive'})}><Archive size={16}/>Arkisto</button>}
     </div>
     {!s.tree.nodes.some(n=>n.independent)&&<button className="textbtn" onClick={()=>old(!legacy)}>{legacy?'Takaisin kortteihin':'Aiempi ryhmämuokkain'}</button>}
-    {!legacy||s.tree.nodes.some(n=>n.independent)?<Library studio save={save} store={s} date={date} challenge={challenge} log={()=>{}} snooze={()=>{}}/>:<><div className="line root-heading"><h2>Osa-alueet</h2><input type="search" aria-label="Etsi kortteja" placeholder="Etsi kortteja" value={find} onChange={e=>searchTree(e.target.value)}/></div>
+    {!legacy||s.tree.nodes.some(n=>n.independent)?<Library studio table={table} save={save} store={s} date={date} challenge={challenge} log={()=>{}} snooze={()=>{}}/>:<><div className="line root-heading"><h2>Osa-alueet</h2><input type="search" aria-label="Etsi kortteja" placeholder="Etsi kortteja" value={find} onChange={e=>searchTree(e.target.value)}/></div>
     <div className="goal-tree">
       {visible.map(n=><EditorBranch key={n.id} n={n} store={s} date={date} save={save} added={saveNode} opened={expanded} toggle={toggle} searchTerm={term}/>)}
       {!term&&<button className="add-root" onClick={()=>show({mode:'new'})}><Plus size={21}/>Lisää osa-alue</button>}

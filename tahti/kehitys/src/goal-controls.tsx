@@ -5,6 +5,7 @@ import {clamp,num,localKey} from './model.ts'
 import {redistribute,level} from './distribution.ts'
 import {type Curve,type PenPoint,reward,stroke,templates} from './curve.ts'
 import {WindowCurve} from './window-curve.tsx'
+import {maximumGoal} from './goal-table.ts'
 import {makeReader} from './meters.ts'
 import {validMix} from './windows.ts'
 
@@ -65,18 +66,7 @@ export function WeightRows({t,n,save}:{t:Tree,n:Node,save:(t:Tree)=>void}){
   </div>
 }
 
-export function maximumGoal(n:Node){
-  const options=n.options??[]
-  const max=n.kind==='button'?n.method==='mean'||n.method==='blend'?100:1:
-    n.kind==='choice'?(n.multi?options.reduce((a,o)=>a+o.value,0):Math.max(0,...options.map(o=>o.value))):n.field?.max??1
-  return max*(!n.method||n.method==='sum'?periodDays(n):1)
-}
-export function quickGoal(n:Node){
-  const d={...n,method:n.method??(n.kind==='amount'||n.kind==='button'?'sum':'today'),period:n.period??7,weight:n.weight||10,changed:localKey()}
-  const max=maximumGoal(d)
-  const target=n.kind==='button'?3:n.kind==='amount'?8:n.kind==='choice'?max:Math.max(1,Math.round(max*.8))
-  return {...d,goal:Math.min(target,max)||undefined}
-}
+export {maximumGoal,quickGoal} from './goal-table.ts'
 export function GoalFields({store,date,n,change}:GoalEdit){
   const rate=n.kind==='button'&&(n.method==='mean'||n.method==='blend')
   const unit=n.field?.unit??(rate?'%':'pv')
