@@ -51,7 +51,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 | `lukija/` | Lukija · mobiilioppikirjat, artikkelit, kaaviot ja harjoitukset ([tila](lukija/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/lukija/ |
 | `pruju/` | Pruju: omat ohjekirjat puhelimella (sivut, sisällys aihesanoin, lasihuurteiset laatikot ja napit, sanalinkit, upotukset; sivut Holvissa omina tiedostoina; tila `pruju/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/pruju/ |
 | `kuura/` | Talvipelit · Rattikelkka, [Lumisota](lumisota/TILA.md) ja [Lätkä](talvilatka/TILA.md) ([tila](kuura/TILA.md), [suunnitelma ja animaatiot](kuura/SUUNNITELMA.md)) | https://kasibanaani.github.io/P-iv-kartta/kuura/ |
-| `karku/` | Karku · krossipyörällä karkuun zombeja vuorten laaksossa ([tila](karku/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/karku/ |
+| `karku/` | Karku · itse rakennetulla moottoripyörällä karkuun zombeja vuorten laaksossa ([tila](karku/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/karku/ |
 
 Uusi appi tulee omaan kansioonsa nimellä `index.html`. Osoite on silloin `https://kasibanaani.github.io/P-iv-kartta/<kansio>/`.
 

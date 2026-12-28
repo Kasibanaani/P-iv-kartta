@@ -46,27 +46,32 @@ const parts={
   async ajo(b){
     const t=await open(b,844,390),{page,touch,go,state,put}=t,R=[680,250],L=[150,280];
     await t.layout('koti');await t.shot('koti');
-    await page.tap('#free');await go(2);assert.equal(await state('s.mode'),'play');await page.evaluate(()=>{karkuTila().g.zombies=[]});await put(0,1392,12);await go(2);await t.layout('peli');
-    // Peukalo alas = kaasu, liuku ylös lisää, liuku alas vähentää.
-    await touch.press(1,...R);await go(20);const g0=await state('s.controls.gas');assert.ok(g0>.45,'kaasu '+g0);
-    await touch.slide(1,R[0],R[1]-90,400);await go(2);const g1=await state('s.controls.gas');assert.ok(g1>g0+.2,'liuku ylös '+g1);assert.equal(await page.isVisible('#gas'),true);
-    const v0=await state('b.v');await go(60);assert.ok(await state('b.v')>v0+1.5,'vauhti ei kasva');
-    await touch.slide(1,R[0],R[1]-40,500);await go(2);const g2=await state('s.controls.gas');assert.ok(g2<g1-.15&&g2>0,'liuku alas '+g2);
-    // Sivulle vetäminen kääntää katseen, kaasu pysyy.
-    await touch.slide(1,R[0]+120,R[1]-40,300);await go(30);const look=await state('s.controls.look'),cam=await state('s.view.yaw-b.yaw');assert.ok(look>.7&&Math.abs(cam)>.3,'katse '+look+' '+cam);assert.ok(await state('s.controls.gas')>.2);
-    await touch.slide(1,R[0],R[1]-40,250);await go(90);assert.ok(Math.abs(await state('s.view.yaw-b.yaw'))<.25,'kamera ei palaudu');
-    // Nopea veto alas jarruttaa.
-    await touch.slide(1,R[0],R[1]+60,60,5);await go(2);assert.equal(await state('s.controls.gas'),-1);const v1=await state('b.v');await go(45);assert.ok(await state('b.v')<v1-4,'jarru');assert.ok(await page.evaluate(()=>document.querySelector('#gas').classList.contains('stop')));
-    await touch.lift(1);await go(2);assert.equal(await state('s.controls.gas'),0);
-    // Irti = rullaa: vauhti laskee hitaasti.
-    await put(0,1392,20);await go(60);const v2=await state('b.v');assert.ok(v2<20&&v2>17,'rullaus '+v2);
-    // Uusi ote ei nykäise vauhtia alas.
-    await touch.press(1,...R);await go(10);assert.ok(await state('b.v')>v2-.4,'uusi ote jarruttaa');
+    await page.tap('#free');await go(2);assert.equal(await state('s.mode'),'play');await page.evaluate(()=>{karkuTila().g.zombies=[]});await put(0,1392,0);await go(2);await t.layout('peli');
+    // Pelkkä ote ei muuta mitään. Liuku ylös asettaa nopeuden, ja lukema näkyy peukalon vieressä.
+    const aim=async()=>Math.round(await state('b.set*3.6')),gauge=()=>page.textContent('#gas b');
+    await touch.press(1,...R);await go(5);assert.equal(await aim(),0);assert.equal(await page.isVisible('#gas'),true);
+    await touch.slide(1,R[0],R[1]-60,300);await go(2);const g0=await aim();assert.ok(g0>=30&&g0<=50&&g0%5===0,'liuku ylös '+g0);assert.equal(await gauge(),String(g0));assert.equal(await page.textContent('#aim'),'→ '+g0);
+    // Samalla otteella ei pääse yli sadan, ja suunnanvaihto vaikuttaa heti.
+    await touch.slide(1,R[0],R[1]-215,400);await go(2);assert.equal(await aim(),100);await touch.slide(1,R[0],R[1]-195,150);await go(1);const g1=await aim();assert.ok(g1<100&&g1>=75,'takaisin alas '+g1);await touch.slide(1,R[0],R[1]-215,150);await go(1);assert.equal(await aim(),100);
+    // Peukalo irti: asetettu nopeus pysyy ja vauhti asettuu siihen.
+    await touch.lift(1);await put(0,1392,20);await go(200);assert.equal(await aim(),100);assert.ok(Math.abs(await state('b.v')*3.6-100)<4,'vauhti '+await state('b.v')*3.6);assert.equal(await page.isVisible('#gas'),false);
+    // Uusi ote sadasta: 100–180. Yksi liuku alas vie mistä vain nollaan.
+    await put(0,1392,27);await go(45);await touch.press(1,...R);await go(1);assert.equal(await aim(),100);await touch.slide(1,R[0],R[1]-74,300);await go(1);const g2=await aim();assert.ok(g2>=130&&g2<=150,'toinen liuku '+g2);await touch.slide(1,R[0],R[1]-200,400);await go(1);assert.equal(await aim(),180);await t.shot('saato');await touch.lift(1);
+    await put(0,1392,27);await touch.press(1,680,120);await touch.slide(1,680,196,400);await go(1);const g3=await aim();assert.ok(g3>=70&&g3<=95,'puoli liukua alas '+g3);await touch.slide(1,680,262,400);await go(1);assert.equal(await aim(),0);assert.equal(await state('s.controls.brake'),0);await touch.lift(1);
+    // Sivulle vetäminen kääntää katseen, nopeus pysyy, vaikka peukalo valuu hieman.
+    await put(0,1392,15);await page.evaluate(()=>{karkuTila().g.bike.set=15});await touch.press(1,...R);await touch.slide(1,R[0]+120,R[1]+22,300);await go(30);const look=await state('s.controls.look'),cam=await state('s.view.yaw-b.yaw');assert.ok(look>.7&&Math.abs(cam)>.3,'katse '+look+' '+cam);assert.equal(await aim(),54);
+    await touch.slide(1,R[0],R[1],250);await go(90);assert.ok(Math.abs(await state('s.view.yaw-b.yaw'))<.25,'kamera ei palaudu');await touch.lift(1);
+    // Nopea veto alas jarruttaa, irrotus jättää nopeuden nollaan. Jarrusta ylös jatketaan sen hetken vauhdista.
+    await put(0,1392,25);await touch.press(1,680,130);await touch.slide(1,680,240,50,4);await go(2);assert.equal(await state('s.controls.brake'),1);const v1=await state('b.v');await go(30);const v2=await state('b.v');assert.ok(v2<v1-4,'jarru');assert.ok(await page.evaluate(()=>document.querySelector('#gas').classList.contains('stop')));
+    await touch.slide(1,680,214,160);await go(1);const g4=await aim();assert.ok(Math.abs(g4-v2*3.6)<14,'jarrusta jatko '+g4+' / '+v2*3.6);assert.equal(await state('s.controls.brake'),0);
+    await touch.slide(1,680,330,50,4);await go(1);await touch.lift(1);await go(2);assert.equal(await aim(),0);assert.equal(await state('s.controls.brake'),0);
+    // Pellolla lukema kertoo, mihin vauhti oikeasti asettuu.
+    await page.evaluate(()=>{const b=karkuTila().g.bike;b.set=50});await put(0,300,20,14);await go(40);const field=Number((await page.textContent('#aim')).slice(2));assert.ok(field>=95&&field<=125,'pelto '+field);
     // Vasen peukalo ohjaa molempiin suuntiin, ja keula nousee vetämällä.
     await touch.press(0,...L);await touch.slide(0,L[0]+45,L[1],100);const y0=await state('b.yaw');await go(25);assert.ok(await state('b.yaw')>y0+.05,'oikealle');
     await touch.slide(0,L[0]-60,L[1],100);const y1=await state('b.yaw');await go(40);assert.ok(await state('b.yaw')<y1-.05,'vasemmalle');
-    await touch.lift(0);await put(0,1500,14);await touch.press(0,...L);await touch.slide(1,R[0],R[1]-90,200);await touch.slide(0,L[0],L[1]+80,120);await go(35);assert.ok(await state('b.wheelie')>.3,'keula');
-    await touch.lift(0);await touch.lift(1);
+    await touch.lift(0);await put(0,1500,14);await page.evaluate(()=>{karkuTila().g.bike.set=20});await touch.press(0,...L);await touch.slide(0,L[0],L[1]+80,120);await go(35);assert.ok(await state('b.wheelie')>.3,'keula');
+    await touch.lift(0);
     // Herkkyys vaikuttaa ohjaukseen.
     const turn=async n=>{await page.evaluate(k=>{karkuTila().prefs.steer=k},n);await put(0,1392,16);await touch.press(0,...L);await touch.slide(0,L[0]+26,L[1],80);await go(1);const q=await state('s.controls.steer');await touch.lift(0);return q};
     assert.ok(await turn(5)>await turn(1)+.2,'ohjausherkkyys');

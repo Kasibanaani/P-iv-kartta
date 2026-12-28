@@ -30,34 +30,40 @@ test('maailma: jokaisen romun ohi mahtuu asfaltilla tai pientareella',()=>{
     assert.ok(best>.75,r.name+' s '+q.s.toFixed(0)+' rako '+best.toFixed(2));
   }
 });
-test('kaasu: liuku säätää vauhtia, täysi kaasu yli satasen',()=>{
-  const speed=gas=>{const g=put(empty(),0,1390,18);run(g,11,x=>({...pilot(x,Maa.main,1,60),gas}),x=>!x.boy.fall);return (gas<1?g.bike.v:g.top)*3.6};
-  const [half,full]=[speed(.5),speed(1)];
-  assert.ok(half>52&&half<88,'puolikaasu '+half);assert.ok(full>108,'täysi '+full);
+const cruise=(set,s,v,t)=>{const g=put(empty(),0,s,v);run(g,t,x=>({...pilot(x,Maa.main,1,60),set:set/3.6,brake:0}),x=>!x.boy.fall);assert.ok(!g.boy.fall,'kaatui: '+g.boy.fall?.why);return g};
+test('nopeus: vauhti asettuu täsmälleen asetettuun kiihtyen ja hidastuen',()=>{
+  for(const [set,from] of [[30,0],[70,0],[100,10],[60,36],[30,28]]){const v=cruise(set,1392,from,7).bike.v*3.6;assert.ok(abs(v-set)<1.5,'asetettu '+set+', vauhti '+v.toFixed(1))}
 });
-test('peukalo irti: pyörä rullaa hiljalleen pysähdyksiin',()=>{
-  const g=put(empty(),0,1390,22);let t=0,at5=0;
-  run(g,60,x=>({...pilot(x,Maa.main),gas:0}),x=>{t+=h;if(abs(t-5)<h)at5=x.bike.v;return x.bike.v>.3&&!x.boy.fall});
-  assert.ok(!g.boy.fall);assert.ok(at5>12,'5 s jälkeen vielä '+at5.toFixed(1));assert.ok(t>10&&t<50,'pysähtyi '+t.toFixed(0)+' s');
+test('nopeus pysyy, kun peukalo on irti, ja nollaan laskettu pysäyttää',()=>{
+  const g=cruise(80,1392,20,3);run(g,4,x=>({...pilot(x,Maa.main,1,60),set:undefined,brake:0}));assert.ok(abs(g.bike.v*3.6-80)<1.5,'irti '+g.bike.v*3.6);
+  let t=0;run(g,20,x=>({...pilot(x,Maa.main),set:0,brake:0}),x=>{t+=h;return x.bike.v>.4});assert.ok(t>2.5&&t<6,'nollaan '+t.toFixed(1)+' s');
+});
+test('teho: sataan alle kolmessa sekunnissa, huippu 180',()=>{
+  const g=put(empty(),0,Maa.main[Maa.nearest(Maa.main,Maa.start.x,Maa.start.z)].s+4);let t=0,hundred=0;
+  run(g,10,x=>({...pilot(x,Maa.main,1,60),set:Karku.limits.road,brake:0}),x=>{t+=h;if(!hundred&&x.bike.v*3.6>=100)hundred=t;return !x.boy.fall});
+  assert.ok(hundred>1.5&&hundred<3,'0–100 '+hundred.toFixed(1)+' s');assert.ok(g.top*3.6>172&&g.top*3.6<181,'huippu '+(g.top*3.6).toFixed(0));
+});
+test('ohjaus: jyrkkä käännös satasessa, luisu pysyy hallinnassa',()=>{
+  const g=put(empty(),0,1392,27.8);run(g,1,{...quiet,steer:1,set:27.8});const r=g.bike.v/abs(g.bike.turn);assert.ok(r<36,'säde '+r.toFixed(0)+' m');assert.ok(abs(g.bike.slide)<3);
 });
 test('jarru pysäyttää, pito peruuttaa',()=>{
-  const g=put(empty(),0,1390,22);let t=0;run(g,8,{...quiet,gas:-1},x=>{t+=h;return x.bike.v>.4});assert.ok(t>1&&t<4,'jarrutus '+t.toFixed(1)+' s');
-  run(g,2.5,{...quiet,gas:-1});assert.ok(g.bike.v<-1.2,'peruutus '+g.bike.v);
+  const g=put(empty(),0,1390,22),c={...quiet,brake:1};let t=0;run(g,8,c,x=>{t+=h;return x.bike.v>.4});assert.ok(t>1&&t<4,'jarrutus '+t.toFixed(1)+' s');
+  run(g,2.5,c);assert.ok(g.bike.v<-1.2,'peruutus '+g.bike.v);
 });
-test('krossipyörä kulkee myös pellolla ja metsäpolulla',()=>{
-  const g=put(empty(),0,300);g.bike.yaw+=.9;run(g,9,{...quiet,gas:1});assert.ok(g.travel>70&&g.top*3.6>50,'pelto '+(g.top*3.6).toFixed(0));
+test('pyörä kulkee myös pellolla ja metsäpolulla',()=>{
+  const g=put(empty(),0,300);g.bike.yaw+=.9;run(g,9,{...quiet,set:50});assert.ok(g.travel>70&&g.top*3.6>50&&g.top*3.6<118,'pelto '+(g.top*3.6).toFixed(0));
   const m=put(empty(),3,16);run(m,55,x=>pilot(x,Maa.roads[3].line,1,16));assert.ok(!m.boy.fall&&m.travel>420,'polku '+m.travel.toFixed(0)+' m');
 });
 test('ramppi heittää ilmaan, takavolttia ohjaa vasen peukalo',()=>{
-  const r=Maa.ramps[1],go=pull=>{const g=empty(),b=g.bike;b.x=r.x-r.s*30;b.z=r.z-r.c*30;b.y=Maa.ground(b.x,b.z);b.yaw=r.a;b.v=25;let air=0,spin=0;run(g,4,x=>({...quiet,gas:.7,pull:x.bike.air?pull:0}),x=>{if(x.bike.air){air=max(air,x.bike.air.t);spin=max(spin,abs(x.bike.air.turned))}});return {air,spin}};
+  const r=Maa.ramps[1],go=pull=>{const g=empty(),b=g.bike;b.x=r.x-r.s*30;b.z=r.z-r.c*30;b.y=Maa.ground(b.x,b.z);b.yaw=r.a;b.v=25;let air=0,spin=0;run(g,4,x=>({...quiet,set:27,pull:x.bike.air?pull:0}),x=>{if(x.bike.air){air=max(air,x.bike.air.t);spin=max(spin,abs(x.bike.air.turned))}});return {air,spin}};
   const plain=go(0),flip=go(1);assert.ok(plain.air>.7,'ilmassa '+plain.air.toFixed(2));assert.ok(flip.spin>plain.spin+.5);
 });
 test('törmäys heittää kuskin, pyörä nousee takaisin väljään suuntaan',()=>{
   const g=put(empty(),0,624,24,2.3),b=g.bike;
-  run(g,1.2,{...quiet,gas:1},x=>!x.boy.fall);assert.ok(g.boy.fall,'ei kaatunut');assert.ok(g.events.some(e=>e.k==='kaatui'));
+  run(g,1.2,{...quiet,set:50},x=>!x.boy.fall);assert.ok(g.boy.fall,'ei kaatunut');assert.equal(b.set,0);assert.ok(g.events.some(e=>e.k==='kaatui'));
   run(g,9,quiet,x=>!!x.boy.fall||!!x.boy.up);assert.ok(!g.boy.fall&&!g.boy.on);
   run(g,14,x=>({...quiet,x:sin(wrap(atan2(b.x-x.boy.x,b.z-x.boy.z)-x.boy.look)),y:cos(wrap(atan2(b.x-x.boy.x,b.z-x.boy.z)-x.boy.look)),chase:0}),x=>Karku.action(x)!=='selkaan');
-  assert.equal(Karku.action(g),'selkaan');assert.ok(Karku.act(g));run(g,1.2);assert.ok(g.boy.on);
+  assert.equal(Karku.action(g),'selkaan');assert.ok(Karku.act(g));run(g,1.6,{...quiet,set:undefined});assert.ok(g.boy.on);assert.ok(abs(b.v)<.3,'lähtee itsestään');
   assert.ok(Maa.clear(b.x,b.z,b.y+.6,sin(b.yaw),cos(b.yaw),0,8,.5)>5,'pyörä osoittaa estettä');
 });
 test('jalan: kävely, juoksu noin 20 km/h ja kamera kääntyy säädön mukaan',()=>{
@@ -77,7 +83,7 @@ test('maila toimii vain jalan, neljä iskua osuu ja Pyörre osuu ympärille',()=
   }
 });
 test('moottori herättää kauempaa kuin askeleet',()=>{
-  const awake=ride=>{const g=put(Karku.fresh('vapaa',3),0,1000);if(!ride)Karku.act(g);run(g,3,x=>ride?{...quiet,gas:.15}:quiet);return g.zombies.filter(q=>q.state!=='idle').length};
+  const awake=ride=>{const g=put(Karku.fresh('vapaa',3),0,1000);if(!ride)Karku.act(g);run(g,3,x=>ride?{...quiet,set:8}:quiet);return g.zombies.filter(q=>q.state!=='idle').length};
   assert.ok(awake(true)>awake(false)+4);
 });
 test('auringonlasku: pimeää alle neljässä minuutissa, vapaa ajo ei hyppää',()=>{

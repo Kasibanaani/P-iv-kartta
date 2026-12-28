@@ -28,8 +28,8 @@ function pilot(g,line,dir=1,vmax=30,o={}){
   }
   const p=at(max(2,round((3+b.v*.5)/step))),px=p.x+p.dz*dir*best,pz=p.z-p.dx*dir*best,e=wrap(atan2(px-b.x,pz-b.z)-b.yaw);
   let bend=0;for(let i=0;i<round(b.v*2/step)+4;i++)bend=max(bend,abs(at(i).bend));
-  const v=min(vmax,sqrt(10/max(bend,.004)),cost>9?15:99);
-  return {steer:clamp(e*2.6,-1,1),gas:b.v<v?1:b.v>v+2.5?-.8:.12,pull:0,x:0,y:0};
+  const v=min(vmax,sqrt((o.grip??13)/max(bend,.004)),cost>9?15:99);
+  return {steer:clamp(e*2.6,-1,1),set:v,brake:b.v>v+2.5?.8:0,pull:0,x:0,y:0};
 }
-const quiet={steer:0,gas:0,pull:0,x:0,y:0};
+const quiet={steer:0,set:0,pull:0,x:0,y:0};
 module.exports={Maa,Karku,pilot,quiet,page,blocks};

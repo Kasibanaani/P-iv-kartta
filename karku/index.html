@@ -60,6 +60,7 @@ button:active{background:#7b5a70;color:#fff}
 #rightBox{display:flex;align-items:flex-start;gap:8px}
 #speedBox{padding:7px 12px 6px;min-height:46px;text-align:right;font-size:clamp(21px,4vmin,29px);font-weight:900;line-height:1.02;letter-spacing:-.03em;min-width:88px}
 #speedBox small{letter-spacing:.02em}
+#speedBox small{white-space:nowrap}#aim{color:var(--gold);font-size:13px;font-weight:800;margin-right:5px;font-variant-numeric:tabular-nums}#speed{font-variant-numeric:tabular-nums}
 .bar{height:5px;background:#f4e3ea45;border-radius:6px;overflow:hidden;margin-top:6px;display:block}
 .bar i{display:block;height:100%;transform-origin:0 0;background:var(--life);border-radius:6px}
 .low{animation:low .8s infinite alternate}@keyframes low{to{opacity:.35}}
@@ -72,9 +73,14 @@ button:active{background:#7b5a70;color:#fff}
 .mark{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:760;white-space:nowrap;will-change:transform}
 .mark svg{width:20px;height:14px;stroke:#2a1826;stroke-width:1.4;fill:var(--gold);margin-top:2px}
 #bikeMark svg{fill:#5fd3c8}
-#gas{position:absolute;left:0;top:0;width:7px;height:120px;border-radius:7px;background:#241830a8;border:1px solid #ffe6cf55;overflow:hidden;opacity:.92}
+#gas{position:absolute;left:0;top:0;width:68px;display:flex;flex-direction:column;align-items:center;gap:7px}
+#gas b{font-size:32px;font-weight:900;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 2px #1c0a24,0 0 10px #1c0a24d9}
+#gas div{position:relative;width:14px;height:150px;border-radius:8px;background:#241830c7;border:1px solid #ffe6cf8c;overflow:hidden}
 #gas i{position:absolute;left:0;right:0;bottom:0;height:100%;background:var(--gold);transform-origin:50% 100%}
-#gas.stop{background:#c5432f;border-color:#ffd2c4}
+#gas u{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:#fff;box-shadow:0 0 0 1px #241830}
+#gas s{position:absolute;left:0;right:0;top:0;height:44.4%;border-bottom:2px solid #fff4e6;background:repeating-linear-gradient(135deg,#ffe6cf38 0 3px,#0000 3px 7px)}
+#gas.more s{background:none}
+#gas.stop div{background:#c5432f;border-color:#ffd2c4}#gas.stop b{color:#ffb7a8}
 #stick{position:absolute;left:0;top:0;width:0;height:0}
 #stick b,#stick i{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
 #stick b{border:1.5px solid #fff4e666;background:#24183030}
@@ -126,7 +132,7 @@ h2{font-size:clamp(20px,4vmin,27px);font-weight:600;letter-spacing:-.02em;margin
 }
 @media(max-height:340px) and (orientation:landscape){.choice{font-size:16px;padding:5px 12px}#brand{font-size:34px;margin-bottom:6px}.pick{padding-top:6px}}
 @media(max-width:700px) and (orientation:landscape),(max-width:350px){.pick{gap:7px;font-size:12px}.seg button{padding:0 2px;font-size:12px}}
-@media(max-width:380px){#goalBox{padding:6px 8px 7px 3px;font-size:14px;gap:5px}#goalBox small{font-size:10.5px;letter-spacing:0;white-space:nowrap}#rightBox{gap:5px}#strip{gap:5px}#speedBox{min-width:74px;padding:6px 9px 8px}.moves{grid-template-columns:118px 1fr}}
+@media(max-width:380px){#goalBox{padding:6px 8px 7px 3px;font-size:14px;gap:5px}#goalBox small{font-size:10.5px;letter-spacing:0;white-space:nowrap}#rightBox{gap:5px}#strip{gap:5px}#speedBox{min-width:74px;padding:6px 8px 8px}#aim{font-size:12px;margin-right:3px}.moves{grid-template-columns:118px 1fr}}
 @media(prefers-reduced-motion:reduce){.low{animation:none}button{transition:none}}
 </style>
 </head>
@@ -142,7 +148,7 @@ h2{font-size:clamp(20px,4vmin,27px);font-weight:600;letter-spacing:-.02em;margin
    <nav id="menu" aria-label="Valitse peli">
     <button id="resumeSaved" class="choice lead" hidden><svg viewBox="0 0 36 36"><path d="M2 25h32M5 25V11M31 25V11M5 11q13 13 26 0M12 25v-8M18 25v-7.500M24 25v-8M2 15l3-4M34 15l-3-4"/></svg><span>Jatka sillalta<small id="savedInfo"></small></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg></button>
     <button id="escape" class="choice lead"><svg viewBox="0 0 36 36"><path d="M2 29 13 11l6 9 5-7 10 16M15 29l2-6 3 6"/><path d="M24 7a4 4 0 1 0 5 5 5 5 0 0 1-5-5Z"/></svg><span>Pako<small id="escapeInfo">Kylän läpi ja solan yli ennen yötä</small></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg></button>
-    <button id="free" class="choice"><svg viewBox="0 0 36 36"><circle cx="7.500" cy="26" r="5.500"/><circle cx="7.500" cy="26" r="1.500"/><circle cx="29" cy="26" r="5.500"/><circle cx="29" cy="26" r="1.500"/><path d="M29 26 24 9M21 9.500l6-1.500M25.500 15.500l8 2M2 13l7 1.500h6l3-3h6.500M9 14.500l3.500 4h9l3-6M13 18.500l1.500 6.500h6l1.500-6.500M7.500 26l7-1M4 18.500l8-1"/></svg><span>Vapaa ajo<small>Koko laakso, ei kiirettä</small></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg></button>
+    <button id="free" class="choice"><svg viewBox="0 0 36 36"><circle cx="8" cy="25.500" r="6.500"/><circle cx="8" cy="25.500" r="2.500"/><circle cx="28.500" cy="25.500" r="6.500"/><circle cx="28.500" cy="25.500" r="2.500"/><path d="M28.500 25.500 23.500 10M20 11.500l6.500-2.500M2.500 13.500l5 1.500h6l3.500-2.500h7M8.500 15l4 4M14.500 17.500l1 7.500h5.500l2.500-9M10.500 25h5M27 17l5.500-.5"/></svg><span>Vapaa ajo<small>Koko laakso, ei kiirettä</small></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg></button>
    </nav>
    <div class="pick"><span id="crowdLabel">Zombeja</span><div class="seg" role="group" aria-labelledby="crowdLabel" id="crowd"><button data-n="0">Ei</button><button data-n="1">Vähän</button><button data-n="2">Sopivasti</button><button data-n="3">Paljon</button></div></div>
    <p id="problem" role="alert" hidden>Peli vaatii WebGL 2 -tuen.</p>
@@ -155,13 +161,13 @@ h2{font-size:clamp(20px,4vmin,27px);font-weight:600;letter-spacing:-.02em;margin
  </div>
 </section>
 <section class="layer" id="hud" hidden aria-label="Peli">
- <div id="gas" hidden aria-hidden="true"><i></i></div><div id="stick" hidden aria-hidden="true"><b></b><i></i></div>
+ <div id="gas" hidden aria-hidden="true"><b></b><div><i></i><u></u><s></s></div></div><div id="stick" hidden aria-hidden="true"><b></b><i></i></div>
  <div class="mark" id="goalMark" hidden aria-hidden="true"><span></span><svg viewBox="0 0 20 14"><path d="M2 2h16L10 12Z"/></svg></div>
  <div class="mark" id="bikeMark" hidden aria-hidden="true"><span></span><svg viewBox="0 0 20 14"><path d="M2 2h16L10 12Z"/></svg></div>
  <div id="strip">
   <div class="glass" id="goalBox"><svg id="needle" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 26 27 16 21 6 27Z"/></svg><div><span id="goal"></span><small id="goalInfo"></small><span class="bar" id="life" role="img" aria-label="Kunto"><i></i></span></div></div>
   <div id="rightBox">
-   <div class="glass" id="speedBox"><span id="speed">0</span><small id="unit">km/h</small></div>
+   <div class="glass" id="speedBox"><span id="speed">0</span><small><span id="aim"></span>km/h</small></div>
    <button id="pause" class="round" aria-label="Tauko"><svg viewBox="0 0 24 24" stroke-width="4"><path d="M8 5V19M16 5V19" stroke-width="4"/></svg></button>
   </div>
  </div>
@@ -565,7 +571,7 @@ const Karku=(()=>{
   const spread=[[8,2,.19],[9,3,.19],[12,4,.25],[13,5,.25],[10,11,.15],[12,13,.15],[0,10,.25],[0,11,.25],[8,4,.14],[9,5,.14],[0,4,.45],[0,5,.45],[6,7,.33]];
   const fat=[.13,.1,.1,.1,.11,.11,.07,.07,.06,.06,.08,.08,.08,.08];
   const upright=[[0,1.18,.02],[0,1.01,0],[.15,.96,0],[-.15,.96,0],[.085,.6,-.02],[-.085,.6,-.02],[.27,.80,.08],[-.27,.80,.08],[.33,.66,.24],[-.33,.66,.24],[.12,.32,.08],[-.12,.32,.08],[.12,.05,0],[-.12,.05,0]];
-  const riding=[[0,1.52,.02],[0,1.36,-.06],[.15,1.30,-.08],[-.15,1.30,-.08],[.085,.96,-.24],[-.085,.96,-.24],[.30,1.16,.05],[-.30,1.16,.05],[.32,1.06,.27],[-.32,1.06,.27],[.2,.78,.05],[-.2,.78,.05],[.2,.46,-.05],[-.2,.46,-.05]];
+  const riding=[[0,1.43,.02],[0,1.27,-.06],[.15,1.21,-.08],[-.15,1.21,-.08],[.085,.87,-.24],[-.085,.87,-.24],[.30,1.07,.05],[-.30,1.07,.05],[.34,.98,.28],[-.34,.98,.28],[.22,.72,.09],[-.22,.72,.09],[.25,.42,.01],[-.25,.42,.01]];
   // origo jaloissa, vel m/s, spin rad/s, k mittakaava.
   function limp(o,q,vel,spin,k,shape=upright){
     const now=[],old=[];
@@ -630,11 +636,12 @@ const Karku=(()=>{
   const day=300,dusk=.72;
   // Tallennuspiste matkana Solatiellä: heti sillan ja sen romujen takana.
   const checkpoint=Maa.main[Maa.nearest(Maa.main,Maa.bridge.x,Maa.bridge.z)].s+58;
-  const limits={road:39,rough:23,reverse:2.4};
+  // Huiput: asfaltti 180, polku 140 ja pelto 110 km/h.
+  const limits={road:50.02,dirt:38.9,rough:30.6,reverse:2.4};
   function fresh(mode='pako',level=2,from='alku'){
     const s=Maa.start,y=ground(s.x,s.z);
     const g={mode,level,time:0,phase:mode==='pako'?'silta':'vapaa',hour:0,events:[],debris:[],zombies:[],knocked:0,top:0,air:0,flips:0,travel:0,over:null,saved:from==='silta',noise:0,
-      bike:{x:s.x,z:s.z,y,yaw:s.yaw,v:0,vy:0,lean:0,steer:0,slide:0,pitch:0,roll:0,wheelie:0,air:null,turn:0,bob:0,bobV:0,wobble:0,gas:0,brake:0,down:null,wet:0,rpm:0,skid:0,landed:null},
+      bike:{x:s.x,z:s.z,y,yaw:s.yaw,v:0,vy:0,lean:0,steer:0,slide:0,pitch:0,roll:0,wheelie:0,air:null,turn:0,bob:0,bobV:0,wobble:0,gas:0,brake:0,down:null,wet:0,rpm:0,skid:0,landed:null,set:0,cap:50,push:0},
       boy:{on:true,x:s.x,z:s.z,y,yaw:s.yaw,vx:0,vz:0,vy:0,v:0,hp:1,hurt:-9,safe:0,walk:0,strike:null,chain:0,queue:null,fall:null,mount:0,look:s.yaw,pain:0},next:0};
     if(g.saved){
       const q=Maa.lineY(Maa.main,checkpoint+6),b=g.bike;b.x=q.x+q.dz*1.4;b.z=q.z-q.dx*1.4;b.y=ground(b.x,b.z);b.yaw=atan2(q.dx,q.dz);g.phase='sola';g.hour=.30;
@@ -683,7 +690,7 @@ const Karku=(()=>{
     const q=frame(b.yaw,b.pitch+b.wheelie,b.roll),w=min(13,2.5+power*.36);
     p.fall=limp([b.x,b.y,b.z],q,[vel[0]*.92+push[0],max(vel[1],0)+1.8+.085*power,vel[2]*.92+push[1]],[w*v,-sign(b.lean||push[0]||1)*2,-w*u],1.2,riding);
     p.fall.why=why;p.on=false;p.strike=null;
-    b.down={t:0,still:0,way:b.yaw,q,v:[vel[0]*.86-push[0]*.4,max(vel[1],0)+.9+.03*power,vel[2]*.86-push[1]*.4],w:[rand(-1,1)*2+v*power*.06,rand(-2,2),sign(b.lean||1)*-4]};b.air=null;b.gas=0;
+    b.down={t:0,still:0,way:b.yaw,q,v:[vel[0]*.86-push[0]*.4,max(vel[1],0)+.9+.03*power,vel[2]*.86-push[1]*.4],w:[rand(-1,1)*2+v*power*.06,rand(-2,2),sign(b.lean||1)*-4]};b.air=null;b.gas=0;b.set=b.push=0;
     hurt(g,.07+.012*max(0,power-7),0,true);
     say(g,'kaatui',{why,power:sat(power/30),x:b.x,y:b.y,z:b.z});noise(g,b.x,b.z,60,.8);
     // Rysähdys kutsuu muutaman paikalle näkymättömistä.
@@ -702,34 +709,35 @@ const Karku=(()=>{
     const b=g.bike,p=g.boy,A=b.air;
     let u=sin(b.yaw),v=cos(b.yaw);
     const fast=abs(b.v),S=surface(b.x,b.z),wetY=water(b.x,b.z),deep=wetY>-90?max(0,wetY-b.y):0;
-    const gas=max(0,c.gas),stop=max(0,-c.gas);
+    // Nopeus asetetaan ja pysyy, kunnes sitä muutetaan. Jarru vaikuttaa vain painettuna.
+    if(c.set!==undefined)b.set=clamp(c.set,0,limits.road);
+    const stop=sat(c.brake||0);
     b.wet=follow(b.wet,deep>.05?1:0,6,dt);b.grip=S.grip;b.tar=S.tar;
     b.wobble=max(0,b.wobble-dt*(.55+.3*S.tar));
-    b.gas=follow(b.gas,gas,9,dt);b.brake=follow(b.brake,stop,12,dt);
-    b.steer=follow(b.steer,c.steer,11,dt);
+    b.brake=follow(b.brake,stop,12,dt);
+    b.steer=follow(b.steer,c.steer,15,dt);
     if(!A){
       const [gx,gz]=slope(b.x,b.z,b.y+1),along=gx*u+gz*v,across=gx*v-gz*u,shake=S.tar>.5?0:sat(fast/18);
-      const top=lerp(limits.rough+6*S.dirt,limits.road,S.tar)*(1-.6*sat(deep*1.4));
-      // Veto on kova alussa ja tasoittuu huippua kohti. Pehmeä maa syö vauhtia.
-      let a=-9*along*.62-.22*sign(b.v)-b.v*.012;
-      const aim=top*gas;
-      if(b.gas>.02&&b.v<aim)a+=(b.v<0?14:(3.4+6.4*b.gas)*pow01(1-(b.v/top)**2,.8))*sat((aim-b.v)/3.2);
-      else if(gas>.02&&!stop)a-=min(4.6,(b.v-aim)*1.1);
-      if(b.v>top)a-=(b.v-top)*1.4;
-      if(b.gas<.04&&fast>.3)a-=sign(b.v)*(.42+fast*.020+(1-S.tar)*(.5+fast*.03));
+      const top=lerp(lerp(limits.rough,limits.dirt,S.dirt),limits.road,S.tar)*(1-.6*sat(deep*1.4));b.cap=follow(b.cap,top,6,dt);
+      // Veto on kova alussa ja tasoittuu huippua kohti. Vastukset lasketaan mukaan, joten vauhti asettuu täsmälleen asetettuun.
+      const aim=min(b.set,top),drag=9*along*.62+.22*sign(b.v)*sat(fast*2)+b.v*.012,pull=lerp(15,5,pow01(fast/limits.road,.75))*(.55+.45*S.grip);
+      b.push=follow(b.push,stop>.02?0:clamp((aim-b.v)*2.6+drag,-6.2,pull),11,dt);
+      b.gas=follow(b.gas,stop>.02||b.set<.5?0:sat(max(0,b.push)/pull*.8+.13+.30*fast/limits.road),9,dt);
+      let a=b.push-drag;
+      if(b.v>top)a-=(b.v-top)*.7;
       if(deep>.02)a-=sign(b.v)*min(9,deep*b.v*b.v*.05);
       if(b.brake>.02){if(b.v>.35)a-=b.brake*(13.5*S.grip+1.2);else if((b.halt=(b.halt||0)+dt)>.4)a-=b.brake*4*(b.v>-limits.reverse?1:0)}else b.halt=0;
       const was=b.v;b.v+=a*dt;
       if(was>.35&&b.v<0)b.v=0;
-      if(!gas&&!stop&&fast<.6&&abs(along)<.35)b.v*=1-3*dt;
+      if(b.set<.5&&!stop&&fast<.6&&abs(along)<.35)b.v*=1-3*dt;
       // Kallistus kääntää. Hiljaa käännetään ohjaustangosta.
       const want=b.steer*(.16+.76*smooth(fast/15));
-      b.lean=follow(b.lean,want,6.2-1.2*sat(fast/38),dt);
+      b.lean=follow(b.lean,want,8.6-2*sat(fast/50),dt);
       const low=sat(fast/5.5);
-      let yawRate=lerp(b.steer*2.5*min(1,fast/2.4),tan(b.lean)*9.8*1.34/max(fast,5.5),smooth(low))*sign(b.v||1);
-      yawRate=clamp(yawRate,-2.7,2.7)*(1-.5*sat(b.wheelie*1.6));
+      let yawRate=lerp(b.steer*3.2*min(1,fast/2.4),tan(b.lean)*9.8*1.95/max(fast,5.5),smooth(low))*sign(b.v||1);
+      yawRate=clamp(yawRate,-3.3,3.3)*(1-.5*sat(b.wheelie*1.6));
       // Pito: ylimenevä osa vie takapyörän sivuun. Jarru irrottaa sen tahallaan.
-      const hold=S.grip*(17-9*b.brake*sat((fast-7)/6)-3.4*b.gas*(1-S.tar)),need=b.v*yawRate,over=max(0,abs(need)-hold)*sign(need);
+      const hold=(.25+.75*S.grip)*(25.5-13*b.brake*sat((fast-7)/6)-4*b.gas*(1-S.tar)),need=b.v*yawRate,over=max(0,abs(need)-hold)*sign(need);
       b.slide-=over*dt*1.15;b.slide-=across*4*(1-S.tar)*dt;
       b.slide*=exp(-(1.7+3.8*S.grip)*dt);b.slide=clamp(b.slide,-9,9);
       b.v-=abs(b.slide)*.34*dt*sign(b.v);
@@ -742,8 +750,8 @@ const Karku=(()=>{
         if(abs(e)<.42)b.yaw+=e*.95*sat((b.v-9)/14)*dt*(1-abs(c.steer)/.16);
       }
       // Keuliminen: paino taakse ja kaasua.
-      const lift=c.pull>.25&&b.gas>.45&&b.v>2&&b.v<31?(c.pull-.25)/.75*.92:0;
-      b.wheelie=follow(b.wheelie,lift+.05*b.gas*(1-sat(b.v/9)),lift>b.wheelie?4.6:6.5,dt);
+      const lift=c.pull>.25&&!stop&&b.set>b.v*.7&&b.v>2&&b.v<42?(c.pull-.25)/.75*.92:0;
+      b.wheelie=follow(b.wheelie,lift+.15*sat(b.push/12)*(1-sat(b.v/20)),lift>b.wheelie?4.6:6.5,dt);
       if(b.wheelie>.35)g.wheel=(g.wheel||0)+dt;else{if(g.wheel>1.4)say(g,'temppu',{name:'Keuliminen',extra:g.wheel.toFixed(1).replace('.',',')+' s'});g.wheel=0}
       u=sin(b.yaw);v=cos(b.yaw);
       b.x+=(u*b.v+v*b.slide)*dt;b.z+=(v*b.v-u*b.slide)*dt;
@@ -787,13 +795,13 @@ const Karku=(()=>{
     }
     // Jousitus: kaksi vaimennettua iskua yhteen lukuun.
     b.bobV+=(-150*b.bob-13*b.bobV)*dt;b.bob=clamp(b.bob+b.bobV*dt,-.20,.13);
-    b.rpm=follow(b.rpm,sat(.18+.34*b.gas+(b.air||b.wheelie>.3?.55*b.gas:0)+((fast*1.0)%9.5)/9.5*.42*sat(fast/4)+fast/90),8,dt);
+    b.rpm=follow(b.rpm,sat(.18+.34*b.gas+(b.air||b.wheelie>.3?.55*b.gas:0)+((fast*1.0)%9.5)/9.5*.42*sat(fast/4)+fast/120),8,dt);
     g.top=max(g.top,b.v);
     hitThings(g,dt);
     if(p.on)Object.assign(p,{x:b.x,y:b.y,z:b.z,yaw:b.yaw,vx:u*b.v,vz:v*b.v});
     if(b.wobble>1)crash(g,'Tasapaino petti');
     g.noise-=dt;
-    if(g.noise<=0){g.noise=.3;noise(g,b.x,b.z,16+34*b.rpm+44*b.gas,.34)}
+    if(g.noise<=0){g.noise=.3;noise(g,b.x,b.z,18+32*b.rpm+34*b.gas+20*sat(fast/28),.34)}
   }
   const pow01=(a,b)=>max(0,a)**b;
   // Lennon kesto maahan samalla radalla.
@@ -804,11 +812,11 @@ const Karku=(()=>{
   }
   function hitThings(g,dt){
     const b=g.bike,u=sin(b.yaw),v=cos(b.yaw);
-    for(const lead of [.72,-.35]){
+    for(const lead of [.80,-.42]){
       const x=b.x+u*lead,z=b.z+v*lead;
       for(const o of around(x,z)){
         if(b.y>o.y+o.h||b.y+1.5<(o.y??-1e9)-1&&!o.tree)continue;
-        const [d,nx,nz]=gap(o,x,z),r=.30;
+        const [d,nx,nz]=gap(o,x,z),r=.33;
         if(d>=r)continue;
         const X=u*b.v+v*b.slide,Z=v*b.v-u*b.slide,into=-(X*nx+Z*nz);
         b.x+=nx*(r-d+.005);b.z+=nz*(r-d+.005);
@@ -817,7 +825,7 @@ const Karku=(()=>{
         if(into>limit){crash(g,o.why,[nx*into*(o.rail?-.1:.55),nz*into*(o.rail?-.1:.55)]);return}
         // Loiva osuma ohjaa pyörän seinän suuntaan, suora pysäyttää.
         const tx=X+nx*into*1.18,tz=Z+nz*into*1.18,s=tx*u+tz*v;
-        b.v=s*(1-min(.5,into*.045));b.slide=0;
+        b.v=s*(1-min(.5,into*.045));b.slide=0;b.push=0;if(into>2&&abs(b.v)<2)b.set=0;
         const along=wrap(atan2(tx,tz)-b.yaw);if(abs(along)<1.3&&b.v>2)b.yaw+=along*.8;
         b.wobble=min(.98,b.wobble+into*.032);if(into>1.5)say(g,'kolahti',{power:sat(into/9),x,y:b.y+.5,z,rail:o.rail});
         if(into>3)noise(g,x,z,40,.7);
@@ -927,7 +935,7 @@ const Karku=(()=>{
     d.q0=d.q.slice();d.from=[b.x,b.z];d.still=1;
   }
   function leave(g){
-    const p=g.boy,b=g.bike;p.on=false;p.vx=p.vz=0;b.v=0;b.lean=0;b.gas=0;b.brake=0;
+    const p=g.boy,b=g.bike;p.on=false;p.vx=p.vz=0;b.v=0;b.lean=0;b.gas=0;b.brake=0;b.set=b.push=0;
     // Alas sille puolelle, jossa on tilaa.
     for(const s of [-1,1]){const x=b.x+cos(b.yaw)*s*.85,z=b.z-sin(b.yaw)*s*.85;p.x=x;p.z=z;if(!around(x,z).some(o=>gap(o,x,z)[0]<.32))break}
     p.y=ground(p.x,p.z,b.y+1);p.yaw=p.look=b.yaw;p.walk=0;p.left=g.time;say(g,'pois');
@@ -1097,7 +1105,7 @@ const Karku=(()=>{
       }
       const k=1-exp(-9*dt),s=(p.x-b.x)*cos(b.yaw)-(p.z-b.z)*sin(b.yaw)>0?1:-1;p.x=lerp(p.x,b.x+cos(b.yaw)*s*.45,k);p.z=lerp(p.z,b.z-sin(b.yaw)*s*.45,k);p.y=ground(p.x,p.z,p.y+1);p.yaw+=wrap(b.yaw-p.yaw)*k;p.v=0;
       if(p.mount<=0){
-        p.mount=0;p.on=true;if(b.down){b.yaw=b.down.face;b.down=null}b.roll=b.lean=0;b.v=0;b.vy=0;b.wobble=0;b.air=null;b.pitch=0;b.y=ground(b.x,b.z,b.y+1);p.strike=null;
+        p.mount=0;p.on=true;if(b.down){b.yaw=b.down.face;b.down=null}b.roll=b.lean=0;b.v=0;b.vy=0;b.set=b.push=0;b.wobble=0;b.air=null;b.pitch=0;b.y=ground(b.x,b.z,b.y+1);p.strike=null;
       }
     }else if(!g.over)walkStep(g,dt,c);
     slideBike(g,dt);strikeStep(g,dt);
@@ -2038,46 +2046,67 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   }
   const dead=[undead(.0225),undead(.040)];
 
-  /* ---- Moottoripyörä: kevyt ja korkea kulkupeli hiekalle ja asfaltille. Origo maassa, z eteen. ---- */
-  const metal={tank:0x1f8a86,tank2:0xf3e6c4,dark:0x2b2a33,steel:0xb8bcc6,black:0x24222a,seat:0x4a3a3a,rust:0xa86a4a,rim:0xcfae62,red:0xff5a3c,lamp:0xfff1c4};
-  const wheelR=.335,axleF=.74,axleB=-.68;
+  /* ---- Moottoripyörä: jäbän itse rakentama. Matala runko, ylileveät nappularenkaat, polttomoottorin rinnalla sähköveto takanavassa.
+     Vasemmalla akkukanisteri ja oranssi kaapeli, oikealla kaksi lyhyttä putkea. Origo maassa, z eteen. ---- */
+  const metal={tank:0x1f8a86,tank2:0xf3e6c4,dark:0x2b2a33,steel:0xb8bcc6,black:0x24222a,seat:0x4a3a3a,rust:0xa86a4a,rim:0xcfae62,red:0xff5a3c,lamp:0xfff1c4,glow:0x7dfbe6,cable:0xff9a3a,frame:0x3b3746,crate:0xe0a63a};
+  const wheelR=.330,axleF=.86,axleB=-.70,headAt=[.93,.50],headAxis=[.575,-.38];
   const bikeModel=(()=>{
-    const plate=0xf6efdc,bolt=0x34303c,fin=0x8a8e9b;
+    const bolt=metal.frame,fin=0x8a8e9b,left=(x,a,b)=>x<0?a:b;
     const body=sculpt([
-      // Tankki ja leveät kyljet, jotka kääntyvät jäähdyttimen eteen.
-      el(0,.900,.12,.150,.110,.235,(x,y,z)=>abs(x)<.045?metal.tank2:metal.tank,.02),cap(0,1.0,.13,0,1.022,.13,.036,.030,metal.steel),
-      both(swing(box(.175,.795,.235,.030,.150,.185,.028,(x,y,z)=>y-.80+(z-.2)*.75>.045?metal.tank:y-.80+(z-.2)*.75>-.02?metal.tank2:metal.tank,.02),'y',[.175,.795,.235],-.22)),
-      both(box(.128,.76,.30,.030,.13,.035,.012,bolt)),
-      // Pitkä satula, korkea takalokasuoja, numerokilvet ja takavalo.
-      box(0,.905,-.33,.112,.048,.325,.040,metal.seat,.03),cap(0,.90,-.60,0,.985,-1.02,.098,.075,metal.tank,.04),box(0,.985,-1.06,.105,.020,.060,.016,metal.tank,.03),el(0,.930,-1.055,.062,.030,.022,metal.red),
-      both(swing(box(.150,.775,-.46,.022,.115,.165,.020,(x,y,z)=>abs(y-.78)<.070&&abs(z+.46)<.105?plate:metal.tank,.01),'y',[.150,.775,-.46],.10)),
-      // Moottori: lohko, vino jäähdytysripasylinteri ja kopat.
-      box(0,.485,.05,.135,.135,.185,.05,metal.steel,.02),...[0,1,2,3,4].map(i=>box(0,.625+.040*i,.105+.014*i,.150,.0125,.125,.010,i&1?fin:bolt)),cap(0,.60,.10,0,.82,.18,.092,.080,metal.steel,.01),
-      both(cap(.125,.475,-.02,.168,.475,-.02,.100,.088,bolt,.01)),both(cap(.150,.50,.13,.176,.50,.13,.052,.044,fin,.006)),
-      cap(0,.97,.40,0,.44,.27,.038,.036,bolt,.01),cap(0,.90,.36,0,.80,-.50,.032,.030,bolt),cap(0,.36,.24,0,.34,-.12,.040,.042,bolt,.01),cap(0,.36,-.12,0,.80,-.24,.034,.030,bolt,.01),
-      // Takahaarukka, iskunvaimennin ja ketju.
-      both(cap(.112,.38,-.08,.118,wheelR,axleB,.034,.028,metal.steel)),cap(0,.44,-.30,0,.78,-.36,.040,.040,metal.red-0x2a1a10),box(-.135,.395,-.36,.010,.055,.30,.008,bolt),
-      // Pakoputki kiertää kyljelle ja paksu vaimennin nousee taakse.
-      cap(.085,.64,.235,.195,.42,.18,.034,.038,metal.rust,.01),cap(.195,.42,.18,.205,.50,-.20,.038,.040,metal.rust,.01),cap(.205,.50,-.20,.212,.70,-.42,.042,.060,metal.rust,.01),cap(.212,.70,-.42,.215,.83,-.92,.072,.066,metal.steel,.012),cap(.215,.83,-.92,.215,.845,-.97,.040,.036,metal.black),
-      both(cap(.13,.365,-.02,.245,.365,-.02,.020,.024,metal.black)),el(0,.74,-.62,.066,.050,.20,metal.black,.03)
-    ],.0300);
-    const front=sculpt([both(cap(.112,wheelR,axleF,.100,1.02,.42,.034,.038,metal.steel)),both(cap(.110,.60,.61,.100,1.0,.425,.047,.046,metal.tank2)),both(box(.118,.46,.70,.018,.12,.045,.014,metal.tank,.01)),
-      box(0,.995,.42,.140,.026,.045,.018,bolt),box(0,.80,.515,.138,.024,.040,.016,bolt),
-      // Etulokasuoja on kuin nokka.
-      cap(0,.780,.50,0,.775,.80,.092,.082,metal.tank,.02),cap(0,.775,.80,0,.735,1.10,.082,.046,metal.tank,.02),cap(0,1.0,.40,0,1.075,.365,.036,.036,bolt),
-      cap(-.16,1.10,.355,.16,1.10,.355,.022,.022,metal.steel,.01),cap(-.12,1.105,.36,.12,1.105,.36,.042,.042,metal.tank2,.01),both(cap(.16,1.10,.355,.385,1.115,.265,.0215,.0215,metal.steel,.01)),both(cap(.27,1.108,.314,.420,1.116,.252,.031,.031,metal.black)),
-      both(cap(.30,1.090,.375,.425,1.100,.318,.036,.028,metal.tank,.01)),
-      box(0,.945,.520,.140,.150,.034,.032,plate,.02),el(0,.925,.552,.096,.090,.040,bolt,.008),el(0,.925,.580,.074,.072,.022,metal.lamp)
-    ],.0258);
+      // Kotelo on hitsattu levyistä: keula leveä, vasen kylki paikattu ruosteisella levyllä.
+      swing(box(0,.800,.185,.158,.092,.300,.050,(x,y,z)=>abs(x)<.042?metal.tank2:x<-.10&&z>-.02&&z<.22&&y<.86?metal.rust:metal.tank,.02),'x',[0,.800,.185],.13),
+      both(swing(box(.205,.735,.400,.034,.100,.140,.022,(x,y,z)=>z>.500?bolt:y>.780?metal.tank2:z>.375&&abs(y-.70)<.055&&((y-.645)/.037+9)%1<.5?bolt:metal.tank,.015),'y',[.205,.735,.400],-.20)),
+      // Matala satula ja lyhyt perä, takarengas jää näkyviin.
+      swing(box(0,.785,-.270,.142,.050,.255,.042,metal.seat,.02),'x',[0,.785,-.270],-.08),swing(box(0,.838,-.560,.132,.072,.135,.040,(x,y,z)=>abs(x)<.042?metal.tank2:metal.tank,.03),'x',[0,.838,-.560],-.24),
+      box(0,.850,-.700,.124,.022,.020,.010,metal.red),box(0,.790,-.660,.158,.022,.040,.014,bolt),
+      // Putkirunko.
+      both(cap(.060,.905,.490,.190,.640,.020,.026,.026,bolt)),both(cap(.190,.640,.020,.140,.775,-.580,.026,.024,bolt)),both(cap(.060,.860,.500,.185,.360,.330,.028,.026,bolt)),both(cap(.185,.360,.330,.200,.340,-.160,.028,.030,bolt)),both(cap(.200,.340,-.160,.190,.640,.020,.028,.026,bolt)),
+      // Moottori: matala lohko, ripasylinteri ja kopat. Oikealla kytkinkoppa, vasemmalla hehkuva staattori.
+      box(0,.450,.080,.170,.140,.215,.045,metal.steel,.02),...[0,1,2,3].map(i=>box(0,.600+.042*i,.120+.012*i,.172,.0130,.135,.010,i&1?fin:bolt)),
+      cap(.150,.450,.030,.232,.450,.030,.118,.100,bolt,.01),cap(.225,.450,.030,.244,.450,.030,.066,.060,fin,.004),
+      cap(-.150,.450,.030,-.226,.450,.030,.122,.112,bolt,.01),swing(ring(-.232,.450,.030,.080,.022,.024,metal.glow),'z',[-.232,.450,.030],PI/2),cap(-.226,.450,.030,-.250,.450,.030,.046,.040,metal.rim),
+      box(0,.285,.060,.150,.020,.230,.014,fin),
+      // Akkukanisteri ja kaapeli takanapaan.
+      box(-.245,.600,-.300,.062,.098,.135,.026,(x,y,z)=>abs(z+.300)<.022||abs(z+.395)<.016||abs(z+.205)<.016?bolt:metal.crate),box(-.309,.640,-.300,.008,.018,.085,.006,metal.glow),
+      cap(-.262,.520,-.420,-.300,.450,-.560,.017,.017,metal.cable,.008),cap(-.300,.450,-.560,-.285,wheelR+.02,-.690,.017,.017,metal.cable,.008),
+      // Lyhyet putket oikealla.
+      cap(.160,.660,.250,.262,.560,.120,.036,.038,metal.rust,.01),cap(.262,.560,.120,.272,.590,-.180,.040,.042,metal.rust,.01),cap(.272,.590,-.180,.288,.665,-.600,.058,.062,metal.steel,.008),cap(.288,.665,-.600,.289,.674,-.650,.042,.042,metal.black),
+      cap(.165,.600,.220,.268,.455,.100,.034,.036,metal.rust,.01),cap(.268,.455,.100,.276,.470,-.180,.038,.040,metal.rust,.01),cap(.276,.470,-.180,.290,.530,-.560,.052,.056,metal.steel,.008),cap(.290,.530,-.560,.291,.538,-.610,.038,.038,metal.black),
+      // Leveä takahaarukka ja kaksi näkyvää iskunvaimenninta.
+      both(cap(.215,.400,-.130,.238,wheelR,axleB,.044,.040,fin)),both(cap(.232,wheelR,axleB-.020,.262,wheelR,axleB-.020,.050,.044,bolt)),
+      both(cap(.205,.450,-.500,.165,.760,-.400,.022,.024,metal.steel)),both(cap(.200,.500,-.484,.177,.670,-.430,.040,.040,metal.red-0x2a1a10)),
+      both(cap(.200,.365,.050,.300,.365,.050,.022,.026,metal.black))
+    ],.0310);
+    const front=sculpt([
+      // Paksu ylösalainen haarukka leveän renkaan ympärillä.
+      both(cap(.190,wheelR,axleF,.180,.590,.720,.034,.036,metal.steel)),both(cap(.180,.590,.720,.160,.985,.464,.052,.050,(x,y,z)=>y<.645?bolt:y>.705&&y<.790?metal.tank:metal.tank2)),both(cap(.170,wheelR,axleF,.226,wheelR,axleF,.046,.044,bolt)),
+      swing(box(0,.790,.592,.200,.026,.052,.016,bolt),'x',[0,.790,.592],.58),swing(box(0,.965,.477,.190,.024,.052,.016,bolt),'x',[0,.965,.477],.58),
+      // Lyhyt lokasuoja renkaan päällä.
+      ...[-.62,-.22,.18].map(a=>swing(box(0,wheelR+.375,axleF,.166,.017,.088,.014,(x,y,z)=>abs(x)<.042?metal.tank2:metal.tank,.02),'x',[0,wheelR,axleF],a)),both(cap(.160,.690,.760,.186,.560,.752,.016,.016,bolt)),
+      // Matala tanko, leveät kahvat ja mittaritaulu.
+      cap(-.200,1.020,.440,.200,1.020,.440,.024,.024,bolt,.01),both(cap(.200,1.020,.440,.425,1.030,.300,.022,.022,metal.steel,.01)),both(cap(.300,1.026,.378,.450,1.032,.285,.032,.032,metal.black)),both(cap(.330,1.010,.430,.462,1.015,.345,.034,.026,metal.tank,.01)),
+      swing(box(0,1.050,.480,.080,.046,.014,.010,(x,y,z)=>abs(x)<.062&&y>1.022&&y<1.080?metal.glow:bolt),'x',[0,1.050,.480],-.50),
+      // Kulmikas valo häkissä: kaksi leveää valopalkkia.
+      box(0,.890,.625,.150,.092,.050,.026,bolt),box(0,.932,.676,.124,.030,.020,.012,metal.lamp),box(0,.850,.676,.124,.030,.020,.012,metal.lamp),both(box(.146,.890,.680,.014,.086,.018,.008,fin)),
+      swing(box(0,1.020,.585,.130,.062,.012,.010,metal.tank),'x',[0,1.020,.585],.62)
+    ],.0285);
+    // Rengas on leveä ja litteä: korkeus tulee kumista, vanne jää pieneksi. Nappulat ovat osa muotoa.
     const wheel=(()=>{
-      const q=[swing(ring(0,0,0,wheelR-.075,.075,.082,metal.black),'z',[0,0,0],PI/2),swing(ring(0,0,0,wheelR-.140,.018,.050,metal.rim,.004),'z',[0,0,0],PI/2),cap(-.095,0,0,.095,0,0,.050,.050,metal.steel),cap(-.060,0,0,-.052,0,0,.120,.120,fin)];
-      for(let i=0;i<9;i++){const a=i*TAU/9;q.push(cap(i&1?.045:-.045,0,0,0,sin(a)*(wheelR-.14),cos(a)*(wheelR-.14),.0105,.0105,metal.steel))}
-      // Kolme riviä nappuloita.
-      for(let i=0;i<18;i++){const a=i*TAU/18,b=(i+.5)*TAU/18;q.push(box(0,sin(a)*(wheelR-.002),cos(a)*(wheelR-.002),.030,.026,.026,.008,metal.black,.006));for(const e of [-.062,.062])q.push(box(e,sin(b)*(wheelR-.018),cos(b)*(wheelR-.018),.018,.028,.028,.008,metal.black,.006))}
-      return sculpt(q,.0300);
+      const W=.188,mid=wheelR-.084,soft=(d,w)=>sat(.5+d/w),lug=(x,y,z)=>{
+        // Keskellä vuorottelevat palat, reunoissa isot olkapäänappulat.
+        const a=atan2(y,z)/TAU*11,q=abs(x),edge=q>.098,row=edge?a+.5:a+(x<0?.25:-.25)+q*2.2,f=abs(row-Math.floor(row)-.5)*2;
+        return soft((edge?.60:.56)-f,.16)*soft(abs(q-.098)-.012,.012)*(edge?1:soft(q-.010,.010));
+      };
+      const tyre={c:(x,y,z)=>hypot(y,z)>wheelR-.022?0x2f2c36:metal.black,k:0,b:[-W-.01,-wheelR-.01,-wheelR-.01,W+.01,wheelR+.01,wheelR+.01],f:(x,y,z)=>{
+        const r=hypot(y,z),crown=.45*x*x,p=abs(x)-W+.052,q=abs(r-mid)-.084+.052,d=hypot(max(p,0),max(q,0))+min(max(p,q),0)-.052;
+        return (r>mid?d+crown+.040*(1-lug(x,y,z)):d)*.8;
+      }};
+      const q=[tyre,swing(ring(0,0,0,.168,.016,.150,metal.rim,.004),'z',[0,0,0],PI/2),cap(-.120,0,0,.120,0,0,.112,.112,fin),cap(-.150,0,0,.150,0,0,.056,.056,metal.steel),swing(ring(-.118,0,0,.086,.014,.018,metal.glow),'z',[-.118,0,0],PI/2)];
+      for(let i=0;i<5;i++){const a=i*TAU/5;q.push(cap(0,sin(a)*.10,cos(a)*.10,0,sin(a)*.172,cos(a)*.172,.026,.022,metal.steel,.01))}
+      return sculpt(q,.0280);
     })();
-    body.shine=c=>c===metal.tank||c===metal.tank2?.55:c===metal.steel||c===fin?.65:c===metal.red?-.5:.12;
-    front.shine=c=>c===metal.lamp?-.5:body.shine(c);wheel.shine=c=>c===metal.steel||c===metal.rim||c===fin?.6:.05;
+    const shiny=c=>c===metal.tank||c===metal.tank2?.55:c===metal.steel||c===fin||c===metal.rim?.65:c===metal.red||c===metal.glow||c===metal.lamp?-.5:.12;
+    body.shine=front.shine=shiny;wheel.shine=c=>c===metal.black?.05:shiny(c);
     return {body:mine(body),front:mine(front),wheel:mine(wheel)};
   })();
 
@@ -2410,7 +2439,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   const jointsOf=f=>[pt(f.N,0,.105*f.k,0),pt(f.C,0,.235*f.k,0),f.arms[0].a,f.arms[1].a,f.legs[0].a,f.legs[1].a,f.arms[0].b,f.arms[1].b,f.arms[0].c,f.arms[1].c,f.legs[0].b,f.legs[1].b,f.legs[0].c,f.legs[1].c];
 
   /* ---- Jäbä ---- */
-  const seat={h:[0,.845,-.20],hr:[0,.24,0],c:[0,.20,0],n:[0,-.08,0],R:[.28,.93,.24],L:[-.28,.93,.24],E:[.9,-.1,-.5],D:[-.9,-.1,-.5],F:[.172,.415,-.03],G:[-.172,.415,-.03],K:[.35,.4,1],M:[-.35,.4,1],
+  const seat={h:[0,.765,-.215],hr:[0,.28,0],c:[0,.22,0],n:[0,-.12,0],R:[.31,.872,.277],L:[-.31,.872,.277],E:[.9,-.1,-.5],D:[-.9,-.1,-.5],F:[.218,.417,.042],G:[-.218,.417,.042],K:[.35,.4,1],M:[-.35,.4,1],
     b:[.1,.8,-.6],w:[1,1,1,1],o:[0,0,1,0],q:[0,0,.12,.12]};
   const copy=p=>{const o={};for(const k of keysOf)o[k]=p[k].slice();return o};
   const boyState=()=>({p:null,v:null,gaze:[0,0,0],joints:null,off:null,phase:0,last:0,fallT:0,wheel:0,leaned:0,drive:0,ready:0,land:9,force:0,gasAt:0,rise:null});
@@ -2544,7 +2573,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   let bikeAt=null;
   function drawBike(b,dt){
     let R;
-    if(b.down){R=orient(basis([b.x,b.y,b.z]),b.down.q);R.o=add(R.o,[0,.17*(1-(b.down.rise||0)),0])}
+    if(b.down){R=orient(basis([b.x,b.y,b.z]),b.down.q);R.o=add(R.o,[0,.21*(1-(b.down.rise||0)),0])}
     else{
       R=orient(basis([b.x,b.y,b.z]),Karku.frame(b.yaw,b.pitch,b.roll));
       // Keula nousee takapyörän varassa.
@@ -2553,11 +2582,11 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     me.wheel+=(b.down?b.gas:b.v+(b.skid>.5&&b.gas>.6?3:0))*dt/wheelR;
     const slow=1-smooth((abs(b.v)-2)/12),st=b.down?.5*(b.down.side||1):b.steer*(.06+.46*slow)+clamp(b.slide*-.07,-.5,.5)+(b.wobble>.1?.22*b.wobble*sin(me.t*17):0)-(b.air?b.steer*.1:0);
     const squat=b.down?0:.045*b.gas*(1-sat(abs(b.v)/30))-.075*b.brake*sat(abs(b.v)/5),B=turn(shift(R,0,b.bob*.9,0),0,squat,0);
-    const pivot=pt(B,0,.98,.42),axis=unit(vec(B,0,.65,-.30)),front=spinBasis(B,pivot,axis,st),fork=spinBasis(R,pt(R,0,.98,.42),unit(vec(R,0,.65,-.30)),st);
+    const turned=q=>spinBasis(q,pt(q,0,...headAt),unit(vec(q,0,...headAxis)),st),front=turned(B),fork=turned(R);
     const shade=.35;
     put(bikeModel.body,B,1,1,1,0,0,shade,1);put(bikeModel.front,front,1,1,1,0,0,shade,1);
-    put(bikeModel.wheel,turn(shift(R,0,wheelR,axleB),0,-me.wheel,0),1.10,1,1,0,0,shade,1);put(bikeModel.wheel,turn(shift(fork,0,wheelR,axleF),0,-me.wheel,0),.86,1,1,0,0,shade,1);
-    bikeAt={R,B,front,lamp:pt(front,0,.935,.60),aim:front};
+    put(bikeModel.wheel,turn(shift(R,0,wheelR,axleB),0,-me.wheel,0),1,1,1,0,0,shade,1);put(bikeModel.wheel,turn(shift(fork,0,wheelR,axleF),0,-me.wheel,0),.80,1,1,0,0,shade,1);
+    bikeAt={R,B,front,lamp:pt(front,0,.890,.72),aim:front};
     return bikeAt;
   }
   function boy(g,time,dt,eye,title){
@@ -2575,7 +2604,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     if(p.on){
       me.drive=follow(me.drive,dt>0?(b.lean-me.leaned)/dt:0,12,dt);me.leaned=b.lean;me.gasAt=follow(me.gasAt,b.gas,3.2,dt);
       R=at.B;want=ridePose(b,p,time);
-      grips=[1,-1].map(s=>pt(at.front,s*.335,1.118,.283));pegs=[1,-1].map(s=>pt(at.B,s*.205,.497,-.025));
+      grips=[1,-1].map(s=>pt(at.front,s*.372,1.046,.332));pegs=[1,-1].map(s=>pt(at.B,s*.262,.500,.050));
       const u=b.yaw+b.turn*.35*sat(abs(b.v)/6);toward=[sin(u),.02-.10*sat(abs(b.v)/20)+(b.air?-.3:0),cos(u)];me.last=p.walk;
     }else{
       want=footPose(g,p,time,dt);
@@ -2706,7 +2735,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
         while(owedSkid>1){owedSkid--;mote(around3(rear,.12),[vel[0]*.25+rand(-1,1),rand(.3,1.2),vel[2]*.25+rand(-1,1)],rand(.09,.24),rand(.45,1.0),pale,-.3,2)}
       }
     }
-    if(p.on&&(puffAt-=dt*(1+4*b.gas))<0){puffAt=.34;mote([b.x-u*1.0+v*.215,b.y+.85,b.z-v*1.0-u*.215],[vel[0]*.7-u*1.4,.5,vel[2]*.7-v*1.4],rand(.05,.09)*(1+b.gas),.42,smoke,-.6,1.4)}
+    if(p.on&&(puffAt-=dt*(1+4*b.gas))<0){puffAt=.34;mote([b.x-u*.68+v*.29,b.y+.66,b.z-v*.68-u*.29],[vel[0]*.7-u*1.4,.5,vel[2]*.7-v*1.4],rand(.05,.09)*(1+b.gas),.42,smoke,-.6,1.4)}
     if(!p.on&&!p.fall&&p.v>3.6&&random()<dt*9){const s=surface(p.x,p.z);if(s.tar<.5)mote([p.x,p.y+.05,p.z],[-p.vx*.1,.7,-p.vz*.1],.11,.45,dust,.4,2)}
   }
   function flames(eye){
@@ -2919,7 +2948,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   function camera(g,menu,dt,look){
     const p=g.boy,b=g.bike,wide=ratio>1,calm=reduced.matches,ride=p.on&&!p.fall,A=ride?b.air:null,kind=menu?'menu':ride?'ride':p.fall?'fall':'foot';
     const fall=p.fall?.o,px=fall?fall[0]:p.x,pz=fall?fall[2]:p.z,py=fall?fall[1]-.55:p.y;
-    const fast=ride?sat((abs(b.v)-8)/29):0,left=A?A.total-A.t:0,high=A?smooth(max(0,p.y-floorAt(p.x,p.z,p.y+1))/5):0,down=A?smooth(1-left/.9):0,big=A?smooth((A.total-.5)/1.1):0;
+    const fast=ride?clamp((abs(b.v)-8)/34,0,1.12):0,left=A?A.total-A.t:0,high=A?smooth(max(0,p.y-floorAt(p.x,p.z,p.y+1))/5):0,down=A?smooth(1-left/.9):0,big=A?smooth((A.total-.5)/1.1):0;
     const response=[.55,.76,1,1.34,1.85][prefs.camera-1],chase=[1.5,2.3,3.4,4.8,7.4][prefs.follow-1],distance=[4.5,4.95,5.45,6.7,8.6][prefs.distance-1];
     let heading=kind==='ride'?(abs(b.v)>2&&b.v>0?b.yaw+clamp(atan2(b.slide,b.v),-.6,.6)*.5:b.yaw):kind==='foot'?p.look:kind==='menu'?p.yaw+(wide?-.46:-.30):cam?cam.yaw:p.yaw;
     if(g.over&&cam)heading=cam.yaw+.12;
@@ -3174,10 +3203,10 @@ function laaksoaanet(){
   const sound=laaksoaanet();sound.set(store.sound,false);
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
   let g=Karku.fresh('vapaa',1),view=null,mode='home',back='home',byTouch=matchMedia('(pointer:coarse)').matches;
-  const controls={steer:0,gas:0,pull:0,x:0,y:0,look:0,chase:1.35},contacts=new Map(),keys=new Set();
-  let stamp=0,rem=0,dirty=true,painted=0,quality=1,settled=false,firstFps=60,frames=0,elapsed=0,layoutDirty=false,tempo=1,slow=0,slowTo=1,popUntil=0,hudAt=0;
+  const controls={steer:0,set:undefined,brake:0,pull:0,x:0,y:0,look:0,chase:1.35},contacts=new Map(),keys=new Set();
+  let stamp=0,rem=0,dirty=true,painted=0,quality=1,settled=false,firstFps=60,frames=0,elapsed=0,layoutDirty=false,tempo=1,slow=0,slowTo=1,popUntil=0,hudAt=0,dial=null;
 
-  function clear(){contacts.clear();keys.clear();Object.assign(controls,{steer:0,gas:0,pull:0,x:0,y:0,look:0});show('gas',false);show('stick',false)}
+  function clear(){contacts.clear();keys.clear();Object.assign(controls,{steer:0,set:undefined,brake:0,pull:0,x:0,y:0,look:0});dial=null;show('gas',false);show('stick',false)}
   function display(name){
     clear();mode=name;stamp=0;dirty=true;
     show('home',name==='home');show('hud',name==='play');show('modal',name!=='home'&&name!=='play');
@@ -3231,9 +3260,9 @@ function laaksoaanet(){
   function guide(){
     back=mode;const list=(t,r)=>'<h3>'+t+'</h3><dl class="moves">'+r.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>';
     dialog('guide','Näin ajetaan',byTouch?
-      list('Pyörällä',[['Vasen peukalo','Ohjaa. Vedä alas: keula nousee, ilmassa takavoltti'],['Oikea pohjassa','Kaasu. Ylös lisää, alas vähemmän'],['Nopeasti alas','Jarru. Pidä: peruutus'],['Oikea irti','Pyörä rullaa'],['Oikea sivulle','Katso sivulle']])+
+      list('Pyörällä',[['Vasen peukalo','Ohjaa. Vedä alas: keula nousee, ilmassa takavoltti'],['Oikea ylös','Nosta nopeutta, enintään 100'],['Irti ja uudelleen ylös','100–180 km/h'],['Oikea alas','Laske nopeutta, mistä vain nollaan'],['Nopeasti alas','Jarru. Pidä: peruutus'],['Oikea irti','Asetettu nopeus pysyy'],['Oikea sivulle','Katso sivulle']])+
       list('Jalan',[['Vasen peukalo','Kävele. Reunaan asti: juokse'],['Oikea hitaasti','Käännä kameraa'],['Napautus','Kaari'],['Nopea ylös','Nousu'],['Nopea alas','Lasku'],['Nopea sivulle','Pyörre']]):
-      list('Pyörällä',[['W tai ↑','Kaasu, Shift täysi'],['S tai ↓','Jarru ja peruutus'],['A D tai ← →','Ohjaa'],['K, I','Keula ylös, alas'],['J, L','Katso sivulle']])+
+      list('Pyörällä',[['W tai ↑','Nosta nopeutta sataan, uudelleen 180:een'],['S tai ↓','Jarru ja peruutus'],['A D tai ← →','Ohjaa'],['K, I','Keula ylös, alas'],['J, L','Katso sivulle']])+
       list('Jalan',[['WASD','Kävele, Shift juoksee'],['Q, E','Käännä kameraa'],['Välilyönti','Kaari'],['1, 2, 3','Nousu, Lasku, Pyörre']])+list('Muut',[['F tai Enter','Selkään, pois kyydistä'],['Esc','Tauko ja kartta']]),
       [['Takaisin',close,1]]);
     $('info').insertAdjacentHTML('beforeend','<p>Moottorin ääni kantaa kauas ja herättää lauman. Jalan olet hiljainen. Jos kaadut, lauma kääntyy katsomaan: raivaa mailalla tie pyörälle ja jatka matkaa.</p>');
@@ -3303,7 +3332,7 @@ function laaksoaanet(){
       if(clock>hudAt){text('goal',t.name);text('goalInfo',(d>995?decimal(d/1000)+' km':round(d/5)*5+' m')+' · '+daylight(g.hour))}
     }else{$('needle').style.transform='rotate('+(wrap(-yaw)*180/PI).toFixed(1)+'deg)';show('goalMark',false);if(clock>hudAt){text('goal','Vapaa ajo');text('goalInfo',decimal(g.travel/1000)+' km')}}
     const away=hypot(b.x-p.x,b.z-p.z);place($('bikeMark'),!ride&&!p.fall&&away>3?view.project(b.x,b.y+1.75,b.z):null,round(away)+' m');
-    if(clock>hudAt){hudAt=clock+.1;text('speed',round((ride?abs(b.v):p.v)*3.6))}
+    if(clock>hudAt){hudAt=clock+.1;text('speed',round((ride?abs(b.v):p.v)*3.6));show('aim',ride)}if(ride)text('aim','→ '+settles(b));
     $('life').firstElementChild.style.transform='scaleX('+p.hp.toFixed(3)+')';$('life').classList.toggle('low',p.hp<.3);
     $('hurt').style.opacity=max(p.pain*.85,sat((.42-p.hp)*1.7)*(.75+.2*Math.sin(clock*5))).toFixed(3);
     // Nappi ilmestyy hetken viiveellä, jottei se vilahda liikkeessä.
@@ -3321,14 +3350,39 @@ function laaksoaanet(){
     }
   }
 
+  /* ---- Nopeuden säätö ----
+     Asetettu nopeus pysyy, kun peukalo on irti. Yksi liuku ylös vie enintään sataan,
+     uusi liuku sadasta 180:een. Alas pääsee yhdellä liu'ulla mistä vain nollaan. */
+  const middle=100,full=180,five=v=>round(v/5)*5;
+  // Nopeus, johon vauhti asettuu: maasto voi rajoittaa asetettua.
+  const settles=b=>min(five(b.set*3.6),Math.floor((b.cap*3.6+1.5)/5)*5);
+  const ceiling=from=>from>=middle-3?full:middle;
+  const reach=()=>clamp(min(innerWidth,innerHeight)*.34,104,160);
+  // Jarrutuksen jälkeen säätö jatkuu todellisesta vauhdista.
+  const origin=b=>b.set<.5?five(max(0,b.v)*3.6):settles(b);
+  function slide(c,y){
+    const q=c.grab,R=reach(),up=q.y-y;let v;
+    if(up>=0){
+      v=q.from+up/R*(q.high===full?full-middle:middle);
+      const top=min(q.high,max(q.from,settles({set:full,cap:g.bike.cap})));if(v>=top){v=q.from=top;q.y=y}
+    }else{
+      v=q.from+up/R*max(middle,q.from);
+      if(v<0){
+        // Nollan alla: pieni liuku vielä alas jarruttaa, liuku ylös aloittaa nollasta.
+        q.low=max(q.low??y,y);if(q.under===undefined)q.under=y;
+        if(y-q.under>26){c.stop=true;c.low=y;c.grab=null}
+        else if(q.low-y>5){q.y=q.low;q.from=0;q.high=middle;q.under=q.low=undefined}
+        v=0;
+      }
+    }
+    c.value=five(v);
+  }
+
   /* ---- Kosketus ----
-     Pyörällä: vasen ohjaa, oikea pohjassa kaasuttaa. Jalan: vasen liikuttaa, oikea kääntää ja lyö. */
+     Pyörällä: vasen ohjaa, oikea säätää nopeutta, jarruttaa ja katsoo sivulle. Jalan: vasen liikuttaa, oikea kääntää ja lyö. */
   const riding=()=>g.boy.on&&!g.boy.fall;
-  const range=()=>clamp(min(innerWidth,innerHeight)*.30,96,150);
   function begin(c){
-    c.x0=c.x;c.y0=c.y;c.sx=c.sy=0;c.ride=riding();c.lx=0;c.stop=false;c.low=c.y;c.trail=[[c.t,c.y]];c.x1=c.x;c.used=false;
-    // Kaasu alkaa nykyisestä vauhdista, jotta uusi ote ei jarruta.
-    c.gas=clamp(g.bike.v/((g.bike.tar??1)>.5?Karku.limits.road:29)+.04,.5,1);
+    c.x0=c.x;c.y0=c.y;c.sx=c.sy=0;c.ride=riding();c.lx=0;c.stop=false;c.low=c.y;c.trail=[[c.t,c.y]];c.x1=c.x;c.used=false;c.grab=null;c.axis=null;c.value=c.sent=undefined;
   }
   function move(e,up=false){
     const c=contacts.get(e.pointerId);if(!c||mode!=='play')return;
@@ -3344,11 +3398,16 @@ function laaksoaanet(){
       }
     }else if(c.ride){
       c.trail.push([now,y]);while(c.trail.length>2&&now-c.trail[0][0]>75)c.trail.shift();
-      const [t0,y0]=c.trail[0],fast=now-t0>4?(y-y0)/(now-t0):0,R=range();
-      if(!c.stop){
-        c.gas=clamp(c.gas-(y-py)/R,-.35,1);
-        if(fast>.62&&y-y0>20||c.gas<=-.2){c.stop=true;c.low=y}
-      }else{c.low=max(c.low,y);if(c.low-y>18){c.stop=false;c.gas=clamp(g.bike.v/Karku.limits.road+.10,.22,1);c.trail=[[now,y]]}}
+      const [t0,y0]=c.trail[0],fast=now-t0>4?(y-y0)/(now-t0):0;
+      if(c.stop){c.low=max(c.low,y);if(c.low-y>18){c.stop=false;c.trail=[[now,y]];const from=five(max(0,g.bike.v)*3.6);c.grab={y,from,high:ceiling(from)};c.value=from}}
+      else if(fast>.68&&y-y0>21){c.stop=true;c.low=y;c.grab=null}
+      else if(c.grab)slide(c,y);
+      else{
+        // Ensimmäinen suunta ratkaisee: sivulle katsottaessa pieni pystyliike ei muuta nopeutta.
+        if(!c.axis&&hypot(x-c.x0,y-c.y0)>11)c.axis=abs(x-c.x0)>abs(y-c.y0)?'x':'y';
+        const dead=c.axis==='x'?36:8;
+        if(c.axis&&abs(y-c.y0)>dead){const from=origin(g.bike);c.grab={y:c.y0+sign(y-c.y0)*dead,from,high:ceiling(from)};slide(c,y)}
+      }
       const dx=x-c.x0;c.lx=sign(dx)*max(0,abs(dx)-13)/clamp(innerWidth*.17,64,124);
     }else{
       const age=now-c.t,dx=x-c.x1,dy=y-c.y0,d=hypot(x-c.x0,dy);
@@ -3370,20 +3429,32 @@ function laaksoaanet(){
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   for(const n of ['gesturestart','gesturechange','gestureend','dblclick','touchmove','touchstart','touchend'])canvas.addEventListener(n,e=>{if(mode==='play'&&e.cancelable)e.preventDefault()},{passive:false});
   function sample(dt){
-    let steer=0,gas=0,pull=0,x=0,y=0,look=0,G=null,S=null;const ride=riding();
+    let steer=0,set,brake=0,pull=0,x=0,y=0,look=0,G=null,S=null;const ride=riding(),b=g.bike;
     for(const c of contacts.values()){
       if(c.ride!==ride){const t=c.t;c.t=performance.now();begin(c);c.used=c.done=true;c.t=t}
       if(c.left){if(ride){steer=c.sx;pull=c.sy}else{x=c.sx;y=c.sy;S=c}}
-      else if(ride){gas=c.stop?-1:max(.10,c.gas);look=c.lx;G=c}
+      else if(ride){
+        // Törmäys tai seisahdus nollaa nopeuden: ote alkaa alusta.
+        if(c.sent>0&&b.set<.5&&!c.stop){c.grab=null;c.axis=null;c.value=c.sent=undefined;c.x0=c.x;c.y0=c.y}
+        if(c.stop){brake=1;set=0;c.sent=0}else if(c.value!==c.sent)set=c.sent=c.value;
+        look=c.lx;G=c;
+      }
     }
     const has=(...k)=>k.some(q=>keys.has(q))?1:0,shift=has('ShiftLeft','ShiftRight');
     const turn=has('KeyD','ArrowRight')-has('KeyA','ArrowLeft'),ahead=has('KeyW','ArrowUp')-has('KeyS','ArrowDown');
-    if(ride){steer+=turn;pull+=has('KeyK')-has('KeyI');if(ahead>0)gas=shift?1:.74;else if(ahead<0)gas=-1;look+=has('KeyL')-has('KeyJ')}
+    if(ride){steer+=turn;pull+=has('KeyK')-has('KeyI');if(ahead>0){if(!dial){const from=origin(b);dial={v:from,high:ceiling(from)}}dial.v=max(dial.v,min(shift?full:dial.high,dial.v+(shift?130:85)*dt));set=five(dial.v)}else{dial=null;if(ahead<0){brake=1;set=0}}look+=has('KeyL')-has('KeyJ')}
     else{const k=shift?1:.6;x+=turn*k;y+=ahead*k;g.boy.look=wrap(g.boy.look+(has('KeyE')-has('KeyQ'))*2.2*dt)}
-    controls.steer=clamp(steer,-1,1);controls.gas=clamp(gas,-1,1);controls.pull=clamp(pull,-1,1);controls.x=x;controls.y=y;controls.look=look;controls.chase=[.35,.7,1.05,1.45,2.0][prefs.follow-1];
-    // Kaasun määrä näkyy peukalon vieressä, liikkumisen keskipiste peukalon alla.
+    controls.steer=clamp(steer,-1,1);controls.set=set===undefined?undefined:set/3.6;controls.brake=brake;controls.pull=clamp(pull,-1,1);controls.x=x;controls.y=y;controls.look=look;controls.chase=[.35,.7,1.05,1.45,2.0][prefs.follow-1];
+    // Asetettava nopeus näkyy peukalon vieressä, liikkumisen keskipiste peukalon alla.
     const el=$('gas');show(el,!!G&&byTouch);
-    if(G&&byTouch){el.classList.toggle('stop',G.stop);el.firstElementChild.style.transform='scaleY('+(G.stop?0:max(.10,G.gas)).toFixed(3)+')';el.style.transform='translate('+(G.x+58<innerWidth?G.x+44:G.x-62).toFixed(0)+'px,'+clamp(G.y-60,70,innerHeight-132).toFixed(0)+'px)'}
+    if(G&&byTouch){
+      const v=G.stop?0:min(G.value??999,settles(G.value===undefined?b:{set:full,cap:b.cap}));
+      el.classList.toggle('stop',G.stop);el.classList.toggle('more',(G.grab?G.grab.high:ceiling(origin(b)))===full);text(el.firstElementChild,v);
+      const [i,m]=el.lastElementChild.children;i.style.transform='scaleY('+(v/full).toFixed(3)+')';m.style.transform='translateY('+(-sat(abs(b.v)*3.6/full)*148).toFixed(1)+'px)';
+      // Vaakaruudulla mittari on peukalon vieressä, pystyruudulla sen yläpuolella reunassa: pyörä jää näkyviin.
+      const tall=innerHeight>innerWidth,beside=G.x0-118>innerWidth*.5+44?G.x0-118:min(innerWidth-76,G.x0+50);
+      el.style.transform='translate('+(tall?innerWidth-78:beside).toFixed(0)+'px,'+(tall?clamp(G.y0-334,92,innerHeight-204):clamp(G.y0-134,64,max(64,innerHeight-204))).toFixed(0)+'px)';
+    }
     const st=$('stick');show(st,!!S&&byTouch);
     if(S&&byTouch){const r=S.r||54;st.style.transform='translate('+S.x0.toFixed(0)+'px,'+S.y0.toFixed(0)+'px)';const [b,i]=st.children;b.style.width=b.style.height=r*2+'px';i.style.transform='translate(-50%,-50%) translate('+(S.sx*r).toFixed(0)+'px,'+(-S.sy*r).toFixed(0)+'px)'}
   }
