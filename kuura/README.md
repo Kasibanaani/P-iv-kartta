@@ -37,15 +37,17 @@ Kova, yli 28° tai kesken jäänyt temppu | 25 % valmiista tempuista | 58 %
 
 Ennätys tallentuu maalissa tämän selaimen paikallismuistiin avaimella `kuura:rattikelkka:ennatys:1`. Jos tallennus estyy, peli toimii istunnon ajan.
 
-## Talvipelien linkit
+## Kotinäyttö ja linkit
+
+Avaa [Kuura](https://kasibanaani.github.io/P-iv-kartta/kuura/) Koti-valikon kuvakkeesta. Jos vanha valikko on yhä auki, sulje Kuura kokonaan ja avaa sama kuvake uudelleen. Ensiasennuksessa lisää Kuuran valikko Safari-selaimesta Koti-valikkoon ja valitse avaaminen verkkoappina, jos iPhone kysyy sitä. Tavallisessa välilehdessä Safari hallitsee palkkeja. Älä poista sovellusta tai tyhjennä selaintietoja päivityksen vuoksi.
 
 - Valikko on `../kuura/`. Se avautuu ilman parametreja. Suora pelilinkki on `../kuura/#rattikelkka`.
-- Lumisota käyttää osoitetta `../lumisota/` ja lätkä osoitetta `../talvilatka/`. Paluu kumpaankin suuntaan on tavallinen HTML-linkki. Pelien välille ei kulje pelitilaa tai tunnisteita.
+- [Lumisota](https://kasibanaani.github.io/P-iv-kartta/kuura/#lumisota) ja [Lätkä](https://kasibanaani.github.io/P-iv-kartta/kuura/#talvilatka) pysyvät Kuuran sovellusalueella. Pelin nuoli palauttaa samaan valikkoon. Myös vanhat suorat osoitteet `../lumisota/` ja `../talvilatka/` toimivat. Pelien välillä ei siirry pelitilaa.
 - Lajilinkit ovat suoraan valikossa. Rattikelkka käyttää WebGL:ää ja Lumisota WebGL 2:ta. Lätkä piirtää Canvas 2D:llä. Jos rinne ei käynnisty, muut valinnat pysyvät käytettävissä.
 
 ## Kehitys
 
-Yksi `index.html`, WebGL ja Canvas 2D pintakuvioille. Mallit, värit, hahmo ja maisema syntyvät tämän hakemiston koodista. Peli ei tarvitse käännöstä, ulkoisia kirjastoja, ladattavia kuvia tai ääntä. Kehityspalvelimen voi käynnistää repon juuressa komennolla `python3 -m http.server 8000`. Avaa `http://localhost:8000/kuura/`.
+Yksi `index.html` lajia kohti, [asennusmanifesti](manifest.webmanifest), paikalliset sovelluskuvakkeet, WebGL ja Canvas 2D pintakuvioille. Mallit, värit, hahmo ja maisema syntyvät tämän hakemiston koodista. Peli ei tarvitse käännöstä, ulkoisia kirjastoja, ladattavia kuvia tai ääntä. Kehityspalvelimen voi käynnistää repon juuressa komennolla `python3 -m http.server 8000`. Avaa `http://localhost:8000/kuura/`.
 
 - `rinne` vastaa fysiikasta, tempuista ja pisteistä. `kuva` piirtää rinteen, hahmon, hiukkaset ja kameran. `talvipelit` liittää valikon, kellon, syötteen ja mittarit yhteen.
 - [Tila](TILA.md) ja [animaatioiden jatkotyö](ANIMAATIOT.md) kuvaavat rajat ja tarkistukset.

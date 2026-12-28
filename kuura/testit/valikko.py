@@ -6,7 +6,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urldefrag
 
 from playwright.sync_api import sync_playwright
 
@@ -67,10 +67,10 @@ def observe_round(page, folder):
     }""", folder)
 
 
-def play(page, folder, size, touch):
+def play(page, game, folder, size, touch):
     width, height = size
     meter = "#left" if folder == "kuura/" else "#clock"
-    value = page.locator(meter).inner_text()
+    value = game.locator(meter).inner_text()
     if folder == "kuura/":
         if touch:
             page.mouse.move(width * .16, height * .60)
@@ -79,7 +79,7 @@ def play(page, folder, size, touch):
         else:
             page.keyboard.down("ArrowRight")
         try:
-            page.wait_for_function("() => readRound().x > .1 && readRound().lean > .2")
+            game.wait_for_function("() => readRound().x > .1 && readRound().lean > .2")
         finally:
             if touch:
                 page.mouse.up()
@@ -92,16 +92,26 @@ def play(page, folder, size, touch):
         else:
             page.keyboard.press("e")
         if folder == "lumisota/":
-            page.wait_for_function("() => readRound().balls.some(b => b.by === 0)")
+            game.wait_for_function("() => readRound().balls.some(b => b.by === 0)")
             action = "oma pallo ilmassa"
         else:
-            page.wait_for_function("""() => readRound().players[0].action === 'pass' &&
+            game.wait_for_function("""() => readRound().players[0].action === 'pass' &&
                 readRound().selected !== 0""")
             action = "syöttö ja ohjaus vastaanottajalle"
-    page.wait_for_function(
+    game.wait_for_function(
         "([q, old]) => document.querySelector(q).innerText !== old",
         arg=[meter, value])
     return action
+
+
+def frame(page, base, folder):
+    page.wait_for_url(urljoin(base, "kuura/#" + folder.rstrip("/")))
+    element = page.wait_for_selector("#laji iframe", state="visible")
+    child = element.content_frame()
+    assert child and child.url == urljoin(base, folder)
+    assert len(page.frames) == 2 and not page.locator("main").is_visible()
+    assert element.evaluate("f => f.clientWidth===innerWidth && f.clientHeight===innerHeight")
+    return child
 
 
 def run(browser, base, size):
@@ -110,7 +120,7 @@ def run(browser, base, size):
     context = browser.new_context(viewport={"width": width, "height": height},
                                   has_touch=touch, is_mobile=touch, locale="fi-FI")
     page = context.new_page()
-    page.set_default_timeout(15000)
+    page.set_default_timeout(25000)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("response", lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
@@ -126,16 +136,22 @@ def run(browser, base, size):
     try:
         assert page.goto(hub).ok
         # Tämä selainprofiili on tyhjä ja häviää testin jälkeen.
-        page.evaluate("localStorage.setItem('testi:toinen-sovellus', 'säilytä')")
+        paths = []
+        page.on("framenavigated", lambda f: paths.append(f.url) if f == page.main_frame else None)
+        page.evaluate("""() => {
+            window.originalKuura = true;
+            localStorage.setItem('testi:toinen-sovellus', 'säilytä');
+            localStorage.setItem('kuura:rattikelkka:ennatys:1', '4321');
+        }""")
         for choice, folder, start, back in ROUTES:
             page.wait_for_url(hub)
             item = page.locator("#menu " + choice)
             if not start:
                 observe_round(page, folder)
             press(item)
-            page.wait_for_url(urljoin(base, folder))
+            game = frame(page, base, folder) if start else page.main_frame
             if start:
-                home = page.locator("#menu a[href='../kuura/']")
+                home = game.locator("#menu a[href='../kuura/']")
                 target(home)
                 if width == 320 and folder == "lumisota/":
                     # Pienellä pystynäytöllä selaimen palkit vievät osan korkeudesta.
@@ -147,17 +163,25 @@ def run(browser, base, size):
                         return text.getBoundingClientRect().top >= el.getBoundingClientRect().bottom;
                     }"""), "Otsikko peittää paluun"
                     page.set_viewport_size({"width": width, "height": height})
-                observe_round(page, folder)
-                press(page.locator(start))
-            page.locator("#hud").wait_for(state="visible")
-            target(page.locator("#pause"))
-            action = play(page, folder, size, touch)
+                observe_round(game, folder)
+                press(game.locator(start))
+            game.locator("#hud").wait_for(state="visible")
+            target(game.locator("#pause"))
+            action = play(page, game, folder, size, touch)
             if size == (390, 844):
                 page.set_viewport_size({"width": height, "height": width})
-                target(page.locator("#pause"))
-                target(page.locator(back))
+                target(game.locator("#pause"))
+                target(game.locator(back))
+                if start:
+                    # Kehys ei saa omaa näyttölovea WebKitissä. Simuloi pääikkunan reunat.
+                    edges = page.add_style_tag(content="#laji{padding:0 59px 21px}")
+                    game.wait_for_function("getComputedStyle(document.documentElement).getPropertyValue('--kuura-left')==='59px'")
+                    assert game.locator(back).bounding_box()["x"] >= 59
+                    target(game.locator("#pause"))
+                    target(game.locator(back))
+                    edges.evaluate("el => el.remove()")
                 page.set_viewport_size({"width": width, "height": height})
-            press(page.locator(back))
+            press(game.locator(back))
             page.wait_for_url(hub)
             page.locator("#home #menu").wait_for(state="visible")
             for selector, path, _, _ in ROUTES:
@@ -165,7 +189,10 @@ def run(browser, base, size):
                 target(option)
                 assert option.is_enabled()
                 if path != "kuura/":
-                    assert option.evaluate("el => el.href") == urljoin(base, path)
+                    assert option.evaluate("el => el.href") == hub + "#" + path.rstrip("/")
+            assert len(context.pages) == 1 and len(page.frames) == 1
+            assert page.evaluate("window.originalKuura") and all(urldefrag(u).url == hub for u in paths), paths
+            assert page.evaluate("localStorage.getItem('kuura:rattikelkka:ennatys:1')") == "4321"
             assert page.evaluate("localStorage.getItem('testi:toinen-sovellus')") == "säilytä"
             assert not errors, errors
             print(f"  {width}×{height}  {folder} {action} → Kuura (3/3)", flush=True)
@@ -186,7 +213,80 @@ def without_webgl(browser, base):
         assert page.goto(urljoin(base, "kuura/")).ok
         assert page.locator("#start").is_disabled()
         for folder in ("lumisota", "talvilatka"):
-            target(page.locator(f"#menu a[href='../{folder}/']"))
+            target(page.locator(f"#menu a[href='#{folder}']"))
+    finally:
+        page.close()
+
+
+def navigation(browser, base):
+    hub = urljoin(base, "kuura/")
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page.set_default_timeout(25000)
+    try:
+        assert page.goto(hub).ok
+        manifest = page.locator('link[rel=manifest]').evaluate("el => el.href")
+        assert manifest == hub + "manifest.webmanifest"
+        data = page.evaluate("""async url => {
+            const response = await fetch(url);
+            if (!response.ok) throw Error(response.status);
+            return response.json();
+        }""", manifest)
+        if browser.browser_type.name == "chromium":
+            session = page.context.new_cdp_session(page)
+            parsed = session.send("Page.getAppManifest")
+            assert not parsed["errors"] and parsed["parsed"]["scope"] == hub, parsed["errors"]
+            issues = session.send("Page.getInstallabilityErrors")["installabilityErrors"]
+            assert not issues, issues
+            session.detach()
+        assert data["display"] == "standalone"
+        assert all(urljoin(manifest, data[key]) == hub for key in ("scope", "id", "start_url"))
+        assert page.locator('meta[name="apple-mobile-web-app-capable"]').get_attribute("content") == "yes"
+        icons = {icon["src"]: int(icon["sizes"].split("x")[0]) for icon in data["icons"]}
+        assert {192, 512} <= set(icons.values())
+        icons[page.locator('link[rel=apple-touch-icon]').get_attribute("href")] = 180
+        for src, size in icons.items():
+            assert page.evaluate("""async ([src,size])=>{
+                const img=new Image(); img.src=src; await img.decode();
+                return img.naturalWidth===size && img.naturalHeight===size;
+            }""", [urljoin(manifest, src), size])
+
+        for choice, folder, start, back in ROUTES[1:]:
+            # Vanha suora osoite toimii myös ilman kehystä.
+            assert page.goto(urljoin(base, folder)).ok
+            assert len(page.frames) == 1
+            page.locator(start).tap()
+            page.locator(back).tap()
+            page.wait_for_url(hub)
+            page.locator("#menu " + choice).tap()
+            frame(page, base, folder)
+            page.go_back()
+            page.wait_for_url(hub)
+            page.locator("#home #menu").wait_for(state="visible")
+            assert len(page.frames) == 1
+            page.go_forward()
+            frame(page, base, folder).locator("#menu .back").tap()
+            page.wait_for_url(hub)
+            page.locator("#home #menu").wait_for(state="visible")
+            assert len(page.frames) == 1
+            # Suora pelilinkki ilman aiempaa valikkokäyntiä. Paluu ei saa viedä historiaan.
+            assert page.goto(urljoin(base, folder)).ok
+            assert page.goto(hub+"#"+folder.rstrip("/")).ok
+            child = frame(page, base, folder)
+            child.locator(start).tap()
+            child.locator("#pause").tap()
+            child.locator("a[href='../kuura/']:visible").first.tap()
+            page.wait_for_url(hub)
+            page.locator("#home #menu").wait_for(state="visible")
+            assert len(page.frames) == 1 and len(page.context.pages) == 1
+        print("  Manifesti, kuvakkeet, suorat ja vanhat osoitteet, paluu alusta ja tauolta, selaushistoria OK", flush=True)
+        if base != LIVE:
+            page.route(urljoin(base, "lumisota/"), lambda route: route.fulfill(status=503, body="Virhe"))
+            page.locator("#fight").tap()
+            page.get_by_text("Peli ei latautunut", exact=False).wait_for()
+            page.locator("#paluu").tap()
+            page.wait_for_url(hub)
+            page.locator("#home #menu").wait_for(state="visible")
+            assert len(page.frames) == 1
     finally:
         page.close()
 
@@ -204,6 +304,7 @@ def main():
             executable_path=os.getenv("CHROMIUM_BIN"), args=["--enable-unsafe-swiftshader"], **options)
         try:
             print(base, browser.browser_type.name, browser.version, flush=True)
+            navigation(browser, base)
             without_webgl(browser, base)
             for size in SIZES:
                 run(browser, base, size)
