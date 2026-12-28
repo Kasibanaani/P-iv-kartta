@@ -952,9 +952,9 @@ function controller({t,area,S,data,B,ui}){
      if(o.id===S().pin){c.beginPath();c.arc(o.x,o.z,unit*7,0,2*PI);c.strokeStyle='#ffba57';c.lineWidth=unit*1.5;c.stroke()}
    }
  }
- function streetView(c,pos,time){
+ function streetView(c,pos,time,cycle3d=false){
    const r=cur(),p=S().P;
-   if(r.bike&&dist(p,r.bike)<55){
+   if(!cycle3d&&r.bike&&dist(p,r.bike)<55){
      const b=r.bike,[x,z]=pos(b.x,b.z),[x1,z1]=pos(b.x+1,b.z),[x2,z2]=pos(b.x,b.z+1);
      c.save();c.transform(x1-x,z1-z,x2-x,z2-z,x,z);
      c.translate(-b.x,-b.z);B.draw(c,b,time);c.restore()

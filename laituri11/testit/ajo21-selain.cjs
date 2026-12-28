@@ -2,7 +2,7 @@
 // selaimen syötekanavalla, WebKitissä kaksi PointerEventiä ja erilliset täppäykset.
 'use strict';
 const assert=require('node:assert/strict');
-require('./kerrokset12-selain.cjs')(async({p,kit,tap,visible,hidden,frame,capture,home,run,intact})=>{
+require('./kerrokset12-selain.cjs')(async({p,kit,tap,visible,hidden,frame,capture,home,run,intact,btn})=>{
  const cd=kit?null:await p.context().newCDPSession(p);
  const send=async(type,...points)=>{
    if(cd)return cd.send('Input.dispatchTouchEvent',{type,touchPoints:points});
@@ -35,6 +35,10 @@ require('./kerrokset12-selain.cjs')(async({p,kit,tap,visible,hidden,frame,captur
  };
  for(const [width,height,story]of [[320,568,false],[844,390,true]]){
    await p.setViewportSize({width,height});await run('hki',story,0);
+   if(process.env.TAKAA==='1'){
+     if(!story){await tap('#pause');await btn('Vaihda takakameraan');await tap('#turn')}
+     await frame();assert(await p.evaluate(()=>Gfx.cam.low?.auto))
+   }
    await p.evaluate(()=>{
      const step=sim.step;
      sim.step=(dt,input)=>{window.motion21={...input};return step(dt,input)}

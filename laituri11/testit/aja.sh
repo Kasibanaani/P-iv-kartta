@@ -70,3 +70,6 @@ node valopaja-selain.cjs
 node sisat16-selain.cjs
 node sisat16-ovet.cjs
 node tarkastelu-selain.cjs
+node takaa22.cjs
+node takaa22-selain.cjs
+TAKAA=1 node ajo21-selain.cjs

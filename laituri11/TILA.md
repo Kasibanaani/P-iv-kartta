@@ -1,6 +1,14 @@
 # Lautturi
 
-Päivitetty 28.12.2026 · Portaaton ajo ja peruutus oikean peukalon liu’ulla · Hiekkalaatikossa kuusi NPC-koetta · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+Päivitetty 28.12.2026 · Valinnainen takakamera Helsingin kaduilla · Kolme pelitilaa · [Pelin osoite](https://kasibanaani.github.io/P-iv-kartta/laituri11/)
+
+## Takakamera Helsingin kaduilla
+
+Aloita **Vapaa** tai **Tarina** Helsingissä. Avaa kadulla **Tauko → Vaihda takakameraan**. Samasta paikasta pääset takaisin yläkameraan. Vaihtoehtoisesti valitse **Tauko → Ohjaus ja asetukset → Takakamera** ja säädä **Etäisyys**. Viisi porrasta ovat 6,35, 6,73, 7,16, 8,54 ja 10,45 metriä kuten Kuurassa. Alussa käytössä on kolmas porras. Yläkamera on edelleen oletus. Selain muistaa kameran ja etäisyyden ohjausasetuksissa. Vanha kuvakulma ja suurennus säilyvät yläkameralle.
+
+**A** seuraa käännöksiä. **M** pitää suunnan. Suuntaa takakamera kulkusuuntaan näpäyttämällä vasenta puolta lyhyesti tai käsiohjauksessa painamalla Q. Auton automaatti seuraa myös peruutusta. Pyörällä ja autolla kuva vetäytyy vähän kauemmas. Seinän kohdalla kamera siirtyy lähemmäs hahmoa ja ylemmäs. Liikkumisnopeudet säilyvät. Sisällä kuva vaihtuu huoneen omaan yläkameraan ja ulkona takaisin valittuun näkymään. Muissa kaupungeissa, Hiekkalaatikossa ja maanteillä käytetään aiempaa näkymää.
+
+Kokeile Rautatientorin suurennuslasia, kävele Valopajaan ja palaa ulos. Kokeile myös käännöstä Meilahdessa Kalliorinteen sairaalan seinustalla. Fyysisellä iPhonella jäävät kokeiltaviksi piirron tasaisuus, kameran tuntuma ja peukaloiden ulottuvuus. Niiden perusteella voi arvioida, tarvitseeko automaatin seurantaa säätää.
 
 ## Kolme aloitusvalintaa
 
@@ -126,7 +134,7 @@ Päiväkirjan **Rauhallinen kävely** pysäyttää zombit ja vapauttaa kätesi. 
 
 Liiku näytön vasemmalla puoliskolla. Näkyvät tatit on poistettu. Maila suuntautuu liikkeen mukana ja paikallaan viimeiseen katsesuuntaan. Pyyhkäise nopeasti näytön oikealla puoliskolla. Pyyhkäisy alas tekee Laskun pään yltä alas. Pyyhkäisy ylös tekee Nousun takaa alhaalta ylös. Molemmat viedään perille yhdellä kädellä. Napautus tekee Kaaren. Sivupyyhkäisy käynnistää Pyörteen, kun taito on avautunut. Paluu aloituskohtaan peruu vedon. Eri liikkeissä on erilainen rytmi, osuma-alue ja pelivaikutus. Mailan ennakkokeila ja latauspalkki on poistettu kaikista tiloista.
 
-Kameran **A** on automaatti ja **M** käsiohjaus. Napautus vaihtaa tilaa ja valinta säilyy. Automaatissa näpäytä vasemmalla ohjauspeukalolla lyhyesti paikallaan suunnataksesi kameran. Kadulla vaaka-asennossa jalan kulkevan hahmon keskikohta on automaatissa noin kahden kolmasosan kohdalla ylhäältä ja käsiohjauksessa keskellä. Vaihtoon kuluu 0,34 sekuntia peliaikaa. Pystynäkymä, auto, pyörä ja sisätilat säilyttävät oman kameransa.
+Kameran **A** on automaatti ja **M** käsiohjaus. Napautus vaihtaa tilaa ja valinta säilyy. Automaatissa näpäytä vasemmalla ohjauspeukalolla lyhyesti paikallaan suunnataksesi kameran. Yläkameralla kadulla vaaka-asennossa jalan kulkevan hahmon keskikohta on automaatissa noin kahden kolmasosan kohdalla ylhäältä ja käsiohjauksessa keskellä. Vaihtoon kuluu 0,34 sekuntia peliaikaa. Pystynäkymä, auto, pyörä ja sisätilat säilyttävät oman kameransa.
 
 Näppäimistöllä WASD liikuttaa ja nuolinäppäimet valitsevat liikkeen. E toimii tai lyö, R käynnistää pyörähdyksen sen avauduttua, Q suuntaa käsikameran, M avaa kartan ja Esc tauon. Hiirellä voi pyyhkäistä tai napsauttaa.
 
@@ -187,6 +195,12 @@ lähetetään piirtoon. Pelin osoite ja kotinäytön kuvake säilyvät.
 Katu ja sisätilat käyttävät samaa WebGL 2 -kameraa, varjoja, valoja ja hahmoa. Sisällä vain nykyinen huone tai käytävä varaa mallipuskurit. Kerroskartta on kaavio. Kierroksen 12 yhteensä 99 ovea, 254 tasoa ja 1 648 nimettyä paikkaa täydentävät 120 vanhaa tilaa. Näiden lisäksi Valopajalla on yksi ovi ja neljä nimettyä tilaa. Paikkoihin sisältyy myös käytäviä ja istumapaikkoja.
 
 ## Testit ja jatko
+
+**Helsingin takakamera**
+
+`testit/takaa22.cjs` tarkistaa viisi etäisyyttä, 1 920 asentoa, seinät, katveen, kaukaisten mallien rajauksen ja palautumisen. `testit/takaa22-selain.cjs` käyttää oikeaa aloitusta, vertaa suurennuslasin kärkeä WebGL-matriisiin, avaa kohteen, käy sisällä ja tarkistaa ajoneuvot, vanhat asetukset ja V1-tiedot. `TAKAA=1` käynnistää myös `ajo21-selain.cjs`- ja `sisat16-kaikki.cjs`-kokeet takakamera valittuna Helsingissä. WebKitin valinta on `WEBKIT=1`.
+
+Rautatientori, Vapaa ilman vastustajia, 844 × 390. Chromiumissa ja WebKitissä yläkameralla oli 90 instanssipiirtokutsua ja 402 972 kolmiota, takakameralla kolmannella etäisyydellä 111 ja 390 138. Luvut koskevat yhtä ruutua varjoineen. Ne eivät sisällä esimerkiksi erillistä taivaan piirtoa tai jälkikäsittelyä. Puhelimen nopeutta niistä ei voi päätellä.
 
 Testi `testit/ajo21-selain.cjs` tarkistaa portaattoman ajon, jarrutuksen, peruutuksen, kosketuksen keskeytyksen ja näppäimet. Fyysisellä puhelimella jää kokeiltavaksi lyhyiden liukujen tuntuma.
 
