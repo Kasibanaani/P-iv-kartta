@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {Check,ChevronDown,ArrowUp,ArrowDown,Trash2,Plus,X,CalendarDays,Eye} from 'lucide-react'
-import {type Data,type Tree,type Node,treeNode,path,active,reorder,children,lineage} from './tree.ts'
+import {isBlank,type Data,type Tree,type Node,treeNode,path,active,reorder,children,lineage} from './tree.ts'
 import {type View,type When,type Block,type Condition,type Schedule,conditionLabels,blockIds,canMark,defaults,tagsFor,viewList,resolve,saveView,matches,recursiveView} from './views.ts'
 import {SymbolIcon} from './history.tsx'
 import {SymbolPicker,symbolByName} from './symbols.tsx'
@@ -72,7 +72,7 @@ function Rules({t,when,set}:{t:Tree,when:When,set:(p:When)=>void}){
             <label className="edit-line">Kesto (pv)<input type="number" min="1" max={r.every} value={r.span||''} onChange={e=>put({span:+e.target.value})}/></label></div></>:
         r.kind!=='pending'&&<>
           <select aria-label="Ehdon mittari" value={r.id} onChange={e=>put({id:e.target.value})}>
-            {t.nodes.filter(n=>active(t,n)).map(n=><option value={n.id} key={n.id}>{path(t,n)}</option>)}</select>
+            {t.nodes.filter(n=>active(t,n)&&!isBlank(n)).map(n=><option value={n.id} key={n.id}>{path(t,n)}</option>)}</select>
           {['below','above'].includes(r.kind)&&<label className="edit-line">Raja {field?.unit}<input aria-label="Ehdon raja" type="number" step="any" value={r.value??''} onChange={e=>put({value:e.target.value===''?undefined:+e.target.value})}/></label>}
         </>}
       </div>
@@ -90,7 +90,7 @@ function Move({i,total,move,remove}:{i:number,total:number,move:(d:number)=>void
 function MetricList({t,ids,onChange,plans}:{t:Tree,ids:string[],onChange:(ids:string[])=>void,plans:boolean}){
   const [filter,search]=useState(''),[shown,toggle]=useState(!ids.length&&!plans)
   const [open,expand]=useState<string[]>([])
-  const options=t.nodes.filter(n=>active(t,n)&&(!plans||canMark(n)))
+  const options=t.nodes.filter(n=>active(t,n)&&!isBlank(n)&&(!plans||canMark(n)))
   function render(n:Node):React.ReactNode{
     const kids=children(t,n.id)
     const group=options.filter(c=>c!==n&&lineage(t,c).includes(n)).map(c=>c.id)
@@ -163,7 +163,7 @@ export function ViewEditor({s,date,original,save,close}:{s:Data,date:string,orig
     <div className="chips"><button aria-pressed={!!v.hideDone} onClick={()=>patch({hideDone:!v.hideDone})}>Piilota täytetyt</button>
       <button aria-pressed={!!v.stats} onClick={()=>patch({stats:!v.stats})}>Näytä 7 pv trendi</button></div>
     <label className="edit-line">Ajanotto<select value={v.session??''} onChange={e=>patch({session:e.target.value||undefined})}>
-      <option value="">Ei ajanottoa</option>{t.nodes.filter(n=>active(t,n)).map(n=><option key={n.id} value={n.id}>{path(t,n)}</option>)}</select></label>
+      <option value="">Ei ajanottoa</option>{t.nodes.filter(n=>active(t,n)&&!isBlank(n)).map(n=><option key={n.id} value={n.id}>{path(t,n)}</option>)}</select></label>
     <h3>Sisältö</h3>
     {v.blocks.map((b,i)=><BlockEdit key={i+b.type} b={b} t={t} v={v} views={views} index={i} move={d=>patch({blocks:reorder(v.blocks,i,d)})} remove={()=>patch({blocks:v.blocks.filter((_,j)=>i!==j)})} set={p=>patch({blocks:v.blocks.map((o,j)=>i===j?{...o,...p}:o)})}/>)}
     <div className="chips">{(Object.keys(labels) as Block['type'][]).map(type=><button key={type} onClick={()=>patch({blocks:[...v.blocks,{type}]})}>＋ {labels[type]}</button>)}</div>

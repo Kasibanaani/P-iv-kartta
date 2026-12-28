@@ -1,3 +1,4 @@
+import {defaults} from '../src/model.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newStore,extendSample} from '../src/demo.ts'
@@ -9,7 +10,7 @@ import {viewList,viewsFor,saveView,tagsFor,resolve,matches,recursiveView} from '
 import {pack,unpack,reconcile,copy} from '../src/vault.ts'
 const date='2026-03-30'
 const demo=()=>withTree(extendSample(newStore(date,true)))
-const blank=()=>withTree(newStore(date))
+const blank=()=>withTree({days:{},start:date,prefs:defaults})
 const other='2026-03-31'
 const item=(value,time)=>({at:moment(date,time),value})
 const input=(name,source,weight=1)=>({name,source,period:1,method:'mean',lag:0,weight,low:0,high:100,invert:false})

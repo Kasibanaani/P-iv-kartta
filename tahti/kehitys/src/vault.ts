@@ -1,5 +1,5 @@
 import {type Data,type Node,withTree,treeNode,kinds} from './tree.ts'
-import {areas,goalKeys} from './model.ts'
+import {areas,defaults,goalKeys} from './model.ts'
 import {newStore} from './demo.ts'
 import {validMix} from './windows.ts'
 import {recursiveView,conditionLabels} from './views.ts'
@@ -18,7 +18,7 @@ const object=(o:unknown)=>o!=null&&typeof o==='object'&&!Array.isArray(o)
 const date=(v:string)=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&Number.isFinite(Date.parse(v))
 const period=(v:number)=>Number.isInteger(v)&&v>0&&v<=365
 function verifyNodes(nodes:Node[]){
-  if(!Array.isArray(nodes)||!nodes.length)throw Error()
+  if(!Array.isArray(nodes))throw Error()
   const byId=new Map(nodes.map(n=>[n.id,n]))
   if(byId.size!==nodes.length)throw Error()
   for(const n of nodes){
@@ -82,7 +82,11 @@ export function unpack(text:string,backup=false,allowSample=false):Data{
 export function pack(data:Data){
   return JSON.stringify({app:'tahti',version:2,savedAt:new Date().toISOString(),data:verify(data)})
 }
-export const isEmpty=(d:Data)=>same(copy(d),copy(withTree(newStore(d.start))))
+export function isEmpty(d:Data){
+  if(Object.keys(d.days).length)return false
+  const fresh=d.tree.nodes.length?{days:{},start:d.start,prefs:defaults}:newStore(d.start)
+  return same(copy(d),copy(withTree(fresh)))
+}
 export type Remote={data:Data,sha:string}
 export type Merge={data:Data,conflicts:string[]}
 // Keep configuration atomic. Daily fields can change independently. Conflicting writes

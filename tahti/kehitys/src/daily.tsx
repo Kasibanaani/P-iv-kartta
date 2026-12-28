@@ -4,7 +4,7 @@ import {ChevronLeft,ChevronDown,CalendarArrowDown,ArrowLeft,ChartSpline,Plus,Che
 import {useEffect,useRef,useState,Fragment} from 'react'
 import {type Area,type Day,dateLabel,offset,rest} from './model.ts'
 import {Sheet} from './ui.tsx'
-import {type Data,type Tree,type Node,treeNode,children,markKey,lineage,active,buttonLike,evaluate,amountText,round} from './tree.ts'
+import {isBlank,type Data,type Tree,type Node,treeNode,children,markKey,lineage,active,buttonLike,evaluate,amountText,round} from './tree.ts'
 import {HistoryView} from './history.tsx'
 import {type ViewRow,canMark,viewList,tagsFor,resolve,viewsFor} from './views.ts'
 import {ViewEditor,ViewIcon,ScheduleEdit} from './view-editor.tsx'
@@ -47,7 +47,7 @@ export function Daily({date,today,setDate,transfer,store,update,edit,pick,close,
   const chart=(n:Node)=><button className="inspect" aria-label={'Kehitys · '+n.label} onClick={()=>details(n)}><ChartSpline size={17}/></button>
   const ctx={store,date,time:hhmm(time)}
   const rows:ViewRow[]=here?[here,...children(t,here.id)].map(n=>({n})):v?resolve(reveal?{...v,hideDone:false}:v,ctx,views):
-    t.nodes.filter(n=>active(t,n)&&!n.source).sort((a,b)=>lineage(t,a).map(n=>n.label).join('/').localeCompare(lineage(t,b).map(n=>n.label).join('/'),'fi')).map(n=>({n}))
+    t.nodes.filter(n=>active(t,n)&&!n.source&&!isBlank(n)).sort((a,b)=>lineage(t,a).map(n=>n.label).join('/').localeCompare(lineage(t,b).map(n=>n.label).join('/'),'fi')).map(n=>({n}))
   const pending=rows.flatMap(row=>row.n&&day.actions?.[markKey(row.n)]==='plan'?[row.n]:[])
   const sessionNode=here?(here.timer||views.some(o=>o.session===here.id)?here:undefined):treeNode(t,v?.session)
   const session=sessionNode&&day.spans?.[sessionNode.id]?.find(s=>!s.end)?.start

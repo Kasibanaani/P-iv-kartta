@@ -4,8 +4,8 @@ import {newStore,extendSample} from './demo.ts'
 export const modeKey='seuranta-v1-mode'
 export type Mode='sample'|'personal'
 export function currentMode():Mode {
-  try{return localStorage.getItem(modeKey)==='personal'?'personal':'sample'}
-  catch{return 'sample'}
+  try{return localStorage.getItem(modeKey)==='sample'?'sample':'personal'}
+  catch{return 'personal'}
 }
 export function read(mode:Mode, date:string):Store{
   try {

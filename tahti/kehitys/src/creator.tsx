@@ -176,7 +176,7 @@ export function Creator({store:s,date,initial,save,challenge,table}:Props&{table
       <button onClick={challenge}><Flag size={16}/>Haaste</button>
       {!!arch.length&&<button onClick={()=>show({mode:'archive'})}><Archive size={16}/>Arkisto</button>}
     </div>
-    {!s.tree.nodes.some(n=>n.independent)&&<button className="textbtn" onClick={()=>old(!legacy)}>{legacy?'Takaisin kortteihin':'Aiempi ryhmämuokkain'}</button>}
+    {!!s.tree.nodes.length&&!s.tree.nodes.some(n=>n.independent)&&<button className="textbtn" onClick={()=>old(!legacy)}>{legacy?'Takaisin kortteihin':'Aiempi ryhmämuokkain'}</button>}
     {!legacy||s.tree.nodes.some(n=>n.independent)?<Library studio table={table} save={save} store={s} date={date} challenge={challenge} log={()=>{}} snooze={()=>{}}/>:<><div className="line root-heading"><h2>Osa-alueet</h2><input type="search" aria-label="Etsi kortteja" placeholder="Etsi kortteja" value={find} onChange={e=>searchTree(e.target.value)}/></div>
     <div className="goal-tree">
       {visible.map(n=><EditorBranch key={n.id} n={n} store={s} date={date} save={save} added={saveNode} opened={expanded} toggle={toggle} searchTerm={term}/>)}

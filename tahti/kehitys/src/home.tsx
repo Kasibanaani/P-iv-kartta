@@ -42,7 +42,7 @@ export function Hero({store,date,explain,challenge,open}:{store:Data,date:string
 
 export function Goals({store,date,browse,log,quick}:{store:Data,date:string,log:(n?:Node,mode?:Place)=>void,quick?:()=>void,browse:(id?:string)=>void}){
   const {days}=store
-  const plans=Object.values(days[date]?.actions??{}).filter(a=>a==="plan").length
+  const plans=store.tree.nodes.filter(n=>n.plan&&!n.source&&!n.archived&&days[date]?.actions?.[n.id]==='plan').length
   const list=placed(store.tree,'home').map(n=>{
     const area=rootOf(store.tree,n)
     const result=evaluate(store,n,date)
@@ -53,10 +53,10 @@ export function Goals({store,date,browse,log,quick}:{store:Data,date:string,log:
     return {n,area,met:result.full,ratio:result.ratio,text}
   })
   return <section className="card goals">
-    <div className="line"><h2>Päivän tavoitteet <span className="counter">{list.filter(r=>r.met).length}/{list.length}</span></h2>
+    <div className="line"><h2>Päivän tavoitteet {!!list.length&&<span className="counter">{list.filter(r=>r.met).length}/{list.length}</span>}</h2>
       <button className="plain" aria-label="Tavoitteiden kehitys" onClick={()=>browse()}><ArrowUpRight size={20}/></button></div>
     <div className="goal-rows">
-      {!list.length&&<button className="secondary" onClick={()=>browse()}>Tavoitteet</button>}
+      {!list.length&&<button className="secondary" onClick={()=>browse()}>{store.tree.nodes.length?'Valitse seurattavat kortit':'Lisää ensimmäinen kortti'}</button>}
       {list.map(({n,area,met,ratio,text})=>{
         const color=colors[area]
         return <div key={n.id} className="home-goal"><button className="goal-row" onClick={()=>log(n)}>

@@ -6,6 +6,7 @@ with sync_playwright() as pw:
     url=os.environ['TAHTI_URL']
     for w in map(int,sys.argv[1:]):
         p=browser.new_page(viewport={'width':w,'height':845},locale='fi-FI',timezone_id='Europe/Helsinki',reduced_motion='reduce')
+        p.add_init_script("if (!localStorage.getItem('seuranta-v1-mode')) localStorage.setItem('seuranta-v1-mode','sample')")
         errors=[]
         p.on('pageerror',lambda e: errors.append(str(e)))
         p.on('console',lambda msg:errors.append(msg.text) if msg.type=='error' else None)
@@ -21,7 +22,7 @@ with sync_playwright() as pw:
             }""",text)
         def check(name):
             assert not errors,errors
-            assert not p.locator('dialog').count()
+            assert not p.locator('dialog[open]').count()
             assert p.evaluate("""['html','.table-window','.detail-scroll','.grid-toolbar','.grid-top'].every(s=>{
                 const el=document.querySelector(s)
                 return !el||el.clientWidth>=el.scrollWidth-1

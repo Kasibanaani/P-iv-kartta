@@ -32,6 +32,7 @@ with sync_playwright() as p:
             return respond({'type':'file','encoding':'base64','sha':vault['sha'],'content':vault['body']})
         def make():
             page=browser.new_page(viewport={'width':width,'height':845},locale='fi-FI',timezone_id='Europe/Helsinki',reduced_motion='reduce')
+            page.add_init_script("if (!localStorage.getItem('seuranta-v1-mode')) localStorage.setItem('seuranta-v1-mode','sample')")
             page.route('https://api.github.com/**',serve)
             page.on('pageerror',lambda e: errors.append(str(e)))
             page.set_default_timeout(3900)
@@ -63,7 +64,15 @@ with sync_playwright() as p:
             click(page,'Synkronoi')
             ok(page)
         try:
-            a=make();start(a)
+            a=make()
+            # First device has two user-created buttons. Others start with a clean personal store.
+            a.evaluate('''() => {
+                const sample=JSON.parse(localStorage.getItem('seuranta-v1-mode-sample'))
+                const nodes=['gym','walk'].map(id=>({id,label:id,kind:'button',independent:true,plan:true}))
+                const data={days:{},prefs:sample.prefs,start:sample.start,scoreVersion:1,tree:{nodes,am:[],day:['gym','walk'],home:[]}}
+                localStorage.setItem('seuranta-v1-mode-personal',JSON.stringify(data))
+            }''')
+            start(a)
             assert vault['generation']==1
             mark(a,0);sync(a);ok(a)
             assert actions(a)['gym']=='plan'
@@ -101,6 +110,23 @@ with sync_playwright() as p:
                 mark(other,1);other.locator('.sync-button.ok').wait_for(timeout=7000)
                 assert vault['generation']==gen+1
                 other.close()
+            if width>=960:
+                vault['private']=True
+                b.reload()
+                sync(b);ok(b)
+                before=local(b)['days']
+                b.locator('nav').get_by_role('button',name='Tavoitteet',exact=True).click()
+                click(b,'Muokkaa taulukkona')
+                b.get_by_label('Valitse näkyvät rivit').check()
+                click(b,'Poista')
+                click(b,'Vahvista poisto')
+                click(b,'Tallenna muutokset')
+                b.locator('.sync-button.pending').wait_for()
+                sync(b);ok(b)
+                assert json.loads(base64.b64decode(vault['body']))['data']['tree']['nodes']==[]
+                reader=make();start(reader)
+                assert local(reader)['days']==before and local(reader)['tree']['nodes']==[]
+                reader.close()
             assert not errors,errors
             print('Holvi OK',width,flush=True)
             a.close();b.close()

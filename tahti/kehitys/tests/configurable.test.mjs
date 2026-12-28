@@ -1,3 +1,4 @@
+import {defaults} from '../src/model.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {offset,range} from '../src/model.ts'
@@ -8,7 +9,7 @@ import {parseFormula} from '../src/formula.ts'
 import {windows,blend,rolling,validMix} from '../src/windows.ts'
 import {descriptor,prepare,checkMeter,makeReader} from '../src/meters.ts'
 const date='2026-03-30'
-const store=()=>withTree(newStore(date))
+const store=()=>withTree({days:{},start:date,prefs:defaults})
 const demo=()=>withTree(extendSample(newStore(date,true)))
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-8,x+' ≠ '+y)
 test('Tree keeps custom roots and orders, rejects cycles and preserves labels on reload',()=>{

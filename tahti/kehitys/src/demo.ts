@@ -2,7 +2,8 @@ import {type Store,type Exercise,type Diary,rest,defaults,offset} from './model.
 
 export function newStore(date:string,sample=false): Store {
   const days:Diary={}
-  if(!sample)return {days,prefs:defaults,start:date}
+  if(!sample)return {days,prefs:{...defaults,active:[],story:false},start:date,
+    tree:{nodes:[],am:[],day:[],home:[],tagNames:[]},form:{actions:[],custom:[],selected:[]}}
   // Stable synthetic history. Never use sample values for missing personal entries.
   let seed=127
   const rand=(max:number)=>{seed=seed*16807%2147483647;return Math.floor(max*seed/2147483647)}

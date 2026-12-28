@@ -5,6 +5,7 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
     for w in map(int,sys.argv[1:]):
         page=browser.new_page(viewport={'width':w,'height':844 if w<800 else 840},locale='fi-FI',timezone_id='Europe/Helsinki',has_touch=(w<680),reduced_motion="reduce")
+        page.add_init_script("if (!localStorage.getItem('seuranta-v1-mode')) localStorage.setItem('seuranta-v1-mode','sample')")
         page.set_default_timeout(3700)
         errors=[]
         page.on('pageerror',lambda error:errors.append(str(error)))

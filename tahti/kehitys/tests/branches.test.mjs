@@ -62,7 +62,7 @@ test('The vault accepts personal backups, optional notes, Finnish text and zeroe
   assert.throws(()=>pack(demo()))
   assert.throws(()=>unpack('{"app":"other"}'))
   const broken=copy(s)
-  broken.tree.nodes[0].parent=broken.tree.nodes[0].id
+  broken.tree.nodes.push({id:'loop',label:'X',kind:'button',parent:'loop'})
   assert.throws(()=>unpack(JSON.stringify(broken),true))
 })
 test('Independent device edits merge, conflicting writes and missing common ancestors need review',()=>{

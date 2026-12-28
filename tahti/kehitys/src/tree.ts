@@ -27,7 +27,9 @@ export const periodDays=(m:{method?:string,mix?:number[],period?:number})=>m.met
 export const periodName=(m:Rule)=>m.method==='blend'?'Painotettu ka.':m.method==='today'?'Päivä':periodDays(m)+' pv '+(m.method==='mean'?'keskiarvo':'summa')
 export const fieldId=(key:string)=>'field-'+key
 export const isRoot=(node:Node)=>node.parent==null
-export const buttonLike=(n:Node)=>n.kind==='group'||n.kind==='button'
+// An independent group with no calculation is a named, unconfigured card.
+export const isBlank=(n:Node)=>n.kind==='group'&&!!n.independent&&!n.calc
+export const buttonLike=(n:Node)=>!isBlank(n)&&(n.kind==='group'||n.kind==='button')
 export const markKey=(n:Node)=>n.source??n.id
 export const treeNode=(t:Tree,id?:string)=>t.nodes.find(n=>n.id===id)
 export function lineage(t:Tree,n:Node){
@@ -47,7 +49,7 @@ export const path=(t:Tree,n:Node)=>lineage(t,n).map(m=>m.label).join(' › ')
 export const active=(t:Tree,n:Node)=>!lineage(t,n).some(m=>m.archived)
 export const children=(t:Tree,id?:string)=>t.nodes.filter(n=>n.parent===id&&!n.archived)
 export function placed(t:Tree,key:Place){
-  return t[key].map(id=>treeNode(t,id)).filter((n):n is Node=>!!n&&active(t,n))
+  return t[key].map(id=>treeNode(t,id)).filter((n):n is Node=>!!n&&!isBlank(n)&&active(t,n))
 }
 export function place(t:Tree,key:Place,id:string){
   const entries=t[key]
@@ -66,6 +68,7 @@ export function replace(t:Tree,node:Node) {
 }
 
 export function buildTree(store:Store):Tree {
+  if(store.tree)return store.tree
   const form=formFor(store),available=metrics(form)
   const t:Tree={nodes:areas.map(a=>({id:a,label:titles[a],kind:'group',plan:true})),am:[],day:[],home:[]}
   for(const a of form.actions){
@@ -119,7 +122,14 @@ export function withTree(store:Store,t=store.tree??buildTree(store)):Data{
   const source=treeNode(t,fieldId('sleep'))
   const sleep=source?.goal?Math.max(1,Math.round(source.goal/(source.method==='sum'?periodDays(source):1))):undefined
   const prefs={...store.prefs,goals:{...store.prefs.goals,sleep:sleep??store.prefs.goals.sleep}}
-  return {...store,tree:t,prefs,form:formFrom(t)}
+  const removed=store.tree&&store.tree!==t?store.tree.nodes.filter(n=>!treeNode(t,n.id)):[]
+  if(!removed.length)return {...store,tree:t,prefs,form:formFrom(t)}
+  prefs.active=prefs.active.filter(k=>!removed.some(n=>n.id===fieldId(k)))
+  const snooze=store.snooze&&Object.fromEntries(Object.entries(store.snooze).filter(([id])=>treeNode(t,id)))
+  const used=(key:string)=>removed.some(n=>key===n.field?.key||key===n.id||key.split(':')[1]===n.id)||
+    store.tree?.tracking?.some(c=>c.id===key&&!t.tracking?.some(v=>v.id===key))
+  const c=store.comparison
+  return {...store,tree:t,prefs,form:formFrom(t),snooze,comparison:c&&(used(c.x)||used(c.y))?undefined:c}
 }
 export const amountText=(n:Node,v?:number)=>v==null?'–':n.calc?.format==='minutes'?format(Math.round(v),{key:'sleep',label:n.label,max:1440,unit:'min'}):n.kind==='button'&&(n.method==='mean'||n.method==='blend')?num(v)+' %':n.field?format(n.field.key==='sleep'?Math.round(v):v,n.field):num(v)+' pv'
 export function rawValue(n:Node,d?:Day){

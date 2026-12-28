@@ -1,6 +1,6 @@
 import {type Interval,validMix,rolling} from './windows.ts'
 import {clamp,duration,num,offset,scores} from './model.ts'
-import {type Data, type Tree,allocation,markKey,active,buttonLike,path,rawValue,evaluate,scoreEnabled,periodDays} from './tree.ts'
+import {isBlank,type Data, type Tree,allocation,markKey,active,buttonLike,path,rawValue,evaluate,scoreEnabled,periodDays} from './tree.ts'
 import {advice,morning} from './insights.ts'
 import {parseFormula} from './formula.ts'
 
@@ -32,6 +32,7 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
   const options:SourceOption[]=[]
   const group='Kirjaukset'
   for(const n of s.tree.nodes){
+    if(isBlank(n))continue
     const archived=!active(s.tree,n)
     const field=n.field
 
@@ -81,10 +82,16 @@ export function meterText(m:Meter,value?:number){
 export function prepare(s:Data,key:Slot,method:Meter['method'],old:Meter):Meter{
   if(method==='default')return {...descriptor({...s,tree:{...s.tree,meters:undefined}},key),label:old.label,icon:old.icon}
   const available=sources(s,key)
+  // Legacy shortcuts need their original fields. Never map a missing field to an unrelated card.
+  const fields=key==='power'?['field-sleep','field-quality','field-energy']:key==='load'?['field-strain','field-stress']:['field-sleep']
+  if(!old.inputs.length&&!fields.every(src=>available.some(o=>o.source===src))){
+    const first=available.find(o=>o.group==='Kirjaukset')??available.find(o=>o.source==='base:'+key)??available[0]
+    return {...old,method,formula:'A',inputs:[{...newInput('A',first),weight:100}],
+      ...(method==='weighted'?{min:0,max:100,format:'points' as const,unit:''}:{min:first.low,max:first.high,format:'number' as const,unit:first.unit})}
+  }
   const input=(name:string,src:string,weight:number,period=1,lag=0)=>({...newInput(name,available.find(o=>o.source===src)!),period,weight,lag})
-  const weights=key==='power'?[input('A','field-sleep',50,3),input('B','field-quality',25),input('C','field-energy',25)]:
+  const inputs=old.inputs.length?old.inputs:key==='power'?[input('A','field-sleep',50,3),input('B','field-quality',25),input('C','field-energy',25)]:
     key==='load'?[input('A','base:physical',50),input('B','field-strain',20),input('C','field-stress',30)]:[input('A','field-sleep',100)]
-  const inputs=old.inputs.length?old.inputs:weights
   if(method==='raw'){
     const first=inputs[0]
     const opt=available.find(o=>o.source===first.source)

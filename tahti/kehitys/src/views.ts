@@ -1,4 +1,4 @@
-import {type Data,type Tree,type Node,treeNode,children,active,markKey,rawValue,buttonLike,evaluate} from './tree.ts'
+import {isBlank,type Data,type Tree,type Node,treeNode,children,active,markKey,rawValue,buttonLike,evaluate} from './tree.ts'
 import {type Day,asDate} from './model.ts'
 import {hhmm} from './entries.ts'
 export const conditionLabels={time:'Kellonaika',week:'Viikonpäivä',tag:'Päivän ominaisuus',plan:'Aion',done:'Tehty',skip:'Jäi tekemättä',timer:'Ajanotto käynnissä',missing:'Kirjaus puuttuu',below:'Arvo alle',above:'Arvo yli',pending:'Aikomuksia jäljellä',cycle:'Toistuva jakso'}
@@ -63,6 +63,12 @@ export function viewList(t:Tree):View[]{
     {type:'set',label:'Työpäivän arviointi',ids:['field-strain','field-focus'],rules:[{kind:'tag',tag:'Työpäivä'}]},
     {type:'set',label:'Treenin jälkeen',ids:['field-rpe'],rules:[{kind:'done',id:'gym'}]},
     {type:'set',label:'Päivän päätteeksi',ids:['field-mood','field-stress','field-pause']}]}
+  // Only legacy stores have the fields used in the original evening questions.
+  night.blocks=night.blocks.flatMap(b=>{
+    if(!b.ids)return [b]
+    const ids=b.ids.filter(id=>treeNode(t,id))
+    return ids.length?[{...b,ids}]:[]
+  })
   return [am,day,...(treeNode(t,'gym')?[gym]:[]),night]
 }
 export const blockIds=(t:Tree,b:Block)=>b.base?t[b.base]:b.ids??[]
@@ -79,7 +85,7 @@ export function resolve(view:View,ctx:Context,views=viewList(ctx.store.tree)){
       const start=rows.length
       if(block.type==='title'){if(block.label)rows.push({title:block.label});continue}
       const add=(n:Node|undefined,onlyCheck=false,plan=false)=>{
-        if(!n||!active(t,n)||v.hideDone&&filled(d,n)||view.hideDone&&filled(d,n))return
+        if(!n||isBlank(n)||!active(t,n)||v.hideDone&&filled(d,n)||view.hideDone&&filled(d,n))return
         const k=n.field?'field:'+n.field.key:'node:'+markKey(n)
         if(seen.has(k)){
           const existing=rows.find(r=>r.n?.id===n.id)

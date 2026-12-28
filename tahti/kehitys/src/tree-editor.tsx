@@ -3,7 +3,7 @@ import {WindowCurve} from './window-curve.tsx'
 import {validMix} from './windows.ts'
 import {useState} from 'react'
 import {ListChecks,Archive,ArrowDown,ArrowUp,CalendarDays,Check,ChevronRight,FolderPlus,House,Minus,Plus,SlidersHorizontal,Sunrise,ToggleLeft} from 'lucide-react'
-import {type Tree,type Node,type Kind,type Place,type Data,amountText,goalValue,periodDays,kinds,places,placed,place,replace,append,lineage,active,children,buttonLike,path,treeNode,scoreEnabled,share,round,rootOf} from './tree.ts'
+import {isBlank,type Tree,type Node,type Kind,type Place,type Data,amountText,goalValue,periodDays,kinds,places,placed,place,replace,append,lineage,active,children,buttonLike,path,treeNode,scoreEnabled,share,round,rootOf} from './tree.ts'
 import {areas,duration,localKey} from './model.ts'
 import {Drawing} from './draw.tsx'
 import {SymbolIcon} from './history.tsx'
@@ -139,10 +139,11 @@ export function Selections({t,save,initial}:{t:Tree,save:(t:Tree)=>void,initial:
     let index=0
     set({...draft,[tab]:draft[tab].map(key=>list.includes(key)?next[index++]:key)})
   }
-  const visible=draft.nodes.filter(n=>!list.includes(n.id)&&active(draft,n)&&path(t,n).toLowerCase().includes(find.toLowerCase()))
+  const visible=draft.nodes.filter(n=>!isBlank(n)&&!list.includes(n.id)&&active(draft,n)&&path(t,n).toLowerCase().includes(find.toLowerCase()))
   return <div className="selections">
     <div className="chips">{(['am','day','home'] as Place[]).map(k=><button key={k} aria-pressed={tab===k} onClick={()=>setTab(k)}>{places[k]}</button>)}</div>
     <p className="sub">{tab==='home'?'Valitut näkyvät etusivulla ja kerryttävät viikkohaasteen pisteitä.':'Valitse näkyvät kortit ja järjestä ne nuolilla. Ryhmä ei valitse sen lapsia.'}</p>
+    {draft.nodes.some(isBlank)&&<p className="sub">Tyhjät kortit tulevat valittaviksi, kun olet valinnut niille kirjaustavan tai laskennan.</p>}
     {list.map((id,i)=>{
       const n=treeNode(draft,id)
       if(!n||!active(t,n))return null

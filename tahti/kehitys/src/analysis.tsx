@@ -1,7 +1,7 @@
 import {type Slot,meterKeys,slots,slotColor,makeReader,descriptor,wellnessRoles,meterText} from './meters.ts'
 import {MeterReport} from './meter-report.tsx'
 import {SymbolIcon} from './history.tsx'
-import {type Data,type Tree,treeNode,children,rootOf,historyValues,round,scoreEnabled,amountText} from './tree.ts'
+import {isBlank,type Data,type Tree,treeNode,children,rootOf,historyValues,round,scoreEnabled,amountText} from './tree.ts'
 import {morning,summary} from './insights.ts'
 import {useState} from 'react'
 import {ChevronRight,Dumbbell,Info,PencilLine,Plus} from 'lucide-react'
@@ -51,12 +51,12 @@ export function Categories({store,date,open,browse}:{store:Data,date:string,open
   return <div className="areas">
     {children(t).map(n=>{
       const a=n.id as Area,color=colors[rootOf(t,n)]
-      const classic=areas.includes(a)&&n.label===titles[a]&&!t.general
+      const classic=areas.includes(a)&&n.label===titles[a]&&!t.general&&(!n.independent||children(t,n.id).some(c=>c.field?.area===a))
       const entry=classic?store.days[date]?.[a]:undefined
       const field=classic?fields[a][0]:undefined
       const series=field?dates.map(k=>store.days[k]?.[a]?.values[field.key]):historyValues(store,n,date,14)
       const value=series.at(-1)
-      const text=field?(a==='sport'&&entry?.type===rest?rest:format(value,field)):scoreEnabled(t,n)?round(value)+' p':
+      const text=isBlank(n)?'Tyhjä kortti':field?(a==='sport'&&entry?.type===rest?rest:format(value,field)):scoreEnabled(t,n)?round(value)+' p':
         n.field?amountText(n,value):value?'Tehty':store.days[date]?.actions?.[n.id]==='plan'?'Aion':children(t,n.id).length+' korttia'
       return <button key={n.id} className="area card" style={{'--accent':color} as React.CSSProperties} onClick={()=>classic?open(a):browse(n.id)}>
         <span className="line"><span className="badge" style={{color}}><SymbolIcon t={t} n={n} size={20}/></span><ChevronRight size={16}/></span>

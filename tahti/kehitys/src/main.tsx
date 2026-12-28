@@ -43,6 +43,10 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
   const [more,setMore]=useState(7)
   const t=store.tree
   const roots=children(t)
+  // Older area journal entries can still be opened after their tracking card is removed.
+  for(const id of areas)if(!t.general&&!roots.some(n=>n.id===id)&&Object.values(store.days).some(d=>d[id])){
+    roots.push({id,label:titles[id],kind:'group',independent:true,check:false})
+  }
   const folders=roots.filter(n=>!filter||n.id===filter).map(root=>{
     const area=root.id as Area
     const classic=!t.general&&areas.includes(area)&&root.label===titles[area]
@@ -156,7 +160,7 @@ function App(){
     setTimeout(()=>URL.revokeObjectURL(url),2000)
   }
   const props={date,store},explain=()=>{selectRing(undefined);show('score')},add=()=>daily()
-  const categories=<section className="categories"><div className="line"><h2>Osa-alueet</h2>
+  const categories=children(store.tree).length>0&&<section className="categories"><div className="line"><h2>Osa-alueet</h2>
     <button className="textbtn" onClick={add}><Plus size={16}/> Lisää kirjaus</button></div>
     <Categories {...props} open={open} browse={library}/></section>
   const tabs=[{key:'home',name:'Tänään',Icon:House},{key:'stats',name:'Tilastot',Icon:ChartSpline},

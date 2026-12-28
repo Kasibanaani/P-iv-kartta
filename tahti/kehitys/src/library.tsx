@@ -2,7 +2,7 @@ import {TableButton} from './goal-workspace.tsx'
 import {MetricEdit,sentence,fresh} from './metric-edit.tsx'
 import {useState,useEffect} from 'react'
 import {ChevronRight,ChevronUp,Pencil,Plus,Flag,Lightbulb} from 'lucide-react'
-import {type Data,type Tree,type Node,type Place,treeNode,rootOf,path,lineage,historyValues,amountText,periodDays,periodName,children,evaluate,round,scoreEnabled,share} from './tree.ts'
+import {isBlank,type Data,type Tree,type Node,type Place,treeNode,rootOf,path,lineage,historyValues,amountText,periodDays,periodName,children,evaluate,round,scoreEnabled,share} from './tree.ts'
 import {colors,Sheet} from './ui.tsx'
 import {HistoryView,SymbolIcon} from './history.tsx'
 import {Spark} from './chart.tsx'
@@ -74,8 +74,8 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
         const track=scoreEnabled(t,n)
         const result=evaluate(s,n,date)
         const vals=historyValues(s,n,date,7),valid=vals.filter((x):x is number=>x!=null)
-        const label=track?round(result.score)+' p':n.field?amountText(n,result.value):valid.filter(v=>v>0).length+' / 7 pv'
-        const caption=track?'7 pv ka. '+round(avg(valid))+' p':n.field?'7 pv ka. '+amountText(n,avg(valid)):'Tehty 7 päivän aikana'
+        const label=isBlank(n)?'Tyhjä kortti':track?round(result.score)+' p':n.field?amountText(n,result.value):valid.filter(v=>v>0).length+' / 7 pv'
+        const caption=isBlank(n)?'Valitse kirjaustapa tai laskenta kynästä':track?'7 pv ka. '+round(avg(valid))+' p':n.field?'7 pv ka. '+amountText(n,avg(valid)):'Tehty 7 päivän aikana'
         const style={'--accent':color} as React.CSSProperties
         const hasKids=children(t,n.id).length>0
         const pencil=<button className="plain goal-pencil" aria-label={'Muokkaa korttia · '+n.label} disabled={customizing||!!editing&&editing.id!==n.id} onClick={()=>editing?edit(undefined):start(n)}><Pencil size={16}/></button>
@@ -86,11 +86,11 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
               <button className="branch-toggle" aria-expanded="true" aria-label={'Sulje '+n.label} onClick={()=>toggle(n.id)}>
                 <span><strong>{n.label}</strong><small>{label} · {caption}</small></span><ChevronUp size={17}/></button>
               {pencil}
-              {!studio&&!editing&&(!n.calc||n.timer||n.check||hasKids)&&<button className="textbtn" aria-label={'Kirjaa · '+n.label} onClick={()=>log(n)}><Plus size={16}/>Kirjaa</button>}
+              {!studio&&!editing&&!isBlank(n)&&(!n.calc||n.timer||n.check||hasKids)&&<button className="textbtn" aria-label={'Kirjaa · '+n.label} onClick={()=>log(n)}><Plus size={16}/>Kirjaa</button>}
             </div>
             {editing?.id===n.id?editor:<>
               {n.goal!=null&&<p className="explain-goal">{sentence(n)}</p>}
-              <HistoryView store={s} date={date} n={n} inline/>
+              {!isBlank(n)&&<HistoryView store={s} date={date} n={n} inline/>}
               {!editing&&<button className="textbtn add-child" aria-label={'Lisää alakortti · '+n.label} onClick={()=>start(fresh(n.id))}><Plus size={15}/> Lisää alakortti</button>}
             </>}
           </div>
@@ -110,6 +110,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
       <TableButton open={table?()=>table(expanded.at(-1)):undefined}/>
       <button className="secondary" onClick={()=>start(fresh())}><Plus size={17}/> Uusi kortti</button></div>}
     {!studio&&!editing&&!!suggestions.length&&<button className="thought" onClick={()=>setThought(true)}><Lightbulb size={20}/><span><b>Pohdittavaa</b><small>{suggestions[0].n.label} jäi alle tavoitteen kolmena jaksona.</small></span><ChevronRight size={17}/></button>}
+    {!s.tree.nodes.some(n=>!n.archived)&&!editing&&<p className="card">Ei vielä tavoitteita. Lisää ensimmäinen kortti ja valitse, kirjaatko arvon itse vai lasketko sen muista korteista.</p>}
     {cards()}
     {!studio&&<><h2 className="daily-heading">Päivän mittarit</h2><div className="node-grid read-only daily-meters">
       {meterKeys(s).map(k=>{

@@ -1,3 +1,4 @@
+import {defaults} from '../src/model.ts'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newStore,extendSample} from '../src/demo.ts'
@@ -89,7 +90,7 @@ test('Weights apply to one meter only. Adding, removing and equalizing keep lock
   assert.equal(addInput(rest,source(id)).at(-1).name,'E')
 })
 test('Two aggregation stages and named inputs survive the vault round-trip',()=>{
-  const p=withTree(newStore(today))
+  const p=withTree({days:{},start:today,prefs:defaults})
   const t=gridBase(p.tree)
   const rows=addInput(addInput([],source(id)),source('score:'+id))
   const inputs=[{...rows[0],period:7,method:'sum',high:8},{...rows[1],period:30,method:'max'}]

@@ -1,4 +1,4 @@
-import {type Tree,type Node,type Data,treeNode,lineage,buttonLike,active,rootOf} from './tree.ts'
+import {isBlank,type Tree,type Node,type Data,treeNode,lineage,buttonLike,active,rootOf} from './tree.ts'
 import {type SourceOption,type Meter,type Input,type Slot,newInput,letter,descriptor,sources,independent,meterKeys} from './meters.ts'
 import {distribute,redistribute,level} from './distribution.ts'
 import {tableRows} from './goal-table.ts'
@@ -26,9 +26,9 @@ export function gridBase(old:Tree):Tree{
   const legacy=tableRows(tree)
   const byId=new Map(tree.nodes.map(n=>{
     const root=lineage(tree,n)[0]
-    return [n.id,n.tags?n:{...n,tags:[root.label]}]
+    return [n.id,n.tags||tree.tagNames||isBlank(n)?n:{...n,tags:[root.label]}]
   }))
-  return {...tree,nodes:[...byId.values()],gridOrder:tree.gridOrder??legacy.map(n=>n.id),tagNames:tree.tagNames??legacy.filter(n=>!n.parent).map(n=>n.label)}
+  return {...tree,nodes:[...byId.values()],gridOrder:tree.gridOrder??legacy.map(n=>n.id),tagNames:tree.tagNames??legacy.filter(n=>!n.parent&&!isBlank(n)).map(n=>n.label)}
 }
 export function orderedRows(t:Tree){
   const rank=new Map(t.gridOrder?.map((id,i)=>[id,i]))

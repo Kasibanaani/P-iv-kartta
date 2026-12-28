@@ -1,4 +1,4 @@
-import {type Data,type Tree,type Node,active,children,lineage,treeNode,replace,periodDays,scoreEnabled,append} from './tree.ts'
+import {isBlank,type Data,type Tree,type Node,active,children,lineage,treeNode,replace,periodDays,scoreEnabled,append} from './tree.ts'
 import {checkMeter} from './meters.ts'
 import {localKey} from './model.ts'
 import {validMix} from './windows.ts'
@@ -91,6 +91,7 @@ export function putValue(t:Tree,id:string,col:DataColumn,text:string):Tree{
     if(text.length>70)throw Error('Nimen enimmäispituus on 70 merkkiä.')
     return updateNode(t,{...n,label:text})
   }
+  if(isBlank(n))throw Error('Valitse ensin kirjaustapa tai laskenta.')
   const v=decimal(text)
   if(col==='goal'&&!text.trim())return updateNode(t,changeTarget(n))
   if(v==null)throw Error('Syötä numero.')
