@@ -1,0 +1,161 @@
+import type {Tree} from './tree.ts'
+import type {FormSettings,Comparison} from './insights.ts'
+export const areas = ['sport','food','sleep','money','social','work','mind'] as const
+export type Area = typeof areas[number]
+export const titles:Record<Area,string> = {
+  sport:'Liikunta',food:'Ravinto',sleep:'Uni',money:'Talous',social:'Ihmissuhteet',work:'Työ',mind:'Mieli ja kuormitus'
+}
+export type Exercise = {name:string, sets:number, reps:number, kg:number, rir:number}
+export type Entry = {
+  values:Record<string,number>, note?:string, type?:string, exercises?:Exercise[]
+}
+export type Day = Partial<Record<Area,Entry>> & {actions?:Record<string,"plan"|"done">,extra?:Record<string,number>,answers?:Record<string,string[]>}
+export type Diary = Record<string,Day>
+export type Field = {
+  key:string, label:string, unit:string, max:number, step?:number, min?:number,
+  slider?:boolean, ends?:[string,string]
+}
+export const fields:Record<Area,Field[]> = {
+  sport:[
+    {key:'min',label:'Kesto',unit:'min',max:1440},
+    {key:'rpe',label:'Rasittavuus (RPE)',unit:'/ 10',min:1,max:10,slider:true,ends:['Hyvin kevyt','Maksimaalinen']},
+    {key:'steps',label:'Askeleet',unit:'askelta',max:200000}
+  ],
+  food:[
+    {key:'kcal',label:'Energia',unit:'kcal',max:30000},
+    {key:'protein',label:'Proteiini',unit:'g',max:1500,step:0.1},
+    {key:'water',label:'Vesi',unit:'l',max:20,step:0.1},
+    {key:'carbs',label:'Hiilihydraatit',unit:'g',max:5000,step:0.1},
+    {key:'fat',label:'Rasva',unit:'g',max:3000,step:0.1}
+  ],
+  sleep:[
+    {key:'sleep',label:'Unen kesto',unit:'min',max:1440},
+    {key:'quality',label:'Unen laatu',unit:'/ 5',min:1,max:5,slider:true,ends:['Katkonainen','Levollinen']},
+    {key:'energy',label:'Aamuvire',unit:'/ 5',min:1,max:5,slider:true,ends:['Uupunut','Virkeä']}
+  ],
+  money:[
+    {key:'spent',label:'Menot',unit:'€',max:1e8,step:0.01},
+    {key:'income',label:'Tulot',unit:'€',max:1e8,step:0.01}
+  ],
+  social:[
+    {key:'time',label:'Yhteinen aika',unit:'min',max:1440},
+    {key:'contact',label:'Merkitykselliset kohtaamiset',unit:'kpl',max:1000},
+    {key:'closeness',label:'Yhteenkuuluvuus',unit:'/ 5',min:1,max:5,slider:true,ends:['Etäinen','Läheinen']}
+  ],
+  work:[
+    {key:'hours',label:'Työaika',unit:'h',max:24,step:0.1},
+    {key:'focus',label:'Keskittynyt työ',unit:'min',max:1440},
+    {key:'strain',label:'Työn kuormitus',unit:'/ 10',max:10,slider:true,ends:['Ei kuormitusta','Erittäin raskas']}
+  ],
+  mind:[
+    {key:'mood',label:'Mieliala',unit:'/ 5',min:1,max:5,slider:true,ends:['Matala','Loistava']},
+    {key:'stress',label:'Koettu stressi',unit:'/ 10',max:10,slider:true,ends:['Rauhallinen','Kova stressi']},
+    {key:'pause',label:'Aikaa itselle',unit:'min',max:1440}
+  ]
+}
+export const rest='Lepopäivä'
+export const sports=['Sali','Juoksu','Kävely','Pyöräily','Muu',rest]
+export const goals = {
+  sleep: {area:'sleep',label:'Yöuni',initial:480},
+  min: {area:'sport',label:'Liikunta',initial:45},
+  protein: {area:'food',label:'Proteiini',initial:140},
+  pause: {area:'mind',label:'Oma aika',initial:20},
+  steps: {area:'sport',label:'Askeleet',initial:8000},
+  water: {area:'food',label:'Vesi',initial:2},
+  spent: {area:'money',label:'Menoraja',initial:40},
+  time: {area:'social',label:'Yhteinen aika',initial:30},
+  focus: {area:'work',label:'Keskittynyt työ',initial:90}
+} as const
+export type GoalKey = keyof typeof goals
+export const goalKeys = Object.keys(goals) as GoalKey[]
+export type Preferences = {
+  goals: Record<GoalKey,number>, active:GoalKey[], pace:number, companion:string, story:boolean
+}
+export const defaults:Preferences = {
+  goals:Object.fromEntries(goalKeys.map(k=>[k,goals[k].initial])) as Preferences['goals'],
+  active:['sleep','min','protein','pause'], pace:3, companion:'Aava', story:true
+}
+export type Store={tree?:Tree,scoreRules?:{until:string,nodes:Tree['nodes']}[],snooze?:Record<string,string>,days:Diary, prefs:Preferences, start:string,form?:FormSettings,comparison?:Comparison,sampleSections?:boolean,scoreVersion?:number}
+export function localKey(d=new Date()) {
+  return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+}
+export const asDate=(date:string)=>new Date(date+'T12:00:00')
+export function offset(date:string,delta:number) {
+  const d=asDate(date); d.setDate(d.getDate()+delta); return localKey(d)
+}
+// Reuse immutable calendar slices across overlapping chart and goal calculations.
+const dateRanges=new Map<string,string[]>()
+export function range(date:string,n:number){
+  const id=date+'/'+n
+  const cached=dateRanges.get(id)
+  if(cached)return cached
+  const cursor=asDate(date)
+  const result=new Array<string>(n)
+  for(let i=n-1;i>=0;i--){
+    result[i]=localKey(cursor)
+    cursor.setDate(cursor.getDate()-1)
+  }
+  if(dateRanges.size>=1600)dateRanges.delete(dateRanges.keys().next().value!)
+  dateRanges.set(id,result)
+  return result
+}
+export function dateLabel(date:string,opts:Intl.DateTimeFormatOptions={day:'numeric',month:'numeric'}) {
+  return asDate(date).toLocaleDateString('fi-FI',opts)
+}
+export function duration(minutes:number) {
+  const h=Math.floor(minutes/60), m=minutes%60
+  return h ? h+' h'+(m?' '+m+' min':'') : m+' min'
+}
+export const num=(n:number)=>n.toLocaleString('fi-FI',{maximumFractionDigits:2})
+export function format(value:number|undefined,f:Field){
+  if(value==null) return '–'
+  if(f.key==='sleep')return duration(value)
+  return num(value)+' '+f.unit
+}
+export const fieldFor=(k:GoalKey)=>fields[goals[k].area].find(f=>f.key===k)!
+export function progress(day:Day,prefs:Preferences,k:GoalKey) {
+  const {area,label}=goals[k], target=prefs.goals[k], entry=day[area], val=entry?.values[k]
+  const resting=k==='min'&&entry?.type===rest
+  const met=resting||(val!=null&&(k==='spent'?val<=target:val>=target))
+  const ratio=met?1:k==='spent'?0:Math.min((val??0)/target,1)
+  return {k,area,label,target,val,resting,met,ratio,field:fieldFor(k)}
+}
+export const clamp=(n:number,min=0,max=1)=>Math.max(min,Math.min(max,n))
+export const avg=(values:number[])=>values.length ? values.reduce((a,b)=>a+b,0)/values.length:undefined
+export function scores(day:Day,prefs:Preferences) {
+  const {sleep,energy,quality}=day.sleep?.values??{}
+  const {rpe,min}=day.sport?.values??{}
+  const {strain}=day.work?.values??{}
+  const {stress}=day.mind?.values??{}
+  const sleepRatio=sleep!=null?clamp(sleep/prefs.goals.sleep):undefined
+  const recovery=sleepRatio!=null&&quality!=null&&energy!=null
+    ?Math.round(sleepRatio*50+(quality-1)*6.25+(energy-1)*6.25):undefined
+  const physical=day.sport?.type===rest||min===0 ? 0 : rpe!=null&&min!=null?min*rpe:undefined
+  const load=physical!=null&&strain!=null&&stress!=null
+    ?Math.round(50*clamp(physical/600)+2*strain+3*stress):undefined
+  return {recovery,load,physical,sleep,energy,quality,stress,strain,sleepRatio}
+}
+export const totalWeight=(ex:Exercise[])=>ex.reduce((sum,e)=>sum+e.kg*e.reps*e.sets,0)
+export function weekProgress(data:Store,date:string) {
+  const {days,prefs,start}=data
+  const mon=offset(date,-((asDate(date).getDay()+6)%7))
+  const dates=range(offset(mon,6),7)
+  const results=dates.map(key=>{
+    const current=key<=date&&key>=start
+    const points=current?prefs.active.filter(k=>progress(days[key]||{},prefs,k).met).length:0
+    return {key,points,current,pace:current?prefs.pace:0}
+  })
+  const mine=results.reduce((a,b)=>a+b.points,0), other=results.reduce((a,b)=>a+b.pace,0)
+  return {results,mine,other,goal:dates.filter(key=>key>=start).length*prefs.pace}
+}
+export function sleepComparison(days:Diary,date:string,n:number) {
+  const hard:number[]=[],light:number[]=[]
+  for(const key of range(date,n)) {
+    const mins=days[key]?.sleep?.values.sleep, sport=days[offset(key,-1)]?.sport
+    if(mins==null||!sport)continue
+    const {min,rpe}=sport.values
+    if(sport.type===rest||min===0)light.push(mins)
+    else if(min!=null&&rpe!=null)(rpe>=7?hard:light).push(mins)
+  }
+  return {hard,light}
+}
