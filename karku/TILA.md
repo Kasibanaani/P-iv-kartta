@@ -92,3 +92,7 @@ Emilin korjauslista 28.12.2026 on kokonaan tehty.
 - Emilin heitto: polkupyörää voisi joskus kokeilla. Ei rakennettu.
 
 ## Emilin kommentit
+
+## Ympäristöaallon työtila · 29.12.2026 klo 22.30
+
+Seitsemän istuntoa käynnissä; työjako [TYONJAKO.md](TYONJAKO.md#7b-uusi-ympäristö--ja-moottoriaalto-29122026-klo-2230). M1a yhteinen ydin ja liitoskohdat (Ultra), M2 puoliavoin mallipari, P1 kuvituskokeilu, L1 laitoksen piirrosehdotukset, N1 asun kulumisvaihtoehdot, K1 karttaehdotukset, T testit. **Kartalla ei ole päätettyä kokorajaa.** Aiempia 20 × 20 ja 500 × 500 km esimerkkejä ei pidetä päätöksinä. M1b ja sarjatyöt vasta a:n testatusta liitoksesta; erillinen noin 50 km koetie, ei lopullinen reitti. Tämä on työn aloitus, ei uusi pelijulkaisu.
