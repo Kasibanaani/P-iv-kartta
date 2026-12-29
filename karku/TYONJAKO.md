@@ -123,9 +123,9 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 | S2 | Emil valinnut ilmeen (29.12.) | suunnittelu, ei koodia | | rajattu koekentän toteutuslupa annettu |
 | S3 | tekstiehdotukset toimitettu (29.12.) | suunnittelu, ei koodia | | Emilin valinnat; olemassa oleva kuvitus säilyy |
 | S4 | WebKit-pako ja lento testattu | `karku/t` | `c5b6fbf` | vanhan sarjan aikakatkaisut ja kuorma uusittava |
-| R | ensimmäinen malli tarkistettu, laajennus työn alla | `karku/r` | `7f73b4f` (paikallinen) | |
-| L | ensimmäinen malli tarkistettu, laajennus työn alla | `karku/l` | `5b37232` (paikallinen) | |
-| V | ensimmäinen malli tarkistettu, laajennus työn alla | `karku/v` | `a57ba88` (paikallinen) | |
+| R | 14 tyyppiä valmiina haarassa | `karku/r` | `8a2a7b4` | yhdistämistestit |
+| L | luontomallit valmiina haarassa | `karku/l` | `0a58cf6` | yhdistämistestit |
+| V | kolme vuorokaudenaikaa ja äänimaisema valmiina haarassa | `karku/v` | `8f5aef8` | yhdistämistestit |
 | H | odottaa | | | hahmon valinta (S3) |
 | T | uusi vertailutesti ja raportit haarassa | `karku/t` | `c5b6fbf` | vanhan testisarjan uusinta rauhallisemmalla koneella, sitten liittäminen |
 | U1… | odottaa | | | portti 2 ja Emilin valitsema paikka (päätös 7) |
