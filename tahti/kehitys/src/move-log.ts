@@ -40,8 +40,8 @@ export function moveLog(s:Data,n:Node,from:string,to:string):Data{
   if(n.field&&!n.calc){
     const key=n.field.key
     dest=setValue(dest,n.field,rawValue(n,source))
-    source=setValue(source,n.field)
     move('samples',key)
+    source=setValue(source,n.field)
     if(dest.samples?.[key])dest.samples[key]=dest.samples[key].map(v=>({...v,at:shift(v.at),session:v.session&&shift(v.session)}))
   }
   if(Object.keys(source).length)days[from]=source

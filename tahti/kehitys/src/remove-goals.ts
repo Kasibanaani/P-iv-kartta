@@ -1,3 +1,4 @@
+import {spreadNames} from './spread.ts'
 import {type Data,type Tree,rootOf,treeNode} from './tree.ts'
 import {type Input,descriptor,meterKeys} from './meters.ts'
 
@@ -9,7 +10,7 @@ export function planRemoval(s:Data,selected:string[]){
   const removed=t.nodes.filter(n=>!keep(n.id))
   const running=removed.find(n=>Object.values(s.days).some(d=>d.spans?.[n.id]?.some(sp=>sp.end==null)))
   if(running)throw Error('Pysäytä ensin ajanotto kortilta '+running.label+'.')
-  const direct=(src:string)=>ids.has(src)||/^(value|time|avgtime|runs|done|visits|intent|score|total|target|rate):/.test(src)&&ids.has(src.slice(src.indexOf(':')+1))
+  const direct=(src:string)=>ids.has(src)||Object.hasOwn(spreadNames,src.split(':')[0])&&ids.has(src.split(':')[1])||/^(value|time|avgtime|runs|done|visits|intent|score|total|target|rate):/.test(src)&&ids.has(src.slice(src.indexOf(':')+1))
   const tracks=new Set(t.tracking?.filter(c=>direct(c.source)||removed.some(n=>c.id==='quick-'+n.id)).map(c=>c.id))
   const uses=({source}:Input)=>direct(source)||source.startsWith('card:')&&tracks.has(source.slice(5))
   const rest=t.nodes.filter(n=>keep(n.id))

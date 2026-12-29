@@ -22,8 +22,8 @@ import {dateLabel,areas,titles} from './model.ts'
 const ruleNames=['Vähintään','Enintään','Tasan','Välillä']
 const marks=['≥','≤','=','↔']
 const rule=(n:Node)=>n.ceiling!=null?3:n.precise?2:n.upper?1:0
-const icons={amount:Plus,slider:SlidersHorizontal,number:Hash,button:MousePointerClick,choice:List,multi:ListChecks,timer:Timer}
-const names={...controls,amount:'Määrä',slider:'Liuku',timer:'Ajanotto'}
+const icons={spread:ChartSpline,amount:Plus,slider:SlidersHorizontal,number:Hash,button:MousePointerClick,choice:List,multi:ListChecks,timer:Timer}
+const names={...controls,spread:'Vaihteluväli',amount:'Määrä',slider:'Liuku',timer:'Ajanotto'}
 const modes={score:'Pisteytys',input:'Kirjaus',visibility:'Näkyvyys'}
 type Mode=keyof typeof modes
 const columns={
@@ -153,10 +153,10 @@ function ExtraCells({t,n,old,mode,commit,open}:{t:Tree,n:Node,old?:Node,mode:Mod
       <div className="grid-toggle kind-strip">{(Object.keys(controls) as (keyof typeof controls)[]).map(k=>{
         const Icon=icons[k]
         const name=controls[k]
-        return <button key={k} title={name} aria-label={name+' · '+label} disabled={n.source?k!=='button':frozen&&!['slider','number','amount'].includes(k)}
+        return <button key={k} title={name} aria-label={name+' · '+label} disabled={n.source?k!=='button':frozen&&!['slider','number','amount','spread'].includes(k)}
           aria-pressed={type===k} onClick={()=>{if(k!==type)patch(controlFields(n,k,old));open('input')}}><Icon size={16}/></button>
       })}</div>}</td>
-    <td>{n.calc||type==='button'||type==='timer'?<span className="dash">{n.calc?'Laskettu':type==='timer'?'Kesto':'Kuittaus'}</span>:
+    <td>{n.calc||type==='button'||type==='timer'||type==='spread'?<span className="dash">{n.calc?'Laskettu':type==='spread'?'Yksi':type==='timer'?'Kesto':'Kuittaus'}</span>:
       <div className="grid-toggle repeat-strip">{amounts.map((k,i)=>{
         const title=['Yksi','Summa','Keskiarvo','Muut'][i]
         const more=!!n.repeat&&!amounts.includes(n.repeat)
@@ -565,7 +565,7 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
         <div className="grid-foot" role="status">
           {notice?<button onClick={()=>warn('')}>{notice}<X size={14}/></button>:picking?<span>{lastPick||'Valitse tieto tai vedä se oikealle.'}</span>:bad?
             <button className="grid-error" onClick={()=>reveal(bad)}><CircleAlert size={15}/>{treeNode(t,bad)?.label||'Uusi rivi'} · {errors.get(bad)}</button>:
-            mode==='input'?<span>Liuku · numero · määrä · kyllä/ei · valinta · monivalinta · ajanotto</span>:mode==='visibility'?<span>Valitse kortin paikat. Kuittaus lisää painikkeen kirjaukseen.</span>:
+            mode==='input'?<span>Liuku · vaihteluväli · numero · määrä · kyllä/ei · valinta · monivalinta · ajanotto</span>:mode==='visibility'?<span>Valitse kortin paikat. Kuittaus lisää painikkeen kirjaukseen.</span>:
             <><span><kbd>Tab</kbd> eteen</span><span><kbd>Enter</kbd> alas</span><span>Σ summa · KA keskiarvo</span><span className="paste-tip"><kbd>Ctrl V</kbd> nimi · tavoite · pv</span></>}
           <div className="grid-spacer"/><strong>{changed?'Tallentamattomia muutoksia':dateLabel(date)}</strong>
         </div>

@@ -18,6 +18,7 @@ import {summaries} from './entries.ts'
 const how={
   button:'Kuittaa päivän suoritus yhdellä napautuksella. Sopii esimerkiksi salitreeniin.',
   amount:'Lisää tai vähennä määrää painamalla. Sopii vaikkapa vesilaseihin.',
+  spread:'Valitse päivän alin ja ylin arvo sekä piste niiden väliltä. Nosta sitä kohtaa, joka kuvasi päivääsi parhaiten.',
   slider:'Vedä arvo asteikolle. Voit arvioida esimerkiksi vireystilaa.',
   number:'Kirjoita tarkka lukema, kuten paino kiloina.',
   choice:'Valitse yksi nimeämistäsi vaihtoehdoista.',
@@ -130,7 +131,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
       {duplicate&&<p className="guide-note">Sinulla on jo samanniminen kortti. Eri nimet helpottavat tunnistamista.</p>}
     </>}
     {page==='type'&&<div className="guide-list">{(Object.keys(how) as (keyof typeof how)[]).map(k=>
-      <LinkRow key={k} label={controls[k]} note={how[k]} selected={type===k} disabled={frozen&&!['slider','amount','number'].includes(k)}
+      <LinkRow key={k} label={controls[k]} note={how[k]} selected={type===k} disabled={frozen&&!['slider','amount','number','spread'].includes(k)}
         click={()=>{
           if(k===type)return
           const next={...n,...controlFields(n,k,d.before,n)}

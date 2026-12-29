@@ -11,7 +11,7 @@ import {reward} from './curve.ts'
 export type Kind='group'|'button'|'amount'|'slider'|'choice'
 export type Answer={id:string,label:string,value:number}
 export type Node=Rule&{
-  tags?:string[],calc?:Meter,control?:'slider'|'number'|'amount'|'timer',repeat?:Aggregate,check?:boolean,timer?:boolean,durationRequired?:boolean,timerForm?:string,
+  tags?:string[],calc?:Meter,control?:'spread'|'slider'|'number'|'amount'|'timer',repeat?:Aggregate,check?:boolean,timer?:boolean,durationRequired?:boolean,timerForm?:string,
   precise?:boolean,ceiling?:number,stepSize?:number,sliderMax?:number,independent?:boolean,
 
   icon?:string,tone?:Area,options?:Answer[],multi?:boolean,

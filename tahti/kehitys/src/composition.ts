@@ -1,3 +1,4 @@
+import {spreadNames} from './spread.ts'
 import {isBlank,type Tree,type Node,type Data,treeNode,lineage,buttonLike,active,rootOf} from './tree.ts'
 import {type SourceOption,type Meter,type Input,type Slot,newInput,letter,descriptor,sources,independent,meterKeys} from './meters.ts'
 import {distribute,redistribute,level} from './distribution.ts'
@@ -111,8 +112,8 @@ function depends(s:Data,source:string,id:string,seen=new Set<string>()):boolean{
 }
 export function sourceName(n:Node,source:string){
   const type=source.split(':')[0]
-  const labels:Record<string,string>={value:'Arvo',time:'Kesto',avgtime:'Keskikesto',runs:'Suorituskerrat',done:'Tehty',intent:'Aion',visits:'Havainnot',score:'Pisteet',total:'Toteuma',target:'Tavoite',rate:'Täyttö %'}
-  if(source===n.id||source===n.source)return buttonLike(n)?'Tehty':n.field?.unit==='sarjaa'?'Sarjat':n.field?.unit==='min'?'Aika':n.field?.unit?.startsWith('/')?'Arvo '+n.field.unit:n.field?.unit||'Arvo'
+  const labels:Record<string,string>={...spreadNames,value:'Arvo',time:'Kesto',avgtime:'Keskikesto',runs:'Suorituskerrat',done:'Tehty',intent:'Aion',visits:'Havainnot',score:'Pisteet',total:'Toteuma',target:'Tavoite',rate:'Täyttö %'}
+  if(source===n.id||source===n.source)return n.control==='spread'?'Painotettu keskiarvo':buttonLike(n)?'Tehty':n.field?.unit==='sarjaa'?'Sarjat':n.field?.unit==='min'?'Aika':n.field?.unit?.startsWith('/')?'Arvo '+n.field.unit:n.field?.unit||'Arvo'
   return labels[type]??'Arvo'
 }
 export function pickOptions(s:Data,target?:string):Pick[]{

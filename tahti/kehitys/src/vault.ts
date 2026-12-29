@@ -1,3 +1,5 @@
+import {readValue,setValue} from './insights.ts'
+import {validSpread,meanOf} from './spread.ts'
 import {type Data,type Node,withTree,treeNode,kinds} from './tree.ts'
 import {areas,defaults,goalKeys} from './model.ts'
 import {newStore} from './demo.ts'
@@ -46,7 +48,7 @@ function verify(data:Data,allowSample=false){
       if(e&&(!object(e.values)||!Object.values(e.values).every(Number.isFinite)||e.note!=null&&typeof e.note!=='string'||e.exercises&&!Array.isArray(e.exercises)))throw Error()
     }
     if(d.tags&&(!Array.isArray(d.tags)||d.tags.some(v=>typeof v!=='string')))throw Error()
-    for(const samples of Object.values(d.samples??{}))if(!Array.isArray(samples)||samples.some(row=>!Number.isFinite(row.value)||!Number.isFinite(row.at)||row.picks&&!Array.isArray(row.picks)))throw Error()
+    for(const samples of Object.values(d.samples??{}))if(!Array.isArray(samples)||samples.some(row=>row.spread!=null&&(!validSpread(row.spread)||meanOf(row.spread)!==row.value)||!Number.isFinite(row.value)||!Number.isFinite(row.at)||row.picks&&!Array.isArray(row.picks)))throw Error()
     if(d.timeMark&&(!object(d.timeMark)||Object.values(d.timeMark).some(v=>!['plan','skip','none'].includes(v))))throw Error()
     for(const spans of Object.values(d.spans??{})){
       if(!Array.isArray(spans))throw Error()
@@ -129,6 +131,28 @@ export function reconcile(base:Data|undefined,local:Data,remote:Data,prefer:'loc
   const settings=(d:Data)=>({tree:d.tree,prefs:d.prefs,scoreRules:d.scoreRules})
   const config=merge(settings(base),settings(local),settings(remote),'Tavoitteet ja asetukset',0) as ReturnType<typeof settings>
   const days=(merge(base.days,local.days,remote.days,'',4)??{}) as Data['days']
+  // A change of shape may keep the old mean. Resolve concurrent edits of
+  // the shape and its scalar as a single field, even when only one mean changed.
+  for(const [date,day] of Object.entries(days)){
+    const l=local.days[date],r=remote.days[date],b=base.days[date]
+    if(!l||!r||same(l,r)||same(b,l)||same(b,r))continue
+    for(const key of new Set([b,l,r].flatMap(d=>Object.keys(d?.samples??{})))){
+      if(![b,l,r].some(d=>d?.samples?.[key]?.some(row=>row.spread)))continue
+      const field=config.tree.nodes.find(n=>n.field?.key===key)?.field
+      if(!field)continue
+      const pair=(d:typeof day|undefined)=>[readValue(d,field),d?.samples?.[key]] as const
+      const [value,rows]=merge(pair(b),pair(l),pair(r),date,0) as ReturnType<typeof pair>
+      const current=days[date]
+      if(same(pair(current),[value,rows]))continue
+      const samples={...current.samples}
+      if(rows)samples[key]=rows
+      else delete samples[key]
+      const next=setValue(current,field,value)
+      if(Object.keys(samples).length)next.samples=samples
+      else delete next.samples
+      days[date]=next
+    }
+  }
   const snooze=merge(base.snooze,local.snooze,remote.snooze,'Muistutukset',1) as Data['snooze']
   const comparison=merge(base.comparison,local.comparison,remote.comparison,'Vertailu',0) as Data['comparison']
   const data=withTree({...local,...config,days,start:local.start<remote.start?local.start:remote.start,snooze,comparison})

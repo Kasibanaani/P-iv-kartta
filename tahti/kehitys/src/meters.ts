@@ -1,3 +1,4 @@
+import {part,spreadItem,spreadNames} from './spread.ts'
 import {dayTime,timed} from './duration.ts'
 import {ringIds} from './rings.ts'
 import {type Interval,validMix,rolling} from './windows.ts'
@@ -43,7 +44,14 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
       n.kind==='choice'?Math.max(1,n.multi?n.options!.reduce((sum,o)=>sum+o.value,0):Math.max(...n.options!.map(o=>o.value))):field?.max??1
     const label=path(s.tree,n)
     const srcGroup=archived?'Arkisto':buttonLike(n)?'Tehty-merkinnät':group
-    if(!n.source&&(!n.calc||n.plan||n.check))options.push({source:n.id,label:n.calc?label+' · tehty':label,unit:n.calc?'pv':unit,low:n.calc?0:field?.min??0,high:n.calc?1:high,group:srcGroup})
+    if(!n.source&&(!n.calc||n.plan||n.check))options.push({source:n.id,label:n.calc?label+' · tehty':n.control==='spread'?label+' · Painotettu keskiarvo':label,unit:n.calc?'pv':unit,low:n.calc?0:field?.min??0,high:n.calc?1:high,group:srcGroup})
+    if(n.control==='spread'&&field&&!n.calc){
+      for(const [key,name] of Object.entries(spreadNames)){
+        const weight=key.startsWith('weight'),width=key==='rangeWidth',low=field.min??0
+        options.push({source:key+':'+n.id,label:label+' · '+name,unit:weight?'%':unit,
+          low:weight||width?0:low,high:weight?100:width?field.max-low:field.max,group:archived?'Arkisto':'Painotettu vaihteluväli'})
+      }
+    }
     if(n.calc)options.push({source:'value:'+n.id,label:label+' · arvo',unit:meterUnit(n.calc),low:n.calc.min,high:n.calc.max,group:'Lasketut arvot'})
     if(n.goal){
       const scoredUnit=n.kind==='button'&&(n.method==='mean'||n.method==='blend')?'%':unit
@@ -194,7 +202,11 @@ export function makeReader(s:Data){
     if(values.has(key))return values.get(key)
     let v:number|undefined
     if(id.startsWith('value:'))v=read(('node:'+id.slice(6)) as Slot,date,trail).value
-    else if(id.startsWith('time:')){
+    else if(id.includes(':')&&Object.hasOwn(spreadNames,id.split(':')[0])){
+      const [type,key]=id.split(':'),n=index.get(key)
+      const spread=n?.field&&spreadItem(s.days[date],n.field.key)
+      if(spread)v=part(spread,type)
+    }else if(id.startsWith('time:')){
       const ended=s.days[date]?.spans?.[id.slice(5)]?.filter(s=>s.end!=null)
       if(ended?.length)v=ended.reduce((sum,row)=>sum+row.end!-row.start,0)/60000
     }else if(/^(runs|avgtime|done):/.test(id)){

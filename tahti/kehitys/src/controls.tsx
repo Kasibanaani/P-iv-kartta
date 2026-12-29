@@ -1,3 +1,5 @@
+import {SpreadControl} from './spread-control.tsx'
+import {type Spread,meanOf,spreadItem} from './spread.ts'
 import {useEffect,useState} from 'react'
 import {useSlide} from './use-slide.ts'
 import {stepFrom} from './slider.ts'
@@ -47,7 +49,7 @@ export function ContextStat({s,n,date}:{s:Data,n:Node,date:string}){
   return <div className="context-stat"><span><small>{n.label} · 7 pv keskiarvo</small><b>{amountText(n,mean)}</b></span>
     <Spark values={series} color={colors[rootOf(s.tree,n)]}/></div>
 }
-type InputProps=Props&{skip?:()=>void,focus?:()=>void,extra?:React.ReactNode}
+type InputProps=Props&{prior?:Spread,skip?:()=>void,focus?:()=>void,extra?:React.ReactNode}
 export function RecordControl(p:InputProps){
   const {n,d,t,date,session,update,extra,focus=()=>{}}=p
   const [editing,edit]=useState<number|null>(null),[show,list]=useState(false),[temp,stage]=useState<number>(),[selected,pick]=useState<string[]>()
@@ -63,6 +65,11 @@ export function RecordControl(p:InputProps){
   const adding=editing===-1
   const display=multi?(editing==null?(tally?value:items.at(-1)?.value):temp):value
   const {min,max,step}=sliderBounds(n,display)
+  if(mode==='spread')return <SpreadControl key={n.id+date} n={n} value={value} scale={{min,max,step}} current={spreadItem(d,f.key)}
+    prior={p.prior} extra={extra} save={spread=>{
+      focus()
+      update(record(d,n,spread?[{at:moment(date),value:meanOf(spread),spread,session}]:[]))
+    }}/>
   const color=colors[rootOf(t,n)]
   const cancel=()=>{edit(null);stage(undefined);pick(undefined);time('')}
   const begin=(i:number)=>{

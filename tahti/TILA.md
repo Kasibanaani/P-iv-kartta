@@ -43,6 +43,9 @@
 
 - Tavoitteet-välilehdellä napautus avaa kehityksen ja alakortit samaan listaan. Kynä avaa kortin muokkauksen. Uuden kortin voi kirjata itse tai laskea lähteistä. Ensimmäinen tallennus korttimuokkaimesta tai taulukosta muuntaa vanhojen ryhmien painot nimetyiksi laskennan lähteiksi. Sen jälkeen siirto tai uuden alakortin lisääminen ei muuta pisteitä. Uuden lähteen voi ottaa mukaan ylemmän kortin kynästä. Vanha ryhmämuokkain on käytettävissä asetuksissa vain ennen muunnosta.
 - Valitse kortista kirjaamistapa, päivän havaintojen käsittely, kuittaus ja ajanotto. Näytettävän arvon lisäksi voi seurata pisteitä. Tavoitteen summa, keskiarvo tai painotetut keskiarvot ja oma pistekäyrä ovat samassa kortissa. Laskentaan voi poimia arvoja, pisteitä, aikomuksia, kestoja ja toisia laskuja. Asetuksissa voi edelleen järjestää etusivun ja renkaat.
+- **Painotettu vaihteluväli** on oma kirjaamistapa Oppaassa, kortin kynässä ja taulukon Kirjaus-välilehdellä. Valitse asteikon rajat ja askel. Kirjaa plussasta tai lomakkeella. Vedä alinta, keskimmäistä ja ylintä pistettä sivuttain ja säädä painoa korkeudella. Voit myös valita pisteen nimellä ja napauttaa uutta kohtaa. Näppäimistöllä sivunuolet siirtävät askeleen, pystynuolet muuttavat painoa yhden prosenttiyksikön ja vaihtonäppäimen kanssa viisi.
+- Muut painot jakavat jäljelle jäävän osuuden samassa suhteessa tai tasan, jos kumpikin oli nolla. Esimerkiksi arvot 3, 7 ja 9 painoilla 10, 80 ja 10 tuottavat päiväarvon 6,8. Päivälle jää yksi käyrä. Tyhjä päivä näyttää pohjana edellisen kirjatun käyrän. Hyväksy se Edellinen-painikkeella tai muokkaa sitä. Pelkkä avaaminen ei tee kirjausta.
+- Laskun **Poimi** tarjoaa erikseen painotetun keskiarvon, alimman, välipisteen ja ylimmän arvon, vaihteluvälin leveyden ja kaikki kolme painoa prosentteina. Aiempi yksittäinen lukema säilyy ilman keksittyjä pisteitä. Päivän käyrä ja tavoitteen pistekäyrä toimivat yhdessä.
 - **Pistekäyrä** avautuu Oppaan tavoitevaiheessa, kortin kynästä tai taulukosta. Valitse pohjaksi valmis malli tai tartu suoraan yhteen kolmesta ympyrästä. Siirrä sitä sivuille ja ylös tai alas. Voit myös napauttaa ensin pistettä ja sitten uutta paikkaa. Nuolinäppäin siirtää prosenttiyksikön, vaihtonäppäimen kanssa viisi. Kumoa palauttaa koko vedon. Tallenna kortti tavalliseen tapaan.
 - Päätepisteet ovat kiinteät. Pisteiden välit pyöristyvät ja tasaiset osuudet säilyvät. Aiempi käsin piirretty käyrä pysyy ennallaan, kunnes siirrät pistettä tai valitset uuden mallin. Aiemmat päivät käyttävät omia pisteytyssääntöjään.
 - Liukusäädin seuraa sormea portaattomasti. Lähin sallittu arvo tallentuu irrotettaessa. Esc peruu vedon. Pystyvieritys säilyttää arvon.
@@ -59,6 +62,7 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 
 - `rings.ts` ja `ring-ui.tsx` yhdistävät päivän mittarit kortteihin. `goal-table.ts` ylläpitää valintaa, `analysis.tsx` käyttää samaa mittaria käyriin. `use-slide.ts` ja `slider.ts` käsittelevät vedon ja askelvälin.
 - Kirjausikkunan tausta päivittyy suljettaessa. Sama näkymä hyödyntää laskutulokset ja lukujen sekä päivämäärien muotoilijat uudelleen. Päiväkirja muodostaa ensin vain näkyvät päivät ja tarkistaa, löytyykö seuraavaa. Taulukon painojen veto esikatselee jakaumaa ja laskee tuloksen irrotettaessa. Holvin tarkistuksissa vältetään toistuva kopiointi.
+- `spread.ts` laskee painot ja päiväarvon. `spread-control.tsx` näyttää kirjauksen. Pisteet tallentuvat päivän havaintoon valinnaisena `spread`-tietona. Päivän tavallinen lukukenttä sisältää saman havainnon keskiarvon. Ristiriidassa tiedot ratkaistaan yhdessä. Varmuuskopioi ja päivitä kaikki laitteet ennen synkronointia.
 - `draw.tsx` näyttää yhteisen pistekäyrän. `curve.ts` laskee pisteiden välit monotonisella kuutiointerpoloinnilla (PCHIP). Pisteytys ja kuvaaja käyttävät samaa 101 arvon sarjaa. Valinnainen `curveX` säilyttää kolmen pisteen vaakasijainnit. Vanhoilla käyrillä aloituskohdat ovat 25, 50 ja 75 %. Holvin tiedostoversio ei vaihtunut. Ota varmuuskopio ennen päivitystä.
 - `tree.ts`, `distribution.ts` ja `windows.ts` laskevat tavoitteet. `meters.ts` ja `formula.ts` käsittelevät omat mittarit ja kaavat.
 - `goal-workspace.tsx`, `goal-table.ts` ja `goal-grid.css` sisältävät taulukon. `remove-goals.ts` tarkistaa riippuvuudet ja siivoaa viittaukset poiston yhteydessä. `composition.ts`, `source-table.tsx` ja `composition.css` hoitavat poiminnan, tunnisteet, laskun lähteet ja esikatselun. `meters.ts` ja `windows.ts` laskevat lähteiden arvot.
@@ -69,7 +73,9 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 
 ## Tarkistukset ja jatko
 
-`npm ci`, `npm run julkaisu` ja 81/81 laskenta- ja tallennustestiä. HTML on 876 957 tavua. Kaikki osiot läpi Chromium 158:ssa 320, 390, 1280 ja 1440 px leveydessä. `sh tahti/testit/aja.sh` keskeytyi käyrätestin napautukseen. Kun testin kosketusveto jaettiin vaiheisiin, viimeiset kaksi osiota (käyrä ja Opas) ajettiin erikseen samalla julkaisulla. Kuvitteellinen seuranta ja Holvi-jäljitelmä. `testit/vault.py` tarkistaa myös, että tallennettu kortti siirtyy toiselle laitteelle ja luonnos pysyy omassa selaimessa.
+`npm ci`, `npm run julkaisu` ja 86/86 laskenta- ja tallennustestiä. HTML on 886 313 tavua. `sh tahti/testit/aja.sh` läpi Chromium 158:ssa 320, 390, 1280 ja 1440 px leveydessä. Taulukon alareunan kuvakeselite täydennettiin testiajon aikana. Uusi koonti ja laskentatestit läpi myös sen jälkeen. Kuvitteellinen seuranta ja Holvi-jäljitelmä. `testit/vault.py` tarkistaa myös, että tallennettu kortti siirtyy toiselle laitteelle ja luonnos pysyy omassa selaimessa.
+
+`testit/spread.py` tarkistaa Oppaan kautta luodun kortin, plussasta kirjaamisen, keskiarvon 6,8, edellisen päivän pohjan, tyhjennyksen, näppäimistön, uudelleenlatauksen ja kahdeksan lähteen poiminnan. Chromiumissa ja WebKitissä 320 × 568 ja 390 × 844 px pysty- ja vaakasuunnassa sekä 1280 ja 1440 px leveydessä. Kahden laitteen kokeessa painomuutos ja päiväarvo siirtyivät molempiin suuntiin Holvi-jäljitelmällä. Selainohjeena Modern Web Guidance, vetäminen.
 
 `testit/guide.py` läpi Chromiumissa ja WebKitissä 320 × 568 ja 390 × 844 px pysty- ja vaakasuunnassa sekä 1280 ja 1440 px leveydessä. Koe alkaa tyhjältä etusivulta. Kaksi korttia, keskeytys ja jatkaminen, lähteiden poiminta ja painotus, etusivun renkaat, lomakkeen järjestys ja ehdot, ajanotto, historia ja luonnoksen hylkääminen. 390 px kokeessa lisäksi asetukset, neljä teemaa, Aion-valinnat, lomakkeen muutos, ristiriita kortin kynän kanssa, tilojen vaihto ja kaksi välilehteä. WebKitissä löytynyt painalluksen aikainen siirtymä korjattiin.
 
@@ -87,6 +93,6 @@ Chromium ja WebKit, 320 × 568 ja 390 × 844 px pystyssä ja vaakasuunnassa sek�
 
 ### Seuraavaksi
 
-Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista Safarissa lähekkäisten käyräpisteiden valinta ja vedon tuntuma sormella, alapalkin etäisyys kotieleestä sekä keskiyön yli jatkuva ajanotto lukituksen jälkeen.
+Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista Safarissa painotetun vaihteluvälin lähekkäisten pisteiden valinta ja vedon tuntuma sormella, alapalkin etäisyys kotieleestä sekä keskiyön yli jatkuva ajanotto lukituksen jälkeen.
 
 ## Emilin kommentit

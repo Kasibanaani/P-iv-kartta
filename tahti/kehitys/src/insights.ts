@@ -88,6 +88,12 @@ export function readValue(day:Day|undefined,metric:Metric) {
 }
 export function setValue(day:Day,m:Metric,value?:number):Day {
   const result={...day}
+  // A direct scalar edit supersedes an earlier weighted entry for this field.
+  if(day.samples?.[m.key]?.some(row=>row.spread)){
+    result.samples={...day.samples}
+    delete result.samples[m.key]
+    if(!Object.keys(result.samples).length)delete result.samples
+  }
   const entry=m.area?day[m.area]:undefined
   const values={...(m.area?entry?.values:day.extra)}
   if(value!=null)values[m.key]=value

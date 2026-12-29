@@ -1,10 +1,11 @@
+import type {Spread} from './spread.ts'
 import {type Day,localKey} from './model.ts'
 import {type Node,type Data,markKey} from './tree.ts'
 import {setValue,readValue} from './insights.ts'
 
 export const summaries={sum:'Summa',mean:'Keskiarvo',last:'Viimeisin',first:'Ensimmäinen',max:'Suurin',min:'Pienin',count:'Lukumäärä',change:'Muutos päivän aikana'}
 export type Aggregate=keyof typeof summaries
-export type Observation={at:number,value:number,picks?:string[],session?:number}
+export type Observation={spread?:Spread,at:number,value:number,picks?:string[],session?:number}
 // One event can have several local-day segments. Only the first counts as a visit.
 export type Span={start:number,end?:number,event?:string,part?:boolean,until?:number,manual?:boolean,savedAt?:number}
 export type Records={

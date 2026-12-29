@@ -1,3 +1,4 @@
+import {previousSpread} from './spread.ts'
 import {useState} from 'react'
 import {Check,Clock3,Flag,Minus} from 'lucide-react'
 import {type Data,type Node,markKey,rawValue,rootOf} from './tree.ts'
@@ -63,6 +64,7 @@ export function LogRow({s,date,n,save,onlyCheck,session,extra,focus}:Props){
   if(future&&!n.plan&&!plan)return null
   return <section className="record-row" style={{'--tone':tone} as React.CSSProperties} data-state={done?'done':plan&&!skip?'plan':skip?'skip':''}>
     {hasValue&&<RecordControl key={reset} {...{t,n,d,date,session,focus}} update={record} skip={skipValue}
+      prior={n.control==='spread'&&n.field&&!isLogged?previousSpread(s.days,date,n.field.key):undefined}
       extra={inline?<span className="inline-plan">{done&&<Check size={16} aria-label="Tehty"/>}{controls}</span>:!canCheck&&!hasTime&&!n.plan&&!plan?extra:undefined}/>}
     {!inline&&(!hasValue||canCheck||hasTime||n.plan||plan)&&<div className="record-line">
       {canCheck?<HoldButton className="punch" aria-pressed={done} aria-label={'Tehty · '+n.label}
