@@ -144,7 +144,7 @@ Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, y
 | M1 | Yhteiset liitoskohdat (a), sitten suuri maailma (b) | `karku/m1a`, myöhemmin `karku/m1b` | `osat/ydin/`, `kokoa.py` | M1a `5053e258`; M2 löysi kameran peittymisen uuden sarjan sivuseinän kohdalla, M1 korjaa ennen liitosta |
 | M2 | Puoliavoin lato ja saman rakennuksen raunio | `karku/m2` | `osat/sarjat/malli/`, myöhemmin mitat PERUSOHJE.md:hen Dotin kautta | mallipari paikallisesti valmis `507050c7`; 158 logiikkatestiä läpi, odottaa M1:n kameraestekorjausta |
 | P1 | Yksi kuvitettu kohtauskokeilu | `karku/p1` | `osat/kohtaukset/`, `kuvat/` (vain optimoitu kuva), alkuperäinen yksityiseen repoon | erillinen kohtaus valmis; sovitus alustavaan M1a-rajapintaan käynnissä |
-| L1 | Suuren laitoksen pohjapiirrosvaihtoehdot, sitten kuori | `karku/l1` | `osat/laitos/` | kolme pohjaehdotusta valmiina; kuori odottaa Emilin valintaa ja M1a |
+| L1 | Suuren laitoksen pohjapiirrosvaihtoehdot, sitten kuori | `karku/l1` | `osat/laitos/` | pohja B valittu; kuori odottaa M1a:n hyväksyttyä liitosta |
 | N1 | Toisen hahmon asun kolme kulumisastetta pelin mallissa | `karku/n1` | `osat/hahmot/toka/` | A valittu, kengät kuluneet; N1 viimeistelee asun, ei vielä liitetty |
 | K1 | Kolme karttaehdotusta | yksityinen repo, main | `master-tiedot/karku/kartta-ehdotukset.md` | maantieteellinen luonnos valittu; tarkat paikat ja välimatkat auki, ei koodia |
 | T | Riippumaton testaus | `karku/t1` | uudet `testit/` ja `loydokset/` | lähtötestit valmiit `918f2917`; testit käynnissä; kameraestekorjaus odottaa uutta committia |
