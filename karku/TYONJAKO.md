@@ -145,7 +145,7 @@ Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, y
 | M2 | Puoliavoin lato ja saman rakennuksen raunio | `karku/m2` | `osat/sarjat/malli/`, myöhemmin mitat PERUSOHJE.md:hen Dotin kautta | mallipari valmistelussa; alustava M1a-rajapinta saatu testiin |
 | P1 | Yksi kuvitettu kohtauskokeilu | `karku/p1` | `osat/kohtaukset/`, `kuvat/` (vain optimoitu kuva), alkuperäinen yksityiseen repoon | erillinen kohtaus valmis; sovitus alustavaan M1a-rajapintaan käynnissä |
 | L1 | Suuren laitoksen pohjapiirrosvaihtoehdot, sitten kuori | `karku/l1` | `osat/laitos/` | kolme pohjaehdotusta valmiina; kuori odottaa Emilin valintaa ja M1a |
-| N1 | Toisen hahmon asun kolme kulumisastetta pelin mallissa | `karku/n1` | `osat/hahmot/toka/` | kolme asuvaihtoehtoa `37230909` toimitettu; odottaa Emilin valintaa ennen liittämistä |
+| N1 | Toisen hahmon asun kolme kulumisastetta pelin mallissa | `karku/n1` | `osat/hahmot/toka/` | A valittu, kengät kuluneet; N1 viimeistelee asun, ei vielä liitetty |
 | K1 | Kolme karttaehdotusta | yksityinen repo, main | `master-tiedot/karku/kartta-ehdotukset.md` | maantieteellinen luonnos valittu; tarkat paikat ja välimatkat auki, ei koodia |
 | T | Riippumaton testaus | `karku/t1` | uudet `testit/` ja `loydokset/` | lähtötestit valmiit `918f2917`; lopullisen M1a:n hyväksyntätestit käynnissä |
 
