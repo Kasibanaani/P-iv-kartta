@@ -46,10 +46,13 @@ export function assignWeights(inputs:Input[],weights=distribute(inputs.map(i=>i.
 }
 const shares=(inputs:Input[])=>distribute(inputs.map(i=>i.weight))
 const locks=(inputs:Input[])=>inputs.map(i=>!!i.locked)
-export function addInput(inputs:Input[],opt:SourceOption){
+function nextInput(inputs:Input[],opt:SourceOption){
   let j=0
   while(inputs.some(v=>v.name===letter(j)))j++
-  const item=newInput(letter(j),opt)
+  return newInput(letter(j),opt)
+}
+export function addInput(inputs:Input[],opt:SourceOption){
+  const item=nextInput(inputs,opt)
   if(!inputs.length)return [{...item,weight:100}]
   const weights=redistribute([...shares(inputs),0],[...locks(inputs),false],inputs.length,100/(inputs.length+1))
   return assignWeights([...inputs,item],weights)
@@ -119,6 +122,34 @@ export function pickOptions(s:Data,target?:string):Pick[]{
     const blocked=!!target&&(owner?.id===target||depends(s,opt.source,target))
     return {...opt,owner:owner?.id,kind:owner?sourceName(owner,opt.source):opt.unit||'Arvo',title:owner?owner.label:opt.label,blocked}
   })
+}
+export function rowPicks(n:Node,opts:Pick[]){
+  const options=opts.filter(v=>v.owner===n.id)
+  const linked=n.source&&opts.find(v=>v.source===n.source)
+  if(linked)options.unshift({...linked,kind:'Tehty',title:n.label})
+  return options
+}
+
+// Commit a whole card selection once. Aliases share a source key, not a row or a label.
+export function applyPicks(m:Meter,selected:string[],opts:Pick[]):Meter{
+  const available=new Map(opts.filter(o=>!o.blocked).map(o=>[o.source,o]))
+  const inputs=m.inputs.slice(),mode=modeOf(m)
+  if(mode==='weighted'&&inputs.length&&inputs.every(i=>i.locked))return m
+  for(const key of selected){
+    const opt=available.get(key)
+    if(!opt||inputs.some(i=>i.source===key))continue
+    if(mode==='raw'){
+      const current=inputs[0]
+      const item=current?{...current,source:key,low:opt.low,high:opt.high}:addInput([],opt)[0]
+      return combined(m,[item],opts)
+    }
+    // Keep every existing share (including unlocked and unrounded shares) intact.
+    inputs.push({...nextInput(inputs,opt),weight:0})
+  }
+  if(inputs.length===m.inputs.length)return m
+  if(!m.inputs.length)return combined(m,assignWeights(inputs),opts)
+  const formula=calculation(m,mode,inputs).formula
+  return {...m,inputs,formula}
 }
 export function references(s:Data,n:Node){
   const isDirect=(i:Input)=>i.source===n.id||i.source.split(':')[1]===n.id

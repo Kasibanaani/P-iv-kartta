@@ -109,6 +109,25 @@ with sync_playwright() as p:
                 other=make();start(other,True)
                 mark(other,1);other.locator('.sync-button.ok').wait_for(timeout=7000)
                 assert vault['generation']==gen+1
+                before=local(other)
+                click(other,'Tavoitteet')
+                click(other,'Uusi kortti')
+                other.get_by_label('Kortin nimi').fill('Yhdistelmä')
+                click(other,'Lasketaan')
+                click(other,'Poimi')
+                for source in ('gym · Tehty','gym · Aion','walk · Tehty'):
+                    click(other,'Poimi '+source)
+                click(other,'OK')
+                assert local(other)==before and vault['generation']==gen+1
+                click(other,'Tallenna kortti')
+                other.locator('.sync-button.pending').wait_for()
+                other.locator('.sync-button.ok').wait_for(timeout=9000)
+                assert vault['generation']==gen+2
+                b.reload();sync(b);ok(b)
+                pulled=local(b)
+                inputs=next(n for n in pulled['tree']['nodes'] if n['label']=='Yhdistelmä')['calc']['inputs']
+                assert [i['source'] for i in inputs]==['gym','intent:gym','walk']
+                assert pulled['days']==before['days']
                 other.close()
             if width>=960:
                 vault['private']=True

@@ -1,4 +1,5 @@
 import {TableButton} from './goal-workspace.tsx'
+import {PickBar} from './card-picker.tsx'
 import {MetricEdit,sentence,fresh} from './metric-edit.tsx'
 import {useState,useEffect,useMemo} from 'react'
 import {ChevronRight,ChevronUp,Pencil,Plus,Flag,Lightbulb} from 'lucide-react'
@@ -23,6 +24,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
   const [thought,setThought]=useState(false)
   const [expanded,setExpanded]=useState<string[]>(()=>trail(initial))
   const [editing,edit]=useState<Node>()
+  const [pickFirst,setPickFirst]=useState(false)
   const [slot,openMeter]=useState<Slot>()
   const [customizing,customize]=useState(false)
   const read=useMemo(()=>makeReader(s),[s])
@@ -35,9 +37,9 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
   },[editing,customizing,editingChanged])
   const [query,search]=useState('')
   const newCard=editing&&!treeNode(t,editing.id)
-  function start(n:Node){
+  function start(n:Node,pick=false){
     if(editing||customizing)return
-    edit(n);search('')
+    setPickFirst(pick);edit(n);search('')
     setExpanded([...new Set([...expanded,...lineage(t,n).map(k=>k.id)])])
     scroll(n.id)
   }
@@ -46,7 +48,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
     const chain=lineage(tree,n).map(k=>k.id)
     setExpanded(n.archived?chain.slice(0,-1):chain);scroll(n.archived?n.parent:n.id)
   }
-  const editor=editing&&<MetricEdit key={editing.id} store={s} date={date} original={editing} cancel={()=>{edit(undefined);scroll(newCard?editing.parent:editing.id)}} save={finish}/>
+  const editor=editing&&<MetricEdit key={editing.id} store={s} date={date} original={editing} pickFirst={pickFirst} cancel={()=>{edit(undefined);scroll(newCard?editing.parent:editing.id)}} save={finish}/>
   const [focus,scroll]=useState(initial)
   useEffect(()=>{
     if(!focus)return
@@ -90,6 +92,8 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
               {!studio&&!editing&&!isBlank(n)&&(!n.calc||n.timer||n.check||hasKids)&&<button className="textbtn" aria-label={'Kirjaa · '+n.label} onClick={()=>log(n)}><Plus size={16}/>Kirjaa</button>}
             </div>
             {editing?.id===n.id?editor:<>
+                {!editing&&!customizing&&(n.calc||n.kind==='group'&&!n.independent&&track)&&
+                  <PickBar count={n.calc?.inputs.length??children(t,n.id).filter(k=>scoreEnabled(t,k)).length} open={()=>start(n,true)}/>}
               {n.goal!=null&&<p className="explain-goal">{sentence(n)}</p>}
               {!isBlank(n)&&<HistoryView store={s} date={date} n={n} inline/>}
               {!editing&&<button className="textbtn add-child" aria-label={'Lisää alakortti · '+n.label} onClick={()=>start(fresh(n.id))}><Plus size={15}/> Lisää alakortti</button>}
