@@ -155,7 +155,9 @@ function App(){
   }
   function toggle(connect=false){
     const next=sample?'personal':'sample'
-    setMemory({...memory,[mode]:store});setStore(withTree(memory[next]??read(next,today)))
+    // A different tab can save to the inactive mode. Only unsaved data needs an in-memory fallback.
+    setMemory({...memory,[mode]:vault.failed?store:undefined})
+    setStore(withTree(memory[next]??read(next,today)))
     setMode(next);setDate(today);go('home')
     if(connect)show('vault')
     setToast(next==='personal'?'Oma seuranta käytössä':'Esimerkkitila käytössä')
