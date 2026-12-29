@@ -54,7 +54,7 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
 Emilin korjauslista 28.12.2026 on kokonaan tehty.
 
-1. **Isompi maailma** (Emil 29.12.2026: ei vielä). Tekoälyn ehdotus: maailma paloiksi, jotka syntyvät siemenluvusta ajettaessa, ja tärkeät paikat käsin määrättyinä. Ensin noin 10 × 10 km ja 3–4 erilaista taajamaa, sitten vasta isompi. Suurin vaara on yksitoikkoisuus, ei raskaus. Mitä se vaatii: MAAILMA.md, viimeinen kohta.
+1. **Isompi maailma** (Emil 29.12.2026: ei vielä. Sama päivä: kiinnostaa noin 500 × 500 km, enimmäkseen asumatonta: rinteitä, metsiä, aukioita, järviä, siellä täällä kyliä, lento 50–100 metrissä. Odottaa rakennuslupaa). Tekoälyn ehdotus: moottori ilman kokorajaa, nykyinen laakso käsintehtynä keskellä, ensin noin 20 × 20 km kunnolla täytettynä. Vaiheet: a) palat ja oikea maa horisonttiin, b) maastotyypit, järvet ja metsät, c) lentäminen, d) tieverkko ja kylät. Mitattu testikoneella: 256 metrin pala (maasto ja puiden paikat) noin 5 ms, 200 km/h ja 3 km näkyvyys vaatii 5 palaa sekunnissa; usva peittää 3 km päässä 95 %. 250 km päässä keskeltä pinta hajosi ruuduiksi: piirron nollakohdan on seurattava pelaajaa. Suurin vaara on yksitoikkoisuus. Mitä se vaatii: MAAILMA.md, viimeinen kohta.
 
 2. **Oikea maa horisonttiin asti** (Emil 29.12.2026: haluaa, jos mahdollista). Kokeiltu väliaikaisessa kopiossa: toimii. Maasto seuraa pelaajaa, maalattu vuorijono pois, usva ohuemmaksi korkealla. Puut ja muu sisältö ruudukon ulkopuolelle ovat eri työ (kohta 1).
 3. **Lentäminen** (Emilin idea 29.12.2026). Ylhäältä kuvattuna laakso näyttää hyvältä ja on kevyempi kuin maan tasalta (138–194 kutsua). Vaatii ensin kohdan 2. Tekoälyn ehdotus: moottoroitu varjoliidin. Avoinna: millä lennetään, ja miten pako pysyy jännittävänä.
