@@ -141,13 +141,13 @@ Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, y
 
 | Tunnus | Tehtävä | Haara | Omat tiedostot | Tila / odottaa |
 |---|---|---|---|---|
-| M1 | Yhteiset liitoskohdat (a), sitten suuri maailma (b) | `karku/m1a`, myöhemmin `karku/m1b` | `osat/ydin/`, `kokoa.py` | M1a `5053e258`; M2 löysi kameran peittymisen uuden sarjan sivuseinän kohdalla, M1 korjaa ennen liitosta |
-| M2 | Puoliavoin lato ja saman rakennuksen raunio | `karku/m2` | `osat/sarjat/malli/`, myöhemmin mitat PERUSOHJE.md:hen Dotin kautta | mallipari paikallisesti valmis `507050c7`; 158 logiikkatestiä läpi, odottaa M1:n kameraestekorjausta |
+| M1 | Yhteiset liitoskohdat (a), sitten suuri maailma (b) | `karku/m1a`, myöhemmin `karku/m1b` | `osat/ydin/`, `kokoa.py` | korjattu M1a `f59366c4`, M1:n 12/12 kameratoistoa läpi; T tarkistaa riippumattomasti |
+| M2 | Puoliavoin lato ja saman rakennuksen raunio | `karku/m2` | `osat/sarjat/malli/`, myöhemmin mitat PERUSOHJE.md:hen Dotin kautta | mallipari `507050c7`; korjatun M1a:n kanssa testaaminen käynnissä |
 | P1 | Yksi kuvitettu kohtauskokeilu | `karku/p1` | `osat/kohtaukset/`, `kuvat/` (vain optimoitu kuva), alkuperäinen yksityiseen repoon | erillinen kohtaus valmis; sovitus alustavaan M1a-rajapintaan käynnissä |
 | L1 | Suuren laitoksen pohjapiirrosvaihtoehdot, sitten kuori | `karku/l1` | `osat/laitos/` | pohja B valittu; kuori odottaa M1a:n hyväksyttyä liitosta |
 | N1 | Toisen hahmon asun kolme kulumisastetta pelin mallissa | `karku/n1` | `osat/hahmot/toka/` | A valittu, kengät kuluneet; N1 viimeistelee asun, ei vielä liitetty |
 | K1 | Kolme karttaehdotusta | yksityinen repo, main | `master-tiedot/karku/kartta-ehdotukset.md` | maantieteellinen luonnos valittu; tarkat paikat ja välimatkat auki, ei koodia |
-| T | Riippumaton testaus | `karku/t1` | uudet `testit/` ja `loydokset/` | lähtötestit valmiit `918f2917`; testit käynnissä; kameraestekorjaus odottaa uutta committia |
+| T | Riippumaton testaus | `karku/t1` | uudet `testit/` ja `loydokset/` | lähtötestit valmiit `918f2917`; korjatun M1a:n `f59366c4` riippumaton loppuhyväksyntä käynnissä |
 
 M1 on ainoa ydintiedostojen omistaja tässä aallossa, myös Clauden aiemmin omistaman ytimen osalta. M1a:n rajapinnat: automaattinen sarjojen mukaanotto, molempien aikojen mallit ja mitat, tarpeen mukaan valmistelu ja vapautus, seinäkohtaiset törmäykset, kohtausten avaaminen ja paluu, erillinen tila ja katseluosoite. Katselu-, kohtaus- ja laitoskokeet eivät muuta oletuspeliä tai `karku:v1`:tä. M1b aloitetaan vasta testatun a:n julkaisun jälkeen; siemenpohjaiset palat, tieverkko ja koetie, 10/100/250/500/1 000 km numeeriset vakauskokeet (1 000 km on tekninen testiraja, ei maailman koko); ei kartan kokopäätöstä.
 
