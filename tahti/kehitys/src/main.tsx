@@ -18,7 +18,7 @@ import {panels,type Node,type Data,type Place,withTree,preserveScores} from './t
 import {memo,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BookOpen,CalendarDays,ChartSpline,Check,ChevronDown,ChevronLeft,ChevronRight,Download,RefreshCw,FileJson,Flag,House,Info,Plus,Settings,SlidersHorizontal,Target} from 'lucide-react'
-import {type Area,type Entry,type Store,areas,dateLabel,localKey,offset,titles} from './model.ts'
+import {type Area,type Entry,areas,dateLabel,localKey,offset,titles} from './model.ts'
 import {currentMode,read,type Mode} from './storage.ts'
 import {Sheet} from './ui.tsx'
 import {Hero,Logo,Goals,Challenge} from './home.tsx'
@@ -104,7 +104,6 @@ function App(){
   const [date,setDate]=useState(today)
   const [mode,setMode]=useState<Mode>(currentMode)
   const [store,setStore]=useState<Data>(()=>withTree(read(mode,today)))
-  const [memory,setMemory]=useState<Partial<Record<Mode,Store>>>({})
   const [page,setPage]=useState<Page>('home')
   const [stack,setStack]=useState<Modal[]>([])
   const [area,setArea]=useState<Area>('sport')
@@ -161,8 +160,7 @@ function App(){
   function toggle(connect=false){
     const next=sample?'personal':'sample'
     // A different tab can save to the inactive mode. Only unsaved data needs an in-memory fallback.
-    setMemory({...memory,[mode]:vault.failed?store:undefined})
-    setStore(withTree(memory[next]??read(next,today)))
+    setStore(vault.unsaved(next)??withTree(read(next,today)))
     setMode(next);setDate(today);go('home')
     if(connect)show('vault')
     setToast(next==='personal'?'Oma seuranta käytössä':'Esimerkkitila käytössä')

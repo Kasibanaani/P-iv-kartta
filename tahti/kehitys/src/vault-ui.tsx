@@ -31,6 +31,9 @@ export function useVault({store,mode,blocked,replace,notify,open,close}:Options)
   const [failed,fail]=useState(false)
   const [stale,conflict]=useState(false)
   const initial=useRef<{mode:Mode,value:string|null}|undefined>(undefined)
+  // Keep an unsaved edit together with the storage version it was based on, even across mode changes.
+  const pending=useRef<Partial<Record<Mode,{store:Data,value:string|null}>>>({})
+  const unsaved=(m:Mode)=>pending.current[m]?.store
   const current=useRef({store,mode,blocked,key})
   current.current={store,mode,blocked,key}
   const syncing=useRef(false)
@@ -42,10 +45,20 @@ export function useVault({store,mode,blocked,replace,notify,open,close}:Options)
   useEffect(()=>{
     // A second tab must never overwrite a newer local save it has not seen.
     const raw=currentRaw(mode)
-    if(initial.current?.mode===mode&&initial.current.value!==raw){conflict(true);return}
+    const continuing=initial.current?.mode===mode
+    const expected=continuing?initial.current:pending.current[mode]
+    if(expected&&expected.value!==raw){
+      initial.current={mode,value:expected.value}
+      pending.current[mode]={store,value:expected.value}
+      conflict(true)
+      return
+    }
+    if(!continuing)conflict(false)
     const ok=write(mode,store)
     fail(!ok)
     initial.current={mode,value:currentRaw(mode)}
+    if(ok)delete pending.current[mode]
+    else pending.current[mode]={store,value:initial.current.value}
     if(review&&!same({...store,scoreVersion:1},review.local))ask(undefined)
   },[mode,store])
   useEffect(()=>{
@@ -134,7 +147,7 @@ export function useVault({store,mode,blocked,replace,notify,open,close}:Options)
     close();setTimeout(()=>void action.current(true,key,choice),0)
   }
   const click=()=>!personal||!key||stale||failed||review||problem&&!problem.retry?open():void run(true)
-  return {status,tone,checked,auto,busy,review,settings,click,forget,connected:!!key,persisted:!!get(keyName),choose,problem,stale,failed}
+  return {status,tone,checked,auto,busy,review,settings,click,forget,connected:!!key,persisted:!!get(keyName),choose,problem,stale,failed,unsaved}
 }
 
 type Vault=ReturnType<typeof useVault>
