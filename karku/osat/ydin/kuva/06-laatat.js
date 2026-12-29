@@ -1,5 +1,5 @@
   /* ---- Maaston laatat. Sivu 16–8192 m, aina 24 × 24 ruutua. Isoimmat seuraavat kameraa: oikea maa jatkuu joka suuntaan. ---- */
-  const cells=24,row=cells+1,levels=9,tileBytes=12*row*row;
+  const cells=iso?20:24,row=cells+1,levels=iso?7:9,tileBytes=12*row*row;
   const tileGrid=gl.createBuffer(),tileIndex=gl.createBuffer(),tileCount=cells*cells*6;
   {
     const v=new Uint8Array(row*row*2),q=new Uint16Array(tileCount);
@@ -41,7 +41,7 @@
     tiles.set(key,t);return t;
   }
   let turnCount=0,budget=1e9,chosen=[],wanted=[];
-  const reach=l=>(l>5?30.6:36)*2**l,tileKey=(x,z,l)=>l*1e13+(x/16+1e6)*4e6+z/16+1e6;
+  const reach=l=>(l>5?30.6:36)*2**l,tileKey=(x,z,l)=>iso?l+','+x+','+z:l*1e13+(x/16+1e6)*4e6+z/16+1e6;
   // Puuttuva laatta menee jonoon; siihen asti sen paikalla on karkeampi.
   function choose(t,l,eye,cam){
     if(cam&&!sees(cam,t.x+t.size/2,t.mid,t.z+t.size/2,t.r))return;
@@ -51,7 +51,7 @@
       const h=t.size/2,four=[];
       for(const [a,b] of [[0,0],[h,0],[0,h],[h,h]]){
         const key=tileKey(t.x+a,t.z+b,l-1),c=tiles.get(key);
-        if(c)four.push(c);else wanted.push({x:t.x+a,z:t.z+b,size:h,key,d:(cam?0:1e4)+d});
+        if(c){if(iso)c.used=turnCount;four.push(c)}else wanted.push({x:t.x+a,z:t.z+b,size:h,key,d:(cam?0:1e4)+d});
       }
       if(four.length===4){for(const c of four)choose(c,l-1,eye,cam);return}
     }
@@ -100,8 +100,11 @@
       wanted.sort((a,b)=>a.d-b.d);
       for(const q of wanted){if(budget<=0)break;if(!tiles.has(q.key)){bake(q.x,q.z,q.size,q.key);budget--}}
     }while(wanted.length&&budget>1e3);
-    budget=2;
-    if(tiles.size>520&&turnCount%30===0)for(const [k,t] of tiles)if(turnCount-t.used>240){tiles.delete(k);spare.push(t)}
+    budget=iso?6:2;
+    if(iso&&tiles.size>720){
+      for(const [k,t] of tiles)if(t.used!==turnCount){tiles.delete(k);spare.push(t)}
+      while(spare.length>192){const t=spare.pop();gl.deleteVertexArray(t.vao);gl.deleteBuffer(t.buffer)}
+    }else if(!iso&&tiles.size>520&&turnCount%30===0)for(const [k,t] of tiles)if(turnCount-t.used>240){tiles.delete(k);spare.push(t)}
     // Lähin ensin: kumpareen taakse jäävää ei maalata turhaan.
     chosen.sort((a,b)=>a.d-b.d);
     const {u}=landProgram;
@@ -109,7 +112,7 @@
     for(const t of chosen){
       if(behind(t,cam.eye))continue;addCrest(t,cam.eye);
       const r=reach(t.level);
-      gl.uniform4f(u.tile,t.x,t.z,t.size/cells,0);
+      gl.uniform4f(u.tile,t.x-ox,t.z-oz,t.size/cells,0);
       gl.uniform2f(u.fade,r*.74,t.level===levels?0:1/(r*.24));
       gl.bindVertexArray(t.vao);gl.drawElements(gl.TRIANGLES,tileCount,gl.UNSIGNED_SHORT,0);
     }

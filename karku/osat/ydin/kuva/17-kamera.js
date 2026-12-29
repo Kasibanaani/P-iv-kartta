@@ -47,7 +47,7 @@
     for(let i=0;i<=n;i++){
       const t=i/n;
       for(const o of Maa.around(x+t*dx,z+t*dz)){
-        if(!o.seina||!Maa.sarjat[o.malli])continue;
+        if(iso?!o.koetalo:!o.seina||!Maa.sarjat[o.malli])continue;
         let alku=0,loppu=raja;
         function osuu(a,b,r){
           if(abs(b)<1e-8)return abs(a)<=r;
@@ -119,7 +119,7 @@
       const q=turnTo(quatOf(view),f.q,k),n=look3(q);for(let i=0;i<9;i++)view[i]=n[i];
       for(let i=0;i<3;i++)eye[i]=lerp(eye[i],f.eye[i],k);eye[1]=max(eye[1],floorAt(eye[0],eye[2],py+3)+.45);to[0]=px-eye[0];to[2]=pz-eye[2];
     }else c.q=c.aim=null;
-    if(!menu&&Maa.koe?.sarja){
+    if(!menu&&(iso||Maa.koe?.sarja)){
       rajaaSarjaseinat(eye,px,py,pz,ride);
       to[0]=px-eye[0];to[2]=pz-eye[2];
     }

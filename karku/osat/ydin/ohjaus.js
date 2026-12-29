@@ -23,7 +23,7 @@
   const hahmo=parametrit.get('hahmo');
   const trial={aika:parametrit.get('aika')==='tuleva'?'tuleva':'nyky',hahmo:Object.hasOwn(Karku.hahmot,hahmo)?hahmo:'eka'};
   // Myös vielä puuttuvan sarjan tai laitoksen kokeiluosoite säilyttää tallenteen.
-  const trying=parametrit.has('sarja')||parametrit.has('kohtaus')||parametrit.get('paikka')==='laitos'||trial.aika!=='nyky'||trial.hahmo!=='eka';
+  const trying=!!Maa.iso||parametrit.has('sarja')||parametrit.has('kohtaus')||parametrit.get('paikka')==='laitos'||trial.aika!=='nyky'||trial.hahmo!=='eka';
   const save=()=>{if(trying)return;try{localStorage.setItem(storeKey,JSON.stringify({v:1,prefs,...store}))}catch{}};
 
   const sound=laaksoaanet();sound.set(store.sound,false);
@@ -42,7 +42,7 @@
   /* ---- Alku ja loppu ---- */
   // Kokeilusta tavalliseen peliin palataan aina puhtaalla osoitteella.
   function home(){
-    if(Maa.koe){location.assign(location.pathname);return}
+    if(Maa.koe||Maa.iso){location.assign(location.pathname);return}
     g=Karku.fresh('pako',max(1,store.level),'alku',trial);Karku.reset();view?.reset();display('home');$('hurt').style.opacity=0;
     show('resumeSaved',!!store.saved);
     if(store.saved)text('savedInfo',daylight(store.saved.hour)[0].toUpperCase()+daylight(store.saved.hour).slice(1));
@@ -141,7 +141,9 @@
     x.setLineDash([]);x.fillStyle='#74384a';for(const b of Maa.builds){const [w,h]=Maa.sizes[b.type],[a,e]=P(b.x,b.z);x.save();x.translate(a,e);x.rotate(b.a);x.fillRect(-w/2-1,-h/2-1,w+2,h+2);x.restore()}
     return c;
   }
+  /*ISOKARTTA*/
   function drawMap(c){
+    if(Maa.iso)return isoKartta(c);
     sheetMap=sheetMap||paintMap();const w=sheetMap.width,h=sheetMap.height;c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(sheetMap,0,0);
     const P=(a,b)=>[(a-Maa.maps.X0)/2,h-1-(b-Maa.maps.Z0)/2],k=w/(c.clientWidth||w)/2.6;
     const label=(t,a,b)=>{const [u,v]=P(a,b);x.font='700 '+(31*k).toFixed(0)+'px -apple-system,system-ui,sans-serif';x.lineWidth=8*k;x.strokeStyle='#2a1826';x.fillStyle='#fff4e2';const wide=x.measureText(t).width,at=u+22*k+wide>w-8?u-22*k-wide:u+22*k;x.strokeText(t,at,v+10*k);x.fillText(t,at,v+10*k)};
@@ -200,7 +202,8 @@
     const p=g.boy,b=g.bike,ride=p.on&&!p.fall,t=Karku.target(g);
     if(popUntil&&clock>popUntil){popUntil=0;$('pop').replaceChildren()}
     const yaw=view.yaw;
-    if(t){
+    if(Maa.iso)isoOpaste();
+    else if(t){
       const d=hypot(t.x-p.x,t.z-p.z);$('needle').style.transform='rotate('+(wrap(atan2(t.x-p.x,t.z-p.z)-yaw)*180/PI).toFixed(1)+'deg)';
       place($('goalMark'),d>16&&d<900?view.project(t.x,(Maa.ground(t.x,t.z)+(t.name==='Sola'?9:11)),t.z):null,t.name);
       if(clock>hudAt){text('goal',t.name);text('goalInfo',(d>995?decimal(d/1000)+' km':round(d/5)*5+' m')+' · '+daylight(g.hour))}
@@ -425,7 +428,7 @@
     requestAnimationFrame(tick);
   }
   function init(restored=false){
-    try{view=laaksokuva(canvas,prefs);if(!restored){if(Maa.koe)start('vapaa');else home()}dirty=true;requestAnimationFrame(tick)}
+    try{view=laaksokuva(canvas,prefs);if(!restored){if(Maa.koe||Maa.iso)start('vapaa');else home()}dirty=true;requestAnimationFrame(tick)}
     catch(error){view=null;display('home');show('menu',false);show('problem',true);console.warn('Laaksoa ei voitu piirtää.',error)}
   }
   init();

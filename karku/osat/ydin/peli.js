@@ -120,6 +120,14 @@ const Karku=(()=>{
       }
       return g;
     }
+    if(Maa.iso){
+      // Rauhallinen koeajo alkaa vielä laakson puolella ennen solaa.
+      const q=Maa.lineY(Maa.main,Maa.goal.s-46),yaw=atan2(q.dx,q.dz);
+      const alku={x:q.x,z:q.z,y:ground(q.x,q.z),yaw};
+      Object.assign(g.boy,alku,{look:yaw});Object.assign(g.bike,alku);
+      g.mode=g.phase='vapaa';g.saved=false;
+      return g;
+    }
     if(g.saved){
       const q=Maa.lineY(Maa.main,checkpoint+6),b=g.bike;b.x=q.x+q.dz*1.4;b.z=q.z-q.dx*1.4;b.y=ground(b.x,b.z);b.yaw=atan2(q.dx,q.dz);g.phase='sola';g.hour=.30;
       Object.assign(g.boy,{x:b.x,z:b.z,y:b.y,yaw:b.yaw,look:b.yaw});
@@ -786,6 +794,18 @@ const Karku=(()=>{
     slideBike(g,dt);strikeStep(g,dt);
     if(!p.on&&!b.down){b.gas=follow(b.gas,0,5,dt);b.rpm=follow(b.rpm,g.time-(p.left||0)<1?.12:0,3,dt);b.bobV+=(-150*b.bob-13*b.bobV)*dt;b.bob+=b.bobV*dt;b.wheelie=follow(b.wheelie,0,6,dt)}
     if(b.down){b.rpm=follow(b.rpm,0,2,dt)}
+    if(Maa.iso){
+      // Yksi pieni ryhmä ensimmäisen kylän laidalla. Pitkä ajomatka pysyy tyhjänä.
+      const v=Maa.iso.verkko,k=v.paikat.find(a=>a.laji==='kyla');
+      if(k){
+        const d=hypot(k.x-p.x,k.z-p.z);
+        if(d<146&&!g.kylassa){
+          g.kylassa=true;seed=9917;
+          for(const e of [-1,1])g.zombies.push(zombie(k.x+e*k.dz*5,k.z-e*k.dx*5,false));
+        }
+        if(g.kylassa&&d>190){g.kylassa=false;g.zombies.length=0}
+      }
+    }
     zombies(g,dt);
     // Sillan takana on tallennuspiste.
     if(g.phase==='silta'&&!g.over&&!p.fall){const q=Maa.lineY(Maa.main,checkpoint),d=(p.x-q.x)*q.dx+(p.z-q.z)*q.dz;if(d>0&&d<60&&hypot(p.x-q.x,p.z-q.z)<62){g.phase='sola';g.saved=true;say(g,'silta')}}
