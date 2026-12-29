@@ -134,6 +134,27 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 
 **29.12. klo 20.32:** T/V/R/L liitetty yksi kerrallaan, viimeinen pelin commit `f756e3309373f9a757416916b879eb0df63b2d45`. Kaikki neljä Pages-julkaisua onnistuneet. [Koekenttä tutulla hahmolla](https://kasibanaani.github.io/P-iv-kartta/karku/?aika=tuleva) toimii molemmissa selaimissa; nykyajan 20 kuvaparissa 0 pikselieroa. Testit läpi ilman rajojen heikennystä, tulevaisuus tiellä 290/505589 ja metsäpolulla 277/454547. Fyysistä iPhonea tai ääniä korvalla ei testattu. Koekenttä ei lukitse lopullisen pelin karttaa. H ja U1… odottavat Emilin päätöksiä/lupaa.
 
+
+## 7b. Uusi ympäristö- ja moottoriaalto (29.12.2026 klo 22.30)
+
+Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, ydintiedostojen omistajuutta ja rinnakkaisten istuntojen määrää koskevan rajauksen **vain näissä tehtävissä**. Muut säännöt, erityisesti nykyisen pelin säilyttäminen, yhden tiedoston omistajuus, erilliset haarat ja testit, jäävät voimaan. Ei uusia lopullisia paikkoja ennen Emilin valintaa. Nykyinen kartta siirrettävissä; ei ennalta päätettyä maailmankokorajaa. Kokeilut omien osoitteiden taakse.
+
+| Tunnus | Tehtävä | Haara | Omat tiedostot | Tila / odottaa |
+|---|---|---|---|---|
+| M1 | Yhteiset liitoskohdat (a), sitten suuri maailma (b) | `karku/m1a`, myöhemmin `karku/m1b` | `osat/ydin/`, `kokoa.py` | käynnistetään Ultra Fast; a ennen b ja ennen liitettävää sisältöä |
+| M2 | Puoliavoin lato ja saman rakennuksen raunio | `karku/m2` | `osat/sarjat/malli/`, myöhemmin mitat PERUSOHJE.md:hen Dotin kautta | käynnistetään; kävely- ja ajokoe odottaa M1a |
+| P1 | Yksi kuvitettu kohtauskokeilu | `karku/p1` | `osat/kohtaukset/`, `kuvat/` (vain optimoitu kuva), alkuperäinen yksityiseen repoon | käynnistetään; liittäminen odottaa M1a |
+| L1 | Suuren laitoksen pohjapiirrosvaihtoehdot, sitten kuori | `karku/l1` | `osat/laitos/` | vaihtoehdot heti; kuori vasta Emilin valinta ja M1a |
+| N1 | Toisen hahmon asun kolme kulumisastetta pelin mallissa | `karku/n1` | `osat/hahmot/toka/` | käynnistetään; valinta ennen liittämistä |
+| K1 | Kolme karttaehdotusta | yksityinen repo, main | `master-tiedot/karku/kartta-ehdotukset.md` | käynnistetään, ei koodia |
+| T | Riippumaton testaus | `karku/t1` | uudet `testit/` ja `loydokset/` | käynnistetään, ei pelikorjauksia |
+
+M1 on ainoa ydintiedostojen omistaja tässä aallossa, myös Clauden aiemmin omistaman ytimen osalta. M1a:n rajapinnat: automaattinen sarjojen mukaanotto, molempien aikojen mallit ja mitat, tarpeen mukaan valmistelu ja vapautus, seinäkohtaiset törmäykset, kohtausten avaaminen ja paluu, erillinen tila ja katseluosoite. Katselu-, kohtaus- ja laitoskokeet eivät muuta oletuspeliä tai `karku:v1`:tä. M1b aloitetaan vasta testatun a:n julkaisun jälkeen; siemenpohjaiset palat, tieverkko ja koetie, 10/100/250/500 km numeeriset vakauskokeet; ei kartan kokopäätöstä.
+
+**Sarjat:** M1a:n liittämisen jälkeen enintään noin kahdeksan yhtäaikaista sarjaistuntoa. Oma `karku/sarja-<nimi>` ja `osat/sarjat/<nimi>/`. Ensierä keskusta, teollisuus, maatilat, mökit, huoltoasemat, rautatie, järvenrannat, suo/erämaa. Kukin tekee ensin yhden mallin kummassakin ajassa, kuvavalinta ennen 6–10 mallin laajennusta. Puoliavoimet rakenteet vasta M2:n hyväksynnän jälkeen. Toisen erän aiheita ovat kerrostaloalue, satama, koulu/urheilu, sairaala/pelastusasema, tunturi ja vartioitu alue. Dot kokoaa kuvat ja hallitsee liittämisen.
+
+Kuormarajat ja nykyisen pelin kuvavertailu samat kuin ennen. Uutta kuvaa saa ladata vain P1:n avautuvassa erillisessä näkymässä (WebP, tavoite alle 300 kt); ei uusia kirjastoja. Laitoksen sisäkameran poikkeus on mahdollinen vain siellä, ei ulkona. Tässä aallossa ei käsitellä juonta julkisessa repossa.
+
 ## 8. Aloitusviestit
 
 Jokaisen alkuun: *Repo `Kasibanaani/P-iv-kartta`. Lue `AGENTS.md` ja `karku/TYONJAKO.md` ja noudata niitä. Suomeksi. Älä lue tai päivitä Notionia.*
