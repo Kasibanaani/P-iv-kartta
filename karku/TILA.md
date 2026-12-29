@@ -58,6 +58,7 @@ Emilin korjauslista 28.12.2026 on kokonaan tehty.
 
 2. **Oikea maa horisonttiin asti** (Emil 29.12.2026: haluaa, jos mahdollista). Kokeiltu väliaikaisessa kopiossa: toimii. Maasto seuraa pelaajaa, maalattu vuorijono pois, usva ohuemmaksi korkealla. Puut ja muu sisältö ruudukon ulkopuolelle ovat eri työ (kohta 1).
 3. **Lentäminen** (Emilin idea 29.12.2026). Ylhäältä kuvattuna laakso näyttää hyvältä ja on kevyempi kuin maan tasalta (138–194 kutsua). Vaatii ensin kohdan 2. Tekoälyn ehdotus: moottoroitu varjoliidin. Avoinna: millä lennetään, ja miten pako pysyy jännittävänä.
+4. **Puiden liukuva tarkentuminen** (Emil 29.12.2026 kysyi, kannattaako). Kokeiltu väliaikaisessa kopiossa, toimii: tarkan puun kärjet lähtevät karkean puun pinnalta ja siirtyvät paikoilleen lähestyttäessä, ja ääriviiva paksunee samalla. Piirtokutsut ja kolmiot ennallaan, käynnistys testikoneella 0,6 s pidempi ilman optimointia. Nyt kaikki vaihtuu kerralla 25 metrissä (heikommalla tarkkuustasolla lähempänä). Odottaa rakennuslupaa.
 
 ## Avoimet kysymykset
 
