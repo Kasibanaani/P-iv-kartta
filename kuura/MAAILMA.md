@@ -78,6 +78,18 @@ Aaltojen länsireunalle kolme mökkiä, kota ja hyppy:
 
 **Mittakaava:** laskija 1,4 m, mökki 5 × 6 m ja harja 4 m, kuuset ja tykkypuut 3,6–13 m, koivut 3,4–6,4 m, hissin pylväs 15 m.
 
+## Kilparadat
+
+Kilpailu käyttää samaa koordinaatistoa kuin vapaalasku. Valitse `#kilpa`-osiosta `routes`. Taulukon järjestys on ratavalikon järjestys. Älä kierrätä radan `id`-arvoa toiselle reitille, koska ennätykset tunnistetaan sillä.
+
+- `start` on lähdön s-koordinaatti, `x` sivusijainti ja `w` keskimääräinen puolileveys. `nodes` sisältää kaarteen päätepisteet muodossa `[s alusta, x lähtölinjasta, hyppyrin kirjain, kohta välillä 0…1]`. Kirjaimen pois jättäminen tekee tavallisen kaarteen. Oletuspaikka on 39 % edelliseltä pisteeltä.
+- `jumps` määrittelee nokan pituuden, korkeuden, puolileveyden, sivun ja takarinteen pituuden metreinä. C on oikealla ja D vasemmalla. Harjanteen kaksi lisänokkaa ovat kohdissa 289 ja 871. Muuta paikkaa tai korkeutta, jos hypystä ei enää pääse kaarteen sisään millään linjalla.
+- `course(index)` laskee puolen metrin välein sijainnin, leveyden, sivukallistuksen, korkeuden ja kartalta mitatun kaaripituuden. `surface` liittää radan omaan tunturiin. `Rinne.use(c)` kytkee saman pinnan fysiikkaan, kameraan ja piirtoon. `Rinne.use(null)` palauttaa avoimen rinteen. Laatat vaihtuvat samalla. Reitillä ei ole vapaalaskun törmäysesteitä.
+- `accept` tarkistaa jokaisen ylitetyn poikkileikkauksen molemmat reunat sekä liikkeen päätepisteen. Etenemä `r.valid.meters` kasvaa vain hyväksytyllä osuudella. Suurin askel on alle 0,35 m (150 km/h, 120 Hz). Jos nostat huippunopeutta tai harvennat fysiikkaa, tarkista puolen metrin raja.
+- Kilpailun siniset reunat ja maaliruudutus piirretään lumen varjostimessa. Maastolaatan normaalin neljäs tavu riittää sivuetäisyyteen. `courseEdges` sijoittaa reunakepit, hitaasti vaihtuvat opasteet ja maaliportin. Puita kevennetään etäisyyden mukaan. Mallien ja piirron budjetti koskee myös kilpailua.
+
+Aja `node kuura/testit/kilpailu.cjs` ja `OSA=kilpailu node kuura/testit/selain.cjs`. Kokeile myös nostaa katse kauas, ohjata liian aikaisin Harjanteen sisäreunaan ja laskea uudelleen sama kohta puhtaasti.
+
 ## Uusi malli
 
 1. `sheet()` ja `box, quad, tri, tube` koviin osiin, `sculpt([...],ruutukoko)` pehmeisiin: `el, cap, box, ring, both, cut, bump, swing`. Origo maassa, x leveys, z syvyys.

@@ -10,6 +10,7 @@ Aloita repon [ohjeista](../AGENTS.md). Hae tuore `main`, valitse yksi laji ja lu
 | --- | --- | --- |
 | Rattikelkan rakentaja | `peli/kuura-v1` | [Rinne ja ensimmäinen valikko](index.html) |
 | Rattikelkan rakentaja | `peli/kuura-rinnekuva` | [Avoin rinne, sivukatselu ja kameran jousto](ANIMAATIOT.md) |
+| Kuuravaaran rakentaja | `peli/kuura-kilparadat` | [Kilpailu ja viisi rataa](MAAILMA.md#kilparadat), [palautukset ja vastustajat](ANIMAATIOT.md#kilpailun-animaatiot) |
 | Lumisodan rakentaja | `peli/lumisota-v1` | [Lumisota](../lumisota/index.html) |
 | Lumisodan rakentaja | `peli/lumisota-ilme` | [Kivitori, Vapaa, asut ja kamera](../lumisota/TILA.md) |
 | Jääkiekon rakentaja | `peli/talvilatka-v1` | [Lätkä](../talvilatka/index.html) |
@@ -44,7 +45,7 @@ Käytä omia muotoja ja paikallisia resursseja. Säilytä syvänsininen käyttö
 - `#lajireitit` avaa valitun pelin koko ruudun kokoiseen saman alkuperän kehykseen. Kuuran valikko piiloutuu ja rinteen piirto pysähtyy. Käytössä ovat samat tiedostot kuin suorissa osoitteissa [lumisota/](https://kasibanaani.github.io/P-iv-kartta/lumisota/) ja [talvilatka/](https://kasibanaani.github.io/P-iv-kartta/talvilatka/). Kehys saa näytön turvarajat muuttujissa `--kuura-top`, `--kuura-right`, `--kuura-bottom` ja `--kuura-left`. Itsenäisessä pelissä käytetään laitteen omia `env(safe-area-inset-*)`-arvoja.
 - Säilytä lajin jokainen paluulinkki muodossa `<a href="../kuura/">`. Kuura kytkee ne ennen pelin näyttämistä niin, että yhdellä napautuksella kehys poistuu ja sama valikko näkyy. Suoraan avattu `#lumisota` tai `#talvilatka` palaa Kuuraan myös ilman aiempaa valikkokäyntiä. Kelkka käyttää `home()`-toimintoa.
 - Vasen puoli ohjaa liikettä, oikea tekee lajikohtaisen toiminnon. Tietokoneella ohje vaihtuu näppäimistölle. Jätä kosketuskohteelle vähintään 44 × 44 CSS-pikseliä, huomioi näytön reunat ja vapauta syötteet tauolla sekä keskeytyksissä.
-- Jokaisella lajilla on oma simulaatio. Älä siirrä tilaa URL-parametreissa tai jaetussa muuttujassa. Kelkka tallentaa ennätyksen avaimella `kuura:rattikelkka:ennatys:1` ja säädöt avaimella `kuura:rattikelkka:saadot:1`. Lumisodan avain on `lumisota:ohjaus:1`. Lätkä ei tarvitse pysyvää tallennusta. Älä tyhjennä koko sivuston selainmuistia. Muut saman sivuston sovellukset käyttävät sitä myös.
+- Jokaisella lajilla on oma simulaatio. Älä siirrä tilaa URL-parametreissa tai jaetussa muuttujassa. Kelkka tallentaa ennätyksen avaimella `kuura:rattikelkka:ennatys:1` ja säädöt avaimella `kuura:rattikelkka:saadot:1`. Kilpailun ajat ovat omissa avaimissaan `kuura:kilpailu:aika:1:<rata>:<väline>`. Lumisodan avain on `lumisota:ohjaus:1`. Lätkä ei tarvitse pysyvää tallennusta. Älä tyhjennä koko sivuston selainmuistia. Muut saman sivuston sovellukset käyttävät sitä myös.
 
 ## Käynnistys ja tarkistus
 

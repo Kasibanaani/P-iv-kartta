@@ -185,6 +185,65 @@ h2{font-size:clamp(23px,4.2vmin,30px);font-weight:550;letter-spacing:-.025em;mar
  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 #laji iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--navy)}
 #laji button{padding:10px 18px}
+/* Kuuravaaran kaksi pelimuotoa samassa välinevalinnassa */
+#formats{display:flex;gap:3px;background:#0c2236d9;padding:4px}
+#formats button{width:50%;background:transparent;font-size:14px;border-radius:4px}
+#formats button[aria-pressed=true]{background:#365c74;color:#ffe0a1;box-shadow:inset 0 -2px var(--gold)}
+#coursePick{display:grid;grid-template-columns:44px 1fr 44px;align-items:stretch;text-align:center;
+ background:#10283bea;border-block:1px solid #e6f4ff43}
+#coursePick button{background:none;color:var(--gold);font-size:28px}
+#coursePick button:hover{background:#4e7488}
+#coursePick span{display:block}
+#courseCard{padding:8px 0;font-size:12px;color:#d0e1ee}
+#courseName{display:block;color:#ffda9f;font-size:17px}
+#courseNote{font-size:11px}
+#courseDiagram{width:100%;height:26px;stroke:#75ebdb;stroke-width:1.8;margin:4px 0}
+#kit .choice{background:#0a223652}
+#kit .choice:hover{background:#365c74cf}
+#home.picker #brand{font-size:clamp(32px,7vh,64px);margin-bottom:14px}
+#raceBanner{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);display:grid;text-align:center;
+ padding:10px 24px;background:#10273fe8;border-radius:10px;min-width:156px;color:#ffda94;font-weight:750}
+#raceBanner b{font-size:clamp(25px,10vmin,52px);line-height:1.06;color:white}
+#raceBanner span{font-size:13px;margin-bottom:4px;letter-spacing:.05em}
+#raceOrder{position:absolute;left:var(--left);bottom:var(--bottom);font-size:12px;padding:7px 11px;line-height:1.5;
+ font-weight:660;min-width:111px;font-variant-numeric:tabular-nums}
+#raceOrder div{display:flex;align-items:center;gap:6px}
+#raceOrder i,.podium i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--shirt)}
+#raceOrder span{margin-left:auto;color:#dcecff;font-weight:520}
+#hud.racing #high{font-variant-numeric:tabular-nums}
+#hud.racing #path{width:clamp(184px,28vw,310px);font-variant-numeric:tabular-nums}
+#hud.racing.boost #speedBox{color:#83ffeb;box-shadow:0 0 14px #37e4e6c9;border-color:#5ffcd9}
+#hud.racing #progress{background:var(--gold)}
+#hud.racing #progress:after{background:#ffcf79}
+.podium{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+.podium td{padding:6px 2px;border-top:1px solid #87b9d23b;font-size:14px}
+.podium td:last-child{text-align:right}
+.podium tr.me{font-weight:750;color:#ffd691}
+@media(orientation:portrait){
+ #home.picker #brand{font-size:min(12vw,6vh)}
+ #home.picker #titleBox{margin-top:60px}
+ #hud.racing #path{left:auto;right:var(--right);transform:none;width:52%;bottom:var(--bottom)}
+ #raceOrder{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:486px){
+ #home.picker #brand{display:none}
+ #home.picker .kicker{margin-bottom:6px}
+ #home.picker .choice{padding-block:6px}
+ #courseDiagram{height:15px;margin:2px 0}
+}
+@media(orientation:landscape) and (max-height:380px){
+ #home.picker .kicker,#courseDiagram{display:none}
+ #courseNote{font-size:10px}
+ #courseCard{padding:4px 0}
+ #courseName{font-size:15px}
+ #kit .choice{padding-block:4px}
+ #kit .choice small{margin-top:1px}
+ #raceOrder{font-size:10px;min-width:96px}
+}
+@media(max-height:500px) and (orientation:portrait){
+ #home.picker #brand,#home.picker .kicker,#courseDiagram{display:none}
+ #kit .choice{padding-block:5px}
+}
 </style>
 </head>
 <body>
@@ -202,7 +261,7 @@ h2{font-size:clamp(23px,4.2vmin,30px);font-weight:550;letter-spacing:-.025em;mar
   <nav id="menu" aria-label="Valitse peli">
    <button id="start" class="choice main">
     <svg viewBox="0 0 36 36"><path d="M3 27H25Q31 27 33 22M8 26l3-7M21 27l-3-7M5 19H22L28 25M8 16h10M25 25l2-14M22 10l10 2M4 9H13M2 13h7"/></svg>
-    <span>Kuuravaara<small>Kelkka · Lauta · Minisukset</small><small id="problem" role="alert" hidden>Vaatii WebGL-tuen</small></span><svg><use href="#arrow"/></svg>
+    <span>Kuuravaara<small>Vapaalasku · Kilpailu</small><small id="problem" role="alert" hidden>Vaatii WebGL-tuen</small></span><svg><use href="#arrow"/></svg>
    </button>
    <a id="fight" class="choice dark" href="#lumisota">
     <svg viewBox="0 0 36 36"><circle cx="10" cy="24" r="7"/><circle cx="26" cy="24" r="7"/><circle cx="18" cy="10" r="7"/><path d="m15 9 2-2m6 16 2-2M7 23l2-2"/></svg>
@@ -214,6 +273,19 @@ h2{font-size:clamp(23px,4.2vmin,30px);font-weight:550;letter-spacing:-.025em;mar
    </a>
   </nav>
   <nav id="kit" aria-label="Valitse laskuväline" hidden>
+   <div id="formats" role="group" aria-label="Pelimuoto">
+    <button id="freeMode" aria-pressed="true">Vapaalasku</button>
+    <button id="raceMode" aria-pressed="false">Kilpailu</button>
+   </div>
+   <div id="coursePick" hidden>
+    <button id="prevTrack" aria-label="Edellinen rata">‹</button>
+    <div id="courseCard" aria-live="polite">
+     <strong id="courseName"></strong>
+     <svg id="courseDiagram" aria-hidden="true" viewBox="0 0 164 32" preserveAspectRatio="none"><path id="trace"/></svg>
+     <span id="courseNote"></span><span id="courseInfo"></span>
+    </div>
+    <button id="nextTrack" aria-label="Seuraava rata">›</button>
+   </div>
    <button id="sled" class="choice"><svg viewBox="0 0 36 36"><path d="M3 27H25Q31 27 33 22M8 26l3-7M21 27l-3-7M5 19H22L28 25M8 16h10M25 25l2-14M22 10l10 2"/></svg>
     <span>Rattikelkka<small id="sledBest"></small></span><svg><use href="#arrow"/></svg></button>
    <button id="board" class="choice"><svg viewBox="0 0 36 36"><path d="M5 22L22 5Q27 0 32 5Q36 10 31 15L14 32Q9 36 4 31Q0 26 5 22ZM11 20l5 3M20 11l4 4"/></svg>
@@ -240,6 +312,8 @@ h2{font-size:clamp(23px,4.2vmin,30px);font-weight:550;letter-spacing:-.025em;mar
   </div>
  </div>
  <div class="glass" id="path" aria-label="Korkeuseroa ja matkaa maaliin"><div><span id="alt"></span><span id="left"></span></div><div class="track"><i id="progress"></i></div></div>
+ <div id="raceBanner" hidden><span id="raceTitle"></span><b id="count"></b></div>
+ <div class="glass" id="raceOrder" hidden></div>
  <div id="pop" aria-hidden="true"></div>
  <div class="glass" id="air" hidden><span id="height"></span> · <span id="remain"></span><span id="tilt"></span>
   <div class="track"><i id="timer"></i></div><small id="move"></small></div>
@@ -367,16 +441,19 @@ const Rinne=(()=>{
     ramps:ramps.filter(r=>r.s-r.l-r.j*1.5<(i+1)*16+1&&r.s+r.d+r.j*1.5>=i*16-1),
     hills:hills.filter(h=>abs(h[0]-i*16-8)<h[2]+9),things:[]
   }));
-  const at=s=>sections[clamp(floor(s/16),0,sections.length-1)];
+  const original=s=>sections[clamp(floor(s/16),0,sections.length-1)];
+  let course=null;
+  const at=s=>course?course.at(s):original(s);
   function lip(r,s,x){
     const q=s-lipS(r,x);
     if(q< -r.l||q>r.d)return 0;
     const e=smooth((r.w-abs(x-r.x))/min(r.w>16?6:2.6,r.w*.46));
     return e*r.h*(q<0?(1+q/r.l)**2:1-smooth(q/r.d));
   }
-  function snow(s,x){
+  function snow(s,x){return course?course.surface(s,x,natural):natural(s,x)}
+  function natural(s,x){
     let y=terrain(s,x);
-    const z=at(s);
+    const z=original(s);
     for(const h of z.hills){
       if(abs(x-h[1])>h[4])continue;
       const f=1-((s-h[0])/h[2])**2-((x-h[1])/h[4])**2;
@@ -977,9 +1054,247 @@ const Rinne=(()=>{
     p.maxSpeed=max(p.v,p.maxSpeed);
     if(p.s>=end&&!p.crash)p.done=true;
   }
-  return {fresh,advance,tap,trick,steady,flying,gear,moves,gestures,label,turnKey,landingError,goal,compose,inverse,rotation,frame,spun,pivot,size,
+  return {use(c){course=c},active:()=>course,lip,crash,restPose:id=>id==='sled'?seat:stand,
+    fresh,advance,tap,trick,steady,flying,gear,moves,gestures,label,turnKey,landingError,goal,compose,inverse,rotation,frame,spun,pivot,size,
     clamp,lerp,sat,smooth,step,follow,terrain,district,gully,wire,lane,rift,riftX,zone,slopeAt,along,across,normal,ramps,lipS,things,
     end,edge,top,snow,base,random,PI,TAU};
+})();
+</script>
+<script id="kilpa">
+// Kilpailun oma ratapinta, ajanotto ja palautuminen. Yksi rinne on avoinna kerrallaan.
+const Kilpa=(()=>{
+  'use strict';
+  const {min,max,abs,hypot,atan,sin,cos,sign,PI,floor}=Math;
+  const {lerp,clamp,sat,smooth,step,top,gear,base,snow}=Rinne;
+  // Mutkan päätepiste [etenemä lähdöstä, sivupoikkeama, nokan tyyppi, paikka osuudella].
+  // Pituus, korkeus, leveys, valinnaisen hyppyrin puoli ja alastulon taitos.
+  const jumps={a:[16,2.6,55,0,9],b:[22,4.3,55,0,12],c:[19,3.6,11,1,8],
+    d:[16,3.1,10,-1,7],e:[25,5.6,55,0,11],f:[26,3,56,0,6]};
+  const routes=[
+    {id:'tunturitie',name:'Tunturitie',note:'Avarat kaarteet',start:1052,x:24,w:27,
+      nodes:[[0,0],[130,25,'a'],[314,-33,'c'],[488,30,'b'],[651,-30,'a'],[807,22,'d'],[1017,-37,'f'],[1200,25,'b'],[1320,0,'a']]},
+    {id:'tykkypolku',name:'Tykkypolku',note:'Metsän pujottelu',start:418,x:-78,w:21,
+      nodes:[[0,0],[110,-24,'a'],[252,28,'d'],[375,-20],[496,24,'c'],[671,-34,'f'],[834,17,'a'],[974,-38,'d'],[1127,23,'a'],[1260,-24],[1418,26,'b'],[1584,-32,'c'],[1730,15,'a']]},
+    {id:'lumikuru',name:'Lumikuru',note:'Kouru ja patit',start:146,x:-195,w:20,
+      nodes:[[0,0],[145,35,'d'],[314,-37,'f'],[490,32,'b'],[647,-34,'c'],[807,21,'a'],[980,-56,'d'],[1170,21,'b'],[1358,-47,'a'],[1515,14,'c'],[1670,-56,'f'],[1876,38,'a'],[2044,-32,'b'],[2180,0]]},
+    {id:'harjanne',name:'Harjanne',note:'Tuplahypyt ja neulansilmät',start:770,x:244,w:19,
+      nodes:[[0,0],[146,-37,'a'],[361,50,'e',.31],[505,-13,'c'],[612,34],[738,-21,'d'],[948,68,'b'],[1100,-5,'c'],[1266,57,'a'],[1446,-26,'b'],[1584,14,'d']]},
+    {id:'itaseina',name:'Itäseinä',note:'Jyrkät pudotukset',start:22,x:467,w:18,
+      nodes:[[0,0],[148,38,'b'],[346,-51,'f'],[517,29,'a'],[650,-34,'c'],[765,15],[959,-71,'a'],[1160,18,'e'],[1311,-46,'d'],[1440,14,'c'],[1576,-40],[1752,48,'b'],[1958,-48,'a'],[2172,58,'b'],[2350,-14,'e']]}
+  ];
+  const cache=new Map();
+  function course(index){
+    if(cache.has(index))return cache.get(index);
+    const def=routes[index],{start,x,w,nodes}=def,len=nodes.at(-1)[0],finish=start+len;
+    const lines=new Float64Array(2*len+3),levels=lines.slice(),widths=lines.slice(),banks=lines.slice(),lengths=lines.slice();
+    function sample(list,s){
+      const u=clamp((s-start)*2,0,len*2),i=floor(u);
+      return lerp(list[i],list[i+1],u-i);
+    }
+    const center=s=>sample(lines,s),width=s=>sample(widths,s);
+    let distance=0;
+    for(let j=0,k=1;j<=2*len;j++){
+      const u=j*.5,s=start+u;
+      if(u>nodes[k][0])k++;
+      const [a,y]=nodes[k-1],[b,z]=nodes[k],t=(u-a)/(b-a);
+      lines[j]=x+lerp(y,z,smooth(t));
+      widths[j]=w+2.1*cos(.027*u+index)+1.4*sin(.013*u);
+      // Muotoiltu lumipohja. Vapaa maasto jatkuu loivalla saumalla penkan takana.
+      const variation=[1.9,3.5,3,4.3,6.1][index];
+      const waves=index===2?.64*sin(.104*u)*smooth(u/80):index===3?.4*sin(.128*u):0;
+      levels[j]=base(s)+variation*sin(.023*u+index*1.65)+waves+.095*sin(u*.132);
+      banks[j]=clamp(1.9*(z-y)*(t-.5)/(b-a),-.15,.15)*sin(PI*t);
+      if(j)distance+=hypot(.5,lines[j]-lines[j-1]);
+      lengths[j]=distance;
+    }
+    const ramps=[];
+    function jump(u,key){
+      const [l,h,w,side,d]=jumps[key],s=start+Math.round(u);
+      ramps.push({s,x:center(s)+side*8,l,h,w,d,j:0});
+    }
+    for(let i=1;i<nodes.length;i++){
+      const [b,,key,t=.39]=nodes[i],a=nodes[i-1][0];
+      if(key)jump(lerp(a,b,t),key);
+    }
+    if(index===3){jump(289,'c');jump(871,'d')}
+    ramps.sort((a,b)=>a.s-b.s);
+    const sections=Array.from({length:164},(_,i)=>({
+      ramps:ramps.filter(r=>r.s-r.l<(i+1)*16+1&&r.s+r.d>=i*16-1),things:[]
+    }));
+    const at=s=>sections[clamp(floor(s/16),0,sections.length-1)];
+    function surface(s,x,raw){
+      if(s<start-65||s>finish+72||abs(x-def.x)>194)return raw(s,x);
+      const dx=x-center(s),outside=abs(dx)-width(s);
+      if(outside>39)return raw(s,x);
+      let y=sample(levels,s)+.30*(max(0,start-s)-max(0,s-finish));
+      y+=min(35,abs(dx))**2*(index===2?.004:.0012)+dx*sample(banks,s);
+      for(const r of at(s).ramps)y+=Rinne.lip(r,s,x);
+      const f=max(smooth((outside-4)/35),smooth((start-s-14)/51),smooth((s-finish-14)/58));
+      return f?lerp(y,raw(s,x),f):y;
+    }
+    const meters=s=>sample(lengths,s),left=s=>Math.round(distance-meters(s));
+    const c={...def,index,center,width,at,surface,ramps,finish,len,meters,left,distance:Math.round(distance)};
+    cache.set(index,c);return c;
+  }
+  const colors=['#ff934d','#31d6c9','#c193ff'];
+  const elapsed=t=>{
+    const n=Math.round(100*t);
+    return floor(n/6000)+':'+String(floor(n/100)%60).padStart(2,'0')+','+String(n%100).padStart(2,'0');
+  };
+  function setup(c,id,x,s=c.start){
+    const p=Rinne.fresh(id);
+    p.s=s;p.x=x;p.y=snow(s,x);
+    p.track=p.yaw=atan((c.center(s+10)-c.center(s))/10);
+    p.pitch=atan(Rinne.slopeAt(s,x,p.track));p.bank=p.roll=atan(Rinne.slopeAt(s,x,p.track+PI/2));
+    return p;
+  }
+  function start(index,id,seed=1){
+    const c=course(index);
+    Rinne.use(c);
+    const order=[id,...Object.keys(gear).filter(key=>key!==id)];
+    const racers=order.map((key,i)=>{
+      const side=[0,-1,1][i],p=setup(c,key,c.center(c.start)+side*2.65);
+      const r={p,i,side,valid:{i:0,x:p.x,s:p.s,meters:0},name:['Sinä','Aava','Pyry'][i],color:colors[i],finish:null,
+        falls:0,outs:0,pick:null,boost:null,boosts:0,turn:0,think:0,plan:null,roll:(seed*313+index*41+i*173)>>>0};
+      return r;
+    });
+    return {c,racers,player:racers[0].p,count:360,ticks:0,time:0,done:false};
+  }
+  function ranking(race){
+    return race.racers.slice().sort((a,b)=>{
+      if(a.finish!==null||b.finish!==null)return (a.finish??Infinity)-(b.finish??Infinity)||a.i-b.i;
+      return b.valid.meters-a.valid.meters||a.i-b.i;
+    });
+  }
+  const random=r=>((r.roll=Math.imul(1664525,r.roll)+1013904223>>>0)/4294967296);
+  // Botti antaa samoja ohjausliikkeitä kuin peukalo. Katse siirtyy ennen
+  // nokkaa alastuloon, koska ilmassa sivusuuntaa ei enää voi muuttaa.
+  function pilot(c,r){
+    const p=r.p;
+    if(p.balance)return {steer:p.balance.side*.8};
+    const a=p.air;
+    if(Rinne.flying(p)){
+      if(a!==r.plan){
+        r.plan=a;
+        if(a.total>1.22&&random(r)<(r.i===1?.66:.49)){
+          const choice=['kotka','moikka','kanuuna','lento','syli','flippi'];
+          Rinne.trick(p,choice[floor(random(r)*choice.length)],r.side);
+        }
+      }
+      if(a.total-a.t<.58&&a.mode!=='fix'&&Rinne.landingError(p).angle>.25)Rinne.steady(p);
+      return {};
+    }
+    if(--r.think<=0){
+      r.think=9+floor(random(r)*11);
+      const pace=p.v*cos(p.track),d=clamp(10+pace*.57,12,36);
+      const lip=c.ramps.find(j=>j.s>=p.s&&j.s-p.s<d*.97&&abs(j.x-p.x)<j.w+6);
+      const ahead=lip?max(d,(lip.s-p.s)+pace*(lip.h>4?2.3:1.85)):d;
+      const s=p.s+ahead,side=r.side*(2.3+1.8*sin(s*.024+r.i))+(r.i===2?3.6:1.7)*sin(s*.055+c.index);
+      const aim=c.center(s)+side+(random(r)-.5)*(r.i===2?3.2:1.9);
+      const theta=atan((aim-p.x)/ahead);
+      const target=theta+.21*(theta-p.track)+.19*Rinne.across(p.s,p.x);
+      r.turn=clamp(target*1.73/gear[p.id].turn,-.84,.84);
+      if(lip&&lip.s-p.s<pace*.19&&lip.s-p.s>.4&&random(r)<.18)Rinne.tap(p);
+    }
+    return {steer:r.turn};
+  }
+  // Rata koostuu puolen metrin välein mitatuista poikkileikkauksista.
+  // Yhdellä 120 Hz:n askeleella voi ylittää korkeintaan yhden sauman.
+  // Tarkista myös sauman kohta, jotta edes ilmasta ei voi leikata kulmaa.
+  function accept(c,a,p){
+    const s=min(c.finish,p.s),i=floor(2*(s-c.start));
+    if(s<a.s||i>a.i+1)return false;
+    const xAt=z=>p.s===a.s?p.x:lerp(a.x,p.x,(z-a.s)/(p.s-a.s));
+    const inside=z=>abs(xAt(z)-c.center(z))<=c.width(z);
+    if(!inside(s)||i!==a.i&&!inside(c.start+i*.5))return false;
+    a.x=xAt(s);a.i=i;a.s=s;a.meters=c.meters(s);return true;
+  }
+  // Pysäytä tapahtuma ulosajon kohdalle. Poika ja väline käyvät erillään,
+  // hakeutuvat samaan kohtaan ja lähtevät vinosti takaisin radalle.
+  function fall(c,r,out){
+    const p=r.p,a=r.valid,mid=c.center(a.s),w=c.width(a.s),dx=p.x-mid;
+    p.s=a.s;
+    if(out){
+      r.outs++;
+      Rinne.crash(p,'Ulosajo',sign(dx),true);
+    }
+    const side=sign(dx)||p.crash.side||1;
+    const x=mid+clamp(a.x-mid,-w+4,w-4),to=setup(c,p.id,x,a.s);
+    const lean=(c.center(p.s+22)-x)/22;
+    to.track=to.yaw=clamp(atan(lean),-.58,.58);
+    to.pitch=atan(Rinne.slopeAt(p.s,x,to.track));
+    to.bank=to.roll=atan(Rinne.slopeAt(p.s,x,to.track+PI/2));
+    const drop=max(0,p.y-snow(p.s,p.x));
+    const duration=1.55+min(.52,drop*.025);
+    r.pick={x:p.x,y:p.y,s:p.s,side,to,duration,kit:p.crash.kit.o.slice(),nodes:p.crash.now,
+      q:Rinne.frame(to.yaw,to.pitch,to.roll),start:p.time};
+    r.boost=null;r.falls++;p.done=false;p.v=0;
+  }
+  function recover(r){
+    const p=r.p,b=r.pick,c=p.crash;
+    p.time+=step;c.t=p.time-b.start;
+    const t=sat(c.t/b.duration),land=smooth(t/.38),back=smooth((t-.22)/.53),rise=smooth((t-.46)/.44);
+    p.x=lerp(b.x,b.to.x,back);p.y=lerp(b.y,snow(p.s,p.x),land);
+    const k=c.kit,side=b.side,scoop=sin(PI*smooth((t-.32)/.57));
+    const sep=sin(PI*smooth(t/.8)),kitX=p.x-side*sep*1.06;
+    k.o=[lerp(b.kit[0],kitX,land),lerp(b.kit[1],snow(p.s,kitX)+.2,land)+.45*sep,lerp(b.kit[2],p.s,land)];
+    k.q=Rinne.compose(b.q,Rinne.rotation(0,side*sep*1.6,side*sep*2.2));
+    // Yksi kuperkeikka oman painopisteen ympäri. Vain nivelet liikkuvat,
+    // joten edes mäen suuntaan kierähtävä laskija ei saa etenemää.
+    const flip=smooth((t-.065)/.50),roll=sin(PI*flip),bend=side*(1-rise)*1.19;
+    c.flips=flip;
+    const tip=Rinne.compose(b.q,Rinne.rotation(-.58*scoop,0,bend));
+    const q=Rinne.compose(tip,Rinne.rotation(2*PI*flip,0,0));
+    const pivot=roll*.63;
+    c.now=Rinne.restPose(p.id).map((node,i)=>{
+      const [u,v,z]=Rinne.spun(q,[node[0],node[1]-pivot,node[2]]),x=p.x+u,s=p.s+z;
+      const hit=[x,max(snow(s,x)+.09,p.y+pivot+v+.13*scoop),s];
+      if(i===8||i===9)for(let j=0;j<3;j++)hit[j]=lerp(hit[j],k.o[j],scoop*.84);
+      return hit.map((n,j)=>lerp(b.nodes[i][j],n,smooth(t/.19)));
+    });
+    c.rest=rise;
+    if(t>=1){
+      const stats={time:p.time,jumps:p.jumps,maxSpeed:p.maxSpeed,tricks:p.tricks,perfect:p.perfect,counts:p.counts};
+      Object.assign(p,b.to,stats,{v:9.5,bob:-.09,bobV:.6});
+      r.valid.x=p.x;r.pick=null;r.turn=0;r.think=0;r.restarted=p.time;r.plan=null;
+    }
+  }
+  function run(r,c,input,clock){
+    const p=r.p;
+    if(r.finish!==null)return;
+    if(r.pick){recover(r);return}
+    const prev=p.s,last=p.last;
+    Rinne.advance(p,step,input||pilot(c,r));
+    if(p.crash||!accept(c,r.valid,p)){
+      fall(c,r,!p.crash);return;
+    }
+    if(p.last!==last&&p.last.grade===2&&!p.last.missed&&p.last.duration>.82){
+      const trick=p.last.log.length>0;
+      r.boost={at:p.time,trick,gain:trick?2.8:1.45,extra:0};r.boosts++;
+    }
+    // Ponnistus vie lähtövauhdin lennon fysiikkaan. Vanha bonus ei saa
+    // syttyä uudelleen alastulossa eikä siirtyä seuraavan hypyn päälle.
+    if(p.air)r.boost=null;
+    if(r.boost){
+      const b=r.boost,t=p.time-b.at;
+      const next=b.gain*smooth(t/.22)*(1-smooth((t-.55)/1.05));
+      const v=clamp(p.v+next-b.extra,min(3,p.v),top);
+      b.extra=clamp(b.extra+v-p.v,0,next);p.v=v;
+      if(t>=1.6)r.boost=null;
+    }
+    if(r.valid.i===c.len*2){
+      r.finish=clock-step*sat((p.s-c.finish)/max(.00001,p.s-prev));
+      p.done=true;
+    }
+  }
+  function advance(race,input={}){
+    if(race.done)return;
+    if(race.count){race.count--;return}
+    race.time=++race.ticks*step;
+    for(const r of race.racers)run(r,race.c,r.i?null:input,race.time);
+    race.done=race.racers.every(r=>r.finish!==null);
+  }
+  return {routes,course,start,pilot,advance,ranking,elapsed,opponents:race=>race.racers.slice(1)};
 })();
 </script>
 <script id="kuva">
@@ -1255,8 +1570,9 @@ vec3 plain(vec2 q){
   const snowProgram=program(place+`
 uniform vec4 tile;uniform vec2 fade;
 layout(location=0) in vec2 at;layout(location=1) in vec2 high;layout(location=2) in vec4 dir;
-out vec3 P,N;out vec4 F;
+out vec3 P,N;out vec4 F;out float line;
 void main(){
+  line=dir.w*2.;
   vec2 q=tile.xy+at*tile.z;
   float d=distance(q,eye.xz),t=clamp((d-fade.x)*fade.y,0.,1.);
   P=vec3(q.x,mix(high.x,high.y,t),q.y);N=dir.xyz;
@@ -1264,7 +1580,7 @@ void main(){
   F=mist(P,mix(1.,.115,away));
   gl_Position=place(P);
 }`,`
-in vec3 P,N;in vec4 F;out vec4 o;
+in vec3 P,N;in vec4 F;out vec4 o;in float line;uniform vec2 trackEnds;uniform vec4 pair;
 uniform sampler2D grain,ground;uniform sampler2DShadow veil;uniform vec4 under;uniform vec3 center;
 ${lowland}
 const vec3 A=${glsl(sideways)},B=${glsl(upward)};
@@ -1279,11 +1595,17 @@ void main(){
   vec4 tiny=texture(grain,vec2(q.x*.66+q.y*.08,q.y*.21));
   vec4 g=texture(ground,vec2(q.x/1640.+.5,(q.y+20.)/2620.));
   if(abs(q.x)>818.||q.y>2590.)g=vec4(1.,0.,0.,1.);
+  bool race=trackEnds.y>0.&&q.y>trackEnds.x-8.&&q.y<trackEnds.y+3.;
+  if(race)g=mix(vec4(1.,0.,0.,1.),g,smoothstep(1.,1.6,abs(line)));
   float lit=smoothstep(.50,.66,g.r);
   vec3 r=P-center;vec2 s=vec2(dot(r,A),dot(r,B));
   if(max(abs(s.x),abs(s.y))<2.3)lit*=texture(veil,vec3(s/4.6+.5,clamp(.5-dot(r,SUN)/8.-.004,0.,.999)));
   // Laskijan alla oleva varjo kertoo korkeuden myös ilmassa.
   vec2 e=q-under.xy;lit*=1.-under.w*exp(-dot(e,e)*under.z);
+  if(race&&d<130.){
+    vec2 a=q-pair.xy,b=q-pair.zw;
+    lit*=.44+.56*smoothstep(.05,1.42,min(dot(a,a),dot(b,b)));
+  }
   // Sivellinvedot tummentavat valoakin, jotta jyrkkä rinne ei pala puhki.
   float brush=fine.z*.62+wide.z*.38,l=min(dot(m,SUN),.62);
   l+=dot((wide.xy-.5)*.30+(fine.xy-.5)*(.12+.50*near)+(tiny.xy-.5)*.46*near*near,vec2(-.47,.81))-smoothstep(.52,.70,brush)*(.05+.12*near);
@@ -1310,6 +1632,12 @@ void main(){
   }
   float away=max(smoothstep(2440.,2585.,q.y),smoothstep(690.,800.,abs(q.x))*smoothstep(2100.,2350.,q.y));
   if(away>0.)c=mix(c,plain(q),away);
+  if(race&&abs(line)<1.12){
+    float u=abs(line),edge=abs(u-1.);
+    c=mix(c,vec3(.04,.35,.64),.83*(1.-smoothstep(.011,.034,edge)));
+    if(u<.027&&fract((q.y-trackEnds.x)/9.)<.56)c=mix(c,vec3(.07,.44,.75),.78*(1.-smoothstep(.013,.027,u)));
+    if(abs(q.y-trackEnds.y)<1.1&&u<1.)c=mix(c,mod(floor(q.x)+floor(q.y),2.)>.5?vec3(.07,.18,.29):vec3(1.),.89);
+  }
   o=vec4(mix(c,F.rgb,F.a),1.);
 }`);
 
@@ -1618,6 +1946,10 @@ void main(){
       const p=i&1,q=j&1,e=p?(q?w+1:1):q?w:0;
       f[k*3]=h;f[k*3+1]=e?(heights[o-e]+heights[o+e])/2:h;
       const u=(heights[o-1]-heights[o+1])/(2*d),v=(heights[o-w]-heights[o+w])/(2*d),n=127/hypot(u,1,v);
+      if(loadedCourse){
+        const s=z+j*d;
+        b[k*12+11]=Math.round(clamp(63.5*(x+i*d-loadedCourse.center(s))/loadedCourse.width(s),-127,127));
+      }
       b[k*12+8]=u*n;b[k*12+9]=n;b[k*12+10]=v*n;
       low=min(low,h);high=max(high,h);
     }
@@ -1637,7 +1969,7 @@ void main(){
     tiles.set(key,t);return t;
   }
   let turnCount=0,budget=1e9,chosen=[],wanted=[];
-  const reach=l=>36*2**l,tileKey=(x,z,l)=>l*1e8+(x/16+400)*1e4+z/16+400;
+  const reach=l=>(loadedCourse&&l>=1?30:36)*2**l,tileKey=(x,z,l)=>l*1e8+(x/16+400)*1e4+z/16+400;
   // Puuttuva laatta menee jonoon; siihen asti sen paikalla on karkeampi.
   function choose(t,l,eye,cam){
     if(cam&&!sees(cam,t.x+t.size/2,t.mid,t.z+t.size/2,t.r))return;
@@ -2193,7 +2525,7 @@ void main(){
     const hit=1-(1-snap)**3.2,over=.13*sin(PI*sat((t-wind-.09)/.26)),drift=.05*smooth((u-.3)/.5);
     return lerp(-.24,1,hit)+over+drift*(1-out)-(1+drift*0)*out**2.4;
   }
-  function aimPose(p,time,menu){
+  function aimPose(p,time,menu,turnRate=drive,spinRate=whip){
     const id=p.id,o=copy(stance[id]),a=p.air,l=p.last,v=p.v,fast=sat((v-14)/20);
     const since=l&&!a?p.time-l.time:9;
     if(menu){
@@ -2207,7 +2539,7 @@ void main(){
       // Käännös tehdään koko keholla. Hartiat ja katse lähtevät ensin, vartalo ojentuu kantilta toiselle vaihtaessa
       // ja painuu syvälle kaarteeseen, jossa lantio on lähellä lunta ja ulkokäsi pitää tasapainoa.
       const n=p.lean,A=abs(n),deep=A*sat(v/17),load=p.carve.load,b=p.bob,s=sign(n)||1;
-      const swap=clamp(drive*.085,-1,1),rise=smooth(abs(swap)*1.5)*(1-.85*smooth((A-.45)/.45));
+      const swap=clamp(turnRate*.085,-1,1),rise=smooth(abs(swap)*1.5)*(1-.85*smooth((A-.45)/.45));
       const race=smooth((v-15)/16)*(1-smooth((A-.10)/.35))*(1-rise)*(p.balance||p.pop?0:1);
       o.c[0]+=swap*.62+n*.20;o.hr[0]+=swap*.26+n*.12;o.n[0]+=swap*.35+n*.34*sat(v/12);o.n[2]-=n*.26;
       const inner=n>0?'R':'L',outer=n>0?'L':'R',wi=n>0?0:1,wo=1-wi;
@@ -2313,7 +2645,7 @@ void main(){
       o.w[0]*=1-f;o.w[4]=max(o.w[4],f);o.w[5]=max(o.w[5],id==='sled'?0:f);
     }
     // Hartiat ja kädet heittävät pyörähdyksen liikkeelle, lantio ja väline seuraavat.
-    const wind=[clamp(whip[0]*.022,-.7,.7),clamp(whip[1]*.030,-.95,.95),clamp(whip[2]*.022,-.7,.7)];
+    const wind=[clamp(spinRate[0]*.022,-.7,.7),clamp(spinRate[1]*.030,-.95,.95),clamp(spinRate[2]*.022,-.7,.7)];
     o.c[0]+=wind[1];o.c[1]-=wind[0];o.c[2]-=wind[2];o.hr[0]-=wind[1]*.35;
     o.R=add(o.R,[0,-.22*wind[2]-.18*wind[0],-.32*wind[1]*calm]);if(id!=='sled')o.L=add(o.L,[0,.22*wind[2]-.18*wind[0],.32*wind[1]*calm]);
     // Ennen lunta jalat ojentuvat, kädet nousevat ja katse etsii alastulon.
@@ -2338,9 +2670,9 @@ void main(){
     return o;
   }
   // Kriittistä löysempi jousi: liike menee hieman yli ja asettuu.
-  function settleBody(want,dt,sharp=1){
+  function poseSpring(body,want,dt,sharp=1){
     if(body){body.p.tie=want.tie;body.p.floor=want.floor}
-    if(!body){body={p:copy(want),v:{}};for(const k of keysOf)body.v[k]=want[k].map(()=>0);return}
+    if(!body){body={p:copy(want),v:{}};for(const k of keysOf)body.v[k]=want[k].map(()=>0);return body}
     const n=max(1,Math.ceil(dt/.0085)),h=dt/n;
     for(const k of keysOf){
       const p=body.p[k],v=body.v[k],w=want[k],f=tension[k]*(k==='kr'||k==='k'?1:sharp),c=(sharp>1?1.16:1.34)*f;
@@ -2350,6 +2682,7 @@ void main(){
         v[i]+=(f*f*(w[i]-p[i])-c*v[i])*h;p[i]+=v[i]*h;
       }
     }
+    return body;
   }
   // Kahden luun raaja. Palauttaa nivelen ja ulottuvan pään.
   function limb(a,t,l1,l2,pole){
@@ -2627,6 +2960,110 @@ void main(){
       for(const e of [-1,1]){const w=turn(shift(o,e*.07,.04,0),0,0,e*(.15+f*.95));put(wing,basis(w.o,mul(w.x,e),w.y,w.z),1.6)}
     }
   }
+  // Sama luuranko kuin pelaajalla. Kilpakumppanien pienet mallit piirretään
+  // yhteisestä instanssipuskurista ilman erillistä varjo- tai hiukkaspassia.
+  function raceModels(){
+    const zero=basis([0,0,0]),night=0x24304c,ice=0xfffcf3;
+    const make=(build,ink=0)=>{const s=sheet();build(s);return model(s,ink)};
+    const pill=(col,r=.94)=>make(s=>{
+      s.tube([0,-.16,0],[0,.08,0],.25,col,1,7);
+      s.tube([0,.08,0],[0,.92,0],1,col,r,7);
+      s.tube([0,.92,0],[0,1.16,0],r,col,.12,7);
+    });
+    const suit=[0x028e91,0x8452c9].map(col=>({
+      arm:pill(col,.8),
+      torso:make(s=>{
+        for(const [a,b,u,v,t] of [[-.135,-.07,.114,.164,night],[-.07,.12,.164,.187,col],
+          [.12,.147,.187,.193,ice],[.147,.23,.193,.172,col],[.23,.27,.172,.1,night]]){
+          s.tube([0,a,0],[0,b,0],u,t,v,10);
+        }
+        s.box(zero,0,.055,-.157,.114,.108,.019,night);
+        s.box(zero,0,.055,-.168,.071,.022,.011,ice);
+      },1)
+    }));
+    const head=make(s=>{
+      s.tube([0,-.03,0],[0,.14,0],.099,0xb76744,.13,10);
+      s.tube([0,.035,0],[0,.155,0],.139,night,.141,10);
+      s.tube([0,.155,0],[0,.204,0],.142,ice,.122,10);
+      s.tube([0,.204,0],[0,.257,0],.122,night,.005,10);
+      s.box(zero,0,.095,.112,.21,.074,.08,0x84bee0);
+    },1);
+    const sled=make(s=>{
+      for(const side of [-1,1]){
+        s.box(zero,.316*side,.053,-.12,.105,.065,.98,night);
+        s.tube([.316*side,.09,-.32],[0,.31,-.24],.035,ice);
+        s.tube([.304*side,.076,.18],[0,.32,.18],.035,ice);
+      }
+      s.box(zero,0,.32,-.16,.3,.092,.68,night);
+      s.box(zero,0,.275,-.15,.3,.035,.66,0xffaf38);
+      s.box(zero,0,.045,.58,.12,.065,.56,night);
+      s.tube([0,.05,.41],[0,.48,.28],.028,ice);
+      s.tube([-.16,.48,.28],[.16,.48,.28],.024,night);
+    },1);
+    const deck=make(s=>{
+      s.box(zero,0,.035,0,.29,.058,1.26,night);
+      for(const dir of [-1,1])s.box(turn(zero,0,dir*.29),0,-.15,dir*.65,.286,.058,.25,0xf58236);
+    },1);
+    const pole=make(s=>{
+      s.tube([0,-.42,0],[0,1.96,0],.047,0x154a7b,.041);
+      s.tube([0,1.94,0],[0,2.1,0],.064,ice);
+      s.box(zero,0,1.36,0,.36,1.02,.089,0x1563a4);
+      s.box(zero,0,1.74,0,.37,.14,.1,ice);
+      s.box(zero,0,1.07,0,.37,.28,.1,0x48d3dc);
+    });
+    const sign=make(s=>{
+      s.box(zero,0,0,0,2.7,1.35,.12,0x123b69);
+      for(let i=-1;i<=1;i++)for(const k of [-1,1])
+        s.tube([i*.78-.24,k*.48,-.12],[i*.78+.18,0,-.12],.099,0xffd76b);
+    });
+    return {suit,head,sled,deck,pole,sign,dark:pill(night,.78)};
+  }
+  let raceArt,loadedCourse=null;
+  const poses=new Map();
+  function competitor(p,time,dt,eye,number){
+    const m=raceArt,col=m.suit[number],c=p.crash;
+    const dist=hypot(p.x-eye[0],p.s-eye[2]);
+    if(dist>150||p.s<eye[2]-1||dist<1.45)return;
+    let f;
+    if(c){
+      f=limp(c.now);
+      f.kit=shift(orient(basis(c.kit.o),c.kit.q),0,-.2,0);
+      poses.delete(number);
+    }else{
+      const state=poses.get(number);
+      const target=aimPose(p,time,false,dt>0&&state?clamp((p.lean-state.lean)/dt,-8,8):0,[0,0,0]);
+      const rig=poseSpring(state?.rig,target,dt,p.open?1.5:1);
+      poses.set(number,{rig,lean:p.lean});
+      f=skeleton(riderBasis(p),rig.p,p.id,p.lean*.42,eye,[sin(p.track),-.28,cos(p.track)]);
+      f.N=bodyTurn(shift(f.C,0,.258,.01),f.want);
+    }
+    put(col.torso,f.C,1.03,1,.81);put(m.head,f.N);
+    function segment(a,b,mesh,r){put(mesh,bone(a,b,Z),r,max(.05,hypot(...sub(a,b))),r)}
+    for(let i=0;i<2;i++){
+      const a=f.arms[i],l=f.legs[i];
+      segment(a.a,a.b,col.arm,.076);segment(a.b,a.c,col.arm,.067);
+      put(m.dark,basis(a.c),.069,.06,.073);
+      segment(l.a,l.b,m.dark,.086);segment(l.b,l.c,m.dark,.078);
+      put(m.dark,shift(l.foot,0,-.083,.035),.074,.125,.135);
+    }
+    if(p.id==='sled')put(m.sled,f.kit);
+    else if(p.id==='board')put(m.deck,f.kit);
+    else for(const side of [-1,1])put(m.deck,shift(f.kit,.156*side,0,0),.33,1,.61);
+  }
+  function courseEdges(p,c){
+    const from=max(0,Math.ceil((p.s-c.start-16)/12));
+    for(let j=from;j*12<=min(p.s-c.start+312,c.len-3);j++){
+      const s=c.start+j*12,x=c.center(s),w=c.width(s),turn=c.center(s+36)-x;
+      for(const side of [-1,1]){
+        const a=x+w*side,b=basis([a,snow(s,a),s]);
+        put(raceArt.pole,b);
+        if(j%3===0&&abs(turn)>9&&side*turn<0)put(raceArt.sign,shift(b,0,2.68,0),-side,1,1);
+      }
+    }
+    const s=c.finish,x=c.center(s);
+    if(s-p.s<520)put(gate,basis([x,snow(s,x),s]),c.width(s)/13,1.16,1);
+  }
+
   function scenery(p,cam,time,menu){
     const {eye,view:v,lens}=cam,e=p.brush,shake=e?p.time-e.at:9;
     let a=0,b=things.length;
@@ -2639,6 +3076,10 @@ void main(){
       // Kameran pysty- ja sivukallistus tarvitsevat reilun marginaalin.
       if(abs(v[0]*x+v[6]*z)*lens[0]>f*1.25+r*(1+lens[0])+14)continue;
       const d=hypot(x,z);
+      if(loadedCourse){
+        if(d>740||t.s>=loadedCourse.start-20&&t.s<loadedCourse.finish+35&&
+           abs(t.x-loadedCourse.center(t.s))<loadedCourse.width(t.s)+max(4,t.c+2))continue;
+      }
       if(d>620&&t.k===4&&t.h<2.4||d>940&&t.h<6)continue;
       let o=t.base;
       if(!o)o=t.base=t.k===6?basis([t.x,t.y,t.s]):t.k===5?turn(basis([t.x,t.y-.1,t.s]),t.a):turn(basis([t.x,t.y-t.h*.015,t.s]),t.a,.05*sin(t.a*7),.05*sin(t.a*5));
@@ -2646,7 +3087,10 @@ void main(){
       if(t.k===5){if(d<900){put(cabinModel,o);put(roofModel[d<120?0:1],o)}continue}
       if(d<2.4+t.c*.8&&!menu)continue;
       if(e?.t===t&&shake<1.4)o=turn(o,0,.10*sin(shake*19)*exp(-shake*3.4),.13*cos(shake*17)*exp(-shake*3.4));
-      const l=d<(t.k===2?44:34)*detail?0:d<96*detail?1:d<290*detail?2:3;
+      const lod=loadedCourse?.7*detail:detail;
+      const l=d<(t.k===2?44:34)*lod?0:d<96*lod?1:d<290*lod?2:3;
+      if(loadedCourse&&t.s>=loadedCourse.start-65&&t.s<=loadedCourse.finish+72&&abs(t.x-loadedCourse.center(t.s))<loadedCourse.width(t.s)+40)
+        o=basis([t.x,snow(t.s,t.x)-t.h*.018,t.s],o.x,o.y,o.z);
       put(flora[t.k][t.i][l],o,t.h,t.h,t.h,0,0,.72);
     }
     if(abs(p.s-1100)<1400)put(cable,basis([0,0,0]));
@@ -2655,6 +3099,7 @@ void main(){
       const x=Rinne.wire(s)+2.9*side;
       put(gondola[hypot(s-eye[2],x-eye[0])<110*detail?0:1],turn(basis([x,wireY(s)-.05,s]),side<0?PI:0,.03*sin(time*1.3+s),.05*sin(time*.9+s*.3)),1.15);
     }
+    if(loadedCourse){courseEdges(p,loadedCourse);return}
     if(p.s>900)put(gate,basis([0,snow(end+3,0),end+3]));
     for(const [s,x,r] of [[1106,40,.6],[1300,-320,1],[2276,-38,2],[2350,36,4],[812,412,0]])if(abs(s-eye[2]-300)<460)put(kota,turn(basis([x,snow(s,x)-.1,s]),r),1);
   }
@@ -2756,7 +3201,7 @@ void main(){
     for(let i=0;i<3;i++){const e=dt>0?(o[i]-before[i])/dt:0;whip[i]=follow(whip[i],clamp(e,-60,60),16,dt);before[i]=o[i]}
     drive=follow(drive,dt>0?(p.lean-leaned)/dt:0,14,dt);leaned=p.lean;
     const open=p.open,eager=open&&(open.t<.32||open.t>open.len*.78);
-    settleBody(aimPose(p,time,menu),dt,eager?1.5:1);
+    body=poseSpring(body,aimPose(p,time,menu),dt,eager?1.5:1);
     const R=riderBasis(p),left=a?a.total-a.t:9;
     let toward=[sin(p.track),along(p.s,p.x)*.55-.10,cos(p.track)];
     if(a&&!a.hop)toward=left<1.5?sub([a.at(a.total),snow(a.pos(a.total),a.at(a.total))+.5,a.pos(a.total)],R.o):[sin(p.track),-.42,cos(p.track)];
@@ -2770,19 +3215,27 @@ void main(){
 
   /* ---- Ruutu ---- */
   let previous=null;
-  function draw(p,time,menu,dt,look=0,tempo=1){
+  function draw(p,time,menu,dt,look=0,tempo=1,others=null){
     if(gl.isContextLost())return;
+    if(loadedCourse!==Rinne.active()){
+      loadedCourse=Rinne.active();
+      if(loadedCourse&&!raceArt)raceArt=raceModels();
+      for(const t of tiles.values())spare.push(t);
+      tiles.clear();budget=1e9;
+    }
     if(previous!==p){previous=p;reset()}
     const sd=dt*tempo,e=p.last;
     // Isku näkyy kuvassa vain hetken: tärähdys, valon välähdys ja lumi.
     if(e&&e!==seen.kick){seen.kick=e;const k=smooth((e.impact-2)/11);if(k*1.15>kick){kick=k*1.15;wobbleTime=0}}
     if(p.crash&&p.crash.hits!==seen.jolt){seen.jolt=p.crash.hits;const k=p.crash.hit?.3+.9*p.crash.hit.power:0;if(k>kick*1.5){kick=k;wobbleTime=0}}
+    if(loadedCourse&&!p.crash){seen.fell=seen.crash=false;seen.jolt=0}
     if(p.crash&&!seen.fell){seen.fell=true;kick=1.2;wobbleTime=0}
     kick*=exp(-6.5*dt);
     if(reduced.matches)kick=0;
     const shot=camera(p,menu,dt,look),{eye,view,lens}=shot;
     for(const m of models)m.count=m.own=0;
     rider(p,time,menu,sd,eye);
+    if(others)for(let j=0;j<others.length;j++)competitor(others[j],time,sd,eye,j);
     scenery(p,shot,time,menu);animals(p,sd,time);
     if(!menu){spray(p,sd);mark(p)}
     smoke(p);moveMotes(sd,eye);
@@ -2805,6 +3258,8 @@ void main(){
       return u;
     }
     let u=use(snowProgram);
+    gl.uniform2f(u.trackEnds,loadedCourse?.start||0,loadedCourse?.finish||0);
+    if(others?.length===2)gl.uniform4f(u.pair,others[0].x,others[0].s,others[1].x,others[1].s);
     const gap=p.air?p.air.height:p.crash?.2:0;
     gl.uniform3fv(u.center,center);gl.uniform4f(u.under,p.x,p.s,2.4/(1+.10*gap*gap*.2),(menu?.55:.5)/(1+.06*gap));
     snowfield(shot,[p.x+p.v*sin(p.track)*1.1,0,p.s+p.v*cos(p.track)*1.1]);
@@ -2826,6 +3281,7 @@ void main(){
     gl.disable(gl.BLEND);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.bindVertexArray(null);
   }
   function reset(){
+    poses.clear();
     cam=null;motes=[];trail=[];trailCount=0;body=null;joints=null;fall=null;kick=0;frostOn=0;gaze=[0,0,0];whip=[0,0,0];before=[0,0,0];drive=leaned=0;
     seen={last:null,bump:null,brush:null,hit:0,crash:false,carve:-9};lastTrick=null;budget=1e9;wildlife();
   }
@@ -2894,29 +3350,67 @@ const Kelkkapeli=(()=>{
   function high(id){
     try{return Number(localStorage.getItem(key(id)))||0}catch{return 0}
   }
+  let racing=false,race=null,courseId=0,attempt=0;
+  const rivals=[valikuva(),valikuva()];
+  const raceKey=id=>'kuura:kilpailu:aika:1:'+Kilpa.routes[courseId].id+':'+id;
+  function bestTime(id){
+    try{return Number(localStorage.getItem(raceKey(id)))||0}catch{return 0}
+  }
+  function format(wanted,delta=0){
+    racing=wanted;
+    courseId=(courseId+delta+Kilpa.routes.length)%Kilpa.routes.length;
+    byId('freeMode').setAttribute('aria-pressed',String(!racing));
+    byId('raceMode').setAttribute('aria-pressed',String(racing));
+    byId('coursePick').hidden=!racing;
+    if(racing){
+      const c=Kilpa.course(courseId),path=[];
+      for(let i=0;i<=160;i++){
+        const x=c.center(c.start+c.len*i/160)-c.x;
+        path.push((i?'L':'M')+(i+2)+' '+(16+.21*x).toFixed(2));
+      }
+      byId('trace').setAttribute('d',path.join(' '));
+      text('courseName',(courseId+1)+' / 5 · '+c.name);
+      text('courseNote',c.note);
+      text('courseInfo',points(c.distance)+' m · '+c.ramps.length+' hyppyriä');
+    }
+    for(const id of Object.keys(Rinne.gear)){
+      const t=bestTime(id);
+      text(id+'Best',!racing?'Ennätys '+points(high(id))+' p':t?'Paras '+Kilpa.elapsed(t):'Aloita kilpailu');
+    }
+  }
   function choose(open){
     choosing=open;byId('menu').hidden=open;byId('kit').hidden=!open;
     byId('kitBack').hidden=!open;byId('record').hidden=open;
+    byId('home').classList.toggle('picker',open);
     text('category',open?'Kuuravaara':'Talvipelit');
-    if(open)for(const id of Object.keys(Rinne.gear)){
-      text(id+'Best','Ennätys '+points(high(id))+' p');
-    }
-    if(open)byId(selected).focus({preventScroll:true});
+    if(open){format(racing);byId(selected).focus({preventScroll:true})}
   }
+  function chooseRace(){home(true);racing=true;choose(true)}
   function preview(id){
     selected=id;player=Rinne.fresh(id);view?.reset();best=high(id);
     text('best',Rinne.gear[id].name+'  '+points(best)+' p');
     dirty=true;
   }
-  function home(){
+  function home(keepLink=false){
+    race=null;racing=false;Rinne.use(null);
     display('home');choose(false);preview(selected);
-    if(routes[location.hash]){
+    if(keepLink!==true&&(routes[location.hash]||location.hash==='#kilpailu')){
       try{history.replaceState(null,'',location.pathname+location.search)}catch{}
     }
   }
   function start(id=selected){
     if(!view)return;
-    rem=0;part=1;shown={};byId('pop').textContent='';choose(false);preview(id);display('ride');hud();
+    rem=0;part=1;shown={};byId('pop').textContent='';choose(false);
+    byId('hud').classList.toggle('racing',racing);
+    byId('raceOrder').hidden=byId('raceBanner').hidden=!racing;
+    byId('path').setAttribute('aria-label',racing?'Rata ja matka maaliin':'Korkeuseroa ja matkaa maaliin');
+    if(racing){
+      race=Kilpa.start(courseId,id,++attempt);player=race.player;selected=id;
+      best=bestTime(id);record=false;view.reset();
+      byId('raceOrder').innerHTML=race.racers.slice(1).map(r=>'<div><i style="--shirt:'+r.color+'"></i>'+
+        r.name+'<span id="gap'+r.i+'"></span></div>').join('');
+    }else preview(id);
+    display('ride');hud();
   }
   function dialog(name,title,content,label,action2){
     text('heading',title);byId('info').innerHTML=content;
@@ -2959,12 +3453,14 @@ const Kelkkapeli=(()=>{
       list('Temput',[...Object.entries(trickKeys).map(([k,n])=>[k==='Space'?'Välilyönti':k.replace(/Digit|Key/,''),n])])+
       list('Muut',[['Esc','Tauko'],['R','Uusi lasku']]),
       'Takaisin');
-    byId('info').insertAdjacentHTML('beforeend','<p>Temppuja voi ketjuttaa. Jokainen erilainen temppu kasvattaa kerrointa. Pito venyttää asentoa ja antaa lisäpisteitä. Tähtää alle 15° alastuloon ja ota väline kiinni ennen lunta.</p>'+
+    byId('info').insertAdjacentHTML('beforeend','<p><strong>Kilpailu</strong> · Pysy sinisten viivojen välissä. Ulosajon tai kaatumisen jälkeen jatkat samasta kohdasta. Puhdas hyppy tuo hetkeksi lisävauhtia, temppu kasvattaa etua. Nopein voittaa.</p>'+
+      '<p>Temppuja voi ketjuttaa. Jokainen erilainen temppu kasvattaa kerrointa. Pito venyttää asentoa ja antaa lisäpisteitä. Tähtää alle 15° alastuloon ja ota väline kiinni ennen lunta.</p>'+
       '<p>Pitkä kaarre lataa kantin. Vaihda puolta, niin lataus muuttuu vauhdiksi. Peräkkäiset kaarteet ja läheltä piti -ohitukset tuovat pisteitä.</p>');
   }
   function pause(){
     if(mode!=='ride')return;
-    dialog('pause','Tauko','<p><strong>'+points(player.score)+' p</strong> · '+Rinne.district(player.s,player.x)+
+    if(race)dialog('pause','Tauko','<p>'+race.c.name+' · '+Kilpa.elapsed(race.time)+' · '+race.c.left(race.racers[0].valid.s)+' m maaliin</p>','Jatka','Uusi yritys');
+    else dialog('pause','Tauko','<p><strong>'+points(player.score)+' p</strong> · '+Rinne.district(player.s,player.x)+
       ' · '+max(0,round(end-player.s))+' m maaliin</p>','Jatka','Uusi lasku');
     sliders();
     byId('helpPause').hidden=false;
@@ -2972,6 +3468,7 @@ const Kelkkapeli=(()=>{
   function finish(){
     const p=player;
     byId('helpPause').hidden=true;
+    if(race)return raceResult();
     if(p.crash){
       record=false;
       const c=p.crash,n=max(1,round(c.flips));
@@ -2992,7 +3489,7 @@ const Kelkkapeli=(()=>{
   }
   function resume(){
     if(mode==='guide'||mode==='prefs'){
-      if(previous==='home')home();
+      if(previous==='home'){if(choosing)display('home');else home()}
       else if(previous==='end')finish();
       else {display('ride');pause()}
     }else if(mode==='pause')display('ride');
@@ -3014,33 +3511,66 @@ const Kelkkapeli=(()=>{
     if(a!==shown.air){shown.air=a;shown.log=0}
     if(a&&!a.hop&&a.log.length>shown.log){
       shown.log=a.log.length;const e=a.log[shown.log-1];
-      pop(e.name,'+'+e.reward+(a.combo>1?'  '+times(a.combo):''));
+      if(race)pop(e.name);else pop(e.name,'+'+e.reward+(a.combo>1?'  '+times(a.combo):''));
     }
     if(l&&l!==shown.last){
       shown.last=l;
-      if(l.log.length&&l.grade&&!p.crash)pop('+'+points(l.value),l.log.length>1?l.log.length+' temppua '+times(l.combo):l.log[0].name,true);
+      if(!race&&l.log.length&&l.grade&&!p.crash)pop('+'+points(l.value),l.log.length>1?l.log.length+' temppua '+times(l.combo):l.log[0].name,true);
     }
-    if(!flying(p)&&!p.crash){
+    if(!race&&!flying(p)&&!p.crash){
       if(c.at!==shown.carve&&c.chain>1){shown.carve=c.at;pop('Kaarre '+times(c.chain),'+'+c.value)}
       if(p.close.at!==shown.close&&p.close.n){shown.close=p.close.at;pop('Läheltä '+times(p.close.n),'+'+p.close.value)}
     }
     if(p.crash&&shown.until){shown.until=0;byId('pop').textContent=''}
     if(shown.until&&p.time>shown.until){shown.until=0;byId('pop').textContent=''}
   }
+  function raceHud(p){
+    const {c,count,time,racers}=race,me=racers[0];
+    const place=Kilpa.ranking(race).indexOf(me)+1;
+    text('score',place+' / 3');text('high',Kilpa.elapsed(me.finish??time));
+    text('left',c.left(me.valid.s)+' m');
+    const d=c.center(p.s+clamp(p.v*1.5,30,62))-p.x;
+    text('alt',(d<-9?'← ':d>9?'→ ':'')+c.name);
+    byId('progress').style.width=(100*sat(me.valid.meters/c.distance)).toFixed(2)+'%';
+    for(const r of racers.slice(1)){
+      const gap=round(r.valid.meters-me.valid.meters);
+      text('gap'+r.i,r.finish!==null?'Maali':(gap>0?'+':'')+gap+' m');
+    }
+    byId('raceBanner').hidden=time>.75&&!p.done;
+    if(time<=.75||p.done){
+      text('raceTitle',c.name);text('count',p.done?'Maalissa':count?Math.ceil(count/120):'Matkaan!');
+    }
+    byId('hud').classList.toggle('boost',!!me.boost);
+  }
+  function raceResult(){
+    const me=race.racers[0],list=Kilpa.ranking(race),pos=list.indexOf(me)+1;
+    if(!best||me.finish<best){
+      best=me.finish;record=true;
+      try{localStorage.setItem(raceKey(selected),String(best))}catch{}
+    }
+    const rows=list.map((r,i)=>'<tr class="'+(r.i?'':'me')+'"><td>'+(i+1)+'.</td><td><i style="--shirt:'+r.color+'"></i> '+
+      r.name+'</td><td>'+Rinne.gear[r.p.id].name+'</td><td>'+Kilpa.elapsed(r.finish)+'</td></tr>').join('');
+    dialog('end',pos===1?'Voitto!':pos+'. sija','<p>'+race.c.name+' · '+(record?'Uusi ennätys':'Paras aika')+' '+Kilpa.elapsed(best)+
+      '</p><table class="podium" aria-label="Maaliintulojärjestys">'+rows+'</table><p>Vauhtibonuksia '+me.boosts+
+      ' · Kaatumisia '+me.falls+'</p>','Uusi yritys','Radan valinta');
+  }
   function hud(){
     const p=player,a=flying(p)?p.air:null,l=p.last,c=p.carve;
-    text('score',points(p.score));text('high',best?'ENN. '+points(best):'PISTETTÄ');
     text('speed',round(p.v*3.6));
-    text('left',max(0,Math.ceil(end-p.s))+' m');
-    text('alt',Rinne.district(p.s,p.x)+' · '+max(0,round(p.y-base(end)))+' m');
-    byId('progress').style.width=(100*sat(p.s/end)).toFixed(2)+'%';
+    if(race)raceHud(p);
+    else{
+      text('score',points(p.score));text('high',best?'ENN. '+points(best):'PISTETTÄ');
+      text('left',max(0,Math.ceil(end-p.s))+' m');
+      text('alt',Rinne.district(p.s,p.x)+' · '+max(0,round(p.y-base(end)))+' m');
+      byId('progress').style.width=(100*sat(p.s/end)).toFixed(2)+'%';
+    }
     // Kantin lataus näkyy nopeuden alla ohuena viivana.
     byId('load').style.transform='scaleX('+(a||p.crash?0:c.load).toFixed(3)+')';
     byId('air').hidden=!a;byId('result').hidden=true;
     rewards();
     if(p.crash){
       byId('result').hidden=false;byId('result').classList.add('rough');
-      text('landing',p.crash.why);text('extra','');text('details','Suoritus hylätty');
+      text('landing',p.crash.why);text('extra','');text('details',race?(p.crash.t<.88?'Väline talteen':'Takaisin radalle'):'Suoritus hylätty');
     }else if(a){
       const seconds=a.total-a.t;
       text('height',decimal(a.height)+' m');
@@ -3061,7 +3591,7 @@ const Kelkkapeli=(()=>{
           touch()?(y*w>0?'←':'→'):(y*w>0?'Q':'E');
         cue=(touch()?(largest===abs(z)?'Vasen ':'Oikea '):'Oikaise ')+direction;
       }
-      text('move',cue+(a.value?' · '+points(round(a.value*a.combo))+' p':''));
+      text('move',cue+(!race&&a.value?' · '+points(round(a.value*a.combo))+' p':''));
     }else if(p.balance){
       byId('result').hidden=false;byId('result').classList.add('rough');
       text('landing',p.balance.side<0?'← Ohjaa vasemmalle':'Ohjaa oikealle →');text('extra','');
@@ -3070,9 +3600,9 @@ const Kelkkapeli=(()=>{
       byId('result').hidden=false;
       byId('result').classList.toggle('rough',l.grade===0&&!l.saved);
       text('landing',l.saved?'Pelastettu':['Kova alastulo','Hyvä alastulo','Puhdas alastulo'][l.grade]);
-      text('extra','+'+points(l.value)+' p');
+      text('extra',race?(race.racers[0].boost?.trick?'Temppubonus':race.racers[0].boost?'Vauhtibonus':''):'+'+points(l.value)+' p');
       const trickText=l.log.length>1?l.log.length+' temppua '+times(l.combo)+' · ':l.log.length?l.log[0].name+' · ':'';
-      text('details',trickText+(l.keep===1?'Vauhti säilyi':'Vauhti −'+round((1-l.keep)*100)+' %'));
+      text('details',trickText+(race&&race.racers[0].boost?'Enintään +'+round(race.racers[0].boost.gain*3.6)+' km/h':l.keep===1?'Vauhti säilyi':'Vauhti −'+round((1-l.keep)*100)+' %'));
     }
   }
   function phaseChange(air){
@@ -3187,7 +3717,7 @@ const Kelkkapeli=(()=>{
     else if(!c.left&&!c.used&&!c.looking&&e.timeStamp-c.t<350)Rinne.tap(player);
   }
   canvas.addEventListener('pointerdown',e=>{
-    if(mode!=='ride'||e.button!==0)return;
+    if(mode!=='ride'||e.button!==0||race&&(race.count||player.crash||player.done))return;
     e.preventDefault();byTouch=e.pointerType!=='mouse';
     const x=e.clientX,y=e.clientY,left=x<innerWidth*.5;
     for(const c of contacts.values())if(c.left===left)return;
@@ -3239,6 +3769,7 @@ const Kelkkapeli=(()=>{
     e.preventDefault();if(e.repeat)return;
     if(k==='KeyR'){start();return}
     if(k==='KeyP'){pause();return}
+    if(race&&(race.count||player.crash||player.done))return;
     keys.add(k);
     if(flying(player)){
       if(k==='KeyX')Rinne.steady(player);
@@ -3249,6 +3780,8 @@ const Kelkkapeli=(()=>{
   byId('settings').onclick=settings;
   byId('start').onclick=()=>choose(true);
   byId('kitBack').onclick=home;
+  byId('freeMode').onclick=()=>format(false);byId('raceMode').onclick=()=>format(true);
+  byId('prevTrack').onclick=()=>format(true,-1);byId('nextTrack').onclick=()=>format(true,1);
   for(const id of Object.keys(Rinne.gear)){
     const button=byId(id);
     button.onfocus=()=>{if(choosing)preview(id)};
@@ -3268,7 +3801,7 @@ const Kelkkapeli=(()=>{
   byId('games').onclick=home;
   byId('games').addEventListener('pointerup',e=>{if(e.pointerType==='touch'&&mode==='ride')home()});
   byId('back').onclick=home;byId('again').onclick=resume;byId('helpPause').onclick=guide;
-  byId('secondary').onclick=()=>mode==='pause'?start():guide();
+  byId('secondary').onclick=()=>mode==='pause'?start():race?chooseRace():guide();
   function resize(){
     if(!view)return;
     // Muuta piirtopuskurin koko vasta samalla ruudulla kuin uusi kuva.
@@ -3285,10 +3818,34 @@ const Kelkkapeli=(()=>{
     if(document.hidden)pause();
     stamp=0;
   });
-  addEventListener('hashchange',()=>{if(mode==='home'&&routes[location.hash])start(routes[location.hash])});
+  addEventListener('hashchange',()=>{
+    if(mode!=='home')return;
+    if(routes[location.hash]){racing=false;start(routes[location.hash])}
+    else if(location.hash==='#kilpailu')chooseRace();
+  });
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();view=null});
   canvas.addEventListener('webglcontextrestored',()=>init(true));
+  function raceSim(dt){
+    rem+=dt;sample();
+    let need=step;
+    while(!player.done){
+      need=step/jousto(player,calm.matches).tempo;
+      if(rem<need)break;
+      const air=flying(player),fell=!!player.crash;
+      between.before(player);
+      for(let i=0;i<2;i++)rivals[i].before(race.racers[i+1].p);
+      Kilpa.advance(race,controls);
+      if(!fell&&player.crash)clear();
+      if(air!==flying(player))phaseChange(!air);
+      rem-=need;
+    }
+    // Oman maaliviivan jälkeen laske loput oikeat ajat ripeästi pienissä erissä.
+    if(player.done)for(let n=0;n<360&&!race.done;n++)Kilpa.advance(race);
+    part=player.done?1:sat(rem/need);
+    hud();if(race.done)finish();
+  }
   function simulate(dt){
+    if(race)return raceSim(dt);
     rem+=dt;sample();
     let need=step;
     // Isku ja iso alastulo hidastavat laskun kelloa hetkeksi. Ohjaus luetaan silti joka ruudulla.
@@ -3330,14 +3887,15 @@ const Kelkkapeli=(()=>{
         }
       }
       if(playing||title)clock+=dt;
-      view.draw(between.show(player,title?1:part),clock,title,dt,controls.look,playing?jousto(player,calm.matches).tempo:1);
+      view.draw(between.show(player,title?1:part),clock,title,dt,controls.look,playing?jousto(player,calm.matches).tempo:1,
+        race?Kilpa.opponents(race).map((r,i)=>rivals[i].show(r.p,part)):null);
     }
     requestAnimationFrame(tick);
   }
   function init(restored=false){
     try{
       view=talvimaisema(canvas,prefs);
-      if(!restored){if(routes[location.hash])start(routes[location.hash]);else home()}
+      if(!restored){if(routes[location.hash])start(routes[location.hash]);else if(location.hash==='#kilpailu')chooseRace();else home()}
       dirty=true;requestAnimationFrame(tick);
     }catch(error){
       // Rinne vaatii WebGL:n. Muiden lajien linkit toimivat itsenäisesti.
