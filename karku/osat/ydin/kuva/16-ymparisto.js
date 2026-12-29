@@ -4,15 +4,22 @@
   const treeMatrix=t=>t.m||(t.m=matrix(turn(basis([t.x,t.y-t.h*(t.k===3?0:.012),t.z]),t.a,.05*sin(t.a*7),.05*sin(t.a*5)),t.h*(t.k===3?1.35:1),t.k<2?-.012*t.h/12:0,0,0));
   const whole=basis([0,0,0]),wholeMatrix=matrix(whole,1,0,0,0);
   // Laituri siihen kohtaan, missä rantatie on lähimpänä järveä.
-  const jettyAt=(()=>{
+  const jettyAt=Maa.koe?null:(()=>{
     let best=null,m=1e9;
     for(const p of Maa.roads[1].line)for(let a=0;a<TAU;a+=.26)for(let d=6;d<46;d+=2){const x=p.x+sin(a)*d,z=p.z+cos(a)*d,w=water(x,z);if(w>-90&&w-height(x,z)>.05&&d<m&&water(x+sin(a)*10,z+cos(a)*10)-height(x+sin(a)*10,z+cos(a)*10)>.7){m=d;best=[x-sin(a)*2.5,w,z-cos(a)*2.5,a]}}
     return best;
   })();
   // Kaikki paikallaan pysyvä yhden ajan malleilla. Mallit tulevat ajan asusta (12b-ajat.js).
   function staticsOf({houses,housesFar,cars,lampPost,things}){
-  const statics=[];
-  for(const b of Maa.builds){const n=floor(abs(b.x*7+b.z*3))%houses[b.type].length;statics.push({m:houses[b.type][n],thin:housesFar[b.type][n],o:turn(basis([b.x,b.y,b.z]),b.a),f:13+b.tint,x:b.x,y:b.y+6,z:b.z,r:16,far:1400})}
+  const statics=Maa.koe?[...kerran(pinnat)]:[];
+  for(const b of Maa.builds){
+    const i=floor(abs(b.x*7+b.z*3));
+    if(Maa.sarjat[b.type]){
+      const [w,d,h]=Maa.sizes[b.type],o=turn(basis([b.x,b.y,b.z]),b.a);
+      statics.push({type:b.type,n:i,x:b.x,y:b.y+h/2,z:b.z,r:hypot(w,d,h/2)+1,far:1400,k:matrix(o,1,0,13+b.tint,.30)});
+      continue;
+    }
+    const n=i%houses[b.type].length;statics.push({m:houses[b.type][n],thin:housesFar[b.type][n],o:turn(basis([b.x,b.y,b.z]),b.a),f:13+b.tint,x:b.x,y:b.y+6,z:b.z,r:16,far:1400})}
   for(const p of Maa.props){
     const o=turn(basis([p.x,p.y,p.z]),p.a),q={o,x:p.x,y:p.y+1,z:p.z,r:7,far:420,f:0};
     if(p.k==='auto'||p.k==='bussi'||p.k==='rekka'){
@@ -27,11 +34,13 @@
   for(const r of Maa.rails){
     const a=[r.x0,r.y0,r.z0],d=[r.x1-r.x0,r.y1-r.y0,r.z1-r.z0],l=hypot(...d),z=mul(d,1/l),x=unit(cross(Y,z));statics.push({m:things.kaide,o:basis(a,x,cross(z,x),z),size:[1,1,l],x:r.x0,y:r.y0,z:r.z0,r:l+1,far:420,f:0});
   }
+  if(!Maa.koe){
   {const q=Maa.station;statics.push({m:things.asema,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:13,far:1200,f:0})}
   {const q=Maa.bridge;statics.push({m:things.silta,o:turn(basis([q.x,q.y,q.z]),atan2(q.dx,q.dz)),x:q.x,y:q.y,z:q.z,r:36,far:1600,f:0})}
   {const q=Maa.tunnel;statics.push({m:things.tunneli,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:16,far:900,f:0})}
   {const q=Maa.goal;statics.push({m:things.vartio,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+20,z:q.z,r:36,far:2400,f:0})}
-  for(const q of statics){const s=q.size||[1,1,1],b=q.o;q.k=matrix(basis(b.o,mul(b.x,s[0]),mul(b.y,s[1]),mul(b.z,s[2])),1,0,q.f,.30)}
+  }
+  for(const q of statics){if(q.k)continue;const s=q.size||[1,1,1],b=q.o;q.k=matrix(basis(b.o,mul(b.x,s[0]),mul(b.y,s[1]),mul(b.z,s[2])),1,0,q.f,.30)}
   if(jettyAt)statics.push({m:things.laituri,k:matrix(turn(basis([jettyAt[0],jettyAt[1]+.12,jettyAt[2]]),jettyAt[3]),1,0,0,.30),x:jettyAt[0],y:jettyAt[1],z:jettyAt[2],r:14,far:500});
   return statics;
   }
@@ -165,11 +174,14 @@
     const lit=mood[1]>.3,later=[];
     for(const q of statics){
       const d=hypot(q.x-eye[0],q.z-eye[2],max(0,eye[1]-q.y-q.r));
+      if(q.type)sailytaSarja(q,d);
       if(d>q.far||!sees(cam,q.x,q.y,q.z,q.r))continue;
-      const m=q.car&&d>46?cars.auto[1]:q.thin&&d>165?q.thin:q.lamp!==undefined?lampPost[q.lamp&&lit?1:0]:q.m;
+      const m=q.type?sarjamalli(q,d>165):q.car&&d>46?cars.auto[1]:q.thin&&d>165?q.thin:q.lamp!==undefined?lampPost[q.lamp&&lit?1:0]:q.m;
       if(d<62+q.r)stamp(m,q.k);else later.push(m,q);
     }
     for(let i=0;i<later.length;i+=2){const m=later[i];if(m.near<0)m.near=m.count;stamp(m,later[i+1].k)}
+    if(valmiit.size)vapautaSarjat();
+    if(Maa.koe)return;
     stamp(wires,wholeMatrix);
     for(const o of Maa.posts){
       const d=hypot(o.x-eye[0],o.z-eye[2]);if(d>170||!sees(cam,o.x,o.y+.5,o.z,1.2)&&o.t<0)continue;

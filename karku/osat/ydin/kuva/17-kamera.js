@@ -51,7 +51,12 @@
     const zoom=menu?0:(.13*fast+.25*fast*fast+.03*big+(W?.16*sat((b.v-42)/95):0))*(calm?.35:1);
     const roll=menu||calm||!ride?0:clamp(-.105*b.lean*(.35+.65*fast)*(1-high),-.12,.12);
     const aim={pitch,back,roll,zoom,high};
-    if(!cam||cam.menu!==menu||hypot(px-cam.x,pz-cam.z)>14+abs(b.v)*.25)cam={...aim,yaw:heading,side:0,x:px,y:py,z:pz,vx:0,vy:0,vz:0,px,py,pz,menu,free:back};
+    if(Maa.koe?.kamera&&kind==='foot'){
+      const oma=Maa.koe.kamera({back,pitch,prefs,g,dt});
+      if(Number.isFinite(oma?.back))aim.back=max(.5,oma.back);
+      if(Number.isFinite(oma?.pitch))aim.pitch=oma.pitch;
+    }
+    if(!cam||cam.menu!==menu||hypot(px-cam.x,pz-cam.z)>14+abs(b.v)*.25)cam={...aim,yaw:heading,side:0,x:px,y:py,z:pz,vx:0,vy:0,vz:0,px,py,pz,menu,free:aim.back};
     else if(dt>0){
       const rate={pitch:kind==='foot'?4:4.6,back:3.2,roll:5,zoom:3,high:4};for(const k in rate)cam[k]=follow(cam[k],aim[k],rate[k],dt);
       const turnRate=kind==='foot'?14:kind==='ride'?chase*(.55+.45*smooth(abs(b.v)/7))*(A?.4:1):1;

@@ -3,7 +3,7 @@
      Paikat, tiet ja törmäykset ovat maailmassa (maa.js) ja kaikille samat. */
   const Ajat={nyky:{},tuleva:{}};
   // Oma satunnaisjono: sama siemen antaa aina saman kasvin, eikä uusi malli muuta muita.
-  function arpa(siemen,f){const kept=seed;seed=siemen;const r=f();seed=kept;return r}
+  function arpa(siemen,f){const kept=seed;seed=siemen;try{return f()}finally{seed=kept}}
   /*AJAT*/
   // Satunnaisuus jatkuu tästä samana riippumatta siitä, montako kasvia ajat tekevät.
   seed=3816872917;
@@ -12,6 +12,14 @@
   // Kaikki, mikä ajan vaihtuessa vaihtuu ruudulla. Kootaan ensimmäisellä käytöllä ja jää muistiin.
   function dressAge(nimi){
     const own=Ajat[nimi]||{},T=lainaa(Ajat.nyky.talot,own.talot),L=lainaa(Ajat.nyky.luonto,own.luonto),V=lainaa(Ajat.nyky.valo,own.valo),three=[0,1,2];
+    if(Maa.koe){
+      const sisalla=!!Maa.koe.laitos,ohj=ohjelmat(V,L,T),hours=V.hetket;
+      const a={nimi,...ohj,hours,haze:V.usva,groves:new Map(),tracts:new Map(),
+        houses:sisalla?{}:{talo:kerran(T.talo,sheet)},housesFar:sisalla?{}:{talo:kerran(T.talo,plainSheet)},
+        ground:sisalla?kerran(sisavalo):kerran(groundOf,Maa.trees,Maa.blocks,Maa.poles,Maa.props,L.varjo),
+        skies:sisalla?[]:kerran(skiesOf,ohj.panorama,hours),roofs:sisalla?[]:kerran(roofsOf,ohj.dome,hours)};
+      a.statics=staticsOf(a);return a;
+    }
     const far=(k,v)=>kerran(farTree,L.kaukopuu,k,v),plant=(f,k)=>three.map(v=>{const m=kerran(f,v);return m.length>3?m:[...m,far(k,v)]});
     const flora=[plant(L.kuusi,0),plant(L.koivu,1),plant(L.kelo,2),plant(L.kivi,3)],tufts=three.map(v=>kerran(L.heina,v));
     const houses={},housesFar={};for(const k in Maa.sizes)if(T[k])houses[k]=kerran(T[k],sheet);for(const k in houses)housesFar[k]=kerran(T[k],plainSheet);

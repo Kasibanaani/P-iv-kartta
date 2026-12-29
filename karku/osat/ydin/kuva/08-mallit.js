@@ -19,13 +19,13 @@
       const [a,b,c]=[0,1,2].map(k=>s.p[s.i[i+k]]),m=cross(sub(b[0],a[0]),sub(c[0],a[0]));
       if(dot(m,add(a[1],add(b[1],c[1])))<0){const q=s.i[i+1];s.i[i+1]=s.i[i+2];s.i[i+2]=q}
     }
-    const m={vao:gl.createVertexArray(),n:s.i.length,big:n>65535,data:new Float32Array(16*4),count:0,own:0,ink,self:0,near:-1,low:null};
+    const m={vao:gl.createVertexArray(),vertices:gl.createBuffer(),indices:gl.createBuffer(),n:s.i.length,big:n>65535,data:new Float32Array(16*4),count:0,own:0,ink,self:0,near:-1,low:null};
     gl.bindVertexArray(m.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,raw,gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER,m.vertices);gl.bufferData(gl.ARRAY_BUFFER,raw,gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
     gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.BYTE,true,20,12);
     gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,20,16);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.indices);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.big?new Uint32Array(s.i):new Uint16Array(s.i),gl.STATIC_DRAW);
     for(let k=3;k<7;k++){gl.enableVertexAttribArray(k);gl.vertexAttribDivisor(k,1)}
     gl.bindVertexArray(null);models.push(m);return m;

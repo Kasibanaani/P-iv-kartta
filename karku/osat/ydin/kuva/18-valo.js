@@ -1,10 +1,14 @@
   /* ---- Valo ja kellonaika ---- */
   const mood=[0,0,0,0];let MIST=[0,0,0],GLOW=[0,0,0],skyAt=[0,0],lampAt=[0,0,0],lampTo=[0,0,1],beamOn=0;
   function daylight(g,dt,menu){
+    if(Maa.koe?.laitos){
+      mood[0]=.45;mood[1]=1;mood[2]=mood[3]=0;MIST=[.16,.16,.22];GLOW=MIST;
+      return;
+    }
     const x=menu?0:smooth((g.hour-.06)/.88),i=x<.5?0:1,t=x*2-i;
     mood[0]=x;mood[1]=smooth((x-.16)/.30);
     MIST=mix(hours[i].mist,hours[i+1].mist,t);GLOW=mix(hours[i].glow,hours[i+1].glow,t);skyAt=[i,t];
-    const p=g.boy,ride=p.on&&!p.fall,near=hypot(g.bike.x-p.x,g.bike.z-p.z)<9&&!g.bike.down;
+    const p=g.boy,ride=p.on&&!p.fall,near=!g.jalan&&hypot(g.bike.x-p.x,g.bike.z-p.z)<9&&!g.bike.down;
     let o,d;
     if(ride||near){o=bikeAt.lamp;const a=bikeAt.aim;d=unit([a.z[0]-a.y[0]*.06,a.z[1]-a.y[1]*.06,a.z[2]-a.y[2]*.06])}
     else{const n=me.joints?me.joints[1]:[p.x,p.y+1.2,p.z],a=p.fall?p.yaw:p.look;o=[n[0]+sin(a)*.2,n[1],n[2]+cos(a)*.2];d=unit([sin(a),-.14,cos(a)])}

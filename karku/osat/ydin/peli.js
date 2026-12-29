@@ -107,6 +107,19 @@ const Karku=(()=>{
     const g={mode,level,aika:Maa.aika,time:0,phase:mode==='pako'?'silta':'vapaa',hour:0,events:[],debris:[],zombies:[],knocked:0,top:0,air:0,flips:0,travel:0,over:null,saved:from==='silta',noise:0,
       bike:{x:s.x,z:s.z,y,yaw:s.yaw,v:0,vy:0,lean:0,steer:0,slide:0,pitch:0,roll:0,wheelie:0,air:null,turn:0,bob:0,bobV:0,wobble:0,gas:0,brake:0,down:null,wet:0,rpm:0,skid:0,landed:null,set:0,cap:50,push:0,bend:0,drift:0,spin:0,lock:0,side:1,wing:null,sail:0},
       boy:{on:true,x:s.x,z:s.z,y,yaw:s.yaw,vx:0,vz:0,vy:0,v:0,hp:1,hurt:-9,safe:0,walk:0,strike:null,chain:0,queue:null,fall:null,mount:0,look:s.yaw,pain:0,kortti:Hahmot[hahmo]||Hahmot.eka},next:0};
+    if(Maa.koe){
+      const {laitos,kohtaus,ajo,zombit}=Maa.koe;
+      const syvyys=laitos?0:Maa.sizes[Maa.builds[0].type][1];
+      const [x,z,yaw]=laitos?.alku||[kohtaus?-.2:0,syvyys+(kohtaus?5:ajo?20:13),PI];
+      Object.assign(g.boy,{x,y:0,z,yaw,look:yaw,on:!!ajo});
+      Object.assign(g.bike,{x:x+(ajo?0:4),y:0,z,yaw});
+      g.jalan=!!(laitos||kohtaus);
+      if(zombit){
+        seed=9917;
+        for(const u of [-2,2])g.zombies.push(zombie(u,syvyys+3,false));
+      }
+      return g;
+    }
     if(g.saved){
       const q=Maa.lineY(Maa.main,checkpoint+6),b=g.bike;b.x=q.x+q.dz*1.4;b.z=q.z-q.dx*1.4;b.y=ground(b.x,b.z);b.yaw=atan2(q.dx,q.dz);g.phase='sola';g.hour=.30;
       Object.assign(g.boy,{x:b.x,z:b.z,y:b.y,yaw:b.yaw,look:b.yaw});
@@ -484,6 +497,18 @@ const Karku=(()=>{
       if(kill){q.alive=false;g.knocked++}
     }else{q.state='hit';q.t=good?.58:.34;q.push=[d[0]*.55,d[2]*.55];q.lean=1}
   }
+  // Lyhyissä siirtymissä ja osumissa myös päiden väli tarkistetaan.
+  // Vain uuden sarjan seinät vaikuttavat, laakson vanhat laatikot eivät.
+  const seinia=!!Maa.koe||Object.keys(Maa.sarjat).length>0;
+  function seinaValissa(p,x,z,y=p.y){
+    if(!seinia)return false;
+    const n=Math.ceil(hypot(x-p.x,z-p.z)*5);
+    for(let i=1;i<=n;i++){
+      const u=lerp(p.x,x,i/n),v=lerp(p.z,z,i/n);
+      for(const o of around(u,v))if(o.seina&&y<o.y+o.h&&gap(o,u,v)[0]<.11)return true;
+    }
+    return false;
+  }
   // Osuma lasketaan samasta mailasta, joka piirretään: koskettaako puu zombia tällä hetkellä?
   function contact(l,q,long){
     let best=null,m=.20*q.k+.055;
@@ -505,7 +530,7 @@ const Karku=(()=>{
       for(let i=1;near.length&&i<=10;i++){
         const t=lerp(a,b,i/10),l=batLine(p,t);
         for(const q of near){
-          if(s.done.has(q))continue;const c=contact(l,q,long);if(!c)continue;
+          if(s.done.has(q))continue;const c=contact(l,q,long);if(!c||seinaValissa(p,q.x,q.z,c.at[1]))continue;
           // Puhdas osuma: mailan paksu pää, zombi edessä. Vastaisku kesken zombin hyökkäyksen on aina puhdas.
           const n=s.done.size,x=q.x-p.x,z=q.z-p.z,f=hypot(x,z)||1,rel=abs(wrap(atan2(x,z)-p.yaw)),counter=q.state==='attack'&&q.lunge>.26&&q.lunge<.58;
           const clean=smooth((c.s-.32)/.18)*(spin?1:1-smooth((rel-.60)/.60)),good=(clean>.5||counter)&&n<(spin?9:2);
@@ -536,10 +561,10 @@ const Karku=(()=>{
   // Yksi nappi: mitä juuri nyt voi tehdä.
   function action(g){
     const p=g.boy,b=g.bike;
-    if(g.over||p.fall)return null;
+    if(g.jalan||g.over||p.fall)return null;
     if(p.on)return b.air||b.wing||abs(b.v)>3.2?null:'pois';
     if(p.mount)return null;
-    return hypot(b.x-p.x,b.z-p.z)<2.3&&abs(b.y-p.y)<1.6?'selkaan':null;
+    return hypot(b.x-p.x,b.z-p.z)<2.3&&abs(b.y-p.y)<1.6&&!seinaValissa(p,b.x,b.z)?'selkaan':null;
   }
   function act(g){
     const k=action(g),p=g.boy,b=g.bike;if(!k)return false;
@@ -562,7 +587,11 @@ const Karku=(()=>{
   function leave(g){
     const p=g.boy,b=g.bike;p.on=false;p.vx=p.vz=0;b.v=0;b.lean=b.bend=b.drift=b.spin=b.lock=0;b.gas=0;b.brake=0;b.set=b.push=0;
     // Alas sille puolelle, jossa on tilaa.
-    for(const s of [-1,1]){const x=b.x+cos(b.yaw)*s*.85,z=b.z-sin(b.yaw)*s*.85;p.x=x;p.z=z;if(!around(x,z).some(o=>gap(o,x,z)[0]<.32))break}
+    for(const s of [-1,1]){
+      const x=b.x+cos(b.yaw)*s*.85,z=b.z-sin(b.yaw)*s*.85;
+      if(seinaValissa(b,x,z))continue;
+      p.x=x;p.z=z;if(!around(x,z).some(o=>gap(o,x,z)[0]<.32))break;
+    }
     p.y=ground(p.x,p.z,b.y+1);p.yaw=p.look=b.yaw;p.walk=0;p.left=g.time;say(g,'pois');
   }
 
@@ -597,10 +626,10 @@ const Karku=(()=>{
         want=q.pace*(1+.30*dark)*(e<1.0?0:1)*(q.run?smooth((q.d<60?1:.6)):1);
         if(e<1.2&&q.seen<=0){q.state='idle';q.hx=q.x;q.hz=q.z;q.t=2}
         if(q.wake<=0){q.state='idle';q.hx=q.x;q.hz=q.z}
-        if(!p.fall&&!g.over&&q.d<1.55&&abs(q.y-py)<1.3&&front<1){q.state='attack';q.t=q.T=q.run?.68:.86;q.lunge=0;q.bit=false}
+        if(!p.fall&&!g.over&&q.d<1.55&&abs(q.y-py)<1.3&&front<1&&!seinaValissa(q,px,pz,q.y+.8)){q.state='attack';q.t=q.T=q.run?.68:.86;q.lunge=0;q.bit=false}
       }else if(q.state==='attack'){
         const l=q.lunge=sat(1-q.t/q.T);if(l<.5){head=to;want=q.d>1.15?.8:0}else if(l<.60){const k=3.4*dt;if(q.d>.75){q.x+=sin(q.yaw)*k;q.z+=cos(q.yaw)*k}}
-        if(l>.56&&!q.bit){q.bit=true;if(q.d<1.32&&front<.9&&!p.fall&&(!p.on||fast<7)){hurt(g,p.on?.08:.14,.5,false,[dx/(q.d||1),dz/(q.d||1)]);if(p.on){b.v*=.6;b.wobble=min(.7,b.wobble+.2)}else{p.vx-=dx/q.d*-2.4;p.vz-=dz/q.d*-2.4}}}
+        if(l>.56&&!q.bit){q.bit=true;if(q.d<1.32&&front<.9&&!p.fall&&(!p.on||fast<7)&&!seinaValissa(q,px,pz,q.y+.8)){hurt(g,p.on?.08:.14,.5,false,[dx/(q.d||1),dz/(q.d||1)]);if(p.on){b.v*=.6;b.wobble=min(.7,b.wobble+.2)}else{p.vx-=dx/q.d*-2.4;p.vz-=dz/q.d*-2.4}}}
         if(q.t<0){q.lunge=0;q.state='chase'}
       }
       q.lean=follow(q.lean,0,3,dt);
@@ -614,6 +643,7 @@ const Karku=(()=>{
       for(const o of around(x,z)){if(q.y>o.y+o.h)continue;const [d,nx,nz]=gap(o,x,z);if(d<.32){x+=nx*(.32-d);z+=nz*(.32-d);if(q.state==='chase'){x+=nz*q.v*.6*dt*(q.q>.5?1:-1);z-=nx*q.v*.6*dt*(q.q>.5?1:-1)}}}
       const wetY=water(x,z);if(wetY>-90&&wetY-ground(x,z,q.y+1)>1.0){q.v*=.5;x=q.x;z=q.z}
       q.x=x;q.z=z;const y=ground(x,z,q.y+1);q.y=y>q.y?y:max(y,q.y-6*dt);
+      if(q.d<1.7&&seinaValissa(q,px,pz))continue;
       if(q.d<1.7&&q.state!=='idle')hands++;
       // Pyörä päin zombia.
       if(p.on&&!p.fall&&q.d<1.25&&b.y<q.y+1.7){
@@ -730,7 +760,7 @@ const Karku=(()=>{
   /* ---- Askel ---- */
   function advance(g,dt,c){
     const p=g.boy,b=g.bike;g.time+=dt;
-    if(!g.over)g.hour=g.mode==='pako'?min(1,g.hour+dt/day):1-abs((g.time/420+(g.time0||0))%2-1);
+    if(!g.over&&!Maa.koe)g.hour=g.mode==='pako'?min(1,g.hour+dt/day):1-abs((g.time/420+(g.time0||0))%2-1);
     if(g.over)g.over.t+=dt;
     p.pain=max(0,p.pain-dt*1.7);p.safe+=dt;
     if(p.safe>6&&p.hp<1&&!g.over)p.hp=min(1,p.hp+dt*kortti(p).voimat.toipuminen);
