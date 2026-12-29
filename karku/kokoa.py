@@ -6,15 +6,35 @@
   python3 karku/kokoa.py --tarkista   vastaako karku/index.html osia
 
 index.html syntyy tästä. Sitä ei muokata käsin."""
-import pathlib,sys
+import pathlib,re,sys
 KARKU=pathlib.Path(__file__).resolve().parent
 OSAT=KARKU/'osat'
 def lue(*nimet):return ''.join((OSAT/n).read_text(encoding='utf-8') for n in nimet)
 def kansio(polku,malli='*.js'):return [str(p.relative_to(OSAT)) for p in sorted((OSAT/polku).glob(malli))]
+def sarjat():
+    # Mitat eivät tarvitse WebGL:ää. Piirtoreseptit näkevät samat työkalut kuin muut talot.
+    mitat,mallit=[],[]
+    for kans in sorted((OSAT/'sarjat').glob('*')):
+        if not kans.is_dir() or kans.name.startswith('.'):continue
+        js=kansio(kans,'*.js')
+        if not js:continue
+        if not re.fullmatch('[a-z][a-z0-9-]*',kans.name):sys.exit('Virheellinen sarjan nimi: '+kans.name)
+        tiedosto=f'sarjat/{kans.name}/mitat.js'
+        if tiedosto not in js or len(js)<2:sys.exit(f'{kans.name}: tarvitaan mitat.js ja mallit')
+        js.remove(tiedosto)
+        for osat,nimi,koodi in [(mitat,'sarja',lue(tiedosto)),(mallit,'mallit','\n'.join(lue(n) for n in js))]:
+            osat.append(f"  {{const {nimi}=Object.create(null);\n{koodi}\n    rekisteroi('{kans.name}',{nimi});\n  }}")
+    return '\n'.join(mitat),'\n'.join(mallit)
+
 def lohkot():
     # Viisi ensimmäistä ovat sivun lohkot. Loput menevät merkkeihin näiden sisällä, joten järjestys on tärkeä.
+    mitat,mallit=sarjat()
     ulkoasu=[n for n in kansio('ajat','*/*.js') if n.split('/')[-1] in ('talot.js','luonto.js','valo.js')]
     return {'MAAILMA':lue('ydin/maa.js'),'PELI':lue('ydin/peli.js'),'KUVA':lue(*kansio('ydin/kuva')),'AANI':lue('ydin/aani.js'),'OHJAUS':lue('ydin/ohjaus.js'),
+        'SARJAT':lue('ydin/sarjat.js'),'SARJAMITAT':mitat,'SARJAMALLIT':mallit,
+        'LAITOS':'\n'.join(lue(n) for n in kansio('laitos') if n!='laitos/kamera.js'),
+        'SISAKAMERA':lue(*kansio('laitos','kamera.js')),
+        'KOHTAUKSET':'\n'.join(lue(n) for n in kansio('kohtaukset')),
         'EROT':lue(*kansio('ajat','*/erot.js'),*kansio('ajat','*/mitat.js')),'KORTIT':lue(*kansio('hahmot','*/kortti.js')),
         'ULKONAOT':lue(*kansio('hahmot','*/ulkonako.js')),'AJAT':lue(*ulkoasu),'AANET':lue(*kansio('ajat','*/aanet.js'))}
 def kokoa():

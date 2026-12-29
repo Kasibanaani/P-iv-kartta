@@ -388,12 +388,14 @@ const Maa=(()=>{
   const sizes={talo:[5.2,4.4,7.6],kerros:[11.5,5.6,14],kauppa:[7.5,5.2,5.4],kirkko:[5.6,11,12],kioski:[5.2,3.4,4],lato:[6.2,9.4,8],siilo:[2.7,2.7,15],torni:[3.4,3.4,26],vaja:[2.9,2.3,3.4]};
   const roadGap=(x,z,skip)=>{let m=1e9;for(const r of roads)for(let i=0;i<r.line.length;i+=2){const p=r.line[i];m=min(m,hypot(p.x-x,p.z-z)-r.w)}return m};
   function box(x,z,a,hw,hd,h,why,extra={}){const y=height(x,z);blocks.push({x,z,a,hw,hd,y,h,why,c:cos(a),s:sin(a),r:hypot(hw,hd),...extra})}
-  function build(type,x,z,a,tint=0){
+  function build(type,x,z,a,tint=0,aika){
     const [hw,hd,h]=sizes[type],c=cos(a),s=sin(a);
     // Talo seisoo rinteessä korkeimman nurkkansa mukaan; kivijalka jatkuu alas.
     let y=-1e9;for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]])y=max(y,height(x+u*hw*c+v*hd*s,z-u*hw*s+v*hd*c));
-    builds.push({type,x,z,y:y-.05,a,tint});box(x,z,a,hw,hd,h,'Seinä',{type});blocks[blocks.length-1].y=y;
-    return builds[builds.length-1];
+    const b={type,x,z,y:y-.05,a,tint};builds.push(b);
+    if(aika&&sarjat[type])seinatKohteelle(blocks,b,aika);
+    else{box(x,z,a,hw,hd,h,'Seinä',{type});blocks[blocks.length-1].y=y}
+    return b;
   }
   const main=roads[0].line,at=(x,z)=>main[nearest(main,x,z)].s;
   const station=(()=>{
@@ -544,7 +546,7 @@ const Maa=(()=>{
   function hashOf({blocks,round}){
     const hash=new Map();
     for(const o of [...blocks,...round]){
-      const r=o.r;
+      const r=o.r+(o.seina?1:0);
       for(let i=floor((o.x-r+2048)/side);i<=floor((o.x+r+2048)/side);i++)for(let j=floor((o.z-r+2048)/side);j<=floor((o.z+r+2048)/side);j++){
         const k=key(i,j);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(o);
       }
@@ -567,9 +569,84 @@ const Maa=(()=>{
     talo:6.6,kerros:11.8,kauppa:4.7,kirkko:11.5,kioski:3.6,
     lato:7.7,siilo:10.4,torni:18.5,vaja:2.9
   }};
-  const lists={blocks,round,builds,props,lamps,fires,rails,posts,poles,trees,ramps},ages={nyky:{nimi:'nyky',...lists,hash:hashOf(lists)}};nyt=ages.nyky;
-  function add(q){
-    if(sizes[q.k])build(q.k,q.x,q.z,q.a||0,q.savy||0);
+    // Kansion nimi on osa tunnusta. Mittatiedot toimivat myös ilman DOMia ja WebGL:ää.
+  const sarjat=Object.create(null);
+  function rekisteroi(nimi,sarja){
+    for(const [k,ajat] of Object.entries(sarja)){
+      const id=nimi+'/'+k;
+      if(!/^[a-z][a-z0-9-]*$/.test(k))throw Error('Virheellinen malli '+id);
+      for(const aika of ['nyky','tuleva']){
+        const {mitat,seinat}=ajat[aika]||{};
+        const mittoja=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(x=>Number.isFinite(x)&&x>0);
+        if(!mittoja(mitat,3))throw Error(id+' '+aika+': mitat');
+        for(const [x,z,w,d,h,a=0] of seinat||[])
+          if(![x,z,a].every(Number.isFinite)||!mittoja([w,d,h],3))throw Error(id+' '+aika+': seinä');
+      }
+      sarjat[id]=ajat;
+    }
+  }
+  
+  function sarjamitat(aika){
+    for(const id in sarjat)sizes[id]=(sarjat[id][aika]||sarjat[id].nyky).mitat;
+  }
+  sarjamitat('nyky');
+
+  // Yksi tavallinen törmäyskappale seinää kohti. Piirto tarvitsee vain rakennuksen.
+  function seina(x,y,z,w,d,h,a,malli){
+    return {x,y,z,a,c:cos(a),s:sin(a),hw:w/2,hd:d/2,h,r:hypot(w,d)/2,why:'Seinä',malli,seina:true};
+  }
+  function seinatKohteelle(kohde,b,aika){
+    const {x,y,z,a,type}=b,c=cos(a),s=sin(a),[hw,hd,h]=sizes[type];
+    const korkeus=Mitat[aika]?.korkeus?.[type]??h;
+    const osat=sarjat[type]?.[aika]?.seinat??[[0,0,hw*2,hd*2,korkeus]];
+    for(const [u,v,w,d,k,kierto=0] of osat)
+      kohde.push(seina(x+c*u+s*v,y,z-s*u+c*v,w,d,k,a+kierto,type));
+  }
+
+  // Kokeilun törmäyshaku ja piirrettävät kohteet korvaavat laakson vain kokeiluosoitteissa.
+  function kokeilu(){
+    if(!globalThis.location?.search)return null;
+    const q=new URLSearchParams(location.search);
+    if(q.get('paikka')==='laitos'){
+      const Laitos={};
+      
+      
+      if(Laitos.pohja)return {laitos:Laitos.pohja(),kamera:Laitos.kamera};
+    }
+    const kohtaus=q.get('kohtaus');
+    if(kohtaus)return {kohtaus,tyypit:['talo']};
+    const sarja=q.get('sarja'),malli=q.get('malli');
+    if(!sarja)return null;
+    const tyypit=Object.keys(sarjat).filter(id=>id.startsWith(sarja+'/')&&(!malli||id===sarja+'/'+malli));
+    if(!tyypit.length)return null;
+    return {sarja,tyypit:[...tyypit,'talo'],ajo:q.get('ajo')==='1',zombit:q.get('zombit')==='1'};
+  }
+  const koe=kokeilu();
+  function koealue(nimi){
+    const a={nimi};
+    for(const k in lists)a[k]=[];
+    if(koe.laitos){
+      const {seinat,valot=[]}=koe.laitos;
+      for(const [x,z,w,d,h,k=0] of seinat)
+        a.blocks.push(seina(x,0,z,w,d,h,k,'laitos'));
+      a.lamps=valot.map(([x,y,z,r])=>({x,y,z,r}));
+    }else{
+      let x=0,edellinen=0;
+      for(const type of koe.tyypit){
+        const leveys=sarjat[type]?max(sarjat[type].nyky.mitat[0],sarjat[type].tuleva.mitat[0]):sizes[type][0];
+        if(edellinen)x-=edellinen+leveys+7;
+        const b={type,x,y:0,z:0,a:0,tint:0};
+        a.builds.push(b);seinatKohteelle(a.blocks,b,nimi);edellinen=leveys;
+      }
+    }
+    a.hash=hashOf(a);return a;
+  }
+
+  const lists={blocks,round,builds,props,lamps,fires,rails,posts,poles,trees,ramps};
+  const ages={nyky:koe?koealue('nyky'):{nimi:'nyky',...lists,hash:hashOf(lists)}};
+  nyt=ages.nyky;
+  function add(q,nimi){
+    if(sizes[q.k])build(q.k,q.x,q.z,q.a||0,q.savy||0,nimi);
     else if(['auto','bussi','rekka'].includes(q.k))wreck(q.tie,q.s,q.sivu||0,q.kulma||0,q.k,q.savy||0);
     else if(q.k==='tynnyri')barrel(q.tie,q.s,q.sivu||0);
     else if(q.k==='valo')lantern(place(q.tie,q.s,(q.sivu||1)<0?-1:1,abs(q.sivu||6.1)),q.palaa!==false);
@@ -579,7 +656,7 @@ const Maa=(()=>{
     const {uudet=[],pois=[]}=Erot[nimi]||{},from={},own={},fixed=/^(Kaide|Tunnelin suu|Sortuma|Mittari|Portti|Pylväs)$/;
     Object.assign(sizes,Mitat[nimi]?.tyypit);
     for(const k in lists)from[k]=lists[k].length;
-    for(const q of uudet)add(q);
+    for(const q of uudet)add(q,nimi);
     for(const k in lists)own[k]=lists[k].splice(from[k]);
     const gone=(o,k)=>!fixed.test(o.why)&&pois.some(p=>hypot(o.x-p.x,o.z-p.z)<p.r&&(k!=='trees'&&!o.tree||p.puut)),a={nimi};let same=true;
     for(const k in lists){const kept=lists[k].filter(o=>!gone(o,k));if(kept.length===lists[k].length&&!own[k].length)a[k]=lists[k];else{a[k]=[...kept,...own[k]];same=false}}
@@ -587,7 +664,8 @@ const Maa=(()=>{
   }
   function vaihda(nimi='nyky'){
     if(nyt.nimi===nimi)return;
-    nyt=ages[nimi]||(ages[nimi]=age(nimi));
+    sarjamitat(nimi);
+    nyt=ages[nimi]||(ages[nimi]=koe?koealue(nimi):age(nimi));
     for(const b of nyt.blocks)if(b.type)b.h=Mitat[nimi]?.korkeus?.[b.type]??sizes[b.type][2];
   }
   const none=[],around=(x,z)=>nyt.hash.get(key(floor((x+2048)/side),floor((z+2048)/side)))||none;
@@ -611,7 +689,8 @@ const Maa=(()=>{
   return {clamp,sat,lerp,smooth,follow,wrap,noise,fbm,ridge,land,height,ground,slope,surface,water,grid,roadNear,roads,river,bridge,lineY,nearest,town,station,start,tunnel,goal,place,
     get builds(){return nyt.builds},get props(){return nyt.props},get lamps(){return nyt.lamps},get fires(){return nyt.fires},get rails(){return nyt.rails},get posts(){return nyt.posts},get poles(){return nyt.poles},
     get trees(){return nyt.trees},get blocks(){return nyt.blocks},get round(){return nyt.round},get ramps(){return nyt.ramps},get aika(){return nyt.nimi},vaihda,erot:Erot,get korkeudet(){return Mitat[nyt.nimi]?.korkeus},
-    sizes,hamlets,around,gap,clear,onBridge,field,axis,width,
+    sizes,hamlets,around,gap,clear,onBridge,field,axis,width,sarjat,koe,
+    ...(koe?{ground:()=>0,height:()=>0,slope:()=>[0,0],surface:()=>({tar:1,dirt:0,grip:1}),water:()=>-99,roadNear:()=>null,onBridge:()=>false}:{}),
     maps:{H,tar,dirt,crop,woods,wet,level,roadD,NX,NZ,X0,Z0,X1,Z1,cell},PI,TAU,random,rand,main};
 })();
 if(typeof module!=="undefined")module.exports=Maa;
@@ -753,6 +832,19 @@ const Karku=(()=>{
     const g={mode,level,aika:Maa.aika,time:0,phase:mode==='pako'?'silta':'vapaa',hour:0,events:[],debris:[],zombies:[],knocked:0,top:0,air:0,flips:0,travel:0,over:null,saved:from==='silta',noise:0,
       bike:{x:s.x,z:s.z,y,yaw:s.yaw,v:0,vy:0,lean:0,steer:0,slide:0,pitch:0,roll:0,wheelie:0,air:null,turn:0,bob:0,bobV:0,wobble:0,gas:0,brake:0,down:null,wet:0,rpm:0,skid:0,landed:null,set:0,cap:50,push:0,bend:0,drift:0,spin:0,lock:0,side:1,wing:null,sail:0},
       boy:{on:true,x:s.x,z:s.z,y,yaw:s.yaw,vx:0,vz:0,vy:0,v:0,hp:1,hurt:-9,safe:0,walk:0,strike:null,chain:0,queue:null,fall:null,mount:0,look:s.yaw,pain:0,kortti:Hahmot[hahmo]||Hahmot.eka},next:0};
+    if(Maa.koe){
+      const {laitos,kohtaus,ajo,zombit}=Maa.koe;
+      const syvyys=laitos?0:Maa.sizes[Maa.builds[0].type][1];
+      const [x,z,yaw]=laitos?.alku||[kohtaus?-.2:0,syvyys+(kohtaus?5:ajo?20:13),PI];
+      Object.assign(g.boy,{x,y:0,z,yaw,look:yaw,on:!!ajo});
+      Object.assign(g.bike,{x:x+(ajo?0:4),y:0,z,yaw});
+      g.jalan=!!(laitos||kohtaus);
+      if(zombit){
+        seed=9917;
+        for(const u of [-2,2])g.zombies.push(zombie(u,syvyys+3,false));
+      }
+      return g;
+    }
     if(g.saved){
       const q=Maa.lineY(Maa.main,checkpoint+6),b=g.bike;b.x=q.x+q.dz*1.4;b.z=q.z-q.dx*1.4;b.y=ground(b.x,b.z);b.yaw=atan2(q.dx,q.dz);g.phase='sola';g.hour=.30;
       Object.assign(g.boy,{x:b.x,z:b.z,y:b.y,yaw:b.yaw,look:b.yaw});
@@ -1130,6 +1222,18 @@ const Karku=(()=>{
       if(kill){q.alive=false;g.knocked++}
     }else{q.state='hit';q.t=good?.58:.34;q.push=[d[0]*.55,d[2]*.55];q.lean=1}
   }
+  // Lyhyissä siirtymissä ja osumissa myös päiden väli tarkistetaan.
+  // Vain uuden sarjan seinät vaikuttavat, laakson vanhat laatikot eivät.
+  const seinia=!!Maa.koe||Object.keys(Maa.sarjat).length>0;
+  function seinaValissa(p,x,z,y=p.y){
+    if(!seinia)return false;
+    const n=Math.ceil(hypot(x-p.x,z-p.z)*5);
+    for(let i=1;i<=n;i++){
+      const u=lerp(p.x,x,i/n),v=lerp(p.z,z,i/n);
+      for(const o of around(u,v))if(o.seina&&y<o.y+o.h&&gap(o,u,v)[0]<.11)return true;
+    }
+    return false;
+  }
   // Osuma lasketaan samasta mailasta, joka piirretään: koskettaako puu zombia tällä hetkellä?
   function contact(l,q,long){
     let best=null,m=.20*q.k+.055;
@@ -1151,7 +1255,7 @@ const Karku=(()=>{
       for(let i=1;near.length&&i<=10;i++){
         const t=lerp(a,b,i/10),l=batLine(p,t);
         for(const q of near){
-          if(s.done.has(q))continue;const c=contact(l,q,long);if(!c)continue;
+          if(s.done.has(q))continue;const c=contact(l,q,long);if(!c||seinaValissa(p,q.x,q.z,c.at[1]))continue;
           // Puhdas osuma: mailan paksu pää, zombi edessä. Vastaisku kesken zombin hyökkäyksen on aina puhdas.
           const n=s.done.size,x=q.x-p.x,z=q.z-p.z,f=hypot(x,z)||1,rel=abs(wrap(atan2(x,z)-p.yaw)),counter=q.state==='attack'&&q.lunge>.26&&q.lunge<.58;
           const clean=smooth((c.s-.32)/.18)*(spin?1:1-smooth((rel-.60)/.60)),good=(clean>.5||counter)&&n<(spin?9:2);
@@ -1182,10 +1286,10 @@ const Karku=(()=>{
   // Yksi nappi: mitä juuri nyt voi tehdä.
   function action(g){
     const p=g.boy,b=g.bike;
-    if(g.over||p.fall)return null;
+    if(g.jalan||g.over||p.fall)return null;
     if(p.on)return b.air||b.wing||abs(b.v)>3.2?null:'pois';
     if(p.mount)return null;
-    return hypot(b.x-p.x,b.z-p.z)<2.3&&abs(b.y-p.y)<1.6?'selkaan':null;
+    return hypot(b.x-p.x,b.z-p.z)<2.3&&abs(b.y-p.y)<1.6&&!seinaValissa(p,b.x,b.z)?'selkaan':null;
   }
   function act(g){
     const k=action(g),p=g.boy,b=g.bike;if(!k)return false;
@@ -1208,7 +1312,11 @@ const Karku=(()=>{
   function leave(g){
     const p=g.boy,b=g.bike;p.on=false;p.vx=p.vz=0;b.v=0;b.lean=b.bend=b.drift=b.spin=b.lock=0;b.gas=0;b.brake=0;b.set=b.push=0;
     // Alas sille puolelle, jossa on tilaa.
-    for(const s of [-1,1]){const x=b.x+cos(b.yaw)*s*.85,z=b.z-sin(b.yaw)*s*.85;p.x=x;p.z=z;if(!around(x,z).some(o=>gap(o,x,z)[0]<.32))break}
+    for(const s of [-1,1]){
+      const x=b.x+cos(b.yaw)*s*.85,z=b.z-sin(b.yaw)*s*.85;
+      if(seinaValissa(b,x,z))continue;
+      p.x=x;p.z=z;if(!around(x,z).some(o=>gap(o,x,z)[0]<.32))break;
+    }
     p.y=ground(p.x,p.z,b.y+1);p.yaw=p.look=b.yaw;p.walk=0;p.left=g.time;say(g,'pois');
   }
 
@@ -1243,10 +1351,10 @@ const Karku=(()=>{
         want=q.pace*(1+.30*dark)*(e<1.0?0:1)*(q.run?smooth((q.d<60?1:.6)):1);
         if(e<1.2&&q.seen<=0){q.state='idle';q.hx=q.x;q.hz=q.z;q.t=2}
         if(q.wake<=0){q.state='idle';q.hx=q.x;q.hz=q.z}
-        if(!p.fall&&!g.over&&q.d<1.55&&abs(q.y-py)<1.3&&front<1){q.state='attack';q.t=q.T=q.run?.68:.86;q.lunge=0;q.bit=false}
+        if(!p.fall&&!g.over&&q.d<1.55&&abs(q.y-py)<1.3&&front<1&&!seinaValissa(q,px,pz,q.y+.8)){q.state='attack';q.t=q.T=q.run?.68:.86;q.lunge=0;q.bit=false}
       }else if(q.state==='attack'){
         const l=q.lunge=sat(1-q.t/q.T);if(l<.5){head=to;want=q.d>1.15?.8:0}else if(l<.60){const k=3.4*dt;if(q.d>.75){q.x+=sin(q.yaw)*k;q.z+=cos(q.yaw)*k}}
-        if(l>.56&&!q.bit){q.bit=true;if(q.d<1.32&&front<.9&&!p.fall&&(!p.on||fast<7)){hurt(g,p.on?.08:.14,.5,false,[dx/(q.d||1),dz/(q.d||1)]);if(p.on){b.v*=.6;b.wobble=min(.7,b.wobble+.2)}else{p.vx-=dx/q.d*-2.4;p.vz-=dz/q.d*-2.4}}}
+        if(l>.56&&!q.bit){q.bit=true;if(q.d<1.32&&front<.9&&!p.fall&&(!p.on||fast<7)&&!seinaValissa(q,px,pz,q.y+.8)){hurt(g,p.on?.08:.14,.5,false,[dx/(q.d||1),dz/(q.d||1)]);if(p.on){b.v*=.6;b.wobble=min(.7,b.wobble+.2)}else{p.vx-=dx/q.d*-2.4;p.vz-=dz/q.d*-2.4}}}
         if(q.t<0){q.lunge=0;q.state='chase'}
       }
       q.lean=follow(q.lean,0,3,dt);
@@ -1260,6 +1368,7 @@ const Karku=(()=>{
       for(const o of around(x,z)){if(q.y>o.y+o.h)continue;const [d,nx,nz]=gap(o,x,z);if(d<.32){x+=nx*(.32-d);z+=nz*(.32-d);if(q.state==='chase'){x+=nz*q.v*.6*dt*(q.q>.5?1:-1);z-=nx*q.v*.6*dt*(q.q>.5?1:-1)}}}
       const wetY=water(x,z);if(wetY>-90&&wetY-ground(x,z,q.y+1)>1.0){q.v*=.5;x=q.x;z=q.z}
       q.x=x;q.z=z;const y=ground(x,z,q.y+1);q.y=y>q.y?y:max(y,q.y-6*dt);
+      if(q.d<1.7&&seinaValissa(q,px,pz))continue;
       if(q.d<1.7&&q.state!=='idle')hands++;
       // Pyörä päin zombia.
       if(p.on&&!p.fall&&q.d<1.25&&b.y<q.y+1.7){
@@ -1376,7 +1485,7 @@ const Karku=(()=>{
   /* ---- Askel ---- */
   function advance(g,dt,c){
     const p=g.boy,b=g.bike;g.time+=dt;
-    if(!g.over)g.hour=g.mode==='pako'?min(1,g.hour+dt/day):1-abs((g.time/420+(g.time0||0))%2-1);
+    if(!g.over&&!Maa.koe)g.hour=g.mode==='pako'?min(1,g.hour+dt/day):1-abs((g.time/420+(g.time0||0))%2-1);
     if(g.over)g.over.t+=dt;
     p.pain=max(0,p.pain-dt*1.7);p.safe+=dt;
     if(p.safe>6&&p.hp<1&&!g.over)p.hp=min(1,p.hp+dt*kortti(p).voimat.toipuminen);
@@ -2058,7 +2167,8 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     const {H,NX,NZ,cell}=maps,flat=hypot(lamp[0],lamp[2]),ux=lamp[0]/flat,uz=lamp[2]/flat,rise=lamp[1]/flat;
     // Varjon korkeus valuu auringosta poispäin rivi riviltä: aurinko on pohjoisessa, joten aloitetaan pohjoisreunasta.
     const S=new Float32Array(NX*NZ),shiftX=ux/uz,down=cell/uz*rise,image=new ImageData(NX,NZ);
-    for(let j=NZ-1;j>=0;j--)for(let i=0;i<NX;i++){
+    if(Maa.koe)image.data.fill(255);
+    else for(let j=NZ-1;j>=0;j--)for(let i=0;i<NX;i++){
       const o=j*NX+i;let s=-1e9;
       if(j<NZ-1){const u=clamp(i+shiftX,0,NX-1.001),a=floor(u),t=u-a,p=(j+1)*NX+a;s=S[p]*(1-t)+S[p+1]*t-down}
       const h=H[o];S[o]=max(s,h);
@@ -2093,7 +2203,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     for(const b of blocks)if(!b.rail)cast(b.x,b.z,b.a,b.hw,b.hd,min(b.h,14)*(b.why==='Seinä'?.82:1));
     for(const p of poles)cast(p.x,p.z,p.a,.14,.14,8);
     for(const p of props)if(p.k==='valo')cast(p.x,p.z,p.a,.09,.09,6);else if(p.k==='paali'||p.k==='tynnyri')cast(p.x,p.z,p.a,.6,.6,1.1);
-    cast(Maa.station.x,Maa.station.z,Maa.station.a,6.4,3.4,4.7);
+    if(!Maa.koe)cast(Maa.station.x,Maa.station.z,Maa.station.a,6.4,3.4,4.7);
     const t=texture(W,D,null,{inner:gl.RG8,format:gl.RG,clamp:1,plain:1});
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,c);
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -2236,7 +2346,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     gl.bindVertexArray(null);
     return {v,n:index.length,type:big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT};
   }
-  const roadParts=(()=>{
+  const roadParts=Maa.koe?[]:(()=>{
     const out=[],joints=Maa.roads.slice(1).filter(r=>r.kind!==2).flatMap(r=>[r.line[0],r.line[r.line.length-1]]);
     for(const r of Maa.roads){
       if(r.kind===2)continue;
@@ -2257,7 +2367,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     }
     return out;
   })();
-  const lakePart=(()=>{
+  const lakePart=Maa.koe?null:(()=>{
     const {wet,level,NX,NZ,cell}=maps,data=[],index=[],id=new Map();
     const at=(i,j)=>{const o=j*NX+i;let k=id.get(o);if(k===undefined){id.set(o,k=data.length/4);data.push(X0+i*cell,level[o]>-90?level[o]:0,Z0+j*cell,min(wet[o],4))}return k};
     const quad=(i,j,s)=>{const a=at(i,j),b=at(i+s,j),c=at(i+s,j+s),d=at(i,j+s);index.push(a,b,c,a,c,d)};
@@ -2290,13 +2400,13 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       const [a,b,c]=[0,1,2].map(k=>s.p[s.i[i+k]]),m=cross(sub(b[0],a[0]),sub(c[0],a[0]));
       if(dot(m,add(a[1],add(b[1],c[1])))<0){const q=s.i[i+1];s.i[i+1]=s.i[i+2];s.i[i+2]=q}
     }
-    const m={vao:gl.createVertexArray(),n:s.i.length,big:n>65535,data:new Float32Array(16*4),count:0,own:0,ink,self:0,near:-1,low:null};
+    const m={vao:gl.createVertexArray(),vertices:gl.createBuffer(),indices:gl.createBuffer(),n:s.i.length,big:n>65535,data:new Float32Array(16*4),count:0,own:0,ink,self:0,near:-1,low:null};
     gl.bindVertexArray(m.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,raw,gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER,m.vertices);gl.bufferData(gl.ARRAY_BUFFER,raw,gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,20,0);
     gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,4,gl.BYTE,true,20,12);
     gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,20,16);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.indices);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,m.big?new Uint32Array(s.i):new Uint16Array(s.i),gl.STATIC_DRAW);
     for(let k=3;k<7;k++){gl.enableVertexAttribArray(k);gl.vertexAttribDivisor(k,1)}
     gl.bindVertexArray(null);models.push(m);return m;
@@ -2607,7 +2717,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
      Paikat, tiet ja törmäykset ovat maailmassa (maa.js) ja kaikille samat. */
   const Ajat={nyky:{},tuleva:{}};
   // Oma satunnaisjono: sama siemen antaa aina saman kasvin, eikä uusi malli muuta muita.
-  function arpa(siemen,f){const kept=seed;seed=siemen;const r=f();seed=kept;return r}
+  function arpa(siemen,f){const kept=seed;seed=siemen;try{return f()}finally{seed=kept}}
   /* Nykyajan luonto ja irtotavara: kasvit, maan ja tien värit, romut, tolpat, tynnyrit.
      Tulevaisuuden vastine on ajat/tuleva/luonto.js. Mitä sieltä puuttuu, tulee täältä. */
   Ajat.nyky.luonto=(()=>{
@@ -3852,6 +3962,14 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   // Kaikki, mikä ajan vaihtuessa vaihtuu ruudulla. Kootaan ensimmäisellä käytöllä ja jää muistiin.
   function dressAge(nimi){
     const own=Ajat[nimi]||{},T=lainaa(Ajat.nyky.talot,own.talot),L=lainaa(Ajat.nyky.luonto,own.luonto),V=lainaa(Ajat.nyky.valo,own.valo),three=[0,1,2];
+    if(Maa.koe){
+      const sisalla=!!Maa.koe.laitos,ohj=ohjelmat(V,L,T),hours=V.hetket;
+      const a={nimi,...ohj,hours,haze:V.usva,groves:new Map(),tracts:new Map(),
+        houses:sisalla?{}:{talo:kerran(T.talo,sheet)},housesFar:sisalla?{}:{talo:kerran(T.talo,plainSheet)},
+        ground:sisalla?kerran(sisavalo):kerran(groundOf,Maa.trees,Maa.blocks,Maa.poles,Maa.props,L.varjo),
+        skies:sisalla?[]:kerran(skiesOf,ohj.panorama,hours),roofs:sisalla?[]:kerran(roofsOf,ohj.dome,hours)};
+      a.statics=staticsOf(a);return a;
+    }
     const far=(k,v)=>kerran(farTree,L.kaukopuu,k,v),plant=(f,k)=>three.map(v=>{const m=kerran(f,v);return m.length>3?m:[...m,far(k,v)]});
     const flora=[plant(L.kuusi,0),plant(L.koivu,1),plant(L.kelo,2),plant(L.kivi,3)],tufts=three.map(v=>kerran(L.heina,v));
     const houses={},housesFar={};for(const k in Maa.sizes)if(T[k])houses[k]=kerran(T[k],sheet);for(const k in houses)housesFar[k]=kerran(T[k],plainSheet);
@@ -3875,6 +3993,79 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   }
   // Toisen ajan voi koota etukäteen, jotta vaihto ei pysäytä kuvaa.
   function valmistele(nimi){if(asut[nimi])return;const kept=Maa.aika;Maa.vaihda(nimi);try{asut[nimi]=dressAge(nimi)}finally{Maa.vaihda(kept)}}
+  // Uudet reseptit eivät mene kerran-välimuistiin. Jokaisella tarkkuudella on
+  // omat puskurit, joita saman ajan ja tyypin kaikki esiintymät käyttävät.
+  const reseptit=Object.create(null),valmiit=new Map();
+  function rekisteroi(nimi,mallit){
+    for(const [k,ajat] of Object.entries(mallit)){
+      const id=nimi+'/'+k;
+      if(!Maa.sarjat[id]||typeof ajat.nyky!=='function'||typeof ajat.tuleva!=='function')
+        throw Error(id+': tarvitaan mitat ja molemmat ajat');
+      reseptit[id]=ajat;
+    }
+  }
+  
+  for(const id in Maa.sarjat)if(!reseptit[id])throw Error(id+': malli puuttuu');
+
+  function sarjamalli(q,kauas){
+    const id=asu.nimi+':'+q.type+(kauas?':kauko':':lähi');
+    let valmis=valmiit.get(id);
+    if(!valmis){
+      const alku=models.length,tee=reseptit[q.type][asu.nimi];
+      const osat=arpa(3816872917,()=>tee(kauas?plainSheet:sheet));
+      if(!Array.isArray(osat)||!osat.length||osat.some(m=>!m?.vao))throw Error(id+': tyhjä malli');
+      valmis={osat,omat:models.slice(alku),aika:asu.nimi};
+      valmiit.set(id,valmis);
+    }
+    valmis.kaytossa=true;
+    return valmis.osat[q.n%valmis.osat.length];
+  }
+
+  // Pieni päällekkäisyys estää sahaamisen tarkkuusrajan molemmin puolin.
+  // Kauas siirryttäessä vapautetaan heti, myös kuvan taakse jääneistä malleista.
+  function vapautaSarjat(){
+    for(const [id,v] of valmiit){
+      if(v.kaytossa||v.lahella&&v.aika===asu.nimi){v.kaytossa=v.lahella=false;continue}
+      for(const m of v.omat){
+        gl.deleteVertexArray(m.vao);gl.deleteBuffer(m.vertices);gl.deleteBuffer(m.indices);
+        models.splice(models.indexOf(m),1);
+      }
+      valmiit.delete(id);
+    }
+  }
+  function sailytaSarja(q,d){
+    const k=asu.nimi+':'+q.type;
+    const tarkka=valmiit.get(k+':lähi'),kevyt=valmiit.get(k+':kauko');
+    if(tarkka&&d<190)tarkka.lahella=true;
+    if(kevyt&&d>145&&d<q.far+30)kevyt.lahella=true;
+  }
+
+  // Tasainen koealusta tai laitoksen oman pohjan pinnat. Niputa saman
+  // lähialueen pinnat yhteen, jotta seinien määrä ei määrää piirtokutsuja.
+  const sisavalo=()=>texture(1,1,new Uint8Array([255,0,0,255]));
+  function pinnat(){
+    const laitos=Maa.koe.laitos,osat=new Map();
+    function laatta(x,y,z,w,h,d,a,vari){
+      const k=floor(x/24)+','+floor(z/24);
+      let q=osat.get(k);
+      if(!q)osat.set(k,q={x,y,z,r:0,s:sheet()});
+      q.r=max(q.r,hypot(q.x-x,q.y-y,q.z-z)+hypot(w,h,d)/2);
+      q.s.box(turn(basis([x,y,z]),a),0,0,0,w,h,d,vari);
+    }
+    if(laitos){
+      for(const [x,z,w,d,v] of laitos.lattiat)laatta(x,-.1,z,w,.2,d,0,v);
+      for(const [x,z,w,d,h,a=0,v] of laitos.seinat)laatta(x,h/2,z,w,h,d,a,v);
+      for(const [x,z,w,d,y,v] of laitos.katot)laatta(x,y+.1,z,w,.2,d,0,v);
+    }else{
+      // Riittävästi kärkiä rakennusten varjoille, kauemmas yksi pinta.
+      const s=sheet(),x0=Maa.builds.at(-1).x-48;
+      s.box(at0,0,-.17,0,6000,.3,6000,0x716a7c);
+      for(let x=x0;x<48;x+=2)for(let z=-48;z<48;z+=2)
+        s.quad([x,0,z],[x,0,z+2],[x+2,0,z+2],[x+2,0,z],0x716a7c,Y);
+      osat.set('piha',{s,x:0,y:0,z:0,r:4500});
+    }
+    return Array.from(osat.values(),({s,x,y,z,r})=>({x,y,z,r,m:model(s),far:120+r,k:wholeMatrix}));
+  }
   /* ---- Metsälohkot: kaukainen metsä yhdellä piirtokutsulla lohkoa kohti ---- */
   const patch=128;
   function woodsOf(trees,distantTree,simple){
@@ -4385,15 +4576,22 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   const treeMatrix=t=>t.m||(t.m=matrix(turn(basis([t.x,t.y-t.h*(t.k===3?0:.012),t.z]),t.a,.05*sin(t.a*7),.05*sin(t.a*5)),t.h*(t.k===3?1.35:1),t.k<2?-.012*t.h/12:0,0,0));
   const whole=basis([0,0,0]),wholeMatrix=matrix(whole,1,0,0,0);
   // Laituri siihen kohtaan, missä rantatie on lähimpänä järveä.
-  const jettyAt=(()=>{
+  const jettyAt=Maa.koe?null:(()=>{
     let best=null,m=1e9;
     for(const p of Maa.roads[1].line)for(let a=0;a<TAU;a+=.26)for(let d=6;d<46;d+=2){const x=p.x+sin(a)*d,z=p.z+cos(a)*d,w=water(x,z);if(w>-90&&w-height(x,z)>.05&&d<m&&water(x+sin(a)*10,z+cos(a)*10)-height(x+sin(a)*10,z+cos(a)*10)>.7){m=d;best=[x-sin(a)*2.5,w,z-cos(a)*2.5,a]}}
     return best;
   })();
   // Kaikki paikallaan pysyvä yhden ajan malleilla. Mallit tulevat ajan asusta (12b-ajat.js).
   function staticsOf({houses,housesFar,cars,lampPost,things}){
-  const statics=[];
-  for(const b of Maa.builds){const n=floor(abs(b.x*7+b.z*3))%houses[b.type].length;statics.push({m:houses[b.type][n],thin:housesFar[b.type][n],o:turn(basis([b.x,b.y,b.z]),b.a),f:13+b.tint,x:b.x,y:b.y+6,z:b.z,r:16,far:1400})}
+  const statics=Maa.koe?[...kerran(pinnat)]:[];
+  for(const b of Maa.builds){
+    const i=floor(abs(b.x*7+b.z*3));
+    if(Maa.sarjat[b.type]){
+      const [w,d,h]=Maa.sizes[b.type],o=turn(basis([b.x,b.y,b.z]),b.a);
+      statics.push({type:b.type,n:i,x:b.x,y:b.y+h/2,z:b.z,r:hypot(w,d,h/2)+1,far:1400,k:matrix(o,1,0,13+b.tint,.30)});
+      continue;
+    }
+    const n=i%houses[b.type].length;statics.push({m:houses[b.type][n],thin:housesFar[b.type][n],o:turn(basis([b.x,b.y,b.z]),b.a),f:13+b.tint,x:b.x,y:b.y+6,z:b.z,r:16,far:1400})}
   for(const p of Maa.props){
     const o=turn(basis([p.x,p.y,p.z]),p.a),q={o,x:p.x,y:p.y+1,z:p.z,r:7,far:420,f:0};
     if(p.k==='auto'||p.k==='bussi'||p.k==='rekka'){
@@ -4408,11 +4606,13 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   for(const r of Maa.rails){
     const a=[r.x0,r.y0,r.z0],d=[r.x1-r.x0,r.y1-r.y0,r.z1-r.z0],l=hypot(...d),z=mul(d,1/l),x=unit(cross(Y,z));statics.push({m:things.kaide,o:basis(a,x,cross(z,x),z),size:[1,1,l],x:r.x0,y:r.y0,z:r.z0,r:l+1,far:420,f:0});
   }
+  if(!Maa.koe){
   {const q=Maa.station;statics.push({m:things.asema,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:13,far:1200,f:0})}
   {const q=Maa.bridge;statics.push({m:things.silta,o:turn(basis([q.x,q.y,q.z]),atan2(q.dx,q.dz)),x:q.x,y:q.y,z:q.z,r:36,far:1600,f:0})}
   {const q=Maa.tunnel;statics.push({m:things.tunneli,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:16,far:900,f:0})}
   {const q=Maa.goal;statics.push({m:things.vartio,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+20,z:q.z,r:36,far:2400,f:0})}
-  for(const q of statics){const s=q.size||[1,1,1],b=q.o;q.k=matrix(basis(b.o,mul(b.x,s[0]),mul(b.y,s[1]),mul(b.z,s[2])),1,0,q.f,.30)}
+  }
+  for(const q of statics){if(q.k)continue;const s=q.size||[1,1,1],b=q.o;q.k=matrix(basis(b.o,mul(b.x,s[0]),mul(b.y,s[1]),mul(b.z,s[2])),1,0,q.f,.30)}
   if(jettyAt)statics.push({m:things.laituri,k:matrix(turn(basis([jettyAt[0],jettyAt[1]+.12,jettyAt[2]]),jettyAt[3]),1,0,0,.30),x:jettyAt[0],y:jettyAt[1],z:jettyAt[2],r:14,far:500});
   return statics;
   }
@@ -4546,11 +4746,14 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     const lit=mood[1]>.3,later=[];
     for(const q of statics){
       const d=hypot(q.x-eye[0],q.z-eye[2],max(0,eye[1]-q.y-q.r));
+      if(q.type)sailytaSarja(q,d);
       if(d>q.far||!sees(cam,q.x,q.y,q.z,q.r))continue;
-      const m=q.car&&d>46?cars.auto[1]:q.thin&&d>165?q.thin:q.lamp!==undefined?lampPost[q.lamp&&lit?1:0]:q.m;
+      const m=q.type?sarjamalli(q,d>165):q.car&&d>46?cars.auto[1]:q.thin&&d>165?q.thin:q.lamp!==undefined?lampPost[q.lamp&&lit?1:0]:q.m;
       if(d<62+q.r)stamp(m,q.k);else later.push(m,q);
     }
     for(let i=0;i<later.length;i+=2){const m=later[i];if(m.near<0)m.near=m.count;stamp(m,later[i+1].k)}
+    if(valmiit.size)vapautaSarjat();
+    if(Maa.koe)return;
     stamp(wires,wholeMatrix);
     for(const o of Maa.posts){
       const d=hypot(o.x-eye[0],o.z-eye[2]);if(d>170||!sees(cam,o.x,o.y+.5,o.z,1.2)&&o.t<0)continue;
@@ -4597,6 +4800,37 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     const back=distance*1.02+(wide?1.7:3.9)+1.5*sat((b.v-28)/110),q=Karku.compose(c.q,Karku.rotation(0,c.side,0)),e=Karku.spun(q,[0,wide?1.95:2.25,-back]);
     return {q:Karku.compose(q,Karku.rotation(.03,0,0)),eye:[c.x+e[0],c.y+.9+e[1],c.z+e[2]]};
   }
+  // Vain sarjaseinät. Tarkista jana hahmosta kameran lopulliseen paikkaan
+  // jousituksen ja sivusiirtymän jälkeen. Älä muuta kameran omaa liiketilaa.
+  function rajaaSarjaseinat(eye,x,y,z,ride){
+    const dx=eye[0]-x,dz=eye[2]-z,d=hypot(dx,dz),dy=eye[1]-y-1.3;
+    let raja=1;
+    // Seinien hakualue ulottuu metrin seinän ulkopuolelle. Muunna
+    // jana seinän paikallisiin akseleihin, myös vinossa oviaukossa.
+    const n=max(1,Math.ceil(d));
+    for(let i=0;i<=n;i++){
+      const t=i/n;
+      for(const o of Maa.around(x+t*dx,z+t*dz)){
+        if(!o.seina||!Maa.sarjat[o.malli])continue;
+        let alku=0,loppu=raja;
+        function osuu(a,b,r){
+          if(abs(b)<1e-8)return abs(a)<=r;
+          const u=(-r-a)/b,v=(r-a)/b;
+          alku=max(alku,min(u,v));loppu=min(loppu,max(u,v));
+          return alku<=loppu;
+        }
+        const u=x-o.x,v=z-o.z;
+        if(osuu(u*o.c-v*o.s,dx*o.c-dz*o.s,o.hw+.12)&&
+           osuu(u*o.s+v*o.c,dx*o.s+dz*o.c,o.hd+.12)&&
+           osuu(y+1.3-o.y-o.h/2,dy,o.h/2+.12))raja=alku;
+      }
+    }
+    if(raja<1){
+      eye[0]=x+dx*raja;eye[2]=z+dz*raja;
+      // Aivan seinässä nosta katselupiste hartioiden yläpuolelle.
+      eye[1]=max(eye[1],y+(ride?2.2:1.93)-.45*d*raja);
+    }
+  }
   function camera(g,menu,dt,look){
     const p=g.boy,b=g.bike,wide=ratio>1,calm=reduced.matches,ride=p.on&&!p.fall,A=ride?b.air:null,W=ride?b.wing:null,kind=menu?'menu':ride?'ride':p.fall?'fall':'foot';
     const fall=p.fall?.o,px=fall?fall[0]:p.x,pz=fall?fall[2]:p.z,py=fall?fall[1]-.55:p.y;
@@ -4612,7 +4846,12 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     const zoom=menu?0:(.13*fast+.25*fast*fast+.03*big+(W?.16*sat((b.v-42)/95):0))*(calm?.35:1);
     const roll=menu||calm||!ride?0:clamp(-.105*b.lean*(.35+.65*fast)*(1-high),-.12,.12);
     const aim={pitch,back,roll,zoom,high};
-    if(!cam||cam.menu!==menu||hypot(px-cam.x,pz-cam.z)>14+abs(b.v)*.25)cam={...aim,yaw:heading,side:0,x:px,y:py,z:pz,vx:0,vy:0,vz:0,px,py,pz,menu,free:back};
+    if(Maa.koe?.kamera&&kind==='foot'){
+      const oma=Maa.koe.kamera({back,pitch,prefs,g,dt});
+      if(Number.isFinite(oma?.back))aim.back=max(.5,oma.back);
+      if(Number.isFinite(oma?.pitch))aim.pitch=oma.pitch;
+    }
+    if(!cam||cam.menu!==menu||hypot(px-cam.x,pz-cam.z)>14+abs(b.v)*.25)cam={...aim,yaw:heading,side:0,x:px,y:py,z:pz,vx:0,vy:0,vz:0,px,py,pz,menu,free:aim.back};
     else if(dt>0){
       const rate={pitch:kind==='foot'?4:4.6,back:3.2,roll:5,zoom:3,high:4};for(const k in rate)cam[k]=follow(cam[k],aim[k],rate[k],dt);
       const turnRate=kind==='foot'?14:kind==='ride'?chase*(.55+.45*smooth(abs(b.v)/7))*(A?.4:1):1;
@@ -4644,16 +4883,24 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       const q=turnTo(quatOf(view),f.q,k),n=look3(q);for(let i=0;i<9;i++)view[i]=n[i];
       for(let i=0;i<3;i++)eye[i]=lerp(eye[i],f.eye[i],k);eye[1]=max(eye[1],floorAt(eye[0],eye[2],py+3)+.45);to[0]=px-eye[0];to[2]=pz-eye[2];
     }else c.q=c.aim=null;
+    if(!menu&&Maa.koe?.sarja){
+      rajaaSarjaseinat(eye,px,py,pz,ride);
+      to[0]=px-eye[0];to[2]=pz-eye[2];
+    }
     return {eye,view,lens:[lx,ly],to,gap:hypot(to[0],to[2])};
   }
 
   /* ---- Valo ja kellonaika ---- */
   const mood=[0,0,0,0];let MIST=[0,0,0],GLOW=[0,0,0],skyAt=[0,0],lampAt=[0,0,0],lampTo=[0,0,1],beamOn=0;
   function daylight(g,dt,menu){
+    if(Maa.koe?.laitos){
+      mood[0]=.45;mood[1]=1;mood[2]=mood[3]=0;MIST=[.16,.16,.22];GLOW=MIST;
+      return;
+    }
     const x=menu?0:smooth((g.hour-.06)/.88),i=x<.5?0:1,t=x*2-i;
     mood[0]=x;mood[1]=smooth((x-.16)/.30);
     MIST=mix(hours[i].mist,hours[i+1].mist,t);GLOW=mix(hours[i].glow,hours[i+1].glow,t);skyAt=[i,t];
-    const p=g.boy,ride=p.on&&!p.fall,near=hypot(g.bike.x-p.x,g.bike.z-p.z)<9&&!g.bike.down;
+    const p=g.boy,ride=p.on&&!p.fall,near=!g.jalan&&hypot(g.bike.x-p.x,g.bike.z-p.z)<9&&!g.bike.down;
     let o,d;
     if(ride||near){o=bikeAt.lamp;const a=bikeAt.aim;d=unit([a.z[0]-a.y[0]*.06,a.z[1]-a.y[1]*.06,a.z[2]-a.y[2]*.06])}
     else{const n=me.joints?me.joints[1]:[p.x,p.y+1.2,p.z],a=p.fall?p.yaw:p.look;o=[n[0]+sin(a)*.2,n[1],n[2]+cos(a)*.2];d=unit([sin(a),-.14,cos(a)])}
@@ -4699,27 +4946,34 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     clock+=dt;blink=real;kick*=exp(-5.5*real);punch*=exp(-7*real);shove=shove.map(n=>n*exp(-8*real));if(reduced.matches){kick=punch=0;shove=[0,0]}
     shown.tris=shown.calls=0;for(const m of models){m.count=m.own=0;m.near=-1}
     const b=g.bike,p=g.boy;
-    drawBike(b,dt);
+    const sisalla=!!Maa.koe?.laitos;
+    if(!g.jalan)drawBike(b,dt);
     shot=camera(g,menu,dt,look);const {eye,view,lens}=shot;
     boy(g,clock,dt,eye,menu);daylight(g,dt,menu);
     // Korkealla sumu ohenee ja laakso avautuu. Maan tasalla se on ennallaan.
     air=1-.5*max(smooth((eye[1]-floorAt(eye[0],eye[2],eye[1]+1)-7)/75),smooth((eye[1]-110)/260));
-    if(!menu){emit(g,dt);mark(g)}
-    scenery(g,shot,dt);const at=[p.x+sin(cam.yaw)*10,floorAt(p.x,p.z,p.y+1),p.z+cos(cam.yaw)*10];grass(shot,at);horde(g,shot,dt);
+    if(!menu&&!g.jalan){emit(g,dt);mark(g)}
+    scenery(g,shot,dt);const at=[p.x+sin(cam.yaw)*10,floorAt(p.x,p.z,p.y+1),p.z+cos(cam.yaw)*10];if(!Maa.koe)grass(shot,at);horde(g,shot,dt);
+    if(Maa.koe){
+      if(!p.on)shade(p.x,p.y,p.z,.47,.35);
+      if(!g.jalan&&!b.air&&!b.wing)shade(b.x,b.y,b.z,.88,.36);
+    }
     // Oma varjo kertoo korkeuden ja laskeutumispaikan.
     if(p.on&&(b.wing||b.air)){
       const far=p.y-max(floorAt(p.x,p.z,p.y+1),water(p.x,p.z));
       // Lennossa varjo kulkee edellä, jotta se mahtuu kuvaan, ja liukuu pyörän alle, kun maa lähestyy.
       if(far>.7){const e=b.wing?far*1.6:0,X=p.x+sin(cam.yaw)*e,Z=p.z+cos(cam.yaw)*e;shade(X,max(floorAt(X,Z,p.y+1),water(X,Z)),Z,b.wing?2.7+.03*far:.8+.02*far,(.62-.14*sat(far/90))*smooth((far-.7)/2),b.wing?10+wrap(atan2(bikeAt.R.z[0],bikeAt.R.z[2])):0)}
     }
-    movePieces(dt,eye);crows(g,dt);flames(eye);moveMotes(dt,eye);lampsNear(at);
+    movePieces(dt,eye);if(!Maa.koe){crows(g,dt);flames(eye)}moveMotes(dt,eye);lampsNear(at);
     pack();
     const F=p.fall?.o,center=F?[F[0],F[1]-.1,F[2]]:p.on?[p.x,p.y+.8,p.z]:[p.x,p.y+.75,p.z];
     gl.bindFramebuffer(gl.FRAMEBUFFER,depthFrame);gl.viewport(0,0,mapSize,mapSize);
     gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(shadow.p);gl.uniform3fv(shadow.u.center,center);gl.uniform1f(shadow.u.clock,clock);paintModels(1,true);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight);gl.clear(gl.DEPTH_BUFFER_BIT);
-    [grain,ground,depthMap,cover,skies[skyAt[0]],skies[skyAt[0]+1],roofs[skyAt[0]],roofs[skyAt[0]+1]].forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});
+    if(sisalla){gl.clearColor(...MIST,1);gl.clear(gl.COLOR_BUFFER_BIT)}
+    const textures=sisalla?[grain,ground,depthMap]:[grain,ground,depthMap,cover,skies[skyAt[0]],skies[skyAt[0]+1],roofs[skyAt[0]],roofs[skyAt[0]+1]];
+    textures.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});
     const units={grain:0,ground:1,veil:2,cover:3,far:4,far2:5,roof:6,roof2:7};
     function use({p:prog,u}){
       gl.useProgram(prog);gl.uniform2fv(u.lens,lens);gl.uniformMatrix3fv(u.view,false,view);
@@ -4729,27 +4983,32 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       for(const k in units)if(u[k])gl.uniform1i(u[k],units[k]);
       return u;
     }
-    const gap=max(0,center[1]-.8-floorAt(p.x,p.z,center[1]+1)),under=[p.x,p.z,2.0/(1+gap*gap*.2),.5/(1+.3*gap)];
-    let u=use(landProgram);gl.uniform3fv(u.center,center);gl.uniform4fv(u.under,under);
-    const speed=p.on?b.v:0;terrain(shot,[p.x+sin(b.yaw)*speed*1.2,eye[1],p.z+cos(b.yaw)*speed*1.2]);
-    u=use(roadProgram);gl.uniform3fv(u.center,center);gl.uniform4fv(u.under,under);
-    for(const q of roadParts)if(sees(shot,q.x,q.y,q.z,q.r)){gl.bindVertexArray(q.v);gl.drawElements(gl.TRIANGLES,q.n,q.type,0);shown.calls++;shown.tris+=q.n/3}
-    use(waterProgram);gl.bindVertexArray(lakePart.v);gl.drawElements(gl.TRIANGLES,lakePart.n,lakePart.type,0);shown.calls++;
+    let u;
+    if(!Maa.koe){
+      const gap=max(0,center[1]-.8-floorAt(p.x,p.z,center[1]+1)),under=[p.x,p.z,2.0/(1+gap*gap*.2),.5/(1+.3*gap)];
+      u=use(landProgram);gl.uniform3fv(u.center,center);gl.uniform4fv(u.under,under);
+      const speed=p.on?b.v:0;terrain(shot,[p.x+sin(b.yaw)*speed*1.2,eye[1],p.z+cos(b.yaw)*speed*1.2]);
+      u=use(roadProgram);gl.uniform3fv(u.center,center);gl.uniform4fv(u.under,under);
+      for(const q of roadParts)if(sees(shot,q.x,q.y,q.z,q.r)){gl.bindVertexArray(q.v);gl.drawElements(gl.TRIANGLES,q.n,q.type,0);shown.calls++;shown.tris+=q.n/3}
+      use(waterProgram);gl.bindVertexArray(lakePart.v);gl.drawElements(gl.TRIANGLES,lakePart.n,lakePart.type,0);shown.calls++;
+    }
     // Maisema saa auringon valon, hahmot osin kameran suunnasta: ne erottuvat vastavalossa.
     u=use(solid);gl.uniform3fv(u.KEY,lamp);paintModels(0,false);
     const fill=unit([-.62*view[0]+.55*view[1]-.50*view[2],-.62*view[3]+.55*view[4]-.50*view[5],-.62*view[6]+.55*view[7]-.50*view[8]]);
     gl.uniform3fv(u.KEY,unit(mix(lamp,fill,.55)));paintModels(1,false);
     u=use(inkProgram);gl.uniform2f(u.pixel,2.7/w,2.7/h);gl.enable(gl.CULL_FACE);gl.cullFace(gl.FRONT);paintModels(0,false,true);paintModels(1,false,true);gl.disable(gl.CULL_FACE);
-    u=use(sky);gl.uniform1f(u.sink,.012);gl.uniform1f(u.part,skyAt[1]);gl.uniformMatrix3fv(u.back,false,[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]]);
-    gl.depthFunc(gl.LEQUAL);gl.bindVertexArray(plain);gl.drawArrays(gl.TRIANGLES,4,3);
+    if(!sisalla){
+      u=use(sky);gl.uniform1f(u.sink,.012);gl.uniform1f(u.part,skyAt[1]);gl.uniformMatrix3fv(u.back,false,[view[0],view[3],view[6],view[1],view[4],view[7],view[2],view[5],view[8]]);
+      gl.depthFunc(gl.LEQUAL);gl.bindVertexArray(plain);gl.drawArrays(gl.TRIANGLES,4,3);
+    }
     gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     if(blots||!warm){gl.bindBuffer(gl.ARRAY_BUFFER,blotBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,blotArray.subarray(0,max(1,blots)*8));use(blot);gl.bindVertexArray(blotVao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,max(1,blots))}
     if(splatDirty){splatDirty=false;gl.bindBuffer(gl.ARRAY_BUFFER,splatBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,splatArray)}
     if(splats&&!menu){use(trackProgram);gl.bindVertexArray(splatVao);gl.drawArrays(gl.TRIANGLES,0,splats*splatSides*3);shown.calls++}
     whoosh(p);
     if(trailCount&&!menu||!warm){use(trackProgram);gl.bindVertexArray(trailVao);gl.drawArrays(gl.TRIANGLES,0,trailCount||6)}
-    if(mood[3]>.02||!warm){u=use(beam);const z=lampTo,x=unit(cross(Y,z)),y=cross(z,x);gl.uniformMatrix3fv(u.aim,false,[...x,...y,...z]);gl.bindVertexArray(beamPart.v);gl.drawElements(gl.TRIANGLES,beamPart.n,beamPart.type,0)}
-    {
+    if(!sisalla&&(mood[3]>.02||!warm)){u=use(beam);const z=lampTo,x=unit(cross(Y,z)),y=cross(z,x);gl.uniformMatrix3fv(u.aim,false,[...x,...y,...z]);gl.bindVertexArray(beamPart.v);gl.drawElements(gl.TRIANGLES,beamPart.n,beamPart.type,0)}
+    if(!sisalla){
       u=use(streak);const k=menu||reduced.matches||!p.on?0:.015,s=p.on?sat((abs(b.v)-14)/24):0;
       const way=b.wing?mul(b.wing.way,min(75,b.v)*k):[sin(b.yaw)*b.v*k,0,cos(b.yaw)*b.v*k];gl.uniform3f(u.wind,-way[0],-way[1],-way[2]);gl.uniform2f(u.thin,1.1+.5*s,.55+.25*s);
       gl.bindVertexArray(flakeVao);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,flakes);
@@ -4761,10 +5020,10 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     if(!shot)return null;const {eye,view:v,lens}=shot,a=x-eye[0],b=y-eye[1],c=z-eye[2],d=v[2]*a+v[5]*b+v[8]*c;
     return {x:.5+.5*(v[0]*a+v[3]*b+v[6]*c)*lens[0]/max(.01,abs(d)),y:.5-.5*(v[1]*a+v[4]*b+v[7]*c)*lens[1]/max(.01,abs(d)),d};
   }
-  function reset(){cam=null;motes=[];pieces=[];pools=[];splats=splatAt=0;trail=[];trailCount=0;kick=punch=0;shove=[0,0];me=boyState();budget=1e9;birds()}
+  function reset(){cam=null;motes=[];pieces=[];pools=[];splats=splatAt=0;trail=[];trailCount=0;kick=punch=0;shove=[0,0];me=boyState();budget=1e9;if(!Maa.koe)birds()}
   pue(Maa.aika);
   resize();
-  return {valmistele,get aika(){return asu.nimi},draw,resize,reset,events,project,shown,debug:()=>{const name=new Map();const n=(k,v)=>{if(v&&v.vao)name.set(v,k);else if(Array.isArray(v))v.forEach((q,i)=>n(k+i,q));else if(v&&typeof v==='object')for(const i in v)n(k+'.'+i,v[i])};n('tree',flora);n('tuft',tufts);n('house',houses);n('talokauk',housesFar);n('car',cars);n('boy',parts);n('dead',dead);n('bike',bikeModel);n('far',farUndead);n('ball',ball);n('lamp',lampPost);n('misc',{...things,wires,kite,crow,wing,flame,ember,bead,stub});for(const c of groves.values())name.set(c.model,'grove');const o={};for(const m of models){const k=(name.get(m)||'?').replace(/^(boy|dead\d).*/,'$1'),q=o[k]||(o[k]={n:0,t:0,c:0,each:m.n/3|0});if(m.count){q.n+=m.count;q.t+=m.n/3*m.count*(m.ink?2:1);q.c+=m.ink?2:1}}return Object.entries(o).filter(e=>e[1].n).sort((a,b)=>b[1].t-a[1].t).map(([k,q])=>k+' kpl '+q.n+' kolm '+(q.t/1000).toFixed(0)+'k kutsut '+q.c+' yksi '+q.each).join('\n')},get yaw(){return cam?cam.yaw+cam.side:0},get cam(){return shot},counts:()=>({trees:models.length,tiles:tiles.size,chosen:chosen.length}),
+  return {valmistele,get aika(){return asu.nimi},draw,resize,reset,events,project,shown,debug:()=>{const name=new Map();const n=(k,v)=>{if(v&&v.vao)name.set(v,k);else if(Array.isArray(v))v.forEach((q,i)=>n(k+i,q));else if(v&&typeof v==='object')for(const i in v)n(k+'.'+i,v[i])};n('tree',flora);n('tuft',tufts);n('house',houses);n('talokauk',housesFar);n('car',cars);n('boy',parts);n('dead',dead);n('bike',bikeModel);n('far',farUndead);n('ball',ball);n('lamp',lampPost);n('misc',{...things,wires,kite,crow,wing,flame,ember,bead,stub});for(const c of groves.values())name.set(c.model,'grove');const o={};for(const m of models){const k=(name.get(m)||'?').replace(/^(boy|dead\d).*/,'$1'),q=o[k]||(o[k]={n:0,t:0,c:0,each:m.n/3|0});if(m.count){q.n+=m.count;q.t+=m.n/3*m.count*(m.ink?2:1);q.c+=m.ink?2:1}}return Object.entries(o).filter(e=>e[1].n).sort((a,b)=>b[1].t-a[1].t).map(([k,q])=>k+' kpl '+q.n+' kolm '+(q.t/1000).toFixed(0)+'k kutsut '+q.c+' yksi '+q.each).join('\n')},get yaw(){return cam?cam.yaw+cam.side:0},get cam(){return shot},counts:()=>({trees:models.length,tiles:tiles.size,chosen:chosen.length,sarjat:[...valmiit.keys()]}),
     adapt(level){quality=level;detail=lerp(.45,1,sat((level-.62)/.38));moteLimit=Math.round(lerp(150,320,sat((level-.62)/.38)));resize()}};
 }
 
@@ -4905,8 +5164,11 @@ function laaksoaanet(){
     if([0,1,2,3].includes(s.saved?.level)&&s.saved.hour>=0&&s.saved.hour<=1)store.saved={level:s.saved.level,hour:s.saved.hour,time:Number(s.saved.time)||0};
   }catch{}
   // Keskeneräinen aika tai hahmo avautuu vain osoitteesta: ?aika=tuleva&hahmo=toka. Kokeilu ei koske tallennettuihin aikoihin.
-  const trial=(()=>{const q=new URLSearchParams(location.search),aika=q.get('aika'),hahmo=q.get('hahmo');return {aika:aika==='tuleva'?aika:'nyky',hahmo:Object.hasOwn(Karku.hahmot,hahmo)?hahmo:'eka'}})();
-  const trying=trial.aika!=='nyky'||trial.hahmo!=='eka';
+  const parametrit=new URLSearchParams(location.search);
+  const hahmo=parametrit.get('hahmo');
+  const trial={aika:parametrit.get('aika')==='tuleva'?'tuleva':'nyky',hahmo:Object.hasOwn(Karku.hahmot,hahmo)?hahmo:'eka'};
+  // Myös vielä puuttuvan sarjan tai laitoksen kokeiluosoite säilyttää tallenteen.
+  const trying=parametrit.has('sarja')||parametrit.has('kohtaus')||parametrit.get('paikka')==='laitos'||trial.aika!=='nyky'||trial.hahmo!=='eka';
   const save=()=>{if(trying)return;try{localStorage.setItem(storeKey,JSON.stringify({v:1,prefs,...store}))}catch{}};
 
   const sound=laaksoaanet();sound.set(store.sound,false);
@@ -4923,7 +5185,9 @@ function laaksoaanet(){
   }
 
   /* ---- Alku ja loppu ---- */
+  // Kokeilusta tavalliseen peliin palataan aina puhtaalla osoitteella.
   function home(){
+    if(Maa.koe){location.assign(location.pathname);return}
     g=Karku.fresh('pako',max(1,store.level),'alku',trial);Karku.reset();view?.reset();display('home');$('hurt').style.opacity=0;
     show('resumeSaved',!!store.saved);
     if(store.saved)text('savedInfo',daylight(store.saved.hour)[0].toUpperCase()+daylight(store.saved.hour).slice(1));
@@ -4935,7 +5199,7 @@ function laaksoaanet(){
   function crowd(){for(const b of $('crowd').children)b.setAttribute('aria-pressed',String(Number(b.dataset.n)===store.level))}
   function start(kind,from='alku'){
     if(!view)return;
-    sound.wake();Karku.reset();const saved=from==='silta'?store.saved:null;
+    if(!Maa.koe)sound.wake();Karku.reset();const saved=from==='silta'?store.saved:null;
     g=Karku.fresh(kind,saved?saved.level:store.level,from,trial);
     if(saved){g.hour=saved.hour;g.time=saved.time;g.savedHour=saved.hour}
     if(kind==='pako'&&!saved){store.saved=null;save()}
@@ -4962,6 +5226,11 @@ function laaksoaanet(){
   function paintSound(){for(const b of document.querySelectorAll('.sound')){b.setAttribute('aria-pressed',String(store.sound));b.querySelector('.off').style.display=store.sound?'none':''}}
   function pause(){
     if(mode!=='play')return;
+    if(Maa.koe){
+      dialog('pause','Tauko','<div id="tune">'+tuneHtml()+'</div>',
+        [['Jatka',()=>display('play'),1],['Alusta',()=>start('vapaa')],['Valikko',home]]);
+      bindTune();sound.hush();return;
+    }
     dialog('pause','Tauko','<div class="split"><canvas id="map" aria-label="Laakson kartta"></canvas><div id="tune">'+tuneHtml()+'</div></div>',
       [['Jatka',()=>display('play'),1],['Alusta',()=>start(g.mode)],['Valikko',home]],true);
     bindTune();drawMap($('map'));show('help',true);sound.hush();
@@ -4985,6 +5254,10 @@ function laaksoaanet(){
     else if(mode==='guide'||mode==='tune')display('home');
   }
   function finish(){
+    if(Maa.koe){
+      dialog('end','Kokeilu päättyi','',[['Uudestaan',()=>start('vapaa'),1],['Valikko',home]]);
+      return;
+    }
     const won=g.over.why==='sola',f=(a,b)=>'<dt>'+a+'</dt><dd>'+b+'</dd>';
     let lead='';
     if(won){
@@ -5028,6 +5301,40 @@ function laaksoaanet(){
     const el=$('pop'),b=document.createElement('b'),i=document.createElement('span');b.textContent=title;i.textContent=extra;el.replaceChildren(b,i);el.classList.toggle('strong',strong);popUntil=clock+(strong?1.7:1.9);
     if(!calm.matches&&el.animate)el.animate([{transform:'translateX(-50%) scale(.72)',opacity:0},{transform:'translateX(-50%) scale(1.07)',opacity:1,offset:.35},{transform:'translateX(-50%) scale(1)',opacity:1}],{duration:230,easing:'cubic-bezier(.2,.8,.3,1)'});
   }
+  // Ovi on vertailutalon etuseinässä. Kohtaus saa oman juuren vasta
+  // napautuksesta. Keskeytyksen ajan maailma, äänet ja kosketukset seisovat.
+  const Kohtaukset=Object.create(null);
+  if(Maa.koe?.kohtaus){
+    
+  }
+  const kohtaus=Kohtaukset[Maa.koe?.kohtaus];
+  function ovella(){
+    const p=g.boy;
+    return kohtaus&&!p.on&&!p.fall&&!g.over&&p.z>=4.4&&hypot(p.x+.2,p.z-4.4)<2.8;
+  }
+  function avaaKohtaus(){
+    if(mode!=='play'||!ovella())return;
+    clear();mode='kohtaus';show('hud',false);sound.hush();
+    const ikkuna=document.createElement('dialog'),juuri=document.createElement('div');
+    ikkuna.style.cssText='position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;margin:0;background:#211c2c;color:inherit';
+    juuri.style.cssText='position:absolute;inset:0';
+    ikkuna.setAttribute('aria-label',kohtaus.teksti);
+    ikkuna.append(juuri);document.body.append(ikkuna);
+    let siivoa,suljettu=false;
+    function palaa(){
+      if(suljettu)return;
+      suljettu=true;
+      try{siivoa?.()}finally{
+        ikkuna.close();ikkuna.remove();display('play');hud();
+      }
+    }
+    ikkuna.oncancel=e=>{e.preventDefault();palaa()};
+    ikkuna.showModal();
+    try{
+      const lopeta=kohtaus.avaa({juuri,palaa,aika:g.aika,hahmo:trial.hahmo});
+      if(typeof lopeta==='function'){if(suljettu)lopeta();else siivoa=lopeta}
+    }catch(e){palaa();throw e}
+  }
   const deeds={pois:'Pois kyydistä',selkaan:'Selkään'};
   let deedNow=null,deedSince=0,clock=0;
   function place(el,p,label){
@@ -5042,13 +5349,14 @@ function laaksoaanet(){
       const d=hypot(t.x-p.x,t.z-p.z);$('needle').style.transform='rotate('+(wrap(atan2(t.x-p.x,t.z-p.z)-yaw)*180/PI).toFixed(1)+'deg)';
       place($('goalMark'),d>16&&d<900?view.project(t.x,(Maa.ground(t.x,t.z)+(t.name==='Sola'?9:11)),t.z):null,t.name);
       if(clock>hudAt){text('goal',t.name);text('goalInfo',(d>995?decimal(d/1000)+' km':round(d/5)*5+' m')+' · '+daylight(g.hour))}
-    }else{$('needle').style.transform='rotate('+(wrap(-yaw)*180/PI).toFixed(1)+'deg)';show('goalMark',false);if(clock>hudAt){text('goal',b.wing?'Korkeus '+round(max(0,b.y-Maa.ground(b.x,b.z,b.y+1)))+' m':'Vapaa ajo');text('goalInfo',decimal(g.travel/1000)+' km')}}
-    const away=hypot(b.x-p.x,b.z-p.z);place($('bikeMark'),!ride&&!p.fall&&away>3?view.project(b.x,b.y+1.75,b.z):null,round(away)+' m');
+    }else{$('needle').style.transform='rotate('+(wrap(-yaw)*180/PI).toFixed(1)+'deg)';show('goalMark',false);if(clock>hudAt){text('goal',Maa.koe?(Maa.koe.laitos?'Laitos':Maa.koe.kohtaus?'Kohtaus':'Mallikatselu'):b.wing?'Korkeus '+round(max(0,b.y-Maa.ground(b.x,b.z,b.y+1)))+' m':'Vapaa ajo');text('goalInfo',decimal(g.travel/1000)+' km')}}
+    const away=hypot(b.x-p.x,b.z-p.z);place($('bikeMark'),!g.jalan&&!ride&&!p.fall&&away>3?view.project(b.x,b.y+1.75,b.z):null,round(away)+' m');
     if(clock>hudAt){hudAt=clock+.1;text('speed',round((ride?abs(b.v):p.v)*3.6));show('aim',ride)}if(ride)text('aim','→ '+settles(b));
     $('life').firstElementChild.style.transform='scaleX('+p.hp.toFixed(3)+')';$('life').classList.toggle('low',p.hp<.3);
     $('hurt').style.opacity=max(min(1,p.pain*1.5),sat((.42-p.hp)*1.7)*(.75+.2*Math.sin(clock*5))).toFixed(3);
     // Nappi ilmestyy hetken viiveellä, jottei se vilahda liikkeessä.
     show('sail',Karku.canGlide(g));$('sail').setAttribute('aria-pressed',String(!!b.wing));
+    if(kohtaus){text('deed',kohtaus.teksti);show('deed',ovella());return}
     const k=Karku.action(g);if(k!==deedNow){deedNow=k;deedSince=clock}
     const ready=k&&clock-deedSince>(k==='pois'?.45:.08);if(ready)text('deed',deeds[k]);show('deed',ready);
   }
@@ -5195,7 +5503,9 @@ function laaksoaanet(){
   /* ---- Napit ---- */
   // Peukalo osuu nappiin pelin aikana: toimi heti kosketuksesta, älä odota klikkausta.
   function quick(id,fn){const el=$(id);let at=-9e9;el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();at=e.timeStamp;fn()});el.addEventListener('click',e=>{if(e.timeStamp-at>700)fn()});el.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false})}
-  quick('deed',()=>{if(mode==='play'){sound.wake();Karku.act(g)}});quick('pause',pause);
+  if(kohtaus)$('deed').onclick=avaaKohtaus;
+  else quick('deed',()=>{if(mode==='play'){sound.wake();Karku.act(g)}});
+  quick('pause',pause);
   $('escape').onclick=()=>start('pako');$('free').onclick=()=>start('vapaa');$('resumeSaved').onclick=()=>start('pako','silta');
   $('guide').onclick=guide;$('help').onclick=guide;$('tuneHome').onclick=tuneHome;
   for(const b of document.querySelectorAll('.sound'))b.onclick=toggleSound;paintSound();
@@ -5207,12 +5517,12 @@ function laaksoaanet(){
   modal.addEventListener('touchend',e=>{if(e.cancelable&&e.target===modal)e.preventDefault()},{passive:false});
   const strikesByKey={Space:'kaari',Digit1:'nousu',Digit2:'lasku',Digit3:'pyorre'};
   addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey||!view)return;const k=e.code;
+    if(e.metaKey||e.ctrlKey||e.altKey||!view||mode==='kohtaus')return;const k=e.code;
     if(k==='Escape'){e.preventDefault();if(!e.repeat){if(mode==='play')pause();else if(mode==='end')home();else close()}return}
     if(mode!=='play')return;
     if(!/^(Key[WASDQEIJKLFR]|Arrow\w+|Shift\w+|Space|Enter|Digit[123])$/.test(k))return;
     e.preventDefault();byTouch=false;sound.wake();if(e.repeat)return;keys.add(k);
-    if(k==='KeyR')wing();else if(k==='KeyF'||k==='Enter')Karku.act(g);else if(strikesByKey[k])hit(k==='Digit3'&&(keys.has('KeyA')||keys.has('ArrowLeft'))?'pyorre-':strikesByKey[k]);
+    if(k==='Enter'&&ovella())avaaKohtaus();else if(k==='KeyR')wing();else if(k==='KeyF'||k==='Enter')Karku.act(g);else if(strikesByKey[k])hit(k==='Digit3'&&(keys.has('KeyA')||keys.has('ArrowLeft'))?'pyorre-':strikesByKey[k]);
   });
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{clear();pause()});
@@ -5236,6 +5546,7 @@ function laaksoaanet(){
   let density=devicePixelRatio;
   function tick(t){
     if(!view)return;
+    if(mode==='kohtaus'){requestAnimationFrame(tick);return}
     if(devicePixelRatio!==density){density=devicePixelRatio;resize()}
     const title=mode==='home'||mode==='tune'||mode==='guide'&&back==='home',playing=mode==='play';
     if(dirty||playing||title&&t-painted>=32){
@@ -5259,7 +5570,7 @@ function laaksoaanet(){
     requestAnimationFrame(tick);
   }
   function init(restored=false){
-    try{view=laaksokuva(canvas,prefs);if(!restored)home();dirty=true;requestAnimationFrame(tick)}
+    try{view=laaksokuva(canvas,prefs);if(!restored){if(Maa.koe)start('vapaa');else home()}dirty=true;requestAnimationFrame(tick)}
     catch(error){view=null;display('home');show('menu',false);show('problem',true);console.warn('Laaksoa ei voitu piirtää.',error)}
   }
   init();

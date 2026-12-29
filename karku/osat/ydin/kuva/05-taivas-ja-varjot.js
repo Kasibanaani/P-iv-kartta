@@ -23,7 +23,8 @@
     const {H,NX,NZ,cell}=maps,flat=hypot(lamp[0],lamp[2]),ux=lamp[0]/flat,uz=lamp[2]/flat,rise=lamp[1]/flat;
     // Varjon korkeus valuu auringosta poispäin rivi riviltä: aurinko on pohjoisessa, joten aloitetaan pohjoisreunasta.
     const S=new Float32Array(NX*NZ),shiftX=ux/uz,down=cell/uz*rise,image=new ImageData(NX,NZ);
-    for(let j=NZ-1;j>=0;j--)for(let i=0;i<NX;i++){
+    if(Maa.koe)image.data.fill(255);
+    else for(let j=NZ-1;j>=0;j--)for(let i=0;i<NX;i++){
       const o=j*NX+i;let s=-1e9;
       if(j<NZ-1){const u=clamp(i+shiftX,0,NX-1.001),a=floor(u),t=u-a,p=(j+1)*NX+a;s=S[p]*(1-t)+S[p+1]*t-down}
       const h=H[o];S[o]=max(s,h);
@@ -58,7 +59,7 @@
     for(const b of blocks)if(!b.rail)cast(b.x,b.z,b.a,b.hw,b.hd,min(b.h,14)*(b.why==='Seinä'?.82:1));
     for(const p of poles)cast(p.x,p.z,p.a,.14,.14,8);
     for(const p of props)if(p.k==='valo')cast(p.x,p.z,p.a,.09,.09,6);else if(p.k==='paali'||p.k==='tynnyri')cast(p.x,p.z,p.a,.6,.6,1.1);
-    cast(Maa.station.x,Maa.station.z,Maa.station.a,6.4,3.4,4.7);
+    if(!Maa.koe)cast(Maa.station.x,Maa.station.z,Maa.station.a,6.4,3.4,4.7);
     const t=texture(W,D,null,{inner:gl.RG8,format:gl.RG,clamp:1,plain:1});
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,c);
     gl.generateMipmap(gl.TEXTURE_2D);

@@ -200,12 +200,14 @@ const Maa=(()=>{
   const sizes={talo:[5.2,4.4,7.6],kerros:[11.5,5.6,14],kauppa:[7.5,5.2,5.4],kirkko:[5.6,11,12],kioski:[5.2,3.4,4],lato:[6.2,9.4,8],siilo:[2.7,2.7,15],torni:[3.4,3.4,26],vaja:[2.9,2.3,3.4]};
   const roadGap=(x,z,skip)=>{let m=1e9;for(const r of roads)for(let i=0;i<r.line.length;i+=2){const p=r.line[i];m=min(m,hypot(p.x-x,p.z-z)-r.w)}return m};
   function box(x,z,a,hw,hd,h,why,extra={}){const y=height(x,z);blocks.push({x,z,a,hw,hd,y,h,why,c:cos(a),s:sin(a),r:hypot(hw,hd),...extra})}
-  function build(type,x,z,a,tint=0){
+  function build(type,x,z,a,tint=0,aika){
     const [hw,hd,h]=sizes[type],c=cos(a),s=sin(a);
     // Talo seisoo rinteessä korkeimman nurkkansa mukaan; kivijalka jatkuu alas.
     let y=-1e9;for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]])y=max(y,height(x+u*hw*c+v*hd*s,z-u*hw*s+v*hd*c));
-    builds.push({type,x,z,y:y-.05,a,tint});box(x,z,a,hw,hd,h,'Seinä',{type});blocks[blocks.length-1].y=y;
-    return builds[builds.length-1];
+    const b={type,x,z,y:y-.05,a,tint};builds.push(b);
+    if(aika&&sarjat[type])seinatKohteelle(blocks,b,aika);
+    else{box(x,z,a,hw,hd,h,'Seinä',{type});blocks[blocks.length-1].y=y}
+    return b;
   }
   const main=roads[0].line,at=(x,z)=>main[nearest(main,x,z)].s;
   const station=(()=>{
@@ -356,7 +358,7 @@ const Maa=(()=>{
   function hashOf({blocks,round}){
     const hash=new Map();
     for(const o of [...blocks,...round]){
-      const r=o.r;
+      const r=o.r+(o.seina?1:0);
       for(let i=floor((o.x-r+2048)/side);i<=floor((o.x+r+2048)/side);i++)for(let j=floor((o.z-r+2048)/side);j<=floor((o.z+r+2048)/side);j++){
         const k=key(i,j);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(o);
       }
@@ -369,9 +371,12 @@ const Maa=(()=>{
      sen matalammat törmäyskorkeudet tiedostossa mitat.js. Puuttuva tieto tarkoittaa samaa kuin nykyajassa. */
   const Erot={},Mitat={};
   /*EROT*/
-  const lists={blocks,round,builds,props,lamps,fires,rails,posts,poles,trees,ramps},ages={nyky:{nimi:'nyky',...lists,hash:hashOf(lists)}};nyt=ages.nyky;
-  function add(q){
-    if(sizes[q.k])build(q.k,q.x,q.z,q.a||0,q.savy||0);
+  /*SARJAT*/
+  const lists={blocks,round,builds,props,lamps,fires,rails,posts,poles,trees,ramps};
+  const ages={nyky:koe?koealue('nyky'):{nimi:'nyky',...lists,hash:hashOf(lists)}};
+  nyt=ages.nyky;
+  function add(q,nimi){
+    if(sizes[q.k])build(q.k,q.x,q.z,q.a||0,q.savy||0,nimi);
     else if(['auto','bussi','rekka'].includes(q.k))wreck(q.tie,q.s,q.sivu||0,q.kulma||0,q.k,q.savy||0);
     else if(q.k==='tynnyri')barrel(q.tie,q.s,q.sivu||0);
     else if(q.k==='valo')lantern(place(q.tie,q.s,(q.sivu||1)<0?-1:1,abs(q.sivu||6.1)),q.palaa!==false);
@@ -381,7 +386,7 @@ const Maa=(()=>{
     const {uudet=[],pois=[]}=Erot[nimi]||{},from={},own={},fixed=/^(Kaide|Tunnelin suu|Sortuma|Mittari|Portti|Pylväs)$/;
     Object.assign(sizes,Mitat[nimi]?.tyypit);
     for(const k in lists)from[k]=lists[k].length;
-    for(const q of uudet)add(q);
+    for(const q of uudet)add(q,nimi);
     for(const k in lists)own[k]=lists[k].splice(from[k]);
     const gone=(o,k)=>!fixed.test(o.why)&&pois.some(p=>hypot(o.x-p.x,o.z-p.z)<p.r&&(k!=='trees'&&!o.tree||p.puut)),a={nimi};let same=true;
     for(const k in lists){const kept=lists[k].filter(o=>!gone(o,k));if(kept.length===lists[k].length&&!own[k].length)a[k]=lists[k];else{a[k]=[...kept,...own[k]];same=false}}
@@ -389,7 +394,8 @@ const Maa=(()=>{
   }
   function vaihda(nimi='nyky'){
     if(nyt.nimi===nimi)return;
-    nyt=ages[nimi]||(ages[nimi]=age(nimi));
+    sarjamitat(nimi);
+    nyt=ages[nimi]||(ages[nimi]=koe?koealue(nimi):age(nimi));
     for(const b of nyt.blocks)if(b.type)b.h=Mitat[nimi]?.korkeus?.[b.type]??sizes[b.type][2];
   }
   const none=[],around=(x,z)=>nyt.hash.get(key(floor((x+2048)/side),floor((z+2048)/side)))||none;
@@ -413,7 +419,8 @@ const Maa=(()=>{
   return {clamp,sat,lerp,smooth,follow,wrap,noise,fbm,ridge,land,height,ground,slope,surface,water,grid,roadNear,roads,river,bridge,lineY,nearest,town,station,start,tunnel,goal,place,
     get builds(){return nyt.builds},get props(){return nyt.props},get lamps(){return nyt.lamps},get fires(){return nyt.fires},get rails(){return nyt.rails},get posts(){return nyt.posts},get poles(){return nyt.poles},
     get trees(){return nyt.trees},get blocks(){return nyt.blocks},get round(){return nyt.round},get ramps(){return nyt.ramps},get aika(){return nyt.nimi},vaihda,erot:Erot,get korkeudet(){return Mitat[nyt.nimi]?.korkeus},
-    sizes,hamlets,around,gap,clear,onBridge,field,axis,width,
+    sizes,hamlets,around,gap,clear,onBridge,field,axis,width,sarjat,koe,
+    ...(koe?{ground:()=>0,height:()=>0,slope:()=>[0,0],surface:()=>({tar:1,dirt:0,grip:1}),water:()=>-99,roadNear:()=>null,onBridge:()=>false}:{}),
     maps:{H,tar,dirt,crop,woods,wet,level,roadD,NX,NZ,X0,Z0,X1,Z1,cell},PI,TAU,random,rand,main};
 })();
 if(typeof module!=="undefined")module.exports=Maa;
