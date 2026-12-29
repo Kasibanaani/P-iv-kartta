@@ -6,6 +6,9 @@
 
 [Avaa tietokoneen tavoitetaulukko](https://kasibanaani.github.io/P-iv-kartta/tahti/?nakyma=taulukko). Uudessa selaimessa avautuu Oma seuranta ilman tavoitekortteja tai kirjauksia. Erillinen esimerkkitila sisältää 90 kuvitteellista päivää. Aiempi tilavalinta ja tallennukset säilyvät.
 
+- Asetukset → Ulkoasu. Alkuperäinen on oletus. Havu tuo metsän ja ketun, Iltarusko saariston ja majakan, Revontulet tunturit ja poron. Uusien teemojen maisema häipyy taustaväriin myös korttien takana. Mittarit ja hohtavat viivat säilyvät.
+- Valinta tallentuu tähän selaimeen erilleen kirjauksista, varmuuskopioista ja Holvista. Jos tallennus epäonnistuu, valinta toimii sivun aukiolon ajan. Esimerkkitilasta palatessa luetaan uusimmat tallennetut tiedot, jotta toisessa välilehdessä tehty kirjaus säilyy. Jos selaimen tallennustila on täyttynyt ja tallennettu versio on muuttunut, ota muistissa oleva versio talteen painamalla Lataa tiedot ennen uudelleenavausta.
+
 - Nimetylle tyhjälle kortille voi valita kirjaustavan tai laskennan. Se ei tuota kuittauksia, pisteitä tai lähteitä ennen valintaa. Tyhjä kortti tulee valittavaksi päivän mittariksi, kun sille on määritetty kirjaus tai laskenta.
 - Oma seuranta alkaa ilman valmiita päivän mittareita. Tavoitteet → Muokkaa taulukkona → Näkyvyys → Päivän mittari. Valitse riviltä Arvo, Pisteet tai Pois ja tallenna muutokset. Arvo näyttää päivän kirjauksen tai kaavan tuloksen. Pisteet sisältävät tavoitejakson ja pistekäyrän. Kortin kynästä saa samat valinnat puhelimella. Etusivun kortti on erillinen valinta Päivän tavoitteet -listalle.
 - Asetukset → Muokkaustila → Renkaat. Voit lisätä mittareita, vaihtaa niiden järjestystä, asettaa 1–3 rinnakkain sekä valita kuvakkeen ja renkaan asteikon. Kuvake ja nimi seuraavat korttia. Hyväksy painamalla Valmis. Aiemmin muokattuja mittareita voi edelleen käyttää. Esimerkissä säilyvät Voimavarat, Kuormitus ja Yöuni.
@@ -28,10 +31,12 @@
 
 ## Kehitys
 
-Julkaistava `index.html` sisältää kuvan, tyylit ja koodin. Kirjastoja ei haeta verkosta käytön aikana. Lisenssit ovat tiedostossa `LISENSSIT.txt`. Tee muutokset kansiossa `kehitys/src`. Käytä Node 24:ää ja lukittuja riippuvuuksia. Aja kansiossa `tahti/kehitys` ensin `npm ci`, sitten `npm run julkaisu`. Komento rakentaa ja kopioi yhden HTML-tiedoston ylemmälle tasolle. Repon juuresta `sh tahti/testit/aja.sh` testaa sen. Selaintestit käyttävät Pythonin Playwrightia ja Chromiumia, jonka polun voi antaa muuttujassa `CHROMIUM`.
+Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin ja tyylit. Selain hakee vain valitun kuvan. Lisenssit ovat tiedostossa `LISENSSIT.txt`. Muokkaa lähteitä kansiossa `kehitys/src`. Käytä Node 24:ää ja lukittuja riippuvuuksia. Aja kansiossa `tahti/kehitys` ensin `npm ci`, sitten `npm run julkaisu`. Komento rakentaa ja kopioi HTML:n ja kuvat. Repon juuresta `sh tahti/testit/aja.sh` testaa julkaisun. Selaintestit käyttävät Pythonin Playwrightia ja Chromiumia, jonka polun voi antaa muuttujassa `CHROMIUM`.
+
+- `theme.tsx` lukee selaimen avaimen `tahti:v1:theme` ja vaihtaa juurielementin teeman. `theme.css` rajaa ja häivyttää saman kuvan kahdessa paikassa. [Kuvitusten lähteet ja kuvaukset](kehitys/kuvitus.md). Vanha `morning.png` on muunnettu häviöttömästi muotoon `aamu.webp`.
 
 - `rings.ts` ja `ring-ui.tsx` yhdistävät päivän mittarit kortteihin. `goal-table.ts` ylläpitää valintaa, `analysis.tsx` käyttää samaa mittaria käyriin. `use-slide.ts` ja `slider.ts` käsittelevät vedon ja askelvälin.
-- Kirjausikkunan tausta päivittyy suljettaessa. Korttien laskutuloksia käytetään uudelleen saman näkymän sisällä. Taulukon painojen veto esikatselee jakaumaa ja laskee tuloksen irrotettaessa. Holvin tarkistuksissa vältetään toistuva kopiointi.
+- Kirjausikkunan tausta päivittyy suljettaessa. Sama näkymä hyödyntää laskutulokset ja lukujen sekä päivämäärien muotoilijat uudelleen. Päiväkirja muodostaa ensin vain näkyvät päivät ja tarkistaa, löytyykö seuraavaa. Taulukon painojen veto esikatselee jakaumaa ja laskee tuloksen irrotettaessa. Holvin tarkistuksissa vältetään toistuva kopiointi.
 - `tree.ts`, `distribution.ts`, `curve.ts` ja `windows.ts` laskevat tavoitteet. `meters.ts` ja `formula.ts` käsittelevät omat mittarit ja kaavat.
 - `goal-workspace.tsx`, `goal-table.ts` ja `goal-grid.css` sisältävät taulukon. `remove-goals.ts` tarkistaa riippuvuudet ja siivoaa viittaukset poiston yhteydessä. `composition.ts`, `source-table.tsx` ja `composition.css` hoitavat poiminnan, tunnisteet, laskun lähteet ja esikatselun. `meters.ts` ja `windows.ts` laskevat lähteiden arvot.
 - `library.tsx`, `metric-edit.tsx`, `goal-controls.tsx` ja `next.css` sisältävät korttinäkymän. `creator.tsx` ja `ring-ui.tsx` hoitavat yleiset asetukset.
@@ -40,10 +45,25 @@ Julkaistava `index.html` sisältää kuvan, tyylit ja koodin. Kirjastoja ei haet
 
 ## Tarkistukset ja jatko
 
-58 laskenta- ja tallennustestiä läpäisty. Chromiumissa tarkistettiin 320, 390, 1280 ja 1440 px. Mukana olivat tyhjä aloitus, korttien muokkaus, yksittäisen ja usean rivin poisto, kumoaminen, uudelleenlataus, kirjaus, laskenta ja synkronointi jäljitellyllä GitHubilla. Myös viimeisen kortin poisto siirtyi selaimesta toiseen ja päiväkirja säilyi. Päivän mittareille testattiin kirjaus, pisteet, kaava, järjestys, kuvake, keskiarvot ja asetusten säilyminen. Liukusäätimelle testattiin vedon välitilat, irrotus, peruminen, selaimen kosketussimulaatio ja näppäimistö. Modern Web Guidance -työkalun ajo estyi ympäristön hyväksyntätarkistuksessa.
+58/58 laskenta- ja tallennustestiä ja koko Chromium-sarja läpäisty (320, 390, 1280 ja 1440 px). Mukana olivat tyhjä aloitus, kortit, taulukko, laskenta, renkaat, vedot, kosketussimulaatio, näppäimet, tallennus ja synkka jäljitellyllä GitHubilla. Kahden välilehden testeissä tarkistettiin myös kilpaileva tallennus ja ladatun varmuuskopion sisältö selaimen tallennustilan täyttyessä. Kaikki tiedot olivat kuvitteellisia.
 
-Paikallisen Chromiumin nopeuskokeessa auki oli 365 päivän kuvaaja esimerkkitiedoilla. Aamun ensimmäisen säätimen näppäinmuutoksesta sivun asettelun valmistumiseen kului kahdessa 20 muutoksen sarjassa mediaanina aiemmin 12,8–14,6 ms ja nyt 6,5–8,5 ms. Mittaus ei sisällä ruudulle piirtämistä.
+Selaimissa Chromium 158 ja WebKit 26.5 kokeiltiin teemojen vaihtoa, uudelleenlatausta, liukusäädintä, tavoitteita, päiväkirjaa, tilastoja ja ikkunoita pysty- ja vaakakoossa. Alkuperäinen etusivu vastasi lähtöversiota pikselilleen kummassakin selaimessa 390 ja 1280 px leveydellä. Uusien teemojen tekstikontrastin otoksessa pienin suhde oli 5,95:1. HTML on 781 668 tavua ennen pakkausta. Kuvan siirtokoko on Alkuperäisessä 1 911 028 tavua, Havussa 140 270, Iltaruskossa 93 958 ja Revontulissa 100 300. Valinta ei lataa muiden teemojen kuvia.
 
-Fyysisen iPhonen Safari, kotinäyttö, kosketustuntuma ja käyttäjän omien laitteiden synkka jäivät kokeilematta. Seuraavaksi kannattaa kokeilla vähäportaista säädintä oikealla puhelimella. Tuntuuko asettuminen sopivalta? Haluaisiko samasta kortista sekä arvon että pisteet rinnakkain? Nyt kortista voi valita yhden näistä kerrallaan.
+Paikallinen nopeuskoe, 390 × 844 px, samat 90 esimerkkipäivää ja 365 päivän kuvaaja. Chromiumissa Yöuni-säätimen näppäimestä asetteluun kului neljän 20 muutoksen sarjan mediaaneina ennen 4,7–5,8 ms, nyt Alkuperäisessä 3,9–7,1 ms ja Havussa 4,2–5,0 ms. Päiväkirjan avauksen mediaani kuudesta kokeesta oli vastaavasti 52,6 / 23,9 / 39,8 ms. Nämä ajat eivät sisällä piirtämistä.
+
+Erillinen `requestAnimationFrame`-koe kattoi pikakirjauksen, Unen laatu -säätimen hitaan vedon 40 kohdassa, ikkunan vierityksen, sulkemisen ja sivun vierityksen. Chromiumin CLS oli 0. Otsikkokortin ja alavalikon mitat ja sijainnit säilyivät kummassakin selaimessa. Alla on kehysväli millisekunteina muodossa mediaani / 95. prosenttipiste. Havu on uusista kuvista suurin.
+
+| Selain ja näkymä | Avaus | Veto | Ikkunan vieritys | Sulkeminen | Sivun vieritys |
+| --- | --- | --- | --- | --- | --- |
+| Chromium ennen | 16,7 / 83,3 | 16,7 / 50 | 16,7 / 66,6 | 16,7 / 33,4 | 16,7 / 16,8 |
+| Chromium Alkuperäinen | 16,7 / 50 | 16,7 / 33,4 | 33,3 / 50 | 16,7 / 16,8 | 16,7 / 16,7 |
+| Chromium Havu | 16,7 / 33,3 | 16,7 / 16,7 | 16,7 / 16,7 | 16,7 / 33,4 | 16,7 / 16,7 |
+| WebKit ennen | 16 / 595 | 28 / 59 | 79 / 122 | 16 / 307 | 297 / 452 |
+| WebKit Alkuperäinen | 28 / 683 | 38 / 72 | 76 / 138 | 14 / 199 | 64 / 140 |
+| WebKit Havu | 17 / 396 | 17 / 43 | 64 / 104 | 21 / 237 | 38 / 67 |
+
+Chromiumissa vähintään 34 ms:n välejä oli koko kokeessa ennen 24, Alkuperäisessä 12 ja Havussa yksi (sulkeminen, 50 ms). WebKitin Linux-versiossa sivun vieritys keveni, mutta etenkin kirjausikkunassa oli pitkiä välejä. Alkuperäisen teeman erillinen taustataso on WebKitissä käytössä vain, kun ikkunoita ei ole auki. Näin pikakirjauksen sumennus säilyy ja käyttää samaa taustaa kuin ennen päivitystä. Alkuperäisen teeman veto oli yhä hitaampi kuin lähtöversiossa tässä ajossa. WebKit ei tarjonnut CLS-mittausta. Tulokset vaihtelevat kuorman mukaan.
+
+Automaattinen hyväksyntätarkistus esti Modern Web Guidance -työkalun lukitsemattoman version suorituksen. Fyysistä iPhonea tai iPadia, kotinäyttöä ja oikeaa Holvi-synkkaa ei kokeiltu. Seuraavaksi kannattaa verrata hidasta vetoa ja vieritystä oikean puhelimen Safarissa. Tuntuuko 1–5-säätimen pysähtyminen sopivalta? Tarvitaanko kortista sekä arvo että pisteet rinnakkain?
 
 ## Emilin kommentit
