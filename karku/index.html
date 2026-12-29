@@ -580,12 +580,15 @@ const Karku=(()=>{
       const e=[spin[1]*h[2]-spin[2]*h[1],spin[2]*h[0]-spin[0]*h[2],spin[0]*h[1]-spin[1]*h[0]];
       now.push(a);old.push(a.map((n,i)=>n-(vel[i]+e[i])*step));
     }
-    return {now,old,k,dt:step,t:0,still:0,hits:0,hit:null,speed:hypot(...vel),from:o[1]+2};
+    return {now,old,k,debt:0,show:null,o:[0,1,2].map(n=>(now[2][n]+now[3][n]+now[4][n]+now[5][n])/4),v:vel.slice(),t:0,still:0,hits:0,hit:null,speed:hypot(...vel),from:o[1]+2};
   }
+  // Keho lasketaan aina samalla askeleella. Hidastus vain näyttää välit: vaihtuva askel muuttaisi nivelten korjaukset vauhdiksi ja heittäisi kehon ilmaan.
   function tumble(c,dt){
+    c.debt+=dt;while(c.debt>step-1e-7){c.debt-=step;tumbleStep(c,step)}
+    const f=c.debt/step;c.show=f<.01?null:c.now.map((a,i)=>a.map((n,j)=>n+(n-c.old[i][j])*f));
+  }
+  function tumbleStep(c,dt){
     const {now,old,k}=c,tired=smooth((c.t-1.2)/1.6);c.t+=dt;
-    // Hidastus vaihtaa askeleen pituutta: vauhti säilyy, kun edellinen paikka skaalataan.
-    if(c.dt!==dt){const r=dt/c.dt;c.dt=dt;for(let i=0;i<14;i++)for(let n=0;n<3;n++)old[i][n]=now[i][n]-(now[i][n]-old[i][n])*r}
     const o=[0,0,0],m=[0,0,0];
     for(const i of [2,3,4,5])for(let n=0;n<3;n++){o[n]+=now[i][n]/4;m[n]+=old[i][n]/4}
     const v=[(o[0]-m[0])/dt,(o[1]-m[1])/dt,(o[2]-m[2])/dt],speed=c.speed=hypot(...v),flat=hypot(v[0],v[2])||1;
@@ -892,18 +895,22 @@ const Karku=(()=>{
     q.hp-=power;q.wake=9;q.state='chase';q.grab=0;q.lunge=0;q.bit=false;
     const kill=q.hp<=0,off=(part,chance=1)=>{
       if(q.lost[part]||random()>chance)return;q.lost[part]=true;
-      const k=ride?.62:.95;say(g,'irtosi',{q,part,v:[d[0]*k*rand(.5,1.2)+rand(-1.6,1.6),max(d[1],0)*.5+rand(2.2,5.2),d[2]*k*rand(.5,1.2)+rand(-1.6,1.6)]});
+      const k=ride?.62:.95;say(g,'irtosi',{q,part,v:[d[0]*k*rand(.5,1.2)+rand(-1.6,1.6),min(max(d[1],0)*.25,1.4)+rand(2.0,3.8),d[2]*k*rand(.5,1.2)+rand(-1.6,1.6)]});
     };
-    if(kill){
+    // Kunnon osuma irrottaa aina jotain, heikko vain kaataa.
+    if(kill&&good){
       if(ride){const v=o.speed||0;off('head',v>30?1:v>17?.5:.15);off('arm0',v>30?1:.45);off('arm1',v>30?1:.45);off(random()<.5?'leg0':'leg1',v>30?.9:v>17?.3:0)}
-      else if(why==='lasku'){off('head',good?1:.4)}
+      else if(why==='lasku'){off('head')}
       else if(why==='nousu'){off('head',.45);off(random()<.5?'arm0':'arm1',.6)}
       else if(why==='pyorre'){off('head',.5);off('arm0',.55);off('arm1',.55);off(random()<.5?'leg0':'leg1',.35)}
       else{off('head',o.head?.85:.35);off(random()<.5?'arm0':'arm1',.45)}
-    }else if(good)off(random()<.5?'arm0':'arm1',.35);
+      if(!Object.keys(q.lost).length)off(random()<.5?'arm0':'arm1');
+    }else if(good&&!kill)off(random()<.5?'arm0':'arm1',.35);
     say(g,'mailaosuma',{q,x:at[0],y:at[1],z:at[2],power:sat(flat/14),dx:d[0]/flat,dz:d[2]/flat,why,good,kill,part:o.part,speed:o.speed||0});
     if(kill||good&&(flat>9||d[1]>5)){
-      q.limp=limp([q.x,q.y,q.z],frame(q.yaw,0,0),d,[d[2]*.75+rand(-2,2),rand(-3,3),-d[0]*.75+rand(-2,2)],q.k);
+      // Keho kaatuu tai käy matalassa kaaressa, jalat hetken irti maasta. Se ei lennä ylös.
+      const drop=why==='lasku'||!good||random()<.3,far=ride?min(flat,3.2+.24*flat):min(flat,drop?2.2:4.4),rise=drop?rand(0,.5):ride?1.0+.010*flat:why==='nousu'?2.6:1.9,e=[d[0]/flat*far,rise,d[2]/flat*far],roll=ride?.34:.55;
+      q.limp=limp([q.x,q.y,q.z],frame(q.yaw,0,0),e,[e[2]*roll+rand(-.8,.8),rand(-1.6,1.6),-e[0]*roll+rand(-.8,.8)],q.k);
       if(kill){q.alive=false;g.knocked++}
     }else{q.state='hit';q.t=good?.58:.34;q.push=[d[0]*.55,d[2]*.55];q.lean=1}
   }
@@ -2567,6 +2574,11 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     if(u<duty){const t=u/duty;return [lerp(A,-A,t),0,t>.72?-(t-.72)*2.0*(kick?1.4:.8):t<.14?(.14-t)*2.2:0]}
     const t=(u-duty)/(1-duty);return [lerp(-A,A,smooth(t*1.04)),lift*sin(PI*t)*(1+kick*(1-t)*1.3),lerp(kick?-1.25:-.55,.28,smooth(t*1.15))];
   }
+  // Pose to pose: käsi pysyy ääriasennossa ja pyyhkäisee välin neljässä ruudussa. x on askelkierto, tulos -1 takana … 1 edessä.
+  function snap(x){
+    x-=floor(x);const t=x%.5*2,h=(t>.60?t-.60:t+.40)/.76,m=1+.10*cos(h*PI*1.5);
+    return (x<.5?1:-1)*(t<.36?-m:t>.60?m:lerp(-1,1.1,smooth((t-.36)/.24)));
+  }
   function footPose(g,p,time,dt){
     const v=p.v,run=smooth((v-2.4)/2.2),go=smooth(v/.7),L=lerp(1.35+.14*min(v,2.5),3.15,run);
     const travelled=p.walk-me.last;me.last=p.walk;if(travelled>0&&travelled<2)me.phase+=travelled/L;
@@ -2575,20 +2587,24 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     let near=9;for(const q of g.zombies)if(q.alive&&!q.limp&&q.state!=='idle')near=min(near,hypot(q.x-p.x,q.z-p.z));
     me.ready=follow(me.ready,strikeNow||near<5.5||g.time-(p.last||-9)<.9?1:0,8,dt);
     const r=me.ready,calm=1-go,f=step(u,duty,A,lift,run),q=step(u+.5,duty,A,lift,run),s=sin(a);
-    const o={h:[.018*s*go,lerp(.625,.590,run)-.03*r+(run?.040:.018)*go*cos(2*a-.9)*-1+.004*breath*calm,.02*run],hr:[-.22*sin(a+.5)*go,.05+.20*run+.06*r,.07*cos(a)*go],
-      c:[.34*sin(a+.5)*go+(.12*r),.05+.20*run+.02*breath*calm+.05*r,-.05*cos(a)*go],n:[-.10*sin(a+.5)*go,-.10-.26*run,0],
+    // Käsi kulkee vastakkaisen jalan tahdissa: oikea jalka edessä, oikea käsi takana. Pieni etumatka kumoaa jousen viiveen.
+    const swing=lerp(-cos(a+.3),snap(u+.05),run),tw=swing*go;
+    const o={h:[.018*s*go,lerp(.625,.590,run)-.03*r+(run?.040:.018)*go*cos(2*a-.9)*-1+.004*breath*calm,.02*run],hr:[.18*cos(a+.3)*-go,.05+.20*run+.06*r,.07*cos(a)*go],
+      c:[-lerp(.26,.42,run)*tw+(.12*r),.05+.20*run+.02*breath*calm+.05*r,-.05*cos(a)*go],n:[.16*tw,-.10-.26*run,0],
       R:[.27,.70+.02*breath*calm,.12],L:[-.25,.62+.012*breath*calm,.04],E:[.7,-.3,-.9],D:[-.7,-.3,-.9],
       F:[.085+.03*calm+.03*r,.098+f[1],f[0]+.03*calm],G:[-.085-.03*calm-.03*r,.098+q[1],q[0]-.05*calm],K:[.12,.1,1],M:[-.12,.1,1],b:[.10,.72,-.68],w:[0,0,0,0],o:[0,1,.8,.02*run*cos(2*a)],q:[f[2]*go,q[2]*go,.10+.10*calm,.10+.16*calm]};
     // Kädet pumppaavat vastakkain jalkojen kanssa. Maila kulkee oikeassa kädessä.
-    const pump=-sin(a+.35);
-    o.L=mix(o.L,[-.23+.05*pump*run,.70+.10*run+.12*run*pump,.10+(.20+.14*run)*pump],go);
-    o.R=mix([.25,.93,.13],[.27-.03*pump*run,.72+.04*run-.09*run*pump,.06-(.12+.16*run)*pump],go);
-    o.b=mix([.16,.62,-.76],mix([.30,-.30,-.90],[.34,.36-.35*pump,-.86],run),go);
+    // Takana kyynärpää osoittaa taakse ja nyrkki on lonkalla, edessä nyrkki nousee rinnan eteen. Väli kulkee kaarena alhaalta.
+    const R=sat(.5+.5*swing),Lf=1-R,over=swing-clamp(swing,-1,1),low=v=>.07*(1-(2*v-1)**2),pose=(back,front,k)=>{const q=mix(back,front,k);q[1]-=low(k);return q};
+    o.L=mix(o.L,mix([-.24,.62-.02*swing,.08-.18*swing],pose([-.26,.61,-.03],[-.09,.86,.42],Lf),run),go);
+    o.R=mix([.25,.93,.13],mix([.27,.64,.06+.12*swing],pose([.28,.63,.02],[.15,.85,.37],R),run),go);
+    o.D=mix(o.D,mix([-.26,.12,-1],[-.34,-1,-.12],Lf),run*go);o.E=mix(o.E,mix([.30,.12,-1],[.40,-1,-.12],R),run*go);
+    o.b=mix([.16,.62,-.76],mix([.30,-.30,-.90],[lerp(.30,.32,R),lerp(.27,.43,R)+.6*over,-.88],run),go);
     o.o[1]=1-run;
     if(r>.01&&!strikeNow){
       // Valmius: maila koholla molemmin käsin, polvet koukussa.
       const bob=.012*sin(time*5);
-      o.R=mix(o.R,[.27,.90+bob,.14],r);o.L=mix(o.L,mix([.18,.86+bob,.20],o.L,run*.8),r);o.b=mix(o.b,[.34,.80,-.42],r);o.E=[1,-.2,-.3];o.D=mix(o.D,[-.6,-.7,.2],r);o.h[1]-=.025*r*calm;o.c[0]+=.34*r;o.n[0]-=.34*r;
+      o.R=mix(o.R,[.27-.03*tw*run,.90+bob+.035*tw*run,.14+.10*tw*run],r);o.L=mix(o.L,mix([.18,.86+bob,.20],o.L,run*.8),r);o.b=mix(o.b,[.34,.80,-.42-.16*tw*run],r);o.E=mix(o.E,mix([1,-.2,-.3],[.7,-.9,-.3],run*go),r);o.D=mix(o.D,[-.6,-.7,.2],r*(1-run*.8));o.h[1]-=.025*r*calm;o.c[0]+=.34*r;o.n[0]-=.34*r;
     }
     if(strikeNow){
       const {B,side,own,hand,dir:dirn}=Karku.batHold(p),t=strikeNow.t,w=Karku.strikes[strikeNow.key],swing=sat((t-w.on)/(w.off-w.on));let other;
@@ -2625,7 +2641,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       }
     }
   }
-  const stiffFoot={F:99,G:99,q:60,h:34,hr:26,c:26,R:30,L:30},stiffStrike={...stiffFoot,R:99,b:99,L:70,c:60,hr:60,h:60},soft={};
+  const stiffFoot={F:99,G:99,q:60,h:34,hr:26,c:26,R:30,L:30},stiffRun={...stiffFoot,R:62,L:62,E:62,D:62,b:38,c:50,hr:34},stiffStrike={...stiffFoot,R:99,b:99,L:70,c:60,hr:60,h:60},soft={};
   const headSize=1.2;
   function person(f,flutter,shade=1,own=1,bat=null){
     const k=f.k,s=f.stretch||0,tall=(1+s)*k,broad=(1-s*.7)*k,{H,C,N}=f;
@@ -2669,7 +2685,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     const p=g.boy,b=g.bike;me.t=time;
     const at=bikeAt;let f,bat=null;
     if(p.fall){
-      const now=p.fall.now;
+      const now=p.fall.show||p.fall.now;
       if(!me.off){me.off=now.map((n,i)=>me.joints?sub(me.joints[i],n):[0,0,0]);me.fallT=0}
       me.fallT+=dt;const k=exp(-me.fallT*12);
       f=limpFigure(now.map((n,i)=>add(n,mul(me.off[i],k))),K1);me.joints=jointsOf(f);me.p=null;me.rise=null;
@@ -2685,7 +2701,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     }else{
       want=footPose(g,p,time,dt);
       R=turn(basis([p.x,p.y,p.z]),p.yaw+(want.turn||0));
-      floorY=(x,z)=>clamp(floorAt(x,z,p.y+.8)-p.y,-.35,.35);stiff=p.strike?stiffStrike:stiffFoot;
+      floorY=(x,z)=>clamp(floorAt(x,z,p.y+.8)-p.y,-.35,.35);stiff=p.strike?stiffStrike:p.v>3.2?stiffRun:stiffFoot;
       let q=null,m=11;for(const e of g.zombies)if(e.alive&&!e.limp&&e.state!=='idle'){const d=hypot(e.x-p.x,e.z-p.z);if(d<m){m=d;q=e}}
       toward=q&&!p.strike?[q.x-p.x,q.y+1.4*q.k-p.y-1.4,q.z-p.z]:[sin(p.yaw)*.6+sin(p.look)*.6,-.03,cos(p.yaw)*.6+cos(p.look)*.6];
     }
@@ -2700,7 +2716,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     me.joints=jointsOf(f);
     if(!p.on){const a=f.arms[0];bat={o:add(a.c,mul(unit(sub(a.c,a.b)),.05*K1)),d:vec(R,...me.p.b),long:me.p.stretch||0}}
     person(f,p.on?.3+1.6*sat(abs(b.v)/32):.2,p.on?.35:.2,1,bat);
-    f.bat=shown.bat=bat;
+    f.bat=shown.bat=bat;shown.body=f;
     return f;
   }
 

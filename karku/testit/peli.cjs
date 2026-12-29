@@ -2,7 +2,7 @@
 // Maailma ja logiikka ilman selainta. Kaikki luetaan julkaistavasta index.html:stä.
 const assert=require('node:assert/strict');
 const {Maa,Karku,pilot,quiet,page,blocks}=require('./lataa.cjs');
-const {abs,hypot,atan2,sin,cos,PI,max,min}=Math,{wrap}=Maa,h=Karku.step;
+const {abs,round,hypot,atan2,sin,cos,PI,max,min}=Math,{wrap}=Maa,h=Karku.step;
 const tests=[],test=(name,f)=>tests.push([name,f]);
 const only=process.env.OSA;
 const run=(g,s,c=quiet,each)=>{for(let i=0;i<Math.round(s/h);i++){Karku.advance(g,h,typeof c==='function'?c(g):c);if(each&&each(g)===false)break}return g};
@@ -91,6 +91,16 @@ test('puhdas osuma on kovempi kuin tyvestä annettu, vastaisku on aina puhdas',(
   const [far]=swing('kaari',[[0,1.45]]),[close]=swing('kaari',[[0,.8]]);assert.equal(far.good,true);assert.equal(close.good,false,'tyvi');
   const [back]=swing('kaari',[[0,.8]],{state:'attack',t:.66,T:.86});assert.equal(back.good,true,'vastaisku');
   const [down]=swing('lasku',[[0,1.4]]);assert.equal(down.kill,true);assert.ok(down.parts.includes('head'),'pää ei irronnut');
+});
+test('zombi ei lennä taivaalle edes hidastuksessa: kunnon osuma irrottaa osia, heikko vain kaataa',()=>{
+  // Sama hidastus kuin pelissä: pysäytys, hidas hetki ja paluu.
+  const fly=(g,c,n=300)=>{const q=g.zombies[0];let slow=-999,rise=0,top=0,y0=null,hit=null,parts=0;for(let i=0;i<n;i++){
+    slow--;Karku.advance(g,h*(slow>24?.03:slow>0?.2:slow>-60?.2-.8*slow/60:1),c);g.boy.hp=1;for(const e of g.events.splice(0)){if(e.k==='mailaosuma'){slow=34;hit=e}if(e.k==='irtosi')parts++}
+    if(q.limp){const J=q.limp.show||q.limp.now,y=J.reduce((s,a)=>s+a[1]/J.length,0),low=Maa.ground(q.limp.o[0],q.limp.o[2]);y0??=y;assert.ok(J.flat().every(Number.isFinite));rise=max(rise,y-y0);top=max(top,...J.map(a=>a[1]-low))}}return {rise,top,hit,parts,fell:y0!==null}};
+  const ok=(r,n)=>{assert.ok(r.fell,n+' ei kaatunut');assert.ok(r.rise<.6,n+' nousi '+r.rise.toFixed(2)+' m');assert.ok(r.top<2.2,n+' ylin kohta '+r.top.toFixed(2)+' m')};
+  for(const key of ['kaari','nousu','lasku','pyorre'])for(let i=0;i<4;i++){const g=onFoot();g.zombies=[foe(g,0,1.6,{hp:2})];Karku.strike(g,key);const r=fly(g,quiet);ok(r,key);assert.ok(r.hit.good&&r.parts>0,key+': kunnon osumasta ei irronnut osia')}
+  {const g=onFoot();g.zombies=[foe(g,0,.8,{hp:1})];Karku.strike(g,'kaari');const r=fly(g,quiet);ok(r,'heikko');assert.equal(r.hit.good,false);assert.equal(r.parts,0,'heikko osuma irrotti osia')}
+  for(const v of [9,17,28,42,50]){const g=put(empty(),0,1392,v);g.bike.set=v;g.zombies=[foe(g,0,7)];ok(fly(g,{...quiet,set:v}),'pyörä '+round(v*3.6))}
 });
 test('hutia seuraa pidempi aukko kuin osumaa',()=>{
   const gap=d=>{const g=onFoot();g.zombies=[foe(g,0,d,{hp:99})];Karku.strike(g,'kaari');run(g,.05);Karku.strike(g,'kaari');let t=0;const first=g.boy.strike;run(g,1,quiet,x=>{t+=h;return x.boy.strike===first});return t};
