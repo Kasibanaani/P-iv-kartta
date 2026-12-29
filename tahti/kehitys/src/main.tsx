@@ -35,6 +35,7 @@ import './branches.css'
 import './next.css'
 import './goal-grid.css'
 import './composition.css'
+import './editor.css'
 import './theme.css'
 
 type Page='tree'|'home'|'stats'|'journal'|'challenge'

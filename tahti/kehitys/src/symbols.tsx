@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import {Sheet} from './ui.tsx'
 import {type LucideIcon, ChevronDown, Dumbbell, Footprints, Bike, Waves, Mountain, Trophy, BicepsFlexed, Activity,
  HeartPulse, Heart, MoonStar, Sunrise, Brain, Smile, BatteryCharging, Leaf, Apple, GlassWater, Coffee, CookingPot,
  Salad, Utensils, Carrot, ShoppingBasket, Wallet, PiggyBank, Coins, ChartNoAxesCombined, TrendingUp, Receipt, Euro,
@@ -175,21 +176,26 @@ const categories=['Liikunta','Terveys','Ravinto','Työ','Vapaa-aika','Työ','Vap
 const themes:Record<string,string>={'Mitali': 'Liikunta', 'Palkinto': 'Liikunta', 'Paino': 'Liikunta', 'Rengas': 'Liikunta', 'Lentopallo': 'Liikunta', 'Maali': 'Liikunta', 'Pääsylippu': 'Liikunta', 'Teltta': 'Liikunta', 'Reitti': 'Liikunta', 'Rastit': 'Liikunta', 'Reppu': 'Liikunta', 'Miekkailu': 'Liikunta', 'Kuu': 'Terveys', 'Vuode': 'Terveys', 'Herätys': 'Terveys', 'Ilta': 'Terveys', 'Hengitys': 'Terveys', 'Yö': 'Terveys', 'Lääke': 'Terveys', 'Lämpö': 'Terveys', 'Tuki': 'Terveys', 'Terveys': 'Terveys', 'Vaaka': 'Terveys', 'Sairaala': 'Terveys', 'Laastari': 'Terveys', 'Korva': 'Terveys', 'Silmä': 'Terveys', 'Luu': 'Terveys', 'Venyttely': 'Terveys', 'Keho': 'Terveys', 'Surullinen': 'Terveys', 'Ilo': 'Terveys', 'Neutraali': 'Terveys', 'Viha': 'Terveys', 'Loma': 'Terveys', 'Suru': 'Terveys', 'Kananmuna': 'Ravinto', 'Kala': 'Ravinto', 'Liha': 'Ravinto', 'Vilja': 'Ravinto', 'Sitrus': 'Ravinto', 'Kirsikka': 'Ravinto', 'Banaani': 'Ravinto', 'Rypäleet': 'Ravinto', 'Maito': 'Ravinto', 'Leipä': 'Ravinto', 'Keitto': 'Ravinto', 'Pizza': 'Ravinto', 'Jäätelö': 'Ravinto', 'Kakku': 'Ravinto', 'Karkki': 'Ravinto', 'Viini': 'Ravinto', 'Olut': 'Ravinto', 'Vegaani': 'Ravinto', 'Avain': 'Arki', 'Ostoskori': 'Arki', 'Kauppa': 'Arki', 'Vaate': 'Arki', 'Kylpy': 'Arki', 'Suihku': 'Arki', 'Pyykki': 'Arki', 'Siivous': 'Arki', 'Jäte': 'Arki', 'Kierrätys': 'Arki', 'Sakset': 'Arki', 'Sohva': 'Arki', 'Pöytälamppu': 'Arki', 'Paketti': 'Arki', 'Palapeli': 'Arki', 'Pistoke': 'Arki', 'Seteli': 'Työ', 'Maksukortti': 'Työ', 'Prosentti': 'Työ', 'Laskin': 'Työ', 'Osuudet': 'Työ', 'Lasku': 'Työ', 'Asiakirja': 'Työ', 'Taulukko': 'Työ', 'Tehtävä': 'Työ', 'Sähköposti': 'Työ', 'Saapuneet': 'Työ', 'Kirjasto': 'Työ', 'Muistio': 'Työ', 'Esitys': 'Työ', 'Näyttö': 'Työ', 'Puhelin': 'Työ', 'Tulostin': 'Työ', 'Näppäimistö': 'Työ', 'Osoitin': 'Työ', 'Määräpäivä': 'Työ', 'Tiimalasi': 'Työ', 'Aikataulu': 'Työ', 'Sopimus': 'Vapaa-aika', 'Henkilö': 'Vapaa-aika', 'Ystävät': 'Vapaa-aika', 'Keskusteluhetki': 'Vapaa-aika', 'Viestit': 'Vapaa-aika', 'Nauha': 'Vapaa-aika', 'Lahja': 'Vapaa-aika', 'Juhlat': 'Vapaa-aika', 'Kitara': 'Vapaa-aika', 'Piano': 'Vapaa-aika', 'Mikrofoni': 'Vapaa-aika', 'Video': 'Vapaa-aika', 'Kuvaus': 'Vapaa-aika', 'Radio': 'Vapaa-aika', 'Teatteri': 'Vapaa-aika', 'Nopat': 'Vapaa-aika', 'Askartelu': 'Vapaa-aika', 'Kaukoputki': 'Vapaa-aika', 'Kiikarit': 'Vapaa-aika', 'Suosikkikirja': 'Vapaa-aika', 'Lintu': 'Luonto', 'Kani': 'Luonto', 'Orava': 'Luonto', 'Kilpikonna': 'Luonto', 'Hyönteinen': 'Luonto', 'Kuusi': 'Luonto', 'Lehtipuu': 'Luonto', 'Lumi': 'Luonto', 'Sateenkaari': 'Luonto', 'Puolipilvistä': 'Luonto', 'Ukkonen': 'Luonto', 'Pilvi': 'Luonto', 'Sateenvarjo': 'Luonto', 'Kartta': 'Luonto', 'Juna': 'Luonto', 'Raitiovaunu': 'Luonto', 'Laiva': 'Luonto', 'Matkalaukku': 'Luonto', 'Polttoaine': 'Luonto', 'Ankkuri': 'Luonto', 'Kruunu': 'Muut', 'Jalokivi': 'Muut', 'Vinoneliö': 'Muut', 'Turva': 'Muut', 'Kelloilmoitus': 'Muut', 'Kirjanmerkki': 'Muut', 'Tunniste': 'Muut', 'Nasta': 'Muut', 'Yhteys': 'Muut', 'Jatkuvuus': 'Muut', 'Valmis': 'Muut', 'Laatikko': 'Muut', 'Summa': 'Muut', 'Kaava': 'Muut', 'Käyrä': 'Muut', 'Kiertorata': 'Muut', 'Höyhen': 'Muut', 'Vuorokausi': 'Muut', 'Nopeusmittari': 'Muut'}
 const all=Object.entries(symbols).map(([name,Icon],i)=>({name,Icon,group:themes[name]??categories[Math.floor(i/8)]}))
 export function symbolByName(key?:string){return key&&Object.hasOwn(symbols,key)?symbols[key]:undefined}
-export function SymbolPicker({value,choose,preview,initialOpen=false}:{initialOpen?:boolean,value?:string,choose:(key?:string)=>void,preview:React.ReactNode}){
+export function SymbolPicker({value,choose,preview,initialOpen=false,compact=false}:{compact?:boolean,initialOpen?:boolean,value?:string,choose:(key?:string)=>void,preview:React.ReactNode}){
   const [opened,open]=useState(initialOpen)
   const [filter,search]=useState('')
   const [theme,show]=useState('')
   const entries=all.filter(o=>(!theme||theme===o.group)&&(o.name+' '+o.group).toLocaleLowerCase('fi').includes(filter.trim().toLocaleLowerCase('fi')))
-  return <div className="symbol-picker">
-    <button className="symbol-prompt" aria-expanded={opened} onClick={()=>open(!opened)}>
-      {preview}<span>Symboli</span><small>{value??'Automaattinen'}</small><ChevronDown size={16}/>
-    </button>
-    {opened&&<div className="symbol-choices">
+  const choices=opened&&<div className="symbol-choices">
       <div className="line"><input type="text" aria-label="Etsi symbolia" placeholder="Etsi symbolia" value={filter} onChange={e=>{search(e.target.value);show('')}}/>
       <button className="textbtn" onClick={()=>{choose(undefined);open(false)}}>Automaattinen</button></div>
       <div className="symbol-tabs">{['',...new Set(categories)].map(g=><button key={g} aria-pressed={g===theme} onClick={()=>{show(g);search('')}}>{g||'Kaikki · '+all.length}</button>)}</div>
       <div className="symbol-grid" key={theme+filter}>{entries.map(({name:key,Icon})=><button key={key} title={key} aria-label={'Symboli · '+key} aria-pressed={key===value} onClick={()=>{choose(key);search('');open(false)}}><Icon size={20}/></button>)}</div>
       {!entries.length&&<p className="sub">Ei osumia.</p>}
-    </div>}
+    </div>
+  if(compact)return <>
+    <button className="symbol-prompt" aria-label={'Valitse symboli · '+(value??'Automaattinen')} title="Valitse symboli" aria-haspopup="dialog" onClick={()=>open(true)}>{preview}<ChevronDown size={14}/></button>
+    {opened&&<Sheet className="symbol-sheet" title="Valitse symboli" close={()=>open(false)}>{choices}</Sheet>}
+  </>
+  return <div className="symbol-picker">
+    <button className="symbol-prompt" aria-expanded={opened} onClick={()=>open(!opened)}>
+      {preview}<span>Symboli</span><small>{value??'Automaattinen'}</small><ChevronDown size={16}/>
+    </button>
+    {choices}
   </div>
 }

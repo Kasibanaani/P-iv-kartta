@@ -20,10 +20,10 @@ def check(browser,w):
     def field(name):return p.get_by_label(name,exact=True)
     def saved():return p.evaluate("JSON.parse(localStorage.getItem('seuranta-v1-mode-sample'))")
     def card(data,key):return next(n for n in data['tree']['nodes'] if n['id']==key)
-    def draft():return p.locator('.formula-source select').evaluate_all('els=>els.map(e=>e.value)')
+    def draft():return p.locator('.formula-source select[aria-label^="Arvo "]').evaluate_all('els=>els.map(e=>e.value)')
     def screen(name):
         assert not errors,errors
-        assert p.evaluate("""['html','.card-picker','.card-picker .sheet-body','.pick-rows'].every(s=>{
+        assert p.evaluate("""['html','.edit-panel>.sheet-body','.card-picker','.card-picker .sheet-body','.pick-rows'].every(s=>{
             const el=document.querySelector(s)
             return !el||el.clientWidth>=el.scrollWidth-1
         })"""),name
@@ -41,7 +41,7 @@ def check(browser,w):
         click('Avaa Liikunta')
         before=saved()
         screen('opened')
-        click('Poimi')
+        click('Poimi · Liikunta')
         assert dialog.get_attribute('aria-label')=='Poimi · Liikunta'
         assert button('OK').is_disabled() and button('Poimi Salitreeni · Pisteet').is_disabled()
         click(first)
@@ -53,10 +53,10 @@ def check(browser,w):
         assert not p.locator('.metric-form').count() and saved()==before
         # Both the parent calculation and one of its measurements are called Liikunta.
         p.locator('#goal-sport > .goal-surface .goal-pencil').click()
-        click('Jakso ja laskenta A')
+        assert field('Päiviä A').is_visible()
         field('Päiviä A').fill('7')
         field('Siirrä taakse A').fill('2')
-        p.locator('.formula-source').first.get_by_role('button',name='Summa',exact=True).click()
+        field('Laskentatapa A').select_option(label='Summa')
         weights=p.locator('.calculator .share-row input[type=number]').evaluate_all('els=>els.map(e=>+e.value)')
         prior=draft()
         click('Poimi')
@@ -129,6 +129,64 @@ def check(browser,w):
         assert button('Poimi').is_visible()
         p.locator('.builder-footer').get_by_role('button',name='Peruuta').click()
         assert saved()==after and not errors,errors
+        if w in (390,1280):
+            # A long filtered list. Open a closed card directly, then use its pencil.
+            p.evaluate("""()=>{
+                const key='seuranta-v1-mode-sample',data=JSON.parse(localStorage.getItem(key))
+                for(let i=0;i<29;i++){
+                    const id='test'+i,label='Harjoitus '+i
+                    data.tree.nodes.push({id,label,kind:'group',independent:true,field:{label,key:'virtual-'+id,unit:'p',min:0,max:100},
+                      calc:{label,method:'weighted',format:'points',unit:'',formula:'A',min:0,max:100,
+                        inputs:[{source:'score:gym',name:'A',period:7,method:'mean',weight:100,lag:0,low:0,high:100}]}})
+                }
+                localStorage.setItem(key,JSON.stringify(data))
+            }""")
+            p.reload()
+            click('Tavoitteet')
+            field('Hae korttia').fill('harjoitus')
+            tile=p.locator('#goal-test18')
+            tile.evaluate("e=>e.scrollIntoView({block:'center'})")
+            def position(el):
+                return el.evaluate("e=>[scrollY,...['x','y'].map(k=>Math.round(e.getBoundingClientRect()[k]))]")
+            start=position(tile)
+            assert start[0]>0
+            click('Poimi · Harjoitus 18')
+            click(first)
+            click('OK')
+            assert draft()==['score:gym','time:gym'] and position(tile)==start
+            click('Peruuta')
+            pencil=button('Muokkaa korttia · Harjoitus 18')
+            pencil.press('Enter')
+            bar=p.locator('.edit-panel .card-pick-bar')
+            top=position(bar)
+            assert position(tile)==start and draft()==['score:gym']
+            assert not p.evaluate("document.activeElement.matches('input,textarea,select')")
+            p.locator('.edit-name .symbol-prompt').click()
+            p.keyboard.press('Escape')
+            p.locator('.symbol-sheet').wait_for(state='detached')
+            assert position(bar)==top
+            source=p.locator('.formula-source').first
+            source.evaluate("e=>e.scrollIntoView({block:'start'})")
+            before=position(source)
+            assert position(bar)==top
+            click('Poimi')
+            first_top=position(button(first))
+            click(first)
+            assert position(button(first))==first_top and position(tile)==start
+            click('OK')
+            assert position(bar)==top and position(source)==before
+            screen('stable')
+            p.keyboard.press('Escape')
+            click('Jatka muokkausta')
+            assert draft()==['score:gym','time:gym']
+            click('Tallenna kortti')
+            assert position(tile)==start and field('Hae korttia').input_value()=='harjoitus'
+            assert [i['source'] for i in card(saved(),'test18')['calc']['inputs']]==['score:gym','time:gym']
+            assert len(card(saved(),'test17')['calc']['inputs'])==1
+            click('Avaa Harjoitus 18')
+            assert position(tile)[2]==start[2],(start,position(tile))
+            click('Sulje Harjoitus 18')
+            assert position(tile)==start and not errors,errors
         print('Poimi OK',browser.version,w,h,theme,flush=True)
     finally:p.close()
 

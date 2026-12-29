@@ -1,5 +1,5 @@
 import {memo,useCallback,useMemo,useRef,useState} from 'react'
-import {Ban,Calculator,Check,ListPlus,Search,Square} from 'lucide-react'
+import {Ban,Calculator,Check,Search,Square} from 'lucide-react'
 import {type Data,type Node,rootOf} from './tree.ts'
 import {type Meter} from './meters.ts'
 import {type Pick,allTags,applyPicks,gridBase,modeOf,orderedRows,pickOptions,rowPicks} from './composition.ts'
@@ -8,8 +8,7 @@ import {colors,Sheet} from './ui.tsx'
 
 export function PickBar({count,open}:{count:number,open:()=>void}){
   return <div className="card-pick-bar">
-    <span>Lähteet <b>{count}</b></span>
-    <button className="secondary" aria-haspopup="dialog" onClick={open}><ListPlus size={19}/>Poimi</button>
+    <button className="secondary" aria-haspopup="dialog" aria-label="Poimi" aria-description={'Lähteitä '+count} onClick={open}>Poimi <b>{count}</b></button>
   </div>
 }
 

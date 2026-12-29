@@ -1,7 +1,6 @@
 import {TableButton} from './goal-workspace.tsx'
-import {PickBar} from './card-picker.tsx'
 import {MetricEdit,sentence,fresh} from './metric-edit.tsx'
-import {useState,useEffect,useMemo} from 'react'
+import {useState,useEffect,useMemo,useLayoutEffect,useRef} from 'react'
 import {ChevronRight,ChevronUp,Pencil,Plus,Flag,Lightbulb} from 'lucide-react'
 import {isBlank,type Data,type Tree,type Node,type Place,treeNode,rootOf,path,lineage,historyValues,amountText,periodDays,periodName,children,evaluate,round,scoreEnabled,share} from './tree.ts'
 import {colors,Sheet} from './ui.tsx'
@@ -26,7 +25,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
   const [editing,edit]=useState<Node>()
   const [pickFirst,setPickFirst]=useState(false)
   const [slot,openMeter]=useState<Slot>()
-  const [customizing,customize]=useState(false)
+  const [customizing,customize]=useState<Slot>()
   const read=useMemo(()=>makeReader(s),[s])
   useEffect(()=>{
     if(!editing&&!customizing)return
@@ -36,19 +35,21 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
     return ()=>{editingChanged?.(false);window.removeEventListener('beforeunload',guard)}
   },[editing,customizing,editingChanged])
   const [query,search]=useState('')
+  const [results,show]=useState<string[]>([])
+  const visible=query?results:expanded
+  const matches=(label:string)=>label.toLocaleLowerCase('fi').includes(query.toLocaleLowerCase('fi'))
+  const meters=studio?[]:legacy.filter(k=>!query||matches(read(k,date).meter.label))
   const newCard=editing&&!treeNode(t,editing.id)
   function start(n:Node,pick=false){
     if(editing||customizing)return
-    setPickFirst(pick);edit(n);search('')
-    setExpanded([...new Set([...expanded,...lineage(t,n).map(k=>k.id)])])
-    scroll(n.id)
+    setPickFirst(pick);edit(n)
   }
   function finish(tree:Tree,n:Node){
     save(tree);edit(undefined)
-    const chain=lineage(tree,n).map(k=>k.id)
-    setExpanded(n.archived?chain.slice(0,-1):chain);scroll(n.archived?n.parent:n.id)
+    if(!n.archived&&(newCard||editing?.parent!==n.parent)){
+      search('');setExpanded(lineage(tree,n).map(k=>k.id));scroll(n.id)
+    }
   }
-  const editor=editing&&<MetricEdit key={editing.id} store={s} date={date} original={editing} pickFirst={pickFirst} cancel={()=>{edit(undefined);scroll(newCard?editing.parent:editing.id)}} save={finish}/>
   const [focus,scroll]=useState(initial)
   useEffect(()=>{
     if(!focus)return
@@ -59,19 +60,43 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
   function view(id:string){
     setThought(false);search('');setExpanded(trail(id));scroll(id)
   }
+  // A full-width report can move to another grid row. Keep its top edge in place.
+  const anchor=useRef<{id:string,top:number}|undefined>(undefined)
+  function hold(id:string){
+    const el=document.getElementById('goal-'+id)
+    if(el)anchor.current={id,top:el.getBoundingClientRect().top}
+  }
+  useLayoutEffect(()=>{
+    const a=anchor.current
+    if(!a)return
+    anchor.current=undefined
+    const el=document.getElementById('goal-'+a.id)
+    if(!el)return
+    // WebKit rounds fractional scroll positions down in both directions.
+    window.scrollBy(0,Math.round(el.getBoundingClientRect().top-Math.max(0,a.top)))
+    el.querySelector<HTMLElement>('button[aria-expanded]')?.focus({preventScroll:true})
+  },[expanded,results,slot])
   function toggle(id:string){
-    if(editing&&trail(editing.parent).includes(id)||editing?.id===id)return
-    if(expanded.includes(id))setExpanded(expanded.filter(k=>k!==id))
-    else{setExpanded([...expanded,id]);scroll(id)}
+    hold(id)
+    const next=visible.includes(id)?visible.filter(k=>k!==id):[...visible,id]
+    if(query)show(next)
+    else setExpanded(next)
+  }
+  function toggleMeter(k:Slot){
+    hold('meter-'+k)
+    openMeter(slot===k?undefined:k)
   }
   function cards(parent?:string):React.ReactNode{
-    const list=query?t.nodes.filter(n=>!n.archived&&n.label.toLowerCase().includes(query.toLowerCase())&&!lineage(t,n).some(c=>c.archived)):children(t,parent)
-    const adding=newCard&&editing.parent===parent
-    if(!list.length&&!adding)return query?<p>Ei osumia</p>:null
+    const list=query&&!parent?t.nodes.filter(n=>{
+      if(!matches(n.label))return false
+      const chain=lineage(t,n)
+      if(chain.some(c=>c.archived))return false
+      // A matching descendant is shown either in its open branch or as a search hit.
+      for(let i=chain.length-2;i>=0&&results.includes(chain[i].id);i--)if(matches(chain[i].label))return false
+      return true
+    }):children(t,parent)
+    if(!list.length)return query&&!parent&&!meters.length?<p>Ei osumia</p>:null
     return <div className="node-grid read-only">
-      {adding&&<section id={'goal-'+editing.id} className="library-open" style={{'--accent':'var(--mint)'} as React.CSSProperties}><div className="goal-surface">
-        <div className="line"><strong>Uusi kortti</strong><button className="textbtn" onClick={()=>edit(undefined)}>Peruuta</button></div>{editor}
-      </div></section>}
       {list.map(n=>{
         const color=colors[rootOf(t,n)]
         const track=scoreEnabled(t,n)
@@ -81,28 +106,26 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
         const caption=isBlank(n)?'Valitse kirjaustapa tai laskenta kynästä':track?'7 pv ka. '+round(avg(valid))+' p':n.field?'7 pv ka. '+amountText(n,avg(valid)):'Tehty 7 päivän aikana'
         const style={'--accent':color} as React.CSSProperties
         const hasKids=children(t,n.id).length>0
-        const pencil=<button className="plain goal-pencil" aria-label={'Muokkaa korttia · '+n.label} disabled={customizing||!!editing&&editing.id!==n.id} onClick={()=>editing?edit(undefined):start(n)}><Pencil size={16}/></button>
-        return !query&&expanded.includes(n.id)?<section id={'goal-'+n.id} className="library-open" key={n.id} style={style}>
+        const pencil=<button className="plain goal-pencil" aria-label={'Muokkaa korttia · '+n.label} aria-haspopup="dialog" onClick={()=>start(n)}><Pencil size={16}/></button>
+        const open=visible.includes(n.id)
+        const picker=(n.calc||n.kind==='group'&&!n.independent&&track)&&<button className="tile-pick" aria-label={'Poimi · '+n.label} aria-haspopup="dialog" onClick={()=>start(n,true)}>Poimi</button>
+        return open?<section id={'goal-'+n.id} className="library-open" key={n.id} style={style}>
           <div className="goal-surface">
             <div className="branch-main">
               <span className="badge" style={{color}}><SymbolIcon n={n} t={t}/></span>
               <button className="branch-toggle" aria-expanded="true" aria-label={'Sulje '+n.label} onClick={()=>toggle(n.id)}>
                 <span><strong>{n.label}</strong><small>{label} · {caption}</small></span><ChevronUp size={17}/></button>
-              {pencil}
-              {!studio&&!editing&&!isBlank(n)&&(!n.calc||n.timer||n.check||hasKids)&&<button className="textbtn" aria-label={'Kirjaa · '+n.label} onClick={()=>log(n)}><Plus size={16}/>Kirjaa</button>}
+              {picker}{pencil}
+              {!studio&&!isBlank(n)&&(!n.calc||n.timer||n.check||hasKids)&&<button className="textbtn" aria-label={'Kirjaa · '+n.label} onClick={()=>log(n)}><Plus size={16}/>Kirjaa</button>}
             </div>
-            {editing?.id===n.id?editor:<>
-                {!editing&&!customizing&&(n.calc||n.kind==='group'&&!n.independent&&track)&&
-                  <PickBar count={n.calc?.inputs.length??children(t,n.id).filter(k=>scoreEnabled(t,k)).length} open={()=>start(n,true)}/>}
-              {n.goal!=null&&<p className="explain-goal">{sentence(n)}</p>}
-              {!isBlank(n)&&<HistoryView store={s} date={date} n={n} inline/>}
-              {!editing&&<button className="textbtn add-child" aria-label={'Lisää alakortti · '+n.label} onClick={()=>start(fresh(n.id))}><Plus size={15}/> Lisää alakortti</button>}
-            </>}
+            {n.goal!=null&&<p className="explain-goal">{sentence(n)}</p>}
+            {!isBlank(n)&&<HistoryView store={s} date={date} n={n} inline/>}
+            <button className="textbtn add-child" aria-label={'Lisää alakortti · '+n.label} onClick={()=>start(fresh(n.id))}><Plus size={15}/> Lisää alakortti</button>
           </div>
-          {(hasKids||editing?.parent===n.id)&&cards(n.id)}
-        </section>:<div key={n.id} style={style} className="tile-wrap">{pencil}<button className="card goal-read" aria-expanded="false" aria-label={'Avaa '+n.label} onClick={()=>query?view(n.id):toggle(n.id)}>
-          <span className="line"><span className="badge" style={{color}}><SymbolIcon n={n} t={t}/></span>{n.parent&&track&&share(t,n)>0&&<small>{round(share(t,n))} %</small>}<ChevronRight size={18}/></span>
-          <strong>{n.label}</strong><b>{label}</b>
+          {hasKids&&cards(n.id)}
+        </section>:<div key={n.id} id={'goal-'+n.id} style={style} className="tile-wrap">{picker}{pencil}<button className="card goal-read" aria-expanded="false" aria-label={'Avaa '+n.label} onClick={()=>toggle(n.id)}>
+          <span className="line"><span className="badge" style={{color}}><SymbolIcon n={n} t={t}/></span></span>
+          <strong>{n.label}</strong><b>{label}{n.parent&&track&&share(t,n)>0&&<small> · {round(share(t,n))} %</small>}</b>
           <small>{n.goal?periodName(n)+' · '+amountText(n,n.goal):caption}</small>
           {valid.length>1?<Spark values={vals} color={color}/>:<span className="placeholder-line"/>}
         </button></div>
@@ -111,37 +134,35 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
   }
   return <>
     {!studio&&<div className="page-title"><h1>Tavoitteet</h1>{s.prefs.story&&<button className="secondary" onClick={challenge}><Flag size={16}/>Viikkohaaste</button>}</div>}
-    {!customizing&&!editing&&<div className="line library-tools"><input type="search" aria-label="Hae korttia" placeholder="Hae korttia" value={query} onChange={e=>search(e.target.value)}/>
-      <TableButton open={table?()=>table(expanded.at(-1)):undefined}/>
-      <button className="secondary" onClick={()=>start(fresh())}><Plus size={17}/> Uusi kortti</button></div>}
-    {!studio&&!editing&&!!suggestions.length&&<button className="thought" onClick={()=>setThought(true)}><Lightbulb size={20}/><span><b>Pohdittavaa</b><small>{suggestions[0].n.label} jäi alle tavoitteen kolmena jaksona.</small></span><ChevronRight size={17}/></button>}
-    {!s.tree.nodes.some(n=>!n.archived)&&!editing&&<p className="card">Ei vielä tavoitteita. Lisää ensimmäinen kortti ja valitse, kirjaatko arvon itse vai lasketko sen muista korteista.</p>}
+    <div className="line library-tools"><input type="search" aria-label="Hae korttia" placeholder="Hae korttia" value={query} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onChange={e=>{search(e.target.value);show([])}}/>
+      <TableButton open={table?()=>table(visible.at(-1)):undefined}/>
+      <button className="secondary" onClick={()=>start(fresh())}><Plus size={17}/> Uusi kortti</button></div>
+    {!studio&&!query&&!!suggestions.length&&<button className="thought" onClick={()=>setThought(true)}><Lightbulb size={20}/><span><b>Pohdittavaa</b><small>{suggestions[0].n.label} jäi alle tavoitteen kolmena jaksona.</small></span><ChevronRight size={17}/></button>}
+    {!s.tree.nodes.some(n=>!n.archived)&&<p className="card">Ei vielä tavoitteita. Lisää ensimmäinen kortti ja valitse, kirjaatko arvon itse vai lasketko sen muista korteista.</p>}
     {cards()}
-    {!studio&&legacy.length>0&&<><h2 className="daily-heading">{s.sampleSections?'Päivän mittarit':'Aiemmat mittarit'}</h2><div className="node-grid read-only daily-meters">
-      {legacy.map(k=>{
+    {!studio&&meters.length>0&&<><h2 className="daily-heading">{s.sampleSections?'Päivän mittarit':'Aiemmat mittarit'}</h2><div className="node-grid read-only daily-meters">
+      {meters.map(k=>{
         const {meter:m,value}=read(k,date)
-        if(query&&!m.label.toLowerCase().includes(query.toLowerCase()))return null
         const Icon=symbolByName(m.icon??slotIcons[k])??Flag
         const tone=slotColor[k]??'var(--mint)'
         const style={'--accent':tone} as React.CSSProperties
         const vals=range(date,7).map(d=>read(k,d).value)
         const mean=avg(vals.filter((x):x is number=>x!=null))
-        const pencil=<button className="plain goal-pencil" disabled={!!editing||customizing&&slot!==k} aria-label={'Muokkaa mittaria · '+m.label} onClick={()=>{
-          openMeter(k);scroll('meter-'+k);customize(!customizing)
-        }}><Pencil size={16}/></button>
+        const pencil=<button className="plain goal-pencil" aria-haspopup="dialog" aria-label={'Muokkaa mittaria · '+m.label} onClick={()=>customize(k)}><Pencil size={16}/></button>
         return slot===k?<section key={k} className="library-open" id={'goal-meter-'+k} style={style}><div className="goal-surface">
           <div className="branch-main"><span className="badge" style={{color:tone}}><Icon size={20}/></span>
-            <button className="branch-toggle" aria-label={'Sulje mittari · '+m.label} aria-expanded="true" onClick={()=>{openMeter(undefined);customize(false)}}><strong>{m.label}</strong><ChevronUp size={17}/></button>{pencil}
+            <button className="branch-toggle" aria-label={'Sulje mittari · '+m.label} aria-expanded="true" onClick={()=>toggleMeter(k)}><strong>{m.label}</strong><ChevronUp size={17}/></button>{pencil}
           </div>
-          {customizing?<><MeterEditor initialSlot={k} date={date} store={s} save={t=>{save(t);customize(false);scroll('meter-'+k)}}/>
-            <button className="textbtn" onClick={()=>customize(false)}>Peruuta</button></>:<MeterReport slot={k} date={date} store={s} graph/>}
-        </div></section>:<div key={k} style={style} className="tile-wrap">{pencil}
-          <button className="card goal-read" disabled={customizing} aria-expanded="false" aria-label={'Avaa mittari · '+m.label} onClick={()=>{openMeter(k);scroll('meter-'+k)}}>
+          <MeterReport slot={k} date={date} store={s} graph/>
+        </div></section>:<div key={k} id={'goal-meter-'+k} style={style} className="tile-wrap">{pencil}
+          <button className="card goal-read" aria-expanded="false" aria-label={'Avaa mittari · '+m.label} onClick={()=>toggleMeter(k)}>
             <span className="line"><span className="badge" style={{color:tone}}><Icon size={21}/></span></span>
             <strong>{m.label}</strong><b>{meterText(m,value)}</b><small>7 pv ka. {meterText(m,mean)}</small>
             <Spark values={vals} color={tone}/>
           </button></div>
       })}</div></>}
+    {editing&&<MetricEdit key={editing.id} store={s} date={date} original={editing} pickFirst={pickFirst} cancel={()=>edit(undefined)} save={finish}/>}
+    {customizing&&<MeterEditor initialSlot={customizing} date={date} store={s} cancel={()=>customize(undefined)} save={t=>{save(t);customize(undefined)}}/>}
     {thought&&<Sheet title="Pohdittavaa" close={()=>setThought(false)}>
       <div className="prose">
         <p>Vertailussa on kolme edellistä täyttä jaksoa. Päivätavoitteita tarkastellaan viikoittain. Keskiarvo vaatii kirjauksia vähintään puolelta päivistä, summa vähintään yhden kirjauksen. Tarkista ensin, jäikö jokin kirjaus tekemättä.</p>

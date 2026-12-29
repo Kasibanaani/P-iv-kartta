@@ -8,14 +8,14 @@ import {ChevronDown,Plus,X,Activity} from 'lucide-react'
 import {type Data,type Tree,round} from './tree.ts'
 import {type Slot,type Input,type Meter,type SourceOption,descriptor,createMeter,meterKeys,isExtra,slots,slotIcons,slotNames,slotColor,sources,checkMeter,prepare,newInput,makeReader,meterText} from './meters.ts'
 import {SymbolPicker,symbolByName} from './symbols.tsx'
-import {Gauge} from './ui.tsx'
+import {EditPanel,Gauge} from './ui.tsx'
 import {dateLabel} from './model.ts'
 
 const operations:Record<Meter['method'],string>={default:'Oletus',raw:'Yksi arvo',weighted:'Painotus',formula:'Kaava'}
 const notes:Record<Slot,string>={power:'Aamun palautuminen sekä kolmen edellisen päivän palautuminen ja kuormitus.',load:'Treenikuorma, työn kuormitus ja koettu stressi.',third:'Kirjattu yöuni verrattuna omaan unitavoitteeseen.'}
 const numberValue=(v:number)=>Number.isFinite(v)?v:''
-export function Factor({inline,date,read,item,options,edit,remove,mode,total,measured}:{inline?:boolean,date:string,read:(k:string)=>number|undefined,item:Input,options:SourceOption[],mode:Meter['method'],total:number,measured?:number,edit:(v:Input)=>void,remove?:()=>void}){
-  const [detail,expand]=useState(!!inline&&item.method==='blend')
+export function Factor({inline,compact=inline,date,read,item,options,edit,remove,mode,total,measured}:{compact?:boolean,inline?:boolean,date:string,read:(k:string)=>number|undefined,item:Input,options:SourceOption[],mode:Meter['method'],total:number,measured?:number,edit:(v:Input)=>void,remove?:()=>void}){
+  const [detail,expand]=useState(false)
   const patch=(p:Partial<Input>)=>edit({...item,...p})
   const picked=options.find(o=>o.source===item.source)
   const weight=mode==='weighted'
@@ -34,22 +34,26 @@ export function Factor({inline,date,read,item,options,edit,remove,mode,total,mea
       </select>
       {remove&&<button className="plain" aria-label={'Poista muuttuja '+id} onClick={remove}><X size={17}/></button>}
     </div>
-    <div className="line factor-status">
+    {!compact&&<div className="line factor-status">
       <button className="textbtn" aria-expanded={detail} aria-label={'Jakso ja laskenta '+id} onClick={()=>expand(!detail)}>
         {item.method==='blend'?'Painotettu ka.':item.period===1?(item.lag?'Aiempi päivä':'Päivä'):item.period+' pv '+intervalNames[item.method].toLowerCase()}
         {item.lag>0?' · −'+item.lag+' pv':''}<ChevronDown size={14}/>
       </button>
       <small>{round(measured)} {picked?.unit}</small>
-    </div>
+    </div>}
     {picked?.group==='Tavoitepisteet'&&measured==null&&<small>Ei vielä pisteitä. Tarkista ryhmän tavoitteet ja kirjaukset.</small>}
-    {detail&&<><div className="line inputs">
+    {(compact||detail)&&<><div className="line inputs">
+      {compact&&<label className="edit-line">Laskenta<select aria-label={'Laskentatapa '+id} value={item.method} onChange={e=>{
+        const method=e.target.value as Interval
+        patch(method==='blend'?{method,period:1}:{method})
+      }}>{Object.entries(intervalNames).map(([method,name])=><option key={method} value={method}>{name}</option>)}</select></label>}
       {item.method!=='blend'&&<label className="edit-line">Päiviä<input aria-label={'Päiviä '+id} type="number" min={1} max={365} value={numberValue(item.period)} onChange={e=>patch({period:e.target.valueAsNumber})}/></label>}
-      <label className="edit-line">Siirrä taakse (pv)<input type="number" aria-label={'Siirrä taakse '+id} min={0} max={365} value={numberValue(item.lag)} onChange={e=>patch({lag:e.target.valueAsNumber})}/></label>
-    </div><div className="chips"><button aria-pressed={item.method==='mean'} onClick={()=>patch({method:'mean'})}>Keskiarvo</button>
+      <label className="edit-line">{compact?'Siirto (pv)':'Siirrä taakse (pv)'}<input type="number" aria-label={'Siirrä taakse '+id} min={0} max={365} value={numberValue(item.lag)} onChange={e=>patch({lag:e.target.valueAsNumber})}/></label>
+    </div>{compact?<small className="factor-value">Tulos · {round(measured)} {picked?.unit}</small>:<div className="chips"><button aria-pressed={item.method==='mean'} onClick={()=>patch({method:'mean'})}>Keskiarvo</button>
       <button aria-pressed={item.method==='sum'} onClick={()=>patch({method:'sum'})}>Summa</button><button aria-pressed={item.method==='blend'} onClick={()=>patch({method:'blend',period:1})}>Painotettu</button>
-      {(['min','max','last','median','count'] as Interval[]).map(k=><button key={k} aria-pressed={item.method===k} onClick={()=>patch({method:k})}>{intervalNames[k]}</button>)}</div>
+      {(['min','max','last','median','count'] as Interval[]).map(k=><button key={k} aria-pressed={item.method===k} onClick={()=>patch({method:k})}>{intervalNames[k]}</button>)}</div>}
       {item.method==='blend'&&<WindowCurve date={Number.isInteger(item.lag)&&item.lag>=0&&item.lag<=365?offset(date,-item.lag):date} read={read} mix={item.mix} change={mix=>patch({mix})} format={formatAverage(picked?.unit??'')}/>}
-      <small>1–365 päivää. Siirto 1 päättää jakson eiliseen. Tehty-merkintöjen määrän saat summalla. Muut kirjauspäivät tuovat nollan.</small></>}
+      {!inline&&<small>1–365 päivää. Siirto 1 päättää jakson eiliseen. Tehty-merkintöjen määrän saat summalla. Muut kirjauspäivät tuovat nollan.</small>}</>}
     {weight&&!inline&&<><div className="line inputs">
       <label className="edit-line">Paino <small>{round(total?item.weight*100/total:0)} %</small><input type="number" aria-label={'Paino '+id} step="any" min={0} max={100} value={numberValue(item.weight)} onChange={e=>patch({weight:e.target.valueAsNumber})}/></label>
       <label className="edit-line">Alaraja<input type="number" aria-label={'Alaraja '+id} step="any" value={numberValue(item.low)} onChange={e=>patch({low:e.target.valueAsNumber})}/></label>
@@ -60,7 +64,7 @@ export function Factor({inline,date,read,item,options,edit,remove,mode,total,mea
 }
 
 const autoCard=(id:string)=>({id:'auto-'+id,source:'meter:'+id,label:'',period:1,method:'mean' as const})
-export function MeterEditor({store,date,save,formula=false,source,initialSlot}:{initialSlot?:Slot,store:Data,date:string,save:(t:Tree)=>void,formula?:boolean,source?:string}){
+export function MeterEditor({store,date,save,formula=false,source,initialSlot,cancel}:{cancel?:()=>void,initialSlot?:Slot,store:Data,date:string,save:(t:Tree)=>void,formula?:boolean,source?:string}){
   const [slot,pick]=useState<Slot>(()=>formula?'user-'+Date.now().toString(36) as Slot:initialSlot??'power')
   const [tree,set]=useState<Tree>(()=>{
     if(!formula)return store.tree
@@ -135,7 +139,8 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot}:{
       save(combined)
     }else save({...tree,meters})
   }
-  return <div className="meter-editor" style={{'--accent':slotColor[slot]??'var(--mint)'} as React.CSSProperties}>
+  const style={'--accent':slotColor[slot]??'var(--mint)'} as React.CSSProperties
+  const content=<>
     {!formula&&!initialSlot&&<><div className="ring-tabs">
       {slots.map((k,i)=>{
         const metric=descriptor(s,k),Icon=symbolByName(metric.icon??slotIcons[k])??Activity
@@ -151,8 +156,10 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot}:{
     </div>
     </>}
     <div key={slot}>
-      <label className="edit-line">Mittarin nimi<input type="text" maxLength={extra?45:24} placeholder={extra?"Esim. Valmius":slotNames[slot]} value={m.label} onChange={e=>setMeter({label:e.target.value})}/></label>
-      <SymbolPicker value={m.icon} preview={<Icon size={19}/>} choose={icon=>setMeter({icon})}/>
+      <div className={cancel?'edit-name':undefined}>
+        <label className="edit-line">Mittarin nimi<input type="text" maxLength={extra?45:24} placeholder={extra?"Esim. Valmius":slotNames[slot]} value={m.label} onChange={e=>setMeter({label:e.target.value})}/></label>
+        <SymbolPicker compact={!!cancel} value={m.icon} preview={<Icon size={19}/>} choose={icon=>setMeter({icon})}/>
+      </div>
       {extra&&!formula&&<div className="line switch-kind"><span>Oma kortti</span><div className="chips"><button aria-pressed={!!pinned} disabled={pinned&&usesCard('auto-'+slot)} onClick={()=>set({...tree,tracking:pinned?tree.tracking?.filter(c=>c.id!=='auto-'+slot):[...tree.tracking??[],autoCard(slot)]})}>{pinned?'Etusivulla':'Näytä etusivulla'}</button></div></div>}
       {extra&&pinned&&<DisplayChoice ring={ringIds(tree).includes('auto-'+slot)} change={v=>set(toggleRing(tree,'auto-'+slot,v))}/>}
       <h4>Laskutapa</h4>
@@ -186,7 +193,7 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot}:{
           <div className="weight-key">{m.inputs.map(i=><div key={i.name} className="line"><strong>{i.name}</strong><span>{options.find(o=>o.source===i.source)?.label.split(' › ').at(-1)??'–'}</span><b>{round(total?100*i.weight/total:0)} %</b></div>)}</div>
         </div>}
         {mode!=='raw'&&<h4>Muuttujat</h4>}
-        {m.inputs.map(i=><Factor key={i.name} date={date} read={k=>read.sample(i.source,k)} item={i} mode={mode} options={options} total={total}
+        {m.inputs.map(i=><Factor key={i.name} compact={!!cancel} date={date} read={k=>read.sample(i.source,k)} item={i} mode={mode} options={options} total={total}
           measured={row?.components.find(c=>c.input===i)?.value}
           edit={v=>{
             const opt=options.find(o=>o.source===v.source)
@@ -221,10 +228,17 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot}:{
         <label className="edit-line">Päivän teksti<input type="text" maxLength={120} placeholder="Pienetkin askeleet näkyvät ajan mittaan." value={tree.caption??''} onChange={e=>set({...tree,caption:e.target.value})}/></label></>:
         <p className="sub">Päivän ohje käyttää kahta ensimmäistä rengasta, kun ne kuvaavat voimavaroja ja kuormitusta oletusnimillä ja pisteasteikolla.</p>}
     </section>}
-    <div className="quick-bottom">
+  </>
+  const footer=<>
       {error?<p role="alert">{isExtra(error.slot)?descriptor(s,error.slot).label||'Oma mittari':'Rengas '+(keys.indexOf(error.slot)+1)} · {error.error}</p>:
         <div className="line preview-value"><small>{dateLabel(date)} · {row?.error??(row?.value==null?'Odottaa kirjauksia':m.label)}</small><b>{meterText(m,row?.value)}</b></div>}
-      <button className="primary full" onClick={apply}>{error&&error.slot!==slot?'Tarkista mittari '+(keys.indexOf(error.slot)+1):formula?'Tallenna kaavakortti':'Tallenna mittarit'}</button>
-    </div>
-  </div>
+      <div className={cancel?'line':undefined}>
+        {cancel&&<button className="textbtn" onClick={cancel}>Peruuta</button>}
+        <button className={cancel?'primary':'primary full'} onClick={apply}>{error&&error.slot!==slot?'Tarkista mittari '+(keys.indexOf(error.slot)+1):formula?'Tallenna kaavakortti':'Tallenna mittarit'}</button>
+      </div>
+  </>
+  if(cancel)return <EditPanel className="meter-editor" title={descriptor(store,slot).label||'Mittari'} footer={footer} cancel={cancel} dirty={tree!==store.tree}>
+    <div style={style}>{content}</div>
+  </EditPanel>
+  return <div className="meter-editor" style={style}>{content}<div className="quick-bottom">{footer}</div></div>
 }

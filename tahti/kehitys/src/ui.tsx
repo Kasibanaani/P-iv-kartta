@@ -1,4 +1,4 @@
-import {useLayoutEffect,useRef} from 'react'
+import {useLayoutEffect,useRef,useState} from 'react'
 import {Dumbbell,Apple,MoonStar,Wallet,UsersRound,BriefcaseBusiness,Brain,Footprints,Droplets,Leaf,ChevronLeft,X} from 'lucide-react'
 import {type Area,type GoalKey} from './model.ts'
 
@@ -8,13 +8,54 @@ export function Badge({area,goal,size=20}:{area:Area,goal?:GoalKey,size?:number}
   const Icon=goal==='steps'?Footprints:goal==='water'?Droplets:goal==='pause'?Leaf:icons[area]
   return <span className="badge" style={{color:colors[area]}}><Icon size={size}/></span>
 }
-export function Sheet({title,back,close,children,className}:{title:string,back?:()=>void,close:()=>void,children:React.ReactNode,className?:string}){
+function useModal(fit:boolean){
   const ref=useRef<HTMLDialogElement>(null)
   useLayoutEffect(()=>{
     const dialog=ref.current!
+    const viewport=fit&&window.visualViewport
+    function resize(){
+      if(!viewport||viewport.scale!==1)return
+      dialog.style.setProperty('--view-height',viewport.height+'px')
+      dialog.style.setProperty('--view-top',viewport.offsetTop+'px')
+      const el=document.activeElement
+      if(el instanceof HTMLElement&&el.closest('dialog')===dialog&&el.matches('input,textarea,select')){
+        el.scrollIntoView({block:'nearest'})
+      }
+    }
+    if(viewport){
+      resize()
+      viewport.addEventListener('resize',resize)
+      viewport.addEventListener('scroll',resize)
+    }
     dialog.showModal()
-    return ()=>{dialog.close()}
-  },[])
+    return ()=>{
+      if(viewport){
+        viewport.removeEventListener('resize',resize)
+        viewport.removeEventListener('scroll',resize)
+      }
+      dialog.close()
+    }
+  },[fit])
+  return ref
+}
+export function EditPanel({title,tools,children,footer,dirty,cancel,className}:{title:string,tools?:React.ReactNode,children:React.ReactNode,footer:React.ReactNode,dirty:boolean,cancel:()=>void,className:string}){
+  const ref=useModal(true)
+  const [confirm,ask]=useState(false)
+  const dismiss=()=>dirty?ask(true):cancel()
+  return <dialog ref={ref} className={'edit-panel inline-draft '+className} aria-label={title}
+    onCancel={e=>{if(e.target===ref.current){e.preventDefault();dismiss()}}}
+    onClick={e=>{if(e.target===ref.current)dismiss()}}>
+    <header><h2 tabIndex={-1}>{title}</h2>{tools}</header>
+    <div className="sheet-body">{children}</div>
+    <footer className="builder-footer">{footer}</footer>
+    {confirm&&<Sheet title="Hylätäänkö muutokset?" close={()=>ask(false)}>
+      <div className="actions"><button className="secondary" onClick={()=>ask(false)}>Jatka muokkausta</button>
+        <button className="danger" onClick={cancel}>Hylkää muutokset</button></div>
+    </Sheet>}
+  </dialog>
+}
+export function Sheet({title,back,close,children,className}:{title:string,back?:()=>void,close:()=>void,children:React.ReactNode,className?:string}){
+  const ref=useModal(className==='card-picker'||className==='symbol-sheet')
   return <dialog ref={ref} className={className} aria-label={title} onCancel={e=>{e.preventDefault();(back??close)()}}
     onClick={e=>{if(e.target===ref.current)close()}}>
     <div className="sheet">
