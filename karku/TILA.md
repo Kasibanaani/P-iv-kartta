@@ -103,3 +103,12 @@ Seitsemän istuntoa käynnissä; työjako [TYONJAKO.md](TYONJAKO.md#7b-uusi-ymp�
 M1a `f59366c4` hyväksyttiin riippumattomasti (80 kuvaparia identtisiä, 12/12 seinäkamerakoetta), liitettiin mainiin `1225f23d787dc679be762b4f0895097eebfc5eb7` ja [Pages 52626968923](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52626968923) onnistui. Integraatiossa 11/11 vanhaa testiosaa erillisajoissa, 40/40 identtistä kuvaparia, kuormarajat ja tallennuseristys läpi. Fyysistä iPhonea ei testattu.
 
 M1b (Ultra Fast), L1:n kuori (Max Fast) ja kahdeksan ensimmäisen sarjan malliparit (Extra High Fast) aloitettiin. Ei vielä lopullista karttaa tai uusia tarinapaikkoja. L1:n paikallinen sisäkamera korjataan kuoren yhteydessä. M2, P1, N1 ja T1 ovat valmiina omissa haaroissaan, seuraavat erilliset liitokset odottavat.
+
+
+### 30.12.2026 klo 01.42 – M2 julkaistu, M1b ja L1 valmiit haaroissa
+
+- T1 main `c5f96c61`, Pages 52634376982 ja M2 main `b42e1fb9a42062dce356259f32bddb74322fa770`, [Pages 52638739270](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52638739270) onnistuneet. T1/M2 11/11 vanhaa testiä ja uudet T-testit, 12/12 seinäkamerakoetta, 24/24 läpikulut, 40+6 identtistä laaksokuvaa. Molemmat ajat ja ruutusuunnat, tallennuseristys läpi. [Lato](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=malli) ja [raunio](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=malli&aika=tuleva) odottavat Emilin oikean puhelimen kokeilua ennen puoliavoimia sarjoja.
+- M1b `22dde72f` hyväksytty riippumattomasti, T-raportti `8196413f`: koetie 49,64 km, sivutie 3,84 km, vakaus 10–1 000 km, vanhat 24 kuvaparia identtisiä, max 290 kutsua ja kuormarajat läpi. Ei vielä julkaistu.
+- L1 `add201f2`: 30 huoneen kuori, 24 840 kamerakulmaa sekä 256 peruutuskoetta ilman osumia, 11/11 vanhaa testiä, odottaa julkaisua. Ei vielä kalusteita tai muita sisältöjä.
+- Erämaa `622e1a00` ja rautatie `ca0c112` malliparit valmiit haaroissa, kuusi muuta käynnissä. Ensin yhteinen kuvavalinta, ei laajennusta.
+- P1 ja N1 odottavat liitosta. Yöksi ei uusia raskaita integraatioita; 5 % vanhaa käyttövaraa jäljellä klo 01.40.
