@@ -100,14 +100,24 @@ export function range(date:string,n:number){
   dateRanges.set(id,result)
   return result
 }
+// Charts and the log reuse the same few formats on every pointer or keyboard update.
+const dateFormats=new Map<string,Intl.DateTimeFormat>()
+const numbers=new Intl.NumberFormat('fi-FI',{maximumFractionDigits:2})
 export function dateLabel(date:string,opts:Intl.DateTimeFormatOptions={day:'numeric',month:'numeric'}) {
-  return asDate(date).toLocaleDateString('fi-FI',opts)
+  const key=JSON.stringify(opts)
+  let format=dateFormats.get(key)
+  if(!format){
+    format=new Intl.DateTimeFormat('fi-FI',opts)
+    dateFormats.set(key,format)
+  }
+  const day=asDate(date)
+  return Number.isNaN(day.getTime())?'Invalid Date':format.format(day)
 }
 export function duration(minutes:number) {
   const h=Math.floor(minutes/60), m=minutes%60
   return h ? h+' h'+(m?' '+m+' min':'') : m+' min'
 }
-export const num=(n:number)=>n.toLocaleString('fi-FI',{maximumFractionDigits:2})
+export const num=(n:number)=>numbers.format(n)
 export function format(value:number|undefined,f:Field){
   if(value==null) return '–'
   if(f.key==='sleep')return duration(value)

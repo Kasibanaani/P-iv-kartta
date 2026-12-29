@@ -98,13 +98,12 @@ export function Daily({date,today,setDate,transfer,store,update,edit,pick,close,
         const extra=<>{chart(n)}{kids.length>0&&here?.id!==n.id&&<button className="inside" onClick={()=>go(n)} aria-label={'Avaa '+n.label}><ChevronRight size={18}/></button>}</>
         const mark=canMark(n)
         const measure=n.calc||!mark&&buttonLike(n)
-        const result=measure?evaluate(store,n,date):undefined
         const hasTimer=n.timer||n.control==='timer'
         return <Fragment key={n.id}>
           {mark&&<MarkControl {...props} n={n} extra={extra}/>}
           {!onlyCheck&&<>
             {hasTimer&&sessionNode?.id!==n.id&&<TimerControl n={n} {...props}/>}
-            {measure&&(!mark||here)&&<div className="line output-row"><strong>{n.label}</strong><b>{n.calc?amountText(n,read.sample('value:'+n.id,date)):round(result?.score)+' p'}</b>{extra}</div>}
+            {measure&&(!mark||here)&&<div className="line output-row"><strong>{n.label}</strong><b>{n.calc?amountText(n,read.sample('value:'+n.id,date)):round(evaluate(store,n,date,read.sample).score)+' p'}</b>{extra}</div>}
             {n.field&&!n.calc&&n.control!=='timer'&&(n.field.area==='sport'&&day.sport?.type===rest&&['min','rpe'].includes(n.field.key)?<button className="listrow" onClick={()=>edit('sport')}>{n.label} · Lepopäivä<ChevronRight size={17}/></button>:
               <RecordControl {...props} n={n} focus={()=>focusOn(n.id)} extra={mark?null:extra}/>)}
           </>}

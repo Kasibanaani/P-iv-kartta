@@ -55,7 +55,9 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
     const nodes=t.nodes.filter(n=>!n.source&&active(t,n)&&!n.id.startsWith('link-')&&lineage(t,n)[0].id===root.id)
     return {root,area,classic,nodes}
   })
-  const days=Object.keys(store.days).filter(d=>d<=date).sort().reverse().flatMap(key=>{
+  // Only format the visible days and one more match for the pagination button.
+  const days=[]
+  for(const key of Object.keys(store.days).filter(d=>d<=date).sort().reverse()){
     const day=store.days[key]
     const entries=folders.flatMap(({root,area,classic,nodes})=>{
       const legacy=classic&&day[area]
@@ -71,8 +73,9 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
       })
       return points.length||legacy?[{points,root,area,legacy}]:[]
     })
-    return entries.length?[{key,entries}]:[]
-  })
+    if(entries.length)days.push({key,entries})
+    if(days.length>more)break
+  }
   return <>
     <div className="page-title"><h1>Päiväkirja</h1><button className="secondary" onClick={add}><Plus size={18}/> Kirjaa</button></div>
     <div className="chips"><button aria-pressed={!filter} onClick={()=>setFilter(undefined)}>Kaikki</button>

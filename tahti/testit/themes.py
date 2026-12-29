@@ -43,6 +43,13 @@ with sync_playwright() as pw:
             assert p.evaluate("document.querySelector('.sheet-body').scrollWidth<=document.querySelector('.sheet-body').clientWidth+1")
         click('Sulje')
         assert p.evaluate(sample)==data
+        click('Päiväkirja')
+        assert p.locator('.journal').count()==7
+        click('Näytä aiempia kirjauksia')
+        assert p.locator('.journal').count()==14
+        p.locator('.chips').get_by_role('button',name='Uni',exact=True).first.click()
+        assert p.locator('.journal').count()==14
+        assert not p.locator('.journal').get_by_text('Liikunta',exact=True).count()
         p.reload()
         verify('havu')
         assert p.evaluate("""()=>performance.getEntriesByType('resource')
