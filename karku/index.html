@@ -845,8 +845,9 @@ const Karku=(()=>{
   const pow01=(a,b)=>max(0,a)**b;
   /* ---- Riippuliidin ja rakettimoottori: pyörä lentää kuin lentokone. ----
      Asento on kvaternio, joten silmukka ja kierre menevät ympäri ilman erikoistapauksia.
-     Pieni ohjaus antaa kulman, joka pysyy: sivulle kallistus ja kaarto, alas nousu, ylös lasku.
-     Iso ohjaus vie ympäri. Ilman ohjausta nokka ja siivet hakeutuvat rauhassa vaakaan. */
+     Yksi jatkuva käyrä ilman portaita: peukalon matka antaa asennon, johon pyörä asettuu (renkaan reunassa noin 60 astetta sivulle,
+     50 ylös). Siitä yli paluuvoima hellittää vähitellen, kunnes pyörä menee ympäri. Ilman ohjausta se hakeutuu rauhassa vaakaan. */
+  const reach=s=>{const a=abs(s);return sign(s)*(a<1?.75*a+.25*a**3:1+(1-exp((1-a)*1.8))/1.2)},holds=(s,from,width)=>1-smooth((abs(s)-from)/width);
   const canGlide=g=>g.mode==='vapaa'&&g.boy.on&&!g.boy.fall&&!g.over;
   function glide(g){
     if(!canGlide(g))return false;
@@ -871,27 +872,27 @@ const Karku=(()=>{
     const b=g.bike,p=g.boy,W=b.wing;W.t+=dt;
     if(c.set!==undefined)b.set=clamp(c.set,0,limits.air);
     const stop=sat(c.brake||0),ready=smooth((W.t-.2)/.7),fast=sat((b.v-28)/110);
-    // Herkkyys: 100–150 km/h täysi, siitä portaattomasti alas. 500:ssa sama peukalon liike vaikuttaa alle puolet.
-    const rush=sat((b.v-42)/97),sense=1/(1+1.4*rush),ease=(s,a)=>a*s+(1-a)*s**3;
+    // Herkkyys: 100–150 km/h täysi, siitä portaattomasti alas. Säätö *Ohjausherkkyys* (lentäminen) muuttaa samalla nopeutta, jolla asento vaihtuu.
+    const rush=sat((b.v-42)/97),quick=clamp(c.quick||1,.5,2);
     b.brake=follow(b.brake,stop,12,dt);b.steer=follow(b.steer,clamp(c.steer,-1,1),15,dt);
-    W.steer=follow(W.steer,c.steer*ready,lerp(9,5.5,rush),dt);W.pull=follow(W.pull,c.pull*ready,lerp(9,5.5,rush),dt);
+    W.steer=follow(W.steer,c.steer*ready,lerp(7,5,rush),dt);W.pull=follow(W.pull,c.pull*ready,lerp(7,5,rush),dt);
     const X=spun(W.q,[1,0,0]),U=spun(W.q,[0,1,0]),F=spun(W.q,[0,0,1]),flat=sqrt(max(0,1-F[1]*F[1])),bank=atan2(-X[1],U[1]);
     const here=ground(b.x,b.z,b.y+1),h=b.y-here;W.high=max(W.high,h);
     // Edessä nouseva rinne nostaa nokkaa, kun peukalo on irti: ohjaamaton lento ei tökkää mäkeen. Hitaimmillaan varaa ei pidetä, vaan pyörä vajoaa maahan.
     const far=b.v*1.1+8,ahead=ground(b.x+F[0]/(flat||1)*far,b.z+F[2]/(flat||1)*far,b.y+30),rise=max((ahead-here)/far*(1-smooth((h-20)/40)),(ahead+7*sat((b.v-29)/7)-b.y)/far);
     W.help=follow(W.help,clamp(rise,0,.8)/hypot(1,rise)*(1-sat(abs(W.pull)*4)),3,dt);
-    // Peukalon liikkeestä suurin osa on tavallista lentoa: kaarto renkaan reunaan asti, nousu ja lasku 80 prosenttiin. Vasta sen yli tulee kierre tai silmukka.
-    const pull=W.pull,p1=abs(pull),hard=smooth((p1-.80)/.16),turn=clamp(W.steer,-1,1),spin=sign(W.steer)*smooth((abs(W.steer)-1.32)/.32),calm=1-abs(spin);
-    // Kallistus asettuu ohjauksen mukaan, palautus vaakaan on hitaampi kuin kallistus.
-    const lean=sign(turn)*ease(abs(turn),lerp(.76,.32,rush))*lerp(1.31,1.17,rush),quick=lerp(1,.55,rush);
-    const level=clamp(wrap(lean-bank)*lerp(1.3,3.0,sat(abs(turn)*5))*quick,-2.7*quick,2.7*quick)*sat(flat*3)*(1-hard)*calm;
-    W.roll=follow(W.roll,level+hard*turn*2.4*quick*calm+spin*lerp(5.2,3.5,rush),8,dt);
-    // Nokka: veto antaa nousukulman, johon pyörä asettuu ja jää. Silmukassa nokka kääntyy tasaisesti ympäri, kovassa vauhdissa hitaammin.
-    // Pään alla palautus kääntyy lyhintä tietä horisonttiin. Maan lähellä ilmatyyny auttaa: kun peukalon päästää, nokka loiventuu nopeasti.
-    const climb=ease(min(1,p1/.8),lerp(.60,.34,rush))*lerp(1.05,.80,rush)*(pull<0?.84:1),near=(1-sat(h/9))*(1-sat(p1*3))*2;
-    const hold=(1.35*lerp(1,.68,rush)+1.7*near+(1-W.room)*1.2*(F[1]>0?1:0))*(1-hard)*calm,aim=sin(climb)*sign(pull)*(pull>0?W.room:1)+W.help;
-    W.pitch=follow(W.pitch,sign(pull)*hard*lerp(2.05,1.35,rush)*calm+hold*(aim-F[1])*clamp(U[1]*4,-1,1),8,dt);
-    const yaw=sin(bank)*lerp(1.15,.52,rush)*flat*calm*(1-hard);
+    // Poikkeama vaakatasosta rungon omilla akseleilla. Sama luku kelpaa pienessä kallistuksessa ja selällään, joten ohjaus ei vaihda tapaa missään kohdassa.
+    const [qx,qy,qz,qw]=W.q,twist=hypot(qy,qw)||1e-6,nose=-2*(qw*qx-qy*qz)/twist,side=-2*(qw*qz+qy*qx)/twist;
+    const pull=W.pull,p1=abs(pull),up=pull*1.43,ha=holds(W.steer,1,.75),hb=holds(up,.95,.7),both=ha*hb;
+    // Kovassa vauhdissa sama liike antaa loivemman asennon ja hitaamman käännöksen. Silmukka ja kierre onnistuvat silti.
+    const rate=lerp(1,.66,rush)*quick,gain=(k,far)=>lerp(1,lerp(far,.78,k),rush);
+    // Pienelläkin herkkyydellä kovan vauhdin silmukan on mahduttava taivaalle, joten sen kääntönopeudella on alaraja.
+    const turnover=lerp(max(rate,lerp(1,.66,rush)*lerp(.66,1,rush)),rate,hb);
+    W.roll=follow(W.roll,2*rate*(reach(W.steer)*gain(ha,.95)*hb-side*both*hb),6,dt);
+    // Maan lähellä ilmatyyny auttaa: kun peukalon päästää, nokka loiventuu nopeasti. Katto vähentää nousua, mutta ei silmukkaa.
+    const near=(1-sat(h/9))*(1-sat(p1*3))*2,lift=reach(up)*.86*gain(hb,1.25)*(pull>0?lerp(1,W.room,hb):.7);
+    W.pitch=follow(W.pitch,1.55*turnover*(lift*ha-(nose-W.help)*both*ha)-(1.7*near+(1-W.room)*1.2*(nose>0?1:0))*(nose-W.help)*both,8,dt);
+    const yaw=sin(bank)*lerp(1.15,.52,rush)*flat*both;
     let q=compose(rotation(0,yaw*dt,0),compose(W.q,rotation(-W.pitch*dt,0,-W.roll*dt)));const n=hypot(...q);W.q=q=q.map(e=>e/n);
     // Vauhti: raketti ei anna alittaa sataa. Syöksy kiihdyttää, nousu syö hiukan.
     const goal=stop>.02?limits.glide:clamp(b.set,limits.glide,limits.air),low=b.v<limits.glide-.2;
@@ -900,7 +901,7 @@ const Karku=(()=>{
     const G2=spun(q,[0,0,1]),k=1-exp(-6.5*dt);W.way=W.way.map((e,i)=>e+(G2[i]-e)*k);const m=hypot(...W.way)||1;W.way=W.way.map(e=>e/m);
     // Katto noin sadassa metrissä maasta. Hitaimmillaan liidin vajoaa itsestään: siitä on helppo laskeutua.
     // Kovassa vauhdissa silmukka on yli 200 metriä korkea, joten katto antaa sen ajaksi periksi ja palaa pehmeästi.
-    W.free=follow(W.free||0,hard>.3||U[1]<.1||abs(W.loop)>1.2?1:0,hard>.3?7:1.1,dt);
+    W.free=follow(W.free||0,hb<.6||U[1]<.1||abs(W.loop)>1.2?1:0,hb<.6?7:1.1,dt);
     W.room=follow(W.room,max(1-smooth((h-76)/27),W.free*(1-smooth((h-270)/60))),5,dt);
     let vy=W.way[1]*b.v;if(vy>0)vy*=W.room;if(h>limits.roof+6)vy-=min(18,(h-limits.roof-6)*.6)*(1-W.free);
     vy+=6.2*(1-smooth(W.t/1.15))-1.9*(1-smooth((b.v-28.5)/5))*smooth((W.t-2)/2);
@@ -3399,22 +3400,16 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],s=1;if(d<0){d=-d;s=-1}
     const t=Math.acos(min(1,d)),n=sin(t),u=n<1e-4?1-k:sin((1-k)*t)/n,v=(n<1e-4?k:sin(k*t)/n)*s,q=a.map((e,i)=>e*u+b[i]*v),l=hypot(...q);return q.map(e=>e/l);
   }
-  // Sama periaate kuin Lautturin keilassa: pieni kallistus, nousu tai kaarto kääntää kuvaa vain vähän.
-  // Vasta kun pyörä on lähes kyljellään tai pystyssä, kamera lähtee kunnolla mukaan ja kiertää ympäri.
-  function flyCamera(b,W,dt,calm,wide,chase,distance,fast){
-    const c=cam,rate=1.5+chase*.95;
-    if(!c.q){c.q=Karku.frame(c.yaw,0,0);c.head=c.yaw}
-    if(!W||calm){c.head=b.yaw;c.q=turnTo(c.q,Karku.frame(b.yaw,W?clamp(b.pitch,-.8,.8)*.35:b.pitch,0),1-exp(-rate*dt))}
-    else{
-      const F=Karku.spun(W.q,Z),up=Karku.spun(W.q,Y)[1],tilt=Math.acos(clamp(up,-1,1)),w=.15+.85*smooth((tilt-.87)/.66);
-      if(up>.02&&hypot(F[0],F[2])>.15){
-        // Suunta: alle kymmenen asteen korjaus tuskin liikuttaa kuvaa, pitkä kaarto kääntää sen perässä.
-        const e=wrap(atan2(F[0],F[2])-c.head),pace=rate*1.15*(.16+.84*e*e/(e*e+.026)),turn=e*(1-exp(-pace*dt))*(1-w);
-        c.q=Karku.compose(Karku.rotation(0,turn,0),c.q);c.head=wrap(c.head+turn);
-        c.head=wrap(c.head+wrap(atan2(F[0],F[2])-c.head)*(1-exp(-26*sat((w-.45)/.4)*dt)));
-      }
-      c.q=turnTo(c.q,turnTo(Karku.frame(c.head,0,0),W.q,w),1-exp(-rate*lerp(.85,1.7,w)*dt));
-    }
+  // Yksi pehmeä käyrä ilman kynnyksiä: kuvan kallistus = pyörän kallistus − osuus·sin(kallistus). Vaakatason lähellä kuva kääntyy noin puolet pyörästä,
+  // kyljellään jo enemmän, ja selällään kuva ja pyörä ovat samassa asennossa. Sama sääntö nousulle, kaarrolle, kierteelle ja silmukalle.
+  // Viive on kaksi peräkkäistä tasausta: kuva lähtee pehmeästi, seuraa aina samalla nopeudella ja pysähtyy pehmeästi.
+  function flyCamera(b,W,dt,calm,wide,distance){
+    const c=cam,share=[.86,.72,.55,.36,.12][prefs.flyTilt-1],k=1-exp(-[3.2,4.4,6,8.2,11.5][prefs.flyFollow-1]*dt);
+    if(!c.q)c.q=c.aim=Karku.frame(c.yaw,0,0);
+    let to;
+    if(!W||calm)to=Karku.frame(b.yaw,W?clamp(b.pitch,-.8,.8)*.35:b.pitch,0);
+    else{const q=W.q,n=hypot(q[1],q[3])||1e-6,t=2*Math.acos(min(1,n));to=turnTo([0,q[1]/n,0,q[3]/n],q,t<1e-3?1-share:1-share*sin(t)/t)}
+    c.aim=turnTo(c.aim,to,k);c.q=turnTo(c.q,c.aim,k);
     const f=Karku.spun(c.q,Z);if(W&&hypot(f[0],f[2])>.35)c.yaw=atan2(f[0],f[2]);
     const back=distance*1.02+(wide?1.7:3.9)+1.5*sat((b.v-28)/110),q=Karku.compose(c.q,Karku.rotation(0,c.side,0)),e=Karku.spun(q,[0,wide?1.95:2.25,-back]);
     return {q:Karku.compose(q,Karku.rotation(.03,0,0)),eye:[c.x+e[0],c.y+.9+e[1],c.z+e[2]]};
@@ -3462,10 +3457,10 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     if(menu||!ride)c.fly=0;else c.fly=follow(c.fly||0,W?1:0,W?2.3:3.4,dt);
     const tilt=max(c.pitch,atan((eye[1]-c.y-mid-lift)/reach)-offset),st=sin(tilt),ct=cos(tilt),bank=c.roll+(menu?0:kick*.03*sin(j*24)*exp(-j*2)+rumble*.22*sin(j*71)),cr=cos(bank),sr=sin(bank);
     const view=[v*cr+u*st*sr,u*st*cr-v*sr,u*ct,ct*sr,ct*cr,-st,-u*cr+v*st*sr,v*st*cr+u*sr,v*ct],to=[px-eye[0],0,pz-eye[2]];
-    if(c.fly>.003){const f=flyCamera(b,W,dt,calm,wide,chase,distance,fast,high),k=smooth(c.fly);
+    if(c.fly>.003){const f=flyCamera(b,W,dt,calm,wide,distance),k=smooth(c.fly);
       const q=turnTo(quatOf(view),f.q,k),n=look3(q);for(let i=0;i<9;i++)view[i]=n[i];
       for(let i=0;i<3;i++)eye[i]=lerp(eye[i],f.eye[i],k);eye[1]=max(eye[1],floorAt(eye[0],eye[2],py+3)+.45);to[0]=px-eye[0];to[2]=pz-eye[2];
-    }else c.q=null;
+    }else c.q=c.aim=null;
     return {eye,view,lens:[lx,ly],to,gap:hypot(to[0],to[2])};
   }
 
@@ -3698,8 +3693,8 @@ function laaksoaanet(){
   const decimal=(n,k=1)=>n.toFixed(k).replace('.',','),clockText=s=>{s=max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 
   /* ---- Tallennus: säädöt, valinnat, paras aika ja sillan tallennuspiste ---- */
-  const storeKey='karku:v1',defaults={steer:3,camera:3,follow:4,distance:3};
-  const labels={steer:'Ohjausherkkyys',camera:'Kameran herkkyys',follow:'Suunnan seuranta',distance:'Kameran etäisyys'};
+  const storeKey='karku:v1',defaults={steer:3,camera:3,follow:4,distance:3,flySteer:3,flyFollow:3,flyTilt:3};
+  const labels={steer:'Ohjausherkkyys',camera:'Kameran herkkyys',follow:'Suunnan seuranta',distance:'Kameran etäisyys'},flight={flySteer:'Ohjausherkkyys',flyFollow:'Kameran nopeus',flyTilt:'Kameran kallistus'},tunes={...labels,...flight};
   const prefs={...defaults},store={level:2,sound:true,best:{},saved:null};
   try{
     const s=JSON.parse(localStorage.getItem(storeKey))||{};
@@ -3750,14 +3745,15 @@ function laaksoaanet(){
     display(name);$('actions').firstChild?.focus({preventScroll:true});document.querySelector('.panel').scrollTop=0;
   }
   function tuneHtml(){
-    return Object.entries(labels).map(([k,l])=>'<label class="tune" for="t-'+k+'">'+l+'<output id="o-'+k+'">'+prefs[k]+' / 5</output><input id="t-'+k+'" type="range" min="1" max="5" step="1" value="'+prefs[k]+'"></label>').join('')+
+    const rows=(o,extra='')=>Object.entries(o).map(([k,l])=>'<label class="tune" for="t-'+k+'">'+l+'<output id="o-'+k+'">'+prefs[k]+' / 5</output><input id="t-'+k+'" type="range" min="1" max="5" step="1" value="'+prefs[k]+'"'+(extra?' aria-label="'+l+extra+'"':'')+'></label>').join('');
+    return rows(labels)+'<div role="group" aria-labelledby="tuneFly"><h3 id="tuneFly">Lentäminen</h3>'+rows(flight,', lentäminen')+'</div>'+
       '<button class="flip" id="flipSound" aria-pressed="'+store.sound+'">Ääni<b>'+(store.sound?'Päällä':'Pois')+'</b></button>';
   }
   function bindTune(){
-    for(const k in labels)$('t-'+k).oninput=e=>{prefs[k]=Number(e.target.value);text('o-'+k,prefs[k]+' / 5');save();dirty=true};
+    for(const k in tunes)$('t-'+k).oninput=e=>{prefs[k]=Number(e.target.value);text('o-'+k,prefs[k]+' / 5');save();dirty=true};
     $('flipSound').onclick=()=>{toggleSound();$('flipSound').setAttribute('aria-pressed',String(store.sound));text($('flipSound').firstElementChild,store.sound?'Päällä':'Pois')};
     show('defaults',true);
-    $('defaults').onclick=()=>{Object.assign(prefs,defaults);save();for(const k in labels){$('t-'+k).value=prefs[k];text('o-'+k,prefs[k]+' / 5')}dirty=true};
+    $('defaults').onclick=()=>{Object.assign(prefs,defaults);save();for(const k in tunes){$('t-'+k).value=prefs[k];text('o-'+k,prefs[k]+' / 5')}dirty=true};
   }
   function toggleSound(){store.sound=!store.sound;save();sound.set(store.sound);paintSound()}
   function paintSound(){for(const b of document.querySelectorAll('.sound')){b.setAttribute('aria-pressed',String(store.sound));b.querySelector('.off').style.display=store.sound?'none':''}}
@@ -3906,7 +3902,7 @@ function laaksoaanet(){
     if(c.ride!==riding()){const t=c.t;c.t=now;begin(c);c.used=true;c.t=t}
     if(c.left){
       if(c.ride){
-        const r=clamp(min(innerWidth,innerHeight)*.136,40,67)/[.65,.82,1,1.24,1.52][prefs.steer-1],norm=(d,q,dead)=>sign(d)*sat((abs(d)-dead)/max(12,q-dead));
+        const r=clamp(min(innerWidth,innerHeight)*.136,40,67)/(c.aloft?[.74,.86,1,1.15,1.32][prefs.flySteer-1]:[.65,.82,1,1.24,1.52][prefs.steer-1]),norm=(d,q,dead)=>sign(d)*sat((abs(d)-dead)/max(12,q-dead));
         if(c.aloft){
           // Ilmassa sama herkkyys, mutta liuku jatkuu renkaan yli: sivulle kierre, alas silmukka. Ruudun alareunassa matka lyhenee, jotta silmukkaan yltää.
           c.x0=clamp(c.x0,x-r*1.75,x+r*1.75);c.y0=clamp(c.y0,y-r*1.5,y+r*1.5);const dx=x-c.x0,dy=y-c.y0;c.r=r;
@@ -3978,7 +3974,7 @@ function laaksoaanet(){
     const turn=has('KeyD','ArrowRight')-has('KeyA','ArrowLeft'),ahead=has('KeyW','ArrowUp')-has('KeyS','ArrowDown');
     if(ride){steer+=turn*(shift&&aloft()?1.75:1);pull+=(has('KeyK')-has('KeyI'))*(aloft()&&!shift?.72:1);if(ahead>0){if(!dial){const from=origin(b);dial={v:from,high:ceiling(from),aloft:aloft()}}if(dial.aloft!==aloft())dial={v:origin(b),high:ceiling(origin(b)),aloft:aloft()};dial.v=max(dial.v,min(shift?full():dial.high,dial.v+(shift?130:85)*(aloft()?2:1)*dt));set=five(dial.v)}else{dial=null;if(ahead<0){brake=1;set=least()}}look+=has('KeyL')-has('KeyJ')}
     else{const k=shift?1:.6;x+=turn*k;y+=ahead*k;g.boy.look=wrap(g.boy.look+(has('KeyE')-has('KeyQ'))*2.2*dt)}
-    controls.steer=aloft()?clamp(steer,-1.75,1.75):clamp(steer,-1,1);controls.set=set===undefined?undefined:set/3.6;controls.brake=brake;controls.pull=clamp(pull,-1,1);controls.x=x;controls.y=y;controls.look=look;controls.chase=[.35,.7,1.05,1.45,2.0][prefs.follow-1];
+    controls.steer=aloft()?clamp(steer,-1.75,1.75):clamp(steer,-1,1);controls.set=set===undefined?undefined:set/3.6;controls.brake=brake;controls.pull=clamp(pull,-1,1);controls.x=x;controls.y=y;controls.look=look;controls.quick=[.66,.82,1,1.22,1.5][prefs.flySteer-1];controls.chase=[.35,.7,1.05,1.45,2.0][prefs.follow-1];
     // Asetettava nopeus näkyy peukalon vieressä, liikkumisen keskipiste peukalon alla.
     const el=$('gas');show(el,!!G&&byTouch);
     if(G&&byTouch){

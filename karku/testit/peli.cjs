@@ -185,17 +185,27 @@ test('liidin: silmukka ja vaakakierre menevät ympäri ja päättyvät oikein p�
   for(const side of [1.75,-1.75]){const k=sky(60,45);let head=false;run(k,5,x=>({...quiet,set:45,steer:said(x,'Vaakakierre')?0:side}),x=>{head=head||Karku.spun(x.bike.wing?.q||[0,0,0,1],[0,1,0])[1]<-.9;return !x.boy.fall});assert.ok(head&&said(k,'Vaakakierre'));assert.ok(k.bike.wing&&Karku.spun(k.bike.wing.q,[0,1,0])[1]>.95)}
 });
 test('liidin: herkkyys vähenee portaattomasti vauhdin kasvaessa, hiljaa se on täysi',()=>{
-  // Sama peukalon liike eri vauhdeissa: kallistus ja nokka sekunnin kohdalla sekä silmukan kesto.
-  const lean=[],nose=[],loop=[];for(const kmh of [100,150,200,275,350,425,500]){const v=kmh/3.6,c={...quiet,set:v};
-    let k=sky(60,v);run(k,1,{...c,steer:.6});lean.push(k.bike.roll/deg);k=sky(60,v);run(k,1,{...c,pull:.6});nose.push(k.bike.pitch/deg);
+  // Sama peukalon liike eri vauhdeissa: kallistus ja nokka sekunnin kohdalla, suunta kahden sekunnin kohdalla ja silmukan kesto.
+  const lean=[],nose=[],way=[],loop=[];for(const kmh of [100,150,200,275,350,425,500]){const v=kmh/3.6,c={...quiet,set:v};
+    let k=sky(60,v);run(k,1,{...c,steer:.6});lean.push(k.bike.roll/deg);k=sky(60,v);const from=k.bike.yaw;run(k,2,{...c,steer:.6});way.push(abs(wrap(k.bike.yaw-from))/deg);k=sky(60,v);run(k,1,{...c,pull:.6});nose.push(k.bike.pitch/deg);
     k=sky(60,v);let t=0;run(k,9,{...c,pull:1},x=>{t+=h;return !said(x,'Silmukka')});assert.ok(said(k,'Silmukka'),'silmukka '+kmh);loop.push(t)}
-  assert.ok(lean[0]>30&&abs(lean[0]-lean[1])<1.5&&abs(nose[0]-nose[1])<2,'hiljaisen vauhdin herkkyys muuttui '+lean+' | '+nose);
-  for(let i=2;i<lean.length;i++){assert.ok(lean[i]<lean[i-1]&&lean[i]>lean[i-1]*.6,'kallistus '+lean);assert.ok(nose[i]<nose[i-1]&&nose[i]>nose[i-1]*.6,'nokka '+nose);assert.ok(loop[i]>loop[i-1],'silmukka '+loop)}
-  assert.ok(lean[6]<lean[0]*.5&&nose[6]<nose[0]*.5&&loop[6]>loop[0]*1.35,'500 on liian herkkä '+lean+' | '+nose+' | '+loop);
+  assert.ok(lean[0]>20&&abs(lean[0]-lean[1])<1.5&&abs(nose[0]-nose[1])<2,'hiljaisen vauhdin herkkyys muuttui '+lean+' | '+nose);
+  for(let i=2;i<lean.length;i++){for(const q of [lean,nose,way])assert.ok(q[i]<q[i-1]&&q[i]>q[i-1]*.6,'porras '+q);assert.ok(loop[i]>loop[i-1],'silmukka '+loop)}
+  assert.ok(lean[6]<lean[0]*.65&&nose[6]<nose[0]*.65&&way[6]<way[0]*.5&&loop[6]>loop[0]*1.25,'500 on liian herkkä '+lean+' | '+nose+' | '+way+' | '+loop);
 });
-test('liidin: tavallinen ohjaus ei karkaa kierteeseen eikä silmukkaan missään vauhdissa',()=>{
-  for(const v of [28,70,139]){let k=sky(45,v),far=0;run(k,3.2,{...quiet,set:v,steer:1.25},x=>{far=max(far,abs(x.bike.roll));return !x.boy.fall});assert.ok(far>60*deg&&far<85*deg,'kallistus '+far/deg);
-    k=sky(25,v);far=0;run(k,1.9,{...quiet,set:v,pull:.78},x=>{far=max(far,x.bike.pitch);return !x.boy.fall});assert.ok(far>18*deg&&far<60*deg,'nousu '+far/deg)}
+test('liidin: ohjauksessa ei ole portaita, tavallinen ohjaus ei karkaa temppuun',()=>{
+  // Asento, johon pyörä asettuu, kasvaa tasaisesti peukalon mukana renkaan reunaan asti (ohjaus 1, veto 0,7).
+  for(const v of [30,83,139])for(const [key,edge,unit] of [['steer',1,.1],['pull',.7,.07]]){const list=[];for(let i=1;i<=10;i++){const g=sky(key==='pull'?8:45,v);run(g,key==='pull'?1.5:2.4,{...quiet,set:v,[key]:i*unit},x=>!x.boy.fall);list.push((key==='pull'?g.bike.pitch:g.bike.roll)/deg)}
+    const step=list.map((a,i)=>a-(list[i-1]||0));assert.ok(step.every(a=>a>.8&&a<12),key+' '+v+' porras '+step.map(a=>a.toFixed(1)));assert.ok(max(...step)<step[0]*3.5,key+' '+v+' epätasainen '+step.map(a=>a.toFixed(1)));assert.ok(list[9]>(v>100?20:35)&&list[9]<70,key+' '+v+' reunassa '+list[9])}
+  for(const v of [28,70,139]){const k=sky(45,v);let far=0;run(k,3.2,{...quiet,set:v,steer:1.1},x=>{far=max(far,abs(x.bike.roll));return !x.boy.fall});assert.ok(far>45*deg&&far<85*deg,'kallistus '+far/deg)}
+  // Nykäys: asento ei muutu eikä käännöksen vauhti hypähdä, vaikka peukalo siirtyy kerralla reunaan ja takaisin.
+  for(const c of [{steer:1},{steer:.6},{pull:.7},{pull:-.6}]){const g=sky(50,40);let t=0,last=null,w0=0,rate=0,jerk=0;run(g,3,()=>({...quiet,set:40,...(t<1.4?c:{})}),x=>{t+=h;const a=[x.bike.roll,x.bike.pitch];if(last){const w=hypot(a[0]-last[0],a[1]-last[1])/h;rate=max(rate,w);if(t>.05)jerk=max(jerk,abs(w-w0)/h);w0=w}last=a;return !x.boy.fall});assert.ok(rate<100*deg,'liian nopea '+rate/deg);assert.ok(jerk<460*deg,'nykäys '+jerk/deg+' '+JSON.stringify(c))}
+});
+test('liidin: oma ohjausherkkyys muuttaa vain sitä, kuinka nopeasti asento vaihtuu',()=>{
+  const at=(quick,t)=>{const g=sky(50,40);run(g,t,{...quiet,set:40,steer:.7,quick});return g.bike.roll/deg},slow=at(.66,.7),mid=at(1,.7),fast=at(1.5,.7);
+  assert.ok(slow<mid*.8&&fast>mid*1.2,'ei vaikuta '+[slow,mid,fast]);assert.ok(abs(at(.66,4)-at(1.5,4))<3,'asento muuttuu');
+  // Silmukka menee ympäri myös pienimmällä herkkyydellä kaikissa vauhdeissa.
+  for(const v of [28,60,95,139]){const g=sky(30,v);run(g,9,{...quiet,set:v,pull:1,quick:.66},x=>!said(x,'Silmukka')&&!x.boy.fall);assert.ok(said(g,'Silmukka'),'silmukka jäi kesken '+v)}
 });
 test('liidin: katto antaa periksi silmukan ajaksi ja palaa sen jälkeen',()=>{
   const g=sky(80,130);let top=0;run(g,8,x=>({...quiet,set:130,pull:said(x,'Silmukka')?0:1}),x=>{top=max(top,high(x));return !x.boy.fall});assert.ok(said(g,'Silmukka'),'ei silmukkaa');assert.ok(top>170&&top<330,'silmukan laki '+top);
