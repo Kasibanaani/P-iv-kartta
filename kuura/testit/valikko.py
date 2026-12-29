@@ -122,7 +122,7 @@ def run(browser, base, size):
     context = browser.new_context(viewport={"width": width, "height": height},
                                   has_touch=touch, is_mobile=touch, locale="fi-FI")
     page = context.new_page()
-    page.set_default_timeout(25000)
+    page.set_default_timeout(int(os.getenv("KUURA_TIMEOUT", "25000")))
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("response", lambda r: errors.append((r.status, r.url)) if r.status >= 400 else None)
@@ -259,7 +259,7 @@ def without_webgl(browser, base):
 def navigation(browser, base):
     hub = urljoin(base, "kuura/")
     page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
-    page.set_default_timeout(25000)
+    page.set_default_timeout(int(os.getenv("KUURA_TIMEOUT", "25000")))
     try:
         assert page.goto(hub).ok
         manifest = page.locator('link[rel=manifest]').evaluate("el => el.href")
@@ -339,6 +339,7 @@ def persistent(engine, base, options):
                 is_mobile=True, has_touch=True, locale="fi-FI", **options)
             try:
                 page = context.pages[0] if context.pages else context.new_page()
+                page.set_default_timeout(int(os.getenv("KUURA_TIMEOUT", "30000")))
                 errors = []
                 page.on("pageerror", lambda exc: errors.append(str(exc)))
                 page.on("popup", lambda popup: errors.append(popup.url))
@@ -348,7 +349,10 @@ def persistent(engine, base, options):
                         localStorage.setItem('kuura:rattikelkka:ennatys:1', '4321');
                         localStorage.setItem('kuura:rattikelkka:saadot:1','{"steer":3,"camera":4,"distance":2}');
                     }""")
-                assert page.goto(hub).ok
+                reply = page.goto(hub)
+                print(f"Käynnistys {visit}, HTTP {reply.status}", flush=True)
+                # WebKit voi palauttaa uudella käynnistyksellä välimuistin tarkistuksen 304:n.
+                assert reply.ok or (visit == 2 and reply.status == 304)
                 assert page.evaluate("navigator.standalone")
                 assert "4321" in "".join(page.inner_text("#best").split())
                 page.locator("#start").tap()
