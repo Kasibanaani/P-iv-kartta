@@ -28,7 +28,7 @@ Kaikki on tiedostossa `karku/index.html`. Lohko `Maa` on maailma ilman piirtoa: 
 
 - Metrejä. `x` itään, `z` pohjoiseen, `y` ylös. Suunta 0 = pohjoinen, kasvaa itään päin.
 - Ruudukko: x −640…640, z −830…930, 2 metrin välein. Siinä ovat tiet, metsä, joki, varjot ja törmäykset, joten rakenna vain sen sisään.
-- Ruudukon ulkopuolella maa on silti oikeaa: korkeus tulee kaavasta (`land`), siellä voi ajaa ja vuorille pääsee. Siellä ei ole puita, teitä eikä vettä. Maasto piirretään noin 4 km:iin asti joka suuntaan (`roots`). Vasta kaikkein kaukaisin vuorijono on maalattu taivaaseen (`Kaukaiset vuorijonot`), eikä sinne pääse.
+- Ruudukon ulkopuolella maa on silti oikeaa: korkeus tulee kaavasta (`land`), siellä voi ajaa ja vuorille pääsee. Siellä ei ole puita, teitä eikä vettä. Maasto piirretään horisonttiin asti joka suuntaan, ja laatat seuraavat kameraa (`roots`, isoin laatta 8 km). Taivaalle ei ole maalattu vuoria: kaikki, mikä näkyy, on olemassa.
 - `s` = metrejä tien alusta, `side` 1 = oikea puoli kulkusuuntaan, −1 = vasen, `off` = metrejä keskiviivasta. `place(tie,s,side,off)` antaa paikan ja suunnan, jossa talon etuseinä katsoo tielle.
 - Tiet: 0 Solatie (2 862 m, alku etelässä), 1 Rantatie (584), 2 Peltotie (750), 3 Metsäpolku (857).
 - Tärkeät kohdat Solatiellä: alku 66, kylä 975–1198, huoltoasema 1141, silta 1316, serpentiini 1500–2600, sola 2775.
@@ -139,9 +139,13 @@ Pyöreät ja orgaaniset asiat tehdään `sculpt([...],ruutukoko)`-muotoilulla os
 
 ## Kuorma
 
-- Rajat raskaimmassa kuvassa (kaukaisin kamera, 34 zombia): **enintään 310 piirtokutsua ja 560 000 kolmiota** tiellä, metsäpolulla 600 000. Nyt noin 290 ja 510 000, joten väljyyttä on vähän.
+- Rajat raskaimmassa kuvassa (kaukaisin kamera, 34 zombia): **enintään 310 piirtokutsua ja 560 000 kolmiota** tiellä, metsäpolulla 600 000. Nyt noin 290 ja 520 000, joten väljyyttä on vähän.
 - Kutsuja kasvattaa jokainen **erilainen** malli ruudulla, ei talojen määrä. Käytä samoja malleja uudelleen ja vaihda väri.
 - Kolmioita syövät eniten lähipuut ja lauma. Tiheä metsä heti ison kylän vieressä on kallein yhdistelmä.
+- Tarkkuus lasketaan etäisyydestä, jossa on mukana kameran korkeus. Ylhäältä katsottuna ruoho, puut ja zombit kevenevät itsestään.
+- Puun tarkin malli liukuu karkeampaan (`towards`), joten karkeassa mallissa on oltava samat osat. Ohut runko katoaa ruudukkoon: lisää se putkena (`stem`), kuten koivussa.
+- Vuoren taakse jäävä maastolaatta jätetään piirtämättä (`behind`). Sitä ei tarvitse ajatella, kun lisää taloja tai teitä.
+- Maailmaa katsotaan nyt myös ylhäältä: talon katto ja pihan takaosa näkyvät. Yli 100 metrin torni tai masto olisi lentäjälle este, ja törmäys tulee samasta laatikosta kuin maassa.
 - Piilota kaukaa: jokaisella kiinteällä esineellä on `far` (pikkutavara 330–520 m, talot 1 400 m).
 - Raja on mitattu tietokoneella. Oikea iPhone voi olla eri mieltä, ja Emilin sana ratkaisee.
 
@@ -149,9 +153,10 @@ Pyöreät ja orgaaniset asiat tehdään `sculpt([...],ruutukoko)`-muotoilulla os
 
 ```sh
 node tyokalut/kuvaa.cjs karku maisema tie:1:285 tie:1:365:4:55   # tie:s[:sivu m][:käännös°]
-node tyokalut/kuvaa.cjs karku maisema tie:0:560 --vertaa main    # vanha ylhäällä, uusi alla
+node tyokalut/kuvaa.cjs karku maisema tie:0:560 --vertaa origin/main    # vanha ylhäällä, uusi alla
 node tyokalut/kuvaa.cjs karku maisema tie:1:285 --valo 1         # yöllä
 node tyokalut/kuvaa.cjs karku kartta
+node tyokalut/kuvaa.cjs karku lento korkeus:50 korkeus:95        # ilmasta; myös auki, kaarto, kierre, silmukka, lasku
 node tyokalut/kuvaa.cjs karku kuorma tie:1:285 tie:1:365
 ```
 
@@ -173,4 +178,4 @@ Lopuksi `sh karku/testit/aja.sh` ja päivitys tiedostoon `TILA.md`.
 
 ## Kun Emil joskus pyytää isompaa maailmaa
 
-Nyt koko ruudukko, varjokuva ja metsä lasketaan käynnistyksessä. Se ei veny kymmeneen kilometriin. Pelkkä maaston muoto venyy: väliaikaisessa kopiossa laatat seurasivat pelaajaa ja isoimmat olivat 8 km, ja hinta oli 14–66 piirtokutsua ilmasta katsottuna (29.12.2026, ei julkaistu). Silloin tarvitaan kerralla: palat, jotka syntyvät ajettaessa siemenluvusta ja paikasta (ei jonosta), tärkeät paikat käsin määrättyinä, varjokuva ja kartta paloittain, törmäyshaku paloittain ja zombit lähelle. Tämä on yhden rakentajan yksi työ. Kylät ja tiet voi suunnitella sitä ennen `hamlets`- ja `roads`-riveinä: muoto kelpaa myös paloille.
+Nyt koko ruudukko, varjokuva ja metsä lasketaan käynnistyksessä. Se ei veny kymmeneen kilometriin. Pelkkä maaston muoto on jo loputon (versio 6). Silloin tarvitaan kerralla: palat, jotka syntyvät ajettaessa siemenluvusta ja paikasta (ei jonosta), tärkeät paikat käsin määrättyinä, varjokuva ja kartta paloittain, törmäyshaku paloittain ja zombit lähelle. Tämä on yhden rakentajan yksi työ. Kylät ja tiet voi suunnitella sitä ennen `hamlets`- ja `roads`-riveinä: muoto kelpaa myös paloille.

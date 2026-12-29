@@ -4,6 +4,7 @@
    node tyokalut/kuvaa.cjs karku maisema                       kahdeksan mallipaikkaa yhteen kuvaan
    node tyokalut/kuvaa.cjs karku maisema tie:0:560 piste:300:-190:40 talo:kirkko
    node tyokalut/kuvaa.cjs karku talot | valo | kartta | juoksu | zombi | tormays | isku lasku
+   node tyokalut/kuvaa.cjs karku lento auki | nousu | kaarto | kierre | silmukka | lasku | korkeus:60[:<km/h>]   riippuliidin
    node tyokalut/kuvaa.cjs kuura maisema [rinne:<s>:<x>[:<katse>]]
    node tyokalut/kuvaa.cjs kuura kaarre | temppu lento
    node tyokalut/kuvaa.cjs karku kuorma                        piirtokutsut ja kolmiot rajoja vasten
@@ -23,7 +24,7 @@ let chromium;try{({chromium}=require('playwright'))}catch{console.error('Playwri
 const root=path.resolve(__dirname,'..'),opt={},rest=[];
 for(let i=2;i<process.argv.length;i++){const a=process.argv[i];if(a.startsWith('--'))opt[a.slice(2)]=process.argv[++i];else rest.push(a)}
 const [game,what='maisema',...args]=rest;
-const moves=['juoksu','isku','zombi','tormays','kaarre','temppu'].includes(what),[W,H]=(opt.koko||(moves?'440x340':'844x390')).split('x').map(Number),near=Number(opt.kamera||0),light=opt.valo===undefined?null:Number(opt.valo);
+const moves=['juoksu','isku','zombi','tormays','kaarre','temppu','lento'].includes(what),[W,H]=(opt.koko||(moves?'440x340':'844x390')).split('x').map(Number),near=Number(opt.kamera||0),light=opt.valo===undefined?null:Number(opt.valo);
 const out=path.resolve(opt.ulos||path.join(os.tmpdir(),'pelikuvat'));
 const fail=t=>{console.error(t);process.exit(1)};
 
@@ -109,6 +110,35 @@ const karku={
     await page.evaluate(kmh=>{const {g}=karkuTila(),b=g.bike,z=g.zombies.find(z=>z.alive);g.zombies=[z];b.v=b.set=kmh/3.6;const q=Maa.lineY(Maa.main,1380+b.v*.45);Object.assign(z,{x:q.x,z:q.z,y:q.y,run:0,limp:null,state:'idle',k:1.24})},Number(args[0])||70);
     return this.frames(page,[20,28,32,38,46,58,76,110]);
   },
+  // Lento avoimen suoran yllä: ohjaus annetaan askelina [ruutua, ohjaus], kuvat otetaan annetuista ruuduista.
+  flights:{
+    auki:{up:0,v:0,by:[[999,{}]],at:[4,10,16,24,34,46,64,90]},nousu:{up:5,v:42,by:[[70,{pull:.6}],[999,{}]],at:[6,20,34,48,64,80,100,130]},
+    kaarto:{up:35,v:42,by:[[110,{steer:1}],[999,{}]],at:[6,18,30,46,70,110,130,160]},kierre:{up:45,v:42,by:[[80,{steer:1.75}],[999,{}]],at:[8,18,28,38,48,58,70,100]},
+    silmukka:{up:25,v:50,by:[[190,{pull:1}],[999,{}]],at:[10,32,56,80,104,128,152,176]},lasku:{up:7,v:30,by:[[40,{pull:-.3,set:28}],[999,{set:28}]],at:[4,40,80,110,125,135,145,170]}
+  },
+  async fly(page,x,z,yaw,up,v){
+    await page.evaluate(([x,z,yaw,up,v,near,light])=>{
+      const {g,view,prefs}=karkuTila(),b=g.bike;prefs.distance=near||3;g.zombies=[];g.hour=light??.06;g.time0=0;g.time=420*g.hour;
+      if(!window.fly){window.fly={};const real=Karku.advance;Karku.advance=(g,h,c)=>real(g,h,{...c,...window.fly})}
+      Object.assign(b,{x,z,y:Maa.ground(x,z)+up,yaw,v,set:v});Object.assign(g.boy,{x,z,y:b.y,yaw});view.reset();quiet=true;go(20);
+      if(!b.wing)Karku.glide(g);if(up){fly={set:v};go(100);Object.assign(b,{x,z,y:Maa.ground(x,z)+up,v});Object.assign(g.boy,{x,z,y:b.y});go(3)}
+      quiet=false;
+    },[x,z,yaw,up,v,near,light]);
+  },
+  async lento(page){
+    const r=[],list=args.length?args:['auki'];
+    for(const a of list){
+      const [name,h,v]=a.split(':');
+      if(name==='korkeus'){await this.fly(page,150,-420,.05,Number(h)||50,(Number(v)||200)/3.6);r.push(...(await this.frames(page,[4],()=>(h||50)+' m')));continue}
+      const f=this.flights[name];if(!f)fail('lennot: '+Object.keys(this.flights).join(', ')+', korkeus:<m>');
+      await this.fly(page,208,-264,4.42,f.up,f.v);
+      let at=0;for(const n of f.at){
+        await page.evaluate(([n,at,by])=>{quiet=true;for(let i=at;i<n;i++){let k=0,c=by.at(-1)[1];for(const [m,q] of by){k+=m;if(i<k){c=q;break}}fly=c;if(i===n-1)quiet=false;go(1)}},[n,at,f.by]);
+        at=n;r.push([await shot(page),name+' '+(n/60).toFixed(2)+' s']);
+      }
+    }
+    return r;
+  },
   // Kaukaisin kamera ja 34 zombin lauma ympärillä. Raja on nykyisen pelin raskain kohta ja vähän päälle, ei puhelimella mitattu.
   limits:[310,600000],
   async kuorma(page){
@@ -163,7 +193,7 @@ async function sheet(b,rows,file){
 }
 
 (async()=>{
-  const kit={karku,kuura}[game];if(!kit||typeof kit[what]!=='function'||['open','stand','duel','frames'].includes(what))fail(fs.readFileSync(__filename,'utf8').split('*/')[0].replace(/^[\s\S]*?\/\*/,''));
+  const kit={karku,kuura}[game];if(!kit||typeof kit[what]!=='function'||['open','stand','duel','frames','fly','flights','places','limits'].includes(what))fail(fs.readFileSync(__filename,'utf8').split('*/')[0].replace(/^[\s\S]*?\/\*/,''));
   const files=[path.resolve(opt.tiedosto||path.join(root,game,'index.html'))];
   if(opt.vertaa){
     let old=path.resolve(opt.vertaa);

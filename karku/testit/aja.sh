@@ -5,7 +5,7 @@ cd "$(dirname "$0")"
 loki=$(mktemp -d)
 trap 'rm -rf "$loki"' EXIT
 n=0;tyot=""
-for t in "pako peli" "muu peli" "ajo selain" "jalan selain" "ikkunat selain" "tietokone selain"; do
+for t in "pako peli" "muu peli" "ajo selain" "lento selain" "jalan selain" "ikkunat selain" "tietokone selain"; do
   set -- $t;n=$((n+1))
   OSA=$1 node "$2.cjs" >"$loki/$n" 2>&1 & tyot="$tyot $!"
 done
