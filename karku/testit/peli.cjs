@@ -1,7 +1,7 @@
 'use strict';
 // Maailma ja logiikka ilman selainta. Kaikki luetaan julkaistavasta index.html:stä.
 const assert=require('node:assert/strict');
-const {Maa,Karku,pilot,quiet,page,blocks}=require('./lataa.cjs');
+const {Maa,Karku,maailma,pilot,quiet,page,blocks}=require('./lataa.cjs');
 const {abs,round,hypot,atan2,sin,cos,PI,max,min}=Math,{wrap}=Maa,h=Karku.step;
 const tests=[],test=(name,f)=>tests.push([name,f]);
 const only=process.env.OSA;
@@ -29,6 +29,16 @@ test('maailma: jokaisen romun ohi mahtuu asfaltilla tai pientareella',()=>{
     let best=-9;for(let w=-4.6;w<=4.6;w+=.2){const x=q.x+q.dz*w,z=q.z-q.dx*w;let d=9;for(const o of Maa.around(x,z))d=min(d,Maa.gap(o,x,z)[0]);best=max(best,d)}
     assert.ok(best>.75,r.name+' s '+q.s.toFixed(0)+' rako '+best.toFixed(2));
   }
+});
+test('maailma: MAAILMA.md:n esimerkkikylä ja -tie syntyvät yhdestä rivistä, muu pysyy paikallaan',()=>{
+  const row=(text,from,to)=>{assert.equal(text.split(from).length,2,from);return text.replace(from,to)},key=b=>b.type+b.x.toFixed(2)+b.z.toFixed(2);
+  const a=maailma(t=>row(t,'const hamlets=[];',"const hamlets=[['Rantakylä',1,300,430,24,['talo','talo','vaja','talo','kauppa']]];"));
+  const fresh=a.builds.slice(Maa.builds.length);assert.ok(fresh.length>=8,'uusia taloja '+fresh.length);assert.equal(a.builds.slice(0,Maa.builds.length).map(key).join(),Maa.builds.map(key).join());
+  const old=new Set(Maa.trees.map(t=>t.x+' '+t.z));assert.ok(a.trees.every(t=>old.has(t.x+' '+t.z)));assert.ok(Maa.trees.length-a.trees.length<60);
+  for(const b of fresh){const [hw,hd]=a.sizes[b.type];assert.ok(a.water(b.x,b.z)<a.height(b.x,b.z));for(const p of a.roads[1].line)assert.ok(hypot(p.x-b.x,p.z-b.z)>a.roads[1].w+min(hw,hd)+1,b.type+' tiellä')}
+  const c=maailma(t=>row(t,'\n  ];\n  const bridge=',",\n    {name:'Etelätie',kind:0,w:3.2,pts:[[-196,-694],[-222,-632],[-196,-560],[-120,-524],[-30,-530],[76,-562]]}\n  ];\n  const bridge="));
+  const l=c.roads[4].line;let worst=0;for(let i=1;i<l.length;i++)worst=max(worst,abs(l[i].y-l[i-1].y)/hypot(l[i].x-l[i-1].x,l[i].z-l[i-1].z));assert.ok(worst<.36,'jyrkkyys '+worst.toFixed(2));
+  assert.ok(c.surface(l[60].x,l[60].z).tar>.9);assert.equal(c.roads[0].line.map(p=>p.y).join(),Maa.roads[0].line.map(p=>p.y).join());
 });
 const cruise=(set,s,v,t)=>{const g=put(empty(),0,s,v);run(g,t,x=>({...pilot(x,Maa.main,1,60),set:set/3.6,brake:0}),x=>!x.boy.fall);assert.ok(!g.boy.fall,'kaatui: '+g.boy.fall?.why);return g};
 test('nopeus: vauhti asettuu täsmälleen asetettuun kiihtyen ja hidastuen',()=>{

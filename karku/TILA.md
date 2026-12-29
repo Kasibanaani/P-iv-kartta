@@ -1,8 +1,10 @@
 # Karku
 
-Vaihe: kokeilu · Versio: 4 (juoksun kädet, zombit pysyvät maan pinnalla) · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
+Vaihe: kokeilu · Versio: 5 (pehmeämpi liike, maailmanrakentajan ohje) · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
 
 Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä laaksossa, ennen kuin yö tulee. Oma pelinsä: Lautturi on ennallaan. Paikat ovat keksittyjä.
+
+**Maailman jatkaminen:** [MAAILMA.md](MAAILMA.md) (kylät, tiet, värit, mitat, kuorma) ja mallikuvat kansiossa [mallit](mallit). Kuvat omasta työstä: `node tyokalut/kuvaa.cjs karku maisema`.
 
 ## Valmiina
 
@@ -16,9 +18,10 @@ Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä l
 - **Osumat:** maila osuu vain, kun se koskettaa zombia (sama maila piirretään ja lasketaan, `batLine`). Mailan mitan päästä (noin 1,4–2 m) osuma on puhdas ja kova, iholta heikko, kauempaa huti. Vastaisku kesken zombin hyökkäyksen on puhdas läheltäkin. Hudin jälkeen on pidempi aukko. Zombi nostaa kädet ennen lyöntiä, joten taakse ehtii astua.
 - **Osuman tuntu:** ruutu tärähtää. Puhdas osuma pysäyttää kuvan pieneksi hetkeksi ja hidastaa. Itseen osuessa reunat käyvät punaisina ja kamera töytäisee. Piirrostähti on poissa.
 - **Veri ja hajoaminen:** veri roiskuu ja jää maahan, pää, kädet ja jalat irtoavat sekä mailasta että pyörällä ajettaessa. Tyngät vuotavat. Kunnon osuma irrottaa aina jotain, heikko vain kaataa. Keho kaatuu tai käy matalassa kaaressa (nousu alle 0,6 m), osat lentävät.
-- **Juoksu:** kädet ovat pose to posea: nyrkki rinnan edessä, kyynärpää takana, välissä nopea pyyhkäisy. Käsi kulkee vastakkaisen jalan tahdissa. Maila lepää olalla tai kulkee sivulla, ja zombin lähellä se on koholla.
+- **Juoksu:** kädet kulkevat asennosta asentoon vastakkaisen jalan tahdissa: nyrkki rinnan edessä, kyynärpää takana. Pito on lyhyempi ja siirtymä pehmeämpi kuin versiossa 4. Maila lepää olalla tai kulkee sivulla, ja zombin lähellä se on koholla.
 - **Kehon lento lasketaan aina samalla askeleella** (`tumble`), myös hidastuksessa. Versiossa 3 vaihtuva askel heitti zombin jopa 55 metriin.
-- **Liikkeen rytmi, pose to pose (koskee kaikkia uusia animaatioita):** lyhyt ennakko, 1–2 ruudun pyyhkäisy viuhkana, pitkä pito huippuasennossa, pehmeä palautus.
+- **Liikkeen rytmi (Emil 29.12.2026, koskee kaikkia uusia animaatioita):** hahmo on pose to posea noin kahdella kolmanneksella. Iskun pyyhkäisy on terävä kuten ennen, ennakko ja palautus pehmeitä. Zombit valuvat ja laahaavat eivätkä ole pose to posea. Kädet nousevat silti selvästi ennen iskua, ja osuman hetki on ennallaan.
+- **Maailma on taulukkoina:** uusi kylä on yksi rivi (`hamlets`), uusi tie yksi rivi (`roads`). Taulukko `hamlets` on nyt tyhjä: laakso on täsmälleen sama kuin versiossa 4.
 - **Sladit:** pyörä kallistuu maltillisesti (noin puolet entisestä) ja perä luistaa kaarteessa, kiihdytyksessä ja jarrutuksessa. Asfaltilla vähän, pellolla ja polulla enemmän. Ajolinja pysyy silti ennustettavana.
 - **Kaatuminen:** jäbä lentää, pyörä jää siihen ja läheinen lauma kääntyy katsomaan. Pyörän saa pystyyn ja selkään napista. Merkki näyttää, missä pyörä on.
 - **Säädöt** kuten Kuurassa: ohjausherkkyys, kameran herkkyys, suunnan seuranta, kameran etäisyys. Tauolla kartta.
@@ -34,7 +37,7 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
 `sh karku/testit/aja.sh`, kesto alle puoli minuuttia. Chromium, ei oikea iPhone.
 
-- `peli.cjs`: 26 logiikkatestiä. Kolme koko pakoa automaattikuskilla, jatko sillalta, vauhdin asettuminen asetettuun, nopeuden pysyminen, 0–100 ja huippu, kääntösäde, jarru, hyppyri, maasto, kaatuminen ja nousu selkään, juoksu, mailan kosketus, etäisyys, suunta ja ajoitus, vastaisku, hudin aukko, zombin iskun väistö, kehon lentokorkeus hidastuksessa, kallistus ja sladit, auringonlasku.
+- `peli.cjs`: 27 logiikkatestiä. Ohjeen esimerkkikylä ja -tie syntyvät yhdestä rivistä eikä muu maailma siirry. Kolme koko pakoa automaattikuskilla, jatko sillalta, vauhdin asettuminen asetettuun, nopeuden pysyminen, 0–100 ja huippu, kääntösäde, jarru, hyppyri, maasto, kaatuminen ja nousu selkään, juoksu, mailan kosketus, etäisyys, suunta ja ajoitus, vastaisku, hudin aukko, zombin iskun väistö, kehon lentokorkeus hidastuksessa, kallistus ja sladit, auringonlasku.
 - `selain.cjs`: kosketuseleet (kaksivaiheinen liuku, yhden liu'un hidastus, jarru, katse), ikkunat ja napit leveyksillä 320, 390, 667 ja 844 px sekä tietokone näppäimistöllä. Piirretty maila on samassa paikassa kuin laskettu, pysäytys ja hidastus, punaiset reunat, juoksun käsien tahti ja pito. Voitto, häviö, jatkopaikka ja säätöjen säilyminen.
 - Kuorma: enintään 289 piirtokutsua ja 566 000 kolmiota ruutua kohti, laskenta noin 1,2 ms. Raskain hetki (kaukaisin kamera, 34 zombia) keveni noin viidenneksen: 641 000 → 515 000. Karsittu: varjot piirretään yksinkertaisemmasta hahmosta, kauempien zombien ja puiden muoto kevenee aiemmin, ja kaukaisten zombien asento lasketaan joka kolmannella ruudulla. Jos ruudut silti hidastuvat, tarkkuus laskee nopeammin kuin ennen.
 - Modern Web Guidance: form-factor-adaptation, light-dismiss-a-dialog.
@@ -42,6 +45,7 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 ## Ei tarkistettu
 
 - Oikea iPhone: versiossa 2 kaukaisin kamera pätki, kun ruudulla tapahtui paljon (Emil 28.12.2026). Version 3 kevennys on mitattu vain tietokoneella.
+- Pehmennetyn liikkeen tuntu puhelimella. Mitattu: zombin käsi liikkui lyönnissä nopeimmillaan 40 m/s, nyt 15 m/s.
 - Osumien vaikeus, hidastuksen pituus ja sladien määrä sormin. Juoksu liikkeessä: katsottu ruutu ruudulta, ei puhelimella.
 - Äänet korvalla: testit katsovat vain, että ne käynnistyvät ilman virheitä.
 - Vaikeus ihmisen ajamana. Automaattikuski ei hermostu.
@@ -50,7 +54,7 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
 Emilin korjauslista 28.12.2026 on kokonaan tehty.
 
-1. **Isompi maailma** (Emil 29.12.2026: ei vielä). Tekoälyn ehdotus: maailma paloiksi, jotka syntyvät siemenluvusta ajettaessa, ja tärkeät paikat käsin määrättyinä. Ensin noin 10 × 10 km ja 3–4 erilaista taajamaa, sitten vasta isompi. Suurin vaara on yksitoikkoisuus, ei raskaus.
+1. **Isompi maailma** (Emil 29.12.2026: ei vielä). Tekoälyn ehdotus: maailma paloiksi, jotka syntyvät siemenluvusta ajettaessa, ja tärkeät paikat käsin määrättyinä. Ensin noin 10 × 10 km ja 3–4 erilaista taajamaa, sitten vasta isompi. Suurin vaara on yksitoikkoisuus, ei raskaus. Mitä se vaatii: MAAILMA.md, viimeinen kohta.
 
 ## Avoimet kysymykset
 

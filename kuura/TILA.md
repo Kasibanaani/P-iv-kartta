@@ -1,6 +1,6 @@
 # Kuura · Talvipelit
 
-Päivitetty 28.12.2026 · Kuuravaaran kuudes versio · [Valikko](https://kasibanaani.github.io/P-iv-kartta/kuura/) · [Ohjaus ja testit](README.md) · [Animaatiot ja koodin kartta](ANIMAATIOT.md) · [Suunnitelma](SUUNNITELMA.md)
+Päivitetty 29.12.2026 · Kuuravaaran kuudes versio · [Valikko](https://kasibanaani.github.io/P-iv-kartta/kuura/) · [Ohjaus ja testit](README.md) · [Animaatiot ja koodin kartta](ANIMAATIOT.md) · [Suunnitelma](SUUNNITELMA.md) · [Rinteenrakentajan ohje](MAAILMA.md)
 
 ## Tila
 
@@ -19,6 +19,8 @@ Kuudes versio (28.12.2026) muutti Emilin toiveesta vain ulkoasun ja liikkeen. Ri
 - **Kamera:** loiva hidastus ison alastulon ympärillä, tärähdys ja lumiverho. Vähennetty liike poistaa nämä.
 
 Ennätysten ja säätöjen avaimet ovat ennallaan. Viidettä versiota vanhemmat ennätykset eivät ole vertailukelpoisia. Rinne vaatii WebGL 2:n. Lumisota, Lätkä, valikko ja manifesti ovat ennallaan.
+
+**Rinteen jatkaminen (29.12.2026):** [MAAILMA.md](MAAILMA.md) kertoo toiselle tekoälylle mitat, värit, rajat ja esimerkin, mallikuvat ovat kansiossa [mallit](mallit). Kuvat omasta työstä: `node tyokalut/kuvaa.cjs kuura maisema`. Peli itse on ennallaan.
 
 ## Tarkistettu
 
@@ -41,6 +43,7 @@ Emil kokeilee puhelimella: pyöriikö sulavasti myös alastuloissa, onko piirros
 
 ## Avoimet kysymykset
 
+- Karkussa pose to posea pehmennettiin (Emil 29.12.2026). Halutaanko sama Kuuraan? Säädettävä luku on `strike` osiossa `#kuva`. Ei muutettu.
 - Tekoälyn ehdotus: tuulen kohina, kantin suihke ja alastulon tömähdys ääninä. Pelissä ei ole ääntä.
 
 ## Emilin kommentit

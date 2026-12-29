@@ -5,6 +5,8 @@ const page=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
 const blocks=[...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const box={console,Math,performance};box.globalThis=box;vm.createContext(box);
 const [Maa,Karku]=['Maa','Karku'].map((name,i)=>vm.runInContext(blocks[i].replace(/module\.exports\s*=\s*\w+/g,'void 0')+';'+name,box));
+// Sama maailma pienellä muutoksella, esimerkiksi yhdellä kylällä lisää.
+const maailma=muuta=>{const own={console,Math,performance};own.globalThis=own;vm.createContext(own);return vm.runInContext(muuta(blocks[0]).replace(/module\.exports\s*=\s*\w+/g,'void 0')+';Maa',own)};
 const {clamp,wrap}=Maa,{abs,max,min,sqrt,atan2,hypot,round}=Math;
 
 // Kuljettaja, joka näkee saman kuin pelaaja: tien, autot ja zombit edessään.
@@ -32,4 +34,4 @@ function pilot(g,line,dir=1,vmax=30,o={}){
   return {steer:clamp(e*2.6,-1,1),set:v,brake:b.v>v+2.5?.8:0,pull:0,x:0,y:0};
 }
 const quiet={steer:0,set:0,pull:0,x:0,y:0};
-module.exports={Maa,Karku,pilot,quiet,page,blocks};
+module.exports={Maa,Karku,maailma,pilot,quiet,page,blocks};
