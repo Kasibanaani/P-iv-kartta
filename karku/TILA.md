@@ -74,7 +74,7 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
 Emilin korjauslista 28.12.2026 on kokonaan tehty.
 
-1. **Kaksi aikaa ja kaksi hahmoa laaksoon usean istunnon voimin.** Suunnitelma, työnjako ja istuntojen aloitusviestit: [TYONJAKO.md](TYONJAKO.md). Pohja P on valmis. Seuraavaksi Dot käynnistää S1–S4, ja Emil valitsee ilmeen, hahmon ja avoimet päätökset, myös uudet paikat (yksityinen `PAATOKSET.md`).
+1. **Kaksi aikaa ja kaksi hahmoa laaksoon usean istunnon voimin.** Suunnitelma, työnjako ja istuntojen aloitusviestit: [TYONJAKO.md](TYONJAKO.md). Pohja P on valmis. Seuraavaksi Emil kertoo tarinan Dotille. S1–S3 odottavat sitä, S4 ja T voivat alkaa heti. Sen jälkeen Emil valitsee ilmeen, hahmon ja avoimet päätökset, myös uudet paikat (yksityinen `PAATOKSET.md`).
 
 2. **Isompi maailma** (Emil 29.12.2026: ei vielä. Sama päivä: kiinnostaa noin 500 × 500 km, enimmäkseen asumatonta: rinteitä, metsiä, aukioita, järviä, siellä täällä kyliä, lento 50–100 metrissä. Odottaa rakennuslupaa). Tekoälyn ehdotus: moottori ilman kokorajaa, nykyinen laakso käsintehtynä keskellä, ensin noin 20 × 20 km kunnolla täytettynä. Vaiheet: a) palat (oikea maa horisonttiin on tehty versiossa 6), b) maastotyypit, järvet ja metsät, c) tieverkko ja kylät. Mitattu testikoneella: 256 metrin pala (maasto ja puiden paikat) noin 5 ms, 200 km/h ja 3 km näkyvyys vaatii 5 palaa sekunnissa; usva peittää 3 km päässä 95 %. 250 km päässä keskeltä pinta hajosi ruuduiksi: piirron nollakohdan on seurattava pelaajaa. Suurin vaara on yksitoikkoisuus. Mitä se vaatii: MAAILMA.md, viimeinen kohta.
 
