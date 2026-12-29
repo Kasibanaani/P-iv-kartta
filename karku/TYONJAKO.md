@@ -147,7 +147,7 @@ Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, y
 | L1 | Suuren laitoksen pohjapiirrosvaihtoehdot, sitten kuori | `karku/l1` | `osat/laitos/` | kolme pohjaehdotusta valmiina; kuori odottaa Emilin valintaa ja M1a |
 | N1 | Toisen hahmon asun kolme kulumisastetta pelin mallissa | `karku/n1` | `osat/hahmot/toka/` | käynnissä; valinta ennen liittämistä |
 | K1 | Kolme karttaehdotusta | yksityinen repo, main | `master-tiedot/karku/kartta-ehdotukset.md` | maantieteellinen luonnos valittu; tarkat paikat ja välimatkat auki, ei koodia |
-| T | Riippumaton testaus | `karku/t1` | uudet `testit/` ja `loydokset/` | käynnissä, ei pelikorjauksia |
+| T | Riippumaton testaus | `karku/t1` | uudet `testit/` ja `loydokset/` | lähtötestit valmiit `918f2917`; vanha ikkunatestin aikakatkaisu, M1 tutkii; odottaa M1a |
 
 M1 on ainoa ydintiedostojen omistaja tässä aallossa, myös Clauden aiemmin omistaman ytimen osalta. M1a:n rajapinnat: automaattinen sarjojen mukaanotto, molempien aikojen mallit ja mitat, tarpeen mukaan valmistelu ja vapautus, seinäkohtaiset törmäykset, kohtausten avaaminen ja paluu, erillinen tila ja katseluosoite. Katselu-, kohtaus- ja laitoskokeet eivät muuta oletuspeliä tai `karku:v1`:tä. M1b aloitetaan vasta testatun a:n julkaisun jälkeen; siemenpohjaiset palat, tieverkko ja koetie, 10/100/250/500/1 000 km numeeriset vakauskokeet (1 000 km on tekninen testiraja, ei maailman koko); ei kartan kokopäätöstä.
 
