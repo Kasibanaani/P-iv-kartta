@@ -15,6 +15,7 @@ Tarina ja päätökset ovat yksityisessä repossa: `master-tiedot/karku/PAATOKSE
 5. **Nykyaika ei saa muuttua**, kun tulevaisuutta tehdään. Kuvat samoista paikoista todistavat sen.
 6. **Keskeneräinen on piilossa.** Tulevaisuus ja toinen hahmo avautuvat vain osoitteella `?aika=tuleva&hahmo=toka`, kunnes Emil hyväksyy ne.
 7. **Ulkonäköä ei päätetä Emilin puolesta.** Uusi ilme alkaa 2–3 kuvaehdotuksella. Emil valitsee, sitten rakennetaan.
+   **Sama koskee paikkoja ja tarinaa:** yhtään uutta paikkaa ei rakenneta eikä nykyistä laaksoa muuteta, ennen kuin Emil on itse valinnut sen ja se lukee `PAATOKSET.md`:n kohdassa *Valitut paikat*. Yleinen rakennuslupa ei riitä.
 8. Testiä ei poisteta eikä löysennetä, jotta se menisi läpi. Jos testi on väärässä, siitä kerrotaan raportissa.
 9. `TILA.md`:tä, tämän tiedoston kohtaa *Tilanne* ja yksityistä `PAATOKSET.md`:tä kirjoittaa vain Dot. Osiota *Emilin kommentit* ei muuteta.
 
@@ -25,10 +26,10 @@ Reposta tulevat yleiset säännöt (`AGENTS.md`) ovat voimassa. Tämä tiedosto 
 | Aalto | Yhtä aikaa | Alkaa, kun |
 |---|---|---|
 | **0** | S1 tarina, S2 tulevaisuuden ilme, S3 toinen hahmo, S4 testaus WebKitillä. Pohja P on jo valmis. | **Heti.** Kukaan näistä ei koske pelin koodiin. |
-| **Portti 1** | Emil valitsee ilmeen, toisen hahmon ja päätökset 1–3 (`PAATOKSET.md`). P on päähaarassa. | |
+| **Portti 1** | Emil valitsee ilmeen, toisen hahmon ja avoimet päätökset 1 ja 2 (`PAATOKSET.md`). Päätös 3 on tehty. P on päähaarassa. | |
 | **1** | R rauniot, L luonto ja tiet, V valo ja taivas, H toinen hahmo, T testaaja | Portti 1. Kukin haara voi alkaa heti, kun **sen oma** päätös ja P ovat valmiit. |
-| **Portti 2** | Emil ajaa laakson läpi puhelimella molemmissa ajoissa ja molemmilla hahmoilla. | |
-| **2** | Uudet paikat: yksi istunto per paikka. Lisäksi hahmon taidot ja tehtävät. | Portti 2 ja Emilin rakennuslupa |
+| **Portti 2** | Emil ajaa laakson läpi puhelimella molemmissa ajoissa ja molemmilla hahmoilla. Hän päättää, mitä uusia paikkoja tulee (päätös 7). | |
+| **2** | Uudet paikat: yksi istunto per paikka. Lisäksi hahmon taidot ja tehtävät. | Portti 2, Emilin valitsema paikka ja rakennuslupa |
 
 Enintään **neljä koodaavaa istuntoa** kerrallaan aallossa 1. Raja tulee liittämisestä ja Emilin päätöksistä, ei koneista. Aallossa 2 määrää saa kasvattaa, koska jokainen paikka on oma tiedostonsa ja oma alueensa kartalla.
 
@@ -52,7 +53,7 @@ Istunto ei muuta muita tiedostoja.
 
 | Tunnus | Tehtävä | Saa muuttaa |
 |---|---|---|
-| **S1** | Tarinan 2–3 vaihtoehtoa, päätösten 1–3 seuraukset | `master-tiedot/karku/tarina-ehdotukset.md`, suoraan päähaaraan |
+| **S1** | Tarinan 2–3 vaihtoehtoa, avoimien päätösten seuraukset ja mitä paikkoja kukin tarina tarvitsisi | `master-tiedot/karku/tarina-ehdotukset.md`, suoraan päähaaraan |
 | **S2** | Kolme suuntaa tulevaisuuden ilmeelle | ei tiedostoja, kuvat Emilille Dotin kautta |
 | **S3** | Kolme ehdotusta toisesta hahmosta: ulkonäkö, kulkuväline, taidot | samoin |
 | **S4** | Nykyisen version testit WebKitillä (Safarin moottori), löydökset | `karku/loydokset/webkit.md` |
@@ -62,7 +63,7 @@ Istunto ei muuta muita tiedostoja.
 | **H** | Toisen hahmon ulkonäkö ja mitat, sitten taidot | `osat/hahmot/toka/`: `ulkonako.js`, `kortti.js` |
 | **T** | Uusia testejä, kuorma molemmissa ajoissa, WebKit | uudet tiedostot kansioon `testit/`, ei vanhojen testien eikä vartion lukujen muuttamista, `karku/loydokset/` |
 | **C** | Ohjaus, kamera, liike, törmäykset, piirto, ajan vaihtuminen | `osat/ydin/`, `osat/ajat/nyky/`, `osat/hahmot/eka/`, `kokoa.py` (Claude) |
-| **U1…** | Uusi paikka molempiin aikoihin | `osat/paikat/<nimi>.js`, vain Dotin varaama alue. Kansiota ei vielä ole: ydin tekee sille paikan ennen aaltoa 2 |
+| **U1…** | Emilin valitsema uusi paikka molempiin aikoihin | `osat/paikat/<nimi>.js`, vain Dotin varaama alue. Kansiota ei vielä ole: ydin tekee sille paikan ennen aaltoa 2 |
 
 **Muotovaatimukset, jotka unohtuvat helpoimmin**
 - Raunio seisoo samassa paikassa ja mahtuu ehjän talon pohjaan (`sizes`), koska törmäyslaatikko on sama. Jos raunio on matalampi, kirjaa korkeus tiedostoon `mitat.js`: lentäjä ei saa törmätä näkymättömään kattoon.
@@ -123,12 +124,13 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 | R, L, V | odottaa | | | ilmeen valinta (S2) |
 | H | odottaa | | | hahmon valinta (S3) |
 | T | voi aloittaa | | | |
+| U1… | odottaa | | | portti 2 ja Emilin valitsema paikka (päätös 7) |
 
 ## 8. Aloitusviestit
 
 Jokaisen alkuun: *Repo `Kasibanaani/P-iv-kartta`. Lue `AGENTS.md` ja `karku/TYONJAKO.md` ja noudata niitä. Suomeksi. Älä lue tai päivitä Notionia.*
 
-**S1 · tarina.** Tehtäväsi on S1. Lue `master-tiedot/karku/PAATOKSET.md`. Kirjoita kahdesta kolmeen selvästi erilaista tarinan runkoa, kukin enintään puoli sivua: mikä tulevaisuuden aiheutti, miten ajat liittyvät toisiinsa ja mitä pelaaja tekee kummassakin. Kerro jokaisesta, mitä se vaatii peliltä. Älä valitse Emilin puolesta. Kirjoita ne tiedostoon `master-tiedot/karku/tarina-ehdotukset.md`. Ei koodia.
+**S1 · tarina.** Tehtäväsi on S1. Lue `master-tiedot/karku/PAATOKSET.md`. Emilin jo tekemät päätökset ja hänen oma sanelunsa ovat lähtökohta, niitä ei muuteta. Kirjoita kahdesta kolmeen selvästi erilaista tarinan runkoa, kukin enintään puoli sivua: mikä tulevaisuuden aiheutti, miten ajat liittyvät toisiinsa ja mitä pelaaja tekee kummassakin. Kerro jokaisesta, mitä se vaatii peliltä ja mitä paikkoja se tarvitsisi. Paikat ovat ehdotuksia. Älä valitse Emilin puolesta. Kirjoita ne tiedostoon `master-tiedot/karku/tarina-ehdotukset.md`. Ei koodia.
 
 **S2 · tulevaisuuden ilme.** Tehtäväsi on S2. Ota pelistä kuvat komennolla `node tyokalut/kuvaa.cjs karku maisema` ja valitse kolme paikkaa. Tee kolme selvästi erilaista suuntaa tulevaisuudelle samoista paikoista samassa piirrostyylissä. Kerro jokaisesta tuho, kasvillisuus, valo ja viisi pääväriä. Näytä kuvat Emilille Dotin kautta, älä vie niitä repoon. Kun Emil on valinnut, anna valinta ja värit tekstinä Dotille kirjattavaksi. Ei koodia.
 
@@ -139,5 +141,7 @@ Jokaisen alkuun: *Repo `Kasibanaani/P-iv-kartta`. Lue `AGENTS.md` ja `karku/TYON
 **R, L, V · tulevaisuus.** Tehtäväsi on R (tai L tai V). Varmista, että pohja P on päähaarassa. Lue Emilin valitsema ilme `PAATOKSET.md`:stä. Katso mallina valmis raunioitunut `talo`. Tee ensin **yksi** kohde valmiiksi ja näytä se Dotille ennen kuin jatkat muihin.
 
 **H · toinen hahmo.** Tehtäväsi on H. Varmista pohja P ja Emilin valinta. Tee ensin ulkonäkö ja mitat, näytä kuvat seisten, juosten, lyöden ja pyörällä. Taidot tehdään vasta erillisestä pyynnöstä.
+
+**U1… · uusi paikka.** Tehtäväsi on U1 (tai seuraava numero). Lue paikka `PAATOKSET.md`:n kohdasta *Valitut paikat*. Jos sitä ei ole siellä, lopeta ja kerro Dotille: paikkaa ei keksitä itse. Näytä Emilille Dotin kautta ensin kohta kartalla ja yksi kuva, ja jatka vasta hänen vastauksensa jälkeen.
 
 **T · testaaja.** Tehtäväsi on T. Tarkista jokaisen liitetyn haaran jälkeen kuorma ja samat paikat molemmissa ajoissa. Kirjaa löydökset, älä korjaa.
