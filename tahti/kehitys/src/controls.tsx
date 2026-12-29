@@ -1,17 +1,19 @@
 import {useEffect,useState} from 'react'
 import {useSlide} from './use-slide.ts'
 import {stepFrom} from './slider.ts'
-import {Check,Play,Square,Timer,Minus,Plus,ChevronDown,Trash2,Pencil,X,ExternalLink} from 'lucide-react'
-import {type Data,type Node,type Tree,markKey,rawValue,rootOf,amountText,answer,treeNode,round} from './tree.ts'
-import {type Day,clamp,localKey,num,range,avg,format,dateLabel} from './model.ts'
+import {Minus,Plus,ChevronDown,Trash2,Pencil,X} from 'lucide-react'
+import {type Data,type Node,type Tree,rawValue,rootOf,amountText,answer,treeNode,round} from './tree.ts'
+import {type Day,clamp,num,range,avg,format,dateLabel} from './model.ts'
 import {limits,setValue} from './insights.ts'
-import {type Span,summaries,elapsed,clock,hhmm,durationText,moment,setSpans,status,record,observations,running} from './entries.ts'
+import {summaries,clock,hhmm,durationText,moment,record,observations} from './entries.ts'
 import {SymbolIcon} from './history.tsx'
 import {colors} from './ui.tsx'
 import {Spark} from './chart.tsx'
 
-export function useClock(on=true,delay=1000){
+export function useClock(live=true,delay=1000,until=0){
   const [stamp,set]=useState(Date.now)
+  // Stop ticking only once the rendered clock has actually passed the deadline.
+  const on=live||stamp<until
   useEffect(()=>{
     if(!on)return
     const refresh=()=>set(Date.now())
@@ -22,60 +24,7 @@ export function useClock(on=true,delay=1000){
   },[on,delay])
   return stamp
 }
-type Props={t:Tree,n:Node,d:Day,date:string,update:(d:Day)=>void,session?:number,preview?:boolean}
-export function TimerControl({d,n,date,update,preview}:Props){
-  const spans=d.spans?.[n.id]??[],on=spans.some(v=>!v.end),now=useClock(on)
-  const [show,list]=useState(false),[editing,edit]=useState<number>()
-  const [from,start]=useState(''),[to,end]=useState(''),[error,warn]=useState('')
-  const commit=(items:Span[])=>{update(setSpans(d,n,items));edit(undefined);warn('')}
-  const begin=(i:number)=>{
-    const item=spans[i]
-    start(item?hhmm(item.start):'10:00');end(item?.end?hhmm(item.end):'11:00')
-    edit(i);list(true);warn('')
-  }
-  function apply(){
-    const a=moment(date,from),b=moment(date,to)
-    const span={start:a,end:b}
-    if(!from||!to||a>=b||!Number.isFinite(a+b))return warn('Tarkista aloitus ja lopetus saman päivän sisällä.')
-    if(spans.some((s,i)=>i!==editing&&a<(s.end??Infinity)&&b>s.start))return warn('Ajanjaksot menevät päällekkäin.')
-    commit([...spans.filter((_,i)=>editing!==i),span].sort((a,b)=>a.start-b.start))
-  }
-  function toggle(){
-    const stamp=Date.now()
-    if(on)commit(spans.map(s=>s.end?s:{...s,end:Math.max(s.start,stamp)}))
-    else if(date===localKey()||preview)commit([...spans,{start:stamp}])
-    else begin(-1)
-  }
-  return <section className={'time-control'+(on?' ticking':'')}>
-    <div className="line"><button className="time-main" onClick={()=>list(!show)} aria-expanded={show}><Timer size={19}/>
-      <span>{n.label}<small>{on?'Käynnissä · '+clock(spans.find(v=>!v.end)!.start):spans.length?'Kertoja '+spans.length:'Ajanotto'}</small></span><ChevronDown size={15}/></button>
-      <button className="clock-btn" aria-label={(on?'Pysäytä ':date===localKey()?'Käynnistä ':'Lisää aika · ')+n.label} onClick={toggle}>
-        {durationText(elapsed(d,n.id,now)??0)}{on?<Square size={15} fill="currentColor"/>:<Play size={15} fill="currentColor"/>}</button></div>
-    {show&&<div className="span-list">
-      {spans.map((s,i)=><div className="line" key={i}><span>{clock(s.start)} – {s.end?clock(s.end):'käynnissä'}</span>
-        <button className="plain" aria-label="Korjaa aika" onClick={()=>begin(i)}><Pencil size={15}/></button>
-        <button className="plain" aria-label="Poista ajanjakso" onClick={()=>commit(spans.filter((_,j)=>i!==j))}><Trash2 size={15}/></button></div>)}
-      {editing!=null?<><div className="line">
-        <label className="edit-line">Alkoi<input type="time" value={from} onChange={e=>start(e.target.value)}/></label>
-        <label className="edit-line">Päättyi<input type="time" value={to} onChange={e=>end(e.target.value)}/></label></div>
-        {error&&<p role="alert">{error}</p>}
-        <div className="line"><button className="textbtn" onClick={()=>edit(undefined)}>Peruuta</button><button className="secondary" onClick={apply}>Tallenna aika</button></div></>:
-        <button className="textbtn" onClick={()=>begin(-1)}><Plus size={16}/> Lisää ajanjakso</button>}
-    </div>}
-  </section>
-}
-export function ActiveTimers({s,open,stop}:{s:Data,open:(date:string,n:Node)=>void,stop:(date:string,d:Day)=>void}){
-  const list=running(s),time=useClock(!!list.length)
-  return <>{list.map(({id,date,item})=>{
-    const d=s.days[date],n=treeNode(s.tree,id)
-    if(!n)return null
-    return <div key={id+date} className="line live-timer">
-      <button onClick={()=>open(date,n)}><Timer size={18}/>{n.label} <ExternalLink size={14}/></button>
-      <button onClick={()=>stop(date,setSpans(d,n,d.spans![id].map(span=>span===item?{...span,end:Date.now()}:span)))}>
-        {durationText(time-item.start)}<Square size={13} fill="currentColor"/> Pysäytä</button>
-    </div>
-  })}</>
-}
+type Props={t:Tree,n:Node,d:Day,date:string,update:(d:Day)=>void,session?:number}
 export function sliderBounds(n:Node,value?:number){
   const field=n.field!,min=field.min??0
   const [cap,increment]=field.key==='min'?[240,5]:limits[field.key]??[field.max,field.step??1]
@@ -98,31 +47,13 @@ export function ContextStat({s,n,date}:{s:Data,n:Node,date:string}){
   return <div className="context-stat"><span><small>{n.label} · 7 pv keskiarvo</small><b>{amountText(n,mean)}</b></span>
     <Spark values={series} color={colors[rootOf(s.tree,n)]}/></div>
 }
-export function MarkControl({n,d,update,t,extra}:{n:Node,d:Day,t:Tree,update:(d:Day)=>void,extra?:React.ReactNode}){
-  const id=markKey(n),state=d.skipped?.[id]?'skip':d.actions?.[id]
-  const color=colors[rootOf(t,n)]
-  function cycle(){
-    update(status(d,n,state==='plan'?'done':state?undefined:n.plan?'plan':'done'))
-  }
-  return <div className="tap-item" data-state={state} style={{'--tone':color} as React.CSSProperties}>
-    <button className="punch" onClick={cycle} aria-pressed={state==='done'?true:state==='plan'?'mixed':false}>
-      <span className="tap-icon"><SymbolIcon t={t} n={n} size={21}/></span>
-      <strong>{n.label}</strong>
-      <small>{state==='done'?<><Check size={14}/>Tehty</>:state==='plan'?'Aion':state==='skip'?n.plan?'Jäi väliin':'Ei':n.plan?'Suunnittele':'Kuittaa'}</small>
-    </button>
-    <div className="tap-side">{extra}
-      {!n.plan&&!state&&<button className="skip-plan" aria-label={'Ei · '+n.label} onClick={()=>update(status(d,n,'skip'))}>Ei</button>}
-      {state==='plan'&&<button className="skip-plan" aria-label={'Jäi väliin · '+n.label} onClick={()=>update(status(d,n,'skip'))}>Väliin</button>}
-    </div>
-  </div>
-}
-type InputProps=Props&{focus?:()=>void,extra?:React.ReactNode}
+type InputProps=Props&{skip?:()=>void,focus?:()=>void,extra?:React.ReactNode}
 export function RecordControl(p:InputProps){
   const {n,d,t,date,session,update,extra,focus=()=>{}}=p
   const [editing,edit]=useState<number|null>(null),[show,list]=useState(false),[temp,stage]=useState<number>(),[selected,pick]=useState<string[]>()
   const [stamp,time]=useState(''),[fix,precise]=useState(false)
   const f=n.field
-  if(n.control==='timer')return <TimerControl {...p}/>
+  if(n.control==='timer')return null
   if(!f)return null
   const multi=!!n.repeat,items=multi?observations(d,n,date):[]
   const item=editing==null?undefined:items[editing]
@@ -189,13 +120,14 @@ export function RecordControl(p:InputProps){
         <small>{display==null?'Vakio · '+amountText(n,n.amount):amountText(n,display)}</small></button>
       <div className="steps"><button disabled={display==null||display<=min} aria-label={'Vähennä '+n.label} onClick={()=>nudge(-1)}><Minus size={16}/></button>
         <b>{display==null?'–':round(display)}</b><button aria-label={'Lisää '+n.label} disabled={display===f.max&&!tally} onClick={()=>nudge(1)}><Plus size={16}/></button></div>
-      {!multi&&<><button className="skip" onClick={()=>write(display==null?0:undefined)}>{display==null?'Väliin':'Tyhjennä'}</button>{extra}</>}
+      {!multi&&<><button className="skip" onClick={()=>display==null&&p.skip?p.skip():write(display==null?0:undefined)}>{display==null?'Väliin':'Tyhjennä'}</button>{extra}</>}
     </div>}
     {present&&(mode==='number'||mode==='slider'&&fix)&&<div className="line numeric">
       <label>{n.label} <small>{f.unit}</small>
         <input key={display??'empty'} aria-label={'Lukema · '+n.label} type="number" step="any" min={min} max={f.max} inputMode="decimal" defaultValue={display??''}
           onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={e=>{
             const v=e.currentTarget.valueAsNumber
+            if(e.target.value===String(display??''))return
             if(!e.target.value)write()
             else if(Number.isFinite(v)&&v>=min&&v<=f.max)write(v)
             else e.currentTarget.value=String(display??'')
@@ -221,14 +153,14 @@ export function DayTimeline({s,date,open}:{s:Data,date:string,open:(n:Node)=>voi
   if(!d)return null
   const items=Object.entries(d.samples??{}).flatMap(([key,rows])=>{
     const n=s.tree.nodes.find(o=>o.field?.key===key)
-    return n?rows.map(r=>({n,at:r.at,text:amountText(n,r.value)})):[]
+    return n?rows.map(r=>({n,at:r.at,manual:false,text:amountText(n,r.value)})):[]
   })
   for(const [id,spans] of Object.entries(d.spans??{})){
     const n=treeNode(s.tree,id)
-    if(n)for(const span of spans)items.push({n,at:span.start,text:span.end?durationText(span.end-span.start):'Käynnissä'})
+    if(n)for(const span of spans)items.push({n,at:span.start,manual:!!span.manual,text:span.end?durationText(span.end-span.start):'Käynnissä'})
   }
   if(!items.length)return null
   return <section className="card timeline"><h3>{dateLabel(date)} · Aikajana</h3>
     {items.sort((a,b)=>a.at-b.at).map(({n,at,text},i)=><button key={i} className="line" onClick={()=>open(n)}>
-      <small>{clock(at)}</small><SymbolIcon n={n} t={s.tree} size={17}/><span>{n.label}</span><b>{text}</b></button>)}</section>
+      <small>{items[i].manual?'Kesto':clock(at)}</small><SymbolIcon n={n} t={s.tree} size={17}/><span>{n.label}</span><b>{text}</b></button>)}</section>
 }

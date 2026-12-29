@@ -2,17 +2,19 @@ import {type Mode,methods,modeOf,calculation,emptyMeter,calculated} from './comp
 import {CardPicker,PickBar} from './card-picker.tsx'
 import {useLayoutEffect,useState,useRef} from 'react'
 import {ArrowUp,ArrowDown,LockKeyhole,LockKeyholeOpen,Archive,X,Check} from 'lucide-react'
-import {isBlank,type Data,type Tree,type Node,children,active,path,lineage,treeNode,moveNode,scoreEnabled,replace,append,amountText,evaluate,periodDays,place} from './tree.ts'
+import {buttonLike,isBlank,type Data,type Tree,type Node,children,active,path,lineage,treeNode,moveNode,scoreEnabled,replace,append,amountText,evaluate,periodDays,place} from './tree.ts'
 import {type Day,areas,titles,localKey} from './model.ts'
 import {type Meter,type Input,independent,sources,makeReader,meterText,meterUnit,checkMeter,newInput,letter} from './meters.ts'
 import {Factor} from './meter-editor.tsx'
 import {distribute,redistribute,level} from './distribution.ts'
 import {GoalFields,GoalCurve,quickGoal,maximumGoal} from './goal-controls.tsx'
-import {MarkControl,RecordControl,TimerControl,sliderBounds} from './controls.tsx'
+import {LogRow} from './log-row.tsx'
+import {sliderBounds} from './controls.tsx'
 import {summaries} from './entries.ts'
 import {SymbolIcon} from './history.tsx'
 import {SymbolPicker} from './symbols.tsx'
-import {canMark} from './views.ts'
+import {linkedForm,required,timed} from './duration.ts'
+import {canMark,viewList} from './views.ts'
 import {ringIds} from './rings.ts'
 import {setQuickRing} from './goal-table.ts'
 import {EditPanel,colors} from './ui.tsx'
@@ -135,7 +137,7 @@ export function controlFields(n:Node,kind:Control,old?:Node,original=n):Partial<
     return {calc:undefined,kind:button?'button':choice?'choice':kind==='amount'?'amount':'slider',
       field:button?undefined:field,options:choice?options:undefined,multi:kind==='multi',
       control:kind==='number'||timer||kind==='slider'||kind==='amount'?kind:undefined,amount:n.amount??1,
-      repeat:button||timer?undefined:n.repeat,check:button?true:n.check,timer:timer?false:n.timer,
+      repeat:button||timer?undefined:n.repeat,check:button?true:n.check,timer:timer?true:n.timer,durationRequired:timer?true:n.durationRequired,
       goal:button!== (n.kind==='button')||m?undefined:n.goal,sliderMax:undefined,stepSize:undefined}
 }
 
@@ -143,8 +145,7 @@ type InputsProps={s:Data,date:string,n:Node,old?:Node,original:Node,patch:(field
 export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desktop}:InputsProps){
   const [trial,tryIt]=useState<Day>({})
   const title=n.label.trim(),f=n.field,m=n.calc,t=s.tree
-  const type=controlOf(n)
-  const trialProps={n:{...n,label:title||'Uusi mittari'},t,date,d:trial,update:tryIt,preview:true}
+  const type=controlOf(n),hasTime=timed(t,n)
   function calcChange(calc:Meter){
     patch({kind:'group',calc,field:{key:'virtual-'+n.id,unit:meterUnit(calc),max:calc.max,min:calc.min,label:n.label},
       control:undefined,repeat:undefined,check:!m?!!n.plan:n.check})
@@ -199,16 +200,25 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
       {m&&!desktop&&<Calculation s={s} date={date} n={n} update={calcChange} issue={resultIssue}/>}
       {!isBlank(n)&&<><h3>Lisätoiminnot</h3>
       <div className="chips">
-        {n.kind!=='button'&&<button aria-pressed={canMark(n)} onClick={()=>patch({check:!canMark(n),plan:false})}>Kuittaus</button>}
-        <button aria-pressed={!!n.plan} onClick={()=>patch({plan:!n.plan,check:true})}>Aion → Tehty</button>
-        {type!=='timer'&&<button aria-pressed={!!n.timer} onClick={()=>patch({timer:!n.timer})}>Ajanotto</button>}
+        {!buttonLike(n)&&type!=='timer'&&<button aria-pressed={!!n.check} onClick={()=>patch({check:!n.check})}>Kuittaus</button>}
+        {m&&<button aria-pressed={canMark(n)} onClick={()=>patch({check:!canMark(n)})}>Kuittaus</button>}
+        <button aria-pressed={!!n.plan} onClick={()=>patch({plan:!n.plan})}>Aion</button>
       </div>
-      {n.plan&&<small>Ensimmäinen painallus suunnittelee, toinen kuittaa ja kolmas tyhjentää. Voit myös merkitä, että asia jäi väliin.</small>}
-      {(!m||canMark(n)||n.timer)&&<div className="metric-preview"><small>Kokeile kirjausta · ei tallennu</small>
+      {!n.source&&<>
+        <h3>Keston seuranta</h3>
+        {type==='timer'?<small>Ajanotto mittaa keston ja kuittaa suorituksen.</small>:
+          <div className="chips" role="group" aria-label="Keston seuranta">{['Ei käytössä','Valinnainen','Pakollinen'].map((label,i)=>
+            <button key={label} aria-pressed={i===(!hasTime?0:required(n)?2:1)} onClick={()=>patch({timer:i>0,durationRequired:i===2})}>{label}</button>)}</div>}
+        {hasTime&&<>
+          <label className="edit-line">Nyt-lomake<select value={linkedForm(t,n)??''} onChange={e=>patch({timerForm:e.target.value})}>
+            <option value="">Ei liitettyä lomaketta</option>{viewList(t).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
+          </select></label>
+          <small>{required(n)?'Kuittaus vaatii keston.':'Voit kuitata myös ilman kestoa.'} Käynnistä Nyt-palkista tai lisää kesto kirjauksen kellosta.</small>
+        </>}
+      </>}
+      {(!m||canMark(n)||hasTime||n.plan)&&<div className="metric-preview"><small>Kokeile kirjausta · ei tallennu</small>
         <div className="log-buttons" key={type+n.repeat}>
-          {canMark(n)&&<MarkControl {...trialProps}/>}
-          {n.timer&&<TimerControl {...trialProps}/>}
-          {!m&&n.field&&<RecordControl {...trialProps}/>}
+          <LogRow s={{...s,days:{[date]:trial}}} n={{...n,label:title||'Uusi mittari'}} date={date} save={data=>tryIt(data.days[date]??{})}/>
         </div></div>}
       </>}
   </>

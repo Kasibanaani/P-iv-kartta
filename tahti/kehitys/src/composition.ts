@@ -111,7 +111,7 @@ function depends(s:Data,source:string,id:string,seen=new Set<string>()):boolean{
 }
 export function sourceName(n:Node,source:string){
   const type=source.split(':')[0]
-  const labels:Record<string,string>={value:'Arvo',time:'Kesto',intent:'Aion',visits:'Havainnot',score:'Pisteet',total:'Toteuma',target:'Tavoite',rate:'Täyttö %'}
+  const labels:Record<string,string>={value:'Arvo',time:'Kesto',avgtime:'Keskikesto',runs:'Suorituskerrat',done:'Tehty',intent:'Aion',visits:'Havainnot',score:'Pisteet',total:'Toteuma',target:'Tavoite',rate:'Täyttö %'}
   if(source===n.id||source===n.source)return buttonLike(n)?'Tehty':n.field?.unit==='sarjaa'?'Sarjat':n.field?.unit==='min'?'Aika':n.field?.unit?.startsWith('/')?'Arvo '+n.field.unit:n.field?.unit||'Arvo'
   return labels[type]??'Arvo'
 }

@@ -55,8 +55,8 @@ export function EditPanel({title,tools,children,footer,dirty,cancel,className}:{
   </dialog>
 }
 export function Sheet({title,back,close,children,className}:{title:string,back?:()=>void,close:()=>void,children:React.ReactNode,className?:string}){
-  const ref=useModal(className==='card-picker'||className==='symbol-sheet')
-  return <dialog ref={ref} className={className} aria-label={title} onCancel={e=>{e.preventDefault();(back??close)()}}
+  const ref=useModal(['card-picker','symbol-sheet','record-sheet','duration-sheet'].includes(className??''))
+  return <dialog ref={ref} className={className} aria-label={title} onCancel={e=>{if(e.target===ref.current){e.preventDefault();(back??close)()}}}
     onClick={e=>{if(e.target===ref.current)close()}}>
     <div className="sheet">
       <header>{back&&<button className="plain" aria-label="Takaisin" onClick={back}><ChevronLeft/></button>}

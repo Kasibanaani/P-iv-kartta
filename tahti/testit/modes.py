@@ -33,13 +33,13 @@ with sync_playwright() as pw:
     b.goto(a.url)
     b.locator('.daily-hero').wait_for()
     switch(a,'Kokeile esimerkkidataa')
-    click(b,'Uusi kirjaus')
+    click(b,'Uusi kirjaus');click(b,'Kaikki kirjattavat')
     b.locator('.punch').first.click()
     click(b,'Sulje')
     saved=days(b)
     assert saved
     switch(a,'Siirry omaan seurantaan')
-    click(a,'Uusi kirjaus')
+    click(a,'Uusi kirjaus');click(a,'Kaikki kirjattavat')
     assert days(a)==saved
     assert a.locator('.punch').first.get_attribute('aria-pressed')=='true'
     a.reload()
@@ -55,7 +55,7 @@ with sync_playwright() as pw:
         }
         window.restore=()=>{Storage.prototype.setItem=write}
     }""")
-    click(a,'Uusi kirjaus')
+    click(a,'Uusi kirjaus');click(a,'Kaikki kirjattavat')
     a.locator('.punch').first.click()
     pressed=a.locator('.punch').first.get_attribute('aria-pressed')
     assert pressed!='true'
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     backup=json.loads(download.value.path().read_text())
     assert backup['days']!=saved and '2025-01-01' not in backup['days']
     assert backup['tree']['nodes'][0]['label']=='Koe'
-    click(a,'Uusi kirjaus')
+    click(a,'Uusi kirjaus');click(a,'Kaikki kirjattavat')
     assert a.locator('.punch').first.get_attribute('aria-pressed')==pressed
     assert days(a)==newest
     print('Tallennustilan täyttyessä molemmat versiot säilyivät ja varmuuskopio oli saatavilla')

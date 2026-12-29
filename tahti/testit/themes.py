@@ -43,7 +43,7 @@ with sync_playwright() as pw:
             assert p.evaluate("document.querySelector('.sheet-body').scrollWidth<=document.querySelector('.sheet-body').clientWidth+1")
         click('Sulje')
         assert p.evaluate(sample)==data
-        click('Päiväkirja')
+        click('Tilastot');click('Päiväkirja')
         assert p.locator('.journal').count()==7
         click('Näytä aiempia kirjauksia')
         assert p.locator('.journal').count()==14
@@ -55,12 +55,13 @@ with sync_playwright() as pw:
         assert p.evaluate("""()=>performance.getEntriesByType('resource')
             .filter(e=>e.name.endsWith('.webp')).every(e=>e.name.endsWith('havu.webp'))""")
         click('Uusi kirjaus')
-        p.locator('.view-tabs').get_by_role('button',name='Aamu',exact=True).click()
+        click('Lomakkeet')
+        p.locator('.form-list').get_by_role('button',name='Aamu',exact=True).click()
         slider=p.locator('dialog .glow').nth(1)
         slider.press('Home')
         slider.press('ArrowRight')
         value=slider.get_attribute('aria-valuenow')
-        click('Valmis')
+        click('Sulje')
         click('Asetukset')
         choose('Alkuperäinen')
         click('Sulje')
@@ -68,7 +69,8 @@ with sync_playwright() as pw:
         verify('aamu')
         assert p.locator('.hero-art').evaluate('e=>getComputedStyle(e).backgroundImage')==before
         click('Uusi kirjaus')
-        p.locator('.view-tabs').get_by_role('button',name='Aamu',exact=True).click()
+        click('Lomakkeet')
+        p.locator('.form-list').get_by_role('button',name='Aamu',exact=True).click()
         assert slider.get_attribute('aria-valuenow')==value
         click('Sulje')
         if width==390:

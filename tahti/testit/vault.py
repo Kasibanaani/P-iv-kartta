@@ -48,7 +48,11 @@ with sync_playwright() as p:
         def sync(page):page.locator('.sync-button').click()
         def mark(page,index):
             click(page,'Uusi kirjaus')
-            page.locator('.punch').nth(index).click()
+            click(page,'Kaikki kirjattavat')
+            name=['gym','walk'][index]
+            prior=next(iter(local(page)['days'].values()),{}).get('actions',{}).get(name)
+            if prior:click(page,'Tehty · '+name)
+            if prior!='plan':click(page,'Aion · '+name)
             click(page,'Sulje')
             page.locator('.sync-button.pending').wait_for()
         def start(page,auto=False):

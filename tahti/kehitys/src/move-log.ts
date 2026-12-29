@@ -8,6 +8,7 @@ export function moveReason(s:Data,n:Node,from:string,to:string){
   if(from===to)return 'Valitse toinen päivä.'
   if(!hasLog(s.days[from],n))return 'Päivällä ei ole siirrettävää kirjausta.'
   if(s.days[from].spans?.[n.id]?.some(v=>v.end==null))return 'Pysäytä ajanotto ennen siirtämistä.'
+  if(s.days[from].spans?.[n.id]?.some(v=>v.part||v.until))return 'Muokkaa vuorokauden ylittävää aikaa Nyt-näkymässä.'
   if(hasLog(s.days[to],n))return 'Tälle päivälle on jo kirjaus. Vaihda päivää, jotta kummankin päivän tiedot säilyvät.'
   if(n.field?.area==='sport'&&['min','rpe'].includes(n.field.key)&&[from,to].some(k=>s.days[k]?.sport?.type===rest))
     return 'Lepopäivän kesto ja rasittavuus kuuluvat yhteen. Muuta ne liikuntakirjauksesta.'
@@ -21,7 +22,7 @@ export function moveLog(s:Data,n:Node,from:string,to:string):Data{
     at.setDate(at.getDate()+Math.round((Date.parse(to)-Date.parse(from))/86400000))
     return at.getTime()
   }
-  function move<K extends 'samples'|'spans'|'skipped'|'intents'|'actions'|'answers'>(name:K,key:string){
+  function move<K extends 'samples'|'spans'|'timeMark'|'skipped'|'intents'|'actions'|'answers'>(name:K,key:string){
     const map=source[name]
     if(!map||map[key]==null)return
     dest[name]={...dest[name],[key]:map[key]} as Day[K]
@@ -31,10 +32,10 @@ export function moveLog(s:Data,n:Node,from:string,to:string):Data{
     else delete source[name]
   }
   for(const name of ['actions','intents','skipped'] as const)move(name,markKey(n))
-  move('answers',n.id);move('spans',n.id)
+  move('answers',n.id);move('timeMark',n.id);move('spans',n.id)
   if(dest.spans?.[n.id])dest.spans[n.id]=dest.spans[n.id].map(span=>{
     const start=shift(span.start)
-    return {start,end:start+(span.end!-span.start)}
+    return {...span,start,end:start+(span.end!-span.start)}
   })
   if(n.field&&!n.calc){
     const key=n.field.key

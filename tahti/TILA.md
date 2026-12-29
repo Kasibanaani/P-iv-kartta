@@ -6,6 +6,15 @@
 
 [Avaa tietokoneen tavoitetaulukko](https://kasibanaani.github.io/P-iv-kartta/tahti/?nakyma=taulukko). Uudessa selaimessa avautuu Oma seuranta ilman tavoitekortteja tai kirjauksia. Erillinen esimerkkitila sisältää 90 kuvitteellista päivää. Aiempi tilavalinta ja tallennukset säilyvät.
 
+- Alapalkki on alempana. Vasemmalla on Nyt. Päiväkirjaan pääsee Tilastoista. Plussa avaa valikon heti palkin yläpuolelle. Valitse Kaikki kirjattavat, Suunnitellut tänään tai Lomakkeet. Käynnissä olevalle suoritukselle on lisäksi oma Nyt-rivi.
+- Kirjaus alkaa tästä päivästä. Vaihda päivää alapalkin nuolilla tai avaa kalenteri niiden välistä. Lista pysyy samana ja näytettävät tiedot vaihtuvat päivän mukaan. Kirjaukset tallentuvat automaattisesti. Takaisin palaa edelliseen näkymään. Tuleville päiville voi merkitä aikomuksia.
+- Aion ja Tehty ovat erillisiä. Myös liukusäädin, lukema tai laskuri voi toteuttaa aikomuksen. Suunnitellut näyttää saman päivän aikomukset myös toteutumisen jälkeen. Pelkkä Ei ei lisää suunnitelmaa.
+- Plussa → Lomakkeet → Uusi lomake. Valitse mittarit ja järjestä ne. Sama kirjaus näkyy kaikissa lomakkeissa. Kortissa voi valita yhden päiväarvon tai useita havaintoja ja niiden laskentatavan. Jokainen täyttyvä lomakkeen ehto nostaa lomaketta listalla. Esimerkiksi kellonaika, viikonpäivä ja viikon parillisuus voivat osua yhtä aikaa. Tasatilanteessa oma järjestys ratkaisee. Kaikki lomakkeet ovat valittavissa. Osioiden ehdot rajaavat kysymyksiä erikseen.
+- Tavoitteet → kortin kynä → Keston seuranta. Valinnainen sallii pelkän kuittauksen. Pakollinen pyytää keston ennen kuittausta. Ajanotto-kirjaustavassa minuutit ovat itsessään mittarin arvo. Valitse halutessasi Nyt-lomake ja tallenna kortti.
+- Nyt → Aloita. Ajanotto jatkuu muualla ja uudelleenlatauksen yli. Plussan Nyt-rivi avaa liitetyn lomakkeen tai suoraan kortin. Pysäytys kuittaa suorituksen. Minuutin ajan voit napauttaa Valmis · Peru ja vahvistaa punaisesta Peru?-painikkeesta. Napautus sen ulkopuolelle sulkee vahvistuksen. Lomakkeen muut kirjaukset säilyvät.
+- Pitkä painallus Nyt-näkymän ajastinpainikkeeseen tai Lisää aika avaa päivät ja kellonajat. Lomakkeella pitkä painallus kuittaukseen tai Kesto avaa tunti- ja minuuttirullat. Aiemman suorituksen aikaa voi muuttaa Nyt-näkymän historiassa. Lisää kerta säilyttää aiemman ajan.
+- Tilastot → Ajankäyttö näyttää 1, 7 tai 30 päivän minuutit, suoritusmäärän, kestollisten osuuden ja keskikeston. Poimi-valinnassa Kesto ja Keskikesto ovat minuutteja. Suorituskerrat, Tehty, Aion ja mitattu arvo ovat käytettävissä erikseen kortin asetusten mukaan. Pelkkä kuittaus lasketaan yhdeksi suoritukseksi, kun päivän kesto puuttuu. Puuttuva kesto ei laske keskiarvoa. Keskiyön yli jatkuva kerta kuuluu aloituspäivälle ja minuutit jakautuvat paikallisen ajan mukaan.
+
 - Tavoitteet → laskentakortin Poimi. Vaihtoehtoisesti avaa kynä. Poimi ja painotetun laskun Painot pysyvät yläreunassa, Peruuta ja tallennus alareunassa. Nimi ja symboli ovat samalla rivillä. Lähteen laskenta, päivät ja siirto ovat näkyvissä ilman erillistä avausta.
 - Poimi-ikkunassa hae nimellä tai rajaa tunnisteella. Valitse tietoja usealta kortilta tai samalta kortilta. Mintunväri ja merkki osoittavat valinnan. Toinen napautus poistaa sen. Jo mukana olevaa tietoa tai kehäviittausta ei voi poimia. Peruuta, Esc ja napautus ikkunan ulkopuolelle hylkäävät poiminnan.
 - OK siirtää valitut tiedot kortin luonnokseen. Tallenna kortti hyväksyy luonnoksen. Asetusten muokkaustilassa hyväksy myös Valmis. Kirjaan itse -kortille valitse ensin kynästä Lasketaan, jos kortin kirjaustapaa voi vaihtaa. Yksi arvo vaihtaa yhden lähteen. Omassa kaavassa lisää uudet muuttujat kaavaan itse.
@@ -27,8 +36,7 @@
 
 - Tavoitteet-välilehdellä napautus avaa kehityksen ja alakortit samaan listaan. Kynä avaa kortin muokkauksen. Uuden kortin voi kirjata itse tai laskea lähteistä. Ensimmäinen tallennus korttimuokkaimesta tai taulukosta muuntaa vanhojen ryhmien painot nimetyiksi laskennan lähteiksi. Sen jälkeen siirto tai uuden alakortin lisääminen ei muuta pisteitä. Uuden lähteen voi ottaa mukaan ylemmän kortin kynästä. Vanha ryhmämuokkain on käytettävissä asetuksissa vain ennen muunnosta.
 - Valitse kortista kirjaamistapa, päivän havaintojen käsittely, kuittaus ja ajanotto. Näytettävän arvon lisäksi voi seurata pisteitä. Tavoitteen summa, keskiarvo tai painotetut keskiarvot ja oma pistekäyrä ovat samassa kortissa. Laskentaan voi poimia arvoja, pisteitä, aikomuksia, kestoja ja toisia laskuja. Asetuksissa voi edelleen järjestää etusivun ja renkaat.
-- Alapalkin plussasta avautuvat Aamu, Päivä, Ilta ja Kaikki. Salitreeni näkyy, jos vastaava kortti löytyy. Näkymien sisältö ja järjestys ovat muokattavissa, omia saa lisätä. Etusivun ehdotus ja osioiden näkyvyys määritetään erikseen. Päivän ominaisuuksissa voi asettaa viikonpäivät, vuoroviikot ja omat poikkeukset. Näkymiä saa avata myös ehdotusaikojen ulkopuolella.
-- Aion ei kuittaa toteumaa. Samalle päivälle kirjattu tieto näkyy kaikissa näkymissä. Palkki seuraa sormea portaattomasti. Numero näyttää lähimmän sallitun arvon, joka tallentuu vasta irrotettaessa. Esc peruu vedon. Pystyvieritys ei muuta arvoa. Usean havainnon mittarilla voi kirjata tai korjata yksittäisen havainnon. Päiväkirjassa on aikajana. Ajastin säilyy uudelleen lataamisen yli. Ajat kohdistuvat aloituspäivälle.
+- Liukusäädin seuraa sormea portaattomasti. Lähin sallittu arvo tallentuu irrotettaessa. Esc peruu vedon. Pystyvieritys säilyttää arvon.
 - Holvin tiedostoversio on 2. Tahti lukee myös version 1 ja vanhat paikalliset tiedot. Lataa uusi versio kaikilla laitteilla ennen synkronointia.
 - Yläpalkin nuolikehä avaa Holvi-yhteyden tai tarkistaa tilanteen heti. Vain oman seurannan tiedot siirtyvät yksityiseen Holviin tiedostoon `data/tahti.json`. Muutokset lähetetään noin 3,5 sekunnin tauon jälkeen, jos automaattinen synkronointi on valittu. Avoin sivu tarkistaa Holvin noin 45 sekunnin välein. Eri kirjaukset yhdistetään yhteisen lähtötilanteen avulla. Päällekkäiset muutokset edellyttävät valintaa. Tavoitepuu ja asetukset vertaillaan yhtenä kokonaisuutena.
 - Avain on Tahdin oma. Säilyttäminen selaimessa on valinnaista. Saman alkuperän sivut jakavat selaimen tallennustilan. Henkilökohtaiset tiedot ovat Holvissa ja sen Git-historiassa selväkielisinä. Suositus on rajata avain vain Holviin. Varmuuskopio ja tuonti toimivat JSON-tiedostona tai tekstinä. Ota kopio ennen siirtoa tai tallennusmuodon vaihtoa.
@@ -43,41 +51,29 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 - Kirjausikkunan tausta päivittyy suljettaessa. Sama näkymä hyödyntää laskutulokset ja lukujen sekä päivämäärien muotoilijat uudelleen. Päiväkirja muodostaa ensin vain näkyvät päivät ja tarkistaa, löytyykö seuraavaa. Taulukon painojen veto esikatselee jakaumaa ja laskee tuloksen irrotettaessa. Holvin tarkistuksissa vältetään toistuva kopiointi.
 - `tree.ts`, `distribution.ts`, `curve.ts` ja `windows.ts` laskevat tavoitteet. `meters.ts` ja `formula.ts` käsittelevät omat mittarit ja kaavat.
 - `goal-workspace.tsx`, `goal-table.ts` ja `goal-grid.css` sisältävät taulukon. `remove-goals.ts` tarkistaa riippuvuudet ja siivoaa viittaukset poiston yhteydessä. `composition.ts`, `source-table.tsx` ja `composition.css` hoitavat poiminnan, tunnisteet, laskun lähteet ja esikatselun. `meters.ts` ja `windows.ts` laskevat lähteiden arvot.
-- `library.tsx`, `metric-edit.tsx`, `goal-controls.tsx` ja `next.css` sisältävät korttinäkymän. `ui.tsx` ja `editor.css` pitävät muokkauksen erillään listasta. Haku, avoimet kortit ja vieritys säilyvät. Mittarin kynä ei avaa raporttia. Symbolit avautuvat omaan ikkunaan. `card-picker.tsx` käyttää samaa lähdevalikoimaa ja järjestystä kuin taulukko. `composition.ts` lisää hyväksytyt tiedot kerralla ja tunnistaa päällekkäisyydet lähdetunnuksesta. Tallennusmuoto ja aiempien päivien säännöt säilyvät. `creator.tsx` ja `ring-ui.tsx` hoitavat yleiset asetukset.
-- `views.ts`, `view-editor.tsx` ja `daily.tsx` hoitavat kirjausnäkymät ja säännöt. `controls.tsx`, `entries.ts` ja `move-log.ts` käsittelevät kirjaukset, havainnot ja ajastimet.
+- `library.tsx`, `metric-edit.tsx`, `goal-controls.tsx` ja `next.css` sisältävät korttinäkymän. `ui.tsx` ja `editor.css` pitävät muokkauksen erillään listasta. Haku, avoimet kortit ja vieritys säilyvät. Mittarin kynä ei avaa raporttia. Symbolit avautuvat omaan ikkunaan. `card-picker.tsx` käyttää samaa lähdevalikoimaa ja järjestystä kuin taulukko. `composition.ts` lisää hyväksytyt tiedot kerralla ja tunnistaa päällekkäisyydet lähdetunnuksesta. Poiminta säilyttää aiempien päivien säännöt. `creator.tsx` ja `ring-ui.tsx` hoitavat yleiset asetukset.
+- `views.ts`, `view-editor.tsx` ja `daily.tsx` hoitavat lomakkeet ja säännöt. `log-row.tsx` ja `controls.tsx` ovat yhteiset kirjauksissa ja esikatseluissa. `entries.ts`, `duration.ts`, `duration-ui.tsx` ja `move-log.ts` hoitavat havainnot, ajat ja siirrot. `logging.css` sisältää uudet näkymät. Alapalkin väli on 5–12 px näytön alaosan turvarajan mukaan.
+- Vanha tallennus säilyy luettavana. Uudet valinnaiset tiedot kattavat keston pakollisuuden, lomakeviitteen, aikajakson tunnisteen ja osat, kellonajattoman keston sekä kuittauksen palautuksen peruttaessa. Lomakkeet käyttävät aiempia kirjausnäkymiä. Ota varmuuskopio ja päivitä kaikki laitteet ennen synkronointia.
 - `storage.ts`, `vault.ts` ja `vault-ui.tsx` käsittelevät paikallisen tallennuksen, tuonnin ja synkronoinnin. Selaimen aiemmat avaimet ja tilat säilyvät.
 
 ## Tarkistukset ja jatko
 
-60/60 laskenta- ja tallennustestiä sekä koko Chromium-sarja läpäisty. Mukana olivat taulukko ja sen pikanäppäimet, neljä teemaa, mittarit, renkaat, kahden välilehden tallennus ja varmuuskopio. Kahden laitteen Holvi-jäljitelmässä OK ei lähettänyt luonnosta. Tallenna kortti siirsi kolme lähdettä ja säilytti kirjaukset.
+Koonti `npm ci` ja `npm run julkaisu`. HTML on 825 695 tavua. `sh tahti/testit/aja.sh` läpäisi koko Chromium 158 -sarjan 320, 390, 1280 ja 1440 px leveydessä. Mukana olivat kaikki teemat, mittarit ja renkaat, Poimi, tavoitetaulukko, kaksi välilehteä, täysi tallennustila ja kahden laitteen Holvi-jäljitelmä.
+
+Kirjausreitti testattiin Chromiumissa ja WebKitissä 320 × 568 ja 390 × 844 px pysty- ja vaakasuunnassa sekä 1280 ja 1440 px leveydessä. Ajan umpeutumisen korjaus testattiin molemmilla selaimilla 390 px leveydessä. Alapalkin alle jäi 5 px, kun selain ilmoitti turvarajaksi 0 px. Jos selain ilmoittaa 34 px, väli on laskennallisesti noin 11 px.
+
+68/68 laskenta- ja tallennustestiä. Uudet kokeet kattavat yhdistelmän Aion, suoritus ja kesto, rinnakkaiset ajastimet, keskiyön, puuttuvat kestot, perumisen, päällekkäisyydet, lomakkeiden ehdot ja Holvi-yhdistelyn. Testit käyttävät kuvitteellisia tietoja.
+
+`testit/now.py` käyttää alapalkkia, päivämäärän nuolia, kalenteria, kahta saman mittarin sisältävää lomaketta, ajastimen käynnistystä ja pysäytystä, uudelleenlatausta, aiemman ajan lisäystä, kestorullia ja historiaa. 390 px koe tarkistaa lisäksi kortin kynän, Nyt-lomakkeen vaihdon, kolmen aikatiedon poiminnan samaan laskuun ja minuutin perumisajan umpeutumisen. Nopeutettu kello paljasti vanhentuneen painikkeen. Nyt ruudun kello pysähtyy vasta, kun viimeinen perumisaika on mennyt ohi. Selainohjeena Modern Web Guidance, kosketus ja näytön koko.
+
+### Aiemman korttimuokkauksen tarkistukset
 
 Vertailu versioon `c991383` 33 lisäkortin testilistalla. Chromiumissa 390 × 844 px kynän y-sijainti muuttui muokkausta avatessa 373 → 0 px. Listan vieritys muuttui 395 → 0 px. OK siirsi nimikenttää 52 → 0 px ja symbolivalinta laskutapaa 372 → 0 px. Laskutapojen korkeus pieneni 126 → 85 px, lähdelistan tila kasvoi 490 → 605 px. Kolmen lähteen lisäys suljetulta kortilta tallennukseen vie 7 → 6 napautusta ilman hakua tai painojen säätöä.
 
 Chromium ja WebKit, 320 × 568 ja 390 × 844 px pystyssä ja vaakasuunnassa sekä 1280 ja 1440 px. Kaikissa 12 kokeessa listan vieritys ja kynän paikka säilyivät poiminnan ja muokkauksen ajan. Tunnisteet, näppäimistö, peruutus, hakuun paluu, kehäviittaukset, painot, jakso ja uudelleenlataus tarkistettiin kuvitteellisilla tiedoilla. `testit/picker.py` valvoo myös pitkän listan, muokkauspalkin ja lähteen sijaintia. Chromiumin ja WebKitin kokeessa rajattiin näppäimistön aikana näkyväksi alueeksi 280–300 px. Kenttä ja vahvistuspainike jäivät näkyviin. Selainohjeena Modern Web Guidance, dialog.
 
-HTML on 799 195 tavua. Chromiumin 390 px esimerkkikokeessa mediaanit ennen ja jälkeen olivat tavoitelistan avauksessa 24 → 20 ms, kynästä 45 → 50 ms, poimintaikkunan avauksessa 126 → 53 ms ja valinnoissa 4,0 → 3,6 ms. Mittaus päättyi asetteluun, piirtämistä ei mitattu. Pienessä otoksessa kuormitus vaihteli. WebKitin osapikselien pyöristys korjattiin ennen lopullista poimintakoetta.
-
-### Aiempi ulkoasun tarkistus 29.12.
-
-Selaimissa Chromium 158 ja WebKit 26.5 kokeiltiin teemojen vaihtoa, uudelleenlatausta, liukusäädintä, tavoitteita, päiväkirjaa, tilastoja ja ikkunoita pysty- ja vaakakoossa. Alkuperäinen etusivu vastasi lähtöversiota pikselilleen kummassakin selaimessa 390 ja 1280 px leveydellä. Uusien teemojen tekstikontrastin otoksessa pienin suhde oli 5,95:1. Kuvan siirtokoko on Alkuperäisessä 1 911 028 tavua, Havussa 140 270, Iltaruskossa 93 958 ja Revontulissa 100 300. Valinta ei lataa muiden teemojen kuvia.
-
-Paikallinen nopeuskoe, 390 × 844 px, samat 90 esimerkkipäivää ja 365 päivän kuvaaja. Chromiumissa Yöuni-säätimen näppäimestä asetteluun kului neljän 20 muutoksen sarjan mediaaneina ennen 4,7–5,8 ms, nyt Alkuperäisessä 3,9–7,1 ms ja Havussa 4,2–5,0 ms. Päiväkirjan avauksen mediaani kuudesta kokeesta oli vastaavasti 52,6 / 23,9 / 39,8 ms. Nämä ajat eivät sisällä piirtämistä.
-
-Erillinen `requestAnimationFrame`-koe kattoi pikakirjauksen, Unen laatu -säätimen hitaan vedon 40 kohdassa, ikkunan vierityksen, sulkemisen ja sivun vierityksen. Chromiumin CLS oli 0. Otsikkokortin ja alavalikon mitat ja sijainnit säilyivät kummassakin selaimessa. Alla on kehysväli millisekunteina muodossa mediaani / 95. prosenttipiste. Havu on uusista kuvista suurin.
-
-| Selain ja näkymä | Avaus | Veto | Ikkunan vieritys | Sulkeminen | Sivun vieritys |
-| --- | --- | --- | --- | --- | --- |
-| Chromium ennen | 16,7 / 83,3 | 16,7 / 50 | 16,7 / 66,6 | 16,7 / 33,4 | 16,7 / 16,8 |
-| Chromium Alkuperäinen | 16,7 / 50 | 16,7 / 33,4 | 33,3 / 50 | 16,7 / 16,8 | 16,7 / 16,7 |
-| Chromium Havu | 16,7 / 33,3 | 16,7 / 16,7 | 16,7 / 16,7 | 16,7 / 33,4 | 16,7 / 16,7 |
-| WebKit ennen | 16 / 595 | 28 / 59 | 79 / 122 | 16 / 307 | 297 / 452 |
-| WebKit Alkuperäinen | 28 / 683 | 38 / 72 | 76 / 138 | 14 / 199 | 64 / 140 |
-| WebKit Havu | 17 / 396 | 17 / 43 | 64 / 104 | 21 / 237 | 38 / 67 |
-
-Chromiumissa vähintään 34 ms:n välejä oli koko kokeessa ennen 24, Alkuperäisessä 12 ja Havussa yksi (sulkeminen, 50 ms). WebKitin Linux-versiossa sivun vieritys keveni, mutta etenkin kirjausikkunassa oli pitkiä välejä. Alkuperäisen teeman erillinen taustataso on WebKitissä käytössä vain, kun ikkunoita ei ole auki. Näin pikakirjauksen sumennus säilyy ja käyttää samaa taustaa kuin ennen päivitystä. Alkuperäisen teeman veto oli yhä hitaampi kuin lähtöversiossa tässä ajossa. WebKit ei tarjonnut CLS-mittausta. Tulokset vaihtelevat kuorman mukaan.
-
 ### Seuraavaksi
 
-Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Varmista Safarissa, että näppäimistö jättää hakutulokset ja painikkeet näkyviin sekä pystyssä että vaaka-asennossa. Tarkista sormella vieritys, painojen veto ja paluu pitkälle listalle. Tuntuuko 1–5-säätimen pysähtyminen sopivalta? Tarvitaanko kortista sekä arvo että pisteet rinnakkain?
+Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista Safarissa alapalkin osuminen kotieleen lähelle, pitkä painallus, kestorullien tuntuma, päivämäärän ja kellonajan valitsimet sekä näppäimistön peittämä alue. Avoin kysymys on, palvelevatko keston pikavalinnat ja 5–12 px alaväli käyttöä sormella.
 
 ## Emilin kommentit

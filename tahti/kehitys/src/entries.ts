@@ -5,10 +5,11 @@ import {setValue,readValue} from './insights.ts'
 export const summaries={sum:'Summa',mean:'Keskiarvo',last:'Viimeisin',first:'Ensimmäinen',max:'Suurin',min:'Pienin',count:'Lukumäärä',change:'Muutos päivän aikana'}
 export type Aggregate=keyof typeof summaries
 export type Observation={at:number,value:number,picks?:string[],session?:number}
-export type Span={start:number,end?:number}
+// One event can have several local-day segments. Only the first counts as a visit.
+export type Span={start:number,end?:number,event?:string,part?:boolean,until?:number,manual?:boolean,savedAt?:number}
 export type Records={
   samples?:Record<string,Observation[]>,spans?:Record<string,Span[]>,intents?:Record<string,boolean>,
-  skipped?:Record<string,boolean>,tags?:string[]
+  timeMark?:Record<string,'none'|'plan'|'skip'>,skipped?:Record<string,boolean>,tags?:string[]
 }
 export const clock=(ts:number)=>new Date(ts).toLocaleTimeString('fi-FI',{hour:'2-digit',minute:'2-digit',hour12:false})
 export const hhmm=(ts:number)=>[new Date(ts).getHours(),new Date(ts).getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')
@@ -52,12 +53,20 @@ export function record(day:Day,n:Node,items:Observation[]){
 export function status(day:Day,n:Node,state:'done'|'plan'|'skip'|undefined){
   const id=markKey(n),d={...day}
   d.actions=mapUpdate(day.actions,id,state==='skip'?undefined:state)
-  d.intents=mapUpdate(day.intents,id,state&&(state==='plan'||day.intents?.[id]||day.actions?.[id]==='plan'||state==='skip'&&n.plan)?true:undefined)
+  d.intents=mapUpdate(day.intents,id,state&&(state==='plan'||day.intents?.[id]||day.actions?.[id]==='plan')?true:undefined)
   d.skipped=mapUpdate(day.skipped,id,state==='skip'?true:undefined)
   if(!d.actions)delete d.actions
   if(!d.intents)delete d.intents
   if(!d.skipped)delete d.skipped
   return d
+}
+// Intent and completion are separate. A completed plan stays in the day's list.
+export function togglePlan(d:Day,n:Node){
+  const id=markKey(n)
+  if(d.actions?.[id]!=='done'&&!d.skipped?.[id])return status(d,n,d.actions?.[id]==='plan'?undefined:'plan')
+  const next={...d,intents:mapUpdate(d.intents,id,d.intents?.[id]?undefined:true)}
+  if(!next.intents)delete next.intents
+  return next
 }
 export function elapsed(d:Day|undefined,id:string,now=Date.now()){
   const items=d?.spans?.[id]

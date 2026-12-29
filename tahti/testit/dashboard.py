@@ -77,7 +77,8 @@ with sync_playwright() as pw:
             assert '75' in p.locator('dialog').inner_text()
             click('Sulje')
             click('Uusi kirjaus')
-            p.locator('.view-tabs').get_by_role('button',name='Päivä',exact=True).click()
+            click('Lomakkeet')
+            p.locator('.form-list').get_by_role('button',name='Päivä',exact=True).click()
             assert not p.locator('.power').count()
             slider=p.locator('.glow').first
             slider.scroll_into_view_if_needed()

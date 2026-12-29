@@ -21,8 +21,9 @@ with sync_playwright() as p:
                 else: page.screenshot(path=fn)
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),name
             if page.locator('dialog').count():assert page.evaluate('document.querySelector(".sheet-body").scrollWidth <= document.querySelector(".sheet-body").clientWidth+1'),name
-        def tab(name):page.locator('.view-tabs').get_by_role('button',name=name,exact=True).click()
-        def mark(name):page.locator('.punch').filter(has_text=name).first.click()
+        def tab(name):
+            if not page.locator('.form-list').count():c('Lomakkeet')
+            page.locator('.form-list').get_by_role('button',name=name,exact=True).click()
         def fld(name):return page.get_by_label(name,exact=True).last
         def start(el):page.locator(el).first.evaluate("e=>e.scrollIntoView({block:'start'})")
         def stored():return page.evaluate('JSON.parse(localStorage.getItem("seuranta-v1-mode-sample"))')
@@ -32,10 +33,9 @@ with sync_playwright() as p:
             c('Uusi kirjaus')
             tab('Aamu')
             s('nam')
-            x=page.locator('.punch').filter(has_text='Salitreeni').first
-            if 'Tehty' in x.inner_text():x.click()
-            if 'Aion' not in x.inner_text():x.click()
-            assert 'Aion' in x.inner_text()
+            x=b('Aion · Salitreeni')
+            if x.get_attribute('aria-pressed')!='true':x.click()
+            assert x.get_attribute('aria-pressed')=='true'
             glow=page.locator('.glow').first
             glow.scroll_into_view_if_needed()
             glow.click(position={'x':90,'y':28})
@@ -43,35 +43,35 @@ with sync_playwright() as p:
             assert float(val)>0
             s('nglow')
             tab('Ilta')
-            assert 'Aion' in page.locator('.punch').filter(has_text='Salitreeni').inner_text()
+            assert b('Aion · Salitreeni').get_attribute('aria-pressed')=='true'
             s('nnight')
             tab('Päivä')
             assert page.locator('.glow').first.get_attribute('aria-valuenow')==val
-            c('Valmis')
+            c('Sulje')
             assert page.locator('.today-views').get_by_text('Salitreeni',exact=True).is_visible()
             page.locator('.today-views').get_by_text('Salitreeni',exact=True).click()
             c('Käynnistä Salitreeni')
             s('ngym')
-            c('Valmis')
+            c('Sulje')
             page.reload()
-            page.locator('.live-timer').get_by_text('Pysäytä').click()
-            c('Uusi kirjaus');tab('Ilta');mark('Salitreeni')
-            assert 'Tehty' in page.locator('.punch').filter(has_text='Salitreeni').inner_text()
-            c('Muokkaa näkymää · Ilta')
+            c('Nyt');c('Pysäytä Salitreeni')
+            c('Uusi kirjaus');tab('Ilta')
+            assert b('Tehty · Salitreeni').get_attribute('aria-pressed')=='true'
+            c('Muokkaa lomaketta · Ilta')
             s('nnightbuild')
             assert fld('Alkaen').first.bounding_box()['width']>89
             c('Peruuta muokkaus')
-            c('Uusi kirjausnäkymä')
-            fld('Näkymän nimi').fill('Pikakirjaus')
+            c('Lomakkeet');c('Uusi lomake')
+            fld('Lomakkeen nimi').fill('Pikakirjaus')
             c('Vain plusvalikossa')
             fld('Etsi mittaria').fill('Rinta')
             page.locator('.pick-one').filter(has_text='Rinta').first.click()
             c('＋ Aikomukset')
             start('.view-block')
             s('neditor')
-            c('Tallenna näkymä')
+            c('Tallenna lomake')
             assert page.locator('.amount-face').filter(has_text='Rinta').count()==1
-            c('Valmis')
+            c('Sulje')
             c('Tavoitteet')
             s('nlist')
             c('Muokkaa mittaria · Voimavarat')
@@ -107,7 +107,7 @@ with sync_playwright() as p:
             c('Lisää Kahvit');c('Lisää Kahvit')
             assert page.locator('.steps b').first.inner_text()=='2'
             s('ncoffee')
-            c('Valmis')
+            c('Sulje')
             c('Uusi kortti')
             fld('Kortin nimi').fill('Oma suunta')
             c('Lasketaan')
@@ -123,7 +123,7 @@ with sync_playwright() as p:
             c('Tilastot');s('nstats');c('Päiväkirja');s('njournal')
             c('Uusi kirjaus')
             tab('Pikakirjaus')
-            c('Valmis')
+            c('Sulje')
             result=stored()
             assert len(result['tree']['views'])==5
             assert next(n for n in result['tree']['nodes'] if n['label']=='Rinta')['goal']==9

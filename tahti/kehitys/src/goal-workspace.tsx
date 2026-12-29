@@ -1,3 +1,4 @@
+import {timed} from './duration.ts'
 import {type Pick,allTags,orderedRows,gridBase,emptyMeter,pickOptions,rowPicks,archiveOne,addInput,combined,calculated} from './composition.ts'
 import {type PickControls,SourceTable,Tags,References,PickButton,dragType} from './source-table.tsx'
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
@@ -143,7 +144,7 @@ function ExtraCells({t,n,old,mode,commit,open}:{t:Tree,n:Node,old?:Node,mode:Mod
         <button className="grid-switch" aria-label={headers.visibility[i]+' · '+label} aria-pressed={t[p].includes(n.id)} onClick={()=>commit(place(t,p,n.id))}>{t[p].includes(n.id)?<Check size={15}/>:<Plus size={14}/>}</button>
       </td>)}
       <td><div className="grid-toggle">{(['off','value','score'] as const).map((v,i)=><button key={v} disabled={v==='score'&&!scoreEnabled(t,n)} aria-label={['Ei rengasta','Arvorengas','Pisterengas'][i]+' · '+label} aria-pressed={ring===v} onClick={()=>commit(setQuickRing(t,n,v))}>{['Pois','Arvo','Pisteet'][i]}</button>)}</div></td>
-      {toggle('Kuittaus',canMark(n),()=>patch({check:!canMark(n),plan:false}),n.kind==='button')}
+      {toggle('Kuittaus',canMark(n),()=>patch({check:!canMark(n)}),n.kind==='button')}
     </>
   }
   const type=controlOf(n)
@@ -164,8 +165,8 @@ function ExtraCells({t,n,old,mode,commit,open}:{t:Tree,n:Node,old?:Node,mode:Mod
         return <button key={k} aria-label={title+' · '+label} aria-pressed={k==='more'?more:(n.repeat??'')===k}
           title={k==='more'&&more?summaries[n.repeat!]:title} onClick={()=>k==='more'?open('repeat'):patch({repeat:k as Node['repeat']||undefined})}>{['Yksi','Σ','KA',more?summaries[n.repeat!].slice(0,4)+'.':'···'][i]}</button>
       })}</div>}</td>
-    {toggle('Aion',!!n.plan,()=>patch({plan:!n.plan,check:true}))}
-    {toggle('Ajastin',!!n.timer||type==='timer',()=>patch({timer:!n.timer}),type==='timer')}
+    {toggle('Aion',!!n.plan,()=>patch({plan:!n.plan}))}
+    {toggle('Ajastin',timed(t,n),()=>patch({timer:!timed(t,n),durationRequired:false}),type==='timer')}
   </>
 }
 
@@ -179,9 +180,9 @@ function MassEdit({nodes,t,commit,clear,warn,mode}:{mode:Mode,nodes:Node[],t:Tre
       let next=t
       for(const row of nodes){
         if(flag==='plan'){
-          if(!!row.plan!==on)next=updateNode(next,{...row,plan:on,check:on||row.check})
+          if(!!row.plan!==on)next=updateNode(next,{...row,plan:on})
         }else if(flag==='timer'){
-          if(controlOf(row)!=='timer'&&!!row.timer!==on)next=updateNode(next,{...row,timer:on})
+          if(controlOf(row)!=='timer'&&timed(next,row)!==on)next=updateNode(next,{...row,timer:on,durationRequired:false})
         }else if(next[flag].includes(row.id)!==on)next=place(next,flag,row.id)
       }
       commit(next);clear();return

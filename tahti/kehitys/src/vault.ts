@@ -23,6 +23,7 @@ function verifyNodes(nodes:Node[]){
   if(byId.size!==nodes.length)throw Error()
   for(const n of nodes){
     if(typeof n.id!=='string'||typeof n.label!=='string'||!Object.hasOwn(kinds,n.kind))throw Error()
+    if(n.timerForm!=null&&typeof n.timerForm!=='string'||n.durationRequired!=null&&typeof n.durationRequired!=='boolean')throw Error()
     if(n.tags!=null&&(!Array.isArray(n.tags)||n.tags.some(tag=>typeof tag!=='string')))throw Error()
     if(n.period!=null&&!period(n.period)||n.method==='blend'&&!validMix(n.mix)||n.curve&&(!Array.isArray(n.curve)||n.curve.length!==101||n.curve.some(v=>!Number.isFinite(v))))throw Error()
     if(n.kind==='choice'&&(!Array.isArray(n.options)||n.options.some(o=>typeof o.label!=='string'||!Number.isFinite(o.value))))throw Error()
@@ -46,7 +47,16 @@ function verify(data:Data,allowSample=false){
     }
     if(d.tags&&(!Array.isArray(d.tags)||d.tags.some(v=>typeof v!=='string')))throw Error()
     for(const samples of Object.values(d.samples??{}))if(!Array.isArray(samples)||samples.some(row=>!Number.isFinite(row.value)||!Number.isFinite(row.at)||row.picks&&!Array.isArray(row.picks)))throw Error()
-    for(const spans of Object.values(d.spans??{}))if(!Array.isArray(spans)||spans.some(row=>!Number.isFinite(row.start)||row.end!=null&&(!Number.isFinite(row.end)||row.end<row.start)))throw Error()
+    if(d.timeMark&&(!object(d.timeMark)||Object.values(d.timeMark).some(v=>!['plan','skip','none'].includes(v))))throw Error()
+    for(const spans of Object.values(d.spans??{})){
+      if(!Array.isArray(spans))throw Error()
+      for(const row of spans){
+        if(!Number.isFinite(row.start)||row.end!=null&&(!Number.isFinite(row.end)||row.end<row.start))throw Error()
+        if(row.until!=null&&(!Number.isFinite(row.until)||row.end==null||row.until<row.end))throw Error()
+        if(row.event!=null&&typeof row.event!=='string'||row.savedAt!=null&&!Number.isFinite(row.savedAt))throw Error()
+        if(row.part!=null&&typeof row.part!=='boolean'||row.manual!=null&&typeof row.manual!=='boolean')throw Error()
+      }
+    }
     if(d.extra&&!Object.values(d.extra).every(Number.isFinite)||d.answers&&!Object.values(d.answers).every(Array.isArray))throw Error()
   }
   const t=data.tree

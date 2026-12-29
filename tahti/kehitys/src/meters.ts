@@ -1,3 +1,4 @@
+import {dayTime,timed} from './duration.ts'
 import {ringIds} from './rings.ts'
 import {type Interval,validMix,rolling} from './windows.ts'
 import {clamp,duration,num,offset,scores} from './model.ts'
@@ -50,7 +51,13 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
         {source:'rate:'+n.id,label:label+' · täyttymisaste',unit:'%',low:0,high:100,group:'Täyttymisasteet'},
         {source:'target:'+n.id,label:label+' · tavoite',unit:scoredUnit,low:0,high:n.goal,group:'Tavoitemäärät'})
     }
-    if(n.timer||n.control==='timer'||s.tree.views?.some(v=>v.session===n.id)||n.id==='gym')options.push({source:'time:'+n.id,label:label+' · kesto',unit:'min',low:0,high:60,group:'Ajanotto'})
+    if(!n.source&&timed(s.tree,n)){
+      options.push({source:'time:'+n.id,label:label+' · kesto',unit:'min',low:0,high:60,group:'Ajanotto'},
+        {source:'runs:'+n.id,label:label+' · suorituskerrat',unit:'kpl',low:0,high:5,group:'Ajanotto'},
+        {source:'avgtime:'+n.id,label:label+' · keskikesto',unit:'min',low:0,high:60,group:'Ajanotto'})
+    }
+    if(!n.source&&(!buttonLike(n)&&(n.plan||n.check||timed(s.tree,n))||n.calc&&!n.plan&&!n.check&&timed(s.tree,n)))
+      options.push({source:'done:'+n.id,label:label+' · tehty',unit:'pv',low:0,high:1,group:'Tehty-merkinnät'})
     if(n.repeat)options.push({source:'visits:'+n.id,label:label+' · havaintoja',unit:'kpl',low:0,high:10,group:'Havaintomäärät'})
     if(n.plan)options.push({source:'intent:'+n.id,label:label+' · aikomus',unit:'pv',low:0,high:1,group:'Aikomukset'})
     if(n.kind==='group'&&!n.independent||scoreEnabled(s.tree,n))options.push({source:'score:'+n.id,label:label+' · pisteet',unit:'p',low:0,high:100,group:archived?'Arkisto':'Tavoitepisteet'})
@@ -190,6 +197,12 @@ export function makeReader(s:Data){
     else if(id.startsWith('time:')){
       const ended=s.days[date]?.spans?.[id.slice(5)]?.filter(s=>s.end!=null)
       if(ended?.length)v=ended.reduce((sum,row)=>sum+row.end!-row.start,0)/60000
+    }else if(/^(runs|avgtime|done):/.test(id)){
+      const n=index.get(id.split(':')[1]),d=s.days[date]
+      if(n&&d){
+        const {average,count}=dayTime(d,n)
+        v=id.startsWith('runs:')?count:id.startsWith('done:')?Number(d.actions?.[markKey(n)]==='done'):average==null?undefined:average/60000
+      }
     }else if(id.startsWith('visits:')){
       const n=index.get(id.slice(7))
       if(n?.field)v=s.days[date]?.samples?.[n.field.key]?.length??(rawValue(n,s.days[date])==null?undefined:1)
