@@ -1,0 +1,72 @@
+/* The picker uses colour swatches so it never requests the other landscapes. */
+.themes{margin:12px 0 14px;padding:0;border:0;min-width:0}
+.themes legend{font-weight:600;padding:0 0 10px;font-size:15px}
+.theme-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.theme-options label{position:relative;cursor:pointer}
+.theme-options input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.theme-options span{display:flex;align-items:center;gap:8px;font-weight:540;font-size:14px;border:1px solid #ffffff26;background:#ffffff05;border-radius:13px;min-height:47px;padding:5px 10px}
+.theme-options input:checked+span{border-color:var(--mint);background:#68dcc211}
+.theme-options input:focus-visible+span{outline:2px solid var(--mint);outline-offset:2px}
+.theme-options svg{margin-left:auto;color:var(--mint)}
+.theme-options i{width:25px;height:25px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 1px #ffffff35}
+.swatch-aamu{background:linear-gradient(155deg,#ffda8a,#fc9865 44%,#216266 46%,#0b242c)}
+.swatch-havu{background:linear-gradient(145deg,#f6d67a,#91ad48 40%,#345e39 42%,#10261f)}
+.swatch-rusko{background:linear-gradient(160deg,#ffb45f,#e46c57 47%,#844158 49%,#311d31)}
+.swatch-revontulet{background:linear-gradient(145deg,#20347c 15%,#70e6ef 38%,#6975e9 46%,#152652 68%)}
+.themes small{display:block;margin-top:8px}
+@media(max-width:380px){
+  .theme-options span{padding:4px 6px;gap:5px;font-size:13px}
+  .theme-options i{width:20px;height:20px}
+}
+
+/* Only the chosen image is used. The default theme keeps the original colours and crop. */
+:root[data-theme=havu]{
+  --scene:url('/teemat/havu.webp');--night:10 25 20;--panel:22 48 38;--lit:34 64 46;
+  --faint:#b8cabd;--soft:#d1e1d4;--crop:45%;
+}
+:root[data-theme=rusko]{
+  --scene:url('/teemat/rusko.webp');--night:33 18 30;--panel:54 31 49;--lit:72 42 57;
+  --faint:#d6bdcd;--soft:#efdce7;--crop:22%;
+}
+:root[data-theme=revontulet]{
+  --scene:url('/teemat/revontulet.webp');--night:11 20 44;--panel:23 39 73;--lit:36 55 96;
+  --faint:#b8c7e4;--soft:#d5e2f8;--crop:31%;
+}
+:root[data-theme]{--scene-panel:rgb(var(--panel));--scene-base:rgb(var(--night));background:var(--scene-base)}
+[data-theme] body{background:var(--scene-base)!important}
+[data-theme] #root{isolation:isolate}
+/* Use the quieter left side for the page. One static layer, independent of page length. */
+[data-theme] #root::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(to bottom,var(--scene-base),rgb(var(--night)/.76) 23%,rgb(var(--night)/.56) 50%,rgb(var(--night)/.68) 77%,var(--scene-base)),
+    var(--scene) var(--crop) center/auto 100% no-repeat;
+}
+@media(min-aspect-ratio:1/1){
+  [data-theme] #root::before{background-size:100% 100%,max(156vw,300vh) auto;background-position:center,3% 48%}
+}
+[data-theme] .hero,[data-theme] .ring-extension{background:var(--scene-panel)}
+[data-theme] .hero-art{background-image:var(--scene);background-size:cover;background-position:77% center}
+[data-theme] .hero-shade{
+  background:linear-gradient(90deg,rgb(var(--night)/.94),rgb(var(--night)/.84) 36%,rgb(var(--night)/.66) 50%,transparent 69%),
+    linear-gradient(0deg,rgb(var(--night)/.48),transparent 32%);
+}
+@media(min-width:681px) and (max-width:940px){
+  [data-theme] .hero-shade{background:linear-gradient(90deg,rgb(var(--night)/.95),rgb(var(--night)/.84) 45%,rgb(var(--night)/.72) 59%,transparent 78%)}
+}
+@media(max-width:680px){
+  [data-theme] .hero-art{background-position:87% center}
+  [data-theme] .hero-shade{background:linear-gradient(0deg,var(--scene-panel) 5%,rgb(var(--panel)/.9) 17%,transparent 42%),
+    linear-gradient(90deg,rgb(var(--night)/.94),rgb(var(--night)/.74) 26%,transparent 60%)}
+}
+[data-theme] main .card,[data-theme] .thought,[data-theme] .library-open>.goal-surface{
+  background:linear-gradient(115deg,rgb(var(--panel)/.96),rgb(var(--panel)/.77));
+}
+[data-theme] nav,[data-theme] .today-views button{
+  background:linear-gradient(120deg,rgb(var(--lit)),var(--scene-panel));backdrop-filter:none;
+}
+[data-theme] dialog{background:var(--scene-panel)}
+[data-theme] .daily>.quick-bottom{background:linear-gradient(transparent,var(--scene-panel) 15px)}
+[data-theme] .log-date{background:linear-gradient(115deg,rgb(var(--lit)),var(--scene-panel))}
+[data-theme] .period-picker select{background:rgb(var(--lit))}
+[data-theme] .library-tools input::placeholder{color:var(--faint);opacity:1}
+[data-theme] .library-tools input,[data-theme] .period-picker{background:var(--scene-base)}

@@ -1,4 +1,5 @@
 import {GoalTable} from './goal-workspace.tsx'
+import {ThemePicker} from './theme.tsx'
 import {Shortcuts} from './daily.tsx'
 import {withDay} from './entries.ts'
 import {ActiveTimers,DayTimeline} from './controls.tsx'
@@ -34,6 +35,7 @@ import './branches.css'
 import './next.css'
 import './goal-grid.css'
 import './composition.css'
+import './theme.css'
 
 type Page='tree'|'home'|'stats'|'journal'|'challenge'
 type Modal='vault'|'transfer'|'daily'|'pick'|'entry'|'detail'|'score'|'settings'|'calendar'|'data'
@@ -243,6 +245,7 @@ function App(){
       {modal==='vault'&&<VaultPanel vault={vault} sample={sample} personal={()=>toggle(true)} backup={backup}/>}
       {modal==='transfer'&&<Transfer store={store} sample={sample} backup={backup} apply={data=>{setStore(data);go('home');setToast('Tiedot tuotu')}}/>}
       {modal==='settings'&&<div className="list">
+        <ThemePicker/>
         <button className="listrow open-grid" onClick={()=>editTable()}><SlidersHorizontal size={19}/> Tavoitetaulukko <ChevronRight className="push" size={18}/></button>
         <button className="listrow" onClick={()=>{close();setEditing(true);window.scrollTo(0,0)}}><SlidersHorizontal size={19}/> Muokkaustila <ChevronRight className="push" size={18}/></button>
         {store.prefs.story&&<button className="listrow" onClick={()=>go('challenge')}><Flag size={19}/> Viikkohaaste <ChevronRight className="push" size={18}/></button>}
