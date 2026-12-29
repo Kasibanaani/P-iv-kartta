@@ -52,6 +52,7 @@ Muut säännöt:
 - Muu kuin rakentaja ei päivitä appin `TILA.md`:n päätilaa, vain oman alaotsikkonsa (*Suunnitelmat*, *Löydökset*), jottei tule konfliktia.
 - Jos tehtävä ei sovi rooliin (esim. suunnittelijalta pyydetään koodia), sano se ja ehdota, että Emil antaa sen rakentajalle.
 - Sanat ovat sopimus, ei lukko: epäselvässä tilanteessa kysy.
+- **Karku (Emil 29.12.2026):** usea istunto yhtä aikaa. Dot käynnistää, tarkistaa ja liittää, ja jokaisella rakentajalla on oma haara ja omat tiedostot. Lue `karku/TYONJAKO.md`: se korvaa Karkun osalta säännön ”yksi rakentaja per appi”. Muihin appeihin tämä ei vaikuta.
 
 ## Appien tyyli
 
