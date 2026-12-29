@@ -18,11 +18,11 @@ Laitos.kamera=({back,pitch,g})=>{
   // Ennakoi jousen viive juostessa. Varaa reunaan tila myös sivuttaiselle
   // siirtymälle ja lähipinnalle. Etäisyyssäätö säilyy ahtaassakin tilassa.
   let vapaa=tila(p.x,p.z);
-  if(p.v>0)vapaa=min(vapaa,tila(p.x+p.vx*.30,p.z+p.vz*.30));
-  const lyhin=1.29,vara=max(.01,vapaa-1.35-lyhin),toive=back-lyhin;
+  if(p.v>0)vapaa=min(vapaa,tila(p.x+p.vx*.43,p.z+p.vz*.43));
+  const lyhin=1.15,vara=max(.01,vapaa-1.35-lyhin),toive=back-lyhin;
   const matka=lyhin+toive*vara/Math.cbrt(toive**3+vara**3);
   // Oven hartia alkaa 3,2 m korkeudelta. Kuvasuhteesta tuleva lisäkulma
   // on enintään 0,215 rad. Pidä silmä senkin kanssa aukon alapuolella.
-  const kulma=min(pitch,Math.atan(2.02/back)-.216)+.18*(1-smooth((matka-lyhin)/1.5));
+  const kulma=min(pitch,Math.atan(2.02/back)-.216)+.22*(1-smooth((matka-lyhin)/1.5));
   return {back:matka,pitch:kulma};
 };

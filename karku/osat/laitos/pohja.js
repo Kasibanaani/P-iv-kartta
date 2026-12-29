@@ -122,11 +122,11 @@ Laitos.pohja=()=>{
       for(let l=0;l<kpl;l++){
         const i=lerp(a,b,l/kpl),j=lerp(a,b,(l+1)/kpl),p=kohta(clamp(floor((i+j)/2),0,n-1));
         const s=vari(p),h=p.tila.h,ala=keskikohta(i,j,1.5);
-        seina(...ala,...koko(j-i,.28),h,s===5?0x938999:0xaaa2a5);
-        seina(...ala,...koko(j-i,.34),2.18,tummat[s]);
-        seina(...ala,...koko(j-i,.36),1.88,raidat[s]);
-        seina(...ala,...koko(j-i,.38),1.48,tummat[s]);
-        seina(...keskikohta(i,i+.16,1.5),...koko(.16,.45),h,sauma);
+        seina(...ala,...koko(j-i,.14),h,s===5?0x938999:0xaaa2a5);
+        seina(...ala,...koko(j-i,.17),2.18,tummat[s]);
+        seina(...ala,...koko(j-i,.2),1.88,raidat[s]);
+        seina(...ala,...koko(j-i,.23),1.48,tummat[s]);
+        seina(...keskikohta(i,i+.16,1.5),...koko(.16,.26),h,sauma);
         katto(...ala,...koko(j-i,.5),h-.5,sauma);
         if(s===5){
           katto(...ala,...koko(j-i,.58),6.4,teras);
@@ -148,25 +148,25 @@ Laitos.pohja=()=>{
     const koko=(leveys,pituus)=>w===4?[leveys,pituus]:[pituus,leveys];
     const h=s===5?12:6.4;
     for(let i=0;i<Math.round((h-4)*5);i++)
-      katto(x,z,...koko(7.2,i<4?3.2:.5),4+i*.2,i===1?raidat[s]:i<4?teras:0xbaaeb0);
+      katto(x,z,...koko(7.2,i<4?2.6:.5),4+i*.2,i===1?raidat[s]:i<4?teras:0xbaaeb0);
     // Aukkoon kapeneva karmi jättää tilan hartioille ja kameralle.
     for(const t of [-1,1]){
       const u=w===4?t:0,v=w===4?0:t;
-      seina(x+u*3.56,z+v*3.56,...koko(.48,.64),4.8,teras);
+      seina(x+u*3.64,z+v*3.64,...koko(.48,.64),4.8,teras);
       for(let i=0;i<4;i++)
         katto(x+u*2.75,z+v*2.75,...koko(1.5,3),3.2+i*.2,i===0?raidat[s]:sauma);
     }
     // Siiven voi tunnistaa värin lisäksi oven valoviivojen määrästä.
     const lkm=s===5?1:s;
     for(const t of [-1,1])for(let i=0;i<lkm;i++){
-      const poikki=(i-(lkm-1)/2)*.86,pitkin=t*1.65;
+      const poikki=(i-(lkm-1)/2)*.86,pitkin=t*1.41;
       katto(x+(w===4?poikki:pitkin),z+(w===4?pitkin:poikki),...koko(s===5?3.5:.56,.14),4.25,s===5?meripihka:valkea);
     }
   }
   // Hallin kahdeksan kantavaa pilaria. Käytävän jatke x=-12 on vapaa.
   for(const x of [-19,-5,6,19])for(const z of [-10,10]){
-    seina(x,z,3.8,3.8,.65,teras);
-    seina(x,z,3.5,3.5,.85,raidat[5]);
+    seina(x,z,4.2,4.2,.65,teras);
+    seina(x,z,3.9,3.9,.85,raidat[5]);
     seina(x,z,1.24,1.24,12,sauma);
     seina(x,z,1.28,1.28,4.6,tummat[5]);
     katto(x,z,1.42,1.42,4.5,meripihka);
