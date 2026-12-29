@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),vm=require('node:vm');
 const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'../..');
-const ref=process.env.M1A || '5053e2587e987fc732abda8f3c0e37b41833bff4';
+const ref=process.env.M1A || 'f59366c4f9114e2e5935c93e9ea1aa7ece1b9128';
 
 function sarja(nimi) {
   const sama=x=>({nyky:x,tuleva:x});
@@ -43,7 +43,8 @@ function avaa({juuri,palaa,aika,hahmo}) {
   b.id='testipaluu'; b.textContent='Takaisin'; b.onclick=palaa;
   b.style.cssText='width:150px;height:60px';
   const kuva=new Image();
-  kuva.src='kuvat/tupa.webp';
+  // Toisella avauksella eri osoite, jotta jo purettu kuva ei korvaa virhevastausta.
+  kuva.src='kuvat/tupa.webp'+(window.tSiivous?'?puuttuu=1':'');
   juuri.append(b,kuva);
   window.tAvattu=[aika,hahmo];
   return ()=>{window.tSiivous=(window.tSiivous||0)+1};

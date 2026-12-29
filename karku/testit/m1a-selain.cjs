@@ -155,7 +155,7 @@ async function kohtaus(p,pyynnot) {
       return [mode,tSiivous,controls.x,controls.y];
     }),['play',k,0,0]);
   }
-  assert.equal(pyynnot.length,2);
+  assert.deepEqual(pyynnot,[url+'kuvat/tupa.webp',url+'kuvat/tupa.webp?puuttuu=1']);
   await p.evaluate(()=>tAskel(3));
   assert.equal(await p.isVisible('#hud'),true);
 }
@@ -240,10 +240,10 @@ async function kierros(b,html,q) {
     await p.route('**/*',r=>{
       const u=r.request().url();
       if(u===url+q||u===url) return r.fulfill({body:html,contentType:'text/html; charset=utf-8'});
-      if(u===url+'kuvat/tupa.webp') {
+      if(u===url+'kuvat/tupa.webp'||u===url+'kuvat/tupa.webp?puuttuu=1') {
         pyynnot.push(u);
         // Yhden pikselin koetiedosto. Toisella avauksella testataan puuttuvaa kuvaa.
-        if(pyynnot.length>1) return r.fulfill({status:404});
+        if(u.endsWith('?puuttuu=1')) return r.fulfill({status:404});
         return r.fulfill({headers:{'cache-control':'no-store'},body:Buffer.from('UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA','base64'),contentType:'image/webp'});
       }
       const nimi=['manifest.webmanifest','karku-180.png','karku-192.png','karku-512.png'].find(n=>u===url+n);
