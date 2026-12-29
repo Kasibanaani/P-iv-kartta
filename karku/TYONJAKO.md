@@ -121,7 +121,7 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 | Tarina | **Alustava runko kirjattu yksityiseen suunnitelmaan 29.12.** | ei haaraa | | Emilin tarkennukset |
 | S1 | käynnissä (29.12.) | suunnittelu, ei koodia | | |
 | S2 | käynnissä (29.12.) | suunnittelu, ei koodia | | |
-| S3 | käynnissä (29.12.) | suunnittelu, ei koodia | | |
+| S3 | valmiit tekstiehdotukset (29.12.) | suunnittelu, ei koodia | | Emilin valinnat; olemassa oleva kuvitus säilyy |
 | S4 | voi aloittaa | `karku/webkit` | | |
 | R, L, V | odottaa | | | ilmeen valinta (S2) |
 | H | odottaa | | | hahmon valinta (S3) |
