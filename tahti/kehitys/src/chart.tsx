@@ -1,5 +1,5 @@
 import {useId,useState,useMemo} from 'react'
-import {asDate,clamp,dateLabel,num} from './model.ts'
+import {clamp,dateLabel,num} from './model.ts'
 
 export const mint='#63dcc0', peach='#ff986a', sky='#9abfff'
 type Values=(number|undefined)[]
@@ -65,7 +65,7 @@ export function Chart({dates,lines,limit,averages,bars=false,unit='',labelY}:{da
   const rows=useMemo(()=>shown.map(l=>({...l,paths:curves(l.values,top,660,180,bottom)})),[shown,top,bottom])
   const spot=hover==null||hover>=n?undefined:hover
   const percent=(i:number)=>(bars?(i+.5)*100/n:i*100/(n-1))+'%'
-  const label=(index:number)=>n===7?asDate(dates[index]).toLocaleDateString('fi-FI',{weekday:'short'}):dateLabel(dates[index])
+  const label=(index:number)=>n===7?dateLabel(dates[index],{weekday:'short'}):dateLabel(dates[index])
   const marks=n===7?7:Math.min(n,5)
   const ticks=Array.from({length:marks},(_,i)=>Math.round(i*(n-1)/(marks-1)))
   const read=(l:Line,i:number)=>{const v=l.values[i];return exists(v)?(l.format?l.format(v,i):num(v)+unit):'–'}

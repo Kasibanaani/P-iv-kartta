@@ -1,7 +1,14 @@
 :root{color-scheme:dark;--ink:#f3f5ef;--soft:#c2d0d5;--faint:#95abb6;--mint:#68dcc2;--peach:#ff9e6d;--accent:var(--mint);--edge:#ffffff18;--surface:#122731;--deep:#0b1b24;--gap:20px;--radius:22px;--shadow:0 7px 22px #030d141c,0 1px 3px #030d141f}
 *{box-sizing:border-box}
 html{scrollbar-gutter:stable;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#0a171f;color:var(--ink);font-size:15px;-webkit-font-smoothing:antialiased}
-body{min-height:100dvh;background:radial-gradient(ellipse at 12% -12%,#19404780,transparent 58%),radial-gradient(ellipse at 86% 45%,#102d3455,transparent 68%),#0a171f!important;background-attachment:fixed!important}
+body{--morning:radial-gradient(ellipse at 12% -12%,#19404780,transparent 58%),radial-gradient(ellipse at 86% 45%,#102d3455,transparent 68%),#0a171f;min-height:100dvh;background:var(--morning)!important;background-attachment:fixed!important}
+#root::before{position:fixed;inset:0;pointer-events:none;z-index:-1}
+/* WebKit repaints fixed gradients on scroll. While a modal locks scrolling, let its blur sample the original body instead. */
+@supports (-webkit-hyphens:auto){
+  body:where(:not(:has(dialog[open]))){background:#0a171f!important}
+  body:where(:not(:has(dialog[open]))) #root{isolation:isolate}
+  body:where(:not(:has(dialog[open]))) #root::before{content:'';background:var(--morning)}
+}
 body:has(dialog[open]){overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit;accent-color:var(--accent);-webkit-tap-highlight-color:transparent}
 button{background:none;border:0;padding:0;cursor:pointer;transition:background .18s,color .18s,filter .2s,transform .15s;outline-offset:3px}
@@ -38,7 +45,7 @@ main{animation:appear .24s ease}
 @keyframes appear{from{opacity:.3;transform:translateY(4px)}}
 .hero{position:relative;overflow:hidden;isolation:isolate;border-radius:calc(var(--radius) + 2px);background:#03363b;box-shadow:var(--shadow);min-height:clamp(286px,25.4vw,320px);display:flex;align-items:center}
 .hero-art,.hero-shade,.hero:after{position:absolute;inset:0;pointer-events:none}
-.hero-art{background:url('./morning.png') center 53%/cover no-repeat;z-index:-3}
+.hero-art{background:url('/teemat/aamu.webp') center 53%/cover no-repeat;z-index:-3}
 .hero-shade{z-index:-1;background:linear-gradient(90deg,#04262aa6,#05262b9a 26%,#06282dda 39%,#072b3077 51%,transparent 66%),linear-gradient(0deg,#03192352,transparent 34%)}
 .hero:after{content:'';border-radius:inherit;box-shadow:inset 0 0 0 1px #ffedc326}
 .hero-body{padding:34px 3.65%;position:relative}

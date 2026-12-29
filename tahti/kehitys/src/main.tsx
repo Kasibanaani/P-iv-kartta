@@ -1,4 +1,5 @@
 import {GoalTable} from './goal-workspace.tsx'
+import {ThemePicker} from './theme.tsx'
 import {Shortcuts} from './daily.tsx'
 import {withDay} from './entries.ts'
 import {ActiveTimers,DayTimeline} from './controls.tsx'
@@ -17,7 +18,7 @@ import {panels,type Node,type Data,type Place,withTree,preserveScores} from './t
 import {memo,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BookOpen,CalendarDays,ChartSpline,Check,ChevronDown,ChevronLeft,ChevronRight,Download,RefreshCw,FileJson,Flag,House,Info,Plus,Settings,SlidersHorizontal,Target} from 'lucide-react'
-import {type Area,type Entry,type Store,areas,dateLabel,localKey,offset,titles} from './model.ts'
+import {type Area,type Entry,areas,dateLabel,localKey,offset,titles} from './model.ts'
 import {currentMode,read,type Mode} from './storage.ts'
 import {Sheet} from './ui.tsx'
 import {Hero,Logo,Goals,Challenge} from './home.tsx'
@@ -34,6 +35,7 @@ import './branches.css'
 import './next.css'
 import './goal-grid.css'
 import './composition.css'
+import './theme.css'
 
 type Page='tree'|'home'|'stats'|'journal'|'challenge'
 type Modal='vault'|'transfer'|'daily'|'pick'|'entry'|'detail'|'score'|'settings'|'calendar'|'data'
@@ -53,7 +55,9 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
     const nodes=t.nodes.filter(n=>!n.source&&active(t,n)&&!n.id.startsWith('link-')&&lineage(t,n)[0].id===root.id)
     return {root,area,classic,nodes}
   })
-  const days=Object.keys(store.days).filter(d=>d<=date).sort().reverse().flatMap(key=>{
+  // Only format the visible days and one more match for the pagination button.
+  const days=[]
+  for(const key of Object.keys(store.days).filter(d=>d<=date).sort().reverse()){
     const day=store.days[key]
     const entries=folders.flatMap(({root,area,classic,nodes})=>{
       const legacy=classic&&day[area]
@@ -69,8 +73,9 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
       })
       return points.length||legacy?[{points,root,area,legacy}]:[]
     })
-    return entries.length?[{key,entries}]:[]
-  })
+    if(entries.length)days.push({key,entries})
+    if(days.length>more)break
+  }
   return <>
     <div className="page-title"><h1>Päiväkirja</h1><button className="secondary" onClick={add}><Plus size={18}/> Kirjaa</button></div>
     <div className="chips"><button aria-pressed={!filter} onClick={()=>setFilter(undefined)}>Kaikki</button>
@@ -99,7 +104,6 @@ function App(){
   const [date,setDate]=useState(today)
   const [mode,setMode]=useState<Mode>(currentMode)
   const [store,setStore]=useState<Data>(()=>withTree(read(mode,today)))
-  const [memory,setMemory]=useState<Partial<Record<Mode,Store>>>({})
   const [page,setPage]=useState<Page>('home')
   const [stack,setStack]=useState<Modal[]>([])
   const [area,setArea]=useState<Area>('sport')
@@ -155,7 +159,8 @@ function App(){
   }
   function toggle(connect=false){
     const next=sample?'personal':'sample'
-    setMemory({...memory,[mode]:store});setStore(withTree(memory[next]??read(next,today)))
+    // A different tab can save to the inactive mode. Only unsaved data needs an in-memory fallback.
+    setStore(vault.unsaved(next)??withTree(read(next,today)))
     setMode(next);setDate(today);go('home')
     if(connect)show('vault')
     setToast(next==='personal'?'Oma seuranta käytössä':'Esimerkkitila käytössä')
@@ -241,6 +246,7 @@ function App(){
       {modal==='vault'&&<VaultPanel vault={vault} sample={sample} personal={()=>toggle(true)} backup={backup}/>}
       {modal==='transfer'&&<Transfer store={store} sample={sample} backup={backup} apply={data=>{setStore(data);go('home');setToast('Tiedot tuotu')}}/>}
       {modal==='settings'&&<div className="list">
+        <ThemePicker/>
         <button className="listrow open-grid" onClick={()=>editTable()}><SlidersHorizontal size={19}/> Tavoitetaulukko <ChevronRight className="push" size={18}/></button>
         <button className="listrow" onClick={()=>{close();setEditing(true);window.scrollTo(0,0)}}><SlidersHorizontal size={19}/> Muokkaustila <ChevronRight className="push" size={18}/></button>
         {store.prefs.story&&<button className="listrow" onClick={()=>go('challenge')}><Flag size={19}/> Viikkohaaste <ChevronRight className="push" size={18}/></button>}
