@@ -6,6 +6,11 @@
 
 [Avaa tietokoneen tavoitetaulukko](https://kasibanaani.github.io/P-iv-kartta/tahti/?nakyma=taulukko). Uudessa selaimessa avautuu Oma seuranta ilman tavoitekortteja tai kirjauksia. Erillinen esimerkkitila sisältää 90 kuvitteellista päivää. Aiempi tilavalinta ja tallennukset säilyvät.
 
+- Avaa **Opas** Tänään-sivun yläreunasta tai asetuksista. Valitse aihe, tee yksi asia kerrallaan ja tallenna. Voit jatkaa samassa aiheessa, avata Aiheet tai sulkea oppaan. Ehdotus riippuu jo tehdyistä valinnoista.
+- Vaiheittain voi luoda ja muuttaa seurattavia kortteja ja laskuja, valita etusivun kortit ja renkaat sekä luoda lomakkeita järjestyksineen, ehtoineen ja ajanottoliitoksineen. Poimi, painot ja pistekäyrä ovat samat kuin kortin kynässä. Kirjaukset ja aika -kohdassa voi valita Aion-painikkeet kerralla.
+- Oppaasta pääsee myös kirjauksiin, Nyt-osioon, historiaan, tilastoihin, haasteeseen, ulkoasuun, varmuuskopioihin ja Holvin asetuksiin. Osa kohdista avaa Tahdin tavallisen työkalun, jolla on oma tallennustapansa. Tavoitetaulukko näkyy vähintään 960 px leveänä.
+- Neljän vaiheittaisen polun luonnokset ja viimeisin kohta jäävät samaan selaimeen erikseen omalle seurannalle ja esimerkkitilalle. Ne eivät siirry varmuuskopioon tai Holviin. Roskakori hylkää vahvistuksen jälkeen vain kyseisen luonnoksen. Tallennetut tulokset toimivat ja synkronoituvat kuten muutkin kortit ja lomakkeet.
+
 - Alapalkki on alempana. Vasemmalla on Nyt. Päiväkirjaan pääsee Tilastoista. Plussa avaa valikon heti palkin yläpuolelle. Valitse Kaikki kirjattavat, Suunnitellut tänään tai Lomakkeet. Käynnissä olevalle suoritukselle on lisäksi oma Nyt-rivi.
 - Kirjaus alkaa tästä päivästä. Vaihda päivää alapalkin nuolilla tai avaa kalenteri niiden välistä. Lista pysyy samana ja näytettävät tiedot vaihtuvat päivän mukaan. Kirjaukset tallentuvat automaattisesti. Takaisin palaa edelliseen näkymään. Tuleville päiville voi merkitä aikomuksia.
 - Aion ja Tehty ovat erillisiä. Myös liukusäädin, lukema tai laskuri voi toteuttaa aikomuksen. Suunnitellut näyttää saman päivän aikomukset myös toteutumisen jälkeen. Pelkkä Ei ei lisää suunnitelmaa.
@@ -45,6 +50,7 @@
 
 Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin ja tyylit. Selain hakee vain valitun kuvan. Lisenssit ovat tiedostossa `LISENSSIT.txt`. Muokkaa lähteitä kansiossa `kehitys/src`. Käytä Node 24:ää ja lukittuja riippuvuuksia. Aja kansiossa `tahti/kehitys` ensin `npm ci`, sitten `npm run julkaisu`. Komento rakentaa ja kopioi HTML:n ja kuvat. Repon juuresta `sh tahti/testit/aja.sh` testaa julkaisun. Selaintestit käyttävät Pythonin Playwrightia ja Chromiumia, jonka polun voi antaa muuttujassa `CHROMIUM`.
 
+- `guide-hub.tsx`, `guide-card.tsx`, `guide-setup.tsx`, `guide-ui.tsx`, `guide-tools.tsx` ja `guide.css` sisältävät opastuksen. `guide.ts` käsittelee luonnokset, suositukset ja tarkistukset. Selaimen avain on `tahti:v1:opas:<tila>`. Aiemmin tallennettua korttia verrataan nykyiseen ennen muutosta. Tallennusmuoto ja Holvi-yhteys säilyvät ennallaan. Selainohjeena Modern Web Guidance, lomakkeet.
 - `theme.tsx` lukee selaimen avaimen `tahti:v1:theme` ja vaihtaa juurielementin teeman. `theme.css` rajaa ja häivyttää saman kuvan kahdessa paikassa. [Kuvitusten lähteet ja kuvaukset](kehitys/kuvitus.md). Vanha `morning.png` on muunnettu häviöttömästi muotoon `aamu.webp`.
 
 - `rings.ts` ja `ring-ui.tsx` yhdistävät päivän mittarit kortteihin. `goal-table.ts` ylläpitää valintaa, `analysis.tsx` käyttää samaa mittaria käyriin. `use-slide.ts` ja `slider.ts` käsittelevät vedon ja askelvälin.
@@ -58,13 +64,11 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 
 ## Tarkistukset ja jatko
 
-Koonti `npm ci` ja `npm run julkaisu`. HTML on 825 695 tavua. `sh tahti/testit/aja.sh` läpäisi koko Chromium 158 -sarjan 320, 390, 1280 ja 1440 px leveydessä. Mukana olivat kaikki teemat, mittarit ja renkaat, Poimi, tavoitetaulukko, kaksi välilehteä, täysi tallennustila ja kahden laitteen Holvi-jäljitelmä.
+`npm ci`, `npm run julkaisu` ja 74/74 laskenta- ja tallennustestiä. HTML on 873 887 tavua. Koko sarja `sh tahti/testit/aja.sh` läpi Chromium 158:ssa 320, 390, 1280 ja 1440 px leveydessä. Kuvitteellinen seuranta ja Holvi-jäljitelmä. `testit/vault.py` tarkistaa myös, että tallennettu kortti siirtyy toiselle laitteelle ja luonnos pysyy omassa selaimessa.
 
-Kirjausreitti testattiin Chromiumissa ja WebKitissä 320 × 568 ja 390 × 844 px pysty- ja vaakasuunnassa sekä 1280 ja 1440 px leveydessä. Ajan umpeutumisen korjaus testattiin molemmilla selaimilla 390 px leveydessä. Alapalkin alle jäi 5 px, kun selain ilmoitti turvarajaksi 0 px. Jos selain ilmoittaa 34 px, väli on laskennallisesti noin 11 px.
+`testit/guide.py` läpi Chromiumissa ja WebKitissä 320 × 568 ja 390 × 844 px pysty- ja vaakasuunnassa sekä 1280 ja 1440 px leveydessä. Koe alkaa tyhjältä etusivulta. Kaksi korttia, keskeytys ja jatkaminen, lähteiden poiminta ja painotus, etusivun renkaat, lomakkeen järjestys ja ehdot, ajanotto, historia ja luonnoksen hylkääminen. 390 px kokeessa lisäksi asetukset, neljä teemaa, Aion-valinnat, lomakkeen muutos, ristiriita kortin kynän kanssa, tilojen vaihto ja kaksi välilehteä. WebKitissä löytynyt painalluksen aikainen siirtymä korjattiin.
 
-68/68 laskenta- ja tallennustestiä. Uudet kokeet kattavat yhdistelmän Aion, suoritus ja kesto, rinnakkaiset ajastimet, keskiyön, puuttuvat kestot, perumisen, päällekkäisyydet, lomakkeiden ehdot ja Holvi-yhdistelyn. Testit käyttävät kuvitteellisia tietoja.
-
-`testit/now.py` käyttää alapalkkia, päivämäärän nuolia, kalenteria, kahta saman mittarin sisältävää lomaketta, ajastimen käynnistystä ja pysäytystä, uudelleenlatausta, aiemman ajan lisäystä, kestorullia ja historiaa. 390 px koe tarkistaa lisäksi kortin kynän, Nyt-lomakkeen vaihdon, kolmen aikatiedon poiminnan samaan laskuun ja minuutin perumisajan umpeutumisen. Nopeutettu kello paljasti vanhentuneen painikkeen. Nyt ruudun kello pysähtyy vasta, kun viimeinen perumisaika on mennyt ohi. Selainohjeena Modern Web Guidance, kosketus ja näytön koko.
+`testit/now.py` kattaa alapalkin, päivän vaihdon, saman kortin usealla lomakkeella, ajastimet, kestorullat ja minuutin perumisajan. Alapalkin alle jää turvarajasta riippuen 5–12 px.
 
 ### Aiemman korttimuokkauksen tarkistukset
 
@@ -74,6 +78,6 @@ Chromium ja WebKit, 320 × 568 ja 390 × 844 px pystyssä ja vaakasuunnassa sek�
 
 ### Seuraavaksi
 
-Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista Safarissa alapalkin osuminen kotieleen lähelle, pitkä painallus, kestorullien tuntuma, päivämäärän ja kellonajan valitsimet sekä näppäimistön peittämä alue. Avoin kysymys on, palvelevatko keston pikavalinnat ja 5–12 px alaväli käyttöä sormella.
+Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista Safarissa Oppaan painikkeen osuma, näppäimistön peittämä alue ja paluu kirjauksista. Kokeile, onko etenkin laskun valinnoissa sopivasti opastusta ja tarvitaanko lisäasetuksiin omia vaiheita.
 
 ## Emilin kommentit

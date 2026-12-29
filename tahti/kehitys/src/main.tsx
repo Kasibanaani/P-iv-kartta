@@ -1,3 +1,4 @@
+import {Guide,type Action} from './guide-hub.tsx'
 import {GoalTable} from './goal-workspace.tsx'
 import {ThemePicker} from './theme.tsx'
 import {QuickMenu,Shortcuts} from './daily.tsx'
@@ -8,7 +9,7 @@ import {DayTimeline} from './controls.tsx'
 import {useVault,SyncButton,VaultPanel,Transfer} from './vault-ui.tsx'
 import {SymbolIcon} from './history.tsx'
 import {colors} from './ui.tsx'
-import {children,active,rootOf,lineage,answerNames,buttonLike,markKey,amountText,rawValue} from './tree.ts'
+import {treeNode,children,active,rootOf,lineage,answerNames,buttonLike,markKey,amountText,rawValue} from './tree.ts'
 import {Calendar} from './calendar.tsx'
 import {moveLog} from './move-log.ts'
 import type {Slot} from './meters.ts'
@@ -19,7 +20,7 @@ import {AreaScores} from './creator.tsx'
 import {panels,type Node,type Data,type Place,withTree,preserveScores} from './tree.ts'
 import {memo,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
-import {Timer,BookOpen,CalendarDays,ChartSpline,Check,ChevronDown,ChevronLeft,ChevronRight,Download,RefreshCw,FileJson,Flag,House,Info,Plus,Settings,SlidersHorizontal,Target} from 'lucide-react'
+import {Sparkles,X,Timer,BookOpen,CalendarDays,ChartSpline,Check,ChevronDown,ChevronLeft,ChevronRight,Download,RefreshCw,FileJson,Flag,House,Info,Plus,Settings,SlidersHorizontal,Target} from 'lucide-react'
 import {type Area,type Entry,areas,dateLabel,localKey,offset,titles} from './model.ts'
 import {currentMode,read,type Mode} from './storage.ts'
 import {Sheet} from './ui.tsx'
@@ -40,6 +41,7 @@ import './composition.css'
 import './editor.css'
 import './logging.css'
 import './theme.css'
+import './guide.css'
 
 type Page='now'|'tree'|'home'|'stats'|'journal'|'challenge'
 type Modal='quick'|'vault'|'transfer'|'daily'|'pick'|'entry'|'detail'|'score'|'settings'|'calendar'|'data'
@@ -111,6 +113,7 @@ function App(){
   const [mode,setMode]=useState<Mode>(currentMode)
   const [store,setStore]=useState<Data>(()=>withTree(read(mode,today)))
   const [page,setPage]=useState<Page>('home')
+  const [guide,setGuide]=useState<'open'|'back'>()
   const [stack,setStack]=useState<Modal[]>([])
   const [area,setArea]=useState<Area>('sport')
   const [entryDate,setEntryDate]=useState(today)
@@ -142,14 +145,30 @@ function App(){
   const [editing,setEditing]=useState(false)
   const [writing,write]=useState(false)
   function library(id?:string){setVisit(v=>v+1);setStart(id);go('tree')}
-  const vault=useVault({store,mode,blocked:!!table||editing||writing||!!modal,replace:setStore,notify:setToast,open:()=>show('vault'),close})
+  function openGuide(){
+    if(page!=='home'){go('home');setDate(today)}else close()
+    setGuide('open')
+  }
+  function launch(action:Action,id?:string){
+    if(action==='table')return editTable(id)
+    if(action==='studio'){setEditing(true);window.scrollTo(0,0);return}
+    if(action==='daily')return daily(today,undefined,id??'all')
+    if(action==='logCard')return daily(today,treeNode(store.tree,id),'all')
+    if(action==='score'){selectRing(undefined);show('score');return}
+    // Sync checks must be free to run after the vault sheet closes.
+    setGuide('back')
+    if(action==='transfer'||action==='vault'||action==='data')return show(action)
+    if(action==='tree')return library(id)
+    go(action)
+  }
+  const vault=useVault({store,mode,blocked:guide==='open'||!!table||editing||writing||!!modal,replace:setStore,notify:setToast,open:()=>show('vault'),close})
   const failed=vault.failed||vault.stale
   if(table)return <GoalTable store={store} date={today} initial={table.id} exit={t=>{
     if(t){setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Tavoitteet tallennettu')}
     if(new URLSearchParams(location.search).get('nakyma')==='taulukko'){
       const url=new URL(location.href);url.searchParams.delete('nakyma');window.history.replaceState(null,'',url)
     }
-    showTable(undefined);library()
+    showTable(undefined);if(guide!=='open')library()
   }}/>
   if(editing)return <Studio store={store} date={today} exit={data=>{
     if(data){setStore(data);setToast('Muutokset tallennettu')}
@@ -168,7 +187,7 @@ function App(){
     const next=sample?'personal':'sample'
     // A different tab can save to the inactive mode. Only unsaved data needs an in-memory fallback.
     setStore(vault.unsaved(next)??withTree(read(next,today)))
-    setMode(next);setDate(today);go('home')
+    setGuide(undefined);setMode(next);setDate(today);go('home')
     if(connect)show('vault')
     setToast(next==='personal'?'Oma seuranta käytössä':'Esimerkkitila käytössä')
   }
@@ -191,7 +210,7 @@ function App(){
       go(key)
     }}><Icon size={21}/>{name}{key==='now'&&live>0&&<b className="live-count" aria-hidden="true">{live}</b>}</button>
   return <div className="shell" onClickCapture={e=>{
-    if(writing&&e.target instanceof Element&&e.target.closest('nav:not(.record-bar) button,header.top button')){
+    if(writing&&e.target instanceof Element&&e.target.closest('nav:not(.record-bar) button,header.top button,.guide-return button')){
       e.stopPropagation()
       setToast('Tallenna tai peruuta kortin muokkaus ensin.')
     }
@@ -212,11 +231,15 @@ function App(){
         <button aria-label="Asetukset" className="round" onClick={()=>show('settings')}><Settings size={20}/></button>
       </div>
     </header>
+    {guide==='back'&&<div className="guide-return">
+      <button className="textbtn" onClick={openGuide}><Sparkles size={16}/>Palaa oppaaseen</button>
+      <button className="plain" aria-label="Piilota paluu oppaaseen" onClick={()=>setGuide(undefined)}><X size={16}/></button>
+    </div>}
     {failed&&<p role="alert">{vault.stale?'Toinen välilehti muuttui. Lataa tiedot talteen ja avaa Tahti uudelleen.':'Selain ei salli tallennusta. Kirjaukset säilyvät vain tässä näkymässä.'} <button className="textbtn" onClick={backup}>Lataa tiedot</button></p>}
-    <PageBody page={page} visit={visit} store={store} date={date} today={today} mode={mode} covered={!!modal}>
+    <PageBody page={page} visit={visit} store={store} date={date} today={today} mode={mode} covered={!!modal||guide==='open'}>
       {page==='now'&&<Now s={store} today={today} save={setStore} writing={write} open={(id,n)=>daily(today,undefined,id,n.id)} goals={()=>library()}/>}
       {page==='home'&&[...(store.tree.layout??panels),...(store.tree.layout&&!store.tree.layout.includes('tracking')?['tracking']:[])].map(panel=>panel==='tracking'&&!store.tree.tracking?.length?null:<div key={panel} className={'panel-'+panel}>
-        {panel==='tracking'?<Trackers {...props}/>:panel==='hero'?<><Hero {...props} open={open} challenge={()=>go('challenge')} explain={k=>{selectRing(k);show('score')}}/><Shortcuts s={store} date={date} open={id=>daily(date,undefined,id)}/></>:panel==='overview'?
+        {panel==='tracking'?<Trackers {...props}/>:panel==='hero'?<><Hero {...props} guide={openGuide} open={open} challenge={()=>go('challenge')} explain={k=>{selectRing(k);show('score')}}/><Shortcuts s={store} date={date} open={id=>daily(date,undefined,id)}/></>:panel==='overview'?
           <div className="columns"><Trends {...props} explain={explain}/><Goals {...props} log={log} quick={add} browse={library}/></div>:categories}
       </div>)}
       {page==='stats'&&<>
@@ -238,6 +261,10 @@ function App(){
       {page==='challenge'&&<Challenge {...props} log={log} browse={library} select={select}/>}
     </PageBody>
     <nav>{tabs.slice(0,2).map(tab)}<button className="add" onClick={()=>show('quick')} aria-label="Uusi kirjaus"><Plus size={26} strokeWidth={2.2}/></button>{tabs.slice(2).map(tab)}</nav>
+    {guide==='open'&&!modal&&<Guide s={store} date={today} mode={mode} failed={failed} launch={launch} close={()=>setGuide(undefined)}
+      onTree={tree=>setStore(old=>preserveScores(old,withTree(old,tree),today))}
+      onDay={d=>setStore(old=>withDay(old,today,d))}
+      onPrefs={prefs=>setStore(old=>({...old,prefs}))}/>}
     {modal&&<Sheet key={modal} className={modal==='quick'?'add-menu':modal==='daily'?'record-sheet':undefined} title={modal==='daily'?dateLabel(entryDate,{weekday:'long',day:'numeric',month:'numeric',year:'numeric'}):modal==='score'&&ring&&store.tree.meters?.[ring]?.method&&store.tree.meters[ring]?.method!=='default'?store.tree.meters[ring]?.label??labels.score:labels[modal]||titles[area]} close={close} back={stack.length>1?()=>setStack(stack.slice(0,-1)):undefined}>
       {modal==='calendar'&&<Calendar {...props} today={today} pick={select}/>}
       {modal==='quick'&&<QuickMenu store={store} open={(tab,id,timer)=>{setActivity(timer);setQuickTab(tab);focus(id);setEntryDate(today);setStack(['daily'])}}/>}
@@ -252,6 +279,7 @@ function App(){
       {modal==='vault'&&<VaultPanel vault={vault} sample={sample} personal={()=>toggle(true)} backup={backup}/>}
       {modal==='transfer'&&<Transfer store={store} sample={sample} backup={backup} apply={data=>{setStore(data);go('home');setToast('Tiedot tuotu')}}/>}
       {modal==='settings'&&<div className="list">
+        <button className="listrow" onClick={openGuide}><Sparkles size={19}/> Opas <ChevronRight className="push" size={18}/></button>
         <ThemePicker/>
         <button className="listrow open-grid" onClick={()=>editTable()}><SlidersHorizontal size={19}/> Tavoitetaulukko <ChevronRight className="push" size={18}/></button>
         <button className="listrow" onClick={()=>{close();setEditing(true);window.scrollTo(0,0)}}><SlidersHorizontal size={19}/> Muokkaustila <ChevronRight className="push" size={18}/></button>

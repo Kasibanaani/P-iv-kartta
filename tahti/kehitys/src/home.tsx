@@ -4,7 +4,7 @@ import {Report,details} from './tracking.tsx'
 import {ringRows,isOriginal} from './rings.ts'
 import {type Slot,makeReader,headline,descriptor} from './meters.ts'
 import {SymbolIcon} from './history.tsx'
-import {ClipboardList,ChartSpline,ArrowUpRight,Check,ChevronRight,Flag,Sunrise,Trophy} from 'lucide-react'
+import {Sparkles,ClipboardList,ChartSpline,ArrowUpRight,Check,ChevronRight,Flag,Sunrise,Trophy} from 'lucide-react'
 import {type Area,clamp,dateLabel} from './model.ts'
 import {colors,Sheet} from './ui.tsx'
 import {mint,peach} from './chart.tsx'
@@ -17,7 +17,7 @@ export function Logo(){
   </svg>
 }
 
-export function Hero({store,date,explain,challenge,open}:{store:Data,date:string,explain:(slot?:Slot)=>void,challenge:()=>void,open:(a:Area)=>void}){
+export function Hero({store,date,explain,challenge,open,guide}:{guide:()=>void,store:Data,date:string,explain:(slot?:Slot)=>void,challenge:()=>void,open:(a:Area)=>void}){
   const read=makeReader(store)
   const [title,subtitle]=headline(store,date,read)
   const [shown,pick]=useState<string>()
@@ -33,6 +33,7 @@ export function Hero({store,date,explain,challenge,open}:{store:Data,date:string
       <p>{subtitle}</p>
       {rows[0]&&<RingStrip store={store} date={date} read={read} ids={rows[0]} open={tap}/>}
     </div>
+    <button className="guide-launch" onClick={guide}><Sparkles size={16}/>Opas</button>
     {store.prefs.story&&<button className="hero-link" onClick={challenge}><Flag size={16}/> Viikkohaaste <ArrowUpRight size={16}/></button>}
     </section>
     {rows.length>1&&<div className="ring-extension">{rows.slice(1).map(row=><RingStrip key={row[0]} store={store} date={date} read={read} ids={row} open={tap}/>)}</div>}

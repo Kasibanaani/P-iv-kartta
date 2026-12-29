@@ -132,6 +132,18 @@ with sync_playwright() as p:
                 inputs=next(n for n in pulled['tree']['nodes'] if n['label']=='Yhdistelmä')['calc']['inputs']
                 assert [i['source'] for i in inputs]==['gym','intent:gym','walk']
                 assert pulled['days']==before['days']
+                # Only a committed card can reach the second device. The next draft stays in this browser.
+                for name in ('Opas','Haluan luoda tavoitteita','Luo seurattava asia','Lukeminen','Jatka','Jatka','Valinnainen',
+                             'Jatka','Aion','Jatka','Aseta tavoite','Jatka','Jatka','Tallenna kortti','Luo seurattava asia'):
+                    click(b,name)
+                b.locator('.guide .edit-name input').fill('Luonnos A')
+                for name in ('Aiheet','Omat tiedot','Holvi ja avain','Synkronoi'):click(b,name)
+                ok(b)
+                assert vault['generation']==gen+3
+                assert 'Luonnos A' not in base64.b64decode(vault['body']).decode()
+                sync(other);ok(other)
+                new=next(n for n in local(other)['tree']['nodes'] if n['label']=='Lukeminen')
+                assert new['timer'] and new['plan'] and new['goal']==3 and local(other)['days']==before['days']
                 other.close()
             if width>=960:
                 vault['private']=True

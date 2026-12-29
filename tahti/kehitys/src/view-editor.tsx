@@ -46,7 +46,7 @@ export function ScheduleEdit({t,date,d,change,update,close}:{t:Tree,date:string,
     }}>Tallenna</button></div>
   </div>
 }
-function Rules({t,when,set}:{t:Tree,when:When,set:(p:When)=>void}){
+export function Rules({t,when,set}:{t:Tree,when:When,set:(p:When)=>void}){
   const rules=when.rules??[],calendar=t.schedule??defaults
   function initial(kind:Condition['kind']):Condition{
     const needsCard=['plan','done','skip','timer','below','above','missing'].includes(kind)

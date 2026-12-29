@@ -8,7 +8,7 @@ export function Badge({area,goal,size=20}:{area:Area,goal?:GoalKey,size?:number}
   const Icon=goal==='steps'?Footprints:goal==='water'?Droplets:goal==='pause'?Leaf:icons[area]
   return <span className="badge" style={{color:colors[area]}}><Icon size={size}/></span>
 }
-function useModal(fit:boolean){
+export function useModal(fit:boolean){
   const ref=useRef<HTMLDialogElement>(null)
   useLayoutEffect(()=>{
     const dialog=ref.current!
