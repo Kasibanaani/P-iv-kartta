@@ -120,13 +120,17 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 | P | **valmis** (Claude, 29.12.2026) | suoraan päähaara | `35b1c41` | |
 | Tarina | **Alustava runko kirjattu yksityiseen suunnitelmaan 29.12.** | ei haaraa | | Emilin tarkennukset |
 | S1 | ehdotukset valmiit (29.12.) | yksityinen suunnitelma, ei koodia | | Emilin valinnat |
-| S2 | Emil valinnut ilmeen (29.12.) | suunnittelu, ei koodia | | tarkennukset ja toteutuslupa |
+| S2 | Emil valinnut ilmeen (29.12.) | suunnittelu, ei koodia | | rajattu koekentän toteutuslupa annettu |
 | S3 | tekstiehdotukset toimitettu (29.12.) | suunnittelu, ei koodia | | Emilin valinnat; olemassa oleva kuvitus säilyy |
-| S4 | voi aloittaa | `karku/webkit` | | |
-| R, L, V | odottaa | | | portti 1 ja toteutuslupa; S2-ilme valittu |
+| S4 | T hoitaa WebKit-koekierroksen | `karku/t` | | |
+| R | käynnistetään, Max Fast | `karku/r` | | Tuhkatuuli-koekentän ensimmäinen malli |
+| L | käynnistetään, Max Fast | `karku/l` | | Tuhkatuuli-koekentän ensimmäinen malli |
+| V | käynnistetään, Max Fast | `karku/v` | | Tuhkatuuli-koekentän ensimmäinen malli |
 | H | odottaa | | | hahmon valinta (S3) |
-| T | voi aloittaa | | | |
+| T | käynnistetään, Max Fast | `karku/t` | | WebKit ja regressiot |
 | U1… | odottaa | | | portti 2 ja Emilin valitsema paikka (päätös 7) |
+
+**29.12. klo 17.37:** Emil antoi rajatun luvan toteuttaa tulevaisuuden ilme olemassa olevassa laaksossa koekenttänä, ei lukita karttaa. R, L, V ja T rinnakkain; T hoitaa myös S4:n tarkistukset. Muut portin päätökset, H ja U1… odottavat. Nykyaika säilyy, uutta maantiedettä tai tarinapaikkoja ei rakenneta.
 
 ## 8. Aloitusviestit
 
