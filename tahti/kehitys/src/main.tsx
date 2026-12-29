@@ -14,7 +14,7 @@ import {Studio} from './studio.tsx'
 import {Library} from './library.tsx'
 import {AreaScores} from './creator.tsx'
 import {panels,type Node,type Data,type Place,withTree,preserveScores} from './tree.ts'
-import {useEffect,useState} from 'react'
+import {memo,useEffect,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {BookOpen,CalendarDays,ChartSpline,Check,ChevronDown,ChevronLeft,ChevronRight,Download,RefreshCw,FileJson,Flag,House,Info,Plus,Settings,SlidersHorizontal,Target} from 'lucide-react'
 import {type Area,type Entry,type Store,areas,dateLabel,localKey,offset,titles} from './model.ts'
@@ -88,6 +88,12 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
     {days.length>more&&<button className="secondary full" onClick={()=>setMore(more+7)}>Näytä aiempia kirjauksia</button>}
   </>
 }
+// A modal owns the interaction. Keep the underlying page still until it is visible again.
+type PageProps={page:Page,visit:number,store:Data,date:string,today:string,mode:Mode,covered:boolean,children:React.ReactNode}
+const PageBody=memo(({page,children}:PageProps)=><main key={page}>{children}</main>,(prev,next)=>
+  prev.page===next.page&&prev.visit===next.visit&&prev.mode===next.mode&&prev.date===next.date&&prev.today===next.today&&
+  (next.covered||prev.store===next.store))
+
 function App(){
   const [today,setToday]=useState(()=>localKey())
   const [date,setDate]=useState(today)
@@ -195,7 +201,7 @@ function App(){
     </header>
     {failed&&<p role="alert">{vault.stale?'Toinen välilehti muuttui. Lataa tiedot talteen ja avaa Tahti uudelleen.':'Selain ei salli tallennusta. Kirjaukset säilyvät vain tässä näkymässä.'} <button className="textbtn" onClick={backup}>Lataa tiedot</button></p>}
     <ActiveTimers s={store} open={daily} stop={(k,d)=>setStore(old=>withDay(old,k,d))}/>
-    <main key={page}>
+    <PageBody page={page} visit={visit} store={store} date={date} today={today} mode={mode} covered={!!modal}>
       {page==='home'&&[...(store.tree.layout??panels),...(store.tree.layout&&!store.tree.layout.includes('tracking')?['tracking']:[])].map(panel=>panel==='tracking'&&!store.tree.tracking?.length?null:<div key={panel} className={'panel-'+panel}>
         {panel==='tracking'?<Trackers {...props}/>:panel==='hero'?<><Hero {...props} open={open} challenge={()=>go('challenge')} explain={k=>{selectRing(k);show('score')}}/><Shortcuts s={store} date={date} open={id=>daily(date,undefined,id)}/></>:panel==='overview'?
           <div className="columns"><Trends {...props} explain={explain}/><Goals {...props} log={log} quick={add} browse={library}/></div>:categories}
@@ -215,7 +221,7 @@ function App(){
         challenge={()=>go('challenge')} snooze={n=>setStore({...store,snooze:{...store.snooze,[n.id]:offset(date,14)}})}/>}
       {page==='journal'&&<Journal {...props} quick={daily} add={add} edit={edit}/>}
       {page==='challenge'&&<Challenge {...props} log={log} browse={library} select={select}/>}
-    </main>
+    </PageBody>
     <nav>{tabs.slice(0,2).map(tab)}<button className="add" onClick={()=>daily(today)} aria-label="Uusi kirjaus"><Plus size={26} strokeWidth={2.2}/></button>{tabs.slice(2).map(tab)}</nav>
     {modal&&<Sheet key={modal} title={modal==='score'&&ring&&store.tree.meters?.[ring]?.method&&store.tree.meters[ring]?.method!=='default'?store.tree.meters[ring]?.label??labels.score:labels[modal]||titles[area]} close={close} back={stack.length>1?()=>setStack(stack.slice(0,-1)):undefined}>
       {modal==='calendar'&&<Calendar {...props} today={today} pick={select}/>}

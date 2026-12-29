@@ -1,6 +1,7 @@
 import {isBlank,type Tree,type Node,type Data,treeNode,lineage,buttonLike,active,rootOf} from './tree.ts'
 import {type SourceOption,type Meter,type Input,type Slot,newInput,letter,descriptor,sources,independent,meterKeys} from './meters.ts'
 import {distribute,redistribute,level} from './distribution.ts'
+import {ringIds} from './rings.ts'
 import {tableRows} from './goal-table.ts'
 import {parseFormula} from './formula.ts'
 
@@ -122,7 +123,8 @@ export function pickOptions(s:Data,target?:string):Pick[]{
 export function references(s:Data,n:Node){
   const isDirect=(i:Input)=>i.source===n.id||i.source.split(':')[1]===n.id
   const list=orderedRows(s.tree).filter(v=>v.calc&&used(v.calc).some(isDirect))
+  const visible=new Set(ringIds(s.tree))
   const more=[...meterKeys(s).map(k=>descriptor(s,k)).filter(m=>used(m).some(isDirect)).map(m=>m.label),
-    ...(s.tree.tracking??[]).filter(c=>c.source===n.id||c.source.split(':')[1]===n.id).map(c=>c.label||'Seurantakortti')]
+    ...(s.tree.tracking??[]).filter(c=>(!c.id.startsWith('quick-')||visible.has(c.id))&&(c.source===n.id||c.source.split(':')[1]===n.id)).map(c=>c.label||'Seurantakortti')]
   return {list,more}
 }

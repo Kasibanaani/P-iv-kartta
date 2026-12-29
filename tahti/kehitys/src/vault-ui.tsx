@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useMemo,useRef,useState} from 'react'
 import {ArrowRight,Check,CloudOff,Download,RefreshCw,ShieldCheck,Upload} from 'lucide-react'
 import {type Data,amountText,answerNames,rawValue} from './tree.ts'
 import {currentRaw,modeKey,write,type Mode} from './storage.ts'
@@ -34,7 +34,7 @@ export function useVault({store,mode,blocked,replace,notify,open,close}:Options)
   const current=useRef({store,mode,blocked,key})
   current.current={store,mode,blocked,key}
   const syncing=useRef(false)
-  const dirty=personal&&!!key&&(!base||!same(copy(store),base))
+  const dirty=useMemo(()=>personal&&!!key&&(!base||!same({...store,scoreVersion:1},base)),[personal,key,store,base])
   const status=failed?'Tallennus epäonnistui':stale?'Toinen välilehti muuttui':!personal?'Holvi · vain omalle seurannalle':busy?'Synkronoidaan…':
     review?'Tarkista ristiriita':problem?problem.message:!key?'Tallessa laitteella · yhdistä Holvi':dirty?'Tallessa laitteella · lähetys odottaa':
     checked?'Holvi ajan tasalla':'Tarkista Holvi'
@@ -46,7 +46,7 @@ export function useVault({store,mode,blocked,replace,notify,open,close}:Options)
     const ok=write(mode,store)
     fail(!ok)
     initial.current={mode,value:currentRaw(mode)}
-    if(review&&!same(copy(store),review.local))ask(undefined)
+    if(review&&!same({...store,scoreVersion:1},review.local))ask(undefined)
   },[mode,store])
   useEffect(()=>{
     function changed(e:StorageEvent){

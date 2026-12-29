@@ -1,4 +1,6 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useState} from 'react'
+import {useSlide} from './use-slide.ts'
+import {stepFrom} from './slider.ts'
 import {Check,Play,Square,Timer,Minus,Plus,ChevronDown,Trash2,Pencil,X,ExternalLink} from 'lucide-react'
 import {type Data,type Node,type Tree,markKey,rawValue,rootOf,amountText,answer,treeNode,round} from './tree.ts'
 import {type Day,clamp,localKey,num,range,avg,format,dateLabel} from './model.ts'
@@ -82,49 +84,12 @@ export function sliderBounds(n:Node,value?:number){
   return {min,max,step}
 }
 export function Glow({t,n,value,save,focus}:{t:Tree,n:Node,value?:number,save:(v:number)=>void,focus:()=>void}){
-  const [draft,set]=useState<number>()
-  const point=useRef<{x:number,y:number,id:number,drag:boolean}|undefined>(undefined)
   const {min,max,step}=sliderBounds(n,value)
-  const visible=draft??value
-  const val=(x:number,el:HTMLElement)=>{
-    const bounds=el.getBoundingClientRect()
-    const fraction=clamp((x-bounds.x-9)/Math.max(1,bounds.width-18))
-    return +clamp(min+Math.round(fraction*(max-min)/step)*step,min,max).toFixed(4)
-  }
-  const cancel=()=>{set(undefined);point.current=undefined}
+  const {visible,ratio,sliding,handlers}=useSlide({min,max,step,value,save,focus})
   const text=visible==null?'Ei kirjattu':amountText(n,visible)
-  return <div className={'glow'+(visible==null?' blank':'')+(draft!=null?' sliding':'')} tabIndex={0} role="slider" aria-label={n.label}
+  return <div className={'glow'+(visible==null?' blank':'')+(sliding?' sliding':'')} tabIndex={0} role="slider" aria-label={n.label}
     aria-valuemin={min} aria-valuemax={max} aria-valuenow={visible??min} aria-valuetext={text}
-    style={{'--filled':100*((visible??min)-min)/(max-min)+'%','--tone':colors[rootOf(t,n)]} as React.CSSProperties}
-    onKeyDown={e=>{
-      const dir=['ArrowLeft','ArrowDown'].includes(e.key)?-1:['ArrowRight','ArrowUp'].includes(e.key)?1:0
-      if(dir||['Home','End'].includes(e.key)){
-        e.preventDefault();focus()
-        save(e.key==='Home'?min:e.key==='End'?max:+clamp((visible??min)+step*dir,min,max).toFixed(4))
-      }
-    }}
-    onPointerDown={e=>{
-      if(e.button!==0||point.current)return
-      e.currentTarget.setPointerCapture(e.pointerId)
-      point.current={x:e.clientX,y:e.clientY,id:e.pointerId,drag:false}
-      if(e.pointerType==='mouse'){set(val(e.clientX,e.currentTarget));focus()}
-    }}
-    onPointerMove={e=>{
-      const p=point.current
-      if(p?.id!==e.pointerId)return
-      if(!p.drag){
-        const dx=Math.abs(e.clientX-p.x),dy=Math.abs(e.clientY-p.y)
-        if(Math.max(dx,dy)<5)return
-        if(dy>dx){cancel();return}
-        p.drag=true;focus()
-      }
-      set(val(e.clientX,e.currentTarget))
-    }}
-    onPointerUp={e=>{
-      if(point.current?.id!==e.pointerId)return
-      focus();save(val(e.clientX,e.currentTarget));cancel()
-    }}
-    onPointerCancel={cancel} onLostPointerCapture={cancel}>
+    style={{'--filled':100*ratio+'%','--tone':colors[rootOf(t,n)]} as React.CSSProperties} {...handlers}>
     <i/><SymbolIcon t={t} n={n} size={21}/><strong>{n.label}</strong><b>{text}</b>
   </div>
 }
@@ -197,7 +162,8 @@ export function RecordControl(p:InputProps){
     if(tally&&editing==null){
       if(delta>0)write(n.amount||1)
       else update(record(d,n,items.slice(0,-1)))
-    }else write(+clamp((display??min)+delta,min,mode==='slider'?max:f.max).toFixed(4))
+    }else if(mode==='slider')write(stepFrom(display??min,min,max,step,delta))
+    else write(+clamp((display??min)+delta,min,f.max).toFixed(4))
   }
   return <section className="value-input" style={{'--tone':color} as React.CSSProperties} onFocus={focus}>
     {multi&&<div className="line multiple-head">

@@ -1,3 +1,4 @@
+import {ringIds} from './rings.ts'
 import {type Interval,validMix,rolling} from './windows.ts'
 import {clamp,duration,num,offset,scores} from './model.ts'
 import {isBlank,type Data, type Tree,allocation,markKey,active,buttonLike,path,rawValue,evaluate,scoreEnabled,periodDays} from './tree.ts'
@@ -59,6 +60,7 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
     options.push({source:'meter:'+key,label:metric.label,unit:meterUnit(metric),low:metric.min,high:metric.max,group:isExtra(key)?'Omat mittarit':'Muut renkaat'})
   }
   if(current)for(const card of s.tree.tracking??[]){
+    if(card.id.startsWith('quick-')&&!s.tree.nodes.some(n=>n.calc?.inputs.some(i=>i.source==='card:'+card.id))&&!meterKeys(s).some(k=>s.tree.meters?.[k]?.inputs.some(i=>i.source==='card:'+card.id)))continue
     const o=options.find(v=>v.source===card.source)
     if(!o)continue
     const rate=o.group==='Tehty-merkinnät'
@@ -275,7 +277,12 @@ export function makeReader(s:Data){
       return result(m,total&&valid.some(c=>c.input.weight>0)?valid.reduce((sum,c)=>sum+c.scaled!*c.share!,0):undefined,components)
     }catch(error){return result(m,undefined,components,(error as Error).message)}
   }
-  return Object.assign(read,{component,node:(id:string,date:string)=>read(('node:'+id) as Slot,date),sample:(id:string,date:string)=>sample(id,date,[])})
+  let options:Map<string,SourceOption>|undefined
+  function option(id:string){
+    options??=new Map(sources(s).map(o=>[o.source,o]))
+    return options.get(id)
+  }
+  return Object.assign(read,{component,option,node:(id:string,date:string)=>read(('node:'+id) as Slot,date),sample:(id:string,date:string)=>sample(id,date,[])})
 }
 export function headline(s:Data,date:string,read=makeReader(s)){
   if(!wellnessRoles(s))return [s.tree.headline||'Oma päivä',s.tree.caption||'Pienetkin askeleet näkyvät ajan mittaan.']
@@ -284,7 +291,9 @@ export function headline(s:Data,date:string,read=makeReader(s)){
   return advice(s,date,{value:power.gauge,load:load.gauge})
 }
 export function wellnessRoles(s:Data){
+  const shown=ringIds(s.tree)
   return !s.tree.general&&(['power','load'] as const).every(k=>{
+    if(!shown.includes(k))return false
     const m=descriptor(s,k)
     return m.format==='points'&&m.label===slotNames[k]
   })

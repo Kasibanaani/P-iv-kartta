@@ -3,7 +3,7 @@ import {type PickControls,SourceTable,Tags,References,PickButton,dragType} from 
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {planRemoval} from './remove-goals.ts'
 import {Trash2,ArrowLeft,Tags as TagIcon,GripVertical,MousePointer2,ChartSpline,Check,CircleAlert,Copy,PanelRightClose,PanelRightOpen,Plus,Redo2,Search,SlidersHorizontal,Table2,Undo2,X,Archive,Timer,MousePointerClick,ListChecks,List,Hash,Calculator} from 'lucide-react'
-import {isBlank,type Data,type Tree,type Node,type Place,treeNode,scoreEnabled,rootOf,evaluate,periodDays,round,place,amountText,goalValue} from './tree.ts'
+import {reorder,isBlank,type Data,type Tree,type Node,type Place,treeNode,scoreEnabled,rootOf,evaluate,periodDays,round,place,amountText,goalValue} from './tree.ts'
 import {type DataColumn,changePeriod,changeMethod,changeTarget,quickGoal,updateNode,putValue,rowIssue,duplicateRow,insertNode,pasteCells,setQuickRing} from './goal-table.ts'
 import {makeReader} from './meters.ts'
 import {canMark} from './views.ts'
@@ -31,7 +31,7 @@ const columns={
   input:['controls','repeat','intent','time'],
   visibility:['am','day','pin','quick','mark']
 }
-const headers={score:['Tavoite','Jakso','Tapa','Käyrä','Pisteet'],input:['Kirjaustapa','Päivän arvo','Aion','Ajastin'],visibility:['Aamu','Päivä','Etusivun kortti','Etusivun rengas','Kuittaus']}
+const headers={score:['Tavoite','Jakso','Tapa','Käyrä','Pisteet'],input:['Kirjaustapa','Päivän arvo','Aion','Ajastin'],visibility:['Aamu','Päivä','Etusivun kortti','Päivän mittari','Kuittaus']}
 const aggregations=[['sum','Summa'],['mean','Keskiarvo'],['blend','Painotettu']] as const
 const desc=(n:Node)=>n.calc?({weighted:'Painotus',raw:'Arvo',formula:'Kaava',default:'Oletus'})[n.calc.method]:names[controlOf(n)]
 const unit=(n:Node)=>n.field?.unit??(n.method==='mean'||n.method==='blend'?'%':'pv')
@@ -60,10 +60,11 @@ function Side({s,n,old,date,commit,issue,show,controls:pick}:{controls:PickContr
   }
   const patch=(fields:Partial<Node>)=>commit(updateNode(t,{...n,...fields}),'detail-'+n.id)
   const set=(node:Node)=>commit(updateNode(t,node),'goal-'+n.id)
-  const result=issue?undefined:evaluate(s,n,date)
+  const reading=useMemo(()=>makeReader(s),[s])
+  const result=issue?undefined:evaluate(s,n,date,reading.sample)
   const ringId='quick-'+n.id
-  const ring=ringIds(t).includes(ringId)?t.tracking?.find(c=>c.id===ringId)?.source.startsWith('score:')?'score':'value':'off'
-  const reading=makeReader(s)
+  const shown=ringIds(t),position=shown.indexOf(ringId)
+  const ring=position>=0?t.tracking?.find(c=>c.id===ringId)?.source.startsWith('score:')?'score':'value':'off'
   const input=<section data-panel="input">
     <MetricInputs desktop s={s} date={date} n={n} old={old} original={old??n} patch={patch} issue={issue}/>
   </section>
@@ -107,8 +108,12 @@ function Side({s,n,old,date,commit,issue,show,controls:pick}:{controls:PickContr
       <section data-panel="place">
         {!isBlank(n)&&<><h3>Näkyvyys</h3>
         <div className="chips">{(['am','day','home'] as Place[]).map((p,i)=><button key={p} aria-pressed={t[p].includes(n.id)} onClick={()=>commit(place(t,p,n.id))}>{['Aamu','Päivä','Etusivu'][i]}</button>)}</div>
-        <small>Etusivun rengas</small>
+        <h3>Päivän mittari etusivulla</h3>
         <div className="chips">{(['off','value','score'] as const).map((v,i)=><button key={v} disabled={v==='score'&&!scored} aria-pressed={ring===v} onClick={()=>commit(setQuickRing(t,n,v))}>{['Ei rengasta','Arvo','Pisteet'][i]}</button>)}</div>
+        <small>Arvo näyttää päivän lukeman. Pisteet käyttävät tämän kortin tavoitejaksoa ja pistekäyrää.</small>
+        {position>=0&&<div className="line"><small>Paikka {position+1} / {shown.length}</small><div className="chips">
+          {[-1,1].map(d=><button key={d} disabled={position+d<0||position+d>=shown.length} onClick={()=>commit({...t,ringOrder:reorder(shown,position,d)})}>{d<0?'Aiemmaksi':'Myöhemmäksi'}</button>)}
+        </div></div>}
         </>}
         <Tags tree={t} n={n} commit={commit} show={show}/>
       </section>
@@ -210,7 +215,7 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
   const [mode,view]=useState<Mode>('score')
   const [base]=useState(()=>gridBase(store.tree))
   const [t,setTree]=useState(base)
-  const s:Data={...store,tree:t,scoreRules:undefined}
+  const s:Data=useMemo(()=>({...store,tree:t,scoreRules:undefined}),[store,t])
   const [root,filter]=useState(''),[query,search]=useState('')
   const [searchBase,setSearchBase]=useState(base)
   const [removal,review]=useState<ReturnType<typeof planRemoval>|string>()
@@ -247,15 +252,18 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
   const opts=useMemo(()=>active?.calc?pickOptions(s,active.id):[],[t,active?.id])
   const other=opts.filter(v=>!v.owner&&!root&&v.title.toLocaleLowerCase('fi').includes(query.toLocaleLowerCase('fi')))
   const picked=rows.filter(n=>checked.includes(n.id))
-  const errors=new Map<string,string>()
-  for(const n of t.nodes)if(!n.archived&&treeNode(base,n.id)!==n){
-    const issue=rowIssue(s,n)
-    if(issue)errors.set(n.id,issue)
-  }
-  const dirty=t.nodes.filter(n=>treeNode(base,n.id)!==n)
+  const {errors,dirty,reader}=useMemo(()=>{
+    const original=new Map(base.nodes.map(n=>[n.id,n]))
+    const dirty=new Set(t.nodes.filter(n=>original.get(n.id)!==n))
+    const errors=new Map<string,string>()
+    for(const n of dirty)if(!n.archived){
+      const issue=rowIssue(s,n)
+      if(issue)errors.set(n.id,issue)
+    }
+    return {errors,dirty,reader:makeReader(s)}
+  },[s,t,base])
   const bad=[...errors.keys()][0]
   const session=history.current
-  const reader=makeReader(s)
   useEffect(()=>{
     try{localStorage.setItem('tahti-list-width',String(split))}catch{/* transient layout */}
   },[split])
@@ -453,10 +461,10 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
 
   function row(n:Node){
     const error=errors.get(n.id)
-    const val=error?undefined:evaluate(s,n,date,reader.sample).score
+    const val=error||!scoreEnabled(t,n)?undefined:reader.sample('score:'+n.id,date)
     const method=n.method??'sum',isBlend=method==='blend'
     const label=n.label||'Uusi rivi'
-    return <tr key={n.id} data-id={n.id} data-calculated={!!n.calc} data-active={active===n} data-edited={dirty.includes(n)} data-issue={!!error}
+    return <tr key={n.id} data-id={n.id} data-calculated={!!n.calc} data-active={active===n} data-edited={dirty.has(n)} data-issue={!!error}
       style={style(t,n)} onClick={()=>{if(active!==n)select(n.id)}}>
       <td><input type="checkbox" aria-label={'Valitse · '+label} checked={checked.includes(n.id)} onChange={()=>check(checked.includes(n.id)?checked.filter(k=>k!==n.id):[...checked,n.id])}/></td>
       <td><div className="row-name">

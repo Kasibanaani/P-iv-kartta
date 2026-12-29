@@ -1,7 +1,6 @@
 import {avg,offset,range} from './model.ts'
 import {type Data,type Node,active,evaluate,goalValue,periodDays} from './tree.ts'
 import {makeReader,sources} from './meters.ts'
-import {rolling} from './windows.ts'
 import {treeNode} from './tree.ts'
 import {correlate,type Comparison} from './insights.ts'
 
@@ -31,7 +30,8 @@ export function reviews(s:Data,date:string){
 export function compareReader(s:Data){
   const read=makeReader(s)
   const seen=new Set<string>()
-  const options=sources(s).flatMap(o=>{
+  const catalog=sources(s)
+  const options=catalog.flatMap(o=>{
     if(o.group==='Arkisto'||s.tree.general&&o.group==='Valmiit laskut')return []
     const node=treeNode(s.tree,o.source)
     const key=o.source==='base:physical'?'exerciseLoad':node?.field?.key??o.source
@@ -41,17 +41,15 @@ export function compareReader(s:Data){
     return [{key,label,unit:o.unit,max:o.high,source:o.source,section:o.group}]
   })
   for(const a of s.tree.tracking??[]){
-    const o=sources(s).find(o=>o.source===a.source)
+    if(a.id.startsWith('quick-')&&s.comparison?.x!==a.id&&s.comparison?.y!==a.id)continue
+    const o=read.option(a.source)
     if(!o)continue
     options.push({key:a.id,label:a.label||o.label,unit:o.group==='Tehty-merkinnät'?'%':o.unit,max:o.high,source:a.id,section:'Omat keskiarvot'})
   }
   return (date:string,c:Comparison)=>correlate(date,c,options,(d,m)=>{
     const card=s.tree.tracking?.find(a=>a.id===m.source)
     if(!card)return read.sample(m.source,d)
-    return rolling(d,k=>{
-      const v=read.sample(card.source,k)
-      return v!=null&&m.unit==='%'?v*100:v
-    },card).value
+    return read.sample('card:'+card.id,d)
   })
 }
 export function signals(s:Data,date:string){

@@ -170,9 +170,9 @@ export function Creator({store:s,date,initial,save,challenge,table}:Props&{table
       <button onClick={()=>show({mode:'place',tab:'day'})}><CalendarDays size={17} color="var(--mint)"/>Päivä <small>{placed(t,'day').length}</small></button>
       <button onClick={()=>show({mode:'place',tab:'home'})}><House size={17}/>Etusivu</button>
       <button onClick={()=>show({mode:'order'})}><ArrowUpDown size={16}/>Järjestys</button>
-      <button onClick={()=>show({mode:'meters'})}><Gauge size={17} color="var(--mint)"/>Mittarit</button>
+      {(s.sampleSections||t.meters)&&<button onClick={()=>show({mode:'meters'})}><Gauge size={17} color="var(--mint)"/>{s.sampleSections?'Mittarit':'Aiemmat mittarit'}</button>}
       <button onClick={()=>show({mode:'tracking'})}><ChartNoAxesCombined size={17}/>Keskiarvokortit</button>
-      <button onClick={()=>show({mode:'formula'})}><FunctionSquare size={17}/>Kaavakortti</button>
+      {s.sampleSections&&<button onClick={()=>show({mode:'formula'})}><FunctionSquare size={17}/>Kaavakortti</button>}
       <button onClick={challenge}><Flag size={16}/>Haaste</button>
       {!!arch.length&&<button onClick={()=>show({mode:'archive'})}><Archive size={16}/>Arkisto</button>}
     </div>

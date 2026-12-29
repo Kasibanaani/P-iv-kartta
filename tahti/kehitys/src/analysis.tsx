@@ -1,10 +1,12 @@
-import {type Slot,meterKeys,slots,slotColor,makeReader,descriptor,wellnessRoles,meterText} from './meters.ts'
+import {ringMetric} from './ring-ui.tsx'
+import {ringIds,isOriginal} from './rings.ts'
+import {type Slot,meterKeys,slots,makeReader,descriptor,wellnessRoles} from './meters.ts'
 import {MeterReport} from './meter-report.tsx'
 import {SymbolIcon} from './history.tsx'
 import {isBlank,type Data,type Tree,treeNode,children,rootOf,historyValues,round,scoreEnabled,amountText} from './tree.ts'
 import {morning,summary} from './insights.ts'
-import {useState} from 'react'
-import {ChevronRight,Dumbbell,Info,PencilLine,Plus} from 'lucide-react'
+import {useState,useMemo} from 'react'
+import {ChevronLeft,ChevronRight,Dumbbell,Info,PencilLine,Plus} from 'lucide-react'
 import {clamp,type Area,type Store,type Diary,areas,avg,dateLabel,duration,fields,format,num,offset,range,rest,scores,sleepComparison,titles,totalWeight} from './model.ts'
 import {Badge,colors} from './ui.tsx'
 import {Chart,Period,Spark,mint,peach,sky} from './chart.tsx'
@@ -13,40 +15,46 @@ export type Source={store:Store,date:string}
 type Edit=(area:Area,key?:string)=>void
 export function Trends({store,date,explain}:{explain:()=>void,store:Data,date:string}){
   const [n,setN]=useState(7)
+  const [page,show]=useState(0)
+  const ids=ringIds(store.tree)
+  const pages=Math.ceil(ids.length/3)
+  const current=Math.min(page,Math.max(0,pages-1))
   const dates=range(date,n)
-  const previous=range(offset(date,-n),n)
-  const read=makeReader(store)
-  const series=slots.map(key=>{
-    const m=descriptor(store,key)
-    const recovery=key==='power'&&m.method==='default'&&!store.tree.general&&m.label==='Voimavarat'&&descriptor(store,'load').label!=='Palautuminen'&&descriptor(store,'third').label!=='Palautuminen'
-    const label=recovery?'Palautuminen':m.label
-    const get=(k:string)=>recovery?scores(store.days[k]??{},store.prefs).recovery:read(key,k).value
-    const data=dates.map(get),before=previous.map(get)
-    const count=summary(data,before,m.format==='minutes')
-    const avgOf=(items:(number|undefined)[])=>avg(items.filter((v):v is number=>v!=null))
-    const mean=avgOf(data),old=avgOf(before)
-    if(m.format==='number'){
-      count.value=meterText(m,mean)
-      if(count.delta&&mean!=null&&old!=null)count.delta=(mean>old?'+':'')+num(mean-old)
-    }
-    const color=slotColor[key]
-    return {key,m,data,label,color,summary:{key,label,color,...count}}
-  })
-  const graph=series.filter(a=>a.key!=='third'||a.m.method!=='default')
-  const scaled=graph.some(a=>a.m.format!=='points')
+  const series=useMemo(()=>{
+    const read=makeReader(store),previous=range(offset(date,-n),n)
+    return ringIds(store.tree).slice(3*current,3*current+3).map((key,i)=>{
+      const m=ringMetric(store,key,read,3*current+i)
+      const data=dates.map(m.get),before=previous.map(m.get)
+      const count=summary(data,before,m.minutes)
+      const meanOf=(items:(number|undefined)[])=>avg(items.filter((v):v is number=>v!=null))
+      const mean=meanOf(data),old=meanOf(before)
+      if(!m.points&&!m.minutes){
+        count.value=m.format(mean)
+        if(count.delta&&mean!=null&&old!=null)count.delta=(mean>old?'+':'')+num(mean-old)
+      }
+      return {key,m,data,summary:{key,label:m.label,color:m.color,...count}}
+    })
+  },[store,date,current,n])
+  if(!series.length)return <section className="card trends empty-trends"><h2>Päivän mittarit</h2>
+    <p>Valitse kortin kynästä tai taulukon Näkyvyys-välilehdeltä arvo tai pisteet. Näet tässä valittujen mittarien keskiarvot ja kehityksen.</p></section>
   return <section className="card trends">
     <div className="line"><h2>Keskiarvot ja kehitys<button className="info" onClick={explain} aria-label="Miten pisteet lasketaan?"><Info size={16}/></button></h2>
       <Period n={n} change={setN}/></div>
-    <Chart key={n} dates={dates} limit={100} averages={series.map(a=>a.summary)} lines={graph.map(({m,label,color,data})=>({
-      label,color,values:data.map(v=>v==null?undefined:100*clamp((v-m.min)/(m.max-m.min))),
-      format:(_,i)=>m.format==='points'?String(Math.round(data[i]!)):meterText(m,data[i])
+    {pages>1&&<div className="line trend-pager">
+      <button className="plain" aria-label="Edelliset mittarit" disabled={!current} onClick={()=>show(current-1)}><ChevronLeft size={17}/></button>
+      <small aria-live="polite">Mittarit {3*current+1}–{3*current+series.length} / {ids.length}</small>
+      <button className="plain" aria-label="Seuraavat mittarit" disabled={current===pages-1} onClick={()=>show(current+1)}><ChevronRight size={17}/></button>
+    </div>}
+    <Chart key={n+'-'+series.map(a=>a.key).join('|')} dates={dates} limit={100} averages={series.map(a=>a.summary)} lines={series.map(({key,m,data})=>({
+      key,label:m.label,color:m.color,values:data.map(v=>v==null?undefined:100*clamp((v-m.low)/(m.high-m.low))),
+      format:(_,i)=>m.format(data[i])
     }))}/>
-    {scaled&&<small>Käyrät näyttävät renkaan täyttöasteen prosentteina.</small>}
+    {series.some(a=>!a.m.points)&&<small>Käyrät näyttävät renkaan täyttöasteen prosentteina. Napauta päivää nähdäksesi lukemat.</small>}
   </section>
 }
 
 export function Categories({store,date,open,browse}:{store:Data,date:string,open:(a:Area)=>void,browse:(id:string)=>void}){
-  const t=store.tree
+  const t=store.tree,read=makeReader(store)
   const dates=range(date,14)
   return <div className="areas">
     {children(t).map(n=>{
@@ -54,7 +62,7 @@ export function Categories({store,date,open,browse}:{store:Data,date:string,open
       const classic=areas.includes(a)&&n.label===titles[a]&&!t.general&&(!n.independent||children(t,n.id).some(c=>c.field?.area===a))
       const entry=classic?store.days[date]?.[a]:undefined
       const field=classic?fields[a][0]:undefined
-      const series=field?dates.map(k=>store.days[k]?.[a]?.values[field.key]):historyValues(store,n,date,14)
+      const series=field?dates.map(k=>store.days[k]?.[a]?.values[field.key]):historyValues(store,n,date,14,read)
       const value=series.at(-1)
       const text=isBlank(n)?'Tyhjä kortti':field?(a==='sport'&&entry?.type===rest?rest:format(value,field)):scoreEnabled(t,n)?round(value)+' p':
         n.field?amountText(n,value):value?'Tehty':store.days[date]?.actions?.[n.id]==='plan'?'Aion':children(t,n.id).length+' korttia'
@@ -69,6 +77,17 @@ export function Categories({store,date,open,browse}:{store:Data,date:string,open
 }
 
 export function ScoreDetails({store,date,edit,slot}:{store:Data,date:string,edit:Edit,slot?:Slot}){
+  if(!slot&&!store.sampleSections&&!ringIds(store.tree).some(isOriginal)){
+    const read=makeReader(store)
+    return <div className="prose"><h3>Päivän mittarit</h3>
+      <p>Valitse kortin arvo tai pisteet tavoitetaulukon Näkyvyys-välilehdeltä tai kortin kynästä. Arvo on päivän kirjaus tai laskun tulos. Pisteet huomioivat oman tavoitejakson ja pistekäyrän.</p>
+      {ringIds(store.tree).map((id,i)=>{
+        const m=ringMetric(store,id,read,i)
+        const c=store.tree.tracking?.find(c=>c.id===id)
+        return <p key={id}><b>{m.label}</b> · {c&&read.option(c.source)?.label} · {m.format(m.get(date))}<br/>Renkaan asteikko {num(m.low)}–{num(m.high)} {m.unit}</p>
+      })}
+      <p>Keskiarvoon lasketaan jakson saatavilla olevat lukemat. Muutosta verrataan edelliseen yhtä pitkään jaksoon. Paina etusivun rengasta nähdäksesi oman käyrän.</p></div>
+  }
   const custom=meterKeys(store).filter(k=>descriptor(store,k).method!=='default')
   if(slot&&custom.includes(slot))return <div className="prose"><MeterReport store={store} date={date} slot={slot} graph/></div>
   if(!custom.length&&!store.tree.general&&!store.tree.meters)return <Defaults store={store} date={date} edit={edit}/>

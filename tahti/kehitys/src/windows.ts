@@ -29,6 +29,11 @@ export function blend(date:string,read:DailyValue,mix:number[]=defaultMix,all=fa
 }
 export function rolling(date:string,read:DailyValue,settings:Blend&{method:string,period:number}){
   if(settings.method==='blend')return blend(date,read,settings.mix)
+  if(settings.period===1){
+    const value=read(date)
+    if(value==null||!Number.isFinite(value))return {value:undefined,count:0}
+    return {value:settings.method==='count'?1:value,count:1}
+  }
   const days=range(date,settings.period)
   const values:number[]=[]
   for(const k of days){

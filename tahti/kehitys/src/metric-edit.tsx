@@ -12,7 +12,8 @@ import {summaries} from './entries.ts'
 import {SymbolIcon} from './history.tsx'
 import {SymbolPicker} from './symbols.tsx'
 import {canMark} from './views.ts'
-import {ringIds,fromGoal,track,toggleRing} from './rings.ts'
+import {ringIds} from './rings.ts'
+import {setQuickRing} from './goal-table.ts'
 import {colors} from './ui.tsx'
 
 const key=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7)
@@ -156,7 +157,7 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
       control:undefined,repeat:undefined,check:!m?!!n.plan:n.check})
   }
   function convert(){
-    if(desktop||isBlank(n)||old&&isBlank(old)){calcChange(emptyMeter(title));return}
+    if(desktop||!s.sampleSections||isBlank(n)||old&&isBlank(old)){calcChange(emptyMeter(title));return}
     const opts=sources(s)
     const kids=children(t,n.id).filter(c=>scoreEnabled(t,c)).map(c=>opts.find(o=>o.source==='score:'+c.id)!)
     const presets=opts.filter(v=>v.group==='Tavoitepisteet'&&v.source!=='score:'+n.id)
@@ -228,7 +229,7 @@ export function MetricEdit({store,date,original,cancel,save}:{store:Data,date:st
   const [archive,confirm]=useState(false)
   const ringId='quick-'+n.id
   const existing=base.tracking?.find(c=>c.id===ringId)
-  const [ring,display]=useState(existing&&ringIds(base).includes(ringId)?existing.source.startsWith('score:')?'score':'value':'off')
+  const [ring,display]=useState<'off'|'value'|'score'>(existing&&ringIds(base).includes(ringId)?existing.source.startsWith('score:')?'score':'value':'off')
   const t=treeNode(prefs,n.id)?replace(prefs,n):append(prefs,n)
   const s={...store,tree:t}
   const title=n.label.trim(),f=n.field,m=n.calc
@@ -246,8 +247,7 @@ export function MetricEdit({store,date,original,cancel,save}:{store:Data,date:st
     if(issue)return
     const node:Node={...n,archived,changed:localKey(),label:title,field:f&&{...f,label:title,max:n.kind==='choice'?Math.max(1,...(n.options??[]).map(o=>o.value),n.multi?n.options!.reduce((sum,o)=>sum+o.value,0):0):f.max},calc:m&&{...m,label:title,icon:n.icon}}
     let next=replace(t,node)
-    if(ring==='off'||archived)next=toggleRing(next,ringId,false)
-    else next=track(next,{...fromGoal(node,ring==='score'&&scored),id:ringId,icon:n.icon},true)
+    next=setQuickRing(next,node,archived?'off':ring==='score'&&!scored?'value':ring)
     save(next,node)
   }
   return <div className="metric-form inline-draft">
@@ -278,7 +278,8 @@ export function MetricEdit({store,date,original,cancel,save}:{store:Data,date:st
           <button className="plain" aria-label="Siirrä alemmas" disabled={idx===siblings.length-1} onClick={()=>changeOrder(1)}><ArrowDown size={16}/></button></div></div>
       <small>Sijainti ei vaikuta pisteisiin. Valitse lähteet laskettavalta kortilta. Kaikki mittarit löytyvät plusvalikon Kaikki-näkymästä.</small>
       {!isBlank(n)&&<><div className="chips">{(['am','day','home'] as const).map((p,i)=><button key={p} aria-pressed={prefs[p].includes(n.id)} onClick={()=>arrange(place(prefs,p,n.id))}>{['Aamu','Päivä','Etusivun kortti'][i]}</button>)}</div>
-      <small>Etusivun rengas</small><div className="chips">{['off','value','score'].map((v,i)=><button key={v} disabled={v==='score'&&!scored} aria-pressed={ring===v} onClick={()=>display(v)}>{['Ei rengasta','Arvo','Pisteet'][i]}</button>)}</div>
+      <small>Päivän mittari etusivulla</small><div className="chips">{(['off','value','score'] as const).map((v,i)=><button key={v} disabled={v==='score'&&!scored} aria-pressed={ring===v} onClick={()=>display(v)}>{['Ei rengasta','Arvo','Pisteet'][i]}</button>)}</div>
+      <small>Arvo näyttää päivän lukeman. Pisteet näyttävät tavoitteen tuloksen asteikolla 0–100.</small>
       </>}
       {old&&<button className="textbtn" onClick={()=>archive?submit(true):confirm(true)}><Archive size={16}/>{archive?'Vahvista arkistointi alakortteineen':'Arkistoi kortti'}</button>}
     </div>

@@ -38,9 +38,9 @@ export function HistoryView({store:s,date,n,setup,log,inline}:{inline?:boolean,s
   const dates=range(date,length)
   const score=scoresOnly&&scored
   const reader=makeReader(s)
-  const values=score?historyValues(s,n,date,length):dates.map(k=>n.calc?reader.sample('value:'+n.id,k):rawValue(n,s.days[k]))
+  const values=score?historyValues(s,n,date,length,reader):dates.map(k=>n.calc?reader.sample('value:'+n.id,k):rawValue(n,s.days[k]))
   const valid=values.filter((v):v is number=>v!=null)
-  const mean=avg(valid),r=evaluate(s,n,date)
+  const mean=avg(valid),r=evaluate(s,n,date,reader.sample)
   const {n:rule,tree}=dailyRules(s,n,date)
   const button=buttonLike(n)&&!n.calc
   const label=score?'Pisteet':button?'Tehty':n.label

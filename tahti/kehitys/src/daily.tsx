@@ -10,6 +10,7 @@ import {type ViewRow,canMark,viewList,tagsFor,resolve,viewsFor} from './views.ts
 import {ViewEditor,ViewIcon,ScheduleEdit} from './view-editor.tsx'
 import {TimerControl,RecordControl,MarkControl,ContextStat,useClock} from './controls.tsx'
 import {status,hhmm} from './entries.ts'
+import {ringIds} from './rings.ts'
 import {headline,makeReader,meterText} from './meters.ts'
 
 export function Shortcuts({s,date,open}:{s:Data,date:string,open:(id:string)=>void}){
@@ -57,7 +58,8 @@ export function Daily({date,today,setDate,transfer,store,update,edit,pick,close,
     {editing==='calendar'?<ScheduleEdit date={date} t={t} d={day} change={configure} update={update} close={()=>build(undefined)}/>:
       <ViewEditor s={store} date={date} original={editing==='edit'?v:undefined} close={()=>build(undefined)} save={(tree,id)=>{configure(tree);switchTab(id)}}/>}
   </div>
-  const read=makeReader(store),power=read('power',date)
+  const read=makeReader(store)
+  const power=tab==='am'&&!here&&ringIds(store.tree).includes('power')?read('power',date):undefined
   return <div ref={top} className="daily log">
     <div className="log-date">
       <button className="plain" aria-label="Edellinen kirjauspäivä" onClick={()=>setDate(offset(date,-1))}><ChevronLeft size={18}/></button>
@@ -114,7 +116,7 @@ export function Daily({date,today,setDate,transfer,store,update,edit,pick,close,
       update(pending.reduce((value,n)=>status(value,n,'done'),day))
     }}><Check size={17}/>Toteutui suunnitellusti · {pending.length}</button>}
     {(here?.id==='gym'||!here&&v?.session==='gym')&&!t.general&&<button className="listrow training-link" onClick={()=>edit('sport')}><Dumbbell size={18}/>Treenin kesto, teho ja liikkeet <ChevronRight className="push" size={18}/></button>}
-    {tab==='am'&&!here&&<div className="power"><div className="line"><b>{power.meter.label}</b><strong>{meterText(power.meter,power.value)}</strong></div><p>{headline(store,date,read)[1]}</p></div>}
+    {power&&<div className="power"><div className="line"><b>{power.meter.label}</b><strong>{meterText(power.meter,power.value)}</strong></div><p>{headline(store,date,read)[1]}</p></div>}
     {tab!=='am'&&!t.general&&<button className="listrow" onClick={pick}><ClipboardList size={18}/>Tarkat kirjaukset<ChevronRight className="push" size={18}/></button>}
     <div className="quick-bottom line">
       {failed?<span role="alert">Tallennus ei onnistunut</span>:<small><Check size={15}/>Automaattitallennus</small>}

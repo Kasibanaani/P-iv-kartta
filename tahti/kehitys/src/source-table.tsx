@@ -1,4 +1,4 @@
-import {useRef,useState,Fragment} from 'react'
+import {useRef,useState,useMemo,Fragment} from 'react'
 import {Check,ChevronDown,LockKeyhole,LockKeyholeOpen,MousePointer2,Plus,SlidersHorizontal,X,GripVertical} from 'lucide-react'
 import {type Data,type Node,type Tree,round,rootOf,treeNode} from './tree.ts'
 import {type Input,type Meter,makeReader,meterText,meterUnit} from './meters.ts'
@@ -24,13 +24,13 @@ export function PickButton({item,onPick,amount}:{item:Pick,onPick:(opt:Pick)=>vo
   </button>
 }
 
-function Weight({inputs,index,change}:{inputs:Input[],index:number,change:(list:Input[],key?:string)=>void}){
-  const start=useRef<Input[]|undefined>(undefined)
+function Weight({inputs,index,change,preview}:{inputs:Input[],index:number,preview:(rows?:Input[])=>void,change:(list:Input[],key?:string)=>void}){
+  const start=useRef<{rows:Input[],left:number,width:number,x:number,id:number,moved:boolean}|undefined>(undefined)
   const [typed,edit]=useState<string>()
   const i=inputs[index],key='Paino '+i.name
   const room=Math.max(0,Math.round((100-inputs.reduce((sum,v)=>sum+(v.locked?v.weight:0),0))*10)/10)
   const fixed=inputs.filter(v=>!v.locked).length<2,disabled=i.locked||fixed
-  const adjust=(v:number,group=false)=>change(setWeight(start.current??inputs,index,v),group?key:undefined)
+  const adjust=(v:number)=>change(setWeight(inputs,index,v))
   function apply(){
     if(typed?.trim()){
       const v=Number(typed.replace(',','.'))
@@ -38,9 +38,18 @@ function Weight({inputs,index,change}:{inputs:Input[],index:number,change:(list:
     }
     edit(undefined)
   }
-  function drag(e:React.PointerEvent<HTMLButtonElement>){
-    const r=e.currentTarget.getBoundingClientRect()
-    adjust(100*(e.clientX-r.left)/r.width,true)
+  function drag(e:React.PointerEvent<HTMLButtonElement>,release=false){
+    const p=start.current
+    if(!p||e.pointerId!==p.id)return
+    if(Math.abs(e.clientX-p.x)>2)p.moved=true
+    if(release){start.current=undefined;preview()}
+    if(!p.moved)return
+    const next=setWeight(p.rows,index,clamp(100*(e.clientX-p.left)/p.width,0,room))
+    if(release)change(next)
+    else preview(next)
+  }
+  function cancel(e:React.PointerEvent<HTMLButtonElement>){
+    if(start.current?.id===e.pointerId){start.current=undefined;preview()}
   }
   return <div className="weight-unit">
     {typed!=null?<input className="weight-value" aria-label={'Tarkka paino '+i.name} value={typed} autoFocus onFocus={e=>e.target.select()}
@@ -48,9 +57,14 @@ function Weight({inputs,index,change}:{inputs:Input[],index:number,change:(list:
       <button type="button" className="weight-drag" role="slider" aria-label={key} aria-valuenow={i.weight} aria-valuemin={0} aria-valuemax={i.locked?100:room}
         title="Vedä painoa tai kaksoisnapsauta ja kirjoita prosentti" disabled={disabled}
         style={{'--share':i.weight+'%'} as React.CSSProperties}
-        onPointerDown={e=>{if(e.button===0){start.current=inputs;e.currentTarget.setPointerCapture(e.pointerId)}}}
-        onPointerMove={e=>{if(start.current&&e.currentTarget.hasPointerCapture(e.pointerId))drag(e)}}
-        onLostPointerCapture={()=>{start.current=undefined}}
+        onPointerDown={e=>{
+          if(e.button!==0||!e.isPrimary||start.current)return
+          const {left,width}=e.currentTarget.getBoundingClientRect()
+          start.current={rows:inputs,left,width,x:e.clientX,id:e.pointerId,moved:false}
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={e=>drag(e)} onPointerUp={e=>drag(e,true)}
+        onPointerCancel={cancel} onLostPointerCapture={cancel}
         onDoubleClick={()=>edit(round(i.weight))}
         onKeyDown={e=>{
           if(e.key==='Enter')edit(round(i.weight))
@@ -79,14 +93,15 @@ export type PickControls={picking:boolean,toggle:()=>void,opts:Pick[],warn:(text
 type BoardProps=PickControls&{s:Data,n:Node,date:string,update:(value:Meter,group?:string)=>void,issue?:string}
 export function SourceTable({s,n,date,update,opts,toggle,picking,warn,issue}:BoardProps){
   const m=n.calc!,mode=modeOf(m),weighted=mode==='weighted'
-  const list=assignWeights(m.inputs)
+  const [draft,preview]=useState<Input[]>()
+  const list=draft??assignWeights(m.inputs)
   const [expanded,expand]=useState<string>()
   const [period,choose]=useState(30)
   const [formatting,format]=useState(false)
-  const reader=makeReader(s)
+  const reader=useMemo(()=>makeReader(s),[s])
   const reading=issue?undefined:reader.node(n.id,date)
   const dates=range(date,period)
-  const line=issue?[]:dates.map(d=>reader.node(n.id,d).value)
+  const line=useMemo(()=>issue?[]:dates.map(d=>reader.node(n.id,d).value),[reader,n.id,dates,issue])
   const color=colors[rootOf(s.tree,n)]
   function change(inputs:Input[],group?:string){
     update(combined(m,inputs,opts),group)
@@ -154,7 +169,7 @@ export function SourceTable({s,n,date,update,opts,toggle,picking,warn,issue}:Boa
             <div role="cell" className="source-number" title={round(measured?.value)+' '+(useUnit??'')+(weighted?' → '+round(measured?.scaled)+' p':'')}>
               {round(measured?.value)}{useUnit&&<small>{useUnit}</small>}
             </div>
-            {weighted&&<div role="cell"><Weight inputs={list} index={j} change={change}/></div>}
+            {weighted&&<div role="cell"><Weight inputs={list} index={j} preview={preview} change={change}/></div>}
             <div role="cell"><button className="delete-source" aria-label={'Poista lähde '+id} onClick={remove}><X size={15}/></button></div>
           </div>
           {open&&<div className="source-settings" role="row"><div role="cell">
@@ -188,7 +203,7 @@ export function SourceTable({s,n,date,update,opts,toggle,picking,warn,issue}:Boa
             <label className="edit-line">Asteikon yläraja<Numeric name="Asteikon yläraja" value={m.max} change={max=>update({...m,max},'max')}/></label></>}</div>}</>}
     {reading?.error&&<p role="alert" className="grid-error">{reading.error}</p>}
     <div className="preview-result">
-      <div className="line"><div><small>Esikatselu nykyisillä asetuksilla</small><strong>{m.format==='points'?round(reading?.value)+' / 100':meterText(m,reading?.value)}</strong></div><Period n={period} change={choose}/></div>
+      <div className="line"><div><small>{draft?'Tulos päivittyy kun päästät irti':'Esikatselu nykyisillä asetuksilla'}</small><strong>{m.format==='points'?round(reading?.value)+' / 100':meterText(m,reading?.value)}</strong></div><Period n={period} change={choose}/></div>
       <Chart dates={dates} limit={m.format==='points'?100:undefined} lines={[{label:n.label,values:line,color,format:v=>meterText(m,v)}]}/>
     </div>
   </section>

@@ -69,15 +69,20 @@ export function updateNode(t:Tree,n:Node,day=localKey()){
   const ring=tree.tracking?.find(c=>c.id===id)
   if(ring){
     const points=ring.source.startsWith('score:')&&scoreEnabled(tree,node)
-    tree=track(tree,{...ring,label,icon:n.icon,source:fromGoal(node,points).source},!n.archived&&ringIds(tree).includes(id))
+    const {source}=fromGoal(node,points)
+    tree=track(tree,{...ring,label,icon:n.icon,source,...(ring.source===source?{}:{min:undefined,max:undefined})},!n.archived&&ringIds(tree).includes(id))
   }
   return tree
 }
 export function setQuickRing(t:Tree,n:Node,show:'value'|'score'|'off'){
   const id='quick-'+n.id
   if(show==='off')return toggleRing(t,id,false)
+  if(isBlank(n)||n.archived||show==='score'&&!scoreEnabled(t,n))return t
   const previous=t.tracking?.find(c=>c.id===id)
-  return track(t,{...fromGoal(n,show==='score'),...previous,id,label:n.label,icon:n.icon,source:fromGoal(n,show==='score').source},true)
+  const {source}=fromGoal(n,show==='score')
+  const same=previous?.source===source
+  return track(t,{...previous,id,method:'mean',period:1,mix:undefined,label:n.label,icon:n.icon,source,
+    min:same?previous.min:undefined,max:same?previous.max:undefined},true)
 }
 
 export type DataColumn='label'|'goal'|'period'

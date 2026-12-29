@@ -3,8 +3,13 @@ import type {TrackingCard} from './windows.ts'
 export const originalRings=['power','load','third'] as const
 export const isOriginal=(id:string):id is typeof originalRings[number]=>originalRings.some(k=>k===id)
 export function ringIds(t:Tree){
-  const available=new Set<string>([...originalRings,...(t.tracking??[]).map(c=>c.id)])
-  return [...new Set<string>(t.ringOrder??originalRings)].filter(k=>available.has(k))
+  const hidden=new Set(t.nodes.filter(n=>n.archived).map(n=>'quick-'+n.id))
+  const available=new Set<string>((t.tracking??[]).filter(c=>!hidden.has(c.id)).map(c=>c.id))
+  const configured=originalRings.filter(k=>!!t.meters?.[k])
+  // Previous versions prefixed every first selection with three wellness slots.
+  const inherited=originalRings.every((k,i)=>t.ringOrder?.[i]===k)&&!t.nodes.some(n=>n.id==='field-sleep')
+  for(const id of inherited?configured:originalRings)available.add(id)
+  return [...new Set<string>(t.ringOrder??configured)].filter(k=>available.has(k))
 }
 export function ringRows(t:Tree){
   const result:string[][]=[]
@@ -17,7 +22,7 @@ export function ringRows(t:Tree){
 }
 export function toggleRing(t:Tree,id:string,show:boolean):Tree{
   const ids=ringIds(t)
-  if(ids.includes(id)===show)return t
+  if(ids.includes(id)===show&&(!t.ringOrder||t.ringOrder.includes(id)===show))return t
   return {...t,ringOrder:show?[...ids,id]:ids.filter(k=>k!==id),ringBreaks:t.ringBreaks?.filter(k=>k!==id)}
 }
 export function track(t:Tree,card:TrackingCard,ring:boolean):Tree{

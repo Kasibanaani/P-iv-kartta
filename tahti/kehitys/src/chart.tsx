@@ -1,9 +1,9 @@
-import {useId,useState} from 'react'
+import {useId,useState,useMemo} from 'react'
 import {asDate,clamp,dateLabel,num} from './model.ts'
 
 export const mint='#63dcc0', peach='#ff986a', sky='#9abfff'
 type Values=(number|undefined)[]
-type Line={label:string,color:string,values:Values,format?:(v:number,i:number)=>string}
+type Line={key?:string,label:string,color:string,values:Values,format?:(v:number,i:number)=>string}
 const exists=(x:number|undefined):x is number=>x!=null
 export const periods=[2,3,7,30,90,365]
 export function Period({n,change}:{n:number,change:(n:number)=>void}){
@@ -56,13 +56,13 @@ export function Chart({dates,lines,limit,averages,bars=false,unit='',labelY}:{da
   const [hover,setHover]=useState<number>()
   const [disabled,setDisabled]=useState<string>()
   const id=useId()
-  const shown=lines.filter(line=>line.label!==disabled)
+  const shown=useMemo(()=>lines.filter(line=>(line.key??line.label)!==disabled),[lines,disabled])
   const ns=shown.flatMap(l=>l.values.filter(exists)),max=Math.max(...ns,1)
   const scale=10**Math.floor(Math.log10(max/4))
   const top=limit??(bars?Math.ceil(max/4)*4:Math.ceil(max/(scale*4))*scale*4)
   const bottom=bars||limit!=null?0:Math.min(0,...ns)
   const n=dates.length
-  const rows=shown.map(l=>({...l,paths:curves(l.values,top,660,180,bottom)}))
+  const rows=useMemo(()=>shown.map(l=>({...l,paths:curves(l.values,top,660,180,bottom)})),[shown,top,bottom])
   const spot=hover==null||hover>=n?undefined:hover
   const percent=(i:number)=>(bars?(i+.5)*100/n:i*100/(n-1))+'%'
   const label=(index:number)=>n===7?asDate(dates[index]).toLocaleDateString('fi-FI',{weekday:'short'}):dateLabel(dates[index])
@@ -71,16 +71,17 @@ export function Chart({dates,lines,limit,averages,bars=false,unit='',labelY}:{da
   const read=(l:Line,i:number)=>{const v=l.values[i];return exists(v)?(l.format?l.format(v,i):num(v)+unit):'–'}
   return <div className="chart">
     {averages&&<div className="mean-wrap">
-      <div className="means">{averages.map(({key,label,value,delta,color,count},i)=>{
+      <div className="means" style={{gridTemplateColumns:`repeat(${averages.length},minmax(0,1fr))`}}>{averages.map(({key,label,value,delta,color,count},i)=>{
         const inner=<><span><i className="dot" style={{background:color}}/>{label}</span>
           <strong>{value}</strong>{delta&&<em>{delta}</em>}{count<n&&<small>{count}/{n} pv</small>}</>
-        return i<lines.length?<button type="button" key={key} aria-label={label} aria-pressed={disabled!==label}
-          onClick={()=>setDisabled(disabled?undefined:label)}>{inner}</button>:<div key={key}>{inner}</div>
+        const token=lines[i]?.key??label
+        return i<lines.length&&lines.length>1?<button type="button" key={key} aria-label={label} aria-pressed={disabled!==token}
+          onClick={()=>setDisabled(disabled===token?undefined:token)}>{inner}</button>:<div key={key}>{inner}</div>
       })}</div>
       <small>{averages.some(a=>a.delta)?'Muutos edelliseen '+n+' päivän jaksoon':'Valitun jakson kirjatut päivät'}</small>
     </div>}
-    {!averages&&lines.length>1&&<div className="legend">{lines.map(line=><button type="button" key={line.label}
-      aria-pressed={disabled!==line.label} onClick={()=>setDisabled(disabled?undefined:line.label)}>
+    {!averages&&lines.length>1&&<div className="legend">{lines.map(line=><button type="button" key={line.key??line.label}
+      aria-pressed={disabled!==(line.key??line.label)} onClick={()=>setDisabled(disabled===(line.key??line.label)?undefined:line.key??line.label)}>
       <span className="dot" style={{background:line.color}}/>{line.label}</button>)}</div>}
     {ns.length===0?<div className="empty-chart">Ei kirjauksia tällä jaksolla</div>:
     <div className="plot" role="slider" aria-label="Päivän lukemat" aria-valuemin={1} aria-valuemax={n} aria-valuenow={(spot??n-1)+1} aria-valuetext={dateLabel(dates[spot??n-1])+' '+shown.map(l=>l.label+' '+read(l,spot??n-1)).join(', ')}
@@ -96,16 +97,16 @@ export function Chart({dates,lines,limit,averages,bars=false,unit='',labelY}:{da
       {bars?shown[0].values.map((v,i)=>v==null?null:
         <span key={i} className="plot-bar" style={{left:percent(i),width:54/n+'%',height:v/top*100+'%',opacity:i===(spot??n-1)?1:.78}}/>):
       <svg viewBox="0 0 660 180" preserveAspectRatio="none" className="curve" aria-hidden="true">
-        {rows.map(({color,label,paths},j)=><g key={label}>
+        {rows.map(({color,key,label,paths},j)=><g key={key??label}>
           <defs><linearGradient id={id+j} x2="0" y2="1"><stop stopColor={color} stopOpacity=".23"/><stop offset="1" stopColor={color} stopOpacity=".008"/></linearGradient></defs>
           {paths.map(({line,fill},i)=><g key={i}><path d={fill} fill={'url(#'+id+j+')'}/><path d={line} fill="none" stroke={color} strokeWidth="2.6" strokeLinecap="round" vectorEffect="non-scaling-stroke"/></g>)}
         </g>)}
       </svg>}
       {spot!=null&&<div className="cursor" style={{left:percent(spot)}}/>}
-      {!bars&&rows.map(({paths,color,label})=>paths.map(({points})=>points.map(({i,y})=>(n<=7||i===spot||points.length===1||i===n-1)&&
-       <i key={label+i} className={'point'+(i===(spot??n-1)?' big':'')} style={{color,left:percent(i),top:y*100/180+'%'}}/>)))}
+      {!bars&&rows.map(({paths,color,key,label})=>paths.map(({points})=>points.map(({i,y})=>(n<=7||i===spot||points.length===1||i===n-1)&&
+       <i key={(key??label)+'-'+i} className={'point'+(i===(spot??n-1)?' big':'')} style={{color,left:percent(i),top:y*100/180+'%'}}/>)))}
       {spot!=null&&<div className={'tip '+(spot>(n-1)/2?'flip':'')} style={{left:percent(spot)}}><strong>{dateLabel(dates[spot],{weekday:'short',day:'numeric',month:'short'})}</strong>
-        {shown.map(l=><div key={l.label}><span style={{color:l.color}}>{l.label}</span><b>{read(l,spot)}</b></div>)}</div>}
+        {shown.map(l=><div key={l.key??l.label}><span style={{color:l.color}}>{l.label}</span><b>{read(l,spot)}</b></div>)}</div>}
     </div>}
   </div>
   function pick(e:React.PointerEvent<HTMLDivElement>){

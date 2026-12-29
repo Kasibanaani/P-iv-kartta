@@ -15,7 +15,7 @@ import {Spark,Chart,Period} from './chart.tsx'
 
 export function details(store:Data,card:TrackingCard,reader=makeReader(store)){
   const s=card.source,slot=s.startsWith('meter:')?s.slice(6) as Slot:undefined
-  const option=sources(store).find(o=>o.source===s)
+  const option=reader.option(s)
   const n=treeNode(store.tree,s.replace(/^(score|value):/,''))
   const rate=n&&buttonLike(n)&&!/^(value|score):/.test(s)
   const minutes=s==='field-sleep'||s.startsWith('value:')&&n?.calc?.format==='minutes'||slot&&descriptor(store,slot).format==='minutes'
@@ -27,10 +27,10 @@ export function details(store:Data,card:TrackingCard,reader=makeReader(store)){
   const icon=Icon?<Icon size={20}/>:n?<SymbolIcon t={store.tree} n={n} size={20}/>:<ChartSpline size={20}/>
   const format=(v?:number)=>v==null?'–':minutes?duration(Math.round(v)):(num(v)+' '+unit).trim()
   const at=(k:string)=>rolling(k,read,card)
-  const subtitle=card.method==='blend'?'Painotettu keskiarvo':card.period===1?'Päivän arvo':card.period+' pv keskiarvo'
+  const subtitle=s.startsWith('score:')&&card.period===1&&card.method==='mean'?'Päivän pisteet':card.method==='blend'?'Painotettu keskiarvo':card.period===1?'Päivän arvo':card.period+' pv keskiarvo'
   const points=s.startsWith('score:')||s.startsWith('value:')&&n?.calc?.format==='points'||!!slot&&descriptor(store,slot).format==='points'
   const low=card.min??(rate?0:option?.low??0)
-  const high=card.max??(points||rate?100:n?.goal&&n.goal>low?n.goal:Math.max(low+1,option?.high??100))
+  const high=Math.max(low+.0001,card.max??(points||rate?100:n?.goal&&n.goal>low?n.goal:Math.max(low+1,option?.high??100)))
   return {option,rate,label,color,read,format,at,icon,subtitle,low,high,minutes,points,unit}
 }
 export function Report({s,card,date}:{s:Data,card:TrackingCard,date:string}){
@@ -53,7 +53,7 @@ export function Trackers({store,date,all=false}:{store:Data,date:string,all?:boo
   const [shown,open]=useState<TrackingCard>()
   const read=makeReader(store)
   const ids=ringIds(store.tree)
-  const list=store.tree.tracking?.filter(c=>all||!ids.includes(c.id))??[]
+  const list=store.tree.tracking?.filter(c=>c.id.startsWith('quick-')?all&&ids.includes(c.id):all||!ids.includes(c.id))??[]
   if(!list.length)return null
   return <section className="tracking">
     <h2>{list.some(c=>c.method==='mean'&&c.period===1)?'Omat mittarit':'Omat keskiarvot'}</h2>
@@ -74,7 +74,8 @@ export function Trackers({store,date,all=false}:{store:Data,date:string,all?:boo
 
 export function TrackingEditor({store:s,date,save}:{store:Data,date:string,save:(t:Tree)=>void}){
   const [message,warn]=useState('')
-  const [list,set]=useState(s.tree.tracking??[])
+  const pinned=s.tree.tracking?.filter(c=>c.id.startsWith('quick-'))??[]
+  const [list,set]=useState(s.tree.tracking?.filter(c=>!c.id.startsWith('quick-'))??[])
   const [draft,select]=useState<TrackingCard>()
   const [order,arrange]=useState(()=>ringIds(s.tree))
   const [ring,display]=useState(false)
@@ -84,8 +85,9 @@ export function TrackingEditor({store:s,date,save}:{store:Data,date:string,save:
   const uses=(key:string)=>[...meterKeys(s).map(k=>descriptor(s,k)),...s.tree.nodes.flatMap(n=>n.calc?[n.calc]:[])]
     .filter(m=>m.inputs.some(i=>i.source==='card:'+key)).map(m=>m.label)
   function apply(){
-    const ringOrder=ringIds({...s.tree,tracking:list,ringOrder:order})
-    const next={...s,tree:{...s.tree,tracking:list,ringOrder,ringBreaks:s.tree.ringBreaks?.filter(id=>ringOrder.includes(id))}}
+    const tracking=[...pinned,...list]
+    const ringOrder=ringIds({...s.tree,tracking,ringOrder:order})
+    const next={...s,tree:{...s.tree,tracking,ringOrder,ringBreaks:s.tree.ringBreaks?.filter(id=>ringOrder.includes(id))}}
     const broken=meterKeys(s).map(k=>checkMeter(next,k)).find(Boolean)??next.tree.nodes.map(n=>n.calc&&checkMeter(next,'user-draft',n.id)).find(Boolean)
     if(broken)return warn(broken)
     save(next.tree)

@@ -1,5 +1,6 @@
 import type {Aggregate} from './entries.ts'
 import type {View,Schedule} from './views.ts'
+import {originalRings} from './rings.ts'
 import {distribute} from './distribution.ts'
 import {type TrackingCard,longest,rolling} from './windows.ts'
 import {makeReader,type Meters,type Meter} from './meters.ts'
@@ -119,6 +120,7 @@ function formFrom(t:Tree):FormSettings{
   return {actions,custom,selected:placed(t,'day').filter(n=>n.kind==='slider').map(n=>n.field!.key)}
 }
 export function withTree(store:Store,t=store.tree??buildTree(store)):Data{
+  if(store.sampleSections&&!t.ringOrder)t={...t,ringOrder:[...originalRings]}
   const source=treeNode(t,fieldId('sleep'))
   const sleep=source?.goal?Math.max(1,Math.round(source.goal/(source.method==='sum'?periodDays(source):1))):undefined
   const prefs={...store.prefs,goals:{...store.prefs.goals,sleep:sleep??store.prefs.goals.sleep}}
@@ -239,13 +241,12 @@ function calculate(store:Data,n:Node,date:string,sample?:Sampler):Result{
   const score=target!=null&&(value!=null||resting)?100*reward(n.curve,ratio):undefined
   return {value,score,ratio,observations:count,full:ratio>=1}
 }
-export function history(s:Data,n:Node,date:string,length:number){
-  const read=makeReader(s)
+export function history(s:Data,n:Node,date:string,length:number,read=makeReader(s)){
   return range(date,length).map(key=>evaluate(s,n,key,read.sample))
 }
-export function historyValues(s:Data,n:Node,date:string,length:number){
-  if(!scoreEnabled(s.tree,n)){const read=makeReader(s);return range(date,length).map(k=>n.calc?read.sample('value:'+n.id,k):rawValue(n,s.days[k]))}
-  return history(s,n,date,length).map(r=>r.score)
+export function historyValues(s:Data,n:Node,date:string,length:number,read=makeReader(s)){
+  if(!scoreEnabled(s.tree,n))return range(date,length).map(k=>n.calc?read.sample('value:'+n.id,k):rawValue(n,s.days[k]))
+  return range(date,length).map(k=>read.sample('score:'+n.id,k))
 }
 export function week(s:Data,date:string){
   const mon=offset(date,-((asDate(date).getDay()+6)%7))

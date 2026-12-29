@@ -41,11 +41,11 @@ export function Hero({store,date,explain,challenge,open}:{store:Data,date:string
 }
 
 export function Goals({store,date,browse,log,quick}:{store:Data,date:string,log:(n?:Node,mode?:Place)=>void,quick?:()=>void,browse:(id?:string)=>void}){
-  const {days}=store
+  const {days}=store,read=makeReader(store)
   const plans=store.tree.nodes.filter(n=>n.plan&&!n.source&&!n.archived&&days[date]?.actions?.[n.id]==='plan').length
   const list=placed(store.tree,'home').map(n=>{
     const area=rootOf(store.tree,n)
-    const result=evaluate(store,n,date)
+    const result=evaluate(store,n,date,read.sample)
     const resting=n.field?.key==='min'&&n.method==='today'&&days[date]?.sport?.type==='Lepopäivä'
     const text=n.kind==='choice'&&!n.goal?answerNames(n,days[date])||'–':resting?'Lepopäivä':n.kind==='group'&&!n.goal&&result.score!=null?round(result.score)+' / 100':
       buttonLike(n)&&!n.goal&&!n.calc?(days[date]?.skipped?.[markKey(n)]?'Ei':days[date]?.actions?.[markKey(n)]?(days[date]?.actions?.[markKey(n)]==='done'?'Tehty':'Aion'):'–'):

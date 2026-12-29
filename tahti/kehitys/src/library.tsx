@@ -1,6 +1,6 @@
 import {TableButton} from './goal-workspace.tsx'
 import {MetricEdit,sentence,fresh} from './metric-edit.tsx'
-import {useState,useEffect} from 'react'
+import {useState,useEffect,useMemo} from 'react'
 import {ChevronRight,ChevronUp,Pencil,Plus,Flag,Lightbulb} from 'lucide-react'
 import {isBlank,type Data,type Tree,type Node,type Place,treeNode,rootOf,path,lineage,historyValues,amountText,periodDays,periodName,children,evaluate,round,scoreEnabled,share} from './tree.ts'
 import {colors,Sheet} from './ui.tsx'
@@ -15,6 +15,7 @@ import {symbolByName} from './symbols.tsx'
 
 export function Library({store:s,date,initial,log,challenge,snooze,save,studio=false,editingChanged,table}:{table?:(id?:string)=>void,editingChanged?:(v:boolean)=>void,studio?:boolean,save:(t:Tree)=>void,store:Data,date:string,initial?:string,log:(n?:Node,mode?:Place)=>void,challenge:()=>void,snooze:(n:Node)=>void}){
   const t=s.tree
+  const legacy=meterKeys(s).filter(k=>s.sampleSections||t.meters?.[k])
   const trail=(id?:string)=>{
     const node=treeNode(t,id)
     return node?lineage(t,node).map(n=>n.id):[]
@@ -24,7 +25,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
   const [editing,edit]=useState<Node>()
   const [slot,openMeter]=useState<Slot>()
   const [customizing,customize]=useState(false)
-  const read=makeReader(s)
+  const read=useMemo(()=>makeReader(s),[s])
   useEffect(()=>{
     if(!editing&&!customizing)return
     editingChanged?.(true)
@@ -52,7 +53,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
     document.getElementById('goal-'+focus)?.scrollIntoView({block:'start'})
     scroll(undefined)
   },[focus])
-  const suggestions=reviews(s,date)
+  const suggestions=useMemo(()=>reviews(s,date),[s,date])
   function view(id:string){
     setThought(false);search('');setExpanded(trail(id));scroll(id)
   }
@@ -72,8 +73,8 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
       {list.map(n=>{
         const color=colors[rootOf(t,n)]
         const track=scoreEnabled(t,n)
-        const result=evaluate(s,n,date)
-        const vals=historyValues(s,n,date,7),valid=vals.filter((x):x is number=>x!=null)
+        const result=evaluate(s,n,date,read.sample)
+        const vals=historyValues(s,n,date,7,read),valid=vals.filter((x):x is number=>x!=null)
         const label=isBlank(n)?'Tyhjä kortti':track?round(result.score)+' p':n.field?amountText(n,result.value):valid.filter(v=>v>0).length+' / 7 pv'
         const caption=isBlank(n)?'Valitse kirjaustapa tai laskenta kynästä':track?'7 pv ka. '+round(avg(valid))+' p':n.field?'7 pv ka. '+amountText(n,avg(valid)):'Tehty 7 päivän aikana'
         const style={'--accent':color} as React.CSSProperties
@@ -112,8 +113,8 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
     {!studio&&!editing&&!!suggestions.length&&<button className="thought" onClick={()=>setThought(true)}><Lightbulb size={20}/><span><b>Pohdittavaa</b><small>{suggestions[0].n.label} jäi alle tavoitteen kolmena jaksona.</small></span><ChevronRight size={17}/></button>}
     {!s.tree.nodes.some(n=>!n.archived)&&!editing&&<p className="card">Ei vielä tavoitteita. Lisää ensimmäinen kortti ja valitse, kirjaatko arvon itse vai lasketko sen muista korteista.</p>}
     {cards()}
-    {!studio&&<><h2 className="daily-heading">Päivän mittarit</h2><div className="node-grid read-only daily-meters">
-      {meterKeys(s).map(k=>{
+    {!studio&&legacy.length>0&&<><h2 className="daily-heading">{s.sampleSections?'Päivän mittarit':'Aiemmat mittarit'}</h2><div className="node-grid read-only daily-meters">
+      {legacy.map(k=>{
         const {meter:m,value}=read(k,date)
         if(query&&!m.label.toLowerCase().includes(query.toLowerCase()))return null
         const Icon=symbolByName(m.icon??slotIcons[k])??Flag

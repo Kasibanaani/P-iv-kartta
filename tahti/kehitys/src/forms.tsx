@@ -1,3 +1,4 @@
+import {useSlide} from './use-slide.ts'
 import {useState} from 'react'
 import {Check,ChevronRight,CopyPlus,Plus,Trash2,X} from 'lucide-react'
 import {type Area,type Diary,type Entry,type Exercise,type Field,type Preferences,areas,clamp,dateLabel,fields,rest,sports,titles,totalWeight,num} from './model.ts'
@@ -23,12 +24,13 @@ function NumberBox({field,value,set,required=false}:{field:Field,value?:number,s
 }
 function Slider({f,value,set}:{f:Field,value?:number,set:(n:number|undefined)=>void}){
   const low=f.min??0
+  const {visible,ratio,sliding,handlers}=useSlide({min:low,max:f.max,step:f.step??1,value,save:set})
   return <div className="slider">
-    <div className="line"><label htmlFor={f.key}>{f.label}</label>
-      <span>{value!=null?<button type="button" className="textbtn" onClick={()=>set(undefined)} title="Poista arvo">{value} {f.unit} <X size={14}/></button>:'Ei valittu'}</span></div>
-    <input id={f.key} type="range" min={low} max={f.max} value={value??low} aria-valuetext={value==null?'Ei valittu':String(value)} step={1}
-      style={{background:'linear-gradient(90deg, var(--accent) '+(((value??low)-low)*100/(f.max-low))+'%, var(--edge) 0%)',opacity:value==null?.55:1}}
-      onClick={e=>set(e.currentTarget.valueAsNumber)} onChange={e=>set(e.target.valueAsNumber)}/>
+    <div className="line"><span id={'label-'+f.key}>{f.label}</span>
+      <span>{visible!=null?<button type="button" className="textbtn" onClick={()=>set(undefined)} title="Poista arvo">{visible} {f.unit} <X size={14}/></button>:'Ei valittu'}</span></div>
+    <div className={'fine-slide'+(sliding?' sliding':'')} tabIndex={0} role="slider" aria-labelledby={'label-'+f.key}
+      aria-valuemin={low} aria-valuemax={f.max} aria-valuenow={visible??low} aria-valuetext={visible==null?'Ei valittu':String(visible)}
+      style={{'--filled':100*ratio+'%',opacity:visible==null?.55:1} as React.CSSProperties} {...handlers}><i/></div>
     <div className="line"><small>{f.ends?.[0]}</small><small>{f.ends?.[1]}</small></div>
   </div>
 }
