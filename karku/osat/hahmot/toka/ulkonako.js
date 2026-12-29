@@ -1,17 +1,15 @@
-  // Kolme asukoetta samalla rungolla. Vain ?aika=tuleva&hahmo=toka&takki=a (tai b, c).
-  // Vanhalla osoitteella säilyy aiempi värikokeilu. Mitat ja liike tulevat kortilta.
+  // Haalistunut kuoritakki vain tulevaisuuden toisen hahmon kokeilussa.
   Ulkonako.toka=base=>{
-    const q=new URLSearchParams(location.search),wear=['a','b','c'].indexOf(q.get('takki'));
-    if(q.get('aika')!=='tuleva'||wear<0)return Ulkonako.eka(base);
+    const q=new URLSearchParams(location.search);
+    if(q.get('aika')!=='tuleva'||q.get('hahmo')!=='toka')return Ulkonako.eka(base);
     const parts={},cloth={...base,hair:0x2d2330,jeans:0x364059,knee:0x414a60,cuff:0x2d3449,shoe:0x273446,sole:0xd9cfb8};
     const green=0x147457,shadow=0x114836,edge=0x112d31,zip=0x172031,pull=0xf28a35;
-    const faded=[0x45916e,0x72aa85,0x87c3a9][wear],mud=[0x574b3e,0x805740,0xa36c44][wear];
-    const patch=0xbb844c,thread=0xebcd92,rag=0xc4b782;
+    const faded=0x45916e,mud=0x574b3e;
     // Kulumat on sidottu kankaaseen. Hartiat vaalenevat ja helma likaantuu epätasaisesti.
     function fabric(x,y,z){
       const ridge=.017*sin(x*63+z*28)+.009*sin(x*111-z*87);
-      const sun=y+ridge+abs(x)*.32+(z<0?.02:0)-[.326,.296,.258][wear];
-      const dirt=[-.022,.003,.043][wear]+ridge-.22*x-y;
+      const sun=y+ridge+abs(x)*.32+(z<0?.02:0)-.326;
+      const dirt=-.022+ridge-.22*x-y;
       if(dirt>0)return dirt>.018?mud:tint(green,mud,.6);
       if(sun>0)return sun>.028?faded:tint(green,faded,.6);
       return y<-.011?shadow:green;
@@ -23,17 +21,14 @@
       const point=(j,a)=>{
         const [y,rx,rz,z]=rows[j],t=y+(upper?.13:0);
         const fold=.0035*sin(t*63+a*3)+.002*sin(t*81-a*6);
-        const fray=!upper&&j<2?wear*.005*(sin(a*7)+.75*sin(a*11)):0;
-        return [(rx+fold)*sin(a),y+fray,z+(rz+fold)*cos(a)];
+        return [(rx+fold)*sin(a),y,z+(rz+fold)*cos(a)];
       };
       for(let j=0;j<rows.length;j++)for(let i=0;i<steps;i++){
         const a=i*TAU/steps,p=point(j,a),[x,y,z]=p,t=y+(upper?.13:0);
         const normal=unit(cross(sub(point(j,a+.03),point(j,a-.03)),sub(point(min(j+1,rows.length-1),a),point(max(0,j-1),a))));
         let col=fabric(x,t,z);
         if(upper&&y>.212)col=y>.258?edge:shadow;
-        if(upper&&wear===2&&z<-.04&&abs(x-.057)<.055&&abs(y-.067-.4*x)<.042)col=patch;
         if(!upper&&j===0)col=edge;
-        if(!upper&&j===1&&wear&&sin(11*a-.3)>.72-.22*wear)col=rag;
         const k=s.v(p,normal,col);
         if(j){const next=i===steps-1?k-steps+1:k+1;s.i.push(k-steps,next-steps,k,k,next-steps,next)}
       }
@@ -51,25 +46,6 @@
         for(let j=3;j<=6;j++)seam(pocket(j-1),pocket(j),.006,edge);
         seam(pocket(6),pocket(5),.004,0x657472);
       }
-      // Kuluneimmassa paikattu oikea lapa. Edessä erillinen umpeen parsittu viilto.
-      if(upper&&wear===2){
-        for(let j=3;j<=6;j++){
-          const a=PI-.018-.15*(j-3);
-          seam(point(j,a),point(j,a-.18),.004,thread);
-        }
-        const tear=j=>front(j,-.24-.17*(j-3));
-        for(let j=3;j<=5;j++){
-          seam(tear(j),tear(j+1),.01,shadow);
-          const a=-.24-.17*(j-3);
-          seam(front(j,a+.10),front(j+1,a-.02),.004,rag);
-        }
-      }
-      if(!upper&&wear===2){
-        for(const a of [-2.7,-2.5,-1.7,-.8,.4,.55,1.3,2.1,2.21,2.95]){
-          const p=point(0,a);
-          s.tri(p,point(0,a+.11),add(p,[.006,-.025-.01*sin(4*a),.008*cos(a)]),rag,[sin(a),0,cos(a)]);
-        }
-      }
       return cast(s);
     }
     parts.coat=shell([[-.046,.151,.117,-.005],[-.038,.161,.127,-.004],[-.018,.158,.125,-.003],
@@ -83,20 +59,19 @@
     parts.pack=cast(sculpt([el(0,.177,-.108,.109,.072,.054,shadow),
       cap(-.08,.219,-.097,.08,.219,-.097,.044,.044,green,.03),
       cut(el(0,.255,-.115,.086,.04,.055,edge),edge)],G));
-    // Hihansuut ja kyynärpäiden kuluneet kohdat erottuvat myös pienessä kuvassa.
+    // Hartioiden ja hihansuiden haalistumat jatkuvat hihoihin.
     const sleeve=(x,y,z)=>{
       const h=y+.15*x+.011*sin(65*z+35*x);
-      if(h<[.034,.069,.112][wear])return faded;
-      if(wear&&h>.109&&h<.212&&x<-.011&&z<.035)return h<.13||h>.197?thread:patch;
+      if(h<.034)return faded;
       return h>.183?shadow:green;
     };
     parts.arm=cast(sculpt([folds(cap(0,-.005,0,0,.2,.004,.064,.052,sleeve),.005)],G));
     parts.fore=cast(sculpt([folds(cap(0,0,0,0,.168,0,.054,.043,(x,y,z)=>{
       const h=y+.012*sin(86*x-45*z);
-      if(h>.154-wear*.038)return mud;
-      if(abs(x)>.036&&h<.035+wear*.023)return faded;
+      if(h>.154)return mud;
+      if(abs(x)>.036&&h<.035)return faded;
       return green;
-    }),.005),cap(0,.172,0,0,.196,0,.044,.041,(x,y,z)=>wear===2&&y>.204+.009*sin(115*z)?rag:edge)],G));
+    }),.005),cap(0,.172,0,0,.196,0,.044,.041,edge)],G));
 
     // Tumma tukka ja korkea poninhäntä seuraavat samaa päätä kuin ennen.
     const hair=cloth.hair,light=0x5d4140;
@@ -118,9 +93,27 @@
     parts.hips=cast(sculpt([folds(el(0,-.016,-.007,.128,.094,.1,cloth.jeans),.003),both(cap(.05,-.02,0,.085,-.075,.01,.084,.076,cloth.jeans,.03))],G));
     parts.thigh=cast(sculpt([folds(cap(0,-.01,0,0,.30,.004,.082,.064,cloth.jeans),.005),el(0,.30,.026,.053,.056,.048,cloth.knee,.03)],G));
     parts.shin=cast(sculpt([folds(cap(0,0,.002,0,.205,-.004,.065,.058,(x,y)=>y<.05?cloth.knee:cloth.jeans),.005),ring(0,.222,-.004,.050,.015,.026,cloth.cuff,.012)],G));
+    // Kuluminen muuttaa vain värejä. Pohjan reunaan tarttuu maata ja
+    // kärjen ja kannan kangas vaalenee kohdista, joihin osuu hankausta.
+    function wornShoe(c,x,y,z,n){
+      const grit=.007*sin(147*x+94*z)+.005*sin(121*z-56*y);
+      const rim=y+grit,tip=z+.24*x+grit,heel=z-.28*x-grit;
+      if(y<-.071){
+        if(n[1]<-.8)return 0x584d45;
+        return rim<-.084||heel<-.036||tip>.12?0x876d52:0xbfa780;
+      }
+      if(tip>.091&&rim<-.008){
+        if(tip>.118||rim<-.049)return 0xa78d6b;
+        return 0x7b8077;
+      }
+      if(heel<-.031&&rim<-.008)return rim<-.048?0x86694e:0x918d7c;
+      if(rim<-.052)return 0x665341;
+      if(abs(x)>.032&&abs(y+.023+.30*z+grit)<.009)return 0x7a807d;
+      return c===cloth.sole?0xbfae8f:c;
+    }
     parts.boot=cast(sculpt([cap(0,.03,-.012,0,-.02,-.008,.046,.050,cloth.shoe),cap(0,-.034,-.012,0,-.044,.085,.043,.038,cloth.shoe,.04),
       el(0,-.045,.112,.036,.024,.030,cloth.sole,.01),box(0,-.082,.036,.046,.014,.108,.012,cloth.sole,.004),
-      ...[0,1,2].map(i=>cap(-.022,.004-.014*i,.030+.022*i,.022,.004-.014*i,.030+.022*i,.0065,.0065,cloth.sole)),cap(0,.045,-.01,0,.065,-.01,.036,.036,cloth.sole)],.0155));
+      ...[0,1,2].map(i=>cap(-.022,.004-.014*i,.030+.022*i,.022,.004-.014*i,.030+.022*i,.0065,.0065,cloth.sole)),cap(0,.045,-.01,0,.065,-.01,.036,.036,cloth.sole)],.0155,wornShoe));
     {const s=sculpt([box(0,.045,.004,.036,.040,.030,.024,cloth.skin),cap(.038,.03,.012,.022,.055,.036,.014,.013,cloth.skin,.01),
       ...[-.024,-.008,.008,.024].map(x=>cap(x,.075,.012,x,.05,.034,.0105,.0105,cloth.cheek,.006)),cap(0,-.012,0,0,.008,0,.034,.033,cloth.skin,.01)],.0130);parts.fist=[mine(s),mine(reflect_(s))]}
     {const s=sculpt([box(0,.04,0,.035,.037,.017,.016,cloth.skin),cap(.034,.026,.004,.062,.058,.012,.0125,.0105,cloth.skin,.012),
