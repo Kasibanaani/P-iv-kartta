@@ -85,6 +85,15 @@ const parts={
     // Iskut samoilla eleillä kuin Lautturissa.
     const strike=async(dx,dy)=>{await go(90);await touch.flick(1,...R,dx,dy);await go(1);return state('p.strike&&p.strike.key+(p.strike.side<0?"-":"")')};
     assert.match(await strike(0,0),/^(oikea|vasen)/);assert.equal(await strike(0,-60),'nousu');assert.equal(await strike(0,60),'lasku');assert.equal(await strike(64,4),'pyorre');assert.equal(await strike(-64,4),'pyorre-');
+    // Piirretty maila on siinä, missä osuma lasketaan.
+    for(const key of ['kaari','kaari','nousu','lasku','pyorre']){
+      await go(110);const gap=await page.evaluate(key=>{const {g,view}=karkuTila(),p=g.boy;Karku.strike(g,key);let most=0,seen=0;for(let i=0;i<60;i++){window.go(1);const s=p.strike,b=view.shown.bat;if(!s||!b)continue;const w=Karku.strikes[s.key];if(s.t<w.on||s.t>w.off)continue;seen++;const l=Karku.batLine(p,s.t),n=Math.hypot(...b.d);most=Math.max(most,Math.hypot(...[0,1,2].map(k=>b.o[k]+b.d[k]/n*Karku.batLong-l.o[k]-l.d[k]*Karku.batLong)))}return [most,seen]},key);
+      assert.ok(gap[1]>2&&gap[0]<.32,key+': maila piirtyy eri paikkaan '+gap);
+    }
+    // Osuma pysäyttää kuvan hetkeksi, irrottaa kappaleita ja jättää jäljen. Oma osuma punaa reunat.
+    await go(60);const feel=await page.evaluate(()=>{const {g}=karkuTila(),p=g.boy,q=Karku.fresh('vapaa',2).zombies[0];Object.assign(q,{x:p.x+Math.sin(p.look)*1.4,z:p.z+Math.cos(p.look)*1.4,y:p.y,yaw:p.look+Math.PI,hp:2,run:0,k:1.24,state:'chase',seen:9,wake:9,pace:.01});p.yaw=p.look;g.zombies=[q];Karku.strike(g,'lasku');const step=[];for(let i=0;i<40;i++){const t=g.time;window.go(1);step.push(g.time-t)}return {slow:step.filter(n=>n<.0012).length,mid:step.filter(n=>n>=.0012&&n<.012).length,lost:q.lost,alive:q.alive}});
+    assert.ok(feel.slow>=3&&feel.slow<=9&&feel.mid>=5,'pysäytys '+JSON.stringify(feel));assert.equal(feel.alive,false);assert.equal(feel.lost.head,true);await t.shot('osuma');
+    await page.evaluate(()=>{const {g}=karkuTila();g.zombies=[];Karku.hurt(g,.1,0,false,[0,1])});await go(2);assert.ok(Number(await page.evaluate(()=>getComputedStyle(document.querySelector('#hurt')).opacity))>.9,'reunat');await t.shot('kipu');await go(90);assert.ok(Number(await page.evaluate(()=>getComputedStyle(document.querySelector('#hurt')).opacity))<.05,'reunat jäävät');
     // Rauhallinen veto kääntää kameraa eikä lyö.
     await go(90);const a=await state('p.look');await touch.press(1,...R);await wait(190);await touch.slide(1,R[0]+90,R[1],300);await go(1);await touch.lift(1);await go(1);assert.equal(await state('p.strike'),null);assert.ok(Math.abs(await state('p.look')-a)>.35,'kamera ei käänny');
     // Puolikas = kävely, reuna = juoksu.
@@ -138,8 +147,10 @@ const parts={
       rows.push([name,...await page.evaluate(()=>{const g=karkuTila().g;g.boy.hp=1;const one=[];let calls=0,tris=0;for(let i=0;i<60;i++){window.calls=window.tris=0;const t=performance.now();window.go(1);one.push(performance.now()-t);calls=Math.max(calls,window.calls);tris=Math.max(tris,window.tris)}one.sort((a,b)=>a-b);return [one[30],one[56],calls,tris]})]);
       await page.evaluate(()=>{const g=karkuTila().g;if(!g.boy.on){Object.assign(g.boy,{on:true,fall:null,up:null,mount:0});g.bike.down=null}});
     }
+    // Raskain hetki: kaukaisin kamera, iso lauma ja osumia jatkuvasti.
+    await put(0,560,0);rows.push(['lauma',...await page.evaluate(()=>{const s=karkuTila(),g=s.g,P=g.boy;s.prefs.distance=5;g.zombies=g.zombies.filter(q=>q.alive).slice(0,34);g.zombies.forEach((q,i)=>{const a=P.look+((i*2.399)%2.2-1.1),d=4+i*.8;q.x=P.x+Math.sin(a)*d;q.z=P.z+Math.cos(a)*d;q.y=Maa.ground(q.x,q.z,900);q.state='chase';q.wake=99;q.pace=.02});window.go(20);const one=[];let calls=0,tris=0;for(let i=0;i<60;i++){P.hp=1;if(i%8===0)s.view.events([{k:'mailaosuma',q:g.zombies[i%30],x:P.x+1,y:P.y+1,z:P.z+1,dx:1,dz:0,power:1,why:'pyora',speed:20,kill:true}],g);window.calls=window.tris=0;const t=performance.now();window.go(1);one.push(performance.now()-t);calls=Math.max(calls,window.calls);tris=Math.max(tris,window.tris)}one.sort((a,b)=>a-b);return [one[30],one[56],calls,tris]})]);
     for(const [n,mid,high,calls,tris] of rows)console.log('    '+n.padEnd(12)+mid.toFixed(1)+' ms, 95 % '+high.toFixed(1)+' ms, '+calls+' kutsua, '+Math.round(tris/1000)+' tuhatta kolmiota');
-    for(const [n,mid,,calls,tris] of rows){assert.ok(mid<8,n+' '+mid);assert.ok(calls<290,n+' kutsuja '+calls);assert.ok(tris<570000,n+' kolmioita '+tris)}
+    for(const [n,mid,,calls,tris] of rows){assert.ok(mid<8,n+' '+mid);assert.ok(calls<310,n+' kutsuja '+calls);assert.ok(tris<560000,n+' kolmioita '+tris)}
     await t.close();
   }
 };

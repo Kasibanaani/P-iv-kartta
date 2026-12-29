@@ -72,15 +72,40 @@ test('jalan: kävely, juoksu noin 20 km/h ja kamera kääntyy säädön mukaan',
   const turn=chase=>{const q=put(empty(),1,200);Karku.act(q);const a=q.boy.look;run(q,1,{...quiet,x:.8,y:.4,chase});return abs(wrap(q.boy.look-a))};
   assert.ok(turn(2)>turn(.35)*3);
 });
-test('maila toimii vain jalan, neljä iskua osuu ja Pyörre osuu ympärille',()=>{
-  const g=put(empty(),1,200);assert.equal(Karku.strike(g,'kaari'),false);
-  const walker=a=>{const q=Karku.fresh('vapaa',2).zombies[0],p=g.boy;return Object.assign(q,{x:p.x+sin(p.look+a)*1.5,z:p.z+cos(p.look+a)*1.5,y:p.y,state:'chase',wake:9,hp:2,run:0,limp:null,alive:true,yaw:p.look+a+PI})};
-  Karku.act(g);
-  for(const [key,around] of [['kaari',[0]],['nousu',[0]],['lasku',[0]],['pyorre',[0,PI*.7,-PI*.7]]]){
-    g.zombies=around.map(walker);g.events.length=0;assert.ok(Karku.strike(g,key),key);run(g,1.4);
-    assert.equal(g.events.filter(e=>e.k==='mailaosuma').length>=around.length,true,key+' ei osunut');
-    g.boy.hp=1;g.boy.fall=null;g.over=null;
+const foe=(g,a,d,o={})=>{const q=Karku.fresh('vapaa',2).zombies[0],p=g.boy;return Object.assign(q,{x:p.x+sin(p.look+a)*d,z:p.z+cos(p.look+a)*d,y:p.y,state:'chase',seen:9,wake:9,hp:3,run:0,pace:.01,k:1.24,limp:null,alive:true,yaw:p.look+a+PI},o)};
+const onFoot=()=>{const g=put(empty(),0,1392);Karku.act(g);run(g,.3);g.boy.yaw=g.boy.look;return g};
+const swing=(key,places,o)=>{const g=onFoot();g.zombies=places.map(([a,d])=>foe(g,a,d,o));g.events.length=0;assert.ok(Karku.strike(g,key),key);const hits=[];run(g,1.1,quiet,x=>{for(const e of x.events.splice(0))if(e.k==='mailaosuma'||e.k==='irtosi')hits.push({...e,t:x.boy.strike?.t,lines:x.boy.strike&&[0,.2,.4,.6,.8,1].map(f=>Karku.batLine(x.boy,x.boy.strike.t-h*f))});x.boy.hp=1;return true});return hits.filter(e=>e.k==='mailaosuma').map(e=>({...e,parts:hits.filter(h=>h.k==='irtosi'&&h.q===e.q).map(h=>h.part)}))};
+test('maila osuu vain, kun se koskettaa: etäisyys, suunta ja hetki ratkaisevat',()=>{
+  assert.equal(Karku.strike(put(empty(),1,200),'kaari'),false,'maila pyörän selässä');
+  for(const key of ['kaari','nousu','lasku','pyorre']){
+    const [e]=swing(key,[[0,1.35]]),w=Karku.strikes[key==='kaari'?'oikea':key];assert.ok(e,key+' ei osu eteen');
+    assert.ok(e.t>=w.on-h&&e.t<=w.off+h,key+' osui hetkellä '+e.t);
+    const near=min(...e.lines.flatMap(l=>[0,.15,.3,.45,.6,.75,.9,1].map(k=>hypot(...[0,1,2].map(i=>l.o[i]+l.d[i]*k*Karku.batLong-[e.x,e.y,e.z][i])))));assert.ok(near<.2,key+' osumakohta irti mailasta '+near);
+    assert.equal(swing(key,[[0,2.75]]).length,0,key+' osuu liian kauas');
+    if(key!=='pyorre')assert.equal(swing(key,[[PI,1.35]]).length,0,key+' osuu selän taakse');
   }
+  assert.equal(swing('lasku',[[-.95,1.35]]).length,0,'Lasku on kapea');
+  assert.equal(swing('pyorre',[[0,1.4],[PI*.7,1.35],[-PI*.7,1.35]]).length,3,'Pyörre osuu ympärille');
+});
+test('puhdas osuma on kovempi kuin tyvestä annettu, vastaisku on aina puhdas',()=>{
+  const [far]=swing('kaari',[[0,1.45]]),[close]=swing('kaari',[[0,.8]]);assert.equal(far.good,true);assert.equal(close.good,false,'tyvi');
+  const [back]=swing('kaari',[[0,.8]],{state:'attack',t:.66,T:.86});assert.equal(back.good,true,'vastaisku');
+  const [down]=swing('lasku',[[0,1.4]]);assert.equal(down.kill,true);assert.ok(down.parts.includes('head'),'pää ei irronnut');
+});
+test('hutia seuraa pidempi aukko kuin osumaa',()=>{
+  const gap=d=>{const g=onFoot();g.zombies=[foe(g,0,d,{hp:99})];Karku.strike(g,'kaari');run(g,.05);Karku.strike(g,'kaari');let t=0;const first=g.boy.strike;run(g,1,quiet,x=>{t+=h;return x.boy.strike===first});return t};
+  assert.ok(gap(2.75)>gap(1.4)+.07);
+});
+test('zombi nostaa kädet ensin: paikallaan osuu, taakse astumalla väistää',()=>{
+  const hurt=back=>{const g=onFoot();g.zombies=[foe(g,0,1.4,{pace:1})];g.boy.hp=1;let up=0;run(g,1.3,x=>x.zombies[0].state==='attack'&&back?{...quiet,y:-1,chase:0}:quiet,x=>{if(x.zombies[0].state==='attack'&&!x.zombies[0].bit)up+=h;return true});return [g.boy.hp,up]};
+  const [stay,up]=hurt(false),[moved]=hurt(true);assert.ok(stay<.9,'ei osunut');assert.ok(up>.35,'varoitus '+up);assert.equal(moved,1,'väistö');
+});
+test('kallistus on maltillinen eikä heilahda yli, perä sladaa pehmeällä enemmän',()=>{
+  const turn=(e,o)=>{const g=put(empty(),0,e?300:1392,20,e);let most=0,peak=0;run(g,1.1,{...quiet,set:20,...o},x=>{most=max(most,abs(x.bike.drift));peak=max(peak,abs(x.bike.lean));return !x.boy.fall});return {most,peak,end:abs(g.bike.lean),v:g.bike.v}};
+  const road=turn(0,{steer:1}),field=turn(14,{steer:-1});
+  assert.ok(road.peak<.5&&road.peak-road.end<.02,'kallistus '+road.peak+' / '+road.end);assert.ok(road.most>.05&&road.most<.26,'asfaltti '+road.most);assert.ok(field.most>road.most*1.4,'pelto '+field.most);
+  const brake=turn(0,{brake:1,set:0}),soft=turn(14,{brake:1,set:0});assert.ok(brake.most>.05&&soft.most>brake.most*1.5,'jarrutus '+brake.most+' '+soft.most);
+  const go=e=>{const g=put(empty(),0,e?300:1392,0,e);let m=0;run(g,1.2,{...quiet,set:45},x=>{m=max(m,abs(x.bike.drift));return true});return m};assert.ok(go(0)>.04&&go(14)>go(0)*1.4,'kiihdytys '+go(0)+' '+go(14));
 });
 test('moottori herättää kauempaa kuin askeleet',()=>{
   const awake=ride=>{const g=put(Karku.fresh('vapaa',3),0,1000);if(!ride)Karku.act(g);run(g,3,x=>ride?{...quiet,set:8}:quiet);return g.zombies.filter(q=>q.state!=='idle').length};

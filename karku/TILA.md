@@ -1,6 +1,6 @@
 # Karku
 
-Vaihe: kokeilu · Versio: 2 (uusi pyörä ja nopeuden säätö) · Päivitetty: 28.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
+Vaihe: kokeilu · Versio: 3 (oikeat osumat, veri ja sladit) · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
 
 Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä laaksossa, ennen kuin yö tulee. Oma pelinsä: Lautturi on ennallaan. Paikat ovat keksittyjä.
 
@@ -13,6 +13,11 @@ Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä l
 - **Nopeuden säätö, oikea peukalo:** liuku asettaa nopeuden, ja se pysyy peukalon ollessa irti. Yksi liuku ylös vie enintään sataan, uusi liuku sadasta 180:een. Alas pääsee yhdellä liu'ulla mistä vain nollaan. Lukema näkyy peukalon vieressä säätäessä ja nopeusmittarin alla aina (→ 120). Se on nopeus, johon vauhti todella asettuu, eli maasto on huomioitu. Nopea veto alas jarruttaa (pito paikallaan peruuttaa) ja jättää nopeuden nollaan. Jarrusta ylös liu'uttamalla jatketaan sen hetken vauhdista. Sivulle katsoo. Kaatuminen, törmäys pysähdyksiin ja kyydistä nousu nollaavat nopeuden.
 - **Vasen peukalo:** ohjaa, noin 40 % jyrkemmin kuin ensimmäisessä versiossa. Alas vetämällä keulii, ilmassa pyörä pyörähtää taaksepäin.
 - **Jalan:** kävely, ja tikku reunaan asti on juoksu (noin 20 km/h). Maila on käytössä vain jalan, Lautturin eleillä: napautus Kaari, ylös Nousu, alas Lasku, sivulle Pyörre.
+- **Osumat:** maila osuu vain, kun se koskettaa zombia (sama maila piirretään ja lasketaan, `batLine`). Mailan mitan päästä (noin 1,4–2 m) osuma on puhdas ja kova, iholta heikko, kauempaa huti. Vastaisku kesken zombin hyökkäyksen on puhdas läheltäkin. Hudin jälkeen on pidempi aukko. Zombi nostaa kädet ennen lyöntiä, joten taakse ehtii astua.
+- **Osuman tuntu:** ruutu tärähtää. Puhdas osuma pysäyttää kuvan pieneksi hetkeksi ja hidastaa. Itseen osuessa reunat käyvät punaisina ja kamera töytäisee. Piirrostähti on poissa.
+- **Veri ja hajoaminen:** veri roiskuu ja jää maahan, pää, kädet ja jalat irtoavat sekä mailasta että pyörällä ajettaessa. Tyngät vuotavat.
+- **Liikkeen rytmi, pose to pose (koskee kaikkia uusia animaatioita):** lyhyt ennakko, 1–2 ruudun pyyhkäisy viuhkana, pitkä pito huippuasennossa, pehmeä palautus.
+- **Sladit:** pyörä kallistuu maltillisesti (noin puolet entisestä) ja perä luistaa kaarteessa, kiihdytyksessä ja jarrutuksessa. Asfaltilla vähän, pellolla ja polulla enemmän. Ajolinja pysyy silti ennustettavana.
 - **Kaatuminen:** jäbä lentää, pyörä jää siihen ja läheinen lauma kääntyy katsomaan. Pyörän saa pystyyn ja selkään napista. Merkki näyttää, missä pyörä on.
 - **Säädöt** kuten Kuurassa: ohjausherkkyys, kameran herkkyys, suunnan seuranta, kameran etäisyys. Tauolla kartta.
 - **Ei tankkausta** (Emilin päätös 28.12.2026).
@@ -27,27 +32,22 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
 `sh karku/testit/aja.sh`, kesto alle puoli minuuttia. Chromium, ei oikea iPhone.
 
-- `peli.cjs`: 21 logiikkatestiä. Kolme koko pakoa automaattikuskilla, jatko sillalta, vauhdin asettuminen asetettuun, nopeuden pysyminen, 0–100 ja huippu, kääntösäde, jarru, hyppyri, maasto, kaatuminen ja nousu selkään, juoksu, mailan liikkeet, auringonlasku.
-- `selain.cjs`: kosketuseleet (kaksivaiheinen liuku, yhden liu'un hidastus, jarru, katse), ikkunat ja napit leveyksillä 320, 390, 667 ja 844 px sekä tietokone näppäimistöllä. Voitto, häviö, jatkopaikka ja säätöjen säilyminen.
-- Kuorma: 203–262 piirtokutsua ja 470 000–560 000 kolmiota ruutua kohti, laskenta noin 1 ms. Sama taso kuin ensimmäisessä versiossa, vajaat kaksi kertaa Kuuran verran.
+- `peli.cjs`: 25 logiikkatestiä. Kolme koko pakoa automaattikuskilla, jatko sillalta, vauhdin asettuminen asetettuun, nopeuden pysyminen, 0–100 ja huippu, kääntösäde, jarru, hyppyri, maasto, kaatuminen ja nousu selkään, juoksu, mailan kosketus, etäisyys, suunta ja ajoitus, vastaisku, hudin aukko, zombin iskun väistö, kallistus ja sladit, auringonlasku.
+- `selain.cjs`: kosketuseleet (kaksivaiheinen liuku, yhden liu'un hidastus, jarru, katse), ikkunat ja napit leveyksillä 320, 390, 667 ja 844 px sekä tietokone näppäimistöllä. Piirretty maila on samassa paikassa kuin laskettu, pysäytys ja hidastus, punaiset reunat. Voitto, häviö, jatkopaikka ja säätöjen säilyminen.
+- Kuorma: enintään 289 piirtokutsua ja 566 000 kolmiota ruutua kohti, laskenta noin 1,2 ms. Raskain hetki (kaukaisin kamera, 34 zombia) keveni noin viidenneksen: 641 000 → 515 000. Karsittu: varjot piirretään yksinkertaisemmasta hahmosta, kauempien zombien ja puiden muoto kevenee aiemmin, ja kaukaisten zombien asento lasketaan joka kolmannella ruudulla. Jos ruudut silti hidastuvat, tarkkuus laskee nopeammin kuin ennen.
 - Modern Web Guidance: form-factor-adaptation, light-dismiss-a-dialog.
 
 ## Ei tarkistettu
 
-- Oikea iPhone: Emil ajoi ensimmäisen version (28.12.2026), ei pätkinyt. Version 2 liu'un pituus, jarrun herkkyys ja 180 km/h:n sulavuus puhelimella ovat kokeilematta.
+- Oikea iPhone: versiossa 2 kaukaisin kamera pätki, kun ruudulla tapahtui paljon (Emil 28.12.2026). Version 3 kevennys on mitattu vain tietokoneella.
+- Osumien vaikeus, hidastuksen pituus ja sladien määrä sormin.
 - Äänet korvalla: testit katsovat vain, että ne käynnistyvät ilman virheitä.
 - Vaikeus ihmisen ajamana. Automaattikuski ei hermostu.
 
-## Seuraavaksi: korjauslista (Emil 28.12.2026)
+## Seuraavaksi (rakennetaan vasta, kun Emil sanoo)
 
-Rakennetaan vasta, kun Emil sanoo. Järjestys on tekoälyn ehdotus.
-
-1. **Osuma oikeasti osuu.** Vain aito osuma lasketaan: maila kohtaa zombin sillä hetkellä ja siinä kohdassa, missä animaatiokin näyttää sen osuvan. Ei saa olla superhelppoa, hutikin on mahdollinen. Nyt osuma tulee etäisyydestä ja kulmasta (`strikeStep` osiossa `Karku`), ja jäbä liukuu itse kohti.
-2. **Osuma tuntuu.** Ruutu tärähtää, ja hyvä osuma terävöityy ja hidastaa hetken. Mallit: Lautturi ja Tuhkajäbä.
-3. **Itseen osuma.** Ruudun reunat käyvät punaisina ja ruutu tärähtää. Nyt reuna on vain himmeä. Malli: Tuhkajäbä.
-4. **Pois piirrostähti** ("pow", kuin vanhassa Batmanissa) iskun kohdalta.
-5. **Zombien hajoaminen kuten Lautturissa.** Veri roiskuu, raajat ja kappaleet irtoavat. Samat animaatiot. Malli: `laituri11/index.html`, `blood` ja `gib`.
-6. **Juoksu.** Kädet liikkuvat oudosti juostessa. Kädet, hartiat ja mailan kanto uusiksi (`footPose` osiossa `laaksokuva`).
+1. **Juoksu.** Kädet liikkuvat oudosti juostessa. Kädet, hartiat ja mailan kanto uusiksi pose to pose -rytmillä (`footPose` osiossa `laaksokuva`). Ainoa jäljellä oleva kohta Emilin korjauslistasta 28.12.2026.
+2. **Isompi maailma** (Emilin pohdinta, ei toteutuslupa). Tekoälyn ehdotus: maailma paloiksi, jotka syntyvät siemenluvusta ajettaessa, ja tärkeät paikat käsin määrättyinä. Ensin noin 10 × 10 km ja 3–4 erilaista taajamaa, sitten vasta isompi. Suurin vaara on yksitoikkoisuus, ei raskaus.
 
 ## Avoimet kysymykset
 
