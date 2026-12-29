@@ -1,4 +1,4 @@
-import {type Pick,allTags,orderedRows,gridBase,emptyMeter,pickOptions,archiveOne,addInput,combined,calculated} from './composition.ts'
+import {type Pick,allTags,orderedRows,gridBase,emptyMeter,pickOptions,rowPicks,archiveOne,addInput,combined,calculated} from './composition.ts'
 import {type PickControls,SourceTable,Tags,References,PickButton,dragType} from './source-table.tsx'
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {planRemoval} from './remove-goals.ts'
@@ -317,11 +317,7 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
       amount={active?.calc?.inputs.filter(v=>v.source===opt.source).length??0}/>)
   }
   function pickRow(n:Node){
-    const options=opts.filter(v=>v.owner===n.id)
-    if(n.source){
-      const linked=opts.find(v=>v.source===n.source)
-      if(linked)options.unshift({...linked,kind:'Tehty',title:n.label})
-    }
+    const options=rowPicks(n,opts)
     const target=n.id===active.id
     return <tr key={n.id} data-id={n.id} data-active={target} style={style(t,n)}>
       <td><div className="pick-title"><SymbolIcon t={t} n={n} size={16}/><span>{n.label}</span></div></td>

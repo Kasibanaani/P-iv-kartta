@@ -7,7 +7,7 @@ import {withTree,treeNode,evaluate,replace} from '../src/tree.ts'
 import {makeReader,checkMeter,newInput} from '../src/meters.ts'
 import {rolling} from '../src/windows.ts'
 import {pack,unpack} from '../src/vault.ts'
-import {gridBase,allTags,orderedRows,pickOptions,archiveOne,addInput,combined,references,calculated,setWeight,equalize,removeInput,emptyMeter} from '../src/composition.ts'
+import {gridBase,allTags,orderedRows,pickOptions,archiveOne,addInput,applyPicks,combined,references,calculated,setWeight,equalize,removeInput,emptyMeter} from '../src/composition.ts'
 
 const today='2026-03-30'
 const store=withTree(extendSample(newStore(today,true)))
@@ -17,6 +17,39 @@ const find=(id,t=data.tree)=>treeNode(t,id)
 const opts=pickOptions(data,'sport')
 const source=key=>opts.find(i=>i.source===key)
 const total=list=>list.reduce((v,i)=>v+Math.round(i.weight*10),0)
+
+test('Card picks add distinct details once, keep exact input settings and reject cycles',()=>{
+  const gym=find('gym').calc
+  const choices=pickOptions(data,'gym')
+  const m={...gym,inputs:gym.inputs.map((i,j)=>({...i,period:j+4,lag:2,locked:j===0,method:'max',invert:true}))}
+  const next=applyPicks(m,['score:gym','value:sport','score:sport',m.inputs[1].source,id,'rate:'+id,id,'meter:power'],choices)
+  assert.deepEqual(next.inputs.slice(0,6),m.inputs)
+  assert.deepEqual(next.inputs.slice(6).map(i=>[i.name,i.source,i.weight]),[
+    ['G',id,0],['H','rate:'+id,0],['I','meter:power',0]
+  ])
+  assert.equal(applyPicks(next,[id,'value:sport','unknown'],choices),next)
+  const locked={...m,inputs:m.inputs.map(i=>({...i,locked:true}))}
+  assert.equal(applyPicks(locked,[id],choices),locked)
+  assert.equal(total(next.inputs),1000)
+  const updated=withTree({days:{},start:today,prefs:defaults},replace(data.tree,calculated(find('gym'),next)))
+  assert.deepEqual(find('gym',unpack(pack(updated)).tree).calc,JSON.parse(JSON.stringify(next)))
+})
+test('Empty card splits equally, shortcuts extend in pick order and single value replaces only one source',()=>{
+  const m=applyPicks(emptyMeter('Testi'),[id,'time:gym','score:'+id],opts)
+  assert.deepEqual(m.inputs.map(i=>i.weight),[33.4,33.3,33.3])
+  const sum=combined(m,m.inputs,opts,'SUMMA')
+  assert.equal(applyPicks(sum,['meter:load'],opts).formula,'SUMMA(A; B; C; D)')
+  const custom={...sum,shortcut:'formula',formula:'A * 3',max:520,unit:'kpl'}
+  const next=applyPicks(custom,['time:gym','meter:load'],opts)
+  assert.deepEqual(next,{...custom,inputs:[...custom.inputs,next.inputs[3]]})
+  const one=combined(m,[{...m.inputs[0],period:7,lag:2}],opts,'raw')
+  const changed=applyPicks(one,['time:gym',id],opts)
+  assert.equal(changed.inputs.length,1)
+  assert.equal(changed.inputs[0].source,'time:gym')
+  assert.equal(changed.format,'minutes')
+  assert.equal(changed.inputs[0].period,7)
+  assert.equal(changed.inputs[0].lag,2)
+})
 
 test('Flat editor keeps the legacy archive, calculations and journal intact',()=>{
   const t=data.tree

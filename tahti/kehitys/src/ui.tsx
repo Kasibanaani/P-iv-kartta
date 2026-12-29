@@ -1,4 +1,4 @@
-import {useEffect,useRef} from 'react'
+import {useLayoutEffect,useRef} from 'react'
 import {Dumbbell,Apple,MoonStar,Wallet,UsersRound,BriefcaseBusiness,Brain,Footprints,Droplets,Leaf,ChevronLeft,X} from 'lucide-react'
 import {type Area,type GoalKey} from './model.ts'
 
@@ -8,14 +8,14 @@ export function Badge({area,goal,size=20}:{area:Area,goal?:GoalKey,size?:number}
   const Icon=goal==='steps'?Footprints:goal==='water'?Droplets:goal==='pause'?Leaf:icons[area]
   return <span className="badge" style={{color:colors[area]}}><Icon size={size}/></span>
 }
-export function Sheet({title,back,close,children}:{title:string,back?:()=>void,close:()=>void,children:React.ReactNode}){
+export function Sheet({title,back,close,children,className}:{title:string,back?:()=>void,close:()=>void,children:React.ReactNode,className?:string}){
   const ref=useRef<HTMLDialogElement>(null)
-  useEffect(()=>{
+  useLayoutEffect(()=>{
     const dialog=ref.current!
     dialog.showModal()
     return ()=>{dialog.close()}
   },[])
-  return <dialog ref={ref} aria-label={title} onCancel={e=>{e.preventDefault();(back??close)()}}
+  return <dialog ref={ref} className={className} aria-label={title} onCancel={e=>{e.preventDefault();(back??close)()}}
     onClick={e=>{if(e.target===ref.current)close()}}>
     <div className="sheet">
       <header>{back&&<button className="plain" aria-label="Takaisin" onClick={back}><ChevronLeft/></button>}

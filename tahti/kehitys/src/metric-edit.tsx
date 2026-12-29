@@ -1,4 +1,5 @@
-import {type Mode,methods,calculation,emptyMeter} from './composition.ts'
+import {type Mode,methods,modeOf,calculation,emptyMeter,calculated} from './composition.ts'
+import {CardPicker,PickBar} from './card-picker.tsx'
 import {useState,useRef} from 'react'
 import {ArrowUp,ArrowDown,Plus,LockKeyhole,LockKeyholeOpen,Archive,X,Check} from 'lucide-react'
 import {isBlank,type Data,type Tree,type Node,children,active,path,lineage,treeNode,moveNode,scoreEnabled,replace,append,amountText,evaluate,periodDays,place} from './tree.ts'
@@ -44,9 +45,9 @@ export const controlOf=(n:Node):Control=>n.kind==='choice'?n.multi?'multi':'choi
 function normalize(inputs:Input[],weights=distribute(inputs.map(i=>i.weight))){
   return inputs.map((r,j)=>({...r,weight:weights[j]/10}))
 }
-export function Calculation({s,date,n,update,issue}:{s:Data,date:string,n:Node,update:(m:Meter)=>void,issue?:string}){
+export function Calculation({s,date,n,update,issue,pick}:{s:Data,date:string,n:Node,update:(m:Meter)=>void,issue?:string,pick?:()=>void}){
   const m=n.calc!,opts=sources(s,'user-draft').filter(o=>!['score:'+n.id,'value:'+n.id].includes(o.source))
-  const mode=m.shortcut as Mode??(m.method==='default'?'weighted':m.method)
+  const mode=modeOf(m)
   const inputs=m.inputs,weights=distribute(inputs.map(i=>i.weight)),locks=inputs.map(i=>!!i.locked)
   const movable=locks.filter(v=>!v).length
   const get=makeReader(s)
@@ -66,13 +67,6 @@ export function Calculation({s,date,n,update,issue}:{s:Data,date:string,n:Node,u
     }
     update({...value,shortcut:method})
   }
-  function add(){
-    let i=0
-    while(inputs.some(v=>v.name===letter(i)))i++
-    const o=opts.find(v=>v.group==='Tavoitepisteet'&&!inputs.some(k=>k.source===v.source))??opts[0]
-    const rows=[...inputs,{...newInput(letter(i),o),weight:100/(inputs.length||1)}]
-    change(levelRows(rows))
-  }
   function levelRows(list:Input[]){
     const free=list.filter(v=>!v.locked),sum=list.reduce((v,i)=>v+(i.locked?i.weight:0),0)
     if(!free.length||sum>=100)return normalize(list.map(i=>({...i,locked:false})))
@@ -85,10 +79,10 @@ export function Calculation({s,date,n,update,issue}:{s:Data,date:string,n:Node,u
   const tones=['#65dcc1','#ffae79','#8cbcf8','#efc56e','#c5a5fc','#f49db4','#b2dc86']
   return <div className="calculator">
     <h3>Laskutapa</h3>
-    <div className="chips">{(Object.keys(methods) as Mode[]).map(k=><button key={k} aria-pressed={mode===k} onClick={()=>change(inputs,k)}>{methods[k]}</button>)}</div>
+    <div className="chips">{(Object.keys(methods) as Mode[]).map(k=><button key={k} disabled={k==='raw'&&inputs.length>1} aria-pressed={mode===k} onClick={()=>change(inputs,k)}>{methods[k]}</button>)}</div>
     {!!scored.length&&<button className="textbtn" onClick={()=>change(normalize(scored.map((r,i)=>newInput(letter(i),opts.find(o=>o.source==='score:'+r.id)!))),'weighted')}>Käytä alakorttien pisteitä ({scored.length})</button>}
     {m.method==='weighted'&&<>
-      <div className="line"><strong>Painot · 100 %</strong><button className="textbtn" disabled={movable<2} onClick={()=>update({...m,inputs:normalize(inputs,level(weights,locks))})}>Jaa tasan</button></div>
+      <div className="line" id="card-weights" tabIndex={-1}><strong>Painot · 100 %</strong><button className="textbtn" disabled={movable<2} onClick={()=>update({...m,inputs:normalize(inputs,level(weights,locks))})}>Jaa tasan</button></div>
       <div className="segments">{inputs.map((r,i)=><i key={r.name} style={{width:weights[i]/10+'%',background:tones[i%tones.length]}}/>)}</div>
       <div className="share-grid">{inputs.map((item,i)=>{
         const c=tones[i%tones.length],name=opts.find(o=>o.source===item.source)?.label.split(' › ').at(-1)?.replace(' · pisteet','')??'Puuttuu'
@@ -121,7 +115,7 @@ export function Calculation({s,date,n,update,issue}:{s:Data,date:string,n:Node,u
         <button className="textbtn" aria-pressed={r.invert} onClick={()=>patch(i,{...r,invert:!r.invert})}>{r.invert?'↘ Laskeva':'↗ Nouseva'}</button>
       </div>}
     </div>)}
-    {(m.method!=='raw'||!inputs.length)&&<button className="textbtn" onClick={add}><Plus size={16}/> Lisää lähde</button>}
+    {(m.method!=='raw'||!inputs.length)&&<button className="textbtn" onClick={pick} aria-haspopup="dialog"><Plus size={16}/> Lisää lähde</button>}
     {m.method!=='weighted'&&<>
       <div className="chips">{(['number','minutes','points'] as const).map((format,i)=><button key={format} aria-pressed={m.format===format} onClick={()=>update({...m,format,min:0,max:format==='minutes'?1440:100})}>{['Luku','Minuutit','Pisteet 0–100'][i]}</button>)}</div>
       {m.format==='number'&&<div className="line"><label className="edit-line">Yksikkö<input type="text" value={m.unit} onChange={e=>update({...m,unit:e.target.value})}/></label>
@@ -146,8 +140,8 @@ export function controlFields(n:Node,kind:Control,old?:Node,original=n):Partial<
       goal:button!== (n.kind==='button')||m?undefined:n.goal,sliderMax:undefined,stepSize:undefined}
 }
 
-type InputsProps={s:Data,date:string,n:Node,old?:Node,original:Node,patch:(fields:Partial<Node>)=>void,issue?:string,desktop?:boolean}
-export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desktop}:InputsProps){
+type InputsProps={s:Data,date:string,n:Node,old?:Node,original:Node,patch:(fields:Partial<Node>)=>void,issue?:string,desktop?:boolean,pick?:()=>void}
+export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desktop,pick}:InputsProps){
   const [trial,tryIt]=useState<Day>({})
   const title=n.label.trim(),f=n.field,m=n.calc,t=s.tree
   const type=controlOf(n)
@@ -217,14 +211,16 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
           {!m&&n.field&&<RecordControl {...trialProps}/>}
         </div></div>}
       </>}
-    {m&&!desktop&&<Calculation s={s} date={date} n={n} update={calcChange} issue={resultIssue}/>}
+    {m&&!desktop&&<Calculation s={s} date={date} n={n} update={calcChange} issue={resultIssue} pick={pick}/>}
   </>
 }
 
-export function MetricEdit({store,date,original,cancel,save}:{store:Data,date:string,original:Node,cancel:()=>void,save:(t:Tree,n:Node)=>void}){
+export function MetricEdit({store,date,original,cancel,save,pickFirst}:{store:Data,date:string,original:Node,cancel:()=>void,save:(t:Tree,n:Node)=>void,pickFirst:boolean}){
   const [base]=useState(()=>independent(store.tree))
   const old=treeNode(base,original.id)
   const [n,set]=useState<Node>(old??original)
+  const [picking,pick]=useState<'direct'|'edit'|undefined>(pickFirst?'direct':undefined)
+  const openPicker=()=>pick('edit')
   const [prefs,arrange]=useState(base)
   const [archive,confirm]=useState(false)
   const ringId='quick-'+n.id
@@ -251,10 +247,20 @@ export function MetricEdit({store,date,original,cancel,save}:{store:Data,date:st
     save(next,node)
   }
   return <div className="metric-form inline-draft">
+    {m&&<PickBar count={m.inputs.length} open={openPicker}/>}
+    {m?.method==='weighted'&&m.inputs.some(i=>i.weight===0)&&<div className="card-weight-tip">
+      <small>Lähde, jonka paino on 0 %, ei vaikuta tulokseen.</small>
+      <button className="textbtn" onClick={()=>{
+        const weights=document.getElementById('card-weights')
+        weights?.focus({preventScroll:true});weights?.scrollIntoView({block:'start'})
+      }}>Säädä painoja</button>
+    </div>}
+    {m&&picking&&<CardPicker s={s} n={n} close={()=>picking==='direct'?cancel():pick(undefined)}
+      accept={calc=>{set(calculated(n,calc));pick(undefined)}}/>}
     <div className="metric-section">
       <label className="edit-line">Kortin nimi<input type="text" maxLength={70} placeholder="Esim. Kahvi" value={n.label} onChange={e=>patch({label:e.target.value,calc:m&&{...m,label:e.target.value}})}/></label>
       <SymbolPicker value={n.icon} choose={icon=>patch({icon})} preview={<SymbolIcon n={n} t={t}/>}/>
-      <MetricInputs s={s} date={date} n={n} old={old} original={original} patch={patch} issue={resultIssue}/>
+      <MetricInputs s={s} date={date} n={n} old={old} original={original} patch={patch} issue={resultIssue} pick={openPicker}/>
     </div>
     {!isBlank(n)&&<div className="metric-section">
       <div className="line"><h3>Tavoite ja pisteet</h3><button className="textbtn" onClick={()=>n.goal?patch({goal:undefined,upper:false,precise:false,ceiling:undefined}):set(quickGoal(n))}>{n.goal?'Poista tavoite':'＋ Aseta tavoite'}</button></div>

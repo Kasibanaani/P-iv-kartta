@@ -1,7 +1,7 @@
 'use strict';
 // Avaa saman sivun kuin pelaaja. Ruutukelloa tahdistetaan ja piirtokutsuja harvennetaan,
 // mutta kaikki ohjaus tulee selaimen kosketus-, hiiri- ja näppäintapahtumista.
-// OSA=puhelin | temput | tietokone ajaa yhden osan, muuten ajetaan kaikki.
+// OSA=puhelin | temput | tietokone | kilpailu ajaa yhden osan, muuten ajetaan kaikki.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium,webkit}=require('playwright');
@@ -14,7 +14,7 @@ const host=http.createServer((req,res)=>{
 });
 async function open(b,url,mobile,w,h){
   const page=await b.newPage({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1});
-  page.setDefaultTimeout(25000);
+  page.setDefaultTimeout(Number(process.env.KUURA_TIMEOUT)||25000);
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   if(!live)await page.addInitScript(()=>{
@@ -32,7 +32,11 @@ async function open(b,url,mobile,w,h){
     window.quiet=false;
     for(const f of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
       const real=G[f];
-      G[f]=function(...v){window.calls=(window.calls||0)+1;if(!window.quiet)real.apply(this,v)};
+      G[f]=function(...v){
+        window.calls=(window.calls||0)+1;
+        if(v[0]===this.TRIANGLES)window.triangles=(window.triangles||0)+v[f.includes('Arrays')?2:1]*(f.endsWith('Instanced')?v.at(-1):1)/3;
+        if(!window.quiet)real.apply(this,v);
+      };
     }
   });
   const reply=await page.goto(url);
@@ -42,7 +46,9 @@ async function open(b,url,mobile,w,h){
   if(!live)await page.evaluate(()=>{
     // Tarkkailu käyttää oikean laskun viitettä. Testi ei kirjoita sijainteja, nopeuksia tai pisteitä.
     const factory=Rinne.fresh;
-    Rinne.fresh=(...args)=>{const p=factory(...args);window.watch=()=>p;return p};
+    Rinne.fresh=(...args)=>{const p=factory(...args);window.watch=()=>Rinne.active()&&window.race?race.player:p;return p};
+    const start=Kilpa.start;
+    Kilpa.start=(...args)=>window.race=start(...args);
     window.quiet=true;window.paint(window.stamp);
     const gl=document.querySelector('canvas').getContext('webgl2');
     window.where=()=>{
@@ -387,8 +393,9 @@ async function realtime(b,url){
       args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-zygote']};
     if(process.env.KUURA_URL&&process.env.HTTPS_PROXY)opts.proxy={server:process.env.HTTPS_PROXY};
     browser=await (kit?webkit:chromium).launch(opts);
-    const parts={puhelin:phone,temput:tricks,tietokone:desktop},only=process.env.OSA;
+    const parts={puhelin:phone,temput:tricks,tietokone:desktop,
+      kilpailu:(b,url)=>require('./kilpaselain.cjs')(b,url,open,thumbs,entry)},only=process.env.OSA;
     if(live)await realtime(browser,url);
-    else for(const [name,run] of Object.entries(parts))if(!only||only===name)await run(browser,url);
+    else for(const [name,run] of Object.entries(parts))if(!only||only===name){console.log(name+' alkaa');await run(browser,url)}
   }finally{await browser?.close();host.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

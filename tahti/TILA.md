@@ -6,6 +6,9 @@
 
 [Avaa tietokoneen tavoitetaulukko](https://kasibanaani.github.io/P-iv-kartta/tahti/?nakyma=taulukko). Uudessa selaimessa avautuu Oma seuranta ilman tavoitekortteja tai kirjauksia. Erillinen esimerkkitila sisältää 90 kuvitteellista päivää. Aiempi tilavalinta ja tallennukset säilyvät.
 
+- Puhelimella Tavoitteet → avaa laskentakortti tai sen kynä → Poimi. Hae nimellä tai rajaa tunnisteella. Napauta tietoja eri korteilta tai samalta kortilta. Valinta näkyy mintunvärisenä ja merkittynä. Toinen napautus poistaa valinnan. Jo mukana olevaa tietoa tai kehäviittausta ei voi poimia. Peruuta, Esc ja napautus ikkunan ulkopuolelle hylkäävät avoimen poiminnan.
+- OK siirtää valitut tiedot kortin luonnokseen. Tallenna kortti hyväksyy luonnoksen. Asetusten muokkaustilassa hyväksy myös Valmis. Kirjaan itse -kortille valitse ensin kynästä Lasketaan, jos kortin kirjaustapaa voi vaihtaa. Yksi arvo vaihtaa yhden lähteen. Omassa kaavassa lisää uudet muuttujat kaavaan itse.
+- Tyhjä painotettu lasku jakaa painot tasan. Jos lähteitä on jo, vanhat painot säilyvät ja uusien paino on aluksi 0 %. Valitse Säädä painoja ja vedä osuudet tai paina Jaa tasan, jotta uudet lähteet vaikuttavat tulokseen. Lukitut osuudet säilyvät.
 - Asetukset → Ulkoasu. Alkuperäinen on oletus. Havu tuo metsän ja ketun, Iltarusko saariston ja majakan, Revontulet tunturit ja poron. Uusien teemojen maisema häipyy taustaväriin myös korttien takana. Mittarit ja hohtavat viivat säilyvät.
 - Valinta tallentuu tähän selaimeen erilleen kirjauksista, varmuuskopioista ja Holvista. Jos tallennus epäonnistuu, valinta toimii sivun aukiolon ajan. Esimerkkitilasta palatessa luetaan uusimmat tallennetut tiedot, jotta toisessa välilehdessä tehty kirjaus säilyy. Jos selaimen tallennustila on täyttynyt ja tallennettu versio on muuttunut, ota muistissa oleva versio talteen painamalla Lataa tiedot ennen uudelleenavausta.
 
@@ -39,15 +42,23 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 - Kirjausikkunan tausta päivittyy suljettaessa. Sama näkymä hyödyntää laskutulokset ja lukujen sekä päivämäärien muotoilijat uudelleen. Päiväkirja muodostaa ensin vain näkyvät päivät ja tarkistaa, löytyykö seuraavaa. Taulukon painojen veto esikatselee jakaumaa ja laskee tuloksen irrotettaessa. Holvin tarkistuksissa vältetään toistuva kopiointi.
 - `tree.ts`, `distribution.ts`, `curve.ts` ja `windows.ts` laskevat tavoitteet. `meters.ts` ja `formula.ts` käsittelevät omat mittarit ja kaavat.
 - `goal-workspace.tsx`, `goal-table.ts` ja `goal-grid.css` sisältävät taulukon. `remove-goals.ts` tarkistaa riippuvuudet ja siivoaa viittaukset poiston yhteydessä. `composition.ts`, `source-table.tsx` ja `composition.css` hoitavat poiminnan, tunnisteet, laskun lähteet ja esikatselun. `meters.ts` ja `windows.ts` laskevat lähteiden arvot.
-- `library.tsx`, `metric-edit.tsx`, `goal-controls.tsx` ja `next.css` sisältävät korttinäkymän. `creator.tsx` ja `ring-ui.tsx` hoitavat yleiset asetukset.
+- `library.tsx`, `metric-edit.tsx`, `goal-controls.tsx` ja `next.css` sisältävät korttinäkymän. `card-picker.tsx` käyttää samaa lähdevalikoimaa ja järjestystä kuin taulukko. `composition.ts` lisää hyväksytyt tiedot kerralla ja tunnistaa päällekkäisyydet lähdetunnuksesta. Tallennusmuoto ja aiempien päivien säännöt säilyvät. `creator.tsx` ja `ring-ui.tsx` hoitavat yleiset asetukset.
 - `views.ts`, `view-editor.tsx` ja `daily.tsx` hoitavat kirjausnäkymät ja säännöt. `controls.tsx`, `entries.ts` ja `move-log.ts` käsittelevät kirjaukset, havainnot ja ajastimet.
 - `storage.ts`, `vault.ts` ja `vault-ui.tsx` käsittelevät paikallisen tallennuksen, tuonnin ja synkronoinnin. Selaimen aiemmat avaimet ja tilat säilyvät.
 
 ## Tarkistukset ja jatko
 
-58/58 laskenta- ja tallennustestiä ja koko Chromium-sarja läpäisty (320, 390, 1280 ja 1440 px). Mukana olivat tyhjä aloitus, kortit, taulukko, laskenta, renkaat, vedot, kosketussimulaatio, näppäimet, tallennus ja synkka jäljitellyllä GitHubilla. Kahden välilehden testeissä tarkistettiin myös kilpaileva tallennus ja ladatun varmuuskopion sisältö selaimen tallennustilan täyttyessä. Kaikki tiedot olivat kuvitteellisia.
+60/60 laskenta- ja tallennustestiä sekä koko Chromium-sarja läpäisty. Mukana olivat taulukko, P ja Esc, monivalinta, vetäminen, mittarit, renkaat, synkka jäljitellyllä GitHubilla sekä kahden välilehden tallennus ja varmuuskopio tallennustilan täyttyessä.
 
-Selaimissa Chromium 158 ja WebKit 26.5 kokeiltiin teemojen vaihtoa, uudelleenlatausta, liukusäädintä, tavoitteita, päiväkirjaa, tilastoja ja ikkunoita pysty- ja vaakakoossa. Alkuperäinen etusivu vastasi lähtöversiota pikselilleen kummassakin selaimessa 390 ja 1280 px leveydellä. Uusien teemojen tekstikontrastin otoksessa pienin suhde oli 5,95:1. HTML on 781 668 tavua ennen pakkausta. Kuvan siirtokoko on Alkuperäisessä 1 911 028 tavua, Havussa 140 270, Iltaruskossa 93 958 ja Revontulissa 100 300. Valinta ei lataa muiden teemojen kuvia.
+Poiminta tarkistettiin Chromiumissa ja WebKitissä 320 × 568 ja 390 × 844 px koossa molempiin suuntiin sekä 1280 ja 1440 px leveydellä. Mukana olivat kaikki teemat, avaus kortista ja kynästä, haku, tunnisteet, valintamerkit, valinnan poisto, peruutus, näppäimistö, vanhat painot ja jakso, kehäviittaukset, historia ja uudelleenlataus. WebKitissä pitkän lähdenimen valikko ei enää levennä sivua. Kaikki tiedot olivat kuvitteellisia. Selainohjeena Modern Web Guidance, dialog.
+
+Puhelimen poiminta kokeiltiin myös tyhjästä aloitetulla testiseurannalla. Neljän kirjauskortin kokeessa puhelin ja taulukko tarjosivat samat 15 tietoa. Muokkaustilassa neljäs lähde ja Jaa tasan tallentuivat Valmis-painikkeesta, uudelleenavauksessa 4 × 25 %. Kahden laitteen kokeessa OK ei lähettänyt luonnosta. Tallenna kortti välitti kaikki kolme valittua lähdettä toiselle laitteelle ja säilytti kirjaukset.
+
+HTML on 790 226 tavua ennen pakkausta. Chromiumissa 390 × 844 px esimerkkiseurannan 131 valittavan tiedon listalla 32 valinnan mediaani napautuksesta asetteluun oli 4,5 ms. Ikkunan avaus kynästä vei kahdessa kokeessa 211 ja 312 ms. Mittaus ei sisällä piirtämistä. Kuormitus vaihteli.
+
+### Aiempi ulkoasun tarkistus 29.12.
+
+Selaimissa Chromium 158 ja WebKit 26.5 kokeiltiin teemojen vaihtoa, uudelleenlatausta, liukusäädintä, tavoitteita, päiväkirjaa, tilastoja ja ikkunoita pysty- ja vaakakoossa. Alkuperäinen etusivu vastasi lähtöversiota pikselilleen kummassakin selaimessa 390 ja 1280 px leveydellä. Uusien teemojen tekstikontrastin otoksessa pienin suhde oli 5,95:1. Kuvan siirtokoko on Alkuperäisessä 1 911 028 tavua, Havussa 140 270, Iltaruskossa 93 958 ja Revontulissa 100 300. Valinta ei lataa muiden teemojen kuvia.
 
 Paikallinen nopeuskoe, 390 × 844 px, samat 90 esimerkkipäivää ja 365 päivän kuvaaja. Chromiumissa Yöuni-säätimen näppäimestä asetteluun kului neljän 20 muutoksen sarjan mediaaneina ennen 4,7–5,8 ms, nyt Alkuperäisessä 3,9–7,1 ms ja Havussa 4,2–5,0 ms. Päiväkirjan avauksen mediaani kuudesta kokeesta oli vastaavasti 52,6 / 23,9 / 39,8 ms. Nämä ajat eivät sisällä piirtämistä.
 
@@ -64,6 +75,8 @@ Erillinen `requestAnimationFrame`-koe kattoi pikakirjauksen, Unen laatu -sääti
 
 Chromiumissa vähintään 34 ms:n välejä oli koko kokeessa ennen 24, Alkuperäisessä 12 ja Havussa yksi (sulkeminen, 50 ms). WebKitin Linux-versiossa sivun vieritys keveni, mutta etenkin kirjausikkunassa oli pitkiä välejä. Alkuperäisen teeman erillinen taustataso on WebKitissä käytössä vain, kun ikkunoita ei ole auki. Näin pikakirjauksen sumennus säilyy ja käyttää samaa taustaa kuin ennen päivitystä. Alkuperäisen teeman veto oli yhä hitaampi kuin lähtöversiossa tässä ajossa. WebKit ei tarjonnut CLS-mittausta. Tulokset vaihtelevat kuorman mukaan.
 
-Automaattinen hyväksyntätarkistus esti Modern Web Guidance -työkalun lukitsemattoman version suorituksen. Fyysistä iPhonea tai iPadia, kotinäyttöä ja oikeaa Holvi-synkkaa ei kokeiltu. Seuraavaksi kannattaa verrata hidasta vetoa ja vieritystä oikean puhelimen Safarissa. Tuntuuko 1–5-säätimen pysähtyminen sopivalta? Tarvitaanko kortista sekä arvo että pisteet rinnakkain?
+### Seuraavaksi
+
+Fyysistä iPhonea tai iPadia, kotinäyttöä ja oikeaa Holvi-synkkaa ei kokeiltu. Kokeile Safarissa pitkän poimintalistan vieritystä, hakua näyttönäppäimistön kanssa ja sormella säädettäviä painoja. Tuntuuko 1–5-säätimen pysähtyminen sopivalta? Tarvitaanko kortista sekä arvo että pisteet rinnakkain?
 
 ## Emilin kommentit
