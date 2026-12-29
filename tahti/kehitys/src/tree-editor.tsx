@@ -120,7 +120,7 @@ export function TreeEditor({store,date,t,n,parent,save}:Props){
     </>}
     {scored&&d.parent&&scoreEnabled(copy,draft)&&<p className="sub">Osuus {round(percent)} %. Voit säätää osuuksia suoraan ryhmän kortissa.</p>}
     {scored&&<><button className="textbtn" aria-expanded={adjust} onClick={()=>open(!adjust)}>{adjust?'Piilota pistekäyrä':'Muokkaa pistekäyrää'}<ChevronRight size={16}/></button>
-      {adjust&&<Drawing value={draft.curve} target={d.upper?100:target} unit={group?'p':d.upper?'% tavoitteesta':rate?'%':d.field?.unit??'pv'} weight={percent} change={curve=>patch({curve})}/>}</>}
+      {adjust&&<Drawing value={draft.curve} curveX={draft.curveX} target={d.upper?100:target} unit={group?'p':d.upper?'% tavoitteesta':rate?'%':d.field?.unit??'pv'} weight={percent} change={patch}/>}</>}
     {n&&(n.parent||children(t).length>1)&&<div className="archive"><button className="textbtn" onClick={()=>warn(!confirm)}><Archive size={16}/>Arkistoi</button>
       {confirm&&<><p className="sub">Kortti ja sen alla olevat kohteet poistuvat näkymistä ja pisteistä. Voit palauttaa ne arkistosta.</p>
         <button className="secondary" onClick={()=>save(replace(t,{...n,archived:true}),{...n,archived:true})}>Siirrä arkistoon</button></>}</div>}

@@ -77,12 +77,12 @@ export function buildTree(store:Store):Tree {
     const oldDone=a.links?.find(l=>l.key==='__done')
     const onlyButton=oldDone&&!a.questions?.length&&a.links?.length===1
     t.nodes.push({id:a.id,label:a.label,parent,kind:onlyButton?'button':'group',weight:a.weight??10,plan:a.plan,
-      method:onlyButton?oldDone.method:undefined,period:onlyButton?oldDone.period:undefined,goal:onlyButton?oldDone.goal:undefined,curve:onlyButton?oldDone.curve:undefined})
+      method:onlyButton?oldDone.method:undefined,period:onlyButton?oldDone.period:undefined,goal:onlyButton?oldDone.goal:undefined,curve:onlyButton?oldDone.curve:undefined,curveX:onlyButton?oldDone.curveX:undefined})
     if(!a.hidden)t.day.push(a.id)
     if(!a.hidden&&a.plan)t.am.push(a.id)
     for(const q of a.questions??[]){
       t.nodes.push({id:'counter-'+q.key,label:q.label,parent:a.id,kind:'amount',field:{label:q.label,key:q.key,unit:q.unit,max:q.max},
-        amount:q.amount,weight:q.weight??10,archived:q.hidden,curve:q.curve,goal:q.goal,method:q.method??'sum',period:q.period})
+        amount:q.amount,weight:q.weight??10,archived:q.hidden,curve:q.curve,curveX:q.curveX,goal:q.goal,method:q.method??'sum',period:q.period})
     }
     for(const link of a.links??[]){
       if(onlyButton)break
@@ -113,7 +113,7 @@ function formFrom(t:Tree):FormSettings{
   const actions=t.nodes.filter(buttonLike).filter(n=>!n.source).map(n=>({
     id:n.id,label:n.label,area:rootOf(t,n),plan:!!n.plan,hidden:!active(t,n)||!t.day.includes(n.id),
     questions:t.nodes.filter(ch=>ch.parent===n.id&&ch.kind==='amount').map(q=>({...q.field!,label:q.label,
-      amount:q.amount??1,hidden:!active(t,q),goal:q.goal,weight:q.weight,method:q.method,period:q.period,mix:q.mix,curve:q.curve}))
+      amount:q.amount??1,hidden:!active(t,q),goal:q.goal,weight:q.weight,method:q.method,period:q.period,mix:q.mix,curve:q.curve,curveX:q.curveX}))
   }))
   const custom:Metric[]=[]
   for(const n of t.nodes)if((n.kind==='slider'||n.kind==='choice')&&n.field&&!n.field.area&&!custom.some(m=>m.key===n.field!.key))custom.push({...n.field,label:n.label})

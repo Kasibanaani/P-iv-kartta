@@ -159,7 +159,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
       <GoalFields store={current} date={date} n={n} change={set}/>
       {n.ceiling!=null&&<NumberBox label="Tavoitealueen yläraja" value={n.ceiling} change={ceiling=>patch({ceiling})}/>}
       <p className="guide-note">{sentence(n)}</p>
-      {!issue&&<details><summary>Pistekäyrä</summary><p>Vaaka-akseli kuvaa tulosta ja korkeus pisteitä. Valitse valmis käyrä tai piirrä sormella.</p>
+      {!issue&&<details><summary>Pistekäyrä</summary><p>Vaaka-akseli näyttää tuloksen ja korkeus kertoo pisteet. Valitse valmis käyrä tai muotoile oma.</p>
         <GoalCurve store={current} n={n} change={set} result={evaluate({...current,scoreRules:undefined},n,date)}/></details>}
     </div>}
     {page==='method'&&m&&<div className="guide-list">{(Object.keys(why) as Mode[]).map(k=>

@@ -168,6 +168,8 @@ def check(browser,w):
             source=p.locator('.formula-source').first
             source.evaluate("e=>e.scrollIntoView({block:'start'})")
             before=position(source)
+            # Absolute children inside the body must not scroll the outer dialog.
+            assert p.locator('.edit-panel').evaluate('e=>e.scrollTop')==0
             assert position(bar)==top
             click('Poimi')
             first_top=position(button(first))

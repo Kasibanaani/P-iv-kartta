@@ -1,9 +1,9 @@
-import {useId,useRef,useState} from 'react'
-import {ChevronDown,LockKeyhole,LockKeyholeOpen,Undo2} from 'lucide-react'
+import {useRef,useState} from 'react'
+import {ChevronDown,LockKeyhole,LockKeyholeOpen} from 'lucide-react'
 import {type Data,type Tree,type Node,type Result,allocation,amountText,assignWeights,toggleLock,goalValue,periodDays,round,share} from './tree.ts'
-import {clamp,num,localKey} from './model.ts'
+import {num,localKey} from './model.ts'
 import {redistribute,level} from './distribution.ts'
-import {type Curve,type PenPoint,reward,stroke,templates} from './curve.ts'
+import {ScoreCurve} from './draw.tsx'
 import {WindowCurve} from './window-curve.tsx'
 import {maximumGoal} from './goal-table.ts'
 import {makeReader} from './meters.ts'
@@ -109,63 +109,13 @@ export function GoalFields({store,date,n,change}:GoalEdit){
     </>}
   </>
 }
-export function GoalCurve({store,n,result,change}:{store:Data,n:Node,result:Result,change:(n:Node)=>void}){
-  const id=useId()
-  const [seen,focus]=useState<number>()
-  const [undo,setUndo]=useState<Curve[]>([])
-  const pen=useRef<{id:number,last:PenPoint,curve:Curve}|null>(null)
-  const points=n.curve??templates[0].points
-  const top=n.upper||n.ceiling||n.precise||n.kind==='group'&&!n.goal?100:n.goal!
+export function GoalCurve({store,n,result,change,chips}:{store:Data,n:Node,result:Result,change:(n:Node)=>void,chips?:boolean}){
+  const percent=n.upper||n.ceiling||n.precise
+  const group=n.kind==='group'&&!n.goal
+  const top=percent||group?100:n.goal??100
   const weight=n.independent?100:share(store.tree,n)
-  const ratio=seen??(result.value!=null?result.ratio:.75)
-  const x=clamp(ratio)*100,y=reward(points,ratio)*100
-  const text=(v:number)=>n.upper||n.ceiling||n.precise?round(v)+' %':n.kind==='group'&&!n.goal?round(v)+' p':amountText(n,v)
-  const line=points.map((p,i)=>(i?'L':'M')+i+' '+(100-p)).join(' ')
-  function record(){setUndo(old=>[...old.slice(-9),points])}
-  function changeCurve(curve:Curve){change({...n,curve,changed:localKey()})}
-  function draw(e:React.PointerEvent<HTMLDivElement>){
-    const rect=e.currentTarget.getBoundingClientRect()
-    const to={x:Math.round(clamp((e.clientX-rect.left)/rect.width)*100),y:Math.round(clamp((rect.bottom-e.clientY)/rect.height)*100)}
-    if(e.type==='pointerdown'){
-      if(e.button!==0||pen.current)return
-      record();e.currentTarget.setPointerCapture(e.pointerId)
-      pen.current={id:e.pointerId,last:to,curve:points}
-    }
-    const p=pen.current
-    if(!p||p.id!==e.pointerId)return
-    p.curve=stroke(p.curve,p.last,to);p.last=to
-    changeCurve(p.curve);focus(to.x/100)
-  }
-  const selected=templates.find(t=>t.points.every((v,i)=>v===points[i]))
-  return <div className="score-editor">
-    <div className="curve-tools">
-      <label><select aria-label={'Käyrän muoto · '+n.label} value={selected?.name??''} onChange={e=>{
-        const template=templates.find(t=>t.name===e.target.value)
-        if(template){record();changeCurve(template.points)}
-      }}><option disabled value="">Oma käyrä</option>{templates.map(t=><option key={t.name}>{t.name}</option>)}</select></label>
-      <button className="undo" aria-label={'Kumoa käyrä · '+n.label} disabled={!undo.length} onClick={()=>{changeCurve(undo.at(-1)!);setUndo(undo.slice(0,-1))}}><Undo2 size={15}/></button>
-      <span>{text(top*ratio)} → <b>{round(y*weight/100)} / {round(weight)} p</b></span>
-    </div>
-    <div className="score-plot" role="slider" aria-label={'Pistekäyrä · '+n.label} tabIndex={0} aria-valuemin={0} aria-valuemax={100}
-      aria-valuenow={Math.round(y)} aria-valuetext={text(top*ratio)+', '+round(y)+' % pisteistä'} onPointerDown={draw} onPointerMove={draw}
-      onLostPointerCapture={e=>{if(e.pointerId===pen.current?.id)pen.current=null}}
-      onKeyDown={e=>{
-        if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();focus(clamp(ratio+(e.key==='ArrowLeft'?-1:1)/Math.min(top,100)))}
-        if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-          e.preventDefault();record()
-          const point={x,y:y+(e.key==='ArrowUp'?1:-1)}
-          changeCurve(stroke(points,point,point))
-        }
-      }}>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id={id} x2="0" y2="1"><stop stopColor="currentColor" stopOpacity=".29"/><stop offset="1" stopColor="currentColor" stopOpacity=".025"/></linearGradient></defs>
-        <path d={line+' V100 H0 Z'} fill={'url(#'+id+')'}/>
-        <path d={line} fill="none" stroke="currentColor" vectorEffect="non-scaling-stroke" strokeWidth="2.4" strokeLinejoin="round"/>
-        <path d={'M0 '+(100-y)+' H'+x+' V100'} vectorEffect="non-scaling-stroke" stroke="var(--mint)" strokeDasharray="4 3" fill="none"/>
-      </svg>
-      <i style={{left:x+'%',bottom:y+'%'}}/>
-      <span className="y-max">100 %</span><span className="y-zero">0 %</span>
-      {[0,.25,.5,.75,1].map(f=><span className="x-axis" key={f} style={{left:f*100+'%'}}>{round(f*top)}</span>)}
-    </div>
-  </div>
+  const text=(v:number)=>percent?round(v)+' %':group?round(v)+' p':amountText(n,v)
+  return <ScoreCurve key={n.id} name={n.label} curve={n.curve} curveX={n.curveX} weight={weight} chips={chips}
+    ratio={result.value!=null?result.ratio:undefined} text={f=>text(top*f)} axis={f=>round(top*f)}
+    change={shape=>change({...n,...shape,changed:localKey()})}/>
 }

@@ -7,7 +7,7 @@ import {type Data,type Node,type Tree,historyValues,amountText,scoreEnabled,peri
 import {type Area,avg,range,num} from './model.ts'
 import {colors,icons} from './ui.tsx'
 import {Chart,Period} from './chart.tsx'
-import {templates} from './curve.ts'
+import {curvePath,templates} from './curve.ts'
 import {review} from './patterns.ts'
 
 export function SymbolIcon({n,t,size=21}:{n:Node,t:Tree,size?:number}){
@@ -20,7 +20,7 @@ export function SymbolIcon({n,t,size=21}:{n:Node,t:Tree,size?:number}){
 }
 export function MiniCurve({n}:{n:Node}){
   const points=n.curve??templates[0].points
-  const p=points.map((y,i)=>(i?'L':'M')+i+' '+(100-y)).join(' ')
+  const p=curvePath(points)
   return <svg className="mini-curve" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
     <path d="M1 0 V99 H100" stroke="currentColor" vectorEffect="non-scaling-stroke" opacity=".3" fill="none"/>
     <path d={p+' V100 H0 Z'} fill="currentColor" opacity=".12"/>

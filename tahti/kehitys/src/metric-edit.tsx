@@ -313,7 +313,7 @@ export function MetricEdit({store,date,original,cancel,save,pickFirst}:{store:Da
         <p className="explain-goal">{sentence(n)}</p></>:<small>{scored?'Laskun tulos antaa suoraan 0–100 pistettä.':'Pelkkä seuranta. Lisää tavoite, jos haluat myös pisteet.'}</small>}
       {scored&&!issue&&<>
         <GoalCurve n={n} store={s} result={evaluate({...s,scoreRules:undefined},n,date)} change={set}/>
-        <small>Piirrä sormella tai hiirellä. Vaaka-akselilla on {n.upper||n.ceiling||n.precise?'tavoitteen täyttyminen prosentteina':'tulos'}, pystyakselilla osuus sadasta pisteestä.</small>
+        <small>Vaaka-akselilla on {n.upper||n.ceiling||n.precise?'tavoitteen täyttyminen prosentteina':'tulos'}, pystyakselilla osuus sadasta pisteestä.</small>
       </>}
     </div>}
     <div className="metric-section">

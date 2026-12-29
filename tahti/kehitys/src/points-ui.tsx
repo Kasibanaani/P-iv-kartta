@@ -64,11 +64,11 @@ function TargetEditor({form,save,a,selected}:{a:Action,selected?:string}&GroupPr
   const [goal,setGoal]=useState(item.goal?String(item.goal):'')
   const [weight,setWeight]=useState(String(item.weight??10))
   const [method,setMethod]=useState<Rule['method']>(item.method??'sum')
-  const [curve,setCurve]=useState(item.curve)
+  const [shape,setShape]=useState<Pick<Rule,'curve'|'curveX'>>({curve:item.curve,curveX:item.curveX})
   const others=activeItems(form,a).filter(m=>m.key!==key).reduce((sum,m)=>sum+raw(m),0)
   const percent=pct(+weight,others+ +weight)
   function choose(v:string){
-    setKey(v);setError('');setGoal('');setCurve(undefined)
+    setKey(v);setError('');setGoal('');setShape({curve:undefined,curveX:undefined})
     setMethod(v==='sleep'?'mean':'sum')
   }
   const time=item.key==='sleep'
@@ -85,7 +85,7 @@ function TargetEditor({form,save,a,selected}:{a:Action,selected?:string}&GroupPr
     if(!clear&&+goal>item.max*(method==='sum'?7:1)){
       setError('Tavoite ylittää tämän mittarin enimmäisarvon.');return
     }
-    const rule:Rule=clear?{goal:undefined,curve:undefined,method:undefined,weight:undefined}:{goal:+goal,weight:+weight,method,curve}
+    const rule:Rule=clear?{goal:undefined,curve:undefined,curveX:undefined,method:undefined,weight:undefined}:{goal:+goal,weight:+weight,method,...shape}
     const next=key==='new'?{...a,questions:[...a.questions??[],{...fresh,...rule,key:'q-'+Date.now(),label:name.trim(),unit:unit.trim()||'kpl'}]}:configureItem(a,item,rule)
     save({...form,actions:form.actions.map(g=>g.id===a.id?next:g)})
   }
@@ -113,7 +113,7 @@ function TargetEditor({form,save,a,selected}:{a:Action,selected?:string}&GroupPr
     <div className="line"><label>Tavoite{item.unit&&' ('+item.unit+')'}<input type="number" inputMode="decimal" step="any" min=".01" value={goal} placeholder={time?'480':'8'} onChange={e=>setGoal(e.target.value)}/></label>
       <label>Paino<input type="number" inputMode="decimal" min="1" max="1000" value={weight} onChange={e=>setWeight(e.target.value)}/></label></div>
     <p className="sub">Osuus ryhmän pisteistä <b>{decimal(percent)} / 100</b>. Muiden tavoitteiden painot yhteensä {num(others)}.</p>
-    <Drawing value={curve} target={+goal||8} unit={item.unit} weight={percent} change={setCurve}/>
+    <Drawing value={shape.curve} curveX={shape.curveX} target={+goal||8} unit={item.unit} weight={percent} change={setShape}/>
     {error&&<p role="alert">{error}</p>}
     {selected&&<button className="textbtn" onClick={()=>apply(true)}>Poista tavoite ja säilytä kirjaukset</button>}
     <div className="quick-bottom"><button className="primary full" onClick={()=>apply()}>Tallenna tavoite</button></div>

@@ -35,7 +35,7 @@ export function summary(data:(number|undefined)[],previous:(number|undefined)[],
     delta:change==null?'':(change>0?'+':change<0?'−':'')+Math.abs(change)+(sleep?' min':'')}
 }
 
-export type Rule={mix?:number[],period?:number,goal?:number,weight?:number,method?:'sum'|'mean'|'today'|'blend',curve?:Curve}
+export type Rule={mix?:number[],period?:number,goal?:number,weight?:number,method?:'sum'|'mean'|'today'|'blend',curve?:Curve,curveX?:number[]}
 export type Link=Rule&{key:string}
 export type Question=Field&Rule&{amount:number,hidden?:boolean}
 export type Action={id:string,label:string,plan:boolean,hidden?:boolean,questions?:Question[],area?:Area,weight?:number,links?:Link[]}

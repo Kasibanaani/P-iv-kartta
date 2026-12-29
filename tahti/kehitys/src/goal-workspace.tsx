@@ -11,7 +11,6 @@ import {canMark} from './views.ts'
 import {summaries} from './entries.ts'
 import {MetricInputs,controls,controlOf,controlFields,fresh,sentence} from './metric-edit.tsx'
 import {GoalCurve} from './goal-controls.tsx'
-import {templates} from './curve.ts'
 import {WindowCurve} from './window-curve.tsx'
 import {windows} from './windows.ts'
 import {ringIds} from './rings.ts'
@@ -100,9 +99,8 @@ function Side({s,n,old,date,commit,issue,show,controls:pick}:{controls:PickContr
         </>:<p>{scored?'Laskun tulos antaa suoraan 0–100 pistettä.':'Voit asettaa määrän suoraan taulukon Tavoite-sarakkeeseen.'}</p>}
       </section>}
       {scored&&result&&<section data-panel="score">
-        <div className="line"><h3>Pistekäyrä</h3><span className="pen-hint">Piirrä hiirellä</span></div>
-        <GoalCurve store={s} n={n} result={result} change={set}/>
-        <div className="chips curve-chips">{templates.map(q=><button key={q.name} aria-pressed={q.points.every((v,i)=>v===(n.curve??templates[0].points)[i])} onClick={()=>patch({curve:q.points})}>{q.name}</button>)}</div>
+        <h3>Pistekäyrä</h3>
+        <GoalCurve store={s} n={n} result={result} change={set} chips/>
       </section>}
       {!n.calc&&input}
       <References s={s} n={n} show={show}/>

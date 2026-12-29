@@ -29,7 +29,7 @@ with sync_playwright() as p:
             page.wait_for_selector('.studio')
             c('Aiempi ryhmämuokkain')
         def checkPlay():
-            assert not page.locator('.studio,.node-tools,.creator-actions,.order-list,.add-node,.node-editor,.draw-plot,.node-curve,.archive,.blend-plot,.ring-tabs,.symbol-picker,.meter-editor').count()
+            assert not page.locator('.studio,.node-tools,.creator-actions,.order-list,.add-node,.node-editor,.score-plot,.node-curve,.archive,.blend-plot,.ring-tabs,.symbol-picker,.meter-editor').count()
             assert not page.get_by_text('Järjestys',exact=True).count()
         def field(name):return page.get_by_label(name,exact=True).first
         def around(sel):
@@ -54,11 +54,14 @@ with sync_playwright() as p:
             fill('Jakso · Rinta','7')
             around('[data-id="counter-gym0"]')
             plot=field('Pistekäyrä · Rinta')
-            box=plot.bounding_box()
-            page.mouse.move(box['x']+box['width']*.04,box['y']+box['height']*.94)
+            plot.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")
+            knots=plot.locator('.curve-knot')
+            assert knots.count()==3
+            box=knots.nth(1).bounding_box()
+            page.mouse.move(box['x']+22,box['y']+22)
             page.mouse.down()
-            for i in range(1,13):
-                page.mouse.move(box['x']+box['width']*i/16,box['y']+box['height']*(1-(i/16)**1.5))
+            # Crossing the diagonal changes the scoring rule even on a square plot.
+            page.mouse.move(box['x']+34,box['y']+43,steps=6)
             page.mouse.up()
             assert field('Käyrän muoto · Rinta').input_value()==''
             s('bcurve')
