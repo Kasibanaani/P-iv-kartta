@@ -119,7 +119,7 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 
 | Tunnus | Tila | Haara | Viimeisin commit | Odottaa |
 |---|---|---|---|---|
-| P | ei aloitettu | | | Emilin lupa Claudelle |
+| P | työn alla (Claude, 29.12.2026). Lähteet jaettu tiedostoihin `karku/osat/`, aika ja hahmo vielä kesken | suoraan päähaara | | |
 | S1 | voi aloittaa | ei haaraa | | |
 | S2 | voi aloittaa | ei haaraa | | |
 | S3 | voi aloittaa | ei haaraa | | |
