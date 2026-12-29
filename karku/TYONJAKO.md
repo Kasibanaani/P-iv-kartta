@@ -122,15 +122,17 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 | S1 | ehdotukset valmiit (29.12.) | yksityinen suunnitelma, ei koodia | | Emilin valinnat |
 | S2 | Emil valinnut ilmeen (29.12.) | suunnittelu, ei koodia | | rajattu koekentän toteutuslupa annettu |
 | S3 | tekstiehdotukset toimitettu (29.12.) | suunnittelu, ei koodia | | Emilin valinnat; olemassa oleva kuvitus säilyy |
-| S4 | WebKit-pako ja lento testattu | `karku/t` | `c5b6fbf` | vanhan sarjan aikakatkaisut ja kuorma uusittava |
-| R | 14 tyyppiä valmiina haarassa | `karku/r` | `8a2a7b4` | yhdistämistestit |
-| L | luontomallit valmiina haarassa | `karku/l` | `0a58cf6` | yhdistämistestit |
-| V | kolme vuorokaudenaikaa ja äänimaisema valmiina haarassa | `karku/v` | `8f5aef8` | yhdistämistestit |
+| S4 | **valmis** – WebKit-pako ja lento testattu | `karku/t` | `e0a46898` | fyysinen iPhone |
+| R | **julkaistu** – 14 rakennus- ja rakennelmamallia | `karku/r` | `37504661` | |
+| L | **julkaistu** – luontomallit | `karku/l` | `f756e330` | |
+| V | **julkaistu** – kolme vuorokaudenaikaa ja äänimaisema | `karku/v` | `075d66ec` | |
 | H | odottaa | | | hahmon valinta (S3) |
-| T | uusi vertailutesti ja raportit haarassa | `karku/t` | `c5b6fbf` | vanhan testisarjan uusinta rauhallisemmalla koneella, sitten liittäminen |
+| T | **julkaistu** – vertailutesti ja raportit | `karku/t` | `e0a46898` | |
 | U1… | odottaa | | | portti 2 ja Emilin valitsema paikka (päätös 7) |
 
 **29.12. klo 17.37:** Emil antoi rajatun luvan toteuttaa tulevaisuuden ilme olemassa olevassa laaksossa koekenttänä, ei lukita karttaa. R, L, V ja T rinnakkain; T hoitaa myös S4:n tarkistukset. Muut portin päätökset, H ja U1… odottavat. Nykyaika säilyy, uutta maantiedettä tai tarinapaikkoja ei rakenneta.
+
+**29.12. klo 20.32:** T/V/R/L liitetty yksi kerrallaan, viimeinen pelin commit `f756e3309373f9a757416916b879eb0df63b2d45`. Kaikki neljä Pages-julkaisua onnistuneet. [Koekenttä tutulla hahmolla](https://kasibanaani.github.io/P-iv-kartta/karku/?aika=tuleva) toimii molemmissa selaimissa; nykyajan 20 kuvaparissa 0 pikselieroa. Testit läpi ilman rajojen heikennystä, tulevaisuus tiellä 290/505589 ja metsäpolulla 277/454547. Fyysistä iPhonea tai ääniä korvalla ei testattu. Koekenttä ei lukitse lopullisen pelin karttaa. H ja U1… odottavat Emilin päätöksiä/lupaa.
 
 ## 8. Aloitusviestit
 
