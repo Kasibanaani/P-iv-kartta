@@ -1,8 +1,16 @@
   /* ---- Ympäristö ruudulle ---- */
   function stamp(m,a){if((m.count+1)*16>m.data.length){const d=new Float32Array(m.data.length*2);d.set(m.data);m.data=d}m.data.set(a,m.count++*16)}
   const matrix=(b,s,sway,f,lit)=>Float32Array.of(b.x[0]*s,b.y[0]*s,b.z[0]*s,b.o[0],b.x[1]*s,b.y[1]*s,b.z[1]*s,b.o[1],b.x[2]*s,b.y[2]*s,b.z[2]*s,b.o[2],sway,f,lit,0);
-  for(const t of Maa.trees)t.m=matrix(turn(basis([t.x,t.y-t.h*(t.k===3?0:.012),t.z]),t.a,.05*sin(t.a*7),.05*sin(t.a*5)),t.h*(t.k===3?1.35:1),t.k<2?-.012*t.h/12:0,0,0);
+  const treeMatrix=t=>t.m||(t.m=matrix(turn(basis([t.x,t.y-t.h*(t.k===3?0:.012),t.z]),t.a,.05*sin(t.a*7),.05*sin(t.a*5)),t.h*(t.k===3?1.35:1),t.k<2?-.012*t.h/12:0,0,0));
   const whole=basis([0,0,0]),wholeMatrix=matrix(whole,1,0,0,0);
+  // Laituri siihen kohtaan, missä rantatie on lähimpänä järveä.
+  const jettyAt=(()=>{
+    let best=null,m=1e9;
+    for(const p of Maa.roads[1].line)for(let a=0;a<TAU;a+=.26)for(let d=6;d<46;d+=2){const x=p.x+sin(a)*d,z=p.z+cos(a)*d,w=water(x,z);if(w>-90&&w-height(x,z)>.05&&d<m&&water(x+sin(a)*10,z+cos(a)*10)-height(x+sin(a)*10,z+cos(a)*10)>.7){m=d;best=[x-sin(a)*2.5,w,z-cos(a)*2.5,a]}}
+    return best;
+  })();
+  // Kaikki paikallaan pysyvä yhden ajan malleilla. Mallit tulevat ajan asusta (12b-ajat.js).
+  function staticsOf({houses,housesFar,cars,lampPost,things}){
   const statics=[];
   for(const b of Maa.builds){const n=floor(abs(b.x*7+b.z*3))%houses[b.type].length;statics.push({m:houses[b.type][n],thin:housesFar[b.type][n],o:turn(basis([b.x,b.y,b.z]),b.a),f:13+b.tint,x:b.x,y:b.y+6,z:b.z,r:16,far:1400})}
   for(const p of Maa.props){
@@ -10,30 +18,26 @@
     if(p.k==='auto'||p.k==='bussi'||p.k==='rekka'){
       // Romu istuu maan muotoon.
       const [gx,gz]=slope(p.x,p.z,p.y+1),y=unit([-gx,1,-gz]),x=unit(cross(y,o.z)),z=cross(x,y);q.o=basis(o.o,x,y,z);q.f=8+p.tint;q.car=p.k==='auto';q.m=cars[p.k][0];
-    }else if(p.k==='tynnyri')q.m=barrel;else if(p.k==='paali'){q.m=bale;q.o=shift(o,0,.86,0);q.s=1.0}
-    else if(p.k==='ramppi'){q.m=rampModel;q.size=[p.ramp.w,p.h,p.ramp.len]}
+    }else if(p.k==='tynnyri')q.m=things.tynnyri;else if(p.k==='paali'){q.m=things.paali;q.o=shift(o,0,.86,0);q.s=1.0}
+    else if(p.k==='ramppi'){q.m=things.ramppi;q.size=[p.ramp.w,p.h,p.ramp.len]}
     else if(p.k==='valo'){q.lamp=p.tint;q.m=lampPost[0];q.far=330}
     if(q.m)statics.push(q);
   }
-  for(const p of Maa.poles)statics.push({m:pole,o:turn(basis([p.x,p.y,p.z]),p.a),x:p.x,y:p.y+4,z:p.z,r:5,far:520,f:0});
+  for(const p of Maa.poles)statics.push({m:things.pylvas,o:turn(basis([p.x,p.y,p.z]),p.a),x:p.x,y:p.y+4,z:p.z,r:5,far:520,f:0});
   for(const r of Maa.rails){
-    const a=[r.x0,r.y0,r.z0],d=[r.x1-r.x0,r.y1-r.y0,r.z1-r.z0],l=hypot(...d),z=mul(d,1/l),x=unit(cross(Y,z));statics.push({m:railPart,o:basis(a,x,cross(z,x),z),size:[1,1,l],x:r.x0,y:r.y0,z:r.z0,r:l+1,far:420,f:0});
+    const a=[r.x0,r.y0,r.z0],d=[r.x1-r.x0,r.y1-r.y0,r.z1-r.z0],l=hypot(...d),z=mul(d,1/l),x=unit(cross(Y,z));statics.push({m:things.kaide,o:basis(a,x,cross(z,x),z),size:[1,1,l],x:r.x0,y:r.y0,z:r.z0,r:l+1,far:420,f:0});
   }
-  {const q=Maa.station;statics.push({m:canopy,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:13,far:1200,f:0})}
-  {const q=Maa.bridge;statics.push({m:bridgeModel,o:turn(basis([q.x,q.y,q.z]),atan2(q.dx,q.dz)),x:q.x,y:q.y,z:q.z,r:36,far:1600,f:0})}
-  {const q=Maa.tunnel;statics.push({m:tunnelModel,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:16,far:900,f:0})}
-  {const q=Maa.goal;statics.push({m:passModel,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+20,z:q.z,r:36,far:2400,f:0})}
-  {const y=Maa.maps.level?0:0;void y;const s=[[-214,-214]];for(const [x,z] of s){/* laituri rantaan alla */void x;void z}}
+  {const q=Maa.station;statics.push({m:things.asema,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:13,far:1200,f:0})}
+  {const q=Maa.bridge;statics.push({m:things.silta,o:turn(basis([q.x,q.y,q.z]),atan2(q.dx,q.dz)),x:q.x,y:q.y,z:q.z,r:36,far:1600,f:0})}
+  {const q=Maa.tunnel;statics.push({m:things.tunneli,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:16,far:900,f:0})}
+  {const q=Maa.goal;statics.push({m:things.vartio,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+20,z:q.z,r:36,far:2400,f:0})}
   for(const q of statics){const s=q.size||[1,1,1],b=q.o;q.k=matrix(basis(b.o,mul(b.x,s[0]),mul(b.y,s[1]),mul(b.z,s[2])),1,0,q.f,.30)}
-  // Laituri siihen kohtaan, missä rantatie on lähimpänä järveä.
-  {
-    let best=null,m=1e9;
-    for(const p of Maa.roads[1].line)for(let a=0;a<TAU;a+=.26)for(let d=6;d<46;d+=2){const x=p.x+sin(a)*d,z=p.z+cos(a)*d,w=water(x,z);if(w>-90&&w-height(x,z)>.05&&d<m&&water(x+sin(a)*10,z+cos(a)*10)-height(x+sin(a)*10,z+cos(a)*10)>.7){m=d;best=[x-sin(a)*2.5,w,z-cos(a)*2.5,a]}}
-    if(best)statics.push({m:jetty,k:matrix(turn(basis([best[0],best[1]+.12,best[2]]),best[3]),1,0,0,.30),x:best[0],y:best[1],z:best[2],r:14,far:500});
+  if(jettyAt)statics.push({m:things.laituri,k:matrix(turn(basis([jettyAt[0],jettyAt[1]+.12,jettyAt[2]]),jettyAt[3]),1,0,0,.30),x:jettyAt[0],y:jettyAt[1],z:jettyAt[2],r:14,far:500});
+  return statics;
   }
 
   // Heinä, vilja ja horsma kameran ympärillä. Paikat lasketaan kerran ja muistetaan.
-  const tuftCell=1.75,meadow=new Map();
+  const tuftCell=1.75;
   function tuft(i,j){
     const h=n=>{const s=sin(i*127.1+j*311.7+n*74.7)*43758.5453;return s-floor(s)},x=(i+h(1))*tuftCell,z=(j+h(2))*tuftCell,s=surface(x,z);
     if(s.tar>.05||s.dirt>.35||height(x,z)>240||water(x,z)>height(x,z)-.15)return null;
@@ -131,29 +135,30 @@
     }
   }
   function scenery(g,cam,dt){
-    const {eye,view:v,lens}=cam;
+    // Puu jätetään pois vasta, kun sen ympärille piirretty pallo on kokonaan kuvan ulkopuolella.
+    const {eye,view:v,lens}=cam,brim=hypot(1,lens[0]);
     const near=[];
     for(const u of tracts.values()){
       if(!sees(cam,u.x,u.y,u.z,u.r))continue;
       if(hypot(max(0,abs(eye[0]-u.x)-u.size/2),max(0,abs(eye[2]-u.z)-u.size/2))>380*(.6+.4*detail)){stamp(u.model,wholeMatrix);continue}
       for(const q of u.parts){
         const d=hypot(max(0,abs(eye[0]-q.x)-patch),max(0,abs(eye[2]-q.z)-patch),max(0,eye[1]-q.y-14));
-        if(d>130*(.55+.45*detail)){if(sees(cam,q.x,q.y,q.z,q.r)){stamp(q.model,wholeMatrix);if(d<220)for(const t of q.list)if(t.k===3&&hypot(t.x-eye[0],t.z-eye[2])<260)stamp(flora[3][0][3],t.m)}}
+        if(d>130*(.55+.45*detail)){if(sees(cam,q.x,q.y,q.z,q.r)){stamp(q.model,wholeMatrix);if(d<220)for(const t of q.list)if(t.k===3&&hypot(t.x-eye[0],t.z-eye[2])<260)stamp(flora[3][0][3],treeMatrix(t))}}
         else near.push(...q.parts);
       }
     }
     for(const c of near){
       if(!sees(cam,c.x,c.y,c.z,c.r))continue;
       const dx=max(0,abs(eye[0]-c.x)-patch/2),dz=max(0,abs(eye[2]-c.z)-patch/2),d=hypot(dx,dz,max(0,eye[1]-c.y-14));
-      if(d>(130*(.55+.45*detail))){stamp(c.model,wholeMatrix);for(const t of c.list)if(t.k===3&&d<220)stamp(flora[3][0][3],t.m);continue}
+      if(d>(130*(.55+.45*detail))){stamp(c.model,wholeMatrix);for(const t of c.list)if(t.k===3&&d<220)stamp(flora[3][0][3],treeMatrix(t));continue}
       for(const t of c.list){
         const x=t.x-eye[0],y=t.y+t.h*.5-eye[1],z=t.z-eye[2],f=v[2]*x+v[5]*y+v[8]*z,r=t.h*.55;
-        if(f<-r-4||abs(v[0]*x+v[3]*y+v[6]*z)*lens[0]>f*1.25+r*(1+lens[0])+9)continue;
+        if(f<-r-4||abs(v[0]*x+v[3]*y+v[6]*z)*lens[0]>f*1.02+r*brim+1)continue;
         const e=hypot(x,z,max(0,-y-t.h*.5));
         // Kameran ja jäbän väliin osuva puu väistyy.
         if(t.k<3&&e<cam.gap+1.5&&t.y+t.h>cam.eye[1]-1.5){const s=clamp((x*cam.to[0]+z*cam.to[2])/(cam.gap*cam.gap),0,1);if(hypot(x-cam.to[0]*s,z-cam.to[2]*s)<(t.k===2?.5:.075*t.h+.35))continue}
-        const l=e<(t.k===3?40:25)*detail?0:e<70*detail?1:e<165*detail?2:3;
-        stamp(flora[t.k][l===3?0:t.i][l],t.m);
+        const l=e<(t.k===3?stoneNear:treeNear)*detail?0:e<plantMid*detail?1:e<165*detail?2:3;
+        stamp(flora[t.k][l===3?0:t.i][l],treeMatrix(t));
       }
     }
     // Ääriviiva piirretään vain lähellä oleville: ne menevät puskuriin ensin.

@@ -11,7 +11,6 @@ uniform float air;uniform vec4 mood;uniform vec3 MIST,GLOW,KEY,lampP,lampD;unifo
 const vec3 SUN=${glsl(sun)},LAMP=${glsl(lamp)};
 vec3 rim(vec2 d){float s=max(dot(normalize(d),normalize(SUN.xz)),0.);return mix(MIST,GLOW,.92*s*s*s*s+.10*s);}
 `;
-  // Sävyt ovat valmiita ruudun värejä iltaruskossa. Ilta ja yö värjäävät ne yhdessä paikassa.
   const place=`
 vec4 place(vec3 q){vec3 c=view*(q-eye);return vec4(c.xy*lens,1.000015*c.z-.24,c.z);}
 vec4 mist(vec3 q){
@@ -21,10 +20,59 @@ vec4 mist(vec3 q){
   return vec4(rim(d.xz),clamp(1.-(1.-low)*(1.-all),0.,.985));
 }
 `;
+  // Sama teksti käännetään vain kerran: ajat jakavat ohjelmat, joissa ei ole eroa.
+  const ready=new Map();
+  function program(vert,frag){
+    const key=vert+'|'+frag;if(ready.has(key))return ready.get(key);
+    const p=gl.createProgram();
+    for(const [type,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){
+      const s=gl.createShader(type);
+      gl.shaderSource(s,head+src);gl.compileShader(s);
+      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(s));
+      gl.attachShader(p,s);
+    }
+    gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error(gl.getProgramInfoLog(p));
+    const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0;
+    for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}
+    const made={p,u};ready.set(key,made);return made;
+  }
+  function texture(w,h,data,o={}){
+    const t=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texImage2D(gl.TEXTURE_2D,0,o.inner||gl.RGBA8,w,h,0,o.format||gl.RGBA,o.type||gl.UNSIGNED_BYTE,data);
+    const wrap=o.clamp?gl.CLAMP_TO_EDGE:gl.REPEAT;
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,o.round?gl.REPEAT:wrap);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,o.plain?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
+    if(!o.plain)gl.generateMipmap(gl.TEXTURE_2D);
+    return t;
+  }
+  const sharp=gl.getExtension('EXT_texture_filter_anisotropic');
+  const {X0,Z0,X1,Z1}=maps,mapScale='vec2('+(1/(X1-X0)).toFixed(8)+','+(1/(Z1-Z0)).toFixed(8)+')',mapFrom='vec2('+X0.toFixed(1)+','+Z0.toFixed(1)+')';
+  const attributes=`
+layout(location=0) in vec3 at;layout(location=1) in vec4 dir;layout(location=2) in vec4 paint;
+layout(location=3) in vec4 m0;layout(location=4) in vec4 m1;layout(location=5) in vec4 m2;layout(location=6) in vec4 mark;
+// Karkeamman mallin lähin kohta: tarkka puu liukuu siihen etäisyyden mukaan, joten vaihto ei näy.
+layout(location=7) in vec4 toAt;layout(location=8) in vec3 toDir;layout(location=9) in vec3 toHue;uniform float near1;
+`;
+  const hex=n=>'vec3('+[16,8,0].map(s=>((n>>s&255)/255).toFixed(3)).join(',')+')';
+  // Sarja A: zombien paidat 0–7, autot 8–12, talot 13–16, hiukkaset 17–24, veri 25–26. B housut, C iho.
+  const dyes=(autot,talot)=>({A:[0x8f4a42,0x6f7f86,0xb99a5c,0x59705c,0x7d5f86,0xc9bfa8,0x44566e,0xa2603a, ...autot, ...talot, 0xcfa673,0x8a7f8c,0xbfa9a4,0x43313f,0xff9a3c,0xffe08a,0xfff6e0,0x9db7c4, 0xa3141f,0x5f0f1a],
+    B:[0x3d4254,0x4e4640,0x32414a,0x5b5148,0x2f3346,0x6a5a4c,0x3b3a45,0x45505a],C:[0x9aa37c,0x8d9a86,0xa7a07a,0x7f8f7c,0x94957a,0x8a8f90,0xa2996f,0x86977f]});
+
+  /* ---- Ohjelmat ajan väreillä ----
+     V, L ja T ovat ajan valo, luonto ja talot (osat/ajat/<aika>/). Piirtotapa on kaikille ajoille sama, vain värit vaihtuvat. */
+  function ohjelmat(V,L,T){
+  const n=v=>v.toFixed(5),c=(v,t)=>Array.isArray(v[0])?'mix('+glsl(v[0])+','+glsl(v[1])+','+t+')':glsl(v);
+  const savy=q=>'mix(c,vec3(g),'+n(q.harmaus)+')*'+c(q.kerroin)+(q.lisa?'+'+c(q.lisa):'');
+  const H=V.hetket,S=V.savy,m=L.varit.maa,t=L.varit.tie;
+  // Sävyt ovat valmiita ruudun värejä iltaruskossa. Ilta ja yö värjäävät ne yhdessä paikassa.
   const tone=`
 vec3 grade(vec3 c){
-  float g=dot(c,vec3(.32,.46,.22));
-  vec3 d=mix(c,vec3(g),.30)*vec3(.66,.57,.80),k=mix(c,vec3(g),.52)*vec3(.185,.255,.450)+vec3(.006,.015,.038);
+${S.paiva?'  {float g=dot(c,vec3(.32,.46,.22));c='+savy(S.paiva)+';}\n':''}  float g=dot(c,vec3(.32,.46,.22));
+  vec3 d=${savy(S.hamara)},k=${savy(S.yo)};
   return mood.x<.5?mix(c,d,mood.x*2.):mix(d,k,mood.x*2.-1.);
 }
 // Ajovalo on kaksi selvärajaista keilaa, katuvalot ja tynnyrit kaksi rengasta.
@@ -41,37 +89,7 @@ vec3 lights(vec3 P,vec3 n,float wrapped){
   return o;
 }
 `;
-  function program(vert,frag){
-    const p=gl.createProgram();
-    for(const [type,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){
-      const s=gl.createShader(type);
-      gl.shaderSource(s,head+src);gl.compileShader(s);
-      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(s));
-      gl.attachShader(p,s);
-    }
-    gl.linkProgram(p);
-    if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error(gl.getProgramInfoLog(p));
-    const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0;
-    for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}
-    return {p,u};
-  }
-  function texture(w,h,data,o={}){
-    const t=gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D,t);
-    gl.texImage2D(gl.TEXTURE_2D,0,o.inner||gl.RGBA8,w,h,0,o.format||gl.RGBA,o.type||gl.UNSIGNED_BYTE,data);
-    const wrap=o.clamp?gl.CLAMP_TO_EDGE:gl.REPEAT;
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,o.round?gl.REPEAT:wrap);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,o.plain?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
-    if(!o.plain)gl.generateMipmap(gl.TEXTURE_2D);
-    return t;
-  }
-  const sharp=gl.getExtension('EXT_texture_filter_anisotropic');
-
-
   /* ---- Maasto ---- */
-  const {X0,Z0,X1,Z1}=maps,mapScale='vec2('+(1/(X1-X0)).toFixed(8)+','+(1/(Z1-Z0)).toFixed(8)+')',mapFrom='vec2('+X0.toFixed(1)+','+Z0.toFixed(1)+')';
   const landProgram=program(place+`
 uniform vec4 tile;uniform vec2 fade;
 layout(location=0) in vec2 at;layout(location=1) in vec2 high;layout(location=2) in vec4 dir;
@@ -106,18 +124,18 @@ void main(){
   float hi=smoothstep(.50-soft,.50+soft,l)*lit,mid=smoothstep(.23-soft,.23+soft,l)*mix(.62,1.,lit);
   // Maalajien kolme sävyä: valo, puolivalo ja varjo.
   float dry=smoothstep(.44,.52,broad.z*.6+wide.z*.4);
-  vec3 L=mix(vec3(.660,.640,.300),vec3(.890,.705,.330),dry),M=mix(vec3(.405,.460,.290),vec3(.560,.490,.300),dry),D=mix(vec3(.215,.310,.330),vec3(.285,.330,.350),dry);
+  vec3 L=mix(${c(m.niitty.valo[0])},${c(m.niitty.valo[1])},dry),M=mix(${c(m.niitty.puoli[0])},${c(m.niitty.puoli[1])},dry),D=mix(${c(m.niitty.varjo[0])},${c(m.niitty.varjo[1])},dry);
   float edge=(fine.z-.5)*.55+(tiny.z-.5)*.35*near;
   float w=smoothstep(.42,.54,k.b+edge*.6);
-  L=mix(L,vec3(.600,.470,.255),w);M=mix(M,vec3(.330,.345,.245),w);D=mix(D,vec3(.165,.235,.275),w);
-  if(!inside||d>330.){float t=w*smoothstep(250.,420.,d);float c=step(.5,texture(grain,q*vec2(.046,.032)).z);L=mix(L,mix(vec3(.38,.42,.27),vec3(.62,.47,.24),c),t);M=mix(M,mix(vec3(.195,.29,.265),vec3(.32,.33,.24),c),t);D=mix(D,vec3(.135,.215,.275),t);}
+  L=mix(L,${c(m.metsa.valo)},w);M=mix(M,${c(m.metsa.puoli)},w);D=mix(D,${c(m.metsa.varjo)},w);
+  if(!inside||d>330.){float t=w*smoothstep(250.,420.,d);float c=step(.5,texture(grain,q*vec2(.046,.032)).z);L=mix(L,mix(${c(m.kaukometsa.valo[0])},${c(m.kaukometsa.valo[1])},c),t);M=mix(M,mix(${c(m.kaukometsa.puoli[0])},${c(m.kaukometsa.puoli[1])},c),t);D=mix(D,${c(m.kaukometsa.varjo)},t);}
   float c=smoothstep(.45,.55,k.g+edge*.5),row=smoothstep(-.25,.25,sin(q.x*2.05+q.y*.35+wide.z*2.)+(tiny.z-.5)*.9);
   float rows=mix(.55,row,near);
-  L=mix(L,mix(vec3(.860,.600,.270),vec3(1.,.800,.400),rows),c);M=mix(M,mix(vec3(.560,.420,.270),vec3(.720,.555,.320),rows),c);D=mix(D,vec3(.345,.330,.345),c);
+  L=mix(L,mix(${c(m.pelto.valo[0])},${c(m.pelto.valo[1])},rows),c);M=mix(M,mix(${c(m.pelto.puoli[0])},${c(m.pelto.puoli[1])},rows),c);D=mix(D,${c(m.pelto.varjo)},c);
   float a=smoothstep(.40,.56,k.a+edge*.7);
-  L=mix(L,vec3(.900,.735,.525),a);M=mix(M,vec3(.590,.500,.430),a);D=mix(D,vec3(.330,.335,.390),a);
+  L=mix(L,${c(m.sora.valo)},a);M=mix(M,${c(m.sora.puoli)},a);D=mix(D,${c(m.sora.varjo)},a);
   float t=smoothstep(.40,.56,k.r+edge*.62);
-  L=mix(L,vec3(.800,.590,.430),t);M=mix(M,vec3(.520,.410,.365),t);D=mix(D,vec3(.295,.275,.330),t);
+  L=mix(L,${c(m.tienpohja.valo)},t);M=mix(M,${c(m.tienpohja.puoli)},t);D=mix(D,${c(m.tienpohja.varjo)},t);
   // Kallio lohkeaa jyrkänteessä, laella on lunta.
   float bare=smoothstep(.70,.655,steep);
   if(bare>0.){
@@ -126,10 +144,10 @@ void main(){
     vec2 wall=vec2(P.x-P.z*.8,P.y*1.5)+(broad.xy-.5)*34.,lean=mat2(.83,.56,-.56,.83)*wall;float close=smoothstep(420.,120.,d);
     float crag=mix(.5,textureLod(grain,wall*.041,mip).z,close)*.62+textureLod(grain,lean*.0127,mip*.6).z*.42+textureLod(grain,wall.yx*vec2(.0052,.0031),0.).z*.18;
     float face=smoothstep(.55,.62,crag+.30*(l-.25));
-    L=mix(L,mix(vec3(.700,.470,.420),vec3(.980,.700,.540),face),bare);M=mix(M,mix(vec3(.420,.350,.420),vec3(.600,.470,.490),face),bare);D=mix(D,mix(vec3(.235,.250,.385),vec3(.330,.330,.460),face),bare);
+    L=mix(L,mix(${c(m.kallio.valo[0])},${c(m.kallio.valo[1])},face),bare);M=mix(M,mix(${c(m.kallio.puoli[0])},${c(m.kallio.puoli[1])},face),bare);D=mix(D,mix(${c(m.kallio.varjo[0])},${c(m.kallio.varjo[1])},face),bare);
   }
   float snow=smoothstep(372.,390.,P.y+70.*(broad.z-.5)+34.*(wide.z-.5))*smoothstep(.45,.60,steep);
-  L=mix(L,vec3(1.,.860,.760),snow);M=mix(M,vec3(.780,.660,.760),snow);D=mix(D,vec3(.500,.520,.750),snow);
+  L=mix(L,${c(m.lumi.valo)},snow);M=mix(M,${c(m.lumi.puoli)},snow);D=mix(D,${c(m.lumi.varjo)},snow);
   vec3 u=mix(mix(D,M,mid),L,hi);
   // Lyhyet ruohonvedot antavat vauhdille vastinpinnan.
   float dash=smoothstep(.63,.69,tiny.z)*near*(1.-bare)*(1.-t*.6);
@@ -159,21 +177,21 @@ void main(){
   if(max(abs(e.x),abs(e.y))<2.9)lit*=texture(veil,vec3(e/5.8+.5,clamp(.5-dot(r,LAMP)/9.-.004,0.,.999)));
   vec2 g=q-under.xy;lit*=1.-under.w*exp(-dot(g,g)*under.z);
   float worn=wide.z*.6+fine.z*.4;
-  vec3 L=mix(vec3(.585,.500,.500),vec3(.690,.580,.545),smoothstep(.47,.53,worn)),D=mix(vec3(.245,.255,.355),vec3(.300,.300,.395),smoothstep(.47,.53,worn));
-  if(walk){L=vec3(.800,.680,.590);D=vec3(.360,.350,.440);float seam=max(line(fract(s/1.1)-.5,.025),line(fract((u-w)/1.03)-.5,.03));L*=1.-.25*seam*near*1.6;D*=1.-.2*seam*near;}
+  vec3 L=mix(${c(t.asfaltti.valo[0])},${c(t.asfaltti.valo[1])},smoothstep(.47,.53,worn)),D=mix(${c(t.asfaltti.varjo[0])},${c(t.asfaltti.varjo[1])},smoothstep(.47,.53,worn));
+  if(walk){L=${c(t.kaytava.valo)};D=${c(t.kaytava.varjo)};float seam=max(line(fract(s/1.1)-.5,.025),line(fract((u-w)/1.03)-.5,.03));L*=1.-.25*seam*near*1.6;D*=1.-.2*seam*near;}
   else{
     // Renkaiden kiillottamat urat, paikat ja halkeamat.
     float track=smoothstep(.55,.12,abs(u-w*.5));L=mix(L,L*vec3(.90,.89,.93),track*.8);
     float patchy=step(.64,texture(grain,vec2(floor(s/5.5)*.37,floor(a/1.9)*.21+.1)).a);
-    L=mix(L,vec3(.500,.430,.460),patchy*.55);D=mix(D,vec3(.215,.225,.330),patchy*.5);
-    float crack=smoothstep(.020,.006,abs(texture(grain,q*.052).z-.5)*(.6+d*.012))*smoothstep(.45,.6,wide.z+.1);
-    L=mix(L,vec3(.330,.275,.330),crack*.85*near*1.4);D=mix(D,vec3(.160,.165,.255),crack*.8*near);
+    L=mix(L,${c(t.paikka.valo)},patchy*.55);D=mix(D,${c(t.paikka.varjo)},patchy*.5);
+    float crack=smoothstep(.020,.006,abs(texture(grain,q*.052).z-.5)*(.6+d*.012))*smoothstep(.45,.6,wide.z+${n(t.halkeamia)});
+    L=mix(L,${c(t.halkeama.valo)},crack*.85*near*1.4);D=mix(D,${c(t.halkeama.varjo)},crack*.8*near);
     float paint=0.;
     if(w>3.){
-      paint=line(a,.065)*step(fract(s/9.),.36)*step(.27,fine.z);
-      if(kind<.5)paint=max(paint,line(u-w+.42,.055)*step(.36,fine.z*.7+wide.z*.4));
+      paint=line(a,.065)*step(fract(s/9.),.36)*step(${n(1-t.viivat)},fine.z);
+      if(kind<.5)paint=max(paint,line(u-w+.42,.055)*step(${n(1.09-t.viivat)},fine.z*.7+wide.z*.4));
     }
-    L=mix(L,vec3(1.,.900,.730),paint*.88);D=mix(D,vec3(.560,.545,.640),paint*.85);
+    L=mix(L,${c(t.viiva.valo)},paint*.88);D=mix(D,${c(t.viiva.varjo)},paint*.85);
     if(kind>.5)L*=1.-.35*line(u-w,.09),D*=1.-.3*line(u-w,.09);
   }
   vec3 c=mix(D,L,lit);
@@ -198,30 +216,20 @@ void main(){
   float up=clamp(r.y,0.,1.),face=pow(1.-max(-d.y,0.),3.);
   // Taivas kolmena vyöhykkeenä pinnassa.
   float e=up+(a.z-.5)*.16;
-  vec3 low=rim(r.xz),sky=mix(low,mix(vec3(.62,.47,.60),vec3(.10,.15,.28),mood.x),smoothstep(.13,.17,e));
-  sky=mix(sky,mix(vec3(.33,.40,.60),vec3(.055,.09,.20),mood.x),smoothstep(.36,.41,e));
-  vec3 deep=grade(vec3(.170,.290,.370));
+  vec3 low=rim(r.xz),sky=mix(low,mix(${c(V.vesi.keski[0])},${c(V.vesi.keski[1])},mood.x),smoothstep(.13,.17,e));
+  sky=mix(sky,mix(${c(V.vesi.yla[0])},${c(V.vesi.yla[1])},mood.x),smoothstep(.36,.41,e));
+  vec3 deep=grade(${c(L.varit.vesi.syva)});
   vec3 c=mix(deep,sky,.34+.62*face);
   float s=max(dot(normalize(vec3(r.x,max(r.y,.03)*.55,r.z)),SUN),0.);
-  c+=vec3(1.,.70,.38)*(smoothstep(.9875,.9925,s)*.55+smoothstep(.955,.965,s)*.16)*(1.-smoothstep(.25,.75,mood.x));
+  c+=${c(V.vesi.kimallus)}*(smoothstep(.9875,.9925,s)*.55+smoothstep(.955,.965,s)*.16)*(1.-smoothstep(.25,.75,mood.x));
   float foam=smoothstep(-1.3,-.25,W+(a.z-.5)*2.6+.35*sin(clock*1.1+q.x*.4));
-  c=mix(c,grade(vec3(.96,.86,.80)),foam*.55);
+  c=mix(c,grade(${c(L.varit.vesi.vaahto)}),foam*.55);
   c+=vec3(.75,.68,.50)*lights(P,n,.5)*.7;
   o=vec4(mix(c,F.rgb,F.a*.92),1.);
 }`);
 
   /* ---- Kappaleet: puut, talot, ajoneuvot ja hahmot samalla ohjelmalla ---- */
-  const attributes=`
-layout(location=0) in vec3 at;layout(location=1) in vec4 dir;layout(location=2) in vec4 paint;
-layout(location=3) in vec4 m0;layout(location=4) in vec4 m1;layout(location=5) in vec4 m2;layout(location=6) in vec4 mark;
-// Karkeamman mallin lähin kohta: tarkka puu liukuu siihen etäisyyden mukaan, joten vaihto ei näy.
-layout(location=7) in vec4 toAt;layout(location=8) in vec3 toDir;layout(location=9) in vec3 toHue;uniform float near1;
-`;
-  const hex=n=>'vec3('+[16,8,0].map(s=>((n>>s&255)/255).toFixed(3)).join(',')+')';
-  // Sarja A: zombien paidat 0–7, autot 8–12, talot 13–16, hiukkaset 17–24, veri 25–26. B housut, C iho.
-  const dyes={A:[0x8f4a42,0x6f7f86,0xb99a5c,0x59705c,0x7d5f86,0xc9bfa8,0x44566e,0xa2603a, 0xb23a2e,0x3f7f8a,0xd9a441,0xcfc6b4,0x55606e, 0xb5483a,0xd8b36a,0x7f9a94,0xd9cbb4, 0xcfa673,0x8a7f8c,0xbfa9a4,0x43313f,0xff9a3c,0xffe08a,0xfff6e0,0x9db7c4, 0xa3141f,0x5f0f1a],
-    B:[0x3d4254,0x4e4640,0x32414a,0x5b5148,0x2f3346,0x6a5a4c,0x3b3a45,0x45505a],C:[0x9aa37c,0x8d9a86,0xa7a07a,0x7f8f7c,0x94957a,0x8a8f90,0xa2996f,0x86977f]};
-  const dyeText='const vec3 DA['+dyes.A.length+']=vec3[]('+dyes.A.map(hex).join(',')+');const vec3 DB[8]=vec3[]('+dyes.B.map(hex).join(',')+');const vec3 DC[8]=vec3[]('+dyes.C.map(hex).join(',')+');\n';
+  const D=dyes(L.varit.autot,T.varit),dyeText='const vec3 DA['+D.A.length+']=vec3[]('+D.A.map(hex).join(',')+');const vec3 DB[8]=vec3[]('+D.B.map(hex).join(',')+');const vec3 DC[8]=vec3[]('+D.C.map(hex).join(',')+');\n';
   const shape=dyeText+`
 vec3 P,N;vec4 hue;float gloss,soft;
 void form(){
@@ -312,36 +320,36 @@ void main(){
   vec3 dir=normalize(vec3(sin(az),y,cos(az)));vec2 side=normalize(dir.xz);
   float s0=max(dot(side,normalize(SUN.xz)),0.),s=max(dot(dir,SUN),0.),glow=.92*s0*s0*s0*s0+.10*s0;
   vec3 low=mix(MIST,GLOW,glow),a,b,c0;
-  if(hour==0){a=mix(vec3(.855,.560,.500),vec3(.985,.560,.330),s0*s0);b=mix(vec3(.560,.440,.590),vec3(.800,.490,.500),s0*s0);c0=vec3(.225,.300,.510);}
-  else if(hour==1){a=mix(vec3(.410,.350,.530),vec3(.900,.420,.310),s0*s0*s0);b=mix(vec3(.225,.265,.470),vec3(.470,.310,.470),s0*s0*s0);c0=vec3(.085,.140,.310);}
-  else{a=mix(vec3(.105,.160,.290),vec3(.220,.230,.360),s0*s0*s0);b=vec3(.060,.105,.225);c0=vec3(.022,.045,.120);}
+  if(hour==0){a=${c(H[0].taivas.ala,'s0*s0')};b=${c(H[0].taivas.keski,'s0*s0')};c0=${c(H[0].taivas.yla)};}
+  else if(hour==1){a=${c(H[1].taivas.ala,'s0*s0*s0')};b=${c(H[1].taivas.keski,'s0*s0*s0')};c0=${c(H[1].taivas.yla)};}
+  else{a=${c(H[2].taivas.ala,'s0*s0*s0')};b=${c(H[2].taivas.keski,'s0*s0*s0')};c0=${c(H[2].taivas.yla)};}
   // Kuvan reunat kohtaavat takana: pilvet ohenevat ja häive tasoittuu siinä, joten saumaa ei näy.
   float seam=smoothstep(2.45,3.1,abs(az)),e=y+.060*(fbm(vec2(az*3.1,y*5.)+3.)-.5)*(1.-seam);
   vec3 c=mix(low,a,smoothstep(.025,.115,e));c=mix(c,b,smoothstep(.12,.29,e));c=mix(c,c0,smoothstep(.30,.72,e));
   if(hour==0){
-    c=1.-(1.-c)*(1.-vec3(1.,.62,.30)*(.55*smoothstep(.93,.998,s)+.30*smoothstep(.62,.94,s)));
-    c=mix(c,vec3(1.,.93,.70),smoothstep(.99885,.99900,s));
+    c=1.-(1.-c)*(1.-${c(V.aurinko.hehku)}*(.55*smoothstep(.93,.998,s)+.30*smoothstep(.62,.94,s)));
+    c=mix(c,${c(V.aurinko.kiekko)},smoothstep(.99885,.99900,s));
   }
   if(hour==2){
     vec2 q=vec2(az*62.,y*88.),i=floor(q);float h=hash(i.x*13.7+i.y*71.3);
     vec2 f=fract(q)-.5-.35*(vec2(hash(h*91.),hash(h*37.))-.5);
     c+=step(.86,h)*smoothstep(.085*h,.02,length(f))*smoothstep(.06,.30,y)*vec3(.85,.90,1.);
     vec3 moon=normalize(vec3(.62,.42,.70));float k=dot(dir,moon);
-    c+=vec3(.16,.20,.30)*smoothstep(.955,1.,k);
+    c+=${c(V.kuu.hehku)}*smoothstep(.955,1.,k);
     float disk=smoothstep(.99925,.99935,k),bite=smoothstep(.99915,.99930,dot(dir,normalize(moon+vec3(.018,.012,0.))));
-    c=mix(c,vec3(.98,.95,.84),disk*(1.-bite));
+    c=mix(c,${c(V.kuu.kiekko)},disk*(1.-bite));
   }
   // Pitkät tasapohjaiset pilvet, alapuoli hehkuu.
   for(int i=0;i<4;i++){
     float k=float(i),h=.085+k*.085,thin=.016+.013*k;
     float x=az*(2.1-k*.36)+k*4.7,b2=fbm(vec2(x*1.5,k*9.))*1.05+.34*fbm(vec2(x*6.2,k*3.+2.))-.55*seam*seam;
-    float top=(b2-.60)*thin*6.4,q=y-h,puffy=.009*fbm(vec2(az*34.,y*90.+k*5.));
+    float top=(b2-${n(V.pilvetonta)})*thin*6.4,q=y-h,puffy=.009*fbm(vec2(az*34.,y*90.+k*5.));
     float body=smoothstep(0.,.003,top+puffy-q)*smoothstep(-.003,.002,q+.009*fbm(vec2(az*13.,k)));
     float lit=1.-smoothstep(.30,.42,q/max(top,.004)+.5*(fbm(vec2(az*21.,y*60.))-.5));
     vec3 w;
-    if(hour==0)w=mix(mix(vec3(.500,.380,.520),low,.18),mix(vec3(.960,.560,.470),vec3(1.,.760,.420),s0*s0),lit);
-    else if(hour==1)w=mix(vec3(.175,.180,.340),mix(vec3(.400,.300,.470),vec3(.930,.390,.330),s0*s0*s0),lit);
-    else w=mix(vec3(.040,.065,.150),vec3(.090,.130,.250),lit);
+    if(hour==0)w=mix(mix(${c(H[0].pilvi.varjo)},low,.18),${c(H[0].pilvi.valo,'s0*s0')},lit);
+    else if(hour==1)w=mix(${c(H[1].pilvi.varjo)},${c(H[1].pilvi.valo,'s0*s0*s0')},lit);
+    else w=mix(${c(H[2].pilvi.varjo)},${c(H[2].pilvi.valo,'s0*s0*s0')},lit);
     c=mix(c,w,body*(.94-.15*k));
   }
   o=vec4(c,1.);
@@ -355,9 +363,9 @@ void main(){
   float puffy=.13*(1.-abs(2.*grid(p*9.)-1.))+.07*(1.-abs(2.*grid(p*21.+3.)-1.)),a=fbm(q)+puffy,b=fbm(q-vec2(s0.x*1.9+s0.y*.6,s0.y*2.5-s0.x*.7))+puffy*.6;
   float body=smoothstep(.675,.683,a),lit=smoothstep(.012,.030,a-b),rim=1.-smoothstep(.690,.700,a);
   vec3 w;
-  if(hour==0)w=mix(vec3(.520,.400,.560),vec3(1.,.690,.480),max(lit,rim*.6));
-  else if(hour==1)w=mix(vec3(.150,.165,.330),vec3(.480,.330,.480),max(lit*.8,rim*.4));
-  else w=mix(vec3(.035,.060,.145),vec3(.090,.125,.240),max(lit,rim*.5));
+  if(hour==0)w=mix(${c(H[0].kansi.varjo)},${c(H[0].kansi.valo)},max(lit,rim*.6));
+  else if(hour==1)w=mix(${c(H[1].kansi.varjo)},${c(H[1].kansi.valo)},max(lit*.8,rim*.4));
+  else w=mix(${c(H[2].kansi.varjo)},${c(H[2].kansi.valo)},max(lit,rim*.5));
   if(hour==2){vec2 s=p*31.,i=floor(s);float h=hash(i.x*13.7+i.y*71.3);vec2 f=fract(s)-.5-.35*(vec2(hash(h*91.),hash(h*37.))-.5);
     float star=step(.88,h)*smoothstep(.12*h,.03,length(f))*(1.-body);w=mix(w,vec3(.85,.90,1.),star);body=max(body,star);}
   o=vec4(w,body*.92);
@@ -390,7 +398,7 @@ void main(){
   g.xy+=vec2(-d.y,d.x)*at.x*w*lens*1.4;
   if(length(wind)<.03)g.xy+=d*at.y*w*lens*1.4;
   float z=k.w;K=smoothstep(.7,2.6,z)*smoothstep(17.,8.,z)*thin.y*(.35+.65*a.w);T=at;
-  U=mix(mix(vec3(1.,.78,.46),vec3(.86,.42,.18),step(.72,a.w)),vec3(.62,.72,.95),mood.x*.8);
+  U=mix(mix(${c(V.lehdet[0])},${c(V.lehdet[1])},step(.72,a.w)),${c(V.lehdet[2])},mood.x*.8);
   gl_Position=min(h.w,k.w)<.3?vec4(2.,2.,2.,1.):g;
 }`,'in float K;in vec2 T;in vec3 U;out vec4 o;void main(){float a=K*(1.-T.x*T.x);o=vec4(U*a,a);}');
   const trackProgram=program(place+tone+`
@@ -405,3 +413,5 @@ in vec2 T;in vec3 U;out vec4 o;void main(){float a=smoothstep(0.,.05,T.y-(1.-T.x
   const beam=program(place+`
 layout(location=0) in vec3 at;uniform mat3 aim;out float K;
 void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Position=place(q);}`,'in float K;out vec4 o;void main(){o=vec4(vec3(1.,.86,.58)*K*.16,0.);}');
+    return {landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,beam};
+  }

@@ -5,7 +5,9 @@
      q jalkaterät: kärki ylös ja ulos. Kierrot: [käännös oikealle, kallistus eteen, kallistus oikealle]. */
   const keysOf=['h','hr','c','n','R','L','E','D','F','G','K','M','b','w','o','q'];
   const bodyTurn=(b,r)=>turn(b,r[0],-r[1],-r[2]);
-  const {upper,fore,thigh,shin}=Karku.size,K1=1.2;
+  // Luiden mitat ovat zombeilla yhteiset. Pelaajan luut ja koko tulevat hänen kortistaan piirron ajaksi (boy).
+  let {upper,fore,thigh,shin,hip}=Karku.size,K1=Karku.hahmot.eka.koko,parts=null;
+  const limbs=m=>{({upper,fore,thigh,shin,hip}=m)};
   // Kahden luun raaja. Palauttaa nivelen ja ulottuvan pään.
   function limb(a,t,l1,l2,pole){
     const d=sub(t,a),n=hypot(...d)||1e-5,r=clamp(n,abs(l1-l2)+.03,(l1+l2)*.996),u=mul(d,1/n);
@@ -34,7 +36,7 @@
       let t=P(i?o.L:o.R);if(grips&&o.w[i]>.01)t=mix(t,grips[i],min(1,o.w[i]));
       const a=limb(S,t,upper*k,fore*k,vec(R,...(i?o.D:o.E)));
       f.arms.push({a:S,b:a.mid,c:a.tip,pole:a.pole});
-      const J=pt(H,s*Karku.size.hip*k,-.045*k,0);let u=P(i?o.G:o.F);
+      const J=pt(H,s*hip*k,-.045*k,0);let u=P(i?o.G:o.F);
       const w=pegs?sat(o.w[2+i]):0;if(w)u=mix(u,pegs[i],w);
       if(floorY)u=[u[0],u[1]+(1-w)*floorY(u[0],u[2]),u[2]];
       const g=limb(J,u,thigh*k,shin*k,vec(R,...(i?o.M:o.K)));
@@ -137,7 +139,7 @@
       o.R=mix(o.R,[.27-.03*tw*run,.90+bob+.035*tw*run,.14+.10*tw*run],r);o.L=mix(o.L,mix([.18,.86+bob,.20],o.L,run*.8),r);o.b=mix(o.b,[.34,.80,-.42-.16*tw*run],r);o.E=mix(o.E,mix([1,-.2,-.3],[.7,-.9,-.3],run*go),r);o.D=mix(o.D,[-.6,-.7,.2],r*(1-run*.8));o.h[1]-=.025*r*calm;o.c[0]+=.34*r;o.n[0]-=.34*r;
     }
     if(strikeNow){
-      const {B,side,own,hand,dir:dirn}=Karku.batHold(p),t=strikeNow.t,w=Karku.strikes[strikeNow.key],swing=sat((t-w.on)/(w.off-w.on));let other;
+      const {B,side,own,hand,dir:dirn}=Karku.batHold(p),t=strikeNow.t,w=(p.kortti||Karku.hahmot.eka).iskut[strikeNow.key],swing=sat((t-w.on)/(w.off-w.on));let other;
       if(side){
         const tw=B.twist*1.7,k=B.move==='left'?1:-1;other=[hand[0]-.05,hand[1]+.03,hand[2]-.05];
         // Koko vartalo kiertyy iskuun ja paino siirtyy etujalalle.
@@ -224,6 +226,10 @@
     }
   }
   function boy(g,time,dt,eye,title){
+    const card=g.boy.kortti||Karku.hahmot.eka;parts=puku(card);K1=card.koko;limbs(card.mitat);
+    try{return figure(g,time,dt,eye,title)}finally{limbs(Karku.size)}
+  }
+  function figure(g,time,dt,eye,title){
     const p=g.boy,b=g.bike;me.t=time;
     const at=bikeAt;let f,bat=null;
     if(p.fall){

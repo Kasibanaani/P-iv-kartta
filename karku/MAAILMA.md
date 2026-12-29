@@ -1,14 +1,14 @@
 # Karku · maailmanrakentajan ohje
 
-Tämä on ohje tekoälylle, joka jatkaa laaksoa: uusia kyliä, teitä, taloja ja metsiä samalla ulkonäöllä ja samoilla ominaisuuksilla. Esimerkit on kokeiltu oikeasti ja ne ovat mukana testeissä. **Maailmaa kasvatetaan vain, kun Emil pyytää.** Vain yksi rakentaja kerrallaan.
+Tämä on ohje tekoälylle, joka jatkaa laaksoa: uusia kyliä, teitä, taloja ja metsiä samalla ulkonäöllä ja samoilla ominaisuuksilla. Esimerkit on kokeiltu oikeasti ja ne ovat mukana testeissä. **Maailmaa kasvatetaan vain, kun Emil pyytää.** Ilme, liike ja se, mitä ei tehdä: [PERUSOHJE.md](PERUSOHJE.md).
 
 ## Aloita näin
 
 1. Lue [TILA.md](TILA.md) ja katso mallikuvat kansiosta [mallit](mallit). Uuden pitää näyttää siltä, että se on ollut kuvissa alusta asti.
-2. Hae rivit osioittain: `python3 tyokalut/kartta.py karku`. Älä lue `index.html`:ää kokonaan. Alla viitataan osioiden nimiin.
+2. Koodi on kansiossa `osat/`, ja `python3 karku/kokoa.py` kokoaa siitä `index.html`:n. Sitä ei muokata käsin. Alla viitataan osioiden nimiin: `grep -rn "Pellot ja metsä" karku/osat` löytää paikan.
 3. Ota kuvat ennen muutosta ja sen jälkeen samasta paikasta (kohta *Katso, mitä teit*).
 
-Kaikki on tiedostossa `karku/index.html`. Lohko `Maa` on maailma ilman piirtoa: sama tieto ohjaa törmäyksiä ja kuvaa. `Karku` on säännöt, `laaksokuva` piirto.
+`osat/ydin/maa.js` on maailma ilman piirtoa: sama tieto ohjaa törmäyksiä ja kuvaa kaikissa ajoissa. `osat/ydin/peli.js` on säännöt, `osat/ydin/kuva/` piirto ja `osat/ajat/<aika>/` ajan ulkonäkö. Mitä tässä lukee väreistä ja malleista, koskee nykyaikaa.
 
 ![Laakso](mallit/karku-maisema.jpg)
 
@@ -119,7 +119,7 @@ Uusi väri sekoitetaan näistä. Ei puhtaita päävärejä, ei harmaata, joka ei
 ## Uusi talotyyppi
 
 1. `sizes` (osio *Rakennukset ja tavarat*): `[puolikas leveys, puolikas syvyys, korkeus]`. Tämä on törmäys ja varjo.
-2. Malli funktioon `raise` samalla nimellä (osio *Rakennukset*). Samat `w`, `d`, `h` kuin `sizes`-rivillä: muuten seinään törmää ilmassa tai sen läpi kävelee. Origo maassa keskellä, etuseinä +z.
+2. Malli tiedostoon `osat/ajat/nyky/talot.js` samalla nimellä. Muut ajat lainaavat sen, kunnes niillä on oma. Samat `w`, `d`, `h` kuin `sizes`-rivillä: muuten seinään törmää ilmassa tai sen läpi kävelee. Origo maassa keskellä, etuseinä +z.
 3. Kivijalka jatkuu vähintään 1,4 m maan alle, koska talo seisoo rinteessä korkeimman nurkkansa mukaan.
 4. Rakennuspalikat: `s.box`, `s.quad`, `s.tri`, `s.tube`, `gable` (harjakatto), `windowOn` (ikkuna: 0 pimeä, 1 valaistu, 2 laudoitettu), `face(k,w,d)` (seinä 0 etu, 1 oikea, 2 taka, 3 vasen). Seinän väri `wall.base` = värisarja, `wall.white` = aina kerma.
 5. `model(s,1)` = ääriviiva, `model(s)` = ei. Kauas syntyy kevennetty versio itsestään (`plainSheet` jättää ohuet osat pois).
@@ -139,7 +139,7 @@ Pyöreät ja orgaaniset asiat tehdään `sculpt([...],ruutukoko)`-muotoilulla os
 
 ## Kuorma
 
-- Rajat raskaimmassa kuvassa (kaukaisin kamera, 34 zombia): **enintään 310 piirtokutsua ja 560 000 kolmiota** tiellä, metsäpolulla 600 000. Nyt noin 290 ja 520 000, joten väljyyttä on vähän.
+- Rajat raskaimmassa kuvassa (kaukaisin kamera, 34 zombia): **enintään 310 piirtokutsua ja 560 000 kolmiota** tiellä, metsäpolulla 580 000. Nyt enintään noin 290 kutsua ja 532 000 tiellä, 556 000 metsäpolulla, joten väljyyttä on vähän.
 - Kutsuja kasvattaa jokainen **erilainen** malli ruudulla, ei talojen määrä. Käytä samoja malleja uudelleen ja vaihda väri.
 - Kolmioita syövät eniten lähipuut ja lauma. Tiheä metsä heti ison kylän vieressä on kallein yhdistelmä.
 - Tarkkuus lasketaan etäisyydestä, jossa on mukana kameran korkeus. Ylhäältä katsottuna ruoho, puut ja zombit kevenevät itsestään.
@@ -168,7 +168,7 @@ Lopuksi `sh karku/testit/aja.sh` ja päivitys tiedostoon `TILA.md`.
 
 ## Sudenkuopat
 
-- **Satunnaisluvut kulkevat jonossa.** Yksikin uusi `random()` tai `rand()` ennen metsää muuttaa kaiken sen jälkeisen. Käytä lisäyksissä kaavaa, esimerkiksi `sin(n*2.3)`, tai lisää loppuun.
+- **Satunnaisluvut kulkevat jonossa.** Yksikin uusi `random()` tai `rand()` ennen metsää muuttaa kaiken sen jälkeisen. Käytä lisäyksissä kaavaa, esimerkiksi `sin(n*2.3)`, tai lisää loppuun. Malleissa käytä omaa siementä: `arpa(siemen,()=>…)`.
 - Kuva ja törmäys ovat eri paikoissa koodia. Jos siirrät toista, siirrä toinen.
 - `box` ja `build` kysyvät maan korkeuden heti. Älä muuta korkeutta niiden jälkeen.
 - Pääkylän ympärillä 132 metriä on puutonta (`town`). Siksi sinne ei synny metsää.

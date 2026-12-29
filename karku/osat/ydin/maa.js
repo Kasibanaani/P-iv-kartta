@@ -180,7 +180,9 @@ const Maa=(()=>{
   // Lankkurampit: kiila maanpinnan päällä. Rekan perässä oleva vie auton yli.
   const ramps=[];
   function ramp_(x,z,a,len,w,h){ramps.push({x,z,a,len,w,h,s:sin(a),c:cos(a),y:0})}
-  const rampAt=(x,z)=>{for(const r of ramps){const f=(x-r.x)*r.s+(z-r.z)*r.c;if(f<0||f>r.len)continue;if(abs((x-r.x)*r.c-(z-r.z)*r.s)<r.w)return r.y+r.h*pow(f/r.len,1.18)}return -1e9};
+  // Nykyhetken luettelot. Ajan vaihto (alempana) vaihtaa ne, paikat ja maasto pysyvät.
+  let nyt={ramps};
+  const rampAt=(x,z)=>{for(const r of nyt.ramps){const f=(x-r.x)*r.s+(z-r.z)*r.c;if(f<0||f>r.len)continue;if(abs((x-r.x)*r.c-(z-r.z)*r.s)<r.w)return r.y+r.h*pow(f/r.len,1.18)}return -1e9};
   // Lattia, jolla kuljetaan. from estää putoamisen sillan läpi ja nousun sille alta.
   const ground=(x,z,from=1e9)=>{const h=height(x,z);if(onBridge(x,z,3)&&from>bridge.y-2.4)return max(h,bridge.y);const r=rampAt(x,z);return r>h&&from>r+.35?r:h};
   const slope=(x,z,from)=>[(ground(x+.35,z,from)-ground(x-.35,z,from))/.7,(ground(x,z+.35,from)-ground(x,z-.35,from))/.7];
@@ -202,7 +204,7 @@ const Maa=(()=>{
     const [hw,hd,h]=sizes[type],c=cos(a),s=sin(a);
     // Talo seisoo rinteessä korkeimman nurkkansa mukaan; kivijalka jatkuu alas.
     let y=-1e9;for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]])y=max(y,height(x+u*hw*c+v*hd*s,z-u*hw*s+v*hd*c));
-    builds.push({type,x,z,y:y-.05,a,tint});box(x,z,a,hw,hd,h,'Seinä');blocks[blocks.length-1].y=y;
+    builds.push({type,x,z,y:y-.05,a,tint});box(x,z,a,hw,hd,h,'Seinä',{type});blocks[blocks.length-1].y=y;
     return builds[builds.length-1];
   }
   const main=roads[0].line,at=(x,z)=>main[nearest(main,x,z)].s;
@@ -241,6 +243,7 @@ const Maa=(()=>{
   }
   // Romuautot, linja-auto ja sulut. Lateraali metreinä tien keskeltä.
   const wreck=(road,s,e,a,type,tint)=>{const q=place(road,s,1,e),[hw,hd,h]=type==='bussi'?[1.3,5.2,2.7]:type==='rekka'?[1.35,6.4,3.4]:[.92,2.15,1.42];const y=ground(q.x,q.z);props.push({k:type,x:q.x,z:q.z,y,a:q.road+a,tint,h});box(q.x,q.z,q.road+a,hw,hd,h,type==='bussi'?'Bussi':type==='rekka'?'Rekka':'Auto');blocks[blocks.length-1].y=y};
+  const barrel=(road,s,e)=>{const q=place(road,s,1,e),y=ground(q.x,q.z);fires.push({x:q.x,y,z:q.z});round.push({x:q.x,z:q.z,r:.42,h:1.1,why:'Tynnyri'});props.push({k:'tynnyri',x:q.x,z:q.z,y,a:0,tint:0,h:1});lamps.push({x:q.x,y:y+1.3,z:q.z,r:11,k:2,fire:1})};
   {
     const b=at(110,222);
     wreck(0,b-47,3.4,1.05,'bussi',0);wreck(0,b-21,-2.4,.35,'auto',2);wreck(0,b+6,2.6,-.2,'auto',4);wreck(0,b+34,-2.2,.5,'auto',1);
@@ -249,7 +252,7 @@ const Maa=(()=>{
     wreck(0,at(76,-562),-2.2,.7,'auto',0);wreck(0,at(-14,-336)-70,2.3,.25,'auto',3);wreck(0,at(-38,-252)+24,-2.1,2.6,'auto',1);wreck(0,at(-38,-252)+62,2.2,.5,'auto',4);
     wreck(1,150,-1.8,.4,'auto',2);wreck(1,330,1.9,2.7,'auto',0);wreck(2,120,2.2,.3,'auto',1);wreck(2,404,-2.0,1.0,'rekka',0);
     wreck(0,at(-8,436)+8,-2.1,.2,'auto',3);wreck(0,at(104,536)-20,2.0,2.9,'auto',2);wreck(0,at(-88,622)-34,-1.9,.6,'auto',4);wreck(0,at(62,724)-8,4.4,1.15,'rekka',1);
-    for(const [s,e] of [[c-40,5.6],[c+58,-5.4],[b-58,-4.6],[b+27,4.9],[at(80,784)+6,-4.8]]){const q=place(0,s,1,e),y=ground(q.x,q.z);fires.push({x:q.x,y,z:q.z});round.push({x:q.x,z:q.z,r:.42,h:1.1,why:'Tynnyri'});props.push({k:'tynnyri',x:q.x,z:q.z,y,a:0,tint:0,h:1});lamps.push({x:q.x,y:y+1.3,z:q.z,r:11,k:2,fire:1})}
+    for(const [s,e] of [[c-40,5.6],[c+58,-5.4],[b-58,-4.6],[b+27,4.9],[at(80,784)+6,-4.8]])barrel(0,s,e);
     for(const [road,s,e,w,len,h,back] of [[2,404-15.4,-2.0,1.35,8.2,2.9,0],[0,at(-14,-336)-34,2.2,1.3,7.4,2.2,0],[1,232,1.6,1.3,7.4,2.3,0],[3,620,0,1.35,7,2.2,0],[2,610,-1.4,1.3,7.4,2.3,0]]){
       const q=place(road,s,1,e);ramp_(q.x,q.z,q.road,len,w,h);const r=ramps[ramps.length-1];r.y=height(q.x,q.z)-.05;
       const X=q.x+r.s*(len+.12),Z=q.z+r.c*(len+.12);box(X,Z,q.road,w,.10,h-.55,'Ramppi');blocks[blocks.length-1].y=r.y;
@@ -349,14 +352,47 @@ const Maa=(()=>{
   }
 
   /* ---- Törmäysten haku ruuduittain ---- */
-  const hash=new Map(),side=12,key=(i,j)=>i*4096+j;
-  for(const o of [...blocks,...round]){
-    const r=o.hw?o.r:o.r;
-    for(let i=floor((o.x-r+2048)/side);i<=floor((o.x+r+2048)/side);i++)for(let j=floor((o.z-r+2048)/side);j<=floor((o.z+r+2048)/side);j++){
-      const k=key(i,j);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(o);
+  const side=12,key=(i,j)=>i*4096+j;
+  function hashOf({blocks,round}){
+    const hash=new Map();
+    for(const o of [...blocks,...round]){
+      const r=o.r;
+      for(let i=floor((o.x-r+2048)/side);i<=floor((o.x+r+2048)/side);i++)for(let j=floor((o.z-r+2048)/side);j<=floor((o.z+r+2048)/side);j++){
+        const k=key(i,j);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(o);
+      }
     }
+    return hash;
   }
-  const none=[],around=(x,z)=>hash.get(key(floor((x+2048)/side),floor((z+2048)/side)))||none;
+
+  /* ---- Aika on kytkin ----
+     Maasto, tiet ja paikat ovat yhteiset. Ajan omat erot paikassa ovat luettelossa osat/ajat/<aika>/erot.js ja
+     sen matalammat törmäyskorkeudet tiedostossa mitat.js. Puuttuva tieto tarkoittaa samaa kuin nykyajassa. */
+  const Erot={},Mitat={};
+  /*EROT*/
+  const lists={blocks,round,builds,props,lamps,fires,rails,posts,poles,trees,ramps},ages={nyky:{nimi:'nyky',...lists,hash:hashOf(lists)}};nyt=ages.nyky;
+  function add(q){
+    if(sizes[q.k])build(q.k,q.x,q.z,q.a||0,q.savy||0);
+    else if(['auto','bussi','rekka'].includes(q.k))wreck(q.tie,q.s,q.sivu||0,q.kulma||0,q.k,q.savy||0);
+    else if(q.k==='tynnyri')barrel(q.tie,q.s,q.sivu||0);
+    else if(q.k==='valo')lantern(place(q.tie,q.s,(q.sivu||1)<0?-1:1,abs(q.sivu||6.1)),q.palaa!==false);
+    else throw Error('erot: tuntematon laji '+q.k);
+  }
+  function age(nimi){
+    const {uudet=[],pois=[]}=Erot[nimi]||{},from={},own={},fixed=/^(Kaide|Tunnelin suu|Sortuma|Mittari|Portti|Pylväs)$/;
+    Object.assign(sizes,Mitat[nimi]?.tyypit);
+    for(const k in lists)from[k]=lists[k].length;
+    for(const q of uudet)add(q);
+    for(const k in lists)own[k]=lists[k].splice(from[k]);
+    const gone=(o,k)=>!fixed.test(o.why)&&pois.some(p=>hypot(o.x-p.x,o.z-p.z)<p.r&&(k!=='trees'&&!o.tree||p.puut)),a={nimi};let same=true;
+    for(const k in lists){const kept=lists[k].filter(o=>!gone(o,k));if(kept.length===lists[k].length&&!own[k].length)a[k]=lists[k];else{a[k]=[...kept,...own[k]];same=false}}
+    a.hash=same?ages.nyky.hash:hashOf(a);return a;
+  }
+  function vaihda(nimi='nyky'){
+    if(nyt.nimi===nimi)return;
+    nyt=ages[nimi]||(ages[nimi]=age(nimi));
+    for(const b of nyt.blocks)if(b.type)b.h=Mitat[nimi]?.korkeus?.[b.type]??sizes[b.type][2];
+  }
+  const none=[],around=(x,z)=>nyt.hash.get(key(floor((x+2048)/side),floor((z+2048)/side)))||none;
   // Lyhin etäisyys kappaleeseen ja sen normaali. Negatiivinen on sisällä.
   function gap(o,x,z){
     const dx=x-o.x,dz=z-o.z;
@@ -375,7 +411,9 @@ const Maa=(()=>{
     return far;
   }
   return {clamp,sat,lerp,smooth,follow,wrap,noise,fbm,ridge,land,height,ground,slope,surface,water,grid,roadNear,roads,river,bridge,lineY,nearest,town,station,start,tunnel,goal,place,
-    builds,sizes,hamlets,props,lamps,fires,rails,posts,poles,trees,blocks,round,around,gap,clear,onBridge,field,axis,width,ramps,
+    get builds(){return nyt.builds},get props(){return nyt.props},get lamps(){return nyt.lamps},get fires(){return nyt.fires},get rails(){return nyt.rails},get posts(){return nyt.posts},get poles(){return nyt.poles},
+    get trees(){return nyt.trees},get blocks(){return nyt.blocks},get round(){return nyt.round},get ramps(){return nyt.ramps},get aika(){return nyt.nimi},vaihda,erot:Erot,get korkeudet(){return Mitat[nyt.nimi]?.korkeus},
+    sizes,hamlets,around,gap,clear,onBridge,field,axis,width,
     maps:{H,tar,dirt,crop,woods,wet,level,roadD,NX,NZ,X0,Z0,X1,Z1,cell},PI,TAU,random,rand,main};
 })();
 if(typeof module!=="undefined")module.exports=Maa;

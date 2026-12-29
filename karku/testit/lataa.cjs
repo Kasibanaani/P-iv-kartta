@@ -1,7 +1,7 @@
 'use strict';
-// Lukee pelin maailman ja logiikan suoraan julkaistavasta index.html:stä. Testit käyttävät aina samaa koodia kuin pelaaja.
+// Lukee pelin maailman ja logiikan samasta sivusta, jonka pelaaja saa. PELI=<polku> vaihtaa sivun: aja.sh antaa osista juuri kootun.
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-const page=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+const page=fs.readFileSync(process.env.PELI||path.resolve(__dirname,'../index.html'),'utf8');
 const blocks=[...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 const box={console,Math,performance};box.globalThis=box;vm.createContext(box);
 const [Maa,Karku]=['Maa','Karku'].map((name,i)=>vm.runInContext(blocks[i].replace(/module\.exports\s*=\s*\w+/g,'void 0')+';'+name,box));

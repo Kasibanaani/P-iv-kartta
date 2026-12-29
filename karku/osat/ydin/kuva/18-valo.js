@@ -1,5 +1,5 @@
   /* ---- Valo ja kellonaika ---- */
-  const mood=[0,0,0,0];let MIST=hours[0].mist,GLOW=hours[0].glow,skyAt=[0,0],lampAt=[0,0,0],lampTo=[0,0,1],beamOn=0;
+  const mood=[0,0,0,0];let MIST=[0,0,0],GLOW=[0,0,0],skyAt=[0,0],lampAt=[0,0,0],lampTo=[0,0,1],beamOn=0;
   function daylight(g,dt,menu){
     const x=menu?0:smooth((g.hour-.06)/.88),i=x<.5?0:1,t=x*2-i;
     mood[0]=x;mood[1]=smooth((x-.16)/.30);

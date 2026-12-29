@@ -1,4 +1,5 @@
 <!doctype html>
+<!-- Koottu kansiosta karku/osat/ ohjelmalla kokoa.py. Muokkaa osia, ei tätä tiedostoa. -->
 <html lang="fi">
 <head>
 <meta charset="utf-8">
@@ -367,7 +368,9 @@ const Maa=(()=>{
   // Lankkurampit: kiila maanpinnan päällä. Rekan perässä oleva vie auton yli.
   const ramps=[];
   function ramp_(x,z,a,len,w,h){ramps.push({x,z,a,len,w,h,s:sin(a),c:cos(a),y:0})}
-  const rampAt=(x,z)=>{for(const r of ramps){const f=(x-r.x)*r.s+(z-r.z)*r.c;if(f<0||f>r.len)continue;if(abs((x-r.x)*r.c-(z-r.z)*r.s)<r.w)return r.y+r.h*pow(f/r.len,1.18)}return -1e9};
+  // Nykyhetken luettelot. Ajan vaihto (alempana) vaihtaa ne, paikat ja maasto pysyvät.
+  let nyt={ramps};
+  const rampAt=(x,z)=>{for(const r of nyt.ramps){const f=(x-r.x)*r.s+(z-r.z)*r.c;if(f<0||f>r.len)continue;if(abs((x-r.x)*r.c-(z-r.z)*r.s)<r.w)return r.y+r.h*pow(f/r.len,1.18)}return -1e9};
   // Lattia, jolla kuljetaan. from estää putoamisen sillan läpi ja nousun sille alta.
   const ground=(x,z,from=1e9)=>{const h=height(x,z);if(onBridge(x,z,3)&&from>bridge.y-2.4)return max(h,bridge.y);const r=rampAt(x,z);return r>h&&from>r+.35?r:h};
   const slope=(x,z,from)=>[(ground(x+.35,z,from)-ground(x-.35,z,from))/.7,(ground(x,z+.35,from)-ground(x,z-.35,from))/.7];
@@ -389,7 +392,7 @@ const Maa=(()=>{
     const [hw,hd,h]=sizes[type],c=cos(a),s=sin(a);
     // Talo seisoo rinteessä korkeimman nurkkansa mukaan; kivijalka jatkuu alas.
     let y=-1e9;for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]])y=max(y,height(x+u*hw*c+v*hd*s,z-u*hw*s+v*hd*c));
-    builds.push({type,x,z,y:y-.05,a,tint});box(x,z,a,hw,hd,h,'Seinä');blocks[blocks.length-1].y=y;
+    builds.push({type,x,z,y:y-.05,a,tint});box(x,z,a,hw,hd,h,'Seinä',{type});blocks[blocks.length-1].y=y;
     return builds[builds.length-1];
   }
   const main=roads[0].line,at=(x,z)=>main[nearest(main,x,z)].s;
@@ -428,6 +431,7 @@ const Maa=(()=>{
   }
   // Romuautot, linja-auto ja sulut. Lateraali metreinä tien keskeltä.
   const wreck=(road,s,e,a,type,tint)=>{const q=place(road,s,1,e),[hw,hd,h]=type==='bussi'?[1.3,5.2,2.7]:type==='rekka'?[1.35,6.4,3.4]:[.92,2.15,1.42];const y=ground(q.x,q.z);props.push({k:type,x:q.x,z:q.z,y,a:q.road+a,tint,h});box(q.x,q.z,q.road+a,hw,hd,h,type==='bussi'?'Bussi':type==='rekka'?'Rekka':'Auto');blocks[blocks.length-1].y=y};
+  const barrel=(road,s,e)=>{const q=place(road,s,1,e),y=ground(q.x,q.z);fires.push({x:q.x,y,z:q.z});round.push({x:q.x,z:q.z,r:.42,h:1.1,why:'Tynnyri'});props.push({k:'tynnyri',x:q.x,z:q.z,y,a:0,tint:0,h:1});lamps.push({x:q.x,y:y+1.3,z:q.z,r:11,k:2,fire:1})};
   {
     const b=at(110,222);
     wreck(0,b-47,3.4,1.05,'bussi',0);wreck(0,b-21,-2.4,.35,'auto',2);wreck(0,b+6,2.6,-.2,'auto',4);wreck(0,b+34,-2.2,.5,'auto',1);
@@ -436,7 +440,7 @@ const Maa=(()=>{
     wreck(0,at(76,-562),-2.2,.7,'auto',0);wreck(0,at(-14,-336)-70,2.3,.25,'auto',3);wreck(0,at(-38,-252)+24,-2.1,2.6,'auto',1);wreck(0,at(-38,-252)+62,2.2,.5,'auto',4);
     wreck(1,150,-1.8,.4,'auto',2);wreck(1,330,1.9,2.7,'auto',0);wreck(2,120,2.2,.3,'auto',1);wreck(2,404,-2.0,1.0,'rekka',0);
     wreck(0,at(-8,436)+8,-2.1,.2,'auto',3);wreck(0,at(104,536)-20,2.0,2.9,'auto',2);wreck(0,at(-88,622)-34,-1.9,.6,'auto',4);wreck(0,at(62,724)-8,4.4,1.15,'rekka',1);
-    for(const [s,e] of [[c-40,5.6],[c+58,-5.4],[b-58,-4.6],[b+27,4.9],[at(80,784)+6,-4.8]]){const q=place(0,s,1,e),y=ground(q.x,q.z);fires.push({x:q.x,y,z:q.z});round.push({x:q.x,z:q.z,r:.42,h:1.1,why:'Tynnyri'});props.push({k:'tynnyri',x:q.x,z:q.z,y,a:0,tint:0,h:1});lamps.push({x:q.x,y:y+1.3,z:q.z,r:11,k:2,fire:1})}
+    for(const [s,e] of [[c-40,5.6],[c+58,-5.4],[b-58,-4.6],[b+27,4.9],[at(80,784)+6,-4.8]])barrel(0,s,e);
     for(const [road,s,e,w,len,h,back] of [[2,404-15.4,-2.0,1.35,8.2,2.9,0],[0,at(-14,-336)-34,2.2,1.3,7.4,2.2,0],[1,232,1.6,1.3,7.4,2.3,0],[3,620,0,1.35,7,2.2,0],[2,610,-1.4,1.3,7.4,2.3,0]]){
       const q=place(road,s,1,e);ramp_(q.x,q.z,q.road,len,w,h);const r=ramps[ramps.length-1];r.y=height(q.x,q.z)-.05;
       const X=q.x+r.s*(len+.12),Z=q.z+r.c*(len+.12);box(X,Z,q.road,w,.10,h-.55,'Ramppi');blocks[blocks.length-1].y=r.y;
@@ -536,14 +540,53 @@ const Maa=(()=>{
   }
 
   /* ---- Törmäysten haku ruuduittain ---- */
-  const hash=new Map(),side=12,key=(i,j)=>i*4096+j;
-  for(const o of [...blocks,...round]){
-    const r=o.hw?o.r:o.r;
-    for(let i=floor((o.x-r+2048)/side);i<=floor((o.x+r+2048)/side);i++)for(let j=floor((o.z-r+2048)/side);j<=floor((o.z+r+2048)/side);j++){
-      const k=key(i,j);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(o);
+  const side=12,key=(i,j)=>i*4096+j;
+  function hashOf({blocks,round}){
+    const hash=new Map();
+    for(const o of [...blocks,...round]){
+      const r=o.r;
+      for(let i=floor((o.x-r+2048)/side);i<=floor((o.x+r+2048)/side);i++)for(let j=floor((o.z-r+2048)/side);j<=floor((o.z+r+2048)/side);j++){
+        const k=key(i,j);let l=hash.get(k);if(!l)hash.set(k,l=[]);l.push(o);
+      }
     }
+    return hash;
   }
-  const none=[],around=(x,z)=>hash.get(key(floor((x+2048)/side),floor((z+2048)/side)))||none;
+
+  /* ---- Aika on kytkin ----
+     Maasto, tiet ja paikat ovat yhteiset. Ajan omat erot paikassa ovat luettelossa osat/ajat/<aika>/erot.js ja
+     sen matalammat törmäyskorkeudet tiedostossa mitat.js. Puuttuva tieto tarkoittaa samaa kuin nykyajassa. */
+  const Erot={},Mitat={};
+  /* Mikä on tulevaisuudessa eri paikassa kuin nykyajassa. Maailma itse on yhteinen: tänne kirjataan vain erot.
+     uudet: rakennus {savy,x,z,a,k:'lato'}, romu {k:'auto'|'bussi'|'rekka',tie,s,sivu,kulma,savy}, {k:'tynnyri',tie,s,sivu}, {k:'valo',tie,s,sivu,palaa}
+     pois: kaikki ympyrän sisältä {x,z,r}, ja puut:true vie myös puut. Kaiteita, siltaa, tunnelia ja solaa ei voi poistaa.
+     Tiet, korkeudet ja vesi ovat molemmissa ajoissa samat. */
+  Erot.tuleva={uudet:[],pois:[]};
+  // Rakennusten korkeudet tulevaisuudessa, metriä maasta ylimpään kohtaan. Törmäys lentäessä ja varjo maassa käyttävät näitä. Pohjan mitat eivät muutu.
+  Mitat.tuleva={korkeus:{talo:6.6}};
+  const lists={blocks,round,builds,props,lamps,fires,rails,posts,poles,trees,ramps},ages={nyky:{nimi:'nyky',...lists,hash:hashOf(lists)}};nyt=ages.nyky;
+  function add(q){
+    if(sizes[q.k])build(q.k,q.x,q.z,q.a||0,q.savy||0);
+    else if(['auto','bussi','rekka'].includes(q.k))wreck(q.tie,q.s,q.sivu||0,q.kulma||0,q.k,q.savy||0);
+    else if(q.k==='tynnyri')barrel(q.tie,q.s,q.sivu||0);
+    else if(q.k==='valo')lantern(place(q.tie,q.s,(q.sivu||1)<0?-1:1,abs(q.sivu||6.1)),q.palaa!==false);
+    else throw Error('erot: tuntematon laji '+q.k);
+  }
+  function age(nimi){
+    const {uudet=[],pois=[]}=Erot[nimi]||{},from={},own={},fixed=/^(Kaide|Tunnelin suu|Sortuma|Mittari|Portti|Pylväs)$/;
+    Object.assign(sizes,Mitat[nimi]?.tyypit);
+    for(const k in lists)from[k]=lists[k].length;
+    for(const q of uudet)add(q);
+    for(const k in lists)own[k]=lists[k].splice(from[k]);
+    const gone=(o,k)=>!fixed.test(o.why)&&pois.some(p=>hypot(o.x-p.x,o.z-p.z)<p.r&&(k!=='trees'&&!o.tree||p.puut)),a={nimi};let same=true;
+    for(const k in lists){const kept=lists[k].filter(o=>!gone(o,k));if(kept.length===lists[k].length&&!own[k].length)a[k]=lists[k];else{a[k]=[...kept,...own[k]];same=false}}
+    a.hash=same?ages.nyky.hash:hashOf(a);return a;
+  }
+  function vaihda(nimi='nyky'){
+    if(nyt.nimi===nimi)return;
+    nyt=ages[nimi]||(ages[nimi]=age(nimi));
+    for(const b of nyt.blocks)if(b.type)b.h=Mitat[nimi]?.korkeus?.[b.type]??sizes[b.type][2];
+  }
+  const none=[],around=(x,z)=>nyt.hash.get(key(floor((x+2048)/side),floor((z+2048)/side)))||none;
   // Lyhin etäisyys kappaleeseen ja sen normaali. Negatiivinen on sisällä.
   function gap(o,x,z){
     const dx=x-o.x,dz=z-o.z;
@@ -562,7 +605,9 @@ const Maa=(()=>{
     return far;
   }
   return {clamp,sat,lerp,smooth,follow,wrap,noise,fbm,ridge,land,height,ground,slope,surface,water,grid,roadNear,roads,river,bridge,lineY,nearest,town,station,start,tunnel,goal,place,
-    builds,sizes,hamlets,props,lamps,fires,rails,posts,poles,trees,blocks,round,around,gap,clear,onBridge,field,axis,width,ramps,
+    get builds(){return nyt.builds},get props(){return nyt.props},get lamps(){return nyt.lamps},get fires(){return nyt.fires},get rails(){return nyt.rails},get posts(){return nyt.posts},get poles(){return nyt.poles},
+    get trees(){return nyt.trees},get blocks(){return nyt.blocks},get round(){return nyt.round},get ramps(){return nyt.ramps},get aika(){return nyt.nimi},vaihda,erot:Erot,get korkeudet(){return Mitat[nyt.nimi]?.korkeus},
+    sizes,hamlets,around,gap,clear,onBridge,field,axis,width,
     maps:{H,tar,dirt,crop,woods,wet,level,roadD,NX,NZ,X0,Z0,X1,Z1,cell},PI,TAU,random,rand,main};
 })();
 if(typeof module!=="undefined")module.exports=Maa;
@@ -582,28 +627,61 @@ const Karku=(()=>{
   const frame=(yaw,pitch,roll)=>compose(compose(rotation(0,yaw,0),rotation(-pitch,0,0)),rotation(0,0,-roll));
   function spun([x,y,z,w],[a,b,c]){const u=2*(y*c-z*b),v=2*(z*a-x*c),t=2*(x*b-y*a);return [a+w*u+y*t-z*v,b+w*v+z*u-x*t,c+w*t+x*v-y*u]}
 
+  /* ---- Hahmot. Jokainen on kortti: mitat, värit, liike, voimat, taidot ja iskut (osat/hahmot/<nimi>/kortti.js).
+     Uusi hahmo perii ensimmäisen kortin ja kirjoittaa vain sen, mikä on toisin. ---- */
+  const Hahmot={},perii=(a,b)=>{const o={...a};for(const k in b)o[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]?perii(a[k],b[k]):b[k];return o};
+  // Ensimmäinen hahmo. Luvut ovat Emilin kokeilemaa tuntumaa: niitä ei muuteta ilman hänen pyyntöään.
+  Hahmot.eka={
+    tunnus:'eka',
+    // Luiden pituudet, kun koko on 1. Vaatteet (ulkonako.js) on muotoiltu näihin mittoihin.
+    koko:1.2,mitat:{neck:.17,shoulder:.15,torso:.36,hip:.085,upper:.215,fore:.225,thigh:.31,shin:.32},
+    varit:{hood:0xebaf49,seam:0xc4812f,dark:0x9a5a26,jeans:0x4a5f86,knee:0x5a7199,cuff:0x8096b8,shoe:0xc8473a,sole:0xf4f0e4,
+      skin:0xeeb68a,cheek:0xe39a72,lip:0xb8604c,hair:0x4a2c22,hat:0xb64d29,brim:0x82311f,eye:0x2a2430,pack:0x50645c,strap:0x3a4642,wood:0xd3a062,grip:0x3a3038},
+    // Metriä sekunnissa. vauhtiin, seis ja kaannos kertovat, kuinka nopeasti hahmo vastaa.
+    liike:{kavely:2.1,juoksu:5.7,vauhtiin:10,seis:13,kaannos:11},
+    // Kertoimia: 1 on nykyinen. toipuminen on osuus voimista sekunnissa.
+    voimat:{isku:1,vahinko:1,toipuminen:.045},
+    taidot:{liidin:true},
+    // Vasen isku on oikean peilikuva, ellei kortissa ole omaa.
+    iskut:{
+      oikea:{wind:.165,cycle:.47,keys:[[0,0],[.05,.080],[.125,.110],[.180,.222],[.34,.282],[.50,.47]],on:.120,off:.205,len:.50,push:6.6,lift:2.8,good:2,weak:1},
+      nousu:{wind:.21,cycle:.56,keys:[[0,0],[.06,.066],[.145,.095],[.215,.262],[.36,.377],[.56,.56]],on:.140,off:.250,len:.56,push:4.8,lift:7.8,good:3,weak:1},
+      lasku:{wind:.175,cycle:.47,keys:[[0,0],[.06,.056],[.155,.080],[.215,.230],[.36,.320],[.54,.47]],on:.150,off:.245,len:.54,push:3.8,lift:2.0,good:4,weak:2},
+      pyorre:{wind:.68,cycle:1.2,keys:[[0,0],[.10,.126],[.24,.19],[.50,.72],[.58,.92],[.78,.984],[1.0,1.2]],on:.28,off:.59,len:1.0,push:9,lift:3.8,good:3,weak:1}
+    }
+  };
+  /* Toinen hahmo. Perii ensimmäisen kortin (hahmot/eka/kortti.js) ja kirjoittaa vain sen, mikä on toisin.
+     Tekninen esimerkki, ei hyväksytty hahmo: vain vaatteiden värit vaihtuvat. Oma ulkomuoto tehdään tiedostoon hahmot/toka/ulkonako.js. */
+  Hahmot.toka=perii(Hahmot.eka,{
+    tunnus:'toka',
+    varit:{hood:0x5b6f86,seam:0x415269,dark:0x34404f,jeans:0x5d5148,knee:0x72645a,cuff:0x8a7b6e,shoe:0x3d3a42,sole:0xd8cfbf,
+      skin:0xd9a07a,cheek:0xcb8a68,lip:0xa65a4b,hair:0x8d8a88,hat:0x3f5a4c,brim:0x2c4036,pack:0x7a4f3a,strap:0x4b342a}
+  });
+  for(const k in Hahmot)Hahmot[k].iskut.vasen??={...Hahmot[k].iskut.oikea};
+  const kortti=p=>p.kortti||Hahmot.eka;
+
   /* ---- Irrallinen keho: 14 niveltä ja luut. Sama malli jäbälle ja zombeille. ---- */
   // 0 pää, 1 niska, 2–3 olkapäät, 4–5 lonkat, 6–7 kyynärpäät, 8–9 kädet, 10–11 polvet, 12–13 jalat.
-  const size={neck:.17,shoulder:.15,torso:.36,hip:.085,upper:.215,fore:.225,thigh:.31,shin:.32};
-  const bones=(()=>{
+  const size=Hahmot.eka.mitat,bonesOf=size=>{
     const {neck,shoulder:w,torso:t,hip:h,upper,fore,thigh,shin}=size,cross=hypot(t,w+h),flank=hypot(t,w-h);
     const l=[[0,1,neck,1],[0,2,hypot(neck+.06,w),.4],[0,3,hypot(neck+.06,w),.4],[1,2,hypot(w,.06),1],[1,3,hypot(w,.06),1],[2,3,2*w,1],[4,5,2*h,1],[2,4,flank,1],[3,5,flank,1],[2,5,cross,1],[3,4,cross,1],[1,4,hypot(t+.06,h),1],[1,5,hypot(t+.06,h),1]];
     for(const i of [0,1])l.push([2+i,6+i,upper,1],[6+i,8+i,fore,1],[4+i,10+i,thigh,1],[10+i,12+i,shin,1]);
     return l;
-  })();
+  },bones=bonesOf(size);
+  for(const k in Hahmot)Hahmot[k].luut=Hahmot[k].mitat===size?bones:bonesOf(Hahmot[k].mitat);
   const spread=[[8,2,.19],[9,3,.19],[12,4,.25],[13,5,.25],[10,11,.15],[12,13,.15],[0,10,.25],[0,11,.25],[8,4,.14],[9,5,.14],[0,4,.45],[0,5,.45],[6,7,.33]];
   const fat=[.13,.1,.1,.1,.11,.11,.07,.07,.06,.06,.08,.08,.08,.08];
   const upright=[[0,1.18,.02],[0,1.01,0],[.15,.96,0],[-.15,.96,0],[.085,.6,-.02],[-.085,.6,-.02],[.27,.80,.08],[-.27,.80,.08],[.33,.66,.24],[-.33,.66,.24],[.12,.32,.08],[-.12,.32,.08],[.12,.05,0],[-.12,.05,0]];
   const riding=[[0,1.43,.02],[0,1.27,-.06],[.15,1.21,-.08],[-.15,1.21,-.08],[.085,.87,-.24],[-.085,.87,-.24],[.30,1.07,.05],[-.30,1.07,.05],[.34,.98,.28],[-.34,.98,.28],[.22,.72,.09],[-.22,.72,.09],[.25,.42,.01],[-.25,.42,.01]];
   // origo jaloissa, vel m/s, spin rad/s, k mittakaava.
-  function limp(o,q,vel,spin,k,shape=upright){
+  function limp(o,q,vel,spin,k,shape=upright,links=bones){
     const now=[],old=[];
     for(const v of shape){
       const r=spun(q,v.map(n=>n*k)),a=[o[0]+r[0],o[1]+r[1],o[2]+r[2]],h=[r[0],r[1]-.8*k,r[2]];
       const e=[spin[1]*h[2]-spin[2]*h[1],spin[2]*h[0]-spin[0]*h[2],spin[0]*h[1]-spin[1]*h[0]];
       now.push(a);old.push(a.map((n,i)=>n-(vel[i]+e[i])*step));
     }
-    return {now,old,k,debt:0,show:null,o:[0,1,2].map(n=>(now[2][n]+now[3][n]+now[4][n]+now[5][n])/4),v:vel.slice(),t:0,still:0,hits:0,hit:null,speed:hypot(...vel),from:o[1]+2};
+    return {now,old,k,links,debt:0,show:null,o:[0,1,2].map(n=>(now[2][n]+now[3][n]+now[4][n]+now[5][n])/4),v:vel.slice(),t:0,still:0,hits:0,hit:null,speed:hypot(...vel),from:o[1]+2};
   }
   // Keho lasketaan aina samalla askeleella. Hidastus vain näyttää välit: vaihtuva askel muuttaisi nivelten korjaukset vauhdiksi ja heittäisi kehon ilmaan.
   function tumble(c,dt){
@@ -627,7 +705,7 @@ const Karku=(()=>{
       }
     }
     for(let n=0;n<5;n++){
-      for(const [i,j,d,f0] of bones){
+      for(const [i,j,d,f0] of c.links){
         const a=now[i],b=now[j],x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],l=hypot(x,y,z)||1e-6,f=.5*f0*(l-d*k)/l;
         a[0]+=x*f;a[1]+=y*f;a[2]+=z*f;b[0]-=x*f;b[1]-=y*f;b[2]-=z*f;
       }
@@ -664,11 +742,13 @@ const Karku=(()=>{
   const checkpoint=Maa.main[Maa.nearest(Maa.main,Maa.bridge.x,Maa.bridge.z)].s+58;
   // Huiput: asfaltti 180, polku 140 ja pelto 110 km/h.
   const limits={road:50.02,dirt:38.9,rough:30.6,reverse:2.4,air:138.9,glide:27.78,roof:100};
-  function fresh(mode='pako',level=2,from='alku'){
+  // aika ja hahmo ovat valintoja: sama laakso, sama ohjaus.
+  function fresh(mode='pako',level=2,from='alku',{aika='nyky',hahmo='eka'}={}){
+    Maa.vaihda(aika);
     const s=Maa.start,y=ground(s.x,s.z);
-    const g={mode,level,time:0,phase:mode==='pako'?'silta':'vapaa',hour:0,events:[],debris:[],zombies:[],knocked:0,top:0,air:0,flips:0,travel:0,over:null,saved:from==='silta',noise:0,
+    const g={mode,level,aika:Maa.aika,time:0,phase:mode==='pako'?'silta':'vapaa',hour:0,events:[],debris:[],zombies:[],knocked:0,top:0,air:0,flips:0,travel:0,over:null,saved:from==='silta',noise:0,
       bike:{x:s.x,z:s.z,y,yaw:s.yaw,v:0,vy:0,lean:0,steer:0,slide:0,pitch:0,roll:0,wheelie:0,air:null,turn:0,bob:0,bobV:0,wobble:0,gas:0,brake:0,down:null,wet:0,rpm:0,skid:0,landed:null,set:0,cap:50,push:0,bend:0,drift:0,spin:0,lock:0,side:1,wing:null,sail:0},
-      boy:{on:true,x:s.x,z:s.z,y,yaw:s.yaw,vx:0,vz:0,vy:0,v:0,hp:1,hurt:-9,safe:0,walk:0,strike:null,chain:0,queue:null,fall:null,mount:0,look:s.yaw,pain:0},next:0};
+      boy:{on:true,x:s.x,z:s.z,y,yaw:s.yaw,vx:0,vz:0,vy:0,v:0,hp:1,hurt:-9,safe:0,walk:0,strike:null,chain:0,queue:null,fall:null,mount:0,look:s.yaw,pain:0,kortti:Hahmot[hahmo]||Hahmot.eka},next:0};
     if(g.saved){
       const q=Maa.lineY(Maa.main,checkpoint+6),b=g.bike;b.x=q.x+q.dz*1.4;b.z=q.z-q.dx*1.4;b.y=ground(b.x,b.z);b.yaw=atan2(q.dx,q.dz);g.phase='sola';g.hour=.30;
       Object.assign(g.boy,{x:b.x,z:b.z,y:b.y,yaw:b.yaw,look:b.yaw});
@@ -716,7 +796,7 @@ const Karku=(()=>{
     b.v=min(b.v,limits.road);
     const u=sin(b.yaw),v=cos(b.yaw),vel=[u*b.v+v*b.slide,b.vy,v*b.v-u*b.slide],power=abs(b.v);
     const q=frame(b.yaw,b.pitch+b.wheelie,b.roll),w=min(13,2.5+power*.36);
-    p.fall=limp([b.x,b.y,b.z],q,[vel[0]*.92+push[0],max(vel[1],0)+1.8+.085*power,vel[2]*.92+push[1]],[w*v,-sign(b.lean||push[0]||1)*2,-w*u],1.2,riding);
+    p.fall=limp([b.x,b.y,b.z],q,[vel[0]*.92+push[0],max(vel[1],0)+1.8+.085*power,vel[2]*.92+push[1]],[w*v,-sign(b.lean||push[0]||1)*2,-w*u],kortti(p).koko,riding,kortti(p).luut);
     p.fall.why=why;p.on=false;p.strike=null;
     b.down={t:0,still:0,way:b.yaw,q,v:[vel[0]*.86-push[0]*.4,max(vel[1],0)+.9+.03*power,vel[2]*.86-push[1]*.4],w:[rand(-1,1)*2+v*power*.06,rand(-2,2),sign(b.lean||1)*-4]};b.air=b.wing=null;b.gas=0;b.set=b.push=0;
     hurt(g,.07+.012*max(0,power-7),0,true);
@@ -726,12 +806,12 @@ const Karku=(()=>{
   }
   function hurt(g,n,wait=.55,quiet,way=[0,0]){
     const p=g.boy;if(g.over||g.time-p.hurt<wait)return;
-    p.hurt=g.time;p.safe=0;p.hp-=n;p.pain=1;if(!quiet)say(g,'osuma',{n,dx:way[0],dz:way[1]});
+    p.hurt=g.time;p.safe=0;p.hp-=n*kortti(p).voimat.vahinko;p.pain=1;if(!quiet)say(g,'osuma',{n,dx:way[0],dz:way[1]});
     if(p.hp<=0){p.hp=0;if(p.on&&g.bike.v<4||!p.on&&!p.fall)fallDown(g);g.over={why:'lauma',t:0}}
   }
   function fallDown(g){
     const p=g.boy;p.on=false;p.strike=null;
-    p.fall=limp([p.x,p.y,p.z],frame(p.yaw,0,0),[p.vx*.5,1,p.vz*.5],[rand(-3,3),0,rand(-3,3)],1.2);p.fall.why='lauma';
+    p.fall=limp([p.x,p.y,p.z],frame(p.yaw,0,0),[p.vx*.5,1,p.vz*.5],[rand(-3,3),0,rand(-3,3)],kortti(p).koko,upright,kortti(p).luut);p.fall.why='lauma';
   }
   function rideStep(g,dt,c){
     const b=g.bike,p=g.boy,A=b.air;
@@ -848,7 +928,7 @@ const Karku=(()=>{
      Yksi jatkuva käyrä ilman portaita: peukalon matka antaa asennon, johon pyörä asettuu (renkaan reunassa noin 60 astetta sivulle,
      50 ylös). Siitä yli paluuvoima hellittää vähitellen, kunnes pyörä menee ympäri. Ilman ohjausta se hakeutuu rauhassa vaakaan. */
   const reach=s=>{const a=abs(s);return sign(s)*(a<1?.75*a+.25*a**3:1+(1-exp((1-a)*1.8))/1.2)},holds=(s,from,width)=>1-smooth((abs(s)-from)/width);
-  const canGlide=g=>g.mode==='vapaa'&&g.boy.on&&!g.boy.fall&&!g.over;
+  const canGlide=g=>g.mode==='vapaa'&&kortti(g.boy).taidot.liidin&&g.boy.on&&!g.boy.fall&&!g.over;
   function glide(g){
     if(!canGlide(g))return false;
     if(g.bike.wing)furl(g);else unfurl(g);
@@ -1007,19 +1087,13 @@ const Karku=(()=>{
      veto taakse, isku silmänräpäyksessä ja pito loppuasennossa. Vain isku on terävä: ennakko ja palautus
      on pehmennetty kolmanneksen kohti tasaista liikettä. ----
      keys: [oikea aika, liikkeen aika]. on ja off rajaavat hetken, jolloin maila voi osua. */
-  const strikes={
-    oikea:{wind:.165,cycle:.47,keys:[[0,0],[.05,.080],[.125,.110],[.180,.222],[.34,.282],[.50,.47]],on:.120,off:.205,len:.50,push:6.6,lift:2.8,good:2,weak:1},
-    nousu:{wind:.21,cycle:.56,keys:[[0,0],[.06,.066],[.145,.095],[.215,.262],[.36,.377],[.56,.56]],on:.140,off:.250,len:.56,push:4.8,lift:7.8,good:3,weak:1},
-    lasku:{wind:.175,cycle:.47,keys:[[0,0],[.06,.056],[.155,.080],[.215,.230],[.36,.320],[.54,.47]],on:.150,off:.245,len:.54,push:3.8,lift:2.0,good:4,weak:2},
-    pyorre:{wind:.68,cycle:1.2,keys:[[0,0],[.10,.126],[.24,.19],[.50,.72],[.58,.92],[.78,.984],[1.0,1.2]],on:.28,off:.59,len:1.0,push:9,lift:3.8,good:3,weak:1}
-  };
-  strikes.vasen={...strikes.oikea};
+  const strikes=Hahmot.eka.iskut;
   const beat=(w,t)=>{const k=w.keys;for(let i=1;i<k.length;i++)if(t<k[i][0])return lerp(k[i-1][1],k[i][1],(t-k[i-1][0])/(k[i][0]-k[i-1][0]));return k.at(-1)[1]};
   // Seuraava isku pääsee alkamaan nopeammin osuman kuin hudin jälkeen.
-  const follows=s=>strikes[s.key].off+(s.done.size?.06:.17);
+  const follows=(p,s)=>kortti(p).iskut[s.key].off+(s.done.size?.06:.17);
   function strike(g,key){
     const p=g.boy;if(g.over||p.fall||p.mount||p.on||p.up)return false;
-    const s=p.strike;if(s&&s.t<follows(s)){p.queue=key;return false}
+    const s=p.strike;if(s&&s.t<follows(p,s)){p.queue=key;return false}
     let dir=0;if(key==='kaari'){p.chain=s||g.time-(p.last||-9)<.9?p.chain+1:0;key=p.chain%2?'vasen':'oikea'}else if(key==='pyorre-'){key='pyorre';dir=-1}
     // Isku lähtee katseen suuntaan. Edessä olevaan zombiin tähtäys tarkentuu, sivulla olevaan pitää kääntyä itse.
     let best=null,m=9;
@@ -1053,17 +1127,17 @@ const Karku=(()=>{
     }else{q.state='hit';q.t=good?.58:.34;q.push=[d[0]*.55,d[2]*.55];q.lean=1}
   }
   // Osuma lasketaan samasta mailasta, joka piirretään: koskettaako puu zombia tällä hetkellä?
-  function contact(l,q){
+  function contact(l,q,long){
     let best=null,m=.20*q.k+.055;
     for(const s of [.02,.16,.30,.42,.54,.66,.78,.90,1]){
-      const e=s*batLong,x=l.o[0]+l.d[0]*e,y=l.o[1]+l.d[1]*e,z=l.o[2]+l.d[2]*e,h=hypot(x-q.x,z-q.z);
+      const e=s*long,x=l.o[0]+l.d[0]*e,y=l.o[1]+l.d[1]*e,z=l.o[2]+l.d[2]*e,h=hypot(x-q.x,z-q.z);
       if(h<m&&y>q.y+.30&&y<q.y+1.32*q.k){m=h;best={s,at:[x,y,z]}}
     }
     return best;
   }
   function strikeStep(g,dt){
     const p=g.boy,s=p.strike;if(!s)return;
-    const was=s.t,w=strikes[s.key],spin=s.key==='pyorre';s.t+=dt;
+    const was=s.t,K=kortti(p),w=K.iskut[s.key],long=batLong*(K.koko/tall),spin=s.key==='pyorre';s.t+=dt;
     if(!spin&&s.t<w.on)p.yaw+=wrap(s.aim-p.yaw)*min(1,20*dt);
     // Paino siirtyy iskuun yhdellä lyhyellä askeleella.
     if(!spin&&s.t>w.on-.05&&s.t<w.off&&s.far>.95){const k=.34*dt/(w.off-w.on+.05);p.x+=sin(s.aim)*k;p.z+=cos(s.aim)*k}
@@ -1073,27 +1147,27 @@ const Karku=(()=>{
       for(let i=1;near.length&&i<=10;i++){
         const t=lerp(a,b,i/10),l=batLine(p,t);
         for(const q of near){
-          if(s.done.has(q))continue;const c=contact(l,q);if(!c)continue;
+          if(s.done.has(q))continue;const c=contact(l,q,long);if(!c)continue;
           // Puhdas osuma: mailan paksu pää, zombi edessä. Vastaisku kesken zombin hyökkäyksen on aina puhdas.
           const n=s.done.size,x=q.x-p.x,z=q.z-p.z,f=hypot(x,z)||1,rel=abs(wrap(atan2(x,z)-p.yaw)),counter=q.state==='attack'&&q.lunge>.26&&q.lunge<.58;
           const clean=smooth((c.s-.32)/.18)*(spin?1:1-smooth((rel-.60)/.60)),good=(clean>.5||counter)&&n<(spin?9:2);
           s.done.add(q);
-          const next=batLine(p,t+.004),e=c.s*batLong,mx=next.o[0]+next.d[0]*e-c.at[0],mz=next.o[2]+next.d[2]*e-c.at[2],r=hypot(mx,mz)||1,k=w.push*(good?1:.5),side=s.key==='lasku'||s.key==='nousu'?.15:.62;
+          const next=batLine(p,t+.004),e=c.s*long,mx=next.o[0]+next.d[0]*e-c.at[0],mz=next.o[2]+next.d[2]*e-c.at[2],r=hypot(mx,mz)||1,k=w.push*K.voimat.isku*(good?1:.5),side=s.key==='lasku'||s.key==='nousu'?.15:.62;
           knock(g,q,[(x/f*.80+mx/r*side)*k,w.lift*(good?1:.35)*(q.hp<=(good?w.good:w.weak)?1.15:.55),(z/f*.80+mz/r*side)*k],good?w.good:w.weak,s.key,{at:c.at,part:c.s,good,head:c.at[1]>q.y+.98*q.k});
         }
       }
     }
-    if(s.t>w.len||p.queue&&s.t>follows(s)){p.strike=null;p.last=g.time;if(p.queue){const k=p.queue;p.queue=null;strike(g,k)}}
+    if(s.t>w.len||p.queue&&s.t>follows(p,s)){p.strike=null;p.last=g.time;if(p.queue){const k=p.queue;p.queue=null;strike(g,k)}}
   }
 
   /* ---- Jalan ---- */
   function walkStep(g,dt,c){
-    const p=g.boy,m=min(1,hypot(c.x,c.y));
+    const p=g.boy,K=kortti(p),{kavely,juoksu,vauhtiin,seis,kaannos}=K.liike,m=min(1,hypot(c.x,c.y));
     if(m>.1)p.look=wrap(p.look+c.x*(c.chase??1.3)*dt);
-    const a=p.look+atan2(c.x,c.y),busy=p.strike?p.strike.key==='pyorre'?.45:p.strike.t<strikes[p.strike.key].off?.22:.6:1;if(p.v>.6)p.moved=g.time;
-    const deep=max(0,water(p.x,p.z)-p.y),want=(m<.06?0:m<.62?m/.62*2.1:lerp(2.1,5.7,(m-.62)/.38))*busy*(1-.55*sat(deep))*(p.pain>.55?.7:1);
-    p.vx=follow(p.vx,sin(a)*want,want?10:13,dt);p.vz=follow(p.vz,cos(a)*want,want?10:13,dt);p.v=hypot(p.vx,p.vz);
-    if(p.v>.35&&!p.strike)p.yaw+=wrap(atan2(p.vx,p.vz)-p.yaw)*min(1,11*dt);
+    const a=p.look+atan2(c.x,c.y),busy=p.strike?p.strike.key==='pyorre'?.45:p.strike.t<K.iskut[p.strike.key].off?.22:.6:1;if(p.v>.6)p.moved=g.time;
+    const deep=max(0,water(p.x,p.z)-p.y),want=(m<.06?0:m<.62?m/.62*kavely:lerp(kavely,juoksu,(m-.62)/.38))*busy*(1-.55*sat(deep))*(p.pain>.55?.7:1);
+    p.vx=follow(p.vx,sin(a)*want,want?vauhtiin:seis,dt);p.vz=follow(p.vz,cos(a)*want,want?vauhtiin:seis,dt);p.v=hypot(p.vx,p.vz);
+    if(p.v>.35&&!p.strike)p.yaw+=wrap(atan2(p.vx,p.vz)-p.yaw)*min(1,kaannos*dt);
     p.x+=p.vx*dt;p.z+=p.vz*dt;
     for(const o of around(p.x,p.z)){if(p.y>o.y+o.h-.1)continue;const [d,nx,nz]=gap(o,p.x,p.z);if(d<.3){p.x+=nx*(.3-d);p.z+=nz*(.3-d)}}
     const [gx,gz]=slope(p.x,p.z,p.y+1),st=hypot(gx,gz);if(st>.95){p.x-=gx/st*(st-.95)*5*dt;p.z-=gz/st*(st-.95)*5*dt}
@@ -1271,13 +1345,13 @@ const Karku=(()=>{
   // Lautturissa vasen on +x, täällä oikea. Kääntö tehdään piirrossa.
   function batPose(p,t=p.strike?.t){
     const s=p.strike;if(!s)return null;
-    const w=strikes[s.key],move={oikea:'left',vasen:'right',nousu:'up',lasku:'down',pyorre:'spin'}[s.key],a=beat(w,t);
+    const w=kortti(p).iskut[s.key],move={oikea:'left',vasen:'right',nousu:'up',lasku:'down',pyorre:'spin'}[s.key],a=beat(w,t);
     return {...pose({move,cast:a,wind:w.wind,delay:w.cycle,spinDir:s.side},a/w.wind),move};
   }
   // Käden ja mailan paikka hahmon omassa kehyksessä. Sama tieto piirtää mailan ja laskee osuman.
-  const tall=1.2,batLong=.83*1.06*tall;
+  const tall=Hahmot.eka.koko,batLong=.83*1.06*tall;
   function batHold(p,t=p.strike.t){
-    const s=p.strike,w=strikes[s.key],B=batPose(p,t),side=B.move==='left'||B.move==='right';let hand,dir,own=B.own;
+    const s=p.strike,w=kortti(p).iskut[s.key],B=batPose(p,t),side=B.move==='left'||B.move==='right';let hand,dir,own=B.own;
     if(side){
       const phi=B.angle*.80,e=B.extend||0,tw=B.twist*1.7,x=sin(phi)*(.15+.26*e),z=.18+(.12+.25*e)*cos(phi),cs=cos(tw*.5),sn=sin(tw*.5);
       own=smooth(t/.05)*(1-smooth((t-w.len+.12)/.12));
@@ -1291,8 +1365,8 @@ const Karku=(()=>{
     return {B,side,own,hand,dir};
   }
   function batLine(p,t){
-    const h=batHold(p,t),a=p.yaw+(h.B.turn||0),s=sin(a),c=cos(a),w=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],o=w(h.hand),d=w(h.dir);
-    return {o:[p.x+o[0]*tall,p.y+o[1]*tall,p.z+o[2]*tall],d};
+    const h=batHold(p,t),a=p.yaw+(h.B.turn||0),s=sin(a),c=cos(a),w=v=>[v[0]*c+v[2]*s,v[1],v[2]*c-v[0]*s],o=w(h.hand),d=w(h.dir),k=kortti(p).koko;
+    return {o:[p.x+o[0]*k,p.y+o[1]*k,p.z+o[2]*k],d};
   }
 
   /* ---- Askel ---- */
@@ -1301,7 +1375,7 @@ const Karku=(()=>{
     if(!g.over)g.hour=g.mode==='pako'?min(1,g.hour+dt/day):1-abs((g.time/420+(g.time0||0))%2-1);
     if(g.over)g.over.t+=dt;
     p.pain=max(0,p.pain-dt*1.7);p.safe+=dt;
-    if(p.safe>6&&p.hp<1&&!g.over)p.hp=min(1,p.hp+dt*.045);
+    if(p.safe>6&&p.hp<1&&!g.over)p.hp=min(1,p.hp+dt*kortti(p).voimat.toipuminen);
     if(p.fall){
       tumble(p.fall,dt);const o=p.fall.o;p.x=o[0];p.z=o[2];p.y=max(ground(o[0],o[2],p.fall.from),o[1]-.5);
       if(p.fall.still>.35&&p.hp>0&&!g.over||p.fall.t>6&&p.hp>0&&!g.over){const q=p.fall;p.up={t:0,from:q.now.map(n=>n.slice())};p.fall=null;p.y=ground(p.x,p.z,q.from);p.vx=p.vz=0;p.v=0;const h=q.now[0],m=q.now[4];p.yaw=p.look=atan2(h[0]-m[0],h[2]-m[2]);if(b.down){p.look=atan2(b.x-p.x,b.z-p.z)}}
@@ -1335,7 +1409,9 @@ const Karku=(()=>{
   }
   const target=g=>g.mode!=='pako'?null:g.phase==='silta'?{x:Maa.bridge.x,z:Maa.bridge.z,name:'Silta'}:{x:Maa.goal.x,z:Maa.goal.z,name:'Sola'};
   const reset=()=>{for(const o of Maa.posts){o.t=-1;o.q=null;o.game=null}};
-  return {step,day,dusk,G,fresh,advance,strike,strikes,act,action,glide,canGlide,target,reset,size,frame,rotation,compose,spun,limp,crash,hurt,flight,noise,checkpoint,limits,batPose,batHold,batLine,batLong};
+  // Ajan vaihto kesken pelin. Paikka, vauhti ja lauma säilyvät.
+  function aikaan(g,nimi){Maa.vaihda(nimi);g.aika=Maa.aika}
+  return {hahmot:Hahmot,aikaan,step,day,dusk,G,fresh,advance,strike,strikes,act,action,glide,canGlide,target,reset,size,frame,rotation,compose,spun,limp,crash,hurt,flight,noise,checkpoint,limits,batPose,batHold,batLine,batLong};
 })();
 
 </script>
@@ -1351,6 +1427,12 @@ function laaksokuva(canvas,prefs){
   let seed=67135;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const rand=(a,b)=>a+(b-a)*random();
+  // Sama tekijä samoilla tiedoilla tekee työn vain kerran. Ajat ja hahmot jakavat kaiken, missä ei ole eroa.
+  const done=new Map();
+  function kerran(f,...a){
+    let l=done.get(f);if(!l)done.set(f,l=[]);
+    let e=l.find(e=>e.a.length===a.length&&e.a.every((v,i)=>v===a[i]));if(!e)l.push(e={a,v:f(...a)});return e.v;
+  }
   const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
   const mul=(a,t)=>[a[0]*t,a[1]*t,a[2]*t];
   const unit=a=>mul(a,1/(hypot(a[0],a[1],a[2])||1)), mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
@@ -1504,7 +1586,6 @@ uniform float air;uniform vec4 mood;uniform vec3 MIST,GLOW,KEY,lampP,lampD;unifo
 const vec3 SUN=${glsl(sun)},LAMP=${glsl(lamp)};
 vec3 rim(vec2 d){float s=max(dot(normalize(d),normalize(SUN.xz)),0.);return mix(MIST,GLOW,.92*s*s*s*s+.10*s);}
 `;
-  // Sävyt ovat valmiita ruudun värejä iltaruskossa. Ilta ja yö värjäävät ne yhdessä paikassa.
   const place=`
 vec4 place(vec3 q){vec3 c=view*(q-eye);return vec4(c.xy*lens,1.000015*c.z-.24,c.z);}
 vec4 mist(vec3 q){
@@ -1514,10 +1595,59 @@ vec4 mist(vec3 q){
   return vec4(rim(d.xz),clamp(1.-(1.-low)*(1.-all),0.,.985));
 }
 `;
+  // Sama teksti käännetään vain kerran: ajat jakavat ohjelmat, joissa ei ole eroa.
+  const ready=new Map();
+  function program(vert,frag){
+    const key=vert+'|'+frag;if(ready.has(key))return ready.get(key);
+    const p=gl.createProgram();
+    for(const [type,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){
+      const s=gl.createShader(type);
+      gl.shaderSource(s,head+src);gl.compileShader(s);
+      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(s));
+      gl.attachShader(p,s);
+    }
+    gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error(gl.getProgramInfoLog(p));
+    const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0;
+    for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}
+    const made={p,u};ready.set(key,made);return made;
+  }
+  function texture(w,h,data,o={}){
+    const t=gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texImage2D(gl.TEXTURE_2D,0,o.inner||gl.RGBA8,w,h,0,o.format||gl.RGBA,o.type||gl.UNSIGNED_BYTE,data);
+    const wrap=o.clamp?gl.CLAMP_TO_EDGE:gl.REPEAT;
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,o.round?gl.REPEAT:wrap);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,o.plain?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
+    if(!o.plain)gl.generateMipmap(gl.TEXTURE_2D);
+    return t;
+  }
+  const sharp=gl.getExtension('EXT_texture_filter_anisotropic');
+  const {X0,Z0,X1,Z1}=maps,mapScale='vec2('+(1/(X1-X0)).toFixed(8)+','+(1/(Z1-Z0)).toFixed(8)+')',mapFrom='vec2('+X0.toFixed(1)+','+Z0.toFixed(1)+')';
+  const attributes=`
+layout(location=0) in vec3 at;layout(location=1) in vec4 dir;layout(location=2) in vec4 paint;
+layout(location=3) in vec4 m0;layout(location=4) in vec4 m1;layout(location=5) in vec4 m2;layout(location=6) in vec4 mark;
+// Karkeamman mallin lähin kohta: tarkka puu liukuu siihen etäisyyden mukaan, joten vaihto ei näy.
+layout(location=7) in vec4 toAt;layout(location=8) in vec3 toDir;layout(location=9) in vec3 toHue;uniform float near1;
+`;
+  const hex=n=>'vec3('+[16,8,0].map(s=>((n>>s&255)/255).toFixed(3)).join(',')+')';
+  // Sarja A: zombien paidat 0–7, autot 8–12, talot 13–16, hiukkaset 17–24, veri 25–26. B housut, C iho.
+  const dyes=(autot,talot)=>({A:[0x8f4a42,0x6f7f86,0xb99a5c,0x59705c,0x7d5f86,0xc9bfa8,0x44566e,0xa2603a, ...autot, ...talot, 0xcfa673,0x8a7f8c,0xbfa9a4,0x43313f,0xff9a3c,0xffe08a,0xfff6e0,0x9db7c4, 0xa3141f,0x5f0f1a],
+    B:[0x3d4254,0x4e4640,0x32414a,0x5b5148,0x2f3346,0x6a5a4c,0x3b3a45,0x45505a],C:[0x9aa37c,0x8d9a86,0xa7a07a,0x7f8f7c,0x94957a,0x8a8f90,0xa2996f,0x86977f]});
+
+  /* ---- Ohjelmat ajan väreillä ----
+     V, L ja T ovat ajan valo, luonto ja talot (osat/ajat/<aika>/). Piirtotapa on kaikille ajoille sama, vain värit vaihtuvat. */
+  function ohjelmat(V,L,T){
+  const n=v=>v.toFixed(5),c=(v,t)=>Array.isArray(v[0])?'mix('+glsl(v[0])+','+glsl(v[1])+','+t+')':glsl(v);
+  const savy=q=>'mix(c,vec3(g),'+n(q.harmaus)+')*'+c(q.kerroin)+(q.lisa?'+'+c(q.lisa):'');
+  const H=V.hetket,S=V.savy,m=L.varit.maa,t=L.varit.tie;
+  // Sävyt ovat valmiita ruudun värejä iltaruskossa. Ilta ja yö värjäävät ne yhdessä paikassa.
   const tone=`
 vec3 grade(vec3 c){
-  float g=dot(c,vec3(.32,.46,.22));
-  vec3 d=mix(c,vec3(g),.30)*vec3(.66,.57,.80),k=mix(c,vec3(g),.52)*vec3(.185,.255,.450)+vec3(.006,.015,.038);
+${S.paiva?'  {float g=dot(c,vec3(.32,.46,.22));c='+savy(S.paiva)+';}\n':''}  float g=dot(c,vec3(.32,.46,.22));
+  vec3 d=${savy(S.hamara)},k=${savy(S.yo)};
   return mood.x<.5?mix(c,d,mood.x*2.):mix(d,k,mood.x*2.-1.);
 }
 // Ajovalo on kaksi selvärajaista keilaa, katuvalot ja tynnyrit kaksi rengasta.
@@ -1534,37 +1664,7 @@ vec3 lights(vec3 P,vec3 n,float wrapped){
   return o;
 }
 `;
-  function program(vert,frag){
-    const p=gl.createProgram();
-    for(const [type,src] of [[gl.VERTEX_SHADER,vert],[gl.FRAGMENT_SHADER,frag]]){
-      const s=gl.createShader(type);
-      gl.shaderSource(s,head+src);gl.compileShader(s);
-      if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(s));
-      gl.attachShader(p,s);
-    }
-    gl.linkProgram(p);
-    if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error(gl.getProgramInfoLog(p));
-    const u={},n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS)||0;
-    for(let i=0;i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}
-    return {p,u};
-  }
-  function texture(w,h,data,o={}){
-    const t=gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D,t);
-    gl.texImage2D(gl.TEXTURE_2D,0,o.inner||gl.RGBA8,w,h,0,o.format||gl.RGBA,o.type||gl.UNSIGNED_BYTE,data);
-    const wrap=o.clamp?gl.CLAMP_TO_EDGE:gl.REPEAT;
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,o.round?gl.REPEAT:wrap);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,o.plain?gl.LINEAR:gl.LINEAR_MIPMAP_LINEAR);
-    if(!o.plain)gl.generateMipmap(gl.TEXTURE_2D);
-    return t;
-  }
-  const sharp=gl.getExtension('EXT_texture_filter_anisotropic');
-
-
   /* ---- Maasto ---- */
-  const {X0,Z0,X1,Z1}=maps,mapScale='vec2('+(1/(X1-X0)).toFixed(8)+','+(1/(Z1-Z0)).toFixed(8)+')',mapFrom='vec2('+X0.toFixed(1)+','+Z0.toFixed(1)+')';
   const landProgram=program(place+`
 uniform vec4 tile;uniform vec2 fade;
 layout(location=0) in vec2 at;layout(location=1) in vec2 high;layout(location=2) in vec4 dir;
@@ -1599,18 +1699,18 @@ void main(){
   float hi=smoothstep(.50-soft,.50+soft,l)*lit,mid=smoothstep(.23-soft,.23+soft,l)*mix(.62,1.,lit);
   // Maalajien kolme sävyä: valo, puolivalo ja varjo.
   float dry=smoothstep(.44,.52,broad.z*.6+wide.z*.4);
-  vec3 L=mix(vec3(.660,.640,.300),vec3(.890,.705,.330),dry),M=mix(vec3(.405,.460,.290),vec3(.560,.490,.300),dry),D=mix(vec3(.215,.310,.330),vec3(.285,.330,.350),dry);
+  vec3 L=mix(${c(m.niitty.valo[0])},${c(m.niitty.valo[1])},dry),M=mix(${c(m.niitty.puoli[0])},${c(m.niitty.puoli[1])},dry),D=mix(${c(m.niitty.varjo[0])},${c(m.niitty.varjo[1])},dry);
   float edge=(fine.z-.5)*.55+(tiny.z-.5)*.35*near;
   float w=smoothstep(.42,.54,k.b+edge*.6);
-  L=mix(L,vec3(.600,.470,.255),w);M=mix(M,vec3(.330,.345,.245),w);D=mix(D,vec3(.165,.235,.275),w);
-  if(!inside||d>330.){float t=w*smoothstep(250.,420.,d);float c=step(.5,texture(grain,q*vec2(.046,.032)).z);L=mix(L,mix(vec3(.38,.42,.27),vec3(.62,.47,.24),c),t);M=mix(M,mix(vec3(.195,.29,.265),vec3(.32,.33,.24),c),t);D=mix(D,vec3(.135,.215,.275),t);}
+  L=mix(L,${c(m.metsa.valo)},w);M=mix(M,${c(m.metsa.puoli)},w);D=mix(D,${c(m.metsa.varjo)},w);
+  if(!inside||d>330.){float t=w*smoothstep(250.,420.,d);float c=step(.5,texture(grain,q*vec2(.046,.032)).z);L=mix(L,mix(${c(m.kaukometsa.valo[0])},${c(m.kaukometsa.valo[1])},c),t);M=mix(M,mix(${c(m.kaukometsa.puoli[0])},${c(m.kaukometsa.puoli[1])},c),t);D=mix(D,${c(m.kaukometsa.varjo)},t);}
   float c=smoothstep(.45,.55,k.g+edge*.5),row=smoothstep(-.25,.25,sin(q.x*2.05+q.y*.35+wide.z*2.)+(tiny.z-.5)*.9);
   float rows=mix(.55,row,near);
-  L=mix(L,mix(vec3(.860,.600,.270),vec3(1.,.800,.400),rows),c);M=mix(M,mix(vec3(.560,.420,.270),vec3(.720,.555,.320),rows),c);D=mix(D,vec3(.345,.330,.345),c);
+  L=mix(L,mix(${c(m.pelto.valo[0])},${c(m.pelto.valo[1])},rows),c);M=mix(M,mix(${c(m.pelto.puoli[0])},${c(m.pelto.puoli[1])},rows),c);D=mix(D,${c(m.pelto.varjo)},c);
   float a=smoothstep(.40,.56,k.a+edge*.7);
-  L=mix(L,vec3(.900,.735,.525),a);M=mix(M,vec3(.590,.500,.430),a);D=mix(D,vec3(.330,.335,.390),a);
+  L=mix(L,${c(m.sora.valo)},a);M=mix(M,${c(m.sora.puoli)},a);D=mix(D,${c(m.sora.varjo)},a);
   float t=smoothstep(.40,.56,k.r+edge*.62);
-  L=mix(L,vec3(.800,.590,.430),t);M=mix(M,vec3(.520,.410,.365),t);D=mix(D,vec3(.295,.275,.330),t);
+  L=mix(L,${c(m.tienpohja.valo)},t);M=mix(M,${c(m.tienpohja.puoli)},t);D=mix(D,${c(m.tienpohja.varjo)},t);
   // Kallio lohkeaa jyrkänteessä, laella on lunta.
   float bare=smoothstep(.70,.655,steep);
   if(bare>0.){
@@ -1619,10 +1719,10 @@ void main(){
     vec2 wall=vec2(P.x-P.z*.8,P.y*1.5)+(broad.xy-.5)*34.,lean=mat2(.83,.56,-.56,.83)*wall;float close=smoothstep(420.,120.,d);
     float crag=mix(.5,textureLod(grain,wall*.041,mip).z,close)*.62+textureLod(grain,lean*.0127,mip*.6).z*.42+textureLod(grain,wall.yx*vec2(.0052,.0031),0.).z*.18;
     float face=smoothstep(.55,.62,crag+.30*(l-.25));
-    L=mix(L,mix(vec3(.700,.470,.420),vec3(.980,.700,.540),face),bare);M=mix(M,mix(vec3(.420,.350,.420),vec3(.600,.470,.490),face),bare);D=mix(D,mix(vec3(.235,.250,.385),vec3(.330,.330,.460),face),bare);
+    L=mix(L,mix(${c(m.kallio.valo[0])},${c(m.kallio.valo[1])},face),bare);M=mix(M,mix(${c(m.kallio.puoli[0])},${c(m.kallio.puoli[1])},face),bare);D=mix(D,mix(${c(m.kallio.varjo[0])},${c(m.kallio.varjo[1])},face),bare);
   }
   float snow=smoothstep(372.,390.,P.y+70.*(broad.z-.5)+34.*(wide.z-.5))*smoothstep(.45,.60,steep);
-  L=mix(L,vec3(1.,.860,.760),snow);M=mix(M,vec3(.780,.660,.760),snow);D=mix(D,vec3(.500,.520,.750),snow);
+  L=mix(L,${c(m.lumi.valo)},snow);M=mix(M,${c(m.lumi.puoli)},snow);D=mix(D,${c(m.lumi.varjo)},snow);
   vec3 u=mix(mix(D,M,mid),L,hi);
   // Lyhyet ruohonvedot antavat vauhdille vastinpinnan.
   float dash=smoothstep(.63,.69,tiny.z)*near*(1.-bare)*(1.-t*.6);
@@ -1652,21 +1752,21 @@ void main(){
   if(max(abs(e.x),abs(e.y))<2.9)lit*=texture(veil,vec3(e/5.8+.5,clamp(.5-dot(r,LAMP)/9.-.004,0.,.999)));
   vec2 g=q-under.xy;lit*=1.-under.w*exp(-dot(g,g)*under.z);
   float worn=wide.z*.6+fine.z*.4;
-  vec3 L=mix(vec3(.585,.500,.500),vec3(.690,.580,.545),smoothstep(.47,.53,worn)),D=mix(vec3(.245,.255,.355),vec3(.300,.300,.395),smoothstep(.47,.53,worn));
-  if(walk){L=vec3(.800,.680,.590);D=vec3(.360,.350,.440);float seam=max(line(fract(s/1.1)-.5,.025),line(fract((u-w)/1.03)-.5,.03));L*=1.-.25*seam*near*1.6;D*=1.-.2*seam*near;}
+  vec3 L=mix(${c(t.asfaltti.valo[0])},${c(t.asfaltti.valo[1])},smoothstep(.47,.53,worn)),D=mix(${c(t.asfaltti.varjo[0])},${c(t.asfaltti.varjo[1])},smoothstep(.47,.53,worn));
+  if(walk){L=${c(t.kaytava.valo)};D=${c(t.kaytava.varjo)};float seam=max(line(fract(s/1.1)-.5,.025),line(fract((u-w)/1.03)-.5,.03));L*=1.-.25*seam*near*1.6;D*=1.-.2*seam*near;}
   else{
     // Renkaiden kiillottamat urat, paikat ja halkeamat.
     float track=smoothstep(.55,.12,abs(u-w*.5));L=mix(L,L*vec3(.90,.89,.93),track*.8);
     float patchy=step(.64,texture(grain,vec2(floor(s/5.5)*.37,floor(a/1.9)*.21+.1)).a);
-    L=mix(L,vec3(.500,.430,.460),patchy*.55);D=mix(D,vec3(.215,.225,.330),patchy*.5);
-    float crack=smoothstep(.020,.006,abs(texture(grain,q*.052).z-.5)*(.6+d*.012))*smoothstep(.45,.6,wide.z+.1);
-    L=mix(L,vec3(.330,.275,.330),crack*.85*near*1.4);D=mix(D,vec3(.160,.165,.255),crack*.8*near);
+    L=mix(L,${c(t.paikka.valo)},patchy*.55);D=mix(D,${c(t.paikka.varjo)},patchy*.5);
+    float crack=smoothstep(.020,.006,abs(texture(grain,q*.052).z-.5)*(.6+d*.012))*smoothstep(.45,.6,wide.z+${n(t.halkeamia)});
+    L=mix(L,${c(t.halkeama.valo)},crack*.85*near*1.4);D=mix(D,${c(t.halkeama.varjo)},crack*.8*near);
     float paint=0.;
     if(w>3.){
-      paint=line(a,.065)*step(fract(s/9.),.36)*step(.27,fine.z);
-      if(kind<.5)paint=max(paint,line(u-w+.42,.055)*step(.36,fine.z*.7+wide.z*.4));
+      paint=line(a,.065)*step(fract(s/9.),.36)*step(${n(1-t.viivat)},fine.z);
+      if(kind<.5)paint=max(paint,line(u-w+.42,.055)*step(${n(1.09-t.viivat)},fine.z*.7+wide.z*.4));
     }
-    L=mix(L,vec3(1.,.900,.730),paint*.88);D=mix(D,vec3(.560,.545,.640),paint*.85);
+    L=mix(L,${c(t.viiva.valo)},paint*.88);D=mix(D,${c(t.viiva.varjo)},paint*.85);
     if(kind>.5)L*=1.-.35*line(u-w,.09),D*=1.-.3*line(u-w,.09);
   }
   vec3 c=mix(D,L,lit);
@@ -1691,30 +1791,20 @@ void main(){
   float up=clamp(r.y,0.,1.),face=pow(1.-max(-d.y,0.),3.);
   // Taivas kolmena vyöhykkeenä pinnassa.
   float e=up+(a.z-.5)*.16;
-  vec3 low=rim(r.xz),sky=mix(low,mix(vec3(.62,.47,.60),vec3(.10,.15,.28),mood.x),smoothstep(.13,.17,e));
-  sky=mix(sky,mix(vec3(.33,.40,.60),vec3(.055,.09,.20),mood.x),smoothstep(.36,.41,e));
-  vec3 deep=grade(vec3(.170,.290,.370));
+  vec3 low=rim(r.xz),sky=mix(low,mix(${c(V.vesi.keski[0])},${c(V.vesi.keski[1])},mood.x),smoothstep(.13,.17,e));
+  sky=mix(sky,mix(${c(V.vesi.yla[0])},${c(V.vesi.yla[1])},mood.x),smoothstep(.36,.41,e));
+  vec3 deep=grade(${c(L.varit.vesi.syva)});
   vec3 c=mix(deep,sky,.34+.62*face);
   float s=max(dot(normalize(vec3(r.x,max(r.y,.03)*.55,r.z)),SUN),0.);
-  c+=vec3(1.,.70,.38)*(smoothstep(.9875,.9925,s)*.55+smoothstep(.955,.965,s)*.16)*(1.-smoothstep(.25,.75,mood.x));
+  c+=${c(V.vesi.kimallus)}*(smoothstep(.9875,.9925,s)*.55+smoothstep(.955,.965,s)*.16)*(1.-smoothstep(.25,.75,mood.x));
   float foam=smoothstep(-1.3,-.25,W+(a.z-.5)*2.6+.35*sin(clock*1.1+q.x*.4));
-  c=mix(c,grade(vec3(.96,.86,.80)),foam*.55);
+  c=mix(c,grade(${c(L.varit.vesi.vaahto)}),foam*.55);
   c+=vec3(.75,.68,.50)*lights(P,n,.5)*.7;
   o=vec4(mix(c,F.rgb,F.a*.92),1.);
 }`);
 
   /* ---- Kappaleet: puut, talot, ajoneuvot ja hahmot samalla ohjelmalla ---- */
-  const attributes=`
-layout(location=0) in vec3 at;layout(location=1) in vec4 dir;layout(location=2) in vec4 paint;
-layout(location=3) in vec4 m0;layout(location=4) in vec4 m1;layout(location=5) in vec4 m2;layout(location=6) in vec4 mark;
-// Karkeamman mallin lähin kohta: tarkka puu liukuu siihen etäisyyden mukaan, joten vaihto ei näy.
-layout(location=7) in vec4 toAt;layout(location=8) in vec3 toDir;layout(location=9) in vec3 toHue;uniform float near1;
-`;
-  const hex=n=>'vec3('+[16,8,0].map(s=>((n>>s&255)/255).toFixed(3)).join(',')+')';
-  // Sarja A: zombien paidat 0–7, autot 8–12, talot 13–16, hiukkaset 17–24, veri 25–26. B housut, C iho.
-  const dyes={A:[0x8f4a42,0x6f7f86,0xb99a5c,0x59705c,0x7d5f86,0xc9bfa8,0x44566e,0xa2603a, 0xb23a2e,0x3f7f8a,0xd9a441,0xcfc6b4,0x55606e, 0xb5483a,0xd8b36a,0x7f9a94,0xd9cbb4, 0xcfa673,0x8a7f8c,0xbfa9a4,0x43313f,0xff9a3c,0xffe08a,0xfff6e0,0x9db7c4, 0xa3141f,0x5f0f1a],
-    B:[0x3d4254,0x4e4640,0x32414a,0x5b5148,0x2f3346,0x6a5a4c,0x3b3a45,0x45505a],C:[0x9aa37c,0x8d9a86,0xa7a07a,0x7f8f7c,0x94957a,0x8a8f90,0xa2996f,0x86977f]};
-  const dyeText='const vec3 DA['+dyes.A.length+']=vec3[]('+dyes.A.map(hex).join(',')+');const vec3 DB[8]=vec3[]('+dyes.B.map(hex).join(',')+');const vec3 DC[8]=vec3[]('+dyes.C.map(hex).join(',')+');\n';
+  const D=dyes(L.varit.autot,T.varit),dyeText='const vec3 DA['+D.A.length+']=vec3[]('+D.A.map(hex).join(',')+');const vec3 DB[8]=vec3[]('+D.B.map(hex).join(',')+');const vec3 DC[8]=vec3[]('+D.C.map(hex).join(',')+');\n';
   const shape=dyeText+`
 vec3 P,N;vec4 hue;float gloss,soft;
 void form(){
@@ -1805,36 +1895,36 @@ void main(){
   vec3 dir=normalize(vec3(sin(az),y,cos(az)));vec2 side=normalize(dir.xz);
   float s0=max(dot(side,normalize(SUN.xz)),0.),s=max(dot(dir,SUN),0.),glow=.92*s0*s0*s0*s0+.10*s0;
   vec3 low=mix(MIST,GLOW,glow),a,b,c0;
-  if(hour==0){a=mix(vec3(.855,.560,.500),vec3(.985,.560,.330),s0*s0);b=mix(vec3(.560,.440,.590),vec3(.800,.490,.500),s0*s0);c0=vec3(.225,.300,.510);}
-  else if(hour==1){a=mix(vec3(.410,.350,.530),vec3(.900,.420,.310),s0*s0*s0);b=mix(vec3(.225,.265,.470),vec3(.470,.310,.470),s0*s0*s0);c0=vec3(.085,.140,.310);}
-  else{a=mix(vec3(.105,.160,.290),vec3(.220,.230,.360),s0*s0*s0);b=vec3(.060,.105,.225);c0=vec3(.022,.045,.120);}
+  if(hour==0){a=${c(H[0].taivas.ala,'s0*s0')};b=${c(H[0].taivas.keski,'s0*s0')};c0=${c(H[0].taivas.yla)};}
+  else if(hour==1){a=${c(H[1].taivas.ala,'s0*s0*s0')};b=${c(H[1].taivas.keski,'s0*s0*s0')};c0=${c(H[1].taivas.yla)};}
+  else{a=${c(H[2].taivas.ala,'s0*s0*s0')};b=${c(H[2].taivas.keski,'s0*s0*s0')};c0=${c(H[2].taivas.yla)};}
   // Kuvan reunat kohtaavat takana: pilvet ohenevat ja häive tasoittuu siinä, joten saumaa ei näy.
   float seam=smoothstep(2.45,3.1,abs(az)),e=y+.060*(fbm(vec2(az*3.1,y*5.)+3.)-.5)*(1.-seam);
   vec3 c=mix(low,a,smoothstep(.025,.115,e));c=mix(c,b,smoothstep(.12,.29,e));c=mix(c,c0,smoothstep(.30,.72,e));
   if(hour==0){
-    c=1.-(1.-c)*(1.-vec3(1.,.62,.30)*(.55*smoothstep(.93,.998,s)+.30*smoothstep(.62,.94,s)));
-    c=mix(c,vec3(1.,.93,.70),smoothstep(.99885,.99900,s));
+    c=1.-(1.-c)*(1.-${c(V.aurinko.hehku)}*(.55*smoothstep(.93,.998,s)+.30*smoothstep(.62,.94,s)));
+    c=mix(c,${c(V.aurinko.kiekko)},smoothstep(.99885,.99900,s));
   }
   if(hour==2){
     vec2 q=vec2(az*62.,y*88.),i=floor(q);float h=hash(i.x*13.7+i.y*71.3);
     vec2 f=fract(q)-.5-.35*(vec2(hash(h*91.),hash(h*37.))-.5);
     c+=step(.86,h)*smoothstep(.085*h,.02,length(f))*smoothstep(.06,.30,y)*vec3(.85,.90,1.);
     vec3 moon=normalize(vec3(.62,.42,.70));float k=dot(dir,moon);
-    c+=vec3(.16,.20,.30)*smoothstep(.955,1.,k);
+    c+=${c(V.kuu.hehku)}*smoothstep(.955,1.,k);
     float disk=smoothstep(.99925,.99935,k),bite=smoothstep(.99915,.99930,dot(dir,normalize(moon+vec3(.018,.012,0.))));
-    c=mix(c,vec3(.98,.95,.84),disk*(1.-bite));
+    c=mix(c,${c(V.kuu.kiekko)},disk*(1.-bite));
   }
   // Pitkät tasapohjaiset pilvet, alapuoli hehkuu.
   for(int i=0;i<4;i++){
     float k=float(i),h=.085+k*.085,thin=.016+.013*k;
     float x=az*(2.1-k*.36)+k*4.7,b2=fbm(vec2(x*1.5,k*9.))*1.05+.34*fbm(vec2(x*6.2,k*3.+2.))-.55*seam*seam;
-    float top=(b2-.60)*thin*6.4,q=y-h,puffy=.009*fbm(vec2(az*34.,y*90.+k*5.));
+    float top=(b2-${n(V.pilvetonta)})*thin*6.4,q=y-h,puffy=.009*fbm(vec2(az*34.,y*90.+k*5.));
     float body=smoothstep(0.,.003,top+puffy-q)*smoothstep(-.003,.002,q+.009*fbm(vec2(az*13.,k)));
     float lit=1.-smoothstep(.30,.42,q/max(top,.004)+.5*(fbm(vec2(az*21.,y*60.))-.5));
     vec3 w;
-    if(hour==0)w=mix(mix(vec3(.500,.380,.520),low,.18),mix(vec3(.960,.560,.470),vec3(1.,.760,.420),s0*s0),lit);
-    else if(hour==1)w=mix(vec3(.175,.180,.340),mix(vec3(.400,.300,.470),vec3(.930,.390,.330),s0*s0*s0),lit);
-    else w=mix(vec3(.040,.065,.150),vec3(.090,.130,.250),lit);
+    if(hour==0)w=mix(mix(${c(H[0].pilvi.varjo)},low,.18),${c(H[0].pilvi.valo,'s0*s0')},lit);
+    else if(hour==1)w=mix(${c(H[1].pilvi.varjo)},${c(H[1].pilvi.valo,'s0*s0*s0')},lit);
+    else w=mix(${c(H[2].pilvi.varjo)},${c(H[2].pilvi.valo,'s0*s0*s0')},lit);
     c=mix(c,w,body*(.94-.15*k));
   }
   o=vec4(c,1.);
@@ -1848,9 +1938,9 @@ void main(){
   float puffy=.13*(1.-abs(2.*grid(p*9.)-1.))+.07*(1.-abs(2.*grid(p*21.+3.)-1.)),a=fbm(q)+puffy,b=fbm(q-vec2(s0.x*1.9+s0.y*.6,s0.y*2.5-s0.x*.7))+puffy*.6;
   float body=smoothstep(.675,.683,a),lit=smoothstep(.012,.030,a-b),rim=1.-smoothstep(.690,.700,a);
   vec3 w;
-  if(hour==0)w=mix(vec3(.520,.400,.560),vec3(1.,.690,.480),max(lit,rim*.6));
-  else if(hour==1)w=mix(vec3(.150,.165,.330),vec3(.480,.330,.480),max(lit*.8,rim*.4));
-  else w=mix(vec3(.035,.060,.145),vec3(.090,.125,.240),max(lit,rim*.5));
+  if(hour==0)w=mix(${c(H[0].kansi.varjo)},${c(H[0].kansi.valo)},max(lit,rim*.6));
+  else if(hour==1)w=mix(${c(H[1].kansi.varjo)},${c(H[1].kansi.valo)},max(lit*.8,rim*.4));
+  else w=mix(${c(H[2].kansi.varjo)},${c(H[2].kansi.valo)},max(lit,rim*.5));
   if(hour==2){vec2 s=p*31.,i=floor(s);float h=hash(i.x*13.7+i.y*71.3);vec2 f=fract(s)-.5-.35*(vec2(hash(h*91.),hash(h*37.))-.5);
     float star=step(.88,h)*smoothstep(.12*h,.03,length(f))*(1.-body);w=mix(w,vec3(.85,.90,1.),star);body=max(body,star);}
   o=vec4(w,body*.92);
@@ -1883,7 +1973,7 @@ void main(){
   g.xy+=vec2(-d.y,d.x)*at.x*w*lens*1.4;
   if(length(wind)<.03)g.xy+=d*at.y*w*lens*1.4;
   float z=k.w;K=smoothstep(.7,2.6,z)*smoothstep(17.,8.,z)*thin.y*(.35+.65*a.w);T=at;
-  U=mix(mix(vec3(1.,.78,.46),vec3(.86,.42,.18),step(.72,a.w)),vec3(.62,.72,.95),mood.x*.8);
+  U=mix(mix(${c(V.lehdet[0])},${c(V.lehdet[1])},step(.72,a.w)),${c(V.lehdet[2])},mood.x*.8);
   gl_Position=min(h.w,k.w)<.3?vec4(2.,2.,2.,1.):g;
 }`,'in float K;in vec2 T;in vec3 U;out vec4 o;void main(){float a=K*(1.-T.x*T.x);o=vec4(U*a,a);}');
   const trackProgram=program(place+tone+`
@@ -1898,6 +1988,8 @@ in vec2 T;in vec3 U;out vec4 o;void main(){float a=smoothstep(0.,.05,T.y-(1.-T.x
   const beam=program(place+`
 layout(location=0) in vec3 at;uniform mat3 aim;out float K;
 void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Position=place(q);}`,'in float K;out vec4 o;void main(){o=vec4(vec3(1.,.86,.58)*K*.16,0.);}');
+    return {landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,beam};
+  }
   /* ---- Kuviot ---- */
   const grain=(()=>{
     const n=256,h=new Float32Array(n*n);let low=9,high=-9;
@@ -1937,9 +2029,8 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
 
 
-  /* ---- Kolme taivasta kuviksi ---- */
-  const hours=[{mist:[.835,.625,.580],glow:[1.,.755,.455]},{mist:[.345,.325,.490],glow:[.840,.435,.355]},{mist:[.072,.112,.212],glow:[.150,.185,.305]}];
-  const skies=hours.map((q,i)=>{
+  /* ---- Kolme taivasta kuviksi. hours on ajan kolme hetkeä. ---- */
+  const skiesOf=(panorama,hours)=>hours.map((q,i)=>{
     const w=min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)),h=640,t=texture(w,h,null,{plain:1,clamp:1,round:1}),f=gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER,f);
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
@@ -1949,7 +2040,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);
     return t;
   });
-  const roofs=hours.map((q,i)=>{
+  const roofsOf=(dome,hours)=>hours.map((q,i)=>{
     const w=1024,t=texture(w,w,null,{plain:1,clamp:1}),f=gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
     gl.viewport(0,0,w,w);gl.disable(gl.DEPTH_TEST);gl.useProgram(dome.p);gl.uniform1i(dome.u.hour,i);
@@ -1958,7 +2049,8 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   });
 
   /* ---- Auringon näkyvyys maalle: vuorten, puiden ja talojen varjot samaan kuvaan ---- */
-  const ground=(()=>{
+  // trees, blocks, poles ja props ovat ajan omat luettelot. width on puun latvan leveys maassa.
+  const groundOf=(trees,blocks,poles,props,width)=>{
     const {H,NX,NZ,cell}=maps,flat=hypot(lamp[0],lamp[2]),ux=lamp[0]/flat,uz=lamp[2]/flat,rise=lamp[1]/flat;
     // Varjon korkeus valuu auringosta poispäin rivi riviltä: aurinko on pohjoisessa, joten aloitetaan pohjoisreunasta.
     const S=new Float32Array(NX*NZ),shiftX=ux/uz,down=cell/uz*rise,image=new ImageData(NX,NZ);
@@ -1974,11 +2066,11 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     g.imageSmoothingEnabled=true;g.drawImage(small,0,0,W,D);
     g.setTransform(kx,0,0,kz,-X0*kx,-Z0*kz);
     g.globalCompositeOperation='lighter';g.fillStyle='rgb(0,52,0)';
-    for(const t of Maa.trees)if(t.k<3){g.beginPath();g.arc(t.x,t.z,t.h*(t.k===1?.17:.16)+1.1,0,TAU);g.fill()}
-    for(const b of Maa.blocks)if(!b.rail){g.save();g.translate(b.x,b.z);g.rotate(-b.a);g.fillRect(-b.hw-.9,-b.hd-.9,b.hw*2+1.8,b.hd*2+1.8);g.restore()}
+    for(const t of trees)if(t.k<3){g.beginPath();g.arc(t.x,t.z,t.h*(t.k===1?.17:.16)+1.1,0,TAU);g.fill()}
+    for(const b of blocks)if(!b.rail){g.save();g.translate(b.x,b.z);g.rotate(-b.a);g.fillRect(-b.hw-.9,-b.hd-.9,b.hw*2+1.8,b.hd*2+1.8);g.restore()}
     g.globalCompositeOperation='multiply';
-    for(const t of Maa.trees){
-      const [sx,sz]=slope(t.x,t.z),l=t.h/max(.35,rise-(ux*sx+uz*sz)),r=t.k===3?t.h*.45:t.k===2?.35:t.h*(t.k===1?.155:.15),ex=t.x-ux*l,ez=t.z-uz*l,nx=-uz*r,nz=ux*r;
+    for(const t of trees){
+      const [sx,sz]=slope(t.x,t.z),l=t.h/max(.35,rise-(ux*sx+uz*sz)),r=t.k===3?t.h*.45:t.k===2?.35:t.h*(t.k===1?.155*width.koivu:.15*width.kuusi),ex=t.x-ux*l,ez=t.z-uz*l,nx=-uz*r,nz=ux*r;
       for(const [f,q] of [[1.1,150],[.82,96]]){
         g.fillStyle='rgb('+(t.k===2?q+60:q)+',255,255)';g.beginPath();
         if(t.k===3)g.ellipse((t.x+ex)/2,(t.z+ez)/2,l*.5+r*.7,r*f,atan2(-uz,-ux),0,TAU);
@@ -1994,9 +2086,9 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       const poly=p=>{g.beginPath();p.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fill()};
       poly(q);poly(q.map(([a,b])=>[a+X,b+Z]));for(let i=0;i<4;i++){const m=q[i],n=q[(i+1)%4];poly([m,n,[n[0]+X,n[1]+Z],[m[0]+X,m[1]+Z]])}
     };
-    for(const b of Maa.blocks)if(!b.rail)cast(b.x,b.z,b.a,b.hw,b.hd,min(b.h,14)*(b.why==='Seinä'?.82:1));
-    for(const p of Maa.poles)cast(p.x,p.z,p.a,.14,.14,8);
-    for(const p of Maa.props)if(p.k==='valo')cast(p.x,p.z,p.a,.09,.09,6);else if(p.k==='paali'||p.k==='tynnyri')cast(p.x,p.z,p.a,.6,.6,1.1);
+    for(const b of blocks)if(!b.rail)cast(b.x,b.z,b.a,b.hw,b.hd,min(b.h,14)*(b.why==='Seinä'?.82:1));
+    for(const p of poles)cast(p.x,p.z,p.a,.14,.14,8);
+    for(const p of props)if(p.k==='valo')cast(p.x,p.z,p.a,.09,.09,6);else if(p.k==='paali'||p.k==='tynnyri')cast(p.x,p.z,p.a,.6,.6,1.1);
     cast(Maa.station.x,Maa.station.z,Maa.station.a,6.4,3.4,4.7);
     const t=texture(W,D,null,{inner:gl.RG8,format:gl.RG,clamp:1,plain:1});
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,c);
@@ -2005,7 +2097,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     if(sharp)gl.texParameterf(gl.TEXTURE_2D,sharp.TEXTURE_MAX_ANISOTROPY_EXT,2);
     c.width=c.height=small.width=small.height=1;
     return t;
-  })();
+  };
   // Pintalajit: asfaltti, viljapelto, metsänpohja ja sora.
   const cover=(()=>{
     const {tar,crop,woods,dirt,NX,NZ}=maps,d=new Uint8Array(NX*NZ*4);
@@ -2239,8 +2331,6 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   const shown={tris:0,calls:0};
 
   /* ---- Hahmot. Mittasuhteet Kuuran laskijasta, vaatteet ja olemus Lautturin jäbästä. ---- */
-  const cloth={hood:0xebaf49,seam:0xc4812f,dark:0x9a5a26,jeans:0x4a5f86,knee:0x5a7199,cuff:0x8096b8,shoe:0xc8473a,sole:0xf4f0e4,
-    skin:0xeeb68a,cheek:0xe39a72,lip:0xb8604c,hair:0x4a2c22,hat:0xb64d29,brim:0x82311f,eye:0x2a2430,pack:0x50645c,strap:0x3a4642,wood:0xd3a062,grip:0x3a3038};
   const folds=(p,k=.004)=>bump(p,(x,y,z)=>k*(sin(y*47+x*30)*.6+sin(y*83-z*41+x*17)*.4),.008);
   const reflect_=s=>{const o=sheet();for(const [a,n,c,k,g] of s.p)o.v([-a[0],a[1],a[2]],[-n[0],n[1],n[2]],c,k,g);o.i.push(...s.i);return o};
   const mine=(s,ink=1)=>{const m=model(s,ink);m.self=1;return m};
@@ -2253,7 +2343,14 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     if(!i.length)return m;m.low=model({p,i},0);m.low.self=2;return m;
   }
   const G=.0190,eyeWhite=0xfdfbf6;
-  const parts={},cast=(s,h=.034,ink=1)=>caster(mine(s,ink),s,h);
+  const cast=(s,h=.034,ink=1)=>caster(mine(s,ink),s,h);
+  const rib=(p,k)=>bump(p,(x,y,z)=>.0026*cos(atan2(x,z)*k)*sat((.235-y)*16),.006);
+  // Hahmon kappaleet: osat/hahmot/<nimi>/ulkonako.js. Jos omaa ulkonäköä ei ole, käytetään ensimmäisen hahmon vaatteita kortin väreillä.
+  const Ulkonako={};
+  // Ensimmäisen hahmon vaatteet, pää, reppu ja maila. Värit tulevat kortista, mitat ovat kortin luiden mukaiset.
+  // Osat: hips coat chest arm fore thigh shin boot neck head hat pack bat sekä fist ja palm (oikea ja vasen).
+  Ulkonako.eka=cloth=>{
+  const parts={};
   parts.hips=cast(sculpt([folds(el(0,-.01,-.012,.128,.10,.108,cloth.jeans),.003),both(cap(.05,-.02,0,.085,-.075,.01,.084,.076,cloth.jeans,.03)),
     ring(0,.055,-.004,.118,.016,.018,cloth.grip,.01,.9)],G));
   parts.coat=cast(sculpt([folds(el(0,.055,-.004,.150,.125,.122,(x,y)=>y<-.030?cloth.dark:cloth.hood),.005),
@@ -2284,7 +2381,6 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     el(0,.070,-.064,.074,.052,.046,cloth.hair,.012),cap(-.03,.05,-.095,-.038,.012,-.108,.020,.007,cloth.hair,.01),cap(.02,.05,-.097,.03,.006,-.106,.020,.007,cloth.hair,.01),
     ...[[-.044,.055],[.020,.073],[.048,.052]].map(([x,z],i)=>cap(x*.9,.146,z*.98,x+.008,.122-.006*(i&1),z+.008,.0125,.004,cloth.hair,.006)),
     both(el(.072,.090,.004,.014,.044,.030,cloth.hair,.008)),both(el(.083,.080,-.006,.011,.020,.014,cloth.skin,.004))],.0090));
-  const rib=(p,k)=>bump(p,(x,y,z)=>.0026*cos(atan2(x,z)*k)*sat((.235-y)*16),.006);
   parts.hat=cast(sculpt([rib(el(0,.150,-.016,.088,.092,.100,cloth.hat),24),el(.004,.226,-.050,.044,.040,.050,cloth.hat,.055),
     rib(ring(0,.146,-.012,.083,.0170,.031,cloth.brim,.006,1.13),24),el(.006,.262,-.066,.034,.032,.034,0xf0d9b0,.004),
     cut(el(0,.066,.012,.082,.072,.115,cloth.hat)),cut(box(0,.0,-.02,.2,.1,.2,.01,cloth.hat))],.0120));
@@ -2293,7 +2389,9 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     both(cap(.075,.205,-.10,.085,.215,.045,.017,.015,cloth.strap)),both(cap(.085,.215,.045,.098,.03,.100,.015,.014,cloth.strap)),both(cap(.095,.14,-.16,.108,.0,-.13,.016,.014,cloth.strap))],.0195));
   parts.bat=cast(sculpt([cap(0,-.03,0,0,.24,0,.0175,.0175,(x,y)=>abs(y*26%1)<.2?0x57484c:cloth.grip),el(0,-.045,0,.028,.016,.028,cloth.grip),
     cap(0,.24,0,0,.46,0,.018,.033,cloth.wood,.02),cap(0,.46,0,0,.80,0,.034,.043,(x,y)=>abs(y-.60)<.018?cloth.shoe:cloth.wood,.02)],.0165));
-
+  return parts;
+  };
+  const puku=k=>kerran(Ulkonako[k.tunnus]||Ulkonako.eka,k.varit);
   /* ---- Zombit: laihat, vinot ja repaleiset. Vaatteiden ja ihon väri tulee värisarjoista. ---- */
   const A1=0xffffff,A2=0xc9c9c9,A3=0x9b9b9b,B1=0xfffffe,B2=0xc4c4c3,C1=0xfffefe,C2=0xd2d1d1,C3=0x9f9e9e,gore=0x5a2f33,bone_=0xe9dfc8,glowEye=0xf6e86a;
   function undead(h){
@@ -2416,8 +2514,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     return {right:mine(sail),left:mine(reflect_(sail)),mast:mine(mast)};
   })();
 
-  /* ---- Puut yksikön korkuisina. Kolme tarkkuutta samasta muodosta ja neljäs taivaanrantaan. ---- */
-  const flora=[[],[],[],[]],leaf={low:0x24504d,mid:0x3f6f52,top:0x93a052,gold:0xe9a93c,gold2:0xf6cb5c,rust:0xc9742f,trunk:0x6a4a3f,white:0xe9e1da};
+  /* ---- Puiden ja kasvien työkalut: tarkkuudet ja niiden liukuma. Itse kasvit ovat kansiossa ajat/. ---- */
   // Tarkan mallin jokaiselle pisteelle etsitään lähin kohta karkeammasta pinnasta: paikka, suunta ja väri.
   function towards(m,a,b,far){
     const n=a.p.length,raw=new Float32Array(n*4),ex=new Uint8Array(n*8),bs=new Int8Array(ex.buffer),count=b.i.length/3,T=new Float32Array(count*13);
@@ -2449,67 +2546,11 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     load(raw,[[7,4,gl.FLOAT,false,16,0]]);load(ex,[[8,3,gl.BYTE,true,8,0],[9,3,gl.UNSIGNED_BYTE,true,8,4]]);gl.bindVertexArray(null);
   }
   gl.vertexAttrib4f(7,0,0,0,0);
+  // Metriä, joiden sisällä puu, kivi ja molempien keskimmäinen tarkkuus piirretään. Malli on liukunut karkeampaan ennen rajaa, joten vaihto ei näy.
+  const treeNear=25,stoneNear=40,plantMid=70;
   // Ohut runko katoaa ruudukkoon, joten se lisätään kaikkiin tarkkuuksiin putkena (stem) ja pysyy samana lähestyttäessä.
-  const three=(make,h,paintBy,ao,stem)=>{const g=[1.1,1.9,3.3].map((k,i)=>{const s=sculpt(make(i),h*k,paintBy,ao);stem?.(s,i);return s}),m=g.map((q,i)=>model(q,i?0:1));towards(m[0],g[0],g[1],h===.062?40:25);towards(m[1],g[1],g[2],70);return m};
-  // Taivaanrannan puu: pari kartiota. Samat kärjet leivotaan myös metsälohkoihin.
-  function distantTree(s,k,v,o=[0,0,0],h=1,shade=0){
-    const p=(x,y,z)=>[o[0]+x*h,o[1]+y*h,o[2]+z*h],c=(a,b)=>tint(a,b,shade);
-    if(k===0){s.tube(p(0,-.03,0),p(0,.50,0),.150*h,c(0x274f4b,0x35604f),.085*h,5);s.tube(p(0,.36,0),p(0,1,0),.112*h,c(0x4d7650,0x6a8552),.003*h,5)}
-    else if(k===1){s.tube(p(0,-.03,0),p(0,.42,0),.016*h,leaf.white,.012*h,3);s.tube(p(0,.24,0),p(0,.62,0),.075*h,c(0xc98a34,0xb97431),.180*h,5);s.tube(p(0,.62,0),p(0,.98,0),.180*h,c(0xe8ab40,0xf0c050),.030*h,5)}
-    else s.tube(p(0,-.03,0),p(.03,.95,0),.026*h,0x7d6b68,.006*h,3);
-  }
-  for(let v=0;v<3;v++){
-    const tiers=6+v,turnBy=v*1.3;
-    const crown={c:0,k:0,b:[-.2,-.04,-.2,.2,1.02,.2],f:(x,y,z)=>{
-      const a=atan2(z,x),t=(1-y)*tiers,i=floor(t),s=t-i,R=.186*max(0,1-y)**.80*(.44+.56*s)*(1+.20*sin(a*5+i*2.1+turnBy)+.05*sin(a*9-i*3.3));
-      return max((hypot(x,z)-R-.006)*.62,-y+.05,y-1);
-    }};
-    flora[0].push(three(()=>[crown,cap(0,-.04,0,0,.12,0,.020,.018,leaf.trunk)],.026,(c,x,y,z,n)=>c||tint(tint(leaf.low,leaf.mid,smooth((n[1]+.25+.12*sin(x*44+y*30)*sin(z*41))/.5)),leaf.top,smooth((n[1]-.42+.16*sin(x*37+y*51))/.26)*.8),.05));
-    {const s=sheet();distantTree(s,0,v);flora[0][v].push(model(s))}
-    // Syyskoivu: valkoinen runko ja kultaiset lehtipilvet.
-    const knobs=Array.from({length:9},(_,i)=>{const y=.40+.52*i/8,a=i*2.4+v*1.1,r=.115*(1-abs(y-.60)*1.5);return [cos(a)*r,y,sin(a)*r,rand(.075,.115)*(1.15-.55*smooth((y-.6)/.35))]});
-    const lean=rand(-.03,.03),leafy=p=>bump(p,(x,y,z)=>.013*sin(x*71+y*23)*sin(y*67-z*31)*sin(z*73+x*19),.014);
-    flora[1].push(three(()=>[
-      ...knobs.map(([x,y,z,r])=>leafy(el(x+lean,y,z,r,r*.88,r,1,.035)))],.0290,(c,x,y,z,n)=>c>1?c:tint(tint(leaf.rust,leaf.gold,smooth((n[1]+.45)/.6)),leaf.gold2,smooth((n[1]-.25+.25*sin(x*40+z*33))/.4)),.06,(s,i)=>{
-        const q=k=>[lean*k,-.04+.66*k,0],r=k=>.0160-.0065*k,part=(a,b,c,n)=>s.tube(q(a),q(b),r(a),c,r(b),n);if(i)return part(0,.74,tint(leaf.white,0x4a4246,.16),5-i);
-        let k=0;for(const e of [.13,.30,.41,.58,.72]){part(k,e,leaf.white,6);part(e,k=e+.022,0x4a4246,6)}part(k,.95,leaf.white,6);
-        s.tube(q(.62),[.09,.56,.03],.007,leaf.white,.004,3);s.tube(q(.56),[-.08,.52,-.04],.007,leaf.white,.004,3);
-      }));
-    {const s=sheet();distantTree(s,1,v);flora[1][v].push(model(s))}
-    // Kivi: lohkeama, jonka laella on jäkälää.
-    const cuts=Array.from({length:7},()=>[unit([rand(-1,1),rand(-.3,1),rand(-1,1)]),rand(.33,.47)]);
-    const boulder={c:0,k:0,b:[-.62,-.25,-.62,.62,.9,.62],f:(x,y,z)=>{let d=hypot(x/.6,(y-.25)/.62,z/.56)*.56-.56;for(const [n,r] of cuts)d=max(d,(x*n[0]+(y-.25)*n[1]+z*n[2])-r);return d-.016*sin(x*17+v)*sin(y*15)*sin(z*19)}};
-    flora[3].push(three(()=>[boulder],.062,(c,x,y,z,n)=>tint(tint(0x6f6a7e,0x968a92,smooth(.5+1.4*sin(y*23+x*9))),0xa09a58,smooth((n[1]-.62+.12*sin(x*13+z*11))/.10)*.8),.08));flora[3][v].push(flora[3][v][2]);
-  }
-  for(let v=0;v<3;v++){
-    const start=seed;
-    flora[2].push([0,1,2,3].map(l=>{
-      seed=start+9;
-      const s=sheet(),n=l>2?3:l?4:7;let a=[0,-.03,0],d=unit([rand(-.09,.09),1,rand(-.09,.09)]),r=.024;
-      for(let i=0;i<7;i++){
-        const b=add(a,mul(d,.13));
-        s.tube(a,b,r,tint(0x7a6664,0x9b8580,random()),r*.86,n);
-        if(i>1)for(let k=0;k<2;k++){const q=unit([rand(-1,1),rand(-.35,.5),rand(-1,1)]),e=add(b,mul(q,rand(.05,.17)*(1-i*.07)));if(l>2&&k)continue;s.tube(b,e,r*.36,0x8a7470,.0025,3)}
-        a=b;r*=.87;d=unit([d[0]+rand(-.11,.11),1,d[2]+rand(-.11,.11)]);
-      }
-      return model(s,l?0:1);
-    }));
-  }
-  // Heinätupsu, vilja ja kukkiva horsma: vauhti näkyy tien reunassa.
-  const tufts=[0,1,2].map(v=>{
-    const s=sheet(),n=v===1?11:9;
-    for(let i=0;i<n;i++){
-      const a=rand(0,TAU),r=rand(0,v===1?.26:.16),o=[cos(a)*r,-.05,sin(a)*r],h=v===1?rand(.72,.98):rand(.28,.62)*(v===2?1.25:1),bend=[cos(a)*rand(.05,.22),0,sin(a)*rand(.05,.22)],q=[-sin(a),0,cos(a)],w=v===1?.012:.020;
-      const m=add(o,add(mul(bend,.35),[0,h*.6,0])),t=add(o,add(bend,[0,h,0])),up=[0,1,0];
-      const lo=v===1?0x875f31:v===2?0x515f3a:0x575c36,hi=v===1?0xc18a42:v===2?0xa84c6a:random()<.5?0x9f8044:0x827c3e;
-      const A=s.v(sub(o,mul(q,w)),up,lo,.7),B=s.v(add(o,mul(q,w)),up,lo,.7),C=s.v(sub(m,mul(q,w*.8)),up,tint(lo,hi,.6),.85),D=s.v(add(m,mul(q,w*.8)),up,tint(lo,hi,.6),.85),E=s.v(t,up,hi,.95);
-      s.i.push(A,B,D,A,D,C,C,D,E);
-      if(v===1){const k=mul(q,.026);s.i.push(s.v(sub(m,k),up,hi,.9),s.v(add(m,k),up,hi,.9),s.v(add(t,[0,.05,0]),up,0xcf9c4e,1))}
-    }
-    return model(s);
-  });
-
-  /* ---- Rakennukset. Etuseinä katsoo z-suuntaan, origo maassa. ---- */
+  const three=(make,h,paintBy,ao,stem)=>{const g=[1.1,1.9,3.3].map((k,i)=>{const s=sculpt(make(i),h*k,paintBy,ao);stem?.(s,i);return s}),m=g.map((q,i)=>model(q,i?0:1));towards(m[0],g[0],g[1],h===.062?stoneNear:treeNear);towards(m[1],g[1],g[2],plantMid);return m};
+  /* ---- Rakentamisen työkalut: värit, seinät, ikkunat ja harjakatto. Itse talot ovat kansiossa ajat/. ---- */
   const wall={base:0xffffff,shade:0xe2e2e2,white:0xf2ead8,stone:0x8a8390,stone2:0x716a7c,roof:0x54465a,roof2:0x6b5563,glass:0x3c4c6c,lit:0xffca62,dark:0x3a323c,wood:0x9a6a48,board:0xb08a5e,red:0xb23c30,metal:0x9aa3ae,tar:0x4c4656};
   const at0=basis([0,0,0]);
   const face=(k,w,d)=>k===0?basis([0,0,d]):k===1?basis([w,0,0],[0,0,-1],Y,X):k===2?basis([0,0,-d],[-1,0,0],Y,[0,0,-1]):basis([-w,0,0],Z,Y,[-1,0,0]);
@@ -2532,8 +2573,171 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   }
   // Kaukaa sama talo ilman karmeja, listoja ja muuta ohutta.
   const plainSheet=()=>{const s=sheet(),box=s.box;s.box=(b,x,y,z,w,h,d,...r)=>{const q=[w,h,d].sort((a,b)=>b-a);if(q[1]>1&&q[2]>.25)box.call(s,b,x,y,z,w,h,d,...r)};return s};
-  const raise=sheet=>({
-    talo:[0,1].map(v=>{
+  /* ---- Yhteinen tavara: johdot, liekit, pallot ja linnut. Romut ja katutavara ovat kansiossa ajat/. ---- */
+  const wiresOf=(poles,color)=>{
+    const s=sheet();
+    for(const p of poles)if(p.to)for(const x of [-.95,.95]){
+      const q=o=>[o.x+cos(o.a)*x,o.y+7.86,o.z-sin(o.a)*x],a=q(p.to),b=q(p),n=7,l=t=>add(mix(a,b,t),[0,-3.2*t*(1-t),0]);
+      for(let i=0;i<n;i++)s.tube(l(i/n),l((i+1)/n),.016,color,.016,3);
+    }
+    return model(s);
+  };
+  // Liekki: kolme sisäkkäistä hehkuvaa kielekettä, jotka elävät omaan tahtiinsa.
+  const flame=(()=>{const s=sheet();s.shine=()=>-1;s.tube([0,0,0],[0,.36,0],.62,A1,1,7);s.tube([0,.36,0],[0,1.0,0],1,A1,.52,7);s.tube([0,1.0,0],[0,2.0,0],.52,A1,.02,7);return model(s)})();
+  const ember=(()=>{const s=sheet();s.shine=()=>-1;s.tube([0,-1,0],[0,0,0],.02,A1,.8,5);s.tube([0,0,0],[0,1,0],.8,A1,.02,5);return model(s)})();
+  // Pöly ja savu ovat kiinteitä palloja kuten Kuuran lumi.
+  const ball=(()=>{
+    const g=(1+sqrt(5))/2,v=[[-1,g,0],[1,g,0],[-1,-g,0],[1,-g,0],[0,-1,g],[0,1,g],[0,-1,-g],[0,1,-g],[g,0,-1],[g,0,1],[-g,0,-1],[-g,0,1]].map(unit),s=sheet();
+    const f=[0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1],at=q=>s.v(q,q,A1,.86);
+    for(let i=0;i<f.length;i+=3){const [a,b,c]=[f[i],f[i+1],f[i+2]].map(k=>v[k]),d=unit(add(a,b)),e=unit(add(b,c)),h=unit(add(c,a)),k=[a,b,c,d,e,h].map(at);s.i.push(k[0],k[3],k[5],k[3],k[1],k[4],k[5],k[4],k[2],k[3],k[4],k[5])}
+    return model(s);
+  })();
+  // Pisara: pyöreä pää ja kapeneva häntä, 24 kolmiota.
+  const bead=(()=>{const s=sheet();s.tube([0,.95,0],[0,.35,0],.25,A1,.95,6);s.tube([0,.35,0],[0,-1.3,0],.95,A1,.04,6);return model(s)})();
+  const crow=(()=>{const s=sculpt([el(0,0,0,.08,.085,.17,0x2b2731),el(0,.06,.16,.05,.05,.06,0x2b2731,.03),cap(0,.05,.2,0,.04,.27,.016,.004,0x4a4450),cap(0,0,-.14,0,.01,-.30,.03,.055,0x2b2731,.02)],.05);return model(s)})();
+  const wing=(()=>{const s=sheet();s.quad([0,0,-.10],[.34,.02,-.12],[.31,.02,.06],[0,0,.11],0x2b2731,Y);s.tri([.34,.02,-.12],[.62,0,-.14],[.31,.02,.06],0x3a3542,Y);return model(s)})();
+  const clods=model((()=>{const s=sheet();s.box(at0,0,0,0,1,1,1,0x8a6a4c);return s})());
+
+  /* ---- Ajat ----
+     Jokaisella ajalla on kolme osaa: talot, luonto ja valo (osat/ajat/<aika>/). Mitä ajalta puuttuu, lainataan nykyajasta.
+     Paikat, tiet ja törmäykset ovat maailmassa (maa.js) ja kaikille samat. */
+  const Ajat={nyky:{},tuleva:{}};
+  // Oma satunnaisjono: sama siemen antaa aina saman kasvin, eikä uusi malli muuta muita.
+  function arpa(siemen,f){const kept=seed;seed=siemen;const r=f();seed=kept;return r}
+  /* Nykyajan luonto ja irtotavara: kasvit, maan ja tien värit, romut, tolpat, tynnyrit.
+     Tulevaisuuden vastine on ajat/tuleva/luonto.js. Mitä sieltä puuttuu, tulee täältä. */
+  Ajat.nyky.luonto=(()=>{
+  const leaf={low:0x24504d,mid:0x3f6f52,top:0x93a052,gold:0xe9a93c,gold2:0xf6cb5c,rust:0xc9742f,trunk:0x6a4a3f,white:0xe9e1da};
+  // Kaukainen puu: pari kartiota. s on arkki, johon piirretään, k laji (0 kuusi, 1 koivu, 2 kelo), o paikka, h korkeus, shade 0–1 vaihtelee sävyä.
+  // Samasta puusta leivotaan metsälohkot.
+  function kaukopuu(s,k,v,o=[0,0,0],h=1,shade=0){
+    const p=(x,y,z)=>[o[0]+x*h,o[1]+y*h,o[2]+z*h],c=(a,b)=>tint(a,b,shade);
+    if(k===0){s.tube(p(0,-.03,0),p(0,.50,0),.150*h,c(0x274f4b,0x35604f),.085*h,5);s.tube(p(0,.36,0),p(0,1,0),.112*h,c(0x4d7650,0x6a8552),.003*h,5)}
+    else if(k===1){s.tube(p(0,-.03,0),p(0,.42,0),.016*h,leaf.white,.012*h,3);s.tube(p(0,.24,0),p(0,.62,0),.075*h,c(0xc98a34,0xb97431),.180*h,5);s.tube(p(0,.62,0),p(0,.98,0),.180*h,c(0xe8ab40,0xf0c050),.030*h,5)}
+    else s.tube(p(0,-.03,0),p(.03,.95,0),.026*h,0x7d6b68,.006*h,3);
+  }
+  // Kauimmainen metsä vielä karkeampana. Keloja ei piirretä enää.
+  const kaukometsa=(s,k,o,h,shade)=>{
+    const p=(x,y,z)=>[o[0]+x*h,o[1]+y*h,o[2]+z*h],c=(a,b)=>tint(a,b,shade);
+    if(k===0){s.tube(p(0,-.03,0),p(0,.45,0),.135*h,c(0x274f4b,0x35604f),.095*h,4);s.tube(p(0,.45,0),p(0,1,0),.095*h,c(0x46704e,0x638052),.003*h,4)}
+    else if(k===1){s.tube(p(0,.10,0),p(0,.58,0),.05*h,c(0xc98a34,0xb97431),.165*h,4);s.tube(p(0,.58,0),p(0,.97,0),.165*h,c(0xe0a53c,0xe6b64c),.03*h,4)}
+  };
+  return {
+  varit:{
+    // Viisi autojen maalia.
+    autot:[0xb23a2e,0x3f7f8a,0xd9a441,0xcfc6b4,0x55606e],
+    // Jokaisella pinnalla kolme sävyä: valo, puolivalo ja varjo. Pareissa on kaksi laikkua, jotka vaihtelevat.
+    maa:{
+      niitty:{valo:[[.660,.640,.300],[.890,.705,.330]],puoli:[[.405,.460,.290],[.560,.490,.300]],varjo:[[.215,.310,.330],[.285,.330,.350]]},
+      metsa:{valo:[.600,.470,.255],puoli:[.330,.345,.245],varjo:[.165,.235,.275]},
+      kaukometsa:{valo:[[.38,.42,.27],[.62,.47,.24]],puoli:[[.195,.29,.265],[.32,.33,.24]],varjo:[.135,.215,.275]},
+      pelto:{valo:[[.860,.600,.270],[1,.800,.400]],puoli:[[.560,.420,.270],[.720,.555,.320]],varjo:[.345,.330,.345]},
+      sora:{valo:[.900,.735,.525],puoli:[.590,.500,.430],varjo:[.330,.335,.390]},
+      tienpohja:{valo:[.800,.590,.430],puoli:[.520,.410,.365],varjo:[.295,.275,.330]},
+      kallio:{valo:[[.700,.470,.420],[.980,.700,.540]],puoli:[[.420,.350,.420],[.600,.470,.490]],varjo:[[.235,.250,.385],[.330,.330,.460]]},
+      lumi:{valo:[1,.860,.760],puoli:[.780,.660,.760],varjo:[.500,.520,.750]}
+    },
+    // Tien pinnassa kaksi sävyä: valo ja varjo. halkeamia 0–.3, viivat 0–1 (paljonko ajoratamaalauksesta on jäljellä).
+    tie:{
+      asfaltti:{valo:[[.585,.500,.500],[.690,.580,.545]],varjo:[[.245,.255,.355],[.300,.300,.395]]},
+      kaytava:{valo:[.800,.680,.590],varjo:[.360,.350,.440]},
+      paikka:{valo:[.500,.430,.460],varjo:[.215,.225,.330]},
+      halkeama:{valo:[.330,.275,.330],varjo:[.160,.165,.255]},halkeamia:.1,
+      viiva:{valo:[1,.900,.730],varjo:[.560,.545,.640]},viivat:.73
+    },
+    vesi:{syva:[.170,.290,.370],vaahto:[.96,.86,.80]}
+  },
+  // Puun varjon leveys maassa: 1 on täysi latva, .3 pelkkä runko.
+  varjo:{kuusi:1,koivu:1},
+  /* Kasvit ovat yhden korkuisia. v on 0–2 (kolme yksilöä), tulos kolme tarkkuutta lähimmästä alkaen.
+     Neljäs, kaukaisin, tehdään kaukopuusta, ellei sitä anneta. arpa(siemen, f) antaa aina samat satunnaisluvut. */
+  kuusi:v=>{
+    const tiers=6+v,turnBy=v*1.3;
+    const crown={c:0,k:0,b:[-.2,-.04,-.2,.2,1.02,.2],f:(x,y,z)=>{
+      const a=atan2(z,x),t=(1-y)*tiers,i=floor(t),s=t-i,R=.186*max(0,1-y)**.80*(.44+.56*s)*(1+.20*sin(a*5+i*2.1+turnBy)+.05*sin(a*9-i*3.3));
+      return max((hypot(x,z)-R-.006)*.62,-y+.05,y-1);
+    }};
+    const m=three(()=>[crown,cap(0,-.04,0,0,.12,0,.020,.018,leaf.trunk)],.026,(c,x,y,z,n)=>c||tint(tint(leaf.low,leaf.mid,smooth((n[1]+.25+.12*sin(x*44+y*30)*sin(z*41))/.5)),leaf.top,smooth((n[1]-.42+.16*sin(x*37+y*51))/.26)*.8),.05);
+    return m;
+  },
+  // Syyskoivu: valkoinen runko ja kultaiset lehtipilvet.
+  koivu:v=>arpa([2341118863,2570945021,3143776891][v],()=>{
+    const knobs=Array.from({length:9},(_,i)=>{const y=.40+.52*i/8,a=i*2.4+v*1.1,r=.115*(1-abs(y-.60)*1.5);return [cos(a)*r,y,sin(a)*r,rand(.075,.115)*(1.15-.55*smooth((y-.6)/.35))]});
+    const lean=rand(-.03,.03),leafy=p=>bump(p,(x,y,z)=>.013*sin(x*71+y*23)*sin(y*67-z*31)*sin(z*73+x*19),.014);
+    const m=three(()=>[
+      ...knobs.map(([x,y,z,r])=>leafy(el(x+lean,y,z,r,r*.88,r,1,.035)))],.0290,(c,x,y,z,n)=>c>1?c:tint(tint(leaf.rust,leaf.gold,smooth((n[1]+.45)/.6)),leaf.gold2,smooth((n[1]-.25+.25*sin(x*40+z*33))/.4)),.06,(s,i)=>{
+        const q=k=>[lean*k,-.04+.66*k,0],r=k=>.0160-.0065*k,part=(a,b,c,n)=>s.tube(q(a),q(b),r(a),c,r(b),n);if(i)return part(0,.74,tint(leaf.white,0x4a4246,.16),5-i);
+        let k=0;for(const e of [.13,.30,.41,.58,.72]){part(k,e,leaf.white,6);part(e,k=e+.022,0x4a4246,6)}part(k,.95,leaf.white,6);
+        s.tube(q(.62),[.09,.56,.03],.007,leaf.white,.004,3);s.tube(q(.56),[-.08,.52,-.04],.007,leaf.white,.004,3);
+      });
+    return m;
+  }),
+  // Kelo: paljas harmaa runko oksineen.
+  kelo:v=>{
+    return [0,1,2,3].map(l=>arpa([298938505,441481343,4070086349][v]+9,()=>{
+      const s=sheet(),n=l>2?3:l?4:7;let a=[0,-.03,0],d=unit([rand(-.09,.09),1,rand(-.09,.09)]),r=.024;
+      for(let i=0;i<7;i++){
+        const b=add(a,mul(d,.13));
+        s.tube(a,b,r,tint(0x7a6664,0x9b8580,random()),r*.86,n);
+        if(i>1)for(let k=0;k<2;k++){const q=unit([rand(-1,1),rand(-.35,.5),rand(-1,1)]),e=add(b,mul(q,rand(.05,.17)*(1-i*.07)));if(l>2&&k)continue;s.tube(b,e,r*.36,0x8a7470,.0025,3)}
+        a=b;r*=.87;d=unit([d[0]+rand(-.11,.11),1,d[2]+rand(-.11,.11)]);
+      }
+      return model(s,l?0:1);
+    }));
+  },
+  // Kivi: lohkeama, jonka laella on jäkälää.
+  kivi:v=>arpa([2068887905,159312831,110781613][v],()=>{
+    const cuts=Array.from({length:7},()=>[unit([rand(-1,1),rand(-.3,1),rand(-1,1)]),rand(.33,.47)]);
+    const boulder={c:0,k:0,b:[-.62,-.25,-.62,.62,.9,.62],f:(x,y,z)=>{let d=hypot(x/.6,(y-.25)/.62,z/.56)*.56-.56;for(const [n,r] of cuts)d=max(d,(x*n[0]+(y-.25)*n[1]+z*n[2])-r);return d-.016*sin(x*17+v)*sin(y*15)*sin(z*19)}};
+    const m=three(()=>[boulder],.062,(c,x,y,z,n)=>tint(tint(0x6f6a7e,0x968a92,smooth(.5+1.4*sin(y*23+x*9))),0xa09a58,smooth((n[1]-.62+.12*sin(x*13+z*11))/.10)*.8),.08);m.push(m[2]);return m;
+  }),
+  kaukopuu,kaukometsa,
+  // Heinätupsu, vilja ja kukkiva horsma.
+  heina:v=>arpa([2757713619,1637609649,1604670834][v],()=>{
+    const s=sheet(),n=v===1?11:9;
+    for(let i=0;i<n;i++){
+      const a=rand(0,TAU),r=rand(0,v===1?.26:.16),o=[cos(a)*r,-.05,sin(a)*r],h=v===1?rand(.72,.98):rand(.28,.62)*(v===2?1.25:1),bend=[cos(a)*rand(.05,.22),0,sin(a)*rand(.05,.22)],q=[-sin(a),0,cos(a)],w=v===1?.012:.020;
+      const m=add(o,add(mul(bend,.35),[0,h*.6,0])),t=add(o,add(bend,[0,h,0])),up=[0,1,0];
+      const lo=v===1?0x875f31:v===2?0x515f3a:0x575c36,hi=v===1?0xc18a42:v===2?0xa84c6a:random()<.5?0x9f8044:0x827c3e;
+      const A=s.v(sub(o,mul(q,w)),up,lo,.7),B=s.v(add(o,mul(q,w)),up,lo,.7),C=s.v(sub(m,mul(q,w*.8)),up,tint(lo,hi,.6),.85),D=s.v(add(m,mul(q,w*.8)),up,tint(lo,hi,.6),.85),E=s.v(t,up,hi,.95);
+      s.i.push(A,B,D,A,D,C,C,D,E);
+      if(v===1){const k=mul(q,.026);s.i.push(s.v(sub(m,k),up,hi,.9),s.v(add(m,k),up,hi,.9),s.v(add(t,[0,.05,0]),up,0xcf9c4e,1))}
+    }
+    return model(s);
+  }),
+  // Romut. i 0 lähellä, 1 kaukana. Maali tulee autojen väreistä (A1).
+  auto:i=>model(sculpt([box(0,.60,0,.88,.27,2.12,.16,(x,y,z)=>{
+        if(z>2.0&&abs(x)>.48&&y>.56&&y<.76)return 0xe9e2cf;if(z<-2.0&&abs(x)>.50&&y>.58&&y<.76)return 0x9c2f2a;if(y<.44)return 0x34303a;return abs(z)>2.02&&abs(x)<.42&&y<.72?0x2b2a33:A1}),
+      box(0,1.10,-.22,.74,.32,1.12,.20,(x,y,z)=>y>1.33?A1:abs(x)>.55&&abs(z+.22)<.07?A1:y>.90?0x33405c:A1,.10),
+      ...[-1.32,1.32].flatMap(z=>[-.80,.80].map(x=>cap(x-.10*sign(x),.33,z,x+.06*sign(x),.33,z,.33,.33,0x27242c))),...[-1.32,1.32].flatMap(z=>[-.90,.90].map(x=>cap(x-.02*sign(x),.33,z,x,.33,z,.15,.15,0xaab0ba)))],[.085,.20][i]),i?0:1),
+  bussi:()=>{const s=sheet();s.box(at0,0,1.62,0,2.5,2.25,10.4,0xd98f3a);s.box(at0,0,.62,0,2.44,.5,10.2,0x4a4450);s.box(at0,0,2.86,0,2.3,.26,10.1,0xf0e4c8);s.box(at0,0,1.15,0,2.56,.18,10.44,0x7a3b34);
+      for(const x of [-1,1]){const f=basis([x*1.25,0,0],[0,0,-x],Y,[x,0,0]);for(let i=0;i<7;i++)s.box(f,-4.1+i*1.32,2.05,.02,1.12,.95,.06,i===2&&x>0?wall.board:0x33405c);for(const z of [-3.2,3.3])s.tube([x*1.02,.48,z],[x*1.30,.48,z],.48,0x27242c,.48,12),s.tube([x*1.28,.48,z],[x*1.32,.48,z],.24,0xaab0ba,.24,10)}
+      for(const z of [-1,1]){const f=basis([0,0,z*5.2],[z,0,0],Y,[0,0,z]);s.box(f,0,2.0,.02,2.1,1.25,.06,0x33405c);for(const x of [-.9,.9])s.box(f,x,.95,.03,.34,.22,.08,z>0?0xe9e2cf:0x9c2f2a)}return model(s,1)},
+  rekka:()=>{const s=sheet();s.box(at0,0,2.1,-1.3,2.62,2.7,8.8,0xe5dcc8);s.box(at0,0,2.1,-1.3,2.66,.35,8.82,0x2f7f78);s.box(at0,0,.66,-1,1.5,.3,9.6,0x34303a);s.box(at0,0,1.75,4.95,2.4,2.4,1.9,wall.red);s.box(at0,0,1.05,5.95,2.42,1.0,.5,wall.red);s.box(at0,0,2.35,5.93,2.1,.95,.06,0x33405c);
+      for(const x of [-1,1]){s.box(at0,x*1.21,2.3,5.1,.06,.9,1.1,0x33405c);for(const z of [-4.6,-3.4,5.1])s.tube([x*.95,.5,z],[x*1.32,.5,z],.5,0x27242c,.5,12),s.tube([x*1.30,.5,z],[x*1.34,.5,z],.25,0xaab0ba,.25,10);s.box(at0,x*.9,1.0,6.22,.36,.24,.06,0xe9e2cf)}
+      for(const x of [-.65,.65])s.box(at0,x,2.1,-5.73,1.25,2.6,.08,0xd2c6ad);return model(s,1)},
+  // Sähkötolppa. Johdot kiinnittyvät korkeudelle 7,86 kohtiin x ±0,95.
+  pylvas:()=>{const s=sheet();s.tube([0,-1.2,0],[0,8.1,0],.15,0x7d6353,.10,7);s.box(at0,0,7.55,0,2.1,.14,.14,0x6d5548);for(const x of [-.95,.95])s.tube([x,7.6,0],[x,7.86,0],.06,0xd9e2df,.04,5);s.box(at0,.16,5.3,0,.10,.5,.4,wall.metal);return model(s,1)},
+  // on 1 palaa, 0 ei.
+  lamppu:on=>{const s=sheet();s.tube([0,-.8,0],[0,5.6,0],.085,0x4b4a58,.055,7);s.tube([0,5.5,0],[0,5.85,-1.35],.05,0x4b4a58,.045,6);s.box(at0,0,5.80,-1.5,.34,.14,.66,0x4b4a58);s.box(at0,0,5.70,-1.52,.26,.09,.52,on?wall.lit:0x6a6a78);return model(s,1)},
+  tynnyri:()=>{const s=sheet();s.tube([0,-.1,0],[0,.98,0],.40,0x8f4f38,.40,12);for(const y of [.28,.62,.94])s.tube([0,y,0],[0,y+.05,0],.43,0x6e3a2e,.43,12);for(let i=0;i<12;i++){const a=i*TAU/12,b=(i+1)*TAU/12;s.tri([0,.9,0],[cos(a)*.39,.9,sin(a)*.39],[cos(b)*.39,.9,sin(b)*.39],0xffb04a,Y)}return model(s,1)},
+  paali:()=>model(sculpt([swing(bump(ring(0,0,0,.36,.36,.60,0xe0b04c),(x,y,z)=>.012*sin(hypot(x,z)*60)),'z',[0,0,0],PI/2)],.155,(c,x,y,z,n)=>abs(n[0])>.7?tint(0xc58f38,0xf0c868,.5+.5*sin(hypot(y,z)*44)):0xe0b04c),1),
+  reunapaalu:()=>{const s=sheet();s.box(at0,0,.45,0,.11,1.1,.09,0xf1ece2);s.box(at0,0,.82,0,.125,.16,.10,0x34303a);s.box(at0,0,.82,.052,.06,.11,.012,0xffb04a);s.box(at0,0,.82,-.052,.06,.11,.012,0xffb04a);return model(s,1)},
+  // Kaide metrin mittaisena, venytetään pituuteen.
+  kaide:()=>{const s=sheet();for(const [y,h,c] of [[.62,.16,0xb9bec8],[.46,.12,0x8f96a3]])s.box(at0,0,y,.5,.07,h,1.002,c);s.box(at0,0,.10,.02,.09,1.2,.035,0x79808e);return model(s,1)},
+  // Lankkuramppi: puolileveys 1, pituus 1, korkeus 1. Muoto on sama kuin törmäyksessä.
+  ramppi:()=>{const s=sheet(),n=9;for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n,f=t=>pow(t,1.18),c=[0xc08a54,0xb27c49,0xcb9a62][i%3];s.quad([-1,f(a)+.012,a],[1,f(a)+.012,a],[1,f(b)+.004,b-.012],[-1,f(b)+.004,b-.012],c,unit([0,.4,-.3]));for(const x of [-1,1])s.quad([x,-.3,a],[x,-.3,b],[x,f(b),b],[x,f(a),a],0x8a5c3a,[sign(x),0,0])}
+    s.quad([-1,-.3,1],[1,-.3,1],[1,1,1],[-1,1,1],0x7a5034,Z);return model(s,1)},
+  johto:0x2e2832
+  };
+  })();
+  /* Nykyajan rakennukset. Tulevaisuuden raunio samasta talosta on ajat/tuleva/talot.js. Mitä sieltä puuttuu, tulee täältä.
+     Etuseinä katsoo z-suuntaan, origo on maassa ja pohja mahtuu mittoihin Maa.sizes. sheet on tyhjä arkki: samasta reseptistä
+     tehdään tarkka talo ja kaukomalli, joten arkkia ei luoda itse muulla nimellä. Tulos on luettelo muunnelmista. */
+  Ajat.nyky.talot={
+    // Neljä seinämaalia. Seinä, jonka väri on wall.base, saa maalin.
+    varit:[0xb5483a,0xd8b36a,0x7f9a94,0xd9cbb4],
+    talo:sheet=>[0,1].map(v=>{
       const s=sheet(),w=5.2,d=4.4,y=4.1;
       s.box(at0,0,-1.6,0,w*2+.12,4.1,d*2+.12,wall.stone);s.box(at0,0,2.35,0,w*2,3.6,d*2,wall.base);
       for(const x of [-w,w])for(const z of [-d,d])s.box(at0,x,2.35,z,.26,3.6,.26,wall.white);
@@ -2547,7 +2751,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       for(const k of [1,3]){const e=face(k,w,d);windowOn(s,e,-1.6,2.3,1.3,1.4,0);windowOn(s,e,1.6,2.3,1.3,1.4,k===1?2:0);windowOn(s,e,0,5.2,1.1,1.1,v&&k===3?1:0)}
       return model(s,1);
     }),
-    kerros:[0,1].map(v=>{
+    kerros:sheet=>[0,1].map(v=>{
       const s=sheet(),w=11.5,d=5.6,h=13.2;
       s.box(at0,0,-1.4,0,w*2+.1,4,d*2+.1,wall.stone);s.box(at0,0,h/2+.3,0,w*2,h-.6,d*2,wall.base);s.box(at0,0,h+.25,0,w*2+.7,.55,d*2+.7,wall.roof);s.box(at0,4,h+1.4,-1.5,3,2.0,2.6,wall.stone2);
       s.tube([-6,h,1],[-6,h+4.2,1],.05,wall.metal,.04,4);for(const y of [2.6,3.3,4])s.box(at0,-6,h+y,1,1.5-.25*(y-2.6),.05,.05,wall.metal);
@@ -2564,7 +2768,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       for(const k of [1,3]){const e=face(k,w,d);for(let r=0;r<4;r++)windowOn(s,e,0,1.95+r*3.1,1.2,1.4,r===2&&k===1?1:0,wall.shade)}
       return model(s,1);
     }),
-    kauppa:[0,1].map(v=>{
+    kauppa:sheet=>[0,1].map(v=>{
       const s=sheet(),w=7.5,d=5.2,h=4.7;
       s.box(at0,0,-1.4,0,w*2+.1,3.4,d*2+.1,wall.stone);s.box(at0,0,h/2+.1,0,w*2,h-.2,d*2,wall.base);s.box(at0,0,h+.12,0,w*2+.4,.5,d*2+.4,wall.roof);s.box(at0,-3,h+.9,-1.6,2.2,1.2,1.6,wall.metal);
       const f=face(0,w,d);
@@ -2577,7 +2781,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       for(const k of [1,3])windowOn(s,face(k,w,d),1,2.2,1.8,1.3,k===3&&v?1:0);
       return model(s,1);
     }),
-    kirkko:[(()=>{
+    kirkko:sheet=>[(()=>{
       const s=sheet(),w=5.6,d=11;
       s.box(at0,0,-1.6,-1.6,w*2+.3,4.4,d*2-3,wall.stone);s.box(at0,0,3.9,-1.8,w*2,6.6,d*2-3.6,wall.white);
       // Kattoharja pituussuuntaan.
@@ -2592,14 +2796,14 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       for(const k of [1,3]){const e=face(k,w,0);for(let i=0;i<4;i++){windowOn(s,e,(k===1?1:-1)*(8.2-i*4),4.3,1.0,3.0,i===1?1:0,wall.stone)}windowOn(s,basis([k===1?2.4:-2.4,0,z],e.x,Y,e.z),0,9.5,.9,2.2,0,wall.stone)}
       return model(s,1);
     })()],
-    kioski:[(()=>{
+    kioski:sheet=>[(()=>{
       const s=sheet(),w=5.2,d=3.4,h=3.7;
       s.box(at0,0,-1.4,0,w*2+.1,3.3,d*2+.1,wall.stone);s.box(at0,0,h/2+.1,0,w*2,h-.2,d*2,wall.white);s.box(at0,0,h+.1,0,w*2+1,.6,d*2+1,wall.red);
       const f=face(0,w,d);for(const [x,q] of [[-3,3.2],[3,3.2]]){s.box(f,x,1.7,.03,q+.3,2.3,.14,wall.dark);s.quad(pt(f,x-q/2,.7,.12),pt(f,x+q/2,.7,.12),pt(f,x+q/2,2.7,.12),pt(f,x-q/2,2.7,.12),wall.lit,f.z);s.box(f,x,1.7,.14,.07,2.1,.05,wall.dark)}
       s.box(f,0,1.45,.06,1.5,2.5,.14,wall.dark);s.box(f,0,1.4,.13,1.15,2.2,.08,wall.lit);windowOn(s,face(1,w,d),0,2,1.6,1.1,0);windowOn(s,face(3,w,d),0,2,1.6,1.1,1);
       s.box(f,4.4,.6,.5,.8,1.2,.7,0x3f6f74);return model(s,1);
     })()],
-    lato:[(()=>{
+    lato:sheet=>[(()=>{
       const s=sheet(),w=6.2,d=9.4,red=0xb0463a;
       s.box(at0,0,-1.5,0,w*2+.1,3.6,d*2+.1,wall.stone);s.box(at0,0,2.4,0,w*2,4.4,d*2,red);
       const prof=[[w+.5,4.3],[w*.62,7.4],[0,9]];
@@ -2609,55 +2813,21 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       windowOn(s,f,0,6.2,1.4,1.3,0);for(const k of [1,3])for(const x of [-5,0,5])windowOn(s,face(k,w,d),x,2.6,1.1,1.0,x?0:2);
       return model(s,1);
     })()],
-    siilo:[(()=>{const s=sheet(),r=2.7;s.tube([0,-2,0],[0,13,0],r,0xa9b0b8,r,14);for(let y=1;y<13;y+=1.9)s.tube([0,y,0],[0,y+.16,0],r+.07,0x858d99,r+.07,14);s.tube([0,13,0],[0,14.4,0],r+.06,0xc4c9cf,r*.62,14);s.tube([0,14.4,0],[0,15,0],r*.62,0xc4c9cf,.1,14);
+    siilo:sheet=>[(()=>{const s=sheet(),r=2.7;s.tube([0,-2,0],[0,13,0],r,0xa9b0b8,r,14);for(let y=1;y<13;y+=1.9)s.tube([0,y,0],[0,y+.16,0],r+.07,0x858d99,r+.07,14);s.tube([0,13,0],[0,14.4,0],r+.06,0xc4c9cf,r*.62,14);s.tube([0,14.4,0],[0,15,0],r*.62,0xc4c9cf,.1,14);
       for(const x of [-.25,.25])s.tube([x,0,r+.12],[x,13,r+.12],.04,wall.dark,.04,4);for(let y=.4;y<13;y+=.7)s.box(at0,0,y,r+.12,.5,.05,.05,wall.dark);return model(s,1)})()],
-    torni:[(()=>{const s=sheet();for(const x of [-1,1])for(const z of [-1,1]){s.tube([x*3.2,-2,z*3.2],[x*2.3,17,z*2.3],.22,wall.metal,.18,6);for(const y of [3,8,13]){const k=q=>3.2-.9*q/17;s.tube([x*k(y),y,z*k(y)],[-x*k(y+4),y+4,z*k(y+4)],.06,wall.metal,.06,4);s.tube([x*k(y),y,z*k(y)],[x*k(y+4),y+4,-z*k(y+4)],.06,wall.metal,.06,4)}}
+    torni:sheet=>[(()=>{const s=sheet();for(const x of [-1,1])for(const z of [-1,1]){s.tube([x*3.2,-2,z*3.2],[x*2.3,17,z*2.3],.22,wall.metal,.18,6);for(const y of [3,8,13]){const k=q=>3.2-.9*q/17;s.tube([x*k(y),y,z*k(y)],[-x*k(y+4),y+4,z*k(y+4)],.06,wall.metal,.06,4);s.tube([x*k(y),y,z*k(y)],[x*k(y+4),y+4,-z*k(y+4)],.06,wall.metal,.06,4)}}
       s.tube([0,16.4,0],[0,18,0],2.2,wall.red,4.1,14);s.tube([0,18,0],[0,23,0],4.1,wall.white,4.1,14);s.tube([0,19.6,0],[0,21,0],4.14,wall.red,4.14,14);s.tube([0,23,0],[0,26,0],4.3,wall.red,.15,14);s.tube([0,17.6,0],[0,17.75,0],4.8,wall.metal,4.8,14);s.tube([0,-1,0],[0,17,0],.35,wall.metal,.35,6);s.box(at0,0,26.4,0,.3,.5,.3,0xff5a3c);return model(s,1)})()],
-    vaja:[0,1].map(()=>{const s=sheet(),w=2.9,d=2.3;s.box(at0,0,-1,0,w*2,2.4,d*2,wall.stone);s.box(at0,0,1.35,0,w*2,2.5,d*2,wall.base);gable(s,w,d,2.55,3.7,wall.roof2,.35,.14);const f=face(0,w,d);s.box(f,-.6,1.15,.05,1.4,2.1,.12,wall.white);s.box(f,-.6,1.1,.1,1.15,1.9,.1,wall.wood);windowOn(s,f,1.6,1.5,.8,.8,0);return model(s,1)})
-  });
-  const houses=raise(sheet),housesFar=raise(plainSheet);
-
-  /* ---- Ajoneuvot ja katutavara ---- */
-  const cars={
-    auto:[.085,.20].map((h,i)=>model(sculpt([box(0,.60,0,.88,.27,2.12,.16,(x,y,z)=>{
-        if(z>2.0&&abs(x)>.48&&y>.56&&y<.76)return 0xe9e2cf;if(z<-2.0&&abs(x)>.50&&y>.58&&y<.76)return 0x9c2f2a;if(y<.44)return 0x34303a;return abs(z)>2.02&&abs(x)<.42&&y<.72?0x2b2a33:A1}),
-      box(0,1.10,-.22,.74,.32,1.12,.20,(x,y,z)=>y>1.33?A1:abs(x)>.55&&abs(z+.22)<.07?A1:y>.90?0x33405c:A1,.10),
-      ...[-1.32,1.32].flatMap(z=>[-.80,.80].map(x=>cap(x-.10*sign(x),.33,z,x+.06*sign(x),.33,z,.33,.33,0x27242c))),...[-1.32,1.32].flatMap(z=>[-.90,.90].map(x=>cap(x-.02*sign(x),.33,z,x,.33,z,.15,.15,0xaab0ba)))],h),i?0:1)),
-    bussi:[(()=>{const s=sheet();s.box(at0,0,1.62,0,2.5,2.25,10.4,0xd98f3a);s.box(at0,0,.62,0,2.44,.5,10.2,0x4a4450);s.box(at0,0,2.86,0,2.3,.26,10.1,0xf0e4c8);s.box(at0,0,1.15,0,2.56,.18,10.44,0x7a3b34);
-      for(const x of [-1,1]){const f=basis([x*1.25,0,0],[0,0,-x],Y,[x,0,0]);for(let i=0;i<7;i++)s.box(f,-4.1+i*1.32,2.05,.02,1.12,.95,.06,i===2&&x>0?wall.board:0x33405c);for(const z of [-3.2,3.3])s.tube([x*1.02,.48,z],[x*1.30,.48,z],.48,0x27242c,.48,12),s.tube([x*1.28,.48,z],[x*1.32,.48,z],.24,0xaab0ba,.24,10)}
-      for(const z of [-1,1]){const f=basis([0,0,z*5.2],[z,0,0],Y,[0,0,z]);s.box(f,0,2.0,.02,2.1,1.25,.06,0x33405c);for(const x of [-.9,.9])s.box(f,x,.95,.03,.34,.22,.08,z>0?0xe9e2cf:0x9c2f2a)}return model(s,1)})()],
-    rekka:[(()=>{const s=sheet();s.box(at0,0,2.1,-1.3,2.62,2.7,8.8,0xe5dcc8);s.box(at0,0,2.1,-1.3,2.66,.35,8.82,0x2f7f78);s.box(at0,0,.66,-1,1.5,.3,9.6,0x34303a);s.box(at0,0,1.75,4.95,2.4,2.4,1.9,wall.red);s.box(at0,0,1.05,5.95,2.42,1.0,.5,wall.red);s.box(at0,0,2.35,5.93,2.1,.95,.06,0x33405c);
-      for(const x of [-1,1]){s.box(at0,x*1.21,2.3,5.1,.06,.9,1.1,0x33405c);for(const z of [-4.6,-3.4,5.1])s.tube([x*.95,.5,z],[x*1.32,.5,z],.5,0x27242c,.5,12),s.tube([x*1.30,.5,z],[x*1.34,.5,z],.25,0xaab0ba,.25,10);s.box(at0,x*.9,1.0,6.22,.36,.24,.06,0xe9e2cf)}
-      for(const x of [-.65,.65])s.box(at0,x,2.1,-5.73,1.25,2.6,.08,0xd2c6ad);return model(s,1)})()]
-  };
-  const pole=(()=>{const s=sheet();s.tube([0,-1.2,0],[0,8.1,0],.15,0x7d6353,.10,7);s.box(at0,0,7.55,0,2.1,.14,.14,0x6d5548);for(const x of [-.95,.95])s.tube([x,7.6,0],[x,7.86,0],.06,0xd9e2df,.04,5);s.box(at0,.16,5.3,0,.10,.5,.4,wall.metal);return model(s,1)})();
-  const wires=(()=>{
-    const s=sheet();
-    for(const p of Maa.poles)if(p.to)for(const x of [-.95,.95]){
-      const q=o=>[o.x+cos(o.a)*x,o.y+7.86,o.z-sin(o.a)*x],a=q(p.to),b=q(p),n=7,l=t=>add(mix(a,b,t),[0,-3.2*t*(1-t),0]);
-      for(let i=0;i<n;i++)s.tube(l(i/n),l((i+1)/n),.016,0x2e2832,.016,3);
-    }
-    return model(s);
-  })();
-  const lampPost=[0,1].map(on=>{const s=sheet();s.tube([0,-.8,0],[0,5.6,0],.085,0x4b4a58,.055,7);s.tube([0,5.5,0],[0,5.85,-1.35],.05,0x4b4a58,.045,6);s.box(at0,0,5.80,-1.5,.34,.14,.66,0x4b4a58);s.box(at0,0,5.70,-1.52,.26,.09,.52,on?wall.lit:0x6a6a78);return model(s,1)});
-  const barrel=(()=>{const s=sheet();s.tube([0,-.1,0],[0,.98,0],.40,0x8f4f38,.40,12);for(const y of [.28,.62,.94])s.tube([0,y,0],[0,y+.05,0],.43,0x6e3a2e,.43,12);for(let i=0;i<12;i++){const a=i*TAU/12,b=(i+1)*TAU/12;s.tri([0,.9,0],[cos(a)*.39,.9,sin(a)*.39],[cos(b)*.39,.9,sin(b)*.39],0xffb04a,Y)}return model(s,1)})();
-  // Liekki: kolme sisäkkäistä hehkuvaa kielekettä, jotka elävät omaan tahtiinsa.
-  const flame=(()=>{const s=sheet();s.shine=()=>-1;s.tube([0,0,0],[0,.36,0],.62,A1,1,7);s.tube([0,.36,0],[0,1.0,0],1,A1,.52,7);s.tube([0,1.0,0],[0,2.0,0],.52,A1,.02,7);return model(s)})();
-  const ember=(()=>{const s=sheet();s.shine=()=>-1;s.tube([0,-1,0],[0,0,0],.02,A1,.8,5);s.tube([0,0,0],[0,1,0],.8,A1,.02,5);return model(s)})();
-  const bale=model(sculpt([swing(bump(ring(0,0,0,.36,.36,.60,0xe0b04c),(x,y,z)=>.012*sin(hypot(x,z)*60)),'z',[0,0,0],PI/2)],.155,(c,x,y,z,n)=>abs(n[0])>.7?tint(0xc58f38,0xf0c868,.5+.5*sin(hypot(y,z)*44)):0xe0b04c),1);
-  const post=(()=>{const s=sheet();s.box(at0,0,.45,0,.11,1.1,.09,0xf1ece2);s.box(at0,0,.82,0,.125,.16,.10,0x34303a);s.box(at0,0,.82,.052,.06,.11,.012,0xffb04a);s.box(at0,0,.82,-.052,.06,.11,.012,0xffb04a);return model(s,1)})();
-  const railPart=(()=>{const s=sheet();for(const [y,h,c] of [[.62,.16,0xb9bec8],[.46,.12,0x8f96a3]])s.box(at0,0,y,.5,.07,h,1.002,c);s.box(at0,0,.10,.02,.09,1.2,.035,0x79808e);return model(s,1)})();
-  const rampModel=(()=>{const s=sheet(),n=9;for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n,f=t=>pow(t,1.18),c=[0xc08a54,0xb27c49,0xcb9a62][i%3];s.quad([-1,f(a)+.012,a],[1,f(a)+.012,a],[1,f(b)+.004,b-.012],[-1,f(b)+.004,b-.012],c,unit([0,.4,-.3]));for(const x of [-1,1])s.quad([x,-.3,a],[x,-.3,b],[x,f(b),b],[x,f(a),a],0x8a5c3a,[sign(x),0,0])}
-    s.quad([-1,-.3,1],[1,-.3,1],[1,1,1],[-1,1,1],0x7a5034,Z);return model(s,1)})();
-  // Huoltoaseman katos, mittari ja iso valokyltti.
-  const canopy=(()=>{const s=sheet();for(const e of [-5.2,5.2])s.box(at0,e,2.2,0,.42,4.9,.42,wall.white);s.box(at0,0,4.85,0,12.8,.75,6.6,wall.white);s.box(at0,0,4.85,0,12.9,.30,6.7,wall.red);s.box(at0,0,4.44,0,9.5,.06,2.4,wall.lit);
+    vaja:sheet=>[0,1].map(()=>{const s=sheet(),w=2.9,d=2.3;s.box(at0,0,-1,0,w*2,2.4,d*2,wall.stone);s.box(at0,0,1.35,0,w*2,2.5,d*2,wall.base);gable(s,w,d,2.55,3.7,wall.roof2,.35,.14);const f=face(0,w,d);s.box(f,-.6,1.15,.05,1.4,2.1,.12,wall.white);s.box(f,-.6,1.1,.1,1.15,1.9,.1,wall.wood);windowOn(s,f,1.6,1.5,.8,.8,0);return model(s,1)}),
+    /* Isot yksittäiset rakennelmat */
+    // Huoltoaseman katos, mittari ja iso valokyltti.
+    asema:()=>{const s=sheet();for(const e of [-5.2,5.2])s.box(at0,e,2.2,0,.42,4.9,.42,wall.white);s.box(at0,0,4.85,0,12.8,.75,6.6,wall.white);s.box(at0,0,4.85,0,12.9,.30,6.7,wall.red);s.box(at0,0,4.44,0,9.5,.06,2.4,wall.lit);
     s.box(at0,0,.10,0,3.4,.24,1.3,wall.stone);for(const x of [-.62,.62]){s.box(at0,x,.95,0,.72,1.55,.60,wall.red);s.box(at0,x,1.35,0,.56,.42,.64,wall.lit);s.box(at0,x,1.86,0,.80,.28,.66,wall.white);s.tube([x+.40,1.2,.1],[x+.52,.5,.16],.035,wall.dark,.035,5);s.tube([x+.52,.5,.16],[x+.42,1.05,.22],.035,wall.dark,.035,5)}
     s.box(at0,8.4,3.6,2.6,.34,8.2,.34,wall.metal);s.box(at0,8.4,7.6,2.6,.36,2.6,3.0,wall.red);s.box(at0,8.4,7.6,2.6,.42,1.5,1.9,wall.lit);
     // Pisara kyltissä.
     for(const x of [8.19,8.61]){s.tube([x,7.35,2.6],[x+.02*sign(x-8.4),7.35,2.6],.42,wall.dark,.42,10);s.tri([x+.02*sign(x-8.4),7.5,2.22],[x+.02*sign(x-8.4),7.5,2.98],[x+.02*sign(x-8.4),8.25,2.6],wall.dark,[sign(x-8.4),0,0])}
-    return model(s,1)})();
-  // Kaarisilta: teräksiset kaaret näkyvät kauas laaksoon.
-  const bridgeModel=(()=>{
+    return model(s,1)},
+    // Kaarisilta: teräksiset kaaret näkyvät kauas laaksoon.
+    silta:()=>{
     const s=sheet(),L=Maa.bridge.half+2.6,w=Maa.bridge.w,c=0x9c4a3c,arch=z=>8.4*(1-(z/L)**2)-.4;
     s.box(at0,0,-.62,0,w*2+1.4,1.1,L*2,0x8d8790);s.box(at0,0,-.02,0,w*2+1.0,.06,L*2,0x6d6672);
     for(const x of [-w-.35,w+.35]){
@@ -2667,17 +2837,17 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     for(const z of [-6,6])s.box(at0,0,arch(z)-.1,z,w*2+.7,.3,.3,c);
     for(const z of [-L+3.4,L-3.4])s.box(at0,0,-6,z,w*2+.4,10.8,2.4,0x7e7884);
     return model(s,1);
-  })();
-  const tunnelModel=(()=>{
+  },
+    tunneli:()=>{
     const s=sheet(),c=0x8b8492,n=12,R=4.95;
     for(const e of [-1,1])s.box(at0,e*8.75,3,-.2,7.6,10.5,5.6,c);s.box(at0,0,9.0,-.2,9.94,4.2,5.6,c);s.box(at0,0,11.2,.2,26,.6,6.4,0x746d7c);
     for(let i=0;i<n;i++){const a=i*PI/n,b=(i+1)*PI/n,p=(t,r,z)=>[cos(t)*r,2.2+sin(t)*r,z];s.quad(p(a,R+.75,2.75),p(b,R+.75,2.75),p(b,R-.10,2.75),p(a,R-.10,2.75),i&1?0xa79f9f:0x968e94,Z);s.quad(p(a,R-.1,2.75),p(b,R-.1,2.75),p(b,R-.1,-3),p(a,R-.1,-3),0x4a4356,[-cos((a+b)/2),-sin((a+b)/2),0])}
     s.quad([-6,-3,-2.6],[6,-3,-2.6],[6,8,-2.6],[-6,8,-2.6],0x1c1826,Z);
     for(const [x,y,z,r] of [[-3,.3,-1.4,1.5],[-1,.5,-1.9,1.9],[1.6,.4,-1.5,1.7],[3.4,.2,-1.0,1.2],[.2,1.8,-2.2,1.6]])s.box(turn(basis([x,y,z]),x,.4,y),0,0,0,r,r,r,0x5e5868);
     return model(s,1);
-  })();
-  // Solan vartio: portti, puomi pystyssä, koppi ja korkea masto. Turvallinen paikka hehkuu vihreänä.
-  const passModel=(()=>{
+  },
+    // Solan vartio: portti, puomi pystyssä, koppi ja korkea masto. Turvallinen paikka hehkuu vihreänä.
+    vartio:()=>{
     const s=sheet();
     for(const x of [-5.4,5.4]){s.box(at0,x,3,0,.8,8,.8,0x8a8390);s.box(at0,x,7.1,0,1.0,.4,1.0,wall.stone2);s.box(at0,x,5.6,.42,.34,.9,.06,0x7fe7c8)}
     s.box(at0,0,6.5,0,11,.75,.5,0x3f5a5c);for(let i=0;i<7;i++)s.box(at0,-4.2+i*1.4,6.5,-.29,.62,.34,.06,0x7fe7c8);
@@ -2686,30 +2856,106 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     const X=-12,Zz=4,H=44;for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){s.tube([X+a*1.5,-3,Zz+b*1.5],[X+a*.3,H,Zz+b*.3],.13,wall.red,.09,5);for(let y=0;y<H-4;y+=4){const k=q=>1.5-1.2*(q+3)/(H+3);s.tube([X+a*k(y),y,Zz+b*k(y)],[X-b*k(y+4),y+4,Zz+a*k(y+4)],.05,y%8?wall.white:wall.red,.05,4)}}
     s.box(at0,X,H+.4,Zz,.9,.9,.9,0xff5a3c);s.box(at0,X,H*.5,Zz,.5,.5,.5,0xff5a3c);
     return model(s,1);
-  })();
-  const jetty=(()=>{const s=sheet();for(let i=0;i<16;i++)s.box(at0,0,.42,.4+i*.72,1.9,.10,.62,[0xb08a62,0xa07a55,0xbd976c][i%3]);for(let i=0;i<4;i++)for(const x of [-.95,.95])s.tube([x,-2.4,.6+i*3.4],[x,.95,.6+i*3.4],.10,0x7a5c46,.10,6);
-    const b=turn(basis([2.3,.05,8]),.2);s.box(b,0,.12,0,1.0,.16,3.0,0x8d4a34);for(const e of [-1,1])s.box(turn(shift(b,e*.62,.32,0),0,0,-e*.35),0,0,0,.09,.52,3.3,0xc05a3c);s.box(b,0,.34,-.5,1.2,.07,.32,0xd8b98a);s.box(b,0,.34,.8,1.0,.07,.32,0xd8b98a);s.box(b,0,.32,1.68,.8,.5,.1,0xc05a3c);s.box(b,0,.32,-1.66,1.2,.5,.1,0xc05a3c);return model(s,1)})();
-  // Pöly ja savu ovat kiinteitä palloja kuten Kuuran lumi.
-  const ball=(()=>{
-    const g=(1+sqrt(5))/2,v=[[-1,g,0],[1,g,0],[-1,-g,0],[1,-g,0],[0,-1,g],[0,1,g],[0,-1,-g],[0,1,-g],[g,0,-1],[g,0,1],[-g,0,-1],[-g,0,1]].map(unit),s=sheet();
-    const f=[0,11,5,0,5,1,0,1,7,0,7,10,0,10,11,1,5,9,5,11,4,11,10,2,10,7,6,7,1,8,3,9,4,3,4,2,3,2,6,3,6,8,3,8,9,4,9,5,2,4,11,6,2,10,8,6,7,9,8,1],at=q=>s.v(q,q,A1,.86);
-    for(let i=0;i<f.length;i+=3){const [a,b,c]=[f[i],f[i+1],f[i+2]].map(k=>v[k]),d=unit(add(a,b)),e=unit(add(b,c)),h=unit(add(c,a)),k=[a,b,c,d,e,h].map(at);s.i.push(k[0],k[3],k[5],k[3],k[1],k[4],k[5],k[4],k[2],k[3],k[4],k[5])}
-    return model(s);
-  })();
-  // Pisara: pyöreä pää ja kapeneva häntä, 24 kolmiota.
-  const bead=(()=>{const s=sheet();s.tube([0,.95,0],[0,.35,0],.25,A1,.95,6);s.tube([0,.35,0],[0,-1.3,0],.95,A1,.04,6);return model(s)})();
-  const crow=(()=>{const s=sculpt([el(0,0,0,.08,.085,.17,0x2b2731),el(0,.06,.16,.05,.05,.06,0x2b2731,.03),cap(0,.05,.2,0,.04,.27,.016,.004,0x4a4450),cap(0,0,-.14,0,.01,-.30,.03,.055,0x2b2731,.02)],.05);return model(s)})();
-  const wing=(()=>{const s=sheet();s.quad([0,0,-.10],[.34,.02,-.12],[.31,.02,.06],[0,0,.11],0x2b2731,Y);s.tri([.34,.02,-.12],[.62,0,-.14],[.31,.02,.06],0x3a3542,Y);return model(s)})();
-  const clods=model((()=>{const s=sheet();s.box(at0,0,0,0,1,1,1,0x8a6a4c);return s})());
-
-  /* ---- Metsälohkot: kaukainen metsä yhdellä piirtokutsulla lohkoa kohti ---- */
-  const patch=128,groves=new Map();
-  for(const t of Maa.trees){const i=floor((t.x-X0)/patch),j=floor((t.z-Z0)/patch),k=i*64+j;let g=groves.get(k);if(!g)groves.set(k,g={x:X0+(i+.5)*patch,z:Z0+(j+.5)*patch,list:[],low:1e9,high:-1e9});g.list.push(t);g.low=min(g.low,t.y);g.high=max(g.high,t.y+t.h)}
-  const simple=(s,k,o,h,shade)=>{
-    const p=(x,y,z)=>[o[0]+x*h,o[1]+y*h,o[2]+z*h],c=(a,b)=>tint(a,b,shade);
-    if(k===0){s.tube(p(0,-.03,0),p(0,.45,0),.135*h,c(0x274f4b,0x35604f),.095*h,4);s.tube(p(0,.45,0),p(0,1,0),.095*h,c(0x46704e,0x638052),.003*h,4)}
-    else if(k===1){s.tube(p(0,.10,0),p(0,.58,0),.05*h,c(0xc98a34,0xb97431),.165*h,4);s.tube(p(0,.58,0),p(0,.97,0),.165*h,c(0xe0a53c,0xe6b64c),.03*h,4)}
+  },
+    laituri:()=>{const s=sheet();for(let i=0;i<16;i++)s.box(at0,0,.42,.4+i*.72,1.9,.10,.62,[0xb08a62,0xa07a55,0xbd976c][i%3]);for(let i=0;i<4;i++)for(const x of [-.95,.95])s.tube([x,-2.4,.6+i*3.4],[x,.95,.6+i*3.4],.10,0x7a5c46,.10,6);
+    const b=turn(basis([2.3,.05,8]),.2);s.box(b,0,.12,0,1.0,.16,3.0,0x8d4a34);for(const e of [-1,1])s.box(turn(shift(b,e*.62,.32,0),0,0,-e*.35),0,0,0,.09,.52,3.3,0xc05a3c);s.box(b,0,.34,-.5,1.2,.07,.32,0xd8b98a);s.box(b,0,.34,.8,1.0,.07,.32,0xd8b98a);s.box(b,0,.32,1.68,.8,.5,.1,0xc05a3c);s.box(b,0,.32,-1.66,1.2,.5,.1,0xc05a3c);return model(s,1)}
   };
+  /* Nykyajan valo ja taivas. Värit ovat [punainen, vihreä, sininen] 0–1. Kahden värin pari on [auringosta poispäin, aurinkoon päin].
+     Tulevaisuuden vastine on ajat/tuleva/valo.js. Mitä sieltä puuttuu, tulee täältä. Auringon suunta on sama kaikissa ajoissa. */
+  Ajat.nyky.valo={
+    // Kolme hetkeä, joiden väliä vuorokausi liukuu: iltarusko, sininen hetki ja yö. sumu ja hehku värjäävät kaukaisuuden.
+    // taivas alhaalta ylös, pilvi taivaanrannassa, kansi pilvet pään päällä.
+    hetket:[
+      {mist:[.835,.625,.580],glow:[1,.755,.455],
+        taivas:{ala:[[.855,.560,.500],[.985,.560,.330]],keski:[[.560,.440,.590],[.800,.490,.500]],yla:[.225,.300,.510]},
+        pilvi:{varjo:[.500,.380,.520],valo:[[.960,.560,.470],[1,.760,.420]]},kansi:{varjo:[.520,.400,.560],valo:[1,.690,.480]}},
+      {mist:[.345,.325,.490],glow:[.840,.435,.355],
+        taivas:{ala:[[.410,.350,.530],[.900,.420,.310]],keski:[[.225,.265,.470],[.470,.310,.470]],yla:[.085,.140,.310]},
+        pilvi:{varjo:[.175,.180,.340],valo:[[.400,.300,.470],[.930,.390,.330]]},kansi:{varjo:[.150,.165,.330],valo:[.480,.330,.480]}},
+      {mist:[.072,.112,.212],glow:[.150,.185,.305],
+        taivas:{ala:[[.105,.160,.290],[.220,.230,.360]],keski:[.060,.105,.225],yla:[.022,.045,.120]},
+        pilvi:{varjo:[.040,.065,.150],valo:[.090,.130,.250]},kansi:{varjo:[.035,.060,.145],valo:[.090,.125,.240]}}
+    ],
+    aurinko:{hehku:[1,.62,.30],kiekko:[1,.93,.70]},kuu:{hehku:[.16,.20,.30],kiekko:[.98,.95,.84]},
+    // Pienempi luku, enemmän pilviä: .50 lähes umpipilvi, .70 selkeä.
+    pilvetonta:.60,
+    // Usvan määrä: 1 on nykyinen, 2 kaksinkertainen. Vaikuttaa näkyvyyteen, joten yli 2,5 peittää tien.
+    usva:1,
+    /* Koko kuvan sävy. harmaus vie värejä pois (0–1), kerroin värjää, lisa nostaa mustaa. paiva on iltaruskon oma sävy, null tarkoittaa,
+       että värit näkyvät sellaisinaan. hamara ja yo ovat illan ja yön sävyt. */
+    savy:{paiva:null,hamara:{harmaus:.30,kerroin:[.66,.57,.80]},yo:{harmaus:.52,kerroin:[.185,.255,.450],lisa:[.006,.015,.038]}},
+    // Taivas veden pinnassa: [iltarusko, yö].
+    vesi:{keski:[[.62,.47,.60],[.10,.15,.28]],yla:[[.33,.40,.60],[.055,.09,.20]],kimallus:[1,.70,.38]},
+    // Ilmassa leijuvat lehdet: kaksi väriä ja niiden yösävy.
+    lehdet:[[1,.78,.46],[.86,.42,.18],[.62,.72,.95]]
+  };
+  /* Tulevaisuuden luonto, maan ja tien värit sekä irtotavara. Tyhjä: kaikki tulee nykyajasta (ajat/nyky/luonto.js).
+     Kirjoita vain se, mikä on toisin, samoilla nimillä. Esimerkki:
+       Ajat.tuleva.luonto={varit:{tie:{halkeamia:.25,viivat:.2}},varjo:{kuusi:.4},kuusi:v=>[…]}; */
+  Ajat.tuleva.luonto={};
+  /* Tulevaisuuden rakennukset. Tässä on vain ne, jotka ovat toisin: muut tulevat nykyajasta (ajat/nyky/talot.js).
+     Samat ehdot kuin nykyajassa: pohja Maa.sizes, etuseinä z-suuntaan, sheet on arkki, eikä kolmioita saa olla enempää kuin ehjässä.
+     Näkyvä korkeus kirjataan tiedostoon mitat.js, jotta törmäys ja varjo täsmäävät. */
+  Ajat.tuleva.talot={
+    // Tekninen esimerkki, ei hyväksytty ulkonäkö: katto on romahtanut, seinät ovat eri korkuisia ja ikkunat on laudoitettu.
+    talo:sheet=>[0,1].map(v=>{
+      const s=sheet(),w=5.2,d=4.4,old=tint(wall.wood,0x5a4a44,.45),f=face(0,w,d),b=face(2,w,d);
+      s.box(at0,0,-1.6,0,w*2+.12,4.1,d*2+.12,wall.stone);s.box(at0,0,.52,0,w*2-.5,.18,d*2-.5,wall.dark);
+      // Seinä pätkinä: [seinä, kohta, leveys, korkeus]. Reuna on rikki, nurkat seisovat.
+      const broken=v?[[0,-3.9,2.6,2.2],[0,3.1,4.2,3.6],[2,-2.6,5.2,3.6],[2,2.6,5.2,1.5],[1,-2.4,4,3.6],[1,2,4.4,2.6],[3,0,8.6,1.8]]
+                    :[[0,-3.1,4.2,3.6],[0,2.9,4.6,2.6],[2,-2.6,5.2,1.9],[2,2.6,5.2,3.6],[1,0,8.6,1.6],[3,-2.2,4.4,3.6],[3,2.2,4.4,2.9]];
+      for(const [k,x,n,h] of broken){const e=face(k,w,d);s.box(e,x,.5+h/2,-.14,n,h,.28,wall.base);s.box(e,x+n*.28,.5+h+.14,-.14,n*.34,.34,.24,wall.base)}
+      for(const x of [-w,w])for(const z of [-d,d])s.box(at0,x*.985,.5+(x*z>0===!v?2.15:1.4),z*.985,.28,x*z>0===!v?4.3:2.8,.28,wall.white);
+      // Katon puolikas nojaa takaseinään ja lattiaan, kattotuolit ovat paljaina.
+      const lie=turn(basis([v?1.4:-1.4,1.9,-.6]),0,.62,v?.16:-.16);s.box(lie,0,0,0,6.6,.24,4.6,v?wall.roof2:wall.roof);
+      for(let i=0;i<4;i++)s.box(turn(basis([-3.6+i*2.4,2.5+.3*(i%2),.4]),0,i%2?-.72:.66,.10-.07*i),0,0,0,.18,.20,5.4,old);
+      // Piippu jäi pystyyn.
+      s.box(at0,1.7,3.4,-.9,.95,5.8,.95,wall.red);s.box(at0,1.55,6.35,-1.0,.6,.4,.7,wall.red);
+      windowOn(s,f,v?3.1:-3.3,2.3,1.5,1.5,2);windowOn(s,b,v?-2.8:2.4,2.3,1.4,1.4,2);
+      s.box(f,-.2,.15,.9,2.7,.32,1.7,old);s.box(turn(shift(f,.5,.75,1.5),0,.35,.5),0,0,0,2.6,.12,.5,old);
+      for(const [x,z,r,t] of [[-4.2,5.0,.7,.4],[2.6,5.2,.5,1.1],[4.7,-4.6,.8,.2]])s.box(turn(basis([x,r*.24,z]),t,.12,.1),0,0,0,r*1.5,r*.7,r,v?wall.stone2:wall.red);
+      return model(s,1);
+    })
+  };
+  /* Tulevaisuuden valo, taivas ja usva. Tyhjä: kaikki tulee nykyajasta (ajat/nyky/valo.js).
+     Kirjoita vain se, mikä on toisin, samoilla nimillä. Esimerkki:
+       Ajat.tuleva.valo={pilvetonta:.52,usva:1.5,savy:{paiva:{harmaus:.35,kerroin:[.95,.92,.98]}}}; */
+  Ajat.tuleva.valo={};
+  // Satunnaisuus jatkuu tästä samana riippumatta siitä, montako kasvia ajat tekevät.
+  seed=3816872917;
+  const plainObject=v=>v&&typeof v==='object'&&!Array.isArray(v);
+  const lainaa=(a,b)=>{if(!b)return a;const o={...a};for(const k in b)o[k]=plainObject(b[k])&&plainObject(a[k])?lainaa(a[k],b[k]):b[k];return o};
+  // Kaikki, mikä ajan vaihtuessa vaihtuu ruudulla. Kootaan ensimmäisellä käytöllä ja jää muistiin.
+  function dressAge(nimi){
+    const own=Ajat[nimi]||{},T=lainaa(Ajat.nyky.talot,own.talot),L=lainaa(Ajat.nyky.luonto,own.luonto),V=lainaa(Ajat.nyky.valo,own.valo),three=[0,1,2];
+    const far=(k,v)=>kerran(farTree,L.kaukopuu,k,v),plant=(f,k)=>three.map(v=>{const m=kerran(f,v);return m.length>3?m:[...m,far(k,v)]});
+    const flora=[plant(L.kuusi,0),plant(L.koivu,1),plant(L.kelo,2),plant(L.kivi,3)],tufts=three.map(v=>kerran(L.heina,v));
+    const houses={},housesFar={};for(const k in Maa.sizes)if(T[k])houses[k]=kerran(T[k],sheet);for(const k in houses)housesFar[k]=kerran(T[k],plainSheet);
+    const cars={auto:[0,1].map(i=>kerran(L.auto,i)),bussi:[kerran(L.bussi)],rekka:[kerran(L.rekka)]},lampPost=[0,1].map(on=>kerran(L.lamppu,on));
+    const things={};for(const k of ['pylvas','tynnyri','paali','reunapaalu','kaide','ramppi'])things[k]=kerran(L[k]);for(const k of ['asema','silta','tunneli','vartio','laituri'])things[k]=kerran(T[k]);
+    const programs=ohjelmat(V,L,T),hours=V.hetket,woods=kerran(woodsOf,Maa.trees,L.kaukopuu,L.kaukometsa);
+    const a={nimi,...programs,hours,haze:V.usva,flora,tufts,houses,housesFar,cars,lampPost,things,groves:woods.groves,tracts:woods.tracts,wires:kerran(wiresOf,Maa.poles,L.johto),post:things.reunapaalu,meadow:new Map(),
+      skies:kerran(skiesOf,programs.panorama,hours),roofs:kerran(roofsOf,programs.dome,hours),
+      ground:kerran(groundOf,Maa.trees,Maa.blocks,Maa.poles,Maa.props,L.varjo,Maa.korkeudet)};
+    a.statics=staticsOf(a);return a;
+  }
+  const farTree=(paint,k,v)=>{const s=sheet();paint(s,k,v);return model(s)};
+  // Käytössä olevan ajan osat. Piirto lukee ne suoraan näistä nimistä.
+  let asu=null,hours,haze,flora,tufts,houses,housesFar,cars,lampPost,things,groves,tracts,wires,post,meadow,skies,roofs,ground,statics,
+    landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,beam;
+  const asut={};
+  function pue(nimi){
+    asu=asut[nimi]||(asut[nimi]=dressAge(nimi));
+    ({hours,haze,flora,tufts,houses,housesFar,cars,lampPost,things,groves,tracts,wires,post,meadow,skies,roofs,ground,statics,
+      landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,beam}=asu);
+  }
+  // Toisen ajan voi koota etukäteen, jotta vaihto ei pysäytä kuvaa.
+  function valmistele(nimi){if(asut[nimi])return;const kept=Maa.aika;Maa.vaihda(nimi);try{asut[nimi]=dressAge(nimi)}finally{Maa.vaihda(kept)}}
+  /* ---- Metsälohkot: kaukainen metsä yhdellä piirtokutsulla lohkoa kohti ---- */
+  const patch=128;
+  function woodsOf(trees,distantTree,simple){
+  const groves=new Map();
+  for(const t of trees){const i=floor((t.x-X0)/patch),j=floor((t.z-Z0)/patch),k=i*64+j;let g=groves.get(k);if(!g)groves.set(k,g={x:X0+(i+.5)*patch,z:Z0+(j+.5)*patch,list:[],low:1e9,high:-1e9});g.list.push(t);g.low=min(g.low,t.y);g.high=max(g.high,t.y+t.h)}
   const bakeGrove=(g,size,draw)=>{const s=sheet();s.shine=()=>.01;for(const t of g.list)if(t.k<3)draw(s,t);g.y=(g.low+g.high)/2;g.r=hypot(size*.71,(g.high-g.low)/2);g.size=size;g.model=model(s)};
   const tracts=new Map(),halves=new Map();
   for(const [k,g] of groves){
@@ -2721,6 +2967,8 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   }
   for(const h of halves.values())bakeGrove(h,patch*2,(s,t)=>distantTree(s,t.k,t.i,[t.x,t.y,t.z],t.h,(t.a*7)%1));
   for(const u of tracts.values()){let n=0;bakeGrove(u,patch*4,(s,t)=>{if(n++%5<3)simple(s,t.k,[t.x,t.y,t.z],t.h*1.1,(t.a*7)%1)})}
+  return {groves,tracts};
+  }
   /* ---- Asennot. Kaikki paikat hahmon omassa kehyksessä: x oikealle, y ylös, z eteen. ----
      h lantio, hr sen kierto, c rinta, n pään lisäkierto, R ja L kädet, E ja D kyynärpäiden suunta,
      F ja G oikea ja vasen nilkka, K ja M polvien suunta, b mailan suunta,
@@ -2728,7 +2976,9 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
      q jalkaterät: kärki ylös ja ulos. Kierrot: [käännös oikealle, kallistus eteen, kallistus oikealle]. */
   const keysOf=['h','hr','c','n','R','L','E','D','F','G','K','M','b','w','o','q'];
   const bodyTurn=(b,r)=>turn(b,r[0],-r[1],-r[2]);
-  const {upper,fore,thigh,shin}=Karku.size,K1=1.2;
+  // Luiden mitat ovat zombeilla yhteiset. Pelaajan luut ja koko tulevat hänen kortistaan piirron ajaksi (boy).
+  let {upper,fore,thigh,shin,hip}=Karku.size,K1=Karku.hahmot.eka.koko,parts=null;
+  const limbs=m=>{({upper,fore,thigh,shin,hip}=m)};
   // Kahden luun raaja. Palauttaa nivelen ja ulottuvan pään.
   function limb(a,t,l1,l2,pole){
     const d=sub(t,a),n=hypot(...d)||1e-5,r=clamp(n,abs(l1-l2)+.03,(l1+l2)*.996),u=mul(d,1/n);
@@ -2757,7 +3007,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       let t=P(i?o.L:o.R);if(grips&&o.w[i]>.01)t=mix(t,grips[i],min(1,o.w[i]));
       const a=limb(S,t,upper*k,fore*k,vec(R,...(i?o.D:o.E)));
       f.arms.push({a:S,b:a.mid,c:a.tip,pole:a.pole});
-      const J=pt(H,s*Karku.size.hip*k,-.045*k,0);let u=P(i?o.G:o.F);
+      const J=pt(H,s*hip*k,-.045*k,0);let u=P(i?o.G:o.F);
       const w=pegs?sat(o.w[2+i]):0;if(w)u=mix(u,pegs[i],w);
       if(floorY)u=[u[0],u[1]+(1-w)*floorY(u[0],u[2]),u[2]];
       const g=limb(J,u,thigh*k,shin*k,vec(R,...(i?o.M:o.K)));
@@ -2860,7 +3110,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
       o.R=mix(o.R,[.27-.03*tw*run,.90+bob+.035*tw*run,.14+.10*tw*run],r);o.L=mix(o.L,mix([.18,.86+bob,.20],o.L,run*.8),r);o.b=mix(o.b,[.34,.80,-.42-.16*tw*run],r);o.E=mix(o.E,mix([1,-.2,-.3],[.7,-.9,-.3],run*go),r);o.D=mix(o.D,[-.6,-.7,.2],r*(1-run*.8));o.h[1]-=.025*r*calm;o.c[0]+=.34*r;o.n[0]-=.34*r;
     }
     if(strikeNow){
-      const {B,side,own,hand,dir:dirn}=Karku.batHold(p),t=strikeNow.t,w=Karku.strikes[strikeNow.key],swing=sat((t-w.on)/(w.off-w.on));let other;
+      const {B,side,own,hand,dir:dirn}=Karku.batHold(p),t=strikeNow.t,w=(p.kortti||Karku.hahmot.eka).iskut[strikeNow.key],swing=sat((t-w.on)/(w.off-w.on));let other;
       if(side){
         const tw=B.twist*1.7,k=B.move==='left'?1:-1;other=[hand[0]-.05,hand[1]+.03,hand[2]-.05];
         // Koko vartalo kiertyy iskuun ja paino siirtyy etujalalle.
@@ -2947,6 +3197,10 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     }
   }
   function boy(g,time,dt,eye,title){
+    const card=g.boy.kortti||Karku.hahmot.eka;parts=puku(card);K1=card.koko;limbs(card.mitat);
+    try{return figure(g,time,dt,eye,title)}finally{limbs(Karku.size)}
+  }
+  function figure(g,time,dt,eye,title){
     const p=g.boy,b=g.bike;me.t=time;
     const at=bikeAt;let f,bat=null;
     if(p.fall){
@@ -3204,8 +3458,16 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   /* ---- Ympäristö ruudulle ---- */
   function stamp(m,a){if((m.count+1)*16>m.data.length){const d=new Float32Array(m.data.length*2);d.set(m.data);m.data=d}m.data.set(a,m.count++*16)}
   const matrix=(b,s,sway,f,lit)=>Float32Array.of(b.x[0]*s,b.y[0]*s,b.z[0]*s,b.o[0],b.x[1]*s,b.y[1]*s,b.z[1]*s,b.o[1],b.x[2]*s,b.y[2]*s,b.z[2]*s,b.o[2],sway,f,lit,0);
-  for(const t of Maa.trees)t.m=matrix(turn(basis([t.x,t.y-t.h*(t.k===3?0:.012),t.z]),t.a,.05*sin(t.a*7),.05*sin(t.a*5)),t.h*(t.k===3?1.35:1),t.k<2?-.012*t.h/12:0,0,0);
+  const treeMatrix=t=>t.m||(t.m=matrix(turn(basis([t.x,t.y-t.h*(t.k===3?0:.012),t.z]),t.a,.05*sin(t.a*7),.05*sin(t.a*5)),t.h*(t.k===3?1.35:1),t.k<2?-.012*t.h/12:0,0,0));
   const whole=basis([0,0,0]),wholeMatrix=matrix(whole,1,0,0,0);
+  // Laituri siihen kohtaan, missä rantatie on lähimpänä järveä.
+  const jettyAt=(()=>{
+    let best=null,m=1e9;
+    for(const p of Maa.roads[1].line)for(let a=0;a<TAU;a+=.26)for(let d=6;d<46;d+=2){const x=p.x+sin(a)*d,z=p.z+cos(a)*d,w=water(x,z);if(w>-90&&w-height(x,z)>.05&&d<m&&water(x+sin(a)*10,z+cos(a)*10)-height(x+sin(a)*10,z+cos(a)*10)>.7){m=d;best=[x-sin(a)*2.5,w,z-cos(a)*2.5,a]}}
+    return best;
+  })();
+  // Kaikki paikallaan pysyvä yhden ajan malleilla. Mallit tulevat ajan asusta (12b-ajat.js).
+  function staticsOf({houses,housesFar,cars,lampPost,things}){
   const statics=[];
   for(const b of Maa.builds){const n=floor(abs(b.x*7+b.z*3))%houses[b.type].length;statics.push({m:houses[b.type][n],thin:housesFar[b.type][n],o:turn(basis([b.x,b.y,b.z]),b.a),f:13+b.tint,x:b.x,y:b.y+6,z:b.z,r:16,far:1400})}
   for(const p of Maa.props){
@@ -3213,30 +3475,26 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     if(p.k==='auto'||p.k==='bussi'||p.k==='rekka'){
       // Romu istuu maan muotoon.
       const [gx,gz]=slope(p.x,p.z,p.y+1),y=unit([-gx,1,-gz]),x=unit(cross(y,o.z)),z=cross(x,y);q.o=basis(o.o,x,y,z);q.f=8+p.tint;q.car=p.k==='auto';q.m=cars[p.k][0];
-    }else if(p.k==='tynnyri')q.m=barrel;else if(p.k==='paali'){q.m=bale;q.o=shift(o,0,.86,0);q.s=1.0}
-    else if(p.k==='ramppi'){q.m=rampModel;q.size=[p.ramp.w,p.h,p.ramp.len]}
+    }else if(p.k==='tynnyri')q.m=things.tynnyri;else if(p.k==='paali'){q.m=things.paali;q.o=shift(o,0,.86,0);q.s=1.0}
+    else if(p.k==='ramppi'){q.m=things.ramppi;q.size=[p.ramp.w,p.h,p.ramp.len]}
     else if(p.k==='valo'){q.lamp=p.tint;q.m=lampPost[0];q.far=330}
     if(q.m)statics.push(q);
   }
-  for(const p of Maa.poles)statics.push({m:pole,o:turn(basis([p.x,p.y,p.z]),p.a),x:p.x,y:p.y+4,z:p.z,r:5,far:520,f:0});
+  for(const p of Maa.poles)statics.push({m:things.pylvas,o:turn(basis([p.x,p.y,p.z]),p.a),x:p.x,y:p.y+4,z:p.z,r:5,far:520,f:0});
   for(const r of Maa.rails){
-    const a=[r.x0,r.y0,r.z0],d=[r.x1-r.x0,r.y1-r.y0,r.z1-r.z0],l=hypot(...d),z=mul(d,1/l),x=unit(cross(Y,z));statics.push({m:railPart,o:basis(a,x,cross(z,x),z),size:[1,1,l],x:r.x0,y:r.y0,z:r.z0,r:l+1,far:420,f:0});
+    const a=[r.x0,r.y0,r.z0],d=[r.x1-r.x0,r.y1-r.y0,r.z1-r.z0],l=hypot(...d),z=mul(d,1/l),x=unit(cross(Y,z));statics.push({m:things.kaide,o:basis(a,x,cross(z,x),z),size:[1,1,l],x:r.x0,y:r.y0,z:r.z0,r:l+1,far:420,f:0});
   }
-  {const q=Maa.station;statics.push({m:canopy,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:13,far:1200,f:0})}
-  {const q=Maa.bridge;statics.push({m:bridgeModel,o:turn(basis([q.x,q.y,q.z]),atan2(q.dx,q.dz)),x:q.x,y:q.y,z:q.z,r:36,far:1600,f:0})}
-  {const q=Maa.tunnel;statics.push({m:tunnelModel,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:16,far:900,f:0})}
-  {const q=Maa.goal;statics.push({m:passModel,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+20,z:q.z,r:36,far:2400,f:0})}
-  {const y=Maa.maps.level?0:0;void y;const s=[[-214,-214]];for(const [x,z] of s){/* laituri rantaan alla */void x;void z}}
+  {const q=Maa.station;statics.push({m:things.asema,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:13,far:1200,f:0})}
+  {const q=Maa.bridge;statics.push({m:things.silta,o:turn(basis([q.x,q.y,q.z]),atan2(q.dx,q.dz)),x:q.x,y:q.y,z:q.z,r:36,far:1600,f:0})}
+  {const q=Maa.tunnel;statics.push({m:things.tunneli,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+5,z:q.z,r:16,far:900,f:0})}
+  {const q=Maa.goal;statics.push({m:things.vartio,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+20,z:q.z,r:36,far:2400,f:0})}
   for(const q of statics){const s=q.size||[1,1,1],b=q.o;q.k=matrix(basis(b.o,mul(b.x,s[0]),mul(b.y,s[1]),mul(b.z,s[2])),1,0,q.f,.30)}
-  // Laituri siihen kohtaan, missä rantatie on lähimpänä järveä.
-  {
-    let best=null,m=1e9;
-    for(const p of Maa.roads[1].line)for(let a=0;a<TAU;a+=.26)for(let d=6;d<46;d+=2){const x=p.x+sin(a)*d,z=p.z+cos(a)*d,w=water(x,z);if(w>-90&&w-height(x,z)>.05&&d<m&&water(x+sin(a)*10,z+cos(a)*10)-height(x+sin(a)*10,z+cos(a)*10)>.7){m=d;best=[x-sin(a)*2.5,w,z-cos(a)*2.5,a]}}
-    if(best)statics.push({m:jetty,k:matrix(turn(basis([best[0],best[1]+.12,best[2]]),best[3]),1,0,0,.30),x:best[0],y:best[1],z:best[2],r:14,far:500});
+  if(jettyAt)statics.push({m:things.laituri,k:matrix(turn(basis([jettyAt[0],jettyAt[1]+.12,jettyAt[2]]),jettyAt[3]),1,0,0,.30),x:jettyAt[0],y:jettyAt[1],z:jettyAt[2],r:14,far:500});
+  return statics;
   }
 
   // Heinä, vilja ja horsma kameran ympärillä. Paikat lasketaan kerran ja muistetaan.
-  const tuftCell=1.75,meadow=new Map();
+  const tuftCell=1.75;
   function tuft(i,j){
     const h=n=>{const s=sin(i*127.1+j*311.7+n*74.7)*43758.5453;return s-floor(s)},x=(i+h(1))*tuftCell,z=(j+h(2))*tuftCell,s=surface(x,z);
     if(s.tar>.05||s.dirt>.35||height(x,z)>240||water(x,z)>height(x,z)-.15)return null;
@@ -3334,29 +3592,30 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     }
   }
   function scenery(g,cam,dt){
-    const {eye,view:v,lens}=cam;
+    // Puu jätetään pois vasta, kun sen ympärille piirretty pallo on kokonaan kuvan ulkopuolella.
+    const {eye,view:v,lens}=cam,brim=hypot(1,lens[0]);
     const near=[];
     for(const u of tracts.values()){
       if(!sees(cam,u.x,u.y,u.z,u.r))continue;
       if(hypot(max(0,abs(eye[0]-u.x)-u.size/2),max(0,abs(eye[2]-u.z)-u.size/2))>380*(.6+.4*detail)){stamp(u.model,wholeMatrix);continue}
       for(const q of u.parts){
         const d=hypot(max(0,abs(eye[0]-q.x)-patch),max(0,abs(eye[2]-q.z)-patch),max(0,eye[1]-q.y-14));
-        if(d>130*(.55+.45*detail)){if(sees(cam,q.x,q.y,q.z,q.r)){stamp(q.model,wholeMatrix);if(d<220)for(const t of q.list)if(t.k===3&&hypot(t.x-eye[0],t.z-eye[2])<260)stamp(flora[3][0][3],t.m)}}
+        if(d>130*(.55+.45*detail)){if(sees(cam,q.x,q.y,q.z,q.r)){stamp(q.model,wholeMatrix);if(d<220)for(const t of q.list)if(t.k===3&&hypot(t.x-eye[0],t.z-eye[2])<260)stamp(flora[3][0][3],treeMatrix(t))}}
         else near.push(...q.parts);
       }
     }
     for(const c of near){
       if(!sees(cam,c.x,c.y,c.z,c.r))continue;
       const dx=max(0,abs(eye[0]-c.x)-patch/2),dz=max(0,abs(eye[2]-c.z)-patch/2),d=hypot(dx,dz,max(0,eye[1]-c.y-14));
-      if(d>(130*(.55+.45*detail))){stamp(c.model,wholeMatrix);for(const t of c.list)if(t.k===3&&d<220)stamp(flora[3][0][3],t.m);continue}
+      if(d>(130*(.55+.45*detail))){stamp(c.model,wholeMatrix);for(const t of c.list)if(t.k===3&&d<220)stamp(flora[3][0][3],treeMatrix(t));continue}
       for(const t of c.list){
         const x=t.x-eye[0],y=t.y+t.h*.5-eye[1],z=t.z-eye[2],f=v[2]*x+v[5]*y+v[8]*z,r=t.h*.55;
-        if(f<-r-4||abs(v[0]*x+v[3]*y+v[6]*z)*lens[0]>f*1.25+r*(1+lens[0])+9)continue;
+        if(f<-r-4||abs(v[0]*x+v[3]*y+v[6]*z)*lens[0]>f*1.02+r*brim+1)continue;
         const e=hypot(x,z,max(0,-y-t.h*.5));
         // Kameran ja jäbän väliin osuva puu väistyy.
         if(t.k<3&&e<cam.gap+1.5&&t.y+t.h>cam.eye[1]-1.5){const s=clamp((x*cam.to[0]+z*cam.to[2])/(cam.gap*cam.gap),0,1);if(hypot(x-cam.to[0]*s,z-cam.to[2]*s)<(t.k===2?.5:.075*t.h+.35))continue}
-        const l=e<(t.k===3?40:25)*detail?0:e<70*detail?1:e<165*detail?2:3;
-        stamp(flora[t.k][l===3?0:t.i][l],t.m);
+        const l=e<(t.k===3?stoneNear:treeNear)*detail?0:e<plantMid*detail?1:e<165*detail?2:3;
+        stamp(flora[t.k][l===3?0:t.i][l],treeMatrix(t));
       }
     }
     // Ääriviiva piirretään vain lähellä oleville: ne menevät puskuriin ensin.
@@ -3465,7 +3724,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   }
 
   /* ---- Valo ja kellonaika ---- */
-  const mood=[0,0,0,0];let MIST=hours[0].mist,GLOW=hours[0].glow,skyAt=[0,0],lampAt=[0,0,0],lampTo=[0,0,1],beamOn=0;
+  const mood=[0,0,0,0];let MIST=[0,0,0],GLOW=[0,0,0],skyAt=[0,0],lampAt=[0,0,0],lampTo=[0,0,1],beamOn=0;
   function daylight(g,dt,menu){
     const x=menu?0:smooth((g.hour-.06)/.88),i=x<.5?0:1,t=x*2-i;
     mood[0]=x;mood[1]=smooth((x-.16)/.30);
@@ -3497,9 +3756,9 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   function whoosh(p){
     const s=p.strike;let n=0;
     if(s){
-      const w=Karku.strikes[s.key],tail=s.key==='pyorre'?.085:.070,a=max(w.on-.01,s.t-tail),b=min(s.t,w.off+.01);
+      const card=p.kortti||Karku.hahmot.eka,w=card.iskut[s.key],long=Karku.batLong*(card.koko/Karku.hahmot.eka.koko),tail=s.key==='pyorre'?.085:.070,a=max(w.on-.01,s.t-tail),b=min(s.t,w.off+.01);
       if(b>a+.002){
-        const row=i=>{const f=i/fanSteps,t=lerp(a,b,f),l=Karku.batLine(p,t),e=Karku.batLong,at=k=>[l.o[0]+l.d[0]*e*k,l.o[1]+l.d[1]*e*k,l.o[2]+l.d[2]*e*k];return [at(.30),at(1.03),sat((t-s.t+tail)/tail)]};
+        const row=i=>{const f=i/fanSteps,t=lerp(a,b,f),l=Karku.batLine(p,t),e=long,at=k=>[l.o[0]+l.d[0]*e*k,l.o[1]+l.d[1]*e*k,l.o[2]+l.d[2]*e*k];return [at(.30),at(1.03),sat((t-s.t+tail)/tail)]};
         let A=row(0);for(let i=1;i<=fanSteps;i++){const B=row(i);for(const [v,u,k] of [[A[0],A[2],0],[A[1],A[2],1],[B[1],B[2],1],[A[0],A[2],0],[B[1],B[2],1],[B[0],B[2],0]]){fanArray[n++]=v[0];fanArray[n++]=v[1];fanArray[n++]=v[2];fanArray[n++]=u;fanArray[n++]=k}A=B}
       }
     }
@@ -3510,6 +3769,8 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
   let previous=null,shot=null,air=1;
   function draw(g,menu,dt,look=0,real=dt){
     if(gl.isContextLost())return;
+    // Aika vaihtuu kesken pelinkin: paikka säilyy, vain ulkoasu vaihtuu.
+    if(asu.nimi!==(g.aika||'nyky'))pue(g.aika||'nyky');
     if(previous!==g){previous=g;reset()}
     clock+=dt;blink=real;kick*=exp(-5.5*real);punch*=exp(-7*real);shove=shove.map(n=>n*exp(-8*real));if(reduced.matches){kick=punch=0;shove=[0,0]}
     shown.tris=shown.calls=0;for(const m of models){m.count=m.own=0;m.near=-1}
@@ -3538,7 +3799,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     const units={grain:0,ground:1,veil:2,cover:3,far:4,far2:5,roof:6,roof2:7};
     function use({p:prog,u}){
       gl.useProgram(prog);gl.uniform2fv(u.lens,lens);gl.uniformMatrix3fv(u.view,false,view);
-      if(u.eye)gl.uniform3fv(u.eye,eye);if(u.clock)gl.uniform1f(u.clock,clock);if(u.near1)gl.uniform1f(u.near1,detail);if(u.air)gl.uniform1f(u.air,air);
+      if(u.eye)gl.uniform3fv(u.eye,eye);if(u.clock)gl.uniform1f(u.clock,clock);if(u.near1)gl.uniform1f(u.near1,detail);if(u.air)gl.uniform1f(u.air,air*haze);
       if(u.mood)gl.uniform4fv(u.mood,mood);if(u.MIST)gl.uniform3fv(u.MIST,MIST);if(u.GLOW)gl.uniform3fv(u.GLOW,GLOW);
       if(u.lampP)gl.uniform3fv(u.lampP,lampAt);if(u.lampD)gl.uniform3fv(u.lampD,lampTo);if(u['spot[0]'])gl.uniform4fv(u['spot[0]'],spots);
       for(const k in units)if(u[k])gl.uniform1i(u[k],units[k]);
@@ -3577,8 +3838,9 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     return {x:.5+.5*(v[0]*a+v[3]*b+v[6]*c)*lens[0]/max(.01,abs(d)),y:.5-.5*(v[1]*a+v[4]*b+v[7]*c)*lens[1]/max(.01,abs(d)),d};
   }
   function reset(){cam=null;motes=[];pieces=[];pools=[];splats=splatAt=0;trail=[];trailCount=0;kick=punch=0;shove=[0,0];me=boyState();budget=1e9;birds()}
+  pue(Maa.aika);
   resize();
-  return {draw,resize,reset,events,project,shown,debug:()=>{const name=new Map();const n=(k,v)=>{if(v&&v.vao)name.set(v,k);else if(Array.isArray(v))v.forEach((q,i)=>n(k+i,q));else if(v&&typeof v==='object')for(const i in v)n(k+'.'+i,v[i])};n('tree',flora);n('tuft',tufts);n('house',houses);n('talokauk',housesFar);n('car',cars);n('boy',parts);n('dead',dead);n('bike',bikeModel);n('far',farUndead);n('ball',ball);n('lamp',lampPost);n('misc',{pole,wires,barrel,bale,post,railPart,rampModel,canopy,bridgeModel,tunnelModel,passModel,jetty,kite,crow,wing,flame,ember,bead,stub});for(const c of groves.values())name.set(c.model,'grove');const o={};for(const m of models){const k=(name.get(m)||'?').replace(/^(boy|dead\d).*/,'$1'),q=o[k]||(o[k]={n:0,t:0,c:0,each:m.n/3|0});if(m.count){q.n+=m.count;q.t+=m.n/3*m.count*(m.ink?2:1);q.c+=m.ink?2:1}}return Object.entries(o).filter(e=>e[1].n).sort((a,b)=>b[1].t-a[1].t).map(([k,q])=>k+' kpl '+q.n+' kolm '+(q.t/1000).toFixed(0)+'k kutsut '+q.c+' yksi '+q.each).join('\n')},get yaw(){return cam?cam.yaw+cam.side:0},get cam(){return shot},counts:()=>({trees:models.length,tiles:tiles.size,chosen:chosen.length}),
+  return {valmistele,get aika(){return asu.nimi},draw,resize,reset,events,project,shown,debug:()=>{const name=new Map();const n=(k,v)=>{if(v&&v.vao)name.set(v,k);else if(Array.isArray(v))v.forEach((q,i)=>n(k+i,q));else if(v&&typeof v==='object')for(const i in v)n(k+'.'+i,v[i])};n('tree',flora);n('tuft',tufts);n('house',houses);n('talokauk',housesFar);n('car',cars);n('boy',parts);n('dead',dead);n('bike',bikeModel);n('far',farUndead);n('ball',ball);n('lamp',lampPost);n('misc',{...things,wires,kite,crow,wing,flame,ember,bead,stub});for(const c of groves.values())name.set(c.model,'grove');const o={};for(const m of models){const k=(name.get(m)||'?').replace(/^(boy|dead\d).*/,'$1'),q=o[k]||(o[k]={n:0,t:0,c:0,each:m.n/3|0});if(m.count){q.n+=m.count;q.t+=m.n/3*m.count*(m.ink?2:1);q.c+=m.ink?2:1}}return Object.entries(o).filter(e=>e[1].n).sort((a,b)=>b[1].t-a[1].t).map(([k,q])=>k+' kpl '+q.n+' kolm '+(q.t/1000).toFixed(0)+'k kutsut '+q.c+' yksi '+q.each).join('\n')},get yaw(){return cam?cam.yaw+cam.side:0},get cam(){return shot},counts:()=>({trees:models.length,tiles:tiles.size,chosen:chosen.length}),
     adapt(level){quality=level;detail=lerp(.45,1,sat((level-.62)/.38));moteLimit=Math.round(lerp(150,320,sat((level-.62)/.38)));resize()}};
 }
 
@@ -3589,6 +3851,12 @@ function laaksoaanet(){
   'use strict';
   const {min,max,abs,sin,cos,hypot,random}=Math,{sat,lerp}=Maa,rand=(a,b)=>a+(b-a)*random();
   let ctx=null,out=null,on=true,N=null,pink=null,loops=null,live=0,nextBeat=0,nextStep=0,nextCricket=0,groans=0;
+  // Taustaäänet ajan mukaan: osat/ajat/<aika>/aanet.js. Puuttuva tulee nykyajasta.
+  const AjanAanet={};
+  // Nykyajan taustaäänet. ilma on tuulen kohina paikallaan (0–.3), savel sen sävelkorkeus hertseinä, sirkat iltasirkkojen voimakkuus (0 pois).
+  AjanAanet.nyky={ilma:.10,savel:260,sirkat:1};
+  // Tulevaisuuden taustaäänet. Tyhjä: kaikki tulee nykyajasta (ajat/nyky/aanet.js). Esimerkki: {ilma:.16,savel:190,sirkat:0}
+  AjanAanet.tuleva={};
   const Context=window.AudioContext||window.webkitAudioContext;
   function wake(){
     if(!on||!Context)return;
@@ -3659,7 +3927,7 @@ function laaksoaanet(){
   function frame(g,playing,dt,yaw){
     if(!ctx||ctx.state!=='running')return;
     const l=loops,b=g.bike,p=g.boy,ride=p.on&&!p.fall,v=abs(b.v),k=playing&&on?1:0,far=ride?1:1/(1+hypot(b.x-p.x,b.z-p.z)*.09),running=b.rpm>.03||ride;
-    const rpm=max(.10,b.rpm),hz=34+118*rpm;
+    const rpm=max(.10,b.rpm),hz=34+118*rpm,tausta={...AjanAanet.nyky,...AjanAanet[g.aika]};
     set(l.pulse.frequency,hz,.03);set(l.buzz.frequency,hz*2.01,.03);set(l.chopper.frequency,hz*.5,.03);
     set(l.buzzGain.gain,.10+.34*b.gas,.05);set(l.puffGain.gain,.30+.5*b.gas,.05);set(l.muffler.frequency,380+1500*rpm*(.35+.65*b.gas)+500*b.gas,.05);
     set(l.engine.gain,k*far*(running?(ride?.085+.17*b.gas+.05*rpm:.07*b.rpm):0),.07);
@@ -3668,7 +3936,7 @@ function laaksoaanet(){
     set(l.rocket.g.gain,k*(ride&&b.wing?.20+.34*b.gas:0),.10);set(l.rocket.f.frequency,300+620*b.gas+1.6*v,.10);
     set(l.tyre.g.gain,k*ground*sat(v/20)*(.05+.34*(1-tar)));set(l.tyre.f.frequency,260+17*v+260*(1-tar));
     set(l.skid.g.gain,k*ground*tar*sat(b.skid*1.4-.35)*sat(v/8)*.20,.03);set(l.skid.f.frequency,900+16*v);
-    set(l.air.g.gain,k*.10,.4);let fire=0;for(const f of Maa.fires)fire=max(fire,sat(1-hypot(f.x-p.x,f.z-p.z)/22));set(l.fire.g.gain,k*fire*(.02+.05*random()),.03);
+    set(l.air.g.gain,k*tausta.ilma,.4);set(l.air.f.frequency,tausta.savel,.4);let fire=0;for(const f of Maa.fires)fire=max(fire,sat(1-hypot(f.x-p.x,f.z-p.z)/22));set(l.fire.g.gain,k*fire*(.02+.05*random()),.03);
     if(!k)return;
     live+=dt;
     // Lauman lähellä syke tihenee ja murahduksia kuuluu.
@@ -3676,7 +3944,7 @@ function laaksoaanet(){
     if(near.length&&random()<dt*(.5+1.8*heat)){const q=near[random()*near.length|0],x=q.x-p.x,z=q.z-p.z;groan((x*cos(yaw)-z*sin(yaw))/max(6,q.d)*.8,.17/(1+q.d*.07))}
     if(heat>.12&&live>nextBeat){nextBeat=live+lerp(.95,.46,heat);tone({f:62,to:40,t:.20,v:.20+.25*heat});tone({f:58,to:38,t:.18,v:.12+.18*heat,at:.17})}
     if(!p.on&&!p.fall&&p.v>.6&&live>nextStep){nextStep=live+lerp(.52,.27,sat((p.v-1)/4.5));const s=Maa.surface(p.x,p.z).tar>.5;hiss({f:s?1500:620,to:s?500:240,t:.06,v:.06+.03*p.v,type:'lowpass'})}
-    if(g.hour>.55&&live>nextCricket){nextCricket=live+rand(.5,1.6);const q=rand(-.8,.8),f=rand(4100,4700);for(let i=0;i<3;i++)tone({f,to:f,t:.035,v:.012*sat((g.hour-.5)*3),at:i*.055,pan:q})}
+    if(tausta.sirkat&&g.hour>.55&&live>nextCricket){nextCricket=live+rand(.5,1.6);const q=rand(-.8,.8),f=rand(4100,4700);for(let i=0;i<3;i++)tone({f,to:f,t:.035,v:.012*tausta.sirkat*sat((g.hour-.5)*3),at:i*.055,pan:q})}
   }
   return {wake,events,frame,get on(){return on},set(v,now=true){on=v;if(v){if(now)wake()}else if(ctx)ctx.suspend?.().catch?.(()=>{})},
     hush(){if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{})}};
@@ -3704,11 +3972,14 @@ function laaksoaanet(){
     for(const n of [0,1,2,3])if(s.best?.[n]>0)store.best[n]=Number(s.best[n]);
     if([0,1,2,3].includes(s.saved?.level)&&s.saved.hour>=0&&s.saved.hour<=1)store.saved={level:s.saved.level,hour:s.saved.hour,time:Number(s.saved.time)||0};
   }catch{}
-  const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify({v:1,prefs,...store}))}catch{}};
+  // Keskeneräinen aika tai hahmo avautuu vain osoitteesta: ?aika=tuleva&hahmo=toka. Kokeilu ei koske tallennettuihin aikoihin.
+  const trial=(()=>{const q=new URLSearchParams(location.search),aika=q.get('aika'),hahmo=q.get('hahmo');return {aika:aika==='tuleva'?aika:'nyky',hahmo:Object.hasOwn(Karku.hahmot,hahmo)?hahmo:'eka'}})();
+  const trying=trial.aika!=='nyky'||trial.hahmo!=='eka';
+  const save=()=>{if(trying)return;try{localStorage.setItem(storeKey,JSON.stringify({v:1,prefs,...store}))}catch{}};
 
   const sound=laaksoaanet();sound.set(store.sound,false);
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
-  let g=Karku.fresh('vapaa',1),view=null,mode='home',back='home',byTouch=matchMedia('(pointer:coarse)').matches;
+  let g=Karku.fresh('vapaa',1,'alku',trial),view=null,mode='home',back='home',byTouch=matchMedia('(pointer:coarse)').matches;
   const controls={steer:0,set:undefined,brake:0,pull:0,x:0,y:0,look:0,chase:1.35},contacts=new Map(),keys=new Set();
   let stamp=0,rem=0,dirty=true,painted=0,quality=1,settled=false,firstFps=60,frames=0,elapsed=0,layoutDirty=false,tempo=1,slow=0,slowTo=1,freeze=0,stretched=-9,popUntil=0,hudAt=0,dial=null;
 
@@ -3721,7 +3992,7 @@ function laaksoaanet(){
 
   /* ---- Alku ja loppu ---- */
   function home(){
-    g=Karku.fresh('pako',max(1,store.level));Karku.reset();view?.reset();display('home');$('hurt').style.opacity=0;
+    g=Karku.fresh('pako',max(1,store.level),'alku',trial);Karku.reset();view?.reset();display('home');$('hurt').style.opacity=0;
     show('resumeSaved',!!store.saved);
     if(store.saved)text('savedInfo',daylight(store.saved.hour)[0].toUpperCase()+daylight(store.saved.hour).slice(1));
     $('escape').classList.toggle('lead',!store.saved);
@@ -3733,7 +4004,7 @@ function laaksoaanet(){
   function start(kind,from='alku'){
     if(!view)return;
     sound.wake();Karku.reset();const saved=from==='silta'?store.saved:null;
-    g=Karku.fresh(kind,saved?saved.level:store.level,from);
+    g=Karku.fresh(kind,saved?saved.level:store.level,from,trial);
     if(saved){g.hour=saved.hour;g.time=saved.time;g.savedHour=saved.hour}
     if(kind==='pako'&&!saved){store.saved=null;save()}
     rem=0;tempo=1;slow=freeze=0;popUntil=0;text('pop','');view.reset();display('play');

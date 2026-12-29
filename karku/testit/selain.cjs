@@ -1,13 +1,13 @@
 'use strict';
 // Avaa saman sivun kuin pelaaja. Ohjaus tulee selaimen kosketus- ja näppäintapahtumista.
 // Ruutukelloa tahdistetaan ja piirtokutsut ohitetaan, jotta testi ei riipu koneen nopeudesta.
-// OSA=ajo | lento | jalan | ikkunat | tietokone | kuorma ajaa yhden osan. KUVAT=<kansio> tallentaa kuvat.
+// OSA=ajo | lento | jalan | ikkunat | tietokone | kamera | ajat | kuorma ajaa yhden osan. KUVAT=<kansio> tallentaa kuvat.
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
-const entry=fs.readFileSync(path.resolve(__dirname,'../index.html')),shots=process.env.KUVAT;
-const host=http.createServer((q,r)=>{if(q.url!=='/karku/'){r.writeHead(404);r.end();return}r.setHeader('content-type','text/html;charset=utf-8');r.end(entry)});
+const entry=fs.readFileSync(process.env.PELI||path.resolve(__dirname,'../index.html')),shots=process.env.KUVAT;
+const host=http.createServer((q,r)=>{if(q.url.split('?')[0]!=='/karku/'){r.writeHead(404);r.end();return}r.setHeader('content-type','text/html;charset=utf-8');r.end(entry)});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-async function open(b,w,h,mobile=true,store){
+async function open(b,w,h,mobile=true,store,query=''){
   const context=await b.newContext({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1}),page=await context.newPage(),errors=[];
   page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/favicon|404/.test(m.text()))errors.push(m.text())});
   await page.addInitScript(value=>{
@@ -19,7 +19,7 @@ async function open(b,w,h,mobile=true,store){
     for(const f of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){const real=G[f];G[f]=function(...v){window.calls++;window.tris+=(f.startsWith('drawE')?v[1]:v[2])/3*(f.endsWith('Instanced')?v.at(-1):1);if(!window.quiet)real.apply(this,v)}}
     window.go=(n,each)=>{for(let i=0;i<n;i++){window.paint(window.stamp+=1000/60);if(each&&each(karkuTila().g)===false)break}};
   },store);
-  await page.goto('http://127.0.0.1:'+host.address().port+'/karku/');
+  await page.goto('http://127.0.0.1:'+host.address().port+'/karku/'+query);
   assert.equal(await page.isVisible('#problem'),false);
   const cdp=await context.newCDPSession(page),down={};
   const send=type=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:Object.entries(down).map(([id,p])=>({id:Number(id),x:p[0],y:p[1]}))});
@@ -181,6 +181,37 @@ const parts={
     // Lauma sai kiinni.
     await page.click('#actions button');await go(2);await page.evaluate(()=>{Karku.hurt(karkuTila().g,2,0)});await go(200);assert.equal(await page.textContent('#heading'),'Lauma sai kiinni');await page.keyboard.press('Escape');await go(1);assert.equal(await state('s.mode'),'home');
     await t.close();
+  },
+  async kamera(b){
+    // Vartioi kameran viivettä: kuinka monta astetta kamera on jäljessä, kun ohjaus on pohjassa, ja kuinka nopeasti se ottaa kiinni.
+    // Luvut ovat Emilin hyväksymiä. Älä korjaa lukua, vaan muutos.
+    const t=await open(b,844,390,false),{page,go,state,put}=t,deg=180/Math.PI,row={};
+    await page.click('#free');await go(2);
+    const lag=async who=>Math.abs(await page.evaluate(k=>{const s=karkuTila(),a=(k==='jalan'?s.g.boy.yaw:s.g.bike.yaw)-s.view.yaw;return Math.atan2(Math.sin(a),Math.cos(a))},who))*deg;
+    const calm=()=>page.evaluate(()=>{const g=karkuTila().g;g.zombies=[];g.boy.hp=1});
+    await calm();await put(0,1392,20);await page.evaluate(()=>{karkuTila().g.bike.set=20});await go(40);await put(0,1392,20);await page.evaluate(()=>karkuTila().view.reset());await go(4);
+    await page.keyboard.down('ArrowRight');for(const n of [15,30,60]){await go(n===15?15:n/2);row['ajo '+n/60+' s']=await lag('ajo')}await page.keyboard.up('ArrowRight');await go(30);row['ajo irrotus 0.5 s']=await lag('ajo');
+    await page.evaluate(()=>{const s=karkuTila(),g=s.g,q=g.bike;Object.assign(q,{x:208,z:-264,y:Maa.ground(208,-264),yaw:4.42,v:42,set:42,down:null});Object.assign(g.boy,{on:true,fall:null,x:q.x,y:q.y,z:q.z,yaw:q.yaw});Karku.glide(g)});await go(90);
+    await page.evaluate(()=>{const q=karkuTila().g.bike;Object.assign(q,{x:208,z:-264,y:Maa.ground(208,-264)+60});karkuTila().view.reset()});await go(4);
+    await page.keyboard.down('ArrowRight');for(const n of [30,60,120]){await go(n===30?30:n/2);row['lento '+n/60+' s']=await lag('lento')}await page.keyboard.up('ArrowRight');await go(60);row['lento irrotus 1 s']=await lag('lento');
+    if(process.env.MITTAA)console.log(row);
+    const good={'ajo 0.25 s':3.76,'ajo 0.5 s':9.92,'ajo 1 s':14.69,'ajo irrotus 0.5 s':4.70,'lento 0.5 s':3.05,'lento 1 s':11.94,'lento 2 s':17.79,'lento irrotus 1 s':7.07};
+    for(const [k,v] of Object.entries(good))assert.ok(Math.abs(row[k]-v)<=Math.max(.6,v*.03),'kameran viive '+k+': '+row[k].toFixed(2)+'°, hyväksytty '+v+'°');
+    await t.close();
+  },
+  async ajat(b){
+    // Keskeneräinen aika ja hahmo avautuvat vain osoitteesta, eikä kokeilu koske tallennettuihin aikoihin.
+    const kept=JSON.stringify({v:1,prefs:{steer:3},level:2,sound:false,best:{2:123.4},saved:null}),t=await open(b,844,390,true,kept,'?aika=tuleva&hahmo=toka'),{page,go,state,put}=t;
+    assert.equal(await state('g.aika'),'tuleva');assert.equal(await state('p.kortti.tunnus'),'toka');assert.equal(await state('s.view.aika'),'tuleva');
+    const heavy=async age=>{for(const [name,road,s] of [['kylä',0,1010],['metsäpolku',3,250],['serpentiini',0,1500]]){await put(road,s,12);await go(12);const [calls,tris]=await page.evaluate(()=>{const g=karkuTila().g;let c=0,n=0;for(let i=0;i<30;i++){g.boy.hp=1;window.calls=window.tris=0;window.go(1);c=Math.max(c,window.calls);n=Math.max(n,window.tris)}return [c,n]});
+      console.log('    '+(age+' '+name).padEnd(20)+calls+' kutsua, '+Math.round(tris/1000)+' tuhatta kolmiota');assert.ok(calls<310&&tris<580000,age+' '+name+' '+calls+' '+tris);await page.evaluate(()=>{const g=karkuTila().g;if(!g.boy.on){Object.assign(g.boy,{on:true,fall:null,up:null,mount:0});g.bike.down=null}})}};
+    await page.tap('#escape');await go(3);await t.layout('tulevaisuus');await t.shot('tulevaisuus');await heavy('tuleva');
+    await page.evaluate(()=>{karkuTila().g.zombies=[]});await put(0,await page.evaluate(()=>Maa.goal.s-8),14);await go(200);assert.equal(await state('s.mode'),'end');assert.equal(await page.evaluate(()=>localStorage.getItem('karku:v1')),kept,'kokeilu muutti tallennusta');await t.close();
+    // Ilman osoitteen lisää peli on nykyinen. Aika voi vaihtua kesken pelin: paikka ja vauhti säilyvät.
+    const u=await open(b,844,390,true,null,'?aika=joku&hahmo=joku');assert.equal(await u.state('g.aika'),'nyky');assert.equal(await u.state('p.kortti.tunnus'),'eka');await u.close();
+    const n=await open(b,844,390);assert.equal(await n.state('g.aika'),'nyky');await n.page.tap('#free');await n.go(2);await n.page.evaluate(()=>{karkuTila().g.zombies=[]});await n.put(0,1392,14);await n.go(5);const a=await n.state('[b.x,b.z]');
+    await n.page.evaluate(()=>{karkuTila().view.valmistele('tuleva')});assert.equal(await n.page.evaluate(()=>Maa.aika),'nyky');await n.page.evaluate(()=>Karku.aikaan(karkuTila().g,'tuleva'));await n.go(1);assert.equal(await n.state('s.view.aika'),'tuleva');const c=await n.state('[b.x,b.z]');assert.ok(Math.hypot(a[0]-c[0],a[1]-c[1])<1);
+    await n.page.evaluate(()=>Karku.aikaan(karkuTila().g,'nyky'));await n.go(1);assert.equal(await n.state('s.view.aika'),'nyky');await n.close();
   },
   async kuorma(b){
     // Ruudun oma laskenta ilman näytönohjainta ja piirron määrä reitin raskaimmissa kohdissa.

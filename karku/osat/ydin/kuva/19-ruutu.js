@@ -6,9 +6,9 @@
   function whoosh(p){
     const s=p.strike;let n=0;
     if(s){
-      const w=Karku.strikes[s.key],tail=s.key==='pyorre'?.085:.070,a=max(w.on-.01,s.t-tail),b=min(s.t,w.off+.01);
+      const card=p.kortti||Karku.hahmot.eka,w=card.iskut[s.key],long=Karku.batLong*(card.koko/Karku.hahmot.eka.koko),tail=s.key==='pyorre'?.085:.070,a=max(w.on-.01,s.t-tail),b=min(s.t,w.off+.01);
       if(b>a+.002){
-        const row=i=>{const f=i/fanSteps,t=lerp(a,b,f),l=Karku.batLine(p,t),e=Karku.batLong,at=k=>[l.o[0]+l.d[0]*e*k,l.o[1]+l.d[1]*e*k,l.o[2]+l.d[2]*e*k];return [at(.30),at(1.03),sat((t-s.t+tail)/tail)]};
+        const row=i=>{const f=i/fanSteps,t=lerp(a,b,f),l=Karku.batLine(p,t),e=long,at=k=>[l.o[0]+l.d[0]*e*k,l.o[1]+l.d[1]*e*k,l.o[2]+l.d[2]*e*k];return [at(.30),at(1.03),sat((t-s.t+tail)/tail)]};
         let A=row(0);for(let i=1;i<=fanSteps;i++){const B=row(i);for(const [v,u,k] of [[A[0],A[2],0],[A[1],A[2],1],[B[1],B[2],1],[A[0],A[2],0],[B[1],B[2],1],[B[0],B[2],0]]){fanArray[n++]=v[0];fanArray[n++]=v[1];fanArray[n++]=v[2];fanArray[n++]=u;fanArray[n++]=k}A=B}
       }
     }
@@ -19,6 +19,8 @@
   let previous=null,shot=null,air=1;
   function draw(g,menu,dt,look=0,real=dt){
     if(gl.isContextLost())return;
+    // Aika vaihtuu kesken pelinkin: paikka säilyy, vain ulkoasu vaihtuu.
+    if(asu.nimi!==(g.aika||'nyky'))pue(g.aika||'nyky');
     if(previous!==g){previous=g;reset()}
     clock+=dt;blink=real;kick*=exp(-5.5*real);punch*=exp(-7*real);shove=shove.map(n=>n*exp(-8*real));if(reduced.matches){kick=punch=0;shove=[0,0]}
     shown.tris=shown.calls=0;for(const m of models){m.count=m.own=0;m.near=-1}
@@ -47,7 +49,7 @@
     const units={grain:0,ground:1,veil:2,cover:3,far:4,far2:5,roof:6,roof2:7};
     function use({p:prog,u}){
       gl.useProgram(prog);gl.uniform2fv(u.lens,lens);gl.uniformMatrix3fv(u.view,false,view);
-      if(u.eye)gl.uniform3fv(u.eye,eye);if(u.clock)gl.uniform1f(u.clock,clock);if(u.near1)gl.uniform1f(u.near1,detail);if(u.air)gl.uniform1f(u.air,air);
+      if(u.eye)gl.uniform3fv(u.eye,eye);if(u.clock)gl.uniform1f(u.clock,clock);if(u.near1)gl.uniform1f(u.near1,detail);if(u.air)gl.uniform1f(u.air,air*haze);
       if(u.mood)gl.uniform4fv(u.mood,mood);if(u.MIST)gl.uniform3fv(u.MIST,MIST);if(u.GLOW)gl.uniform3fv(u.GLOW,GLOW);
       if(u.lampP)gl.uniform3fv(u.lampP,lampAt);if(u.lampD)gl.uniform3fv(u.lampD,lampTo);if(u['spot[0]'])gl.uniform4fv(u['spot[0]'],spots);
       for(const k in units)if(u[k])gl.uniform1i(u[k],units[k]);
@@ -86,7 +88,8 @@
     return {x:.5+.5*(v[0]*a+v[3]*b+v[6]*c)*lens[0]/max(.01,abs(d)),y:.5-.5*(v[1]*a+v[4]*b+v[7]*c)*lens[1]/max(.01,abs(d)),d};
   }
   function reset(){cam=null;motes=[];pieces=[];pools=[];splats=splatAt=0;trail=[];trailCount=0;kick=punch=0;shove=[0,0];me=boyState();budget=1e9;birds()}
+  pue(Maa.aika);
   resize();
-  return {draw,resize,reset,events,project,shown,debug:()=>{const name=new Map();const n=(k,v)=>{if(v&&v.vao)name.set(v,k);else if(Array.isArray(v))v.forEach((q,i)=>n(k+i,q));else if(v&&typeof v==='object')for(const i in v)n(k+'.'+i,v[i])};n('tree',flora);n('tuft',tufts);n('house',houses);n('talokauk',housesFar);n('car',cars);n('boy',parts);n('dead',dead);n('bike',bikeModel);n('far',farUndead);n('ball',ball);n('lamp',lampPost);n('misc',{pole,wires,barrel,bale,post,railPart,rampModel,canopy,bridgeModel,tunnelModel,passModel,jetty,kite,crow,wing,flame,ember,bead,stub});for(const c of groves.values())name.set(c.model,'grove');const o={};for(const m of models){const k=(name.get(m)||'?').replace(/^(boy|dead\d).*/,'$1'),q=o[k]||(o[k]={n:0,t:0,c:0,each:m.n/3|0});if(m.count){q.n+=m.count;q.t+=m.n/3*m.count*(m.ink?2:1);q.c+=m.ink?2:1}}return Object.entries(o).filter(e=>e[1].n).sort((a,b)=>b[1].t-a[1].t).map(([k,q])=>k+' kpl '+q.n+' kolm '+(q.t/1000).toFixed(0)+'k kutsut '+q.c+' yksi '+q.each).join('\n')},get yaw(){return cam?cam.yaw+cam.side:0},get cam(){return shot},counts:()=>({trees:models.length,tiles:tiles.size,chosen:chosen.length}),
+  return {valmistele,get aika(){return asu.nimi},draw,resize,reset,events,project,shown,debug:()=>{const name=new Map();const n=(k,v)=>{if(v&&v.vao)name.set(v,k);else if(Array.isArray(v))v.forEach((q,i)=>n(k+i,q));else if(v&&typeof v==='object')for(const i in v)n(k+'.'+i,v[i])};n('tree',flora);n('tuft',tufts);n('house',houses);n('talokauk',housesFar);n('car',cars);n('boy',parts);n('dead',dead);n('bike',bikeModel);n('far',farUndead);n('ball',ball);n('lamp',lampPost);n('misc',{...things,wires,kite,crow,wing,flame,ember,bead,stub});for(const c of groves.values())name.set(c.model,'grove');const o={};for(const m of models){const k=(name.get(m)||'?').replace(/^(boy|dead\d).*/,'$1'),q=o[k]||(o[k]={n:0,t:0,c:0,each:m.n/3|0});if(m.count){q.n+=m.count;q.t+=m.n/3*m.count*(m.ink?2:1);q.c+=m.ink?2:1}}return Object.entries(o).filter(e=>e[1].n).sort((a,b)=>b[1].t-a[1].t).map(([k,q])=>k+' kpl '+q.n+' kolm '+(q.t/1000).toFixed(0)+'k kutsut '+q.c+' yksi '+q.each).join('\n')},get yaw(){return cam?cam.yaw+cam.side:0},get cam(){return shot},counts:()=>({trees:models.length,tiles:tiles.size,chosen:chosen.length}),
     adapt(level){quality=level;detail=lerp(.45,1,sat((level-.62)/.38));moteLimit=Math.round(lerp(150,320,sat((level-.62)/.38)));resize()}};
 }

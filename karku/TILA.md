@@ -1,8 +1,10 @@
 # Karku
 
-Vaihe: kokeilu · Versio: 8 (tasainen lento-ohjaus ja lentokamera, omat säädöt) · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
+Vaihe: kokeilu · Versio: 8 (tasainen lento-ohjaus ja lentokamera, omat säädöt). Pohja kahdelle ajalle ja kahdelle hahmolle valmis, peli näyttää ja tuntuu samalta · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
 
 Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä laaksossa, ennen kuin yö tulee. Oma pelinsä: Lautturi on ennallaan. Paikat ovat keksittyjä.
+
+**Jatkaja lukee ensin:** [PERUSOHJE.md](PERUSOHJE.md) (missä mikäkin on, ilme, liike, tuntuma, mitä ei tehdä) ja [TYONJAKO.md](TYONJAKO.md).
 
 **Maailman jatkaminen:** [MAAILMA.md](MAAILMA.md) (kylät, tiet, värit, mitat, kuorma) ja mallikuvat kansiossa [mallit](mallit). Kuvat omasta työstä: `node tyokalut/kuvaa.cjs karku maisema`.
 
@@ -36,25 +38,30 @@ Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä l
 - **Tarkkuus elää etäisyyden ja korkeuden mukaan:** puut muuttavat muotoaan ja ääriviivaansa liukuen (täysin tarkka noin 10 metrissä), ruoho häviää alta noustessa ja palaa laskeutuessa, puut ja zombit kevenevät ylhäältä katsottuna, ja usva ohenee korkealla. Vuorten taakse piiloon jääviä maastolaattoja ei piirretä.
 - **Säädöt** kuten Kuurassa: ohjausherkkyys, kameran herkkyys, suunnan seuranta, kameran etäisyys. Lentämiselle omat kolme. Tauolla kartta.
 - **Ei tankkausta** (Emilin päätös 28.12.2026).
+- **Kaksi aikaa ja kaksi hahmoa, vasta pohja:** laakso on yhteinen, ja vain ulkoasu vaihtuu. Avautuu osoitteella `?aika=tuleva&hahmo=toka`, valikossa ei näy mitään. Tulevaisuudessa on toistaiseksi vain raunioitunut omakotitalo, ja toisella hahmolla on samat vaatteet eri väreissä. Molemmat ovat teknisiä esimerkkejä, eivät hyväksyttyä ilmettä. Kokeilu ei muuta tallennettuja aikoja eikä säätöjä.
 
 Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
-## Koodin kartta (`index.html`)
+## Koodin kartta
+
+`index.html` kootaan kansiosta `osat/` ohjelmalla `kokoa.py`. **Muokkaa osia, älä koottua tiedostoa.** `osat/ydin/` = maailma, säännöt, piirto, äänet, ohjaus. `osat/ajat/` = ajan ulkonäkö. `osat/hahmot/` = hahmokortit ja vaatteet.
 
 `Maa` = maaston muoto, tiet, talot ja esteet. `Karku` = pelin säännöt, pyörä, zombit ja kaatuminen, ei DOMia. `laaksokuva` = piirto. `laaksoaanet` = äänet (tehdään koodissa, ei tiedostoja). Lopussa ohjaus ja näkymät; `karkuTila()` on testejä varten.
 
 ## Testaus
 
-`sh karku/testit/aja.sh`, kesto alle puoli minuuttia. Chromium, ei oikea iPhone.
+`sh karku/testit/aja.sh`, kesto alle minuutti. Kokoaa pelin osista tilapäiseen tiedostoon. Yksi osa: `sh karku/testit/aja.sh vartio`. Chromium, ei oikea iPhone.
 
 - `peli.cjs`: 38 logiikkatestiä. Liidin: herkkyys eri vauhdeissa, ohjauksessa ei ole portaita eikä nykäyksiä, oma ohjausherkkyys, katto joustaa silmukassa, aukeaa vain vapaassa ajossa, 100–500 km/h, katto, nousu, lasku ja paluu vaakaan, silmukka, kierre, loiva ja rysähtävä lasku, törmäykset, sulkeminen ilmassa, lento laakson ulkopuolella. Ohjeen esimerkkikylä ja -tie syntyvät yhdestä rivistä eikä muu maailma siirry. Kolme koko pakoa automaattikuskilla, jatko sillalta, vauhdin asettuminen asetettuun, nopeuden pysyminen, 0–100 ja huippu, kääntösäde, jarru, hyppyri, maasto, kaatuminen ja nousu selkään, juoksu, mailan kosketus, etäisyys, suunta ja ajoitus, vastaisku, hudin aukko, zombin iskun väistö, kehon lentokorkeus hidastuksessa, kallistus ja sladit, auringonlasku.
+- `vartio.cjs`: 35 lukua Emilin hyväksymästä tuntumasta (kiihtyvyys, huippu, kallistus, sladit, kävely, juoksu, mailan rytmi, lento) molemmissa ajoissa. Lisäksi: samat paikat molemmissa ajoissa, erot vain omassa ajassaan, ajan vaihto kesken pelin, hahmokortit. `selain.cjs`, osa `kamera`: kameran viive ajossa ja lennossa. Osa `ajat`: osoitteen kytkin, tallennus koskematon, kuorma tulevaisuudessa.
 - `selain.cjs`, osa `lento`: nappi, liuku napin päältä (säätää kaasua eikä avaa liidintä), peukalot, kuvan kiertonopeus ja nykäys ruutu ruudulta (sulavuus), kuvan kallistus suhteessa pyörään, kameran 360° ja laskeutuminen vaaka- ja pystyruudulla.
 - `selain.cjs`: kosketuseleet (kaksivaiheinen liuku, yhden liu'un hidastus, jarru, katse), ikkunat ja napit leveyksillä 320, 390, 667 ja 844 px sekä tietokone näppäimistöllä. Piirretty maila on samassa paikassa kuin laskettu, pysäytys ja hidastus, punaiset reunat, juoksun käsien tahti ja pito. Voitto, häviö, jatkopaikka ja säätöjen säilyminen.
-- Kuorma raskaimmassa testikohdassa 286 piirtokutsua ja 510 000 kolmiota, eli sama kuin versiossa 5, vaikka maa jatkuu horisonttiin. Metsäpolulla 601 000 eli niukasti yli rajan 600 000 (versio 5: 582 000), kevennys kuuluu pohjaan P. Ilmassa vähemmän: 220 kutsua ja 403 000 kolmiota 95 metrissä 500 km/h. Käynnistys testikoneella 1,8 s (versio 5: 1,5 s).
+- Kuorma raskaimmassa testikohdassa 286 piirtokutsua ja 510 000 kolmiota, eli sama kuin versiossa 5, vaikka maa jatkuu horisonttiin. Metsäpolulla 556 000 (ennen pohjaa 601 000, raja nyt 580 000). Ilmassa vähemmän: 220 kutsua ja 403 000 kolmiota 95 metrissä 500 km/h. Käynnistys testikoneella 1,8 s (versio 5: 1,5 s).
 - Modern Web Guidance: form-factor-adaptation, light-dismiss-a-dialog.
 
 ## Ei tarkistettu
 
+- **Pohjan jako osiin:** verrattu vanhaan versioon tietokoneella. Mallit, varjostimet, säännöt, kameran viive ja 35 tuntuman lukua ovat samat. 21 kuvassa eroaa enintään neljä pikseliä kuvaa kohti, puiden reunoissa. Puhelimella ei kokeiltu. Ajan vaihtoa kesken pelin ei ole mitattu puhelimella: ensimmäinen vaihto kokoaa mallit ja voi pysäyttää kuvan hetkeksi (`view.valmistele` tekee sen etukäteen).
 - Oikea iPhone: versiossa 2 kaukaisin kamera pätki, kun ruudulla tapahtui paljon (Emil 28.12.2026). Version 3 kevennys on mitattu vain tietokoneella.
 - **Lentäminen puhelimella:** tasaisen ohjauksen ja kameran tuntu eri vauhdeissa, omien säätöjen sopivat arvot, kameran pyörähdykset (voiko pahoin), laskeutumisen vaikeus ja se, osuuko oikea peukalo vahingossa liidinnappiin. Rakettimoottorin ja kankaan äänet korvalla.
 - Puiden liukuva tarkentuminen liikkeessä: katsottu pysäytyskuvista, ei puhelimella.
@@ -67,7 +74,7 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
 Emilin korjauslista 28.12.2026 on kokonaan tehty.
 
-1. **Kaksi aikaa ja kaksi hahmoa laaksoon usean istunnon voimin.** Suunnitelma, työnjako ja istuntojen aloitusviestit: [TYONJAKO.md](TYONJAKO.md). Mitään ei ole vielä rakennettu. Claude tekee pohjan P, kun Emil sanoo.
+1. **Kaksi aikaa ja kaksi hahmoa laaksoon usean istunnon voimin.** Suunnitelma, työnjako ja istuntojen aloitusviestit: [TYONJAKO.md](TYONJAKO.md). Pohja P on valmis. Seuraavaksi Dot käynnistää S1–S4, ja Emil valitsee ilmeen, hahmon ja päätökset 1–3.
 
 2. **Isompi maailma** (Emil 29.12.2026: ei vielä. Sama päivä: kiinnostaa noin 500 × 500 km, enimmäkseen asumatonta: rinteitä, metsiä, aukioita, järviä, siellä täällä kyliä, lento 50–100 metrissä. Odottaa rakennuslupaa). Tekoälyn ehdotus: moottori ilman kokorajaa, nykyinen laakso käsintehtynä keskellä, ensin noin 20 × 20 km kunnolla täytettynä. Vaiheet: a) palat (oikea maa horisonttiin on tehty versiossa 6), b) maastotyypit, järvet ja metsät, c) tieverkko ja kylät. Mitattu testikoneella: 256 metrin pala (maasto ja puiden paikat) noin 5 ms, 200 km/h ja 3 km näkyvyys vaatii 5 palaa sekunnissa; usva peittää 3 km päässä 95 %. 250 km päässä keskeltä pinta hajosi ruuduiksi: piirron nollakohdan on seurattava pelaajaa. Suurin vaara on yksitoikkoisuus. Mitä se vaatii: MAAILMA.md, viimeinen kohta.
 

@@ -18,11 +18,14 @@
     for(const n of [0,1,2,3])if(s.best?.[n]>0)store.best[n]=Number(s.best[n]);
     if([0,1,2,3].includes(s.saved?.level)&&s.saved.hour>=0&&s.saved.hour<=1)store.saved={level:s.saved.level,hour:s.saved.hour,time:Number(s.saved.time)||0};
   }catch{}
-  const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify({v:1,prefs,...store}))}catch{}};
+  // Keskeneräinen aika tai hahmo avautuu vain osoitteesta: ?aika=tuleva&hahmo=toka. Kokeilu ei koske tallennettuihin aikoihin.
+  const trial=(()=>{const q=new URLSearchParams(location.search),aika=q.get('aika'),hahmo=q.get('hahmo');return {aika:aika==='tuleva'?aika:'nyky',hahmo:Object.hasOwn(Karku.hahmot,hahmo)?hahmo:'eka'}})();
+  const trying=trial.aika!=='nyky'||trial.hahmo!=='eka';
+  const save=()=>{if(trying)return;try{localStorage.setItem(storeKey,JSON.stringify({v:1,prefs,...store}))}catch{}};
 
   const sound=laaksoaanet();sound.set(store.sound,false);
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
-  let g=Karku.fresh('vapaa',1),view=null,mode='home',back='home',byTouch=matchMedia('(pointer:coarse)').matches;
+  let g=Karku.fresh('vapaa',1,'alku',trial),view=null,mode='home',back='home',byTouch=matchMedia('(pointer:coarse)').matches;
   const controls={steer:0,set:undefined,brake:0,pull:0,x:0,y:0,look:0,chase:1.35},contacts=new Map(),keys=new Set();
   let stamp=0,rem=0,dirty=true,painted=0,quality=1,settled=false,firstFps=60,frames=0,elapsed=0,layoutDirty=false,tempo=1,slow=0,slowTo=1,freeze=0,stretched=-9,popUntil=0,hudAt=0,dial=null;
 
@@ -35,7 +38,7 @@
 
   /* ---- Alku ja loppu ---- */
   function home(){
-    g=Karku.fresh('pako',max(1,store.level));Karku.reset();view?.reset();display('home');$('hurt').style.opacity=0;
+    g=Karku.fresh('pako',max(1,store.level),'alku',trial);Karku.reset();view?.reset();display('home');$('hurt').style.opacity=0;
     show('resumeSaved',!!store.saved);
     if(store.saved)text('savedInfo',daylight(store.saved.hour)[0].toUpperCase()+daylight(store.saved.hour).slice(1));
     $('escape').classList.toggle('lead',!store.saved);
@@ -47,7 +50,7 @@
   function start(kind,from='alku'){
     if(!view)return;
     sound.wake();Karku.reset();const saved=from==='silta'?store.saved:null;
-    g=Karku.fresh(kind,saved?saved.level:store.level,from);
+    g=Karku.fresh(kind,saved?saved.level:store.level,from,trial);
     if(saved){g.hour=saved.hour;g.time=saved.time;g.savedHour=saved.hour}
     if(kind==='pako'&&!saved){store.saved=null;save()}
     rem=0;tempo=1;slow=freeze=0;popUntil=0;text('pop','');view.reset();display('play');

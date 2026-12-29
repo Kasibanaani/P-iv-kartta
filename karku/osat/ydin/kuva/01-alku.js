@@ -9,3 +9,9 @@ function laaksokuva(canvas,prefs){
   let seed=67135;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const rand=(a,b)=>a+(b-a)*random();
+  // Sama tekijä samoilla tiedoilla tekee työn vain kerran. Ajat ja hahmot jakavat kaiken, missä ei ole eroa.
+  const done=new Map();
+  function kerran(f,...a){
+    let l=done.get(f);if(!l)done.set(f,l=[]);
+    let e=l.find(e=>e.a.length===a.length&&e.a.every((v,i)=>v===a[i]));if(!e)l.push(e={a,v:f(...a)});return e.v;
+  }

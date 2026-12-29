@@ -3,6 +3,9 @@ function laaksoaanet(){
   'use strict';
   const {min,max,abs,sin,cos,hypot,random}=Math,{sat,lerp}=Maa,rand=(a,b)=>a+(b-a)*random();
   let ctx=null,out=null,on=true,N=null,pink=null,loops=null,live=0,nextBeat=0,nextStep=0,nextCricket=0,groans=0;
+  // Taustaäänet ajan mukaan: osat/ajat/<aika>/aanet.js. Puuttuva tulee nykyajasta.
+  const AjanAanet={};
+  /*AANET*/
   const Context=window.AudioContext||window.webkitAudioContext;
   function wake(){
     if(!on||!Context)return;
@@ -73,7 +76,7 @@ function laaksoaanet(){
   function frame(g,playing,dt,yaw){
     if(!ctx||ctx.state!=='running')return;
     const l=loops,b=g.bike,p=g.boy,ride=p.on&&!p.fall,v=abs(b.v),k=playing&&on?1:0,far=ride?1:1/(1+hypot(b.x-p.x,b.z-p.z)*.09),running=b.rpm>.03||ride;
-    const rpm=max(.10,b.rpm),hz=34+118*rpm;
+    const rpm=max(.10,b.rpm),hz=34+118*rpm,tausta={...AjanAanet.nyky,...AjanAanet[g.aika]};
     set(l.pulse.frequency,hz,.03);set(l.buzz.frequency,hz*2.01,.03);set(l.chopper.frequency,hz*.5,.03);
     set(l.buzzGain.gain,.10+.34*b.gas,.05);set(l.puffGain.gain,.30+.5*b.gas,.05);set(l.muffler.frequency,380+1500*rpm*(.35+.65*b.gas)+500*b.gas,.05);
     set(l.engine.gain,k*far*(running?(ride?.085+.17*b.gas+.05*rpm:.07*b.rpm):0),.07);
@@ -82,7 +85,7 @@ function laaksoaanet(){
     set(l.rocket.g.gain,k*(ride&&b.wing?.20+.34*b.gas:0),.10);set(l.rocket.f.frequency,300+620*b.gas+1.6*v,.10);
     set(l.tyre.g.gain,k*ground*sat(v/20)*(.05+.34*(1-tar)));set(l.tyre.f.frequency,260+17*v+260*(1-tar));
     set(l.skid.g.gain,k*ground*tar*sat(b.skid*1.4-.35)*sat(v/8)*.20,.03);set(l.skid.f.frequency,900+16*v);
-    set(l.air.g.gain,k*.10,.4);let fire=0;for(const f of Maa.fires)fire=max(fire,sat(1-hypot(f.x-p.x,f.z-p.z)/22));set(l.fire.g.gain,k*fire*(.02+.05*random()),.03);
+    set(l.air.g.gain,k*tausta.ilma,.4);set(l.air.f.frequency,tausta.savel,.4);let fire=0;for(const f of Maa.fires)fire=max(fire,sat(1-hypot(f.x-p.x,f.z-p.z)/22));set(l.fire.g.gain,k*fire*(.02+.05*random()),.03);
     if(!k)return;
     live+=dt;
     // Lauman lähellä syke tihenee ja murahduksia kuuluu.
@@ -90,7 +93,7 @@ function laaksoaanet(){
     if(near.length&&random()<dt*(.5+1.8*heat)){const q=near[random()*near.length|0],x=q.x-p.x,z=q.z-p.z;groan((x*cos(yaw)-z*sin(yaw))/max(6,q.d)*.8,.17/(1+q.d*.07))}
     if(heat>.12&&live>nextBeat){nextBeat=live+lerp(.95,.46,heat);tone({f:62,to:40,t:.20,v:.20+.25*heat});tone({f:58,to:38,t:.18,v:.12+.18*heat,at:.17})}
     if(!p.on&&!p.fall&&p.v>.6&&live>nextStep){nextStep=live+lerp(.52,.27,sat((p.v-1)/4.5));const s=Maa.surface(p.x,p.z).tar>.5;hiss({f:s?1500:620,to:s?500:240,t:.06,v:.06+.03*p.v,type:'lowpass'})}
-    if(g.hour>.55&&live>nextCricket){nextCricket=live+rand(.5,1.6);const q=rand(-.8,.8),f=rand(4100,4700);for(let i=0;i<3;i++)tone({f,to:f,t:.035,v:.012*sat((g.hour-.5)*3),at:i*.055,pan:q})}
+    if(tausta.sirkat&&g.hour>.55&&live>nextCricket){nextCricket=live+rand(.5,1.6);const q=rand(-.8,.8),f=rand(4100,4700);for(let i=0;i<3;i++)tone({f,to:f,t:.035,v:.012*tausta.sirkat*sat((g.hour-.5)*3),at:i*.055,pan:q})}
   }
   return {wake,events,frame,get on(){return on},set(v,now=true){on=v;if(v){if(now)wake()}else if(ctx)ctx.suspend?.().catch?.(()=>{})},
     hush(){if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{})}};

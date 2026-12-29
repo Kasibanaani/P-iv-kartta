@@ -11,6 +11,7 @@
 
    --vertaa main          sama kuva myös toisesta versiosta (git-haara, commit tai tiedosto), ylärivi vanha
    --tiedosto <polku>     kuvattava index.html, oletus <peli>/index.html
+   --aika tuleva          Karkun toinen aika, --hahmo toka toinen hahmo
    --ulos <kansio>        oletus järjestelmän tilapäiskansio. Ei repoon, ellei tee mallikuvia.
    --koko 844x390         ruudun koko (liikkeissä 440x340), --kamera 1-5 etäisyys, --valo 0-1 (0 ilta, .5 hämärä, 1 yö)
    --mittarit 1           näytä myös pelin napit ja mittarit
@@ -45,7 +46,8 @@ async function open(b,file,button){
     window.settle=(n,each)=>{window.quiet=true;window.go(n,each);window.quiet=false;window.go(2,each)};
   });
   await page.route('**/*',r=>r.request().url().startsWith('file:')?r.continue():r.abort());
-  await page.goto('file://'+file+(button.startsWith('#!')?button.replace('#!','#'):''));
+  const query=['aika','hahmo'].filter(k=>opt[k]).map(k=>k+'='+encodeURIComponent(opt[k])).join('&');
+  await page.goto('file://'+file+(query?'?'+query:'')+(button.startsWith('#!')?button.replace('#!','#'):''));
   if(await page.isVisible('#problem'))fail('Peli ei käynnistynyt: katso virhe yltä.');
   await page.evaluate(()=>go(2));
   if(!opt.mittarit&&what!=='kartta')await page.addStyleTag({content:'body *:not(canvas):not(:has(canvas)){opacity:0!important}'});
@@ -140,7 +142,7 @@ const karku={
     return r;
   },
   // Kaukaisin kamera ja 34 zombin lauma ympärillä. Raja on nykyisen pelin raskain kohta ja vähän päälle, ei puhelimella mitattu.
-  limits:[310,600000],
+  limits:[310,580000],
   async kuorma(page){
     const list=args.length?args:['tie:0:560','tie:0:760','tie:0:975','tie:0:1500','tie:2:330','tie:3:250'],r=[];
     for(const spec of list){
