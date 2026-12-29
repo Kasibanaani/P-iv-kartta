@@ -115,7 +115,7 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 
 | Tunnus | Tila | Haara | Viimeisin commit | Odottaa |
 |---|---|---|---|---|
-| P | **valmis** (Claude, 29.12.2026) | suoraan päähaara | "Karku · pohja 2/2" | |
+| P | **valmis** (Claude, 29.12.2026) | suoraan päähaara | `35b1c41` | |
 | S1 | voi aloittaa | ei haaraa | | |
 | S2 | voi aloittaa | ei haaraa | | |
 | S3 | voi aloittaa | ei haaraa | | |
