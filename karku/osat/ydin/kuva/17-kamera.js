@@ -36,6 +36,37 @@
     const back=distance*1.02+(wide?1.7:3.9)+1.5*sat((b.v-28)/110),q=Karku.compose(c.q,Karku.rotation(0,c.side,0)),e=Karku.spun(q,[0,wide?1.95:2.25,-back]);
     return {q:Karku.compose(q,Karku.rotation(.03,0,0)),eye:[c.x+e[0],c.y+.9+e[1],c.z+e[2]]};
   }
+  // Vain sarjaseinät. Tarkista jana hahmosta kameran lopulliseen paikkaan
+  // jousituksen ja sivusiirtymän jälkeen. Älä muuta kameran omaa liiketilaa.
+  function rajaaSarjaseinat(eye,x,y,z,ride){
+    const dx=eye[0]-x,dz=eye[2]-z,d=hypot(dx,dz),dy=eye[1]-y-1.3;
+    let raja=1;
+    // Seinien hakualue ulottuu metrin seinän ulkopuolelle. Muunna
+    // jana seinän paikallisiin akseleihin, myös vinossa oviaukossa.
+    const n=max(1,Math.ceil(d));
+    for(let i=0;i<=n;i++){
+      const t=i/n;
+      for(const o of Maa.around(x+t*dx,z+t*dz)){
+        if(!o.seina||!Maa.sarjat[o.malli])continue;
+        let alku=0,loppu=raja;
+        function osuu(a,b,r){
+          if(abs(b)<1e-8)return abs(a)<=r;
+          const u=(-r-a)/b,v=(r-a)/b;
+          alku=max(alku,min(u,v));loppu=min(loppu,max(u,v));
+          return alku<=loppu;
+        }
+        const u=x-o.x,v=z-o.z;
+        if(osuu(u*o.c-v*o.s,dx*o.c-dz*o.s,o.hw+.12)&&
+           osuu(u*o.s+v*o.c,dx*o.s+dz*o.c,o.hd+.12)&&
+           osuu(y+1.3-o.y-o.h/2,dy,o.h/2+.12))raja=alku;
+      }
+    }
+    if(raja<1){
+      eye[0]=x+dx*raja;eye[2]=z+dz*raja;
+      // Aivan seinässä nosta katselupiste hartioiden yläpuolelle.
+      eye[1]=max(eye[1],y+(ride?2.2:1.93)-.45*d*raja);
+    }
+  }
   function camera(g,menu,dt,look){
     const p=g.boy,b=g.bike,wide=ratio>1,calm=reduced.matches,ride=p.on&&!p.fall,A=ride?b.air:null,W=ride?b.wing:null,kind=menu?'menu':ride?'ride':p.fall?'fall':'foot';
     const fall=p.fall?.o,px=fall?fall[0]:p.x,pz=fall?fall[2]:p.z,py=fall?fall[1]-.55:p.y;
@@ -88,6 +119,10 @@
       const q=turnTo(quatOf(view),f.q,k),n=look3(q);for(let i=0;i<9;i++)view[i]=n[i];
       for(let i=0;i<3;i++)eye[i]=lerp(eye[i],f.eye[i],k);eye[1]=max(eye[1],floorAt(eye[0],eye[2],py+3)+.45);to[0]=px-eye[0];to[2]=pz-eye[2];
     }else c.q=c.aim=null;
+    if(!menu&&Maa.koe?.sarja){
+      rajaaSarjaseinat(eye,px,py,pz,ride);
+      to[0]=px-eye[0];to[2]=pz-eye[2];
+    }
     return {eye,view,lens:[lx,ly],to,gap:hypot(to[0],to[2])};
   }
 
