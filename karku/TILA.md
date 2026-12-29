@@ -96,3 +96,10 @@ Emilin korjauslista 28.12.2026 on kokonaan tehty.
 ## Ympäristöaallon työtila · 29.12.2026 klo 22.30
 
 Seitsemän istuntoa käynnissä; työjako [TYONJAKO.md](TYONJAKO.md#7b-uusi-ympäristö--ja-moottoriaalto-29122026-klo-2230). M1a yhteinen ydin ja liitoskohdat (Ultra), M2 puoliavoin mallipari, P1 kuvituskokeilu, L1 laitoksen piirrosehdotukset, N1 asun kulumisvaihtoehdot, K1 karttaehdotukset, T testit. **Kartalla ei ole päätettyä kokorajaa.** Aiempia 20 × 20 ja 500 × 500 km esimerkkejä ei pidetä päätöksinä. M1b ja sarjatyöt vasta a:n testatusta liitoksesta; erillinen noin 50 km koetie, ei lopullinen reitti. Tämä on työn aloitus, ei uusi pelijulkaisu.
+
+
+### 30.12.2026 klo 00.25 – M1a julkaistu, seuraava aalto käynnissä
+
+M1a `f59366c4` hyväksyttiin riippumattomasti (80 kuvaparia identtisiä, 12/12 seinäkamerakoetta), liitettiin mainiin `1225f23d787dc679be762b4f0895097eebfc5eb7` ja [Pages 52626968923](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52626968923) onnistui. Integraatiossa 11/11 vanhaa testiosaa erillisajoissa, 40/40 identtistä kuvaparia, kuormarajat ja tallennuseristys läpi. Fyysistä iPhonea ei testattu.
+
+M1b (Ultra Fast), L1:n kuori (Max Fast) ja kahdeksan ensimmäisen sarjan malliparit (Extra High Fast) aloitettiin. Ei vielä lopullista karttaa tai uusia tarinapaikkoja. L1:n paikallinen sisäkamera korjataan kuoren yhteydessä. M2, P1, N1 ja T1 ovat valmiina omissa haaroissaan, seuraavat erilliset liitokset odottavat.
