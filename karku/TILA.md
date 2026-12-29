@@ -1,12 +1,18 @@
 # Karku
 
-Vaihe: kokeilu · Versio: 8 (tasainen lento-ohjaus ja lentokamera, omat säädöt). Pohja kahdelle ajalle ja kahdelle hahmolle valmis, peli näyttää ja tuntuu samalta · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
+Vaihe: kokeilu · Versio: 8 (tasainen lento-ohjaus ja lentokamera, omat säädöt). Pohja kahdelle ajalle ja kahdelle hahmolle valmis, Tuhkatuuli-koekenttä julkaistu; oletusnäkymä ja nykyajan tuntuma ennallaan · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
 
 Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä laaksossa, ennen kuin yö tulee. Oma pelinsä: Lautturi on ennallaan. Paikat ovat keksittyjä.
 
 **Jatkaja lukee ensin:** [PERUSOHJE.md](PERUSOHJE.md) (missä mikäkin on, ilme, liike, tuntuma, mitä ei tehdä) ja [TYONJAKO.md](TYONJAKO.md).
 
 **Maailman jatkaminen:** [MAAILMA.md](MAAILMA.md) (kylät, tiet, värit, mitat, kuorma) ja mallikuvat kansiossa [mallit](mallit). Kuvat omasta työstä: `node tyokalut/kuvaa.cjs karku maisema`.
+
+## Tuhkatuuli · julkaistu koekenttä 29.12.2026
+
+[Kokeile tulevaisuutta tutulla hahmolla](https://kasibanaani.github.io/P-iv-kartta/karku/?aika=tuleva). Tekninen toisen hahmon kokeilu: `?aika=tuleva&hahmo=toka` (ei valmis hahmomalli). Yhdeksän rakennustyypin ja viiden rakennelman raunioreseptit, hiiltyneet puut, kelot, paljaat koivut, sänkipellot, tuhkaiset pinnat ja romut, ilta/hämärä/yö ja tuulenpuuskiin perustuva äänimaisema. Sama esimerkkilaakson maantiede ja rakennusten sijainnit; ei uusia paikkoja tai tarinaa. Kokeilu ei muuta tavallisen pelin tallennusta. Työjako [TYONJAKO.md](TYONJAKO.md).
+
+T/V/R/L liitetty yksi kerrallaan, julkaistu pelin commit `f756e3309373f9a757416916b879eb0df63b2d45`, Pages [52584888885](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52584888885) onnistui. Muuttamaton pohja ja kaikki integraatiot läpäisivät vanhan testisarjan peräkkäisillä ajoilla. Kuormarajoja ei muutettu. Uusi [koekenttatesti](testit/koekentta.cjs) ja [lähtöraportti](loydokset/koekentta.md), [WebKit](loydokset/webkit.md). Nykyajan 20 kuvaparissa 0 pikselieroa. Tulevaisuus: tie 290 kutsua/505 589 kolmiota, metsäpolku 277/454 547; rajat 310/560 000 ja 310/580 000. Chromium ja WebKit: pako, lento, molemmat näyttösuunnat, kokeiluosoitteet ja tallenteen säilyminen. Julkinen Chromium-testi tarvitsi eristetyn varmennepoikkeuksen; WebKit ja HTTPS-tavuvertailu onnistuivat ilman. Oikeaa iPhonea tai ääniä korvalla ei testattu.
 
 ## Valmiina
 
@@ -74,7 +80,7 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
 Emilin korjauslista 28.12.2026 on kokonaan tehty.
 
-1. **Kaksi aikaa ja kaksi hahmoa laaksoon usean istunnon voimin.** Suunnitelma, työnjako ja istuntojen aloitusviestit: [TYONJAKO.md](TYONJAKO.md). Pohja P on valmis. Emilin alustava tarinarunko on kirjattu yksityiseen `PAATOKSET.md`:hen 29.12. S1–S3:n suunnittelukierros valmis ja toimitettu Emilille 29.12. Ei koodimuutoksia, ei uusia rakennettavia paikkoja. Emil valitsi ilmeen jatkosuunnittelun pohjaksi 29.12. klo 17.08. 29.12. klo 17.37 Emil hyväksyi Tuhkatuuli-ilmeen toteutuksen nykyisessä laaksossa koekenttänä, ilman lopullisen kartan lukitsemista. R, L, V ja T käynnissä Max Fast -asetuksin, erilliset haarat. Muu kartta, hahmon ominaisuudet ja avoimet päätökset odottavat.
+1. **Kaksi aikaa ja kaksi hahmoa laaksoon usean istunnon voimin.** Suunnitelma, työnjako ja istuntojen aloitusviestit: [TYONJAKO.md](TYONJAKO.md). Pohja P on valmis. Emilin alustava tarinarunko on kirjattu yksityiseen `PAATOKSET.md`:hen 29.12. S1–S3:n suunnittelukierros valmis ja toimitettu Emilille 29.12. Emil valitsi ilmeen 29.12. klo 17.08, hyväksyi rajatun koekentän rakentamisen klo 17.37. R, L, V ja T valmistuivat Max Fast -asetuksin; koekenttä julkaistu ja testattu, ks. yllä. Lopullinen kartta, hahmon ominaisuudet ja avoimet päätökset odottavat. Ei uusia rakennettavia paikkoja.
 
 2. **Isompi maailma** (Emil 29.12.2026: ei vielä. Sama päivä: kiinnostaa noin 500 × 500 km, enimmäkseen asumatonta: rinteitä, metsiä, aukioita, järviä, siellä täällä kyliä, lento 50–100 metrissä. Odottaa rakennuslupaa). Tekoälyn ehdotus: moottori ilman kokorajaa, nykyinen laakso käsintehtynä keskellä, ensin noin 20 × 20 km kunnolla täytettynä. Vaiheet: a) palat (oikea maa horisonttiin on tehty versiossa 6), b) maastotyypit, järvet ja metsät, c) tieverkko ja kylät. Mitattu testikoneella: 256 metrin pala (maasto ja puiden paikat) noin 5 ms, 200 km/h ja 3 km näkyvyys vaatii 5 palaa sekunnissa; usva peittää 3 km päässä 95 %. 250 km päässä keskeltä pinta hajosi ruuduiksi: piirron nollakohdan on seurattava pelaajaa. Suurin vaara on yksitoikkoisuus. Mitä se vaatii: MAAILMA.md, viimeinen kohta.
 
