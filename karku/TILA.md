@@ -56,6 +56,9 @@ Emilin korjauslista 28.12.2026 on kokonaan tehty.
 
 1. **Isompi maailma** (Emil 29.12.2026: ei vielä). Tekoälyn ehdotus: maailma paloiksi, jotka syntyvät siemenluvusta ajettaessa, ja tärkeät paikat käsin määrättyinä. Ensin noin 10 × 10 km ja 3–4 erilaista taajamaa, sitten vasta isompi. Suurin vaara on yksitoikkoisuus, ei raskaus. Mitä se vaatii: MAAILMA.md, viimeinen kohta.
 
+2. **Oikea maa horisonttiin asti** (Emil 29.12.2026: haluaa, jos mahdollista). Kokeiltu väliaikaisessa kopiossa: toimii. Maasto seuraa pelaajaa, maalattu vuorijono pois, usva ohuemmaksi korkealla. Puut ja muu sisältö ruudukon ulkopuolelle ovat eri työ (kohta 1).
+3. **Lentäminen** (Emilin idea 29.12.2026). Ylhäältä kuvattuna laakso näyttää hyvältä ja on kevyempi kuin maan tasalta (138–194 kutsua). Vaatii ensin kohdan 2. Tekoälyn ehdotus: moottoroitu varjoliidin. Avoinna: millä lennetään, ja miten pako pysyy jännittävänä.
+
 ## Avoimet kysymykset
 
 - Riittääkö laakson koko, vai lisätäänkö toinen kylä?
