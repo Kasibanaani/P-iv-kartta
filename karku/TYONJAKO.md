@@ -120,8 +120,8 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 | P | **valmis** (Claude, 29.12.2026) | suoraan päähaara | `35b1c41` | |
 | Tarina | **Alustava runko kirjattu yksityiseen suunnitelmaan 29.12.** | ei haaraa | | Emilin tarkennukset |
 | S1 | ehdotukset valmiit (29.12.) | yksityinen suunnitelma, ei koodia | | Emilin valinnat |
-| S2 | käynnissä (29.12.) | suunnittelu, ei koodia | | |
-| S3 | valmiit tekstiehdotukset (29.12.) | suunnittelu, ei koodia | | Emilin valinnat; olemassa oleva kuvitus säilyy |
+| S2 | kolme kuvaehdotusta toimitettu (29.12.) | suunnittelu, ei koodia | | Emilin ilmevalinta |
+| S3 | tekstiehdotukset toimitettu (29.12.) | suunnittelu, ei koodia | | Emilin valinnat; olemassa oleva kuvitus säilyy |
 | S4 | voi aloittaa | `karku/webkit` | | |
 | R, L, V | odottaa | | | ilmeen valinta (S2) |
 | H | odottaa | | | hahmon valinta (S3) |
