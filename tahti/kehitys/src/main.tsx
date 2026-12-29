@@ -3,8 +3,8 @@ import {GoalTable} from './goal-workspace.tsx'
 import {ThemePicker} from './theme.tsx'
 import {QuickMenu,Shortcuts} from './daily.tsx'
 import {running,withDay} from './entries.ts'
-import {Now,TimeStats} from './duration-ui.tsx'
-import {dayTime,timeLabel} from './duration.ts'
+import {Now,NowPeriod,TimeStats} from './duration-ui.tsx'
+import {type TimePeriod,dayTime,timeLabel} from './duration.ts'
 import {DayTimeline} from './controls.tsx'
 import {useVault,SyncButton,VaultPanel,Transfer} from './vault-ui.tsx'
 import {SymbolIcon} from './history.tsx'
@@ -102,9 +102,9 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
   </>
 }
 // A modal owns the interaction. Keep the underlying page still until it is visible again.
-type PageProps={page:Page,visit:number,store:Data,date:string,today:string,mode:Mode,covered:boolean,children:React.ReactNode}
+type PageProps={page:Page,nowPeriod:TimePeriod,visit:number,store:Data,date:string,today:string,mode:Mode,covered:boolean,children:React.ReactNode}
 const PageBody=memo(({page,children}:PageProps)=><main key={page}>{children}</main>,(prev,next)=>
-  prev.page===next.page&&prev.visit===next.visit&&prev.mode===next.mode&&prev.date===next.date&&prev.today===next.today&&
+  prev.page===next.page&&prev.nowPeriod===next.nowPeriod&&prev.visit===next.visit&&prev.mode===next.mode&&prev.date===next.date&&prev.today===next.today&&
   (next.covered||prev.store===next.store))
 
 function App(){
@@ -113,6 +113,7 @@ function App(){
   const [mode,setMode]=useState<Mode>(currentMode)
   const [store,setStore]=useState<Data>(()=>withTree(read(mode,today)))
   const [page,setPage]=useState<Page>('home')
+  const [nowPeriod,setNowPeriod]=useState<TimePeriod>(1)
   const [guide,setGuide]=useState<'open'|'back'>()
   const [stack,setStack]=useState<Modal[]>([])
   const [area,setArea]=useState<Area>('sport')
@@ -209,7 +210,7 @@ function App(){
       if(key==='home')setDate(today)
       go(key)
     }}><Icon size={21}/>{name}{key==='now'&&live>0&&<b className="live-count" aria-hidden="true">{live}</b>}</button>
-  return <div className="shell" onClickCapture={e=>{
+  return <div className={page==='now'?'shell now-page':'shell'} onClickCapture={e=>{
     if(writing&&e.target instanceof Element&&e.target.closest('nav:not(.record-bar) button,header.top button,.guide-return button')){
       e.stopPropagation()
       setToast('Tallenna tai peruuta kortin muokkaus ensin.')
@@ -236,8 +237,8 @@ function App(){
       <button className="plain" aria-label="Piilota paluu oppaaseen" onClick={()=>setGuide(undefined)}><X size={16}/></button>
     </div>}
     {failed&&<p role="alert">{vault.stale?'Toinen välilehti muuttui. Lataa tiedot talteen ja avaa Tahti uudelleen.':'Selain ei salli tallennusta. Kirjaukset säilyvät vain tässä näkymässä.'} <button className="textbtn" onClick={backup}>Lataa tiedot</button></p>}
-    <PageBody page={page} visit={visit} store={store} date={date} today={today} mode={mode} covered={!!modal||guide==='open'}>
-      {page==='now'&&<Now s={store} today={today} save={setStore} writing={write} open={(id,n)=>daily(today,undefined,id,n.id)} goals={()=>library()}/>}
+    <PageBody page={page} nowPeriod={nowPeriod} visit={visit} store={store} date={date} today={today} mode={mode} covered={!!modal||guide==='open'}>
+      {page==='now'&&<Now s={store} today={today} days={nowPeriod} save={setStore} writing={write} open={(id,n)=>daily(today,undefined,id,n.id)} goals={()=>library()}/>}
       {page==='home'&&[...(store.tree.layout??panels),...(store.tree.layout&&!store.tree.layout.includes('tracking')?['tracking']:[])].map(panel=>panel==='tracking'&&!store.tree.tracking?.length?null:<div key={panel} className={'panel-'+panel}>
         {panel==='tracking'?<Trackers {...props}/>:panel==='hero'?<><Hero {...props} guide={openGuide} open={open} challenge={()=>go('challenge')} explain={k=>{selectRing(k);show('score')}}/><Shortcuts s={store} date={date} open={id=>daily(date,undefined,id)}/></>:panel==='overview'?
           <div className="columns"><Trends {...props} explain={explain}/><Goals {...props} log={log} quick={add} browse={library}/></div>:categories}
@@ -260,7 +261,10 @@ function App(){
       {page==='journal'&&<Journal {...props} quick={daily} add={add} edit={edit}/>}
       {page==='challenge'&&<Challenge {...props} log={log} browse={library} select={select}/>}
     </PageBody>
-    <nav>{tabs.slice(0,2).map(tab)}<button className="add" onClick={()=>show('quick')} aria-label="Uusi kirjaus"><Plus size={26} strokeWidth={2.2}/></button>{tabs.slice(2).map(tab)}</nav>
+    <nav aria-label="Päävalikko">
+      {page==='now'&&<NowPeriod days={nowPeriod} change={setNowPeriod}/>}
+      {tabs.slice(0,2).map(tab)}<button className="add" onClick={()=>show('quick')} aria-label="Uusi kirjaus"><Plus size={26} strokeWidth={2.2}/></button>{tabs.slice(2).map(tab)}
+    </nav>
     {guide==='open'&&!modal&&<Guide s={store} date={today} mode={mode} failed={failed} launch={launch} close={()=>setGuide(undefined)}
       onTree={tree=>setStore(old=>preserveScores(old,withTree(old,tree),today))}
       onDay={d=>setStore(old=>withDay(old,today,d))}

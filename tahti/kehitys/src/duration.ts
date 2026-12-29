@@ -1,4 +1,4 @@
-import type {Node,Tree,Data} from './tree.ts'
+import {type Node,type Tree,type Data,active,isBlank} from './tree.ts'
 import {localKey,offset,type Day} from './model.ts'
 import {setSpans,status,withDay,type Span} from './entries.ts'
 
@@ -19,6 +19,40 @@ export function dayTime(d:Day|undefined,n:Node){
   const count=starts.length||(d?.actions?.[n.source??n.id]==='done'?1:0)
   return {total,average,count,measured:starts.length}
 }
+export const timePeriods=[1,7,30] as const
+export type TimePeriod=typeof timePeriods[number]
+
+// Completed spans have already been split into local calendar days. Live ones have not.
+// Collect totals, active timers and the undo target once, independent of the ticking clock.
+export function timerWindow(s:Data,today:string,days:TimePeriod){
+  const first=offset(today,1-days)
+  const from=new Date(first+'T00:00').getTime()
+  const until=new Date(offset(today,1)+'T00:00').getTime()
+  const rows=s.tree.nodes.map(n=>({n,finished:0,live:undefined as Span|undefined,recent:undefined as Span|undefined}))
+  const byId=new Map(rows.map(row=>[row.n.id,row]))
+  for(const [date,day] of Object.entries(s.days)){
+    if(!day.spans)continue
+    for(const [id,spans] of Object.entries(day.spans)){
+      const row=byId.get(id)
+      if(!row)continue
+      for(const item of spans){
+        if(item.end==null){row.live=item;continue}
+        if(date>=first&&date<=today)row.finished+=item.end-item.start
+        if(!item.part&&(item.savedAt??0)>(row.recent?.savedAt??0))row.recent=item
+      }
+    }
+  }
+  const visible=rows.filter(({n,live})=>live||!n.source&&!isBlank(n)&&active(s.tree,n)&&timed(s.tree,n))
+  const undoUntil=visible.reduce((end,row)=>Math.max(end,row.recent?.savedAt??0),0)+60000
+  return {from,until,visible,undoUntil}
+}
+export function timerTotals({from,until,visible}:ReturnType<typeof timerWindow>,now:number){
+  return visible.map(({n,live,recent,finished})=>{
+    const current=live?Math.max(0,Math.min(until,now)-Math.max(from,live.start)):0
+    return {n,live,recent,total:finished+current}
+  }).sort((a,b)=>b.total-a.total)
+}
+
 export function history(s:Data,n:Node){
   return Object.entries(s.days).flatMap(([date,d])=>ended(d,n.id).filter(v=>!v.part).map(item=>({date,item})))
     .sort((a,b)=>b.date.localeCompare(a.date)||b.item.start-a.item.start)

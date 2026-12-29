@@ -7,7 +7,7 @@ import {togglePlan,status,withDay,running,moment} from '../src/entries.ts'
 import {moveReason,moveLog} from '../src/move-log.ts'
 import {rankedForms,viewsFor,planned,resolve} from '../src/views.ts'
 import {pack,unpack,reconcile} from '../src/vault.ts'
-import {startTime,finishTime,removeTime,dayTime,saveTime,history,timed,linkedForm} from '../src/duration.ts'
+import {startTime,finishTime,removeTime,dayTime,saveTime,history,timed,linkedForm,timerWindow,timerTotals} from '../src/duration.ts'
 
 const date='2026-03-30',tomorrow='2026-03-31'
 const n={id:'training',label:'Sali',kind:'button',plan:true,timer:true,independent:true,timerForm:'one'}
@@ -124,4 +124,49 @@ test('Concurrent activities can attach the same form without sharing a clock',()
   const stopped=finishTime(both,n,running(both).find(v=>v.id===n.id).item,ending)
   assert.deepEqual(running(stopped).map(v=>v.id),[alt.id])
   assert.equal(read(stopped,'time'),90)
+})
+
+test('Nyt includes today and six or 29 earlier dates, sorted by measured time without hiding unused timers',()=>{
+  let s=blank()
+  const walk={...n,id:'walk'},yoga={...n,id:'yoga'},unused={...n,id:'unused'}
+  s.tree.nodes.push(walk,yoga,unused,{...n,id:'old',archived:true},{...n,id:'copy',source:n.id})
+  const at=moment(tomorrow,'19:00')
+  for(const [node,day,v] of [[n,date,90],[walk,date,15],[walk,'2026-03-24',100],[yoga,'2026-03-23',140],
+      [yoga,'2026-03-01',60],[n,'2026-02-28',500],[n,tomorrow,600]]){
+    s=saveTime(s,node,{date:day,minutes:v},undefined,at)
+  }
+  const before=structuredClone(s)
+  const totals=days=>timerTotals(timerWindow(s,date,days),ending).map(row=>[row.n.id,row.total/60000])
+  assert.deepEqual(totals(1),[['training',90],['walk',15],['yoga',0],['unused',0]])
+  assert.deepEqual(totals(7),[['walk',115],['training',90],['yoga',0],['unused',0]])
+  assert.deepEqual(totals(30),[['yoga',200],['walk',115],['training',90],['unused',0]])
+  assert.deepEqual(s,before)
+})
+
+test('Nyt clips live time to local midnight and agrees with finished spans across the clock change',()=>{
+  const start=moment('2026-03-23','22:55'),end=moment(date,'00:25')
+  const s=startTime(blank(),n,start)
+  const done=finishTime(s,n,running(s)[0].item,end)
+  for(const [days,first] of [[1,date],[7,'2026-03-24'],[30,'2026-03-01']]){
+    const expected=end-Math.max(start,moment(first,'00:00'))
+    for(const state of [s,done]){
+      const [row]=timerTotals(timerWindow(state,date,days),end)
+      assert.equal(row.total,expected)
+      assert.equal(!!row.live,state===s)
+    }
+  }
+})
+
+test('A timer can be stopped after disabling it, and undo is available even for a past entry outside the period',()=>{
+  let s=startTime(blank(),n,starting)
+  const disabled={...s,tree:{...s.tree,nodes:[{...n,timer:false}]}}
+  const [row]=timerTotals(timerWindow(disabled,date,1),ending)
+  assert.equal(row.live.start,starting)
+  assert.equal(row.total,90*60000)
+  s=finishTime(s,n,row.live,ending)
+  s=saveTime(s,n,{date:'2026-01-03',minutes:15},undefined,ending+3000)
+  const win=timerWindow(s,date,1)
+  assert.equal(win.undoUntil,ending+63000)
+  assert.equal(win.visible[0].recent.savedAt,ending+3000)
+  assert.equal(timerTotals(win,ending+4000)[0].total,90*60000)
 })

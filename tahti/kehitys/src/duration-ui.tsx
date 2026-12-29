@@ -1,9 +1,9 @@
 import {useEffect,useMemo,useRef,useState} from 'react'
-import {Check,ChevronRight,Clock3,History,Pencil,Play,Plus,Square,Trash2} from 'lucide-react'
-import {type Data,type Node,active,isBlank,treeNode,rootOf} from './tree.ts'
+import {Check,ChevronRight,ClipboardList,Clock3,History,Pencil,Play,Plus,Square,Trash2} from 'lucide-react'
+import {type Data,type Node,active,treeNode,rootOf} from './tree.ts'
 import {dateLabel,localKey,offset,range} from './model.ts'
-import {type Span,clock,durationText,hhmm,moment,running} from './entries.ts'
-import {dayTime,durationOf,finishTime,history,linkedForm,removeTime,saveTime,startTime,timed,timeIssue,timeLabel} from './duration.ts'
+import {type Span,clock,durationText,hhmm,moment} from './entries.ts'
+import {type TimePeriod,timePeriods,timerWindow,timerTotals,dayTime,durationOf,finishTime,history,linkedForm,removeTime,saveTime,startTime,timed,timeIssue,timeLabel} from './duration.ts'
 import {useClock} from './controls.tsx'
 import {Sheet,colors} from './ui.tsx'
 import {SymbolIcon} from './history.tsx'
@@ -130,7 +130,7 @@ export function NowButton({s,n,save,edit,now,live,recent}:Base&{edit:()=>void,no
       if(Date.now()-recent.savedAt!>=60000)return
       if(ask)save(removeTime(s,n,recent))
       confirm(!ask)
-    }}>{ask?'Peru?':'Valmis · Peru'}</button>}
+    }}>{ask?'Peru?':<><span className="undo-prefix">Valmis · </span>Peru</>}</button>}
     <HoldButton className="now-toggle" data-live={!!live} aria-label={(live?'Pysäytä ':'Käynnistä ')+n.label}
       hold={edit} onClick={()=>save(live?finishTime(s,n,live):startTime(s,n))}>
       {live?<><Square size={14} fill="currentColor"/>{durationText(Math.max(0,now-live.start))}</>:<><Play size={16} fill="currentColor"/>{!undo&&'Aloita'}</>}
@@ -138,51 +138,65 @@ export function NowButton({s,n,save,edit,now,live,recent}:Base&{edit:()=>void,no
   </div>
 }
 
-export function Now({s,today,save,open,goals,writing}:{writing:(v:boolean)=>void,s:Data,today:string,save:Change,open:(id:string,n:Node)=>void,goals:()=>void}){
-  const [editing,edit]=useState<TimeEditor>()
-  useEffect(()=>{writing(!!editing);return ()=>writing(false)},[editing,writing])
+export function NowPeriod({days,change}:{days:TimePeriod,change:(v:TimePeriod)=>void}){
+  return <div className="now-period" role="group" aria-label="Ajankäytön jakso">
+    {timePeriods.map(v=><button key={v} aria-pressed={days===v} onClick={()=>change(v)}>
+      {v===1?'Tänään':v+' päivää'}
+    </button>)}
+  </div>
+}
+
+function TimerDetails({s,n,today,edit,close}:{s:Data,n:Node,today:string,edit:(v:TimeEditor)=>void,close:()=>void}){
   const [more,limit]=useState(12)
-  const {activeItems,nodes,rows,latest}=useMemo(()=>{
-    const activeItems=running(s)
-    const nodes=s.tree.nodes.filter(n=>!n.source&&!isBlank(n)&&active(s.tree,n)&&timed(s.tree,n)||activeItems.some(v=>v.id===n.id))
-    const rows=nodes.flatMap(n=>history(s,n).map(row=>({...row,n}))).sort((a,b)=>b.date.localeCompare(a.date)||b.item.start-a.item.start)
-    const latest=new Map<string,Span>()
-    for(const {n,item} of rows)if((item.savedAt??0)>(latest.get(n.id)?.savedAt??0))latest.set(n.id,item)
-    return {activeItems,nodes,rows,latest}
-  },[s])
-  const lastSave=Math.max(0,...Array.from(latest.values(),item=>item.savedAt??0))
-  const now=useClock(activeItems.length>0,1000,lastSave+60000)
+  const rows=useMemo(()=>history(s,n),[s,n])
+  return <Sheet title={n.label} className="timer-details" close={close}>
+    <button className="secondary full" onClick={()=>edit({n,date:today,exact:true})}><Plus size={17}/> Lisää aika</button>
+    {!!rows.length&&<section className="now-history"><h2><History size={19}/> Aiemmat suoritukset</h2>
+      {rows.slice(0,more).map(({item,date},i)=><button key={item.event??i} onClick={()=>edit({n,date,item})}>
+        <div><strong>{dateLabel(date,{day:'numeric',month:'numeric',year:'numeric'})}</strong>
+          {!item.manual&&<small>{clock(item.start)}–{item.until?dateLabel(localKey(new Date(item.until)))+' ':''}{clock(item.until??item.end!)}</small>}
+        </div>
+        <b>{timeLabel(durationOf(item))}</b><Pencil size={15}/>
+      </button>)}
+      {more<rows.length&&<button className="textbtn" onClick={()=>limit(more+24)}>Näytä lisää</button>}
+    </section>}
+  </Sheet>
+}
+
+export function Now({s,today,days,save,open,goals,writing}:{writing:(v:boolean)=>void,s:Data,today:string,days:TimePeriod,save:Change,open:(id:string,n:Node)=>void,goals:()=>void}){
+  const [editing,edit]=useState<TimeEditor>()
+  const [selected,select]=useState<string>()
+  const current=treeNode(s.tree,selected)
+  const busy=!!editing||!!current
+  useEffect(()=>{writing(busy);return ()=>writing(false)},[busy,writing])
+  const date=localKey()
+  const period=useMemo(()=>timerWindow(s,date,days),[s,date,days])
+  const now=useClock(period.visible.some(row=>!!row.live),1000,period.undoUntil)
+  const rows=timerTotals(period,now)
   const forms=viewList(s.tree)
   return <>
     <div className="page-title"><h1>Nyt</h1><button className="secondary" onClick={goals}>Tavoitteet<ChevronRight size={16}/></button></div>
-    {!nodes.length?<section className="card"><h2>Lisää ajanotto</h2><p className="sub">Avaa tavoitteen kynä ja valitse Keston seuranta → Valinnainen tai Pakollinen. Voit liittää mukaan oman lomakkeen.</p></section>:<>
-      <p className="now-hint">Aloita ja lopeta napauttamalla. Pitkä painallus lisää aiemman kerran.</p>
-      <section className="now-list">
-        {nodes.map(n=>{
-          const live=activeItems.find(v=>v.id===n.id)?.item
-          const recent=latest.get(n.id)
-          const form=forms.find(f=>f.id===linkedForm(s.tree,n))
-          const total=dayTime(s.days[today],n).total
+    {!rows.length?<section className="card"><h2>Lisää ajanotto</h2><p className="sub">Avaa tavoitteen kynä ja valitse Keston seuranta → Valinnainen tai Pakollinen. Voit liittää mukaan oman lomakkeen.</p></section>:<>
+      <p className="now-hint">Nimestä näet kirjaukset. Pitkä painallus ajastimeen lisää aiemman ajan.</p>
+      <section className="now-list" aria-label={days===1?'Ajankäyttö tänään':'Ajankäyttö viimeiset '+days+' päivää'}>
+        {rows.map(({n,live,recent,total})=>{
+          const form=live&&forms.find(f=>f.id===linkedForm(s.tree,n))
           const manual=()=>edit({n,date:today,exact:true})
+          const tone=colors[rootOf(s.tree,n)]
+          const label=timeLabel(total)
           return <div key={n.id} className="card now-item" data-active={!!live}>
-            <div className="now-head"><span className="badge" style={{color:colors[rootOf(s.tree,n)]}}><SymbolIcon t={s.tree} n={n}/></span>
-              <strong>{n.label}</strong><NowButton s={s} n={n} now={now} save={save} live={live} recent={recent} edit={manual}/></div>
-            <div className="now-sub">
-              {live&&form?<button className="textbtn" onClick={()=>open(form.id,n)}>{form.label}<ChevronRight size={15}/></button>:
-                <small>{live?'Alkoi '+clock(live.start):total!=null?'Tänään '+timeLabel(total):form?.label||'Ei aikaa tänään'}</small>}
-              <button className="textbtn" aria-label={'Lisää aika · '+n.label} onClick={manual}><Plus size={15}/> Lisää aika</button>
-            </div>
+            {form&&<button className="now-form" aria-label={'Avaa lomake · '+form.label} title={form.label} onClick={()=>open(form.id,n)}><ClipboardList size={19}/></button>}
+            <button className="now-details" aria-haspopup="dialog" aria-label={'Kirjaukset · '+n.label+' · '+label} title={n.label} onClick={()=>select(n.id)}>
+              {!form&&<span className="badge" style={{color:tone}}><SymbolIcon t={s.tree} n={n} size={18}/></span>}
+              <strong>{n.label}</strong>
+              <span className="now-total" data-empty={!total}>{label}</span>
+            </button>
+            <NowButton s={s} n={n} now={now} save={save} live={live} recent={recent} edit={manual}/>
           </div>
         })}
       </section>
-      {!!rows.length&&<section className="card now-history"><h2><History size={19}/> Aiemmat suoritukset</h2>
-        {rows.slice(0,more).map(({n,item,date},i)=><button key={item.event??i} onClick={()=>edit({n,date,item})}>
-          <div><strong>{n.label}</strong><small>{dateLabel(date)}{!item.manual&&' · '+clock(item.start)+'–'+(item.until?dateLabel(localKey(new Date(item.until)))+' ':'')+clock(item.until??item.end!)}</small></div>
-          <b>{timeLabel(durationOf(item))}</b><Pencil size={15}/>
-        </button>)}
-        {more<rows.length&&<button className="textbtn" onClick={()=>limit(more+24)}>Näytä lisää</button>}
-      </section>}
     </>}
+    {current&&<TimerDetails s={s} n={current} today={today} edit={edit} close={()=>select(undefined)}/>}
     {editing&&<TimeSheet key={editing.item?.start} s={s} {...editing} save={save} close={()=>edit(undefined)}/>}
   </>
 }
@@ -193,7 +207,7 @@ export function TimeStats({s,date}:{s:Data,date:string}){
   const nodes=s.tree.nodes.filter(n=>!n.source&&active(s.tree,n)&&timed(s.tree,n))
   if(!nodes.length)return null
   return <section className="card timing-stats"><div className="line"><h2><Clock3 size={18}/> Ajankäyttö</h2>
-    <div className="chips">{[1,7,30].map(v=><button key={v} onClick={()=>period(v)} aria-pressed={v===days}>{v} pv</button>)}</div></div>
+    <div className="chips">{timePeriods.map(v=><button key={v} onClick={()=>period(v)} aria-pressed={v===days}>{v} pv</button>)}</div></div>
     {nodes.map(n=>{
       const parts=dates.map(k=>dayTime(s.days[k],n))
       const total=parts.reduce((sum,o)=>sum+(o.total??0),0),count=parts.reduce((sum,o)=>sum+o.count,0)

@@ -37,7 +37,7 @@
 .record-row{padding:3px;min-width:0;overflow-wrap:anywhere}
 .record-row[data-state=done]{border-color:color-mix(in srgb,var(--mint) 54%,transparent);background:color-mix(in srgb,var(--mint) 8%,transparent)}
 .record-row[data-state=plan]{border-color:color-mix(in srgb,var(--peach) 52%,transparent)}
-.record-line,.record-line button,.record-line .punch,.now-head,.now-buttons,.now-buttons button,.now-sub,.now-history h2,.timing-stats h2,.now-history>button,.wheels,.remove-time{display:flex;align-items:center;gap:7px}
+.record-line,.record-line button,.record-line .punch,.now-item,.now-details,.now-buttons,.now-buttons button,.now-history h2,.timing-stats h2,.now-history>button,.wheels,.remove-time{display:flex;align-items:center;gap:7px}
 .record-line{flex-wrap:wrap;gap:3px;justify-content:flex-end}
 .record-line button,.record-line .punch{border-radius:12px;min-height:44px;font-size:12px;gap:4px;justify-content:center;min-width:40px;padding-inline:5px}
 .record-line .punch{flex:1 1 124px;padding:5px;justify-content:flex-start;gap:7px}
@@ -61,21 +61,39 @@
 .record-row .value-input+.record-line{border-top:1px solid var(--edge);margin-top:2px;padding-top:2px}
 .session-line{margin-bottom:10px;padding:7px 8px 7px 13px}
 [data-hold=true]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-.now-hint{margin-bottom:11px;font-size:14px}
-.now-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:10px}
-.now-list .now-item{margin:0;padding:12px 14px;border-radius:19px}
+/* Keep the bottom row in the same place as on the other pages. */
+.now-page{--tab-height:70px;--period-height:49px;--dock-top:calc(var(--tab-height) + var(--period-height) + var(--dock-gap));padding-bottom:calc(var(--dock-top) + 20px)}
+.now-page>nav{height:calc(var(--tab-height) + var(--period-height));grid-template-rows:var(--period-height) 1fr;border-radius:29px}
+.now-period{grid-column:1/-1;align-self:stretch;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:4px;padding:2px 3px;border-bottom:1px solid #d5faff24}
+.now-period button{border-radius:24px;min-height:44px;font-size:14px;font-weight:550;color:var(--soft)}
+.now-period button[aria-pressed=true]{color:var(--mint);font-weight:680;background:#68dcc21a;box-shadow:inset 0 0 0 1px #68dcc257}
+.now-period button:focus-visible{outline-offset:-2px}
+.now-page .add-menu{bottom:calc(var(--dock-top) + 8px);max-height:calc(100dvh - var(--dock-top) - 16px)}
+.now-page .add-menu>.sheet{max-height:calc(100dvh - var(--dock-top) - 18px)}
+.now-page .page-title{margin-bottom:10px}
+.now-hint{margin-bottom:12px;color:var(--soft);font-size:13px}
+.now-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(350px,100%),1fr));gap:7px}
+.now-list .now-item{min-width:0;margin:0;padding:5px 7px 5px 11px;border-radius:18px;gap:10px;scroll-margin-block:8px calc(var(--dock-top) + 8px)}
 .now-item[data-active=true]{border-color:var(--mint)}
-.now-head strong,.now-history>button div,.now-sub>*{min-width:0;overflow-wrap:anywhere;text-align:left}
-.now-head strong{flex:1}
+.now-details{flex:1;min-width:0;min-height:44px;text-align:left;gap:9px;border-radius:12px}
+.now-details .badge{width:32px;height:32px;border-radius:11px}
+.now-details strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;letter-spacing:-.02em}
+.now-total{font-size:14px;font-weight:610;color:var(--mint);font-variant-numeric:tabular-nums;white-space:nowrap}
+.now-total[data-empty=true]{color:var(--faint);font-weight:500}
+.now-form{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;color:var(--mint);background:#68dcc216;margin-inline:-5px -4px}
 .now-buttons{margin-left:auto;justify-content:flex-end;gap:4px}
 .now-buttons button{padding:8px 13px;min-height:44px;min-width:44px;justify-content:center;border-radius:24px;font-size:14px;font-weight:620;font-variant-numeric:tabular-nums}
 .now-toggle{background:var(--mint);color:#08242a}
 .now-toggle[data-live=true]{background:var(--peach)}
 .now-buttons .undo-time{background:var(--edge);color:var(--mint);font-size:12px;padding:6px 9px}
 .now-buttons .undo-time[data-confirm=true],.remove-time{color:#ff9797}
-.now-sub{justify-content:space-between;margin-top:3px}
-.now-sub button{font-size:13px;min-height:40px}
-.now-sub button:last-child{white-space:nowrap;flex-shrink:0}
+.now-item .now-toggle{gap:5px;padding-inline:11px}
+.now-item .now-toggle[data-live=true]{font-size:13px;padding-inline:9px}
+.now-item .undo-prefix{display:none}
+.now-item .now-buttons .undo-time{font-size:13px}
+.timer-details h2{overflow-wrap:anywhere;min-width:0}
+.now-history{margin-top:20px}
+.now-history>button div{min-width:0;overflow-wrap:anywhere;text-align:left}
 .now-history h2,.timing-stats h2{font-size:17px}
 .now-history h2,.timing-stats>.line{margin-bottom:8px;flex-wrap:wrap}
 .now-history>button,.time-stat{width:100%;padding-block:11px;border-top:1px solid var(--edge)}
@@ -118,12 +136,25 @@
   .record-bar{padding-inline:5px}
   .record-bar button{font-size:13px;gap:3px}
   .record-bar button:first-child{padding-inline:4px 7px}
-  .record-bar .bar-date svg,.now-head:has(.undo-time) .badge{display:none}
-  .now-list .now-item{padding-inline:9px}
+  .record-bar .bar-date svg,.now-item:has(.undo-time) .badge,.now-item[data-active=true] .badge{display:none}
+  .now-list .now-item{padding-inline:8px 5px;gap:6px}
+  .now-details{gap:6px}
+  .now-details .badge{width:25px;height:28px;border-radius:9px}
+  .now-details strong{font-size:14px}
+  .now-total,.now-period button{font-size:13px}
+  .now-item .now-buttons button{padding-inline:7px}
+  .now-form{margin-inline:-4px -2px}
   .duration-sheet>.sheet>.sheet-body{padding-inline:11px}
   .record-row .log-amount{gap:3px}
 }
+@media(max-width:680px),(min-width:950px) and (max-height:840px){
+  .now-page{--tab-height:65px}
+}
 @media(max-height:460px){
+  .now-page .top{height:52px}
+  .now-page .page-title{margin:0 0 4px}
+  .now-page .page-title h1{font-size:25px}
+  .now-hint{font-size:12px;margin-bottom:6px}
   .record-bar{height:48px}
   .add-menu>.sheet>header,.record-sheet>.sheet>header,.duration-sheet>.sheet>header{padding-block:0}
   .time-confirm{position:sticky;bottom:-14px;background:var(--surface);padding:4px 8px;border-radius:15px}

@@ -2,7 +2,7 @@
 
 [Avaa Tahti](https://kasibanaani.github.io/P-iv-kartta/tahti/)
 
-## Tilanne 29.12.2026
+## Tilanne 30.12.2026
 
 [Avaa tietokoneen tavoitetaulukko](https://kasibanaani.github.io/P-iv-kartta/tahti/?nakyma=taulukko). Uudessa selaimessa avautuu Oma seuranta ilman tavoitekortteja tai kirjauksia. Erillinen esimerkkitila sisältää 90 kuvitteellista päivää. Aiempi tilavalinta ja tallennukset säilyvät.
 
@@ -16,8 +16,10 @@
 - Aion ja Tehty ovat erillisiä. Myös liukusäädin, lukema tai laskuri voi toteuttaa aikomuksen. Suunnitellut näyttää saman päivän aikomukset myös toteutumisen jälkeen. Pelkkä Ei ei lisää suunnitelmaa.
 - Plussa → Lomakkeet → Uusi lomake. Valitse mittarit ja järjestä ne. Sama kirjaus näkyy kaikissa lomakkeissa. Kortissa voi valita yhden päiväarvon tai useita havaintoja ja niiden laskentatavan. Jokainen täyttyvä lomakkeen ehto nostaa lomaketta listalla. Esimerkiksi kellonaika, viikonpäivä ja viikon parillisuus voivat osua yhtä aikaa. Tasatilanteessa oma järjestys ratkaisee. Kaikki lomakkeet ovat valittavissa. Osioiden ehdot rajaavat kysymyksiä erikseen.
 - Tavoitteet → kortin kynä → Keston seuranta. Valinnainen sallii pelkän kuittauksen. Pakollinen pyytää keston ennen kuittausta. Ajanotto-kirjaustavassa minuutit ovat itsessään mittarin arvo. Valitse halutessasi Nyt-lomake ja tallenna kortti.
-- Nyt → Aloita. Ajanotto jatkuu muualla ja uudelleenlatauksen yli. Plussan Nyt-rivi avaa liitetyn lomakkeen tai suoraan kortin. Pysäytys kuittaa suorituksen. Minuutin ajan voit napauttaa Valmis · Peru ja vahvistaa punaisesta Peru?-painikkeesta. Napautus sen ulkopuolelle sulkee vahvistuksen. Lomakkeen muut kirjaukset säilyvät.
-- Pitkä painallus Nyt-näkymän ajastinpainikkeeseen tai Lisää aika avaa päivät ja kellonajat. Lomakkeella pitkä painallus kuittaukseen tai Kesto avaa tunti- ja minuuttirullat. Aiemman suorituksen aikaa voi muuttaa Nyt-näkymän historiassa. Lisää kerta säilyttää aiemman ajan.
+- **Nyt** näyttää yhdellä rivillä nimen, jakson kokonaisajan ja ajastimen. Valitse alapalkin yläriviltä **Tänään**, **7 päivää** tai **30 päivää**. Viimeiset 7 tai 30 päivää sisältävät kuluvan päivän. Valinta säilyy sivua vaihdettaessa. Uudelleenlataus palauttaa Tänään-valinnan.
+- Eniten aikaa kerännyt on ensin. Myös käynnissä oleva aika lasketaan mukaan jakson alusta lähtien. Käyttämättömät ajastimet löytyvät lopusta. Nimestä tai ajasta saat esiin vain sen ajastimen kirjaukset kaikilta päiviltä. Siellä voit korjata kestoa tai valita Lisää aika. Pitkä painallus ajastimeen avaa päivät ja kellonajat suoraan.
+- Aloita käynnistää ajanoton. Se jatkuu muualla ja uudelleenlatauksen yli. Lomakkeen saa auki rivin vasemmasta kuvakkeesta ajanoton aikana tai plussan Nyt-valinnasta. Pysäytys kuittaa suorituksen. Minuutin ajan voit napauttaa Peru ja vahvistaa punaisesta Peru?-painikkeesta. Napautus sen ulkopuolelle sulkee vahvistuksen. Lomakkeen muut kirjaukset säilyvät.
+- Lomakkeella pitkä painallus kuittaukseen tai Kesto avaa tunti- ja minuuttirullat. Lisää kerta säilyttää aiemman ajan.
 - Tilastot → Ajankäyttö näyttää 1, 7 tai 30 päivän minuutit, suoritusmäärän, kestollisten osuuden ja keskikeston. Poimi-valinnassa Kesto ja Keskikesto ovat minuutteja. Suorituskerrat, Tehty, Aion ja mitattu arvo ovat käytettävissä erikseen kortin asetusten mukaan. Pelkkä kuittaus lasketaan yhdeksi suoritukseksi, kun päivän kesto puuttuu. Puuttuva kesto ei laske keskiarvoa. Keskiyön yli jatkuva kerta kuuluu aloituspäivälle ja minuutit jakautuvat paikallisen ajan mukaan.
 
 - Tavoitteet → laskentakortin Poimi. Vaihtoehtoisesti avaa kynä. Poimi ja painotetun laskun Painot pysyvät yläreunassa, Peruuta ja tallennus alareunassa. Nimi ja symboli ovat samalla rivillä. Lähteen laskenta, päivät ja siirto ovat näkyvissä ilman erillistä avausta.
@@ -58,15 +60,17 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 - `tree.ts`, `distribution.ts`, `curve.ts` ja `windows.ts` laskevat tavoitteet. `meters.ts` ja `formula.ts` käsittelevät omat mittarit ja kaavat.
 - `goal-workspace.tsx`, `goal-table.ts` ja `goal-grid.css` sisältävät taulukon. `remove-goals.ts` tarkistaa riippuvuudet ja siivoaa viittaukset poiston yhteydessä. `composition.ts`, `source-table.tsx` ja `composition.css` hoitavat poiminnan, tunnisteet, laskun lähteet ja esikatselun. `meters.ts` ja `windows.ts` laskevat lähteiden arvot.
 - `library.tsx`, `metric-edit.tsx`, `goal-controls.tsx` ja `next.css` sisältävät korttinäkymän. `ui.tsx` ja `editor.css` pitävät muokkauksen erillään listasta. Haku, avoimet kortit ja vieritys säilyvät. Mittarin kynä ei avaa raporttia. Symbolit avautuvat omaan ikkunaan. `card-picker.tsx` käyttää samaa lähdevalikoimaa ja järjestystä kuin taulukko. `composition.ts` lisää hyväksytyt tiedot kerralla ja tunnistaa päällekkäisyydet lähdetunnuksesta. Poiminta säilyttää aiempien päivien säännöt. `creator.tsx` ja `ring-ui.tsx` hoitavat yleiset asetukset.
-- `views.ts`, `view-editor.tsx` ja `daily.tsx` hoitavat lomakkeet ja säännöt. `log-row.tsx` ja `controls.tsx` ovat yhteiset kirjauksissa ja esikatseluissa. `entries.ts`, `duration.ts`, `duration-ui.tsx` ja `move-log.ts` hoitavat havainnot, ajat ja siirrot. `logging.css` sisältää uudet näkymät. Alapalkin väli on 5–12 px näytön alaosan turvarajan mukaan.
+- `views.ts`, `view-editor.tsx` ja `daily.tsx` hoitavat lomakkeet ja säännöt. `log-row.tsx` ja `controls.tsx` ovat yhteiset kirjauksissa ja esikatseluissa. `entries.ts`, `duration.ts`, `duration-ui.tsx` ja `move-log.ts` hoitavat havainnot, ajat ja siirrot. Nyt-näkymä kokoaa päättyneet ajat kerralla ja päivittää vain kuluvan ajan ja järjestyksen kellon tahdissa. Jakson valinta on paikallista näkymätilaa. Tallennusmuoto säilyi ennallaan. `logging.css` mitoittaa kaksirivisen alapalkin. Selainohjeena Modern Web Guidance, navigointipalkki.
 - Vanha tallennus säilyy luettavana. Uudet valinnaiset tiedot kattavat keston pakollisuuden, lomakeviitteen, aikajakson tunnisteen ja osat, kellonajattoman keston sekä kuittauksen palautuksen peruttaessa. Lomakkeet käyttävät aiempia kirjausnäkymiä. Ota varmuuskopio ja päivitä kaikki laitteet ennen synkronointia.
 - `storage.ts`, `vault.ts` ja `vault-ui.tsx` käsittelevät paikallisen tallennuksen, tuonnin ja synkronoinnin. Selaimen aiemmat avaimet ja tilat säilyvät.
 
 ## Tarkistukset ja jatko
 
-`npm ci`, `npm run julkaisu` ja 74/74 laskenta- ja tallennustestiä. HTML on 873 887 tavua. Koko sarja `sh tahti/testit/aja.sh` läpi Chromium 158:ssa 320, 390, 1280 ja 1440 px leveydessä. Kuvitteellinen seuranta ja Holvi-jäljitelmä. `testit/vault.py` tarkistaa myös, että tallennettu kortti siirtyy toiselle laitteelle ja luonnos pysyy omassa selaimessa.
+`npm ci`, `npm run julkaisu` ja 77/77 laskenta- ja tallennustestiä. HTML on 877 522 tavua. Koko sarja `sh tahti/testit/aja.sh` läpi Chromium 158:ssa 320, 390, 1280 ja 1440 px leveydessä. Kuvitteellinen seuranta ja Holvi-jäljitelmä. `testit/vault.py` tarkistaa myös, että tallennettu kortti siirtyy toiselle laitteelle ja luonnos pysyy omassa selaimessa.
 
 `testit/guide.py` läpi Chromiumissa ja WebKitissä 320 × 568 ja 390 × 844 px pysty- ja vaakasuunnassa sekä 1280 ja 1440 px leveydessä. Koe alkaa tyhjältä etusivulta. Kaksi korttia, keskeytys ja jatkaminen, lähteiden poiminta ja painotus, etusivun renkaat, lomakkeen järjestys ja ehdot, ajanotto, historia ja luonnoksen hylkääminen. 390 px kokeessa lisäksi asetukset, neljä teemaa, Aion-valinnat, lomakkeen muutos, ristiriita kortin kynän kanssa, tilojen vaihto ja kaksi välilehteä. WebKitissä löytynyt painalluksen aikainen siirtymä korjattiin.
+
+`testit/periods.py` läpi Chromiumissa ja WebKitissä 320 × 568 ja 390 × 844 px pysty- ja vaakasuunnassa sekä 1280 ja 1440 px leveydessä. Kaikki neljä teemaa, 17 ajastinta, jaksojen rajat, järjestys, näppäimistö, korjaus, peruminen ja lomake. Ajastinrivi lyheni Chromiumissa 113 pikselistä 56 pikseliin ja pluspainike säilytti korkeutensa. Aikalaskennan testit kattavat myös keskiyön ja kesäaikaan siirtymisen.
 
 `testit/now.py` kattaa alapalkin, päivän vaihdon, saman kortin usealla lomakkeella, ajastimet, kestorullat ja minuutin perumisajan. Alapalkin alle jää turvarajasta riippuen 5–12 px.
 
@@ -78,6 +82,6 @@ Chromium ja WebKit, 320 × 568 ja 390 × 844 px pystyssä ja vaakasuunnassa sek�
 
 ### Seuraavaksi
 
-Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista Safarissa Oppaan painikkeen osuma, näppäimistön peittämä alue ja paluu kirjauksista. Kokeile, onko etenkin laskun valinnoissa sopivasti opastusta ja tarvitaanko lisäasetuksiin omia vaiheita.
+Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista Safarissa alapalkin tuntuma kotieleen lähellä, pitkä painallus ja keskiyön yli jatkuva ajanotto puhelimen lukituksen jälkeen.
 
 ## Emilin kommentit

@@ -105,7 +105,17 @@ def exercise(browser,w):
         p.get_by_label('Alkoi',exact=True).fill('15:00')
         p.get_by_label('Päättyi',exact=True).fill('16:30')
         c('OK')
+        assert not p.locator('.now-history').count()
+        sali=p.locator('.now-item').filter(has=b('Käynnistä Sali'))
+        assert sali.locator('.now-total').inner_text()=='0 min'
+        c('7 päivää')
+        assert sali.locator('.now-total').inner_text()=='1 h 30 min'
+        sali.locator('.now-details').click()
         assert '1 h 30 min' in p.locator('.now-history').inner_text()
+        p.locator('.now-history button').first.click()
+        assert p.get_by_label('Alkoi',exact=True).input_value()=='15:00'
+        c('Peruuta');c('Sulje')
+        assert not p.locator('.now-history').count()
         c('Uusi kirjaus');c('Lomakkeet')
         assert p.locator('.form-list button').first.get_attribute('aria-label')=='Voima'
         c('Ilta')
