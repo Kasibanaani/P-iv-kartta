@@ -108,16 +108,39 @@ module.exports=async function competition(b,url,open,thumbs,entry){
   await send('touchStart',L,R);await send('touchMove',{...L,x:L.x+40},{...R,x:R.x+34});
   const bend=await go(8,'',60);assert.ok(bend.lean>.53);
   await send('touchEnd');
-  const fall=await go(170,'crash',100);
-  assert.equal(fall.crash?.why,'Ulosajo');
+  // Seuraa samaa liikettä jokaisella ruudulla. Testi ohjaa peukaloilla,
+  // eikä vaihda sijaintia tai nopeutta testin aikana.
+  const until=target=>p.evaluate(target=>{
+    const q=race.player,c=race.c,r=race.racers[0];
+    for(let i=0;i<420;i++){
+      const s=q.s-c.start,w=q.wall;
+      if(target==='maa'&&w&&!q.air||target==='pois'&&!w||target==='nokka'&&s>=204||
+         target==='ilma'&&w&&q.air||target==='myöhään'&&q.air&&q.air.total-q.air.t<.36||q.crash)
+        return {s,position:q.s,v:q.v,gap:c.width(q.s)-Math.abs(q.x-c.center(q.s)),track:q.track,wall:!!w,
+          air:!!q.air,falls:r.falls,bonus:r.boosts,valid:r.valid.s-c.start};
+      runFrames(1,'',target==='nokka'&&s>196||target==='myöhään'&&q.air?10:60);
+    }
+    throw Error('Puuttuva vaihe '+target);
+  },target);
+  const contact=await until('maa');
+  await go(6);await shot('valli');
+  const exit=await until('pois');
+  assert.ok(contact.wall&&!contact.air&&!exit.falls&&!exit.wall&&exit.valid>contact.s);
+  assert.ok(exit.v>contact.v*.75&&exit.v<contact.v&&exit.track<contact.track-.3);
+  assert.ok((await go(12)).s>exit.position&&await p.isVisible('#hud'));
+  console.log('Lumivalli, km/h',Math.round(contact.v*3.6),Math.round(exit.v*3.6));
+  // Oikea virhe pysäyttää yhä etenemän ja siitä pääsee jatkamaan.
+  await p.keyboard.press('r');await go(115,'air',100);await until('myöhään');
+  await p.keyboard.down('ArrowDown');const fall=await go(40,'crash',20);await p.keyboard.up('ArrowDown');
+  assert.equal(fall.crash?.why,'Väärä alastulo');
   assert.ok(!fall.done&&await p.isVisible('#hud'));
   const accepted=await p.evaluate(()=>race.racers[0].valid.meters);
-  await go(11);await shot('ulos');
+  await go(11);await shot('kaatuminen');
   assert.ok(await p.evaluate(m=>race.player.crash.flips>.2&&!race.racers[0].boost&&
     race.racers[0].valid.meters===m,accepted));
   const returned=await go(42);
   assert.ok(returned.s>fall.s&&!returned.crash&&returned.v>0&&!returned.done);
-  console.log('Ulos ja jatkoon',fall.s,returned.s);
+  console.log('Vino alastulo ja jatko',fall.s,returned.s);
   await button('games');
   for(const id of ['skis','board']){
     await button('start',null);await button('raceMode');await button('nextTrack');await button(id);
@@ -127,6 +150,22 @@ module.exports=async function competition(b,url,open,thumbs,entry){
     await shot(id+'-kisa');await button('games');
   }
   await button('start',null);
+  await button('raceMode');await button('nextTrack');
+  assert.match(await p.innerText('#courseName'),/Harjanne/);
+  await button('sled');await until('nokka');
+  await send('touchStart',L);await send('touchMove',{...L,x:L.x-54});
+  const launch=await go(45,'air',10);await send('touchCancel');
+  const above=await until('ilma');await go(6,'',25);await shot('paluu');
+  const landing=await go(75,'land');
+  const wallRun=await p.evaluate(()=>{
+    const {c,player:q,racers:[r]}=race;
+    return {s:q.s-c.start,gap:c.width(q.s)-Math.abs(q.x-c.center(q.s)),bonus:r.boosts,falls:r.falls};
+  });
+  console.log('Harjanne, poikittain',Math.round(launch.v*3.6),'km/h',above,wallRun);
+  assert.ok(launch.flying&&launch.v>33&&launch.track<-.26&&above.air&&above.wall);
+  assert.ok(landing.last.grade===2&&!landing.crash&&landing.track>launch.track+.7);
+  assert.ok(!wallRun.falls&&wallRun.bonus===above.bonus&&wallRun.gap>5&&wallRun.s>above.s+25);
+  await button('games');await button('start',null);
   assert.ok((await p.innerText('#sledBest')).replace(/\s/g,'').includes('4821'));
   await button('sled');
   const free=await go(10);

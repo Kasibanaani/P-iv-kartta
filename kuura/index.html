@@ -704,24 +704,28 @@ const Rinne=(()=>{
     const s=p.s,x=p.x,y=p.y,side=p.dx,track=p.track;
     const drag=.064,u=t=>(1-exp(-drag*t))/drag;
     vy+=bonus;
-    const across=t=>clamp(x+side*u(t),-edge,edge);
-    const pos=t=>s+vz*u(t),alt=t=>y+(vy+airG/drag)*u(t)-airG*t/drag;
+    const path=course?.flight(s,x,track,hypot(side,vz),u);
+    const across=path?t=>path(t,'x'):t=>clamp(x+side*u(t),-edge,edge);
+    const pos=path?t=>path(t,'s'):t=>s+vz*u(t),alt=t=>y+(vy+airG/drag)*u(t)-airG*t/drag;
     const lift=t=>vy*exp(-drag*t)-airG*u(t);
-    const speed=t=>min(top,hypot(side*exp(-drag*t),vz*exp(-drag*t),lift(t)));
+    const level=t=>hypot(side,vz)*exp(-drag*t)*(path?path(t,'k'):1);
+    const speed=path?t=>min(top,hypot(level(t),lift(t))):t=>min(top,hypot(side*exp(-drag*t),vz*exp(-drag*t),lift(t)));
     const gap=t=>alt(t)-snow(pos(t),across(t));
     let hi=.032;
     while(hi<16&&gap(hi)>0)hi+=.032;
     if(hi<(bonus?.26:.15)||pos(hi)>=end-.3||gap(hi)>0)return false;
     let lo=hi-.032;
     for(let i=0;i<14;i++){const mid=(lo+hi)/2;if(gap(mid)>0)lo=mid;else hi=mid}
-    const landing=atan(slopeAt(pos(hi),across(hi),track)),bank=atan(slopeAt(pos(hi),across(hi),track+PI*.5));
+    const arrival=path?path(hi,'angle'):track;
+    const landing=atan(slopeAt(pos(hi),across(hi),arrival)),bank=atan(slopeAt(pos(hi),across(hi),arrival+PI*.5));
     // Lyhyt pomppu kumpareella pitää ohjauksen lumiotteessa. Pidempi lento avaa temput.
     const hop=hi<.7;
     const pitch=p.pitch,roll=p.roll,angle=p.yaw-track;
-    const tangent=t=>lerp(pitch,(hop?.8:.47)*atan2(lift(t),hypot(side,vz)*exp(-drag*t)),smooth(t/.52));
+    const tangent=t=>lerp(pitch,(hop?.8:.47)*atan2(lift(t),level(t)),smooth(t/.52));
     const a=p.air={t:0,total:hi,s,x,y,vz,vy,side,at:across,pos,alt,lift,speed,landing,bank,tangent:tangent(hi),
       roll:roll*exp(-2.6*hi),yaw:angle*exp(-4*hi),incline:tangent,launch:pitch,hop,mode:'free',fix:0,
       log:[],value:0,combo:1,height:0,peak:0,omega:[0,0,0],arc:[0,0,0],before:[0,0,0],was:'free',held:false,counter:0,bonus,timed};
+    if(path){a.path=path;a.horizontal=level;a.guided=!!p.wall}
     a.level=compose(inverse(frame(a.yaw,a.tangent,a.roll)),frame(0,landing,bank));
     if(!hop){p.jumps++;release(p)}
     p.rotation=neutral;p.pop=null;
@@ -898,7 +902,7 @@ const Rinne=(()=>{
     p.balance={angle:value,rate:.24*value,t:0,reason,side:-sign(value),wrong:0};
   }
   function touchDown(p,a){
-    const before=a.speed(a.t),fallV=a.lift(a.t),level=hypot(a.side,a.vz)*exp(-.064*a.t);
+    const before=a.speed(a.t),fallV=a.lift(a.t),level=a.path?a.horizontal(a.t):hypot(a.side,a.vz)*exp(-.064*a.t);
     const m=Math.tan(a.landing),n=hypot(1,m),impact=max(0,(level*m-fallV)/n);
     p.y=snow(p.s,p.x);
     if(a.hop){
@@ -984,6 +988,7 @@ const Rinne=(()=>{
         target=follow(target,ask+clamp(-.22*bank,-.14,.14),bite*lock,dt);
       }
       if(rim&&target*sign(p.x)>-.25)target=follow(target,-sign(p.x)*.39,22*rim,dt);
+      if(course)target=course.bank(p,target);
       p.track=clamp(target,-1.04,1.04);
       const angle=p.track;
       const load=edgeIn*smooth((p.v-6)/14),pull=sign(p.lean);
@@ -991,7 +996,7 @@ const Rinne=(()=>{
       p.slip=follow(p.slip,load*pull,load>abs(p.slip)?3.9:1.6*grip,dt);
       const skid=abs(p.slip);
       p.yaw=follow(p.yaw,angle+.77*p.slip,10,dt);
-      if(!wobbling)carveStep(p,strength,dt);
+      if(!wobbling&&!p.wall)carveStep(p,strength,dt);
       const u=sin(angle),v=cos(angle);
       const m=slopeAt(p.s,p.x,angle),newBank=atan(cross);
       const jolt=newBank-p.bank;
@@ -1014,7 +1019,8 @@ const Rinne=(()=>{
         const lipAt=lipS(r,p.x);
         if(p.s<lipAt&&next>=lipAt&&abs(p.x-r.x)<r.w*.96){next=max(lipAt,p.s+1e-4);ramp=r;break}
       }
-      p.x=clamp(p.x+(next-p.s)*u/v,-edge,edge);
+      if(p.wall?.hold){next=p.s;ramp=null;p.x-=p.wall.side*distance*.6}
+      else p.x=clamp(p.x+(next-p.s)*u/v,-edge,edge);
       p.s=next;p.y=snow(p.s,p.x);
       if(pass(p,from,next))return;
       const incline=(p.y-snow(p.s-.38*v,p.x-.38*u))/.38;
@@ -1036,7 +1042,14 @@ const Rinne=(()=>{
     }else{
       const from=p.s;
       a.t=a.t+dt>=a.total-1e-9?a.total:a.t+dt;
-      p.s=a.pos(a.t);p.x=a.at(a.t);p.dx=a.side*exp(-.064*a.t);
+      p.s=a.pos(a.t);p.x=a.at(a.t);
+      if(a.path){
+        const heading=a.path(a.t,'angle');
+        p.yaw+=heading-p.track;p.track=heading;
+        p.dx=a.horizontal(a.t)*sin(heading);
+        p.wall=a.path(a.t,'wall');
+        if(p.wall)a.guided=true;
+      }else p.dx=a.side*exp(-.064*a.t);
       // Kärjen kaarevuus voi ylittää ensimmäiset senttimetrit paraabelista.
       const surface=snow(p.s,p.x);
       p.y=max(surface,a.alt(a.t));
@@ -1082,6 +1095,50 @@ const Kilpa=(()=>{
     {id:'itaseina',name:'Itäseinä',note:'Jyrkät pudotukset',start:22,x:467,w:18,
       nodes:[[0,0],[148,38,'b'],[346,-51,'f'],[517,29,'a'],[650,-34,'c'],[765,15],[959,-71,'a'],[1160,18,'e'],[1311,-46,'d'],[1440,14,'c'],[1576,-40],[1752,48,'b'],[1958,-48,'a'],[2172,58,'b'],[2350,-14,'e']]}
   ];
+  // Etäisyys sinisestä viivasta ja kulma juuri tämän reunan tangenttiin.
+  // Lähes suoraan reunaa kohti lentävä tarvitsee pidemmän kääntymismatkan.
+  // Suunta kääntyy vähitellen, eikä paikkaa aseteta suoraan radan keskelle.
+  function guide(c,s,x,angle,previous=angle){
+    const offset=x-c.center(s),side=sign(offset)||1,gap=c.width(s)-abs(offset);
+    if(gap>12)return null;
+    const turn=atan((c.center(s+1)-c.center(s-1)+side*(c.width(s+1)-c.width(s-1)))*.5);
+    const out=side*(angle-turn),excess=out+.31-.18*gap;
+    const near=smooth((4.6-gap)/3.6),power=max(near,smooth((excess+.18)/.25));
+    if(!power)return null;
+    const bend=max(0,excess,(out+.38)*near*(1-Math.exp(-7*step)));
+    const heading=clamp(angle-side*min(.064+max(0,(angle-previous)*side),bend),-1.04,1.04);
+    // Jos lähtöpaikka on jo viivan takana, käytä liike sisäänpäin.
+    // Etenemä ei kasva ennen kuin laskija on taas viimeisellä osuudella.
+    const hold=gap<0||gap<.45&&side*(heading-turn)>0;
+    return {heading,power,hold,side};
+  }
+  function bank(p,angle){
+    const g=guide(this,p.s,p.x,angle,p.track);
+    p.wall=g;
+    if(!g)return angle;
+    p.carve.load=0;
+    p.v-=max(0,p.v-4)*(1-Math.exp(-.29*g.power*step));
+    return g.heading;
+  }
+  // Ennusta lentolinja samalla 120 Hz:n askelpituudella kuin lasku.
+  // Korkeus, osumahetki ja alastulon normaali käyttävät samaa kaartuvaa
+  // polkua kuin piirto. Pyörintä ja temppujen ajoitus jäävät pelaajalle.
+  function flight(s,x,angle,h,u){
+    const nodes=[{s,x,angle,k:1,wall:null}];
+    return (t,key)=>{
+      const i=floor(t/step);
+      while(nodes.length<=i+1){
+        const j=nodes.length,a=nodes[j-1],wall=guide(this,a.s,a.x,a.angle);
+        const angle=wall?wall.heading:a.angle;
+        const k=wall?a.k*Math.exp(-.12*wall.power*step):a.k;
+        const d=h*k*(u(j*step)-u((j-1)*step));
+        const ds=wall?.hold?0:cos(angle),dx=wall?.hold?-wall.side*.6:sin(angle);
+        nodes.push({s:a.s+d*ds,x:a.x+d*dx,angle,k,wall});
+      }
+      if(key==='wall')return nodes[Math.round(t/step)].wall;
+      return lerp(nodes[i][key],nodes[i+1][key],t/step-i);
+    };
+  }
   const cache=new Map();
   function course(index){
     if(cache.has(index))return cache.get(index);
@@ -1133,7 +1190,7 @@ const Kilpa=(()=>{
       return f?lerp(y,raw(s,x),f):y;
     }
     const meters=s=>sample(lengths,s),left=s=>Math.round(distance-meters(s));
-    const c={...def,index,center,width,at,surface,ramps,finish,len,meters,left,distance:Math.round(distance)};
+    const c={...def,index,center,width,at,surface,bank,flight,ramps,finish,len,meters,left,distance:Math.round(distance)};
     cache.set(index,c);return c;
   }
   const colors=['#ff934d','#31d6c9','#c193ff'];
@@ -1143,7 +1200,7 @@ const Kilpa=(()=>{
   };
   function setup(c,id,x,s=c.start){
     const p=Rinne.fresh(id);
-    p.s=s;p.x=x;p.y=snow(s,x);
+    p.s=s;p.x=x;p.y=snow(s,x);p.wall=null;
     p.track=p.yaw=atan((c.center(s+10)-c.center(s))/10);
     p.pitch=atan(Rinne.slopeAt(s,x,p.track));p.bank=p.roll=atan(Rinne.slopeAt(s,x,p.track+PI/2));
     return p;
@@ -1155,7 +1212,7 @@ const Kilpa=(()=>{
     const racers=order.map((key,i)=>{
       const side=[0,-1,1][i],p=setup(c,key,c.center(c.start)+side*2.65);
       const r={p,i,side,valid:{i:0,x:p.x,s:p.s,meters:0},name:['Sinä','Aava','Pyry'][i],color:colors[i],finish:null,
-        falls:0,outs:0,pick:null,boost:null,boosts:0,turn:0,think:0,plan:null,roll:(seed*313+index*41+i*173)>>>0};
+        falls:0,pick:null,boost:null,boosts:0,turn:0,think:0,plan:null,roll:(seed*313+index*41+i*173)>>>0};
       return r;
     });
     return {c,racers,player:racers[0].p,count:360,ticks:0,time:0,done:false};
@@ -1209,15 +1266,10 @@ const Kilpa=(()=>{
     if(!inside(s)||i!==a.i&&!inside(c.start+i*.5))return false;
     a.x=xAt(s);a.i=i;a.s=s;a.meters=c.meters(s);return true;
   }
-  // Pysäytä tapahtuma ulosajon kohdalle. Poika ja väline käyvät erillään,
-  // hakeutuvat samaan kohtaan ja lähtevät vinosti takaisin radalle.
-  function fall(c,r,out){
+  // Ainoastaan oikea kaatuminen käynnistää välineen noudon. Kello käy.
+  function fall(c,r){
     const p=r.p,a=r.valid,mid=c.center(a.s),w=c.width(a.s),dx=p.x-mid;
     p.s=a.s;
-    if(out){
-      r.outs++;
-      Rinne.crash(p,'Ulosajo',sign(dx),true);
-    }
     const side=sign(dx)||p.crash.side||1;
     const x=mid+clamp(a.x-mid,-w+4,w-4),to=setup(c,p.id,x,a.s);
     const lean=(c.center(p.s+22)-x)/22;
@@ -1263,12 +1315,12 @@ const Kilpa=(()=>{
     const p=r.p;
     if(r.finish!==null)return;
     if(r.pick){recover(r);return}
-    const prev=p.s,last=p.last;
+    const prev=p.s,last=p.last,air=p.air;
     Rinne.advance(p,step,input||pilot(c,r));
-    if(p.crash||!accept(c,r.valid,p)){
-      fall(c,r,!p.crash);return;
-    }
-    if(p.last!==last&&p.last.grade===2&&!p.last.missed&&p.last.duration>.82){
+    if(p.crash){fall(c,r);return}
+    if(p.wall&&r.boost)r.boost.fading=true;
+    if(!accept(c,r.valid,p))return;
+    if(p.last!==last&&!air?.guided&&p.last.grade===2&&!p.last.missed&&p.last.duration>.82){
       const trick=p.last.log.length>0;
       r.boost={at:p.time,trick,gain:trick?2.8:1.45,extra:0};r.boosts++;
     }
@@ -1277,10 +1329,10 @@ const Kilpa=(()=>{
     if(p.air)r.boost=null;
     if(r.boost){
       const b=r.boost,t=p.time-b.at;
-      const next=b.gain*smooth(t/.22)*(1-smooth((t-.55)/1.05));
+      const next=b.fading?max(0,b.extra-step*10):b.gain*smooth(t/.22)*(1-smooth((t-.55)/1.05));
       const v=clamp(p.v+next-b.extra,min(3,p.v),top);
       b.extra=clamp(b.extra+v-p.v,0,next);p.v=v;
-      if(t>=1.6)r.boost=null;
+      if(t>=1.6||b.fading&&!next)r.boost=null;
     }
     if(r.valid.i===c.len*2){
       r.finish=clock-step*sat((p.s-c.finish)/max(.00001,p.s-prev));
@@ -3131,7 +3183,7 @@ void main(){
     const orbit=q?(q.side||1)*-.34*p.pose*(1-.6*down)*(wide?1:.6):0;
     const yaw=menu?-.16:clamp(heading+.78*clamp(look*response,-1,1),-1.38,1.38)+(c0?c0.side*.72*smooth(c0.t/1.5):0);
     const zoom=menu?0:(.15*fast+.28*fast*fast+.03*big)*(calmView?.35:1);
-    const roll=menu||calmView?0:clamp(p.bank*.20*(1-high)-.105*p.lean*fast*(1-high)+(a?clamp(a.side*.010,-.09,.09)*big:0),-.19,.19);
+    const roll=menu||calmView?0:clamp(p.bank*.20*(1-high)-.105*p.lean*fast*(1-high)+(a?clamp((a.path?p.dx:a.side)*.010,-.09,.09)*big:0),-.19,.19);
     const aim={pitch,back,yaw,roll,zoom,orbit,high,x:p.x,y:p.y};
     if(!cam||cam.menu!==menu)cam={...aim,vx:0,vy:0,px:p.x,py:p.y,menu};
     else if(dt>0){
@@ -3453,7 +3505,7 @@ const Kelkkapeli=(()=>{
       list('Temput',[...Object.entries(trickKeys).map(([k,n])=>[k==='Space'?'Välilyönti':k.replace(/Digit|Key/,''),n])])+
       list('Muut',[['Esc','Tauko'],['R','Uusi lasku']]),
       'Takaisin');
-    byId('info').insertAdjacentHTML('beforeend','<p><strong>Kilpailu</strong> · Pysy sinisten viivojen välissä. Ulosajon tai kaatumisen jälkeen jatkat samasta kohdasta. Puhdas hyppy tuo hetkeksi lisävauhtia, temppu kasvattaa etua. Nopein voittaa.</p>'+
+    byId('info').insertAdjacentHTML('beforeend','<p><strong>Kilpailu</strong> · Sinisen viivan lumivalli hidastaa ja ohjaa takaisin myös ilmassa. Kaatumisen jälkeen jatkat samasta kohdasta. Puhdas hyppy ilman reunakosketusta tuo hetkeksi lisävauhtia, temppu kasvattaa etua. Nopein voittaa.</p>'+
       '<p>Temppuja voi ketjuttaa. Jokainen erilainen temppu kasvattaa kerrointa. Pito venyttää asentoa ja antaa lisäpisteitä. Tähtää alle 15° alastuloon ja ota väline kiinni ennen lunta.</p>'+
       '<p>Pitkä kaarre lataa kantin. Vaihda puolta, niin lataus muuttuu vauhdiksi. Peräkkäiset kaarteet ja läheltä piti -ohitukset tuovat pisteitä.</p>');
   }

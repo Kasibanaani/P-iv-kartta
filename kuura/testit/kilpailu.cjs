@@ -6,12 +6,19 @@ const script=id=>html.split('<script id="'+id+'">')[1].split('</script>')[0];
 const {R,K}=Function(script('rinne')+script('kilpa')+';return {R:Rinne,K:Kilpa}')();
 const ids=Object.keys(R.gear),wins=new Set(),records=new Set(),signatures=new Set();
 let maxOut=0,botFalls=0,total=0,boost=0,combo=0,botTricks=0;
-const held=new WeakMap();
+const held=new WeakMap(),progress=new WeakMap(),timesByGear=new Map();
 let botReturns=0;
 const before=[R.snow(551,42),R.snow(1100,0),R.snow(2072,452)];
 function check(r,c){
   const p=r.p;
   assert.ok([p.s,p.x,p.v,p.y,p.time].every(Number.isFinite));
+  const prev=progress.get(r);
+  if(prev){
+    assert.ok(r.valid.i>=prev.i&&r.valid.i<=prev.i+1&&r.valid.s>=prev.s);
+    if(!r.pick&&!prev.pick)assert.ok(Math.hypot(p.x-prev.x,p.s-prev.z)<.35);
+  }
+  assert.equal(r.valid.meters,c.meters(r.valid.s));
+  progress.set(r,{i:r.valid.i,s:r.valid.s,x:p.x,z:p.s,pick:!!r.pick});
   if(r.boost)assert.ok(!p.air&&!p.crash&&p.time-r.boost.at<1.601&&r.boost.extra<=2.8);
   const out=Math.abs(p.x-c.center(p.s))-c.width(p.s);
   maxOut=Math.max(maxOut,out);
@@ -59,76 +66,177 @@ for(let i=0;i<5;i++){
     }
     const rank=K.ranking(race),place=1+rank.indexOf(h);
     assert.ok(rank[0].finish<=rank[1].finish&&rank[1].finish<=rank[2].finish);
+    timesByGear.set(c.id+id,h.finish);
     wins.add(place);times.push(id+' '+h.finish.toFixed(2)+' s #'+place);
     records.add(c.id+'-'+id);signatures.add(c.ramps.map(j=>j.s).join('/'));
   }
   console.log(c.name,c.distance+' m',c.ramps.length+' nokkaa',times.join(', '));
 }
 assert.equal(records.size,15);assert.equal(signatures.size,5);assert.equal(wins.size,3);
-assert.ok(botFalls>0&&botTricks>0);assert.equal(botReturns,botFalls);
+assert.ok(botTricks>0);assert.equal(botReturns,botFalls);
 console.log(total+' maaliintuloa, boteilla '+botFalls+' kaatumista ja '+botTricks+' temppua');
-// Myöhäinen pyörintä ensimmäiseen alastuloon ja väärä käännös ensimmäiseen vasempaan.
-for(const id of ids)for(const outside of [true,false]){
-  const race=K.start(0,id),r=race.racers[0],p=r.p,c=race.c;
-  while(!r.pick&&race.time<25){
-    const input=outside&&p.s-c.start>105?{steer:.76}:!outside&&R.flying(p)&&p.air.total-p.air.t<.36?{pitch:1}:{};
-    K.advance(race,input);check(r,c);
+// Takaisin reitille ilman ohjausta. Valli ei saa oikaista, auttaa voittoon,
+// pysäyttää etenemistä eikä antaa lisävauhtia. Tarkista myös molemmat botit.
+let slowest=0,fastest=Infinity,walls=0;
+for(let i=0;i<5;i++)for(const id of ids){
+  const race=K.start(i,id,10),r=race.racers[0],p=r.p,c=race.c;
+  const contacts=new Set();
+  while(!race.done&&race.time<160){
+    const a=p.air,prev=p.track,count=r.boosts;
+    K.advance(race);
+    for(const q of race.racers){
+      check(q,c);
+      if(q.p.wall){
+        assert.ok(!q.p.wall.hold);
+        contacts.add(q.i);
+      }
+    }
+    if(a?.guided){
+      assert.equal(r.boosts,count);
+      assert.ok(Math.abs(p.track-prev)<.065);
+    }
   }
-  assert.equal(p.crash?.why,outside?'Ulosajo':'Väärä alastulo');
-  const {s,time}=p,v=p.crash.v,other=race.racers[1].p.s;
-  assert.ok(v>18);if(outside)assert.ok(s-c.start>130&&s-c.start<200);
+  assert.ok(race.done&&!r.falls&&contacts.has(0)&&contacts.size>1);
+  assert.equal(r.valid.i,c.len*2);
+  const loss=r.finish-timesByGear.get(c.id+id);
+  assert.ok(loss>0);
+  slowest=Math.max(slowest,loss);fastest=Math.min(fastest,loss);walls++;
+}
+console.log(walls+' ohjaamatonta laskua, ero ohjattuun +'+fastest.toFixed(2)+'…'+slowest.toFixed(2)+' s');
+
+// Myöhäinen pyörintä ensimmäiseen alastuloon. Sama syöte myös Aavalle ja Pyrylle.
+for(const [id,i] of [...ids.map(id=>[id,0]),['sled',1],['sled',2]]){
+  const race=K.start(0,id,10),r=race.racers[i],p=r.p,c=race.c,advance=R.advance;
+  R.advance=(q,dt,input)=>advance(q,dt,q===p&&R.flying(q)&&q.air.total-q.air.t<.36?{pitch:1}:input);
+  while(!r.pick&&race.time<25){K.advance(race);check(r,c)}
+  R.advance=advance;
+  assert.equal(p.crash?.why,'Väärä alastulo');
+  const {s,time}=p,v=p.crash.v,other=race.racers[(i+1)%3].p,from=other.s;
+  assert.ok(v>18);
   let separated=false;
   while(r.pick&&p.time-time<3){
     K.advance(race);check(r,c);
     if(p.crash&&Math.abs(p.crash.kit.o[0]-p.x)>.9)separated=true;
   }
   assert.ok(separated&&!r.pick&&!p.crash&&p.s===s&&p.v>0&&p.time-time<2.1);
-  assert.ok(Math.abs(p.x-c.center(s))<=c.width(s)-3.99&&race.racers[1].p.s>other+8);
+  assert.ok(Math.abs(p.x-c.center(s))<=c.width(s)-3.99&&other.s>from+8);
   const delay=p.time-time;
   for(let j=0;j<120;j++)K.advance(race);
   assert.ok(p.s>s+5&&!p.crash&&!p.done);
-  console.log(id,outside?'ulos':'vino',Math.round(v*3.6)+' km/h',Math.round(s-c.start)+' m',delay.toFixed(2)+' s',Math.round(p.s-s)+' m eteenpäin');
+  console.log(r.name,p.id,'vino',Math.round(v*3.6)+' km/h',delay.toFixed(2)+' s',Math.round(p.s-s)+' m eteenpäin');
 }
-// Harjanteen ensimmäinen oikea. Liian aikainen käännös leikkaa sisäkaarteen.
-// Sama vauhti ja ohjaus ensimmäiset 124 m ennen puhtaan ja virheellisen linjan eroa.
+assert.equal(botReturns,botFalls+2);
+
+// Harjanteen sisäreunan leikkaus saman ensimmäisen 124 metrin jälkeen.
 for(const id of ids){
   const times=[];
   for(const cut of [false,true]){
     const race=K.start(3,id,10),r=race.racers[0],p=r.p,c=race.c;
-    let saved,roll=0,impact=0,back=false,delay=0;
+    let hit=0,clear=false;
     while(r.valid.s<c.start+200&&race.time<34){
-      const {i,s,meters}=r.valid,n=r.boosts;
-      const risk=cut&&s-c.start>=124&&!r.falls;
-      K.advance(race,race.count||r.pick?{}:risk?{steer:.84}:K.pilot(c,r));
+      const risk=cut&&p.s-c.start>=124&&p.s-c.start<180;
+      K.advance(race,race.count?{}:risk?{steer:.84}:K.pilot(c,r));
       check(r,c);
-      if(r.pick&&!saved){
-        saved={i,s,meters,n,time:p.time};
-        assert.equal(p.crash.why,'Ulosajo');
-        impact=p.crash.v*3.6;
-        assert.ok(impact>95&&p.x>c.center(s)&&s-c.start>145&&s-c.start<165);
-        assert.ok(c.center(s-12)+c.center(s+12)>2*c.center(s)); // reuna kaarteen sisällä
+      if(p.wall&&!hit){
+        hit=p.v*3.6;
+        assert.ok(hit>95&&p.x>c.center(p.s)&&p.s-c.start>140&&p.s-c.start<165);
+        assert.ok(c.center(p.s-12)+c.center(p.s+12)>2*c.center(p.s));
       }
-      if(saved&&!back){
-        assert.equal(r.valid.s,saved.s);assert.equal(r.valid.i,saved.i);
-        assert.equal(r.valid.meters,saved.meters);assert.equal(r.boosts,saved.n);
-        assert.ok(!r.boost&&!r.finish&&!p.done&&p.s===saved.s);
-        if(p.crash){
-          roll=Math.max(roll,p.crash.flips);
-          if(p.crash.flips>.41&&p.crash.flips<.59)
-            assert.ok(p.crash.now.flat().every(Number.isFinite));
-        }else{
-          back=true;delay=p.time-saved.time;
-          assert.ok(roll>=.999&&p.v===9.5&&delay<2.1&&!p.last);
-        }
-      }
+      if(hit&&!p.wall&&c.width(p.s)-Math.abs(p.x-c.center(p.s))>7)clear=true;
     }
-    assert.ok(r.valid.s>=c.start+200);
-    assert.equal(r.falls,+cut);assert.equal(back,cut);
-    times.push(race.time);
-    if(cut)console.log('Sisäkaarre',id,impact.toFixed(1)+' km/h',saved.meters.toFixed(2)+' m',
-      'paluu '+delay.toFixed(2)+' s','ero puhtaaseen +'+(times[1]-times[0]).toFixed(2)+' s');
+    assert.ok(!r.falls&&r.valid.s>=c.start+200);
+    assert.equal(clear,cut);times.push(race.time);
+    if(cut)console.log('Sisäkaarre',id,hit.toFixed(1)+' km/h','ero puhtaaseen +'+(times[1]-times[0]).toFixed(2)+' s');
   }
-  assert.ok(times[1]>times[0]+1.5);
+  assert.ok(times[1]>times[0]+.1);
+}
+
+// Sama nokka, suoraan mutkan suuntaan ja jyrkästi reunan yli.
+// Älä nollaa volttia. Virheellinen alastulo saa edelleen kaataa.
+for(const id of ids)for(const mode of ['suora','poikki','voltti','vino']){
+  const race=K.start(3,id),r=race.racers[0],p=r.p,c=race.c;
+  let jump,bonus,score,v,angle,miss=0,spin=0,bend=0,guidance=0;
+  while(race.time<26){
+    const prev=p.track,s=p.s-c.start;
+    const input=jump?{pitch:+(mode==='voltti'&&jump.t<.23||mode==='vino'&&jump.total-jump.t<.36)}:
+      s>=204?{steer:mode==='suora'?.95:-.97}:{};
+    K.advance(race,input);check(r,c);
+    if(jump){
+      const a=jump,u=(1-Math.exp(-.064*a.t))/.064,z=a.s+a.vz*u;
+      miss=Math.max(miss,Math.abs(a.x+a.side*u-c.center(z))-c.width(z));
+      bend=Math.max(bend,Math.abs(prev-p.track));
+      if(p.wall){guidance++;spin=Math.max(spin,Math.hypot(...p.rotation.slice(0,3)))}
+      if(p.air!==jump||r.pick)break;
+    }else if(p.air&&p.s-c.start>=211){
+      jump=p.air;bonus=r.boosts;score=p.score;v=p.v*3.6;
+      angle=p.track-Math.atan((c.center(p.s+1)-c.center(p.s-1))*.5);
+    }
+  }
+  assert.ok(jump&&v>124&&jump.total>1.9&&bend<.065);
+  if(mode==='suora')assert.ok(Math.abs(angle)<.15&&!jump.guided&&!guidance&&r.boosts===bonus+1);
+  else{
+    assert.ok(angle<-.85&&miss>50&&guidance>60&&jump.guided&&r.boosts===bonus);
+    assert.ok(jump.path(jump.total,'k')<1&&c.width(p.s)-Math.abs(p.x-c.center(p.s))>12);
+    if(mode==='voltti')assert.ok(spin>.95&&p.score>score+100&&p.last.log.length);
+  }
+  if(mode==='vino'){
+    assert.equal(p.crash?.why,'Väärä alastulo');
+    for(let n=0;n<240;n++){K.advance(race);check(r,c)}
+    assert.ok(!p.crash&&!r.pick&&r.falls===1&&p.v>8);
+  }else{
+    assert.ok(!r.pick&&!r.falls&&p.last.grade===2);
+    assert.ok(Math.abs(p.y-R.snow(p.s,p.x))<.001);
+    assert.ok(Math.abs(p.last.s-jump.pos(jump.total))<.001);
+  }
+  if(mode==='poikki')console.log('Poikittain',id,v.toFixed(1)+' km/h',Math.round(angle*180/Math.PI)+'°',
+    'ohjaus '+(guidance/120).toFixed(2)+' s, ilman ohjausta '+Math.round(miss)+' m ulos');
+}
+
+// Maavalli hidastaa maltillisesti ja on ajettavissa irti.
+for(const id of ids){
+  const race=K.start(0,id),r=race.racers[0],p=r.p,c=race.c;
+  let start;
+  while(race.time<24){
+    K.advance(race);check(r,c);
+    if(!start&&!p.air&&p.wall)start={v:p.v,t:p.time,s:p.s};
+    if(start&&!p.wall)break;
+  }
+  assert.ok(start&&!p.air&&!p.crash&&p.time-start.t<1.4&&p.s>start.s+12);
+  assert.ok(p.v<start.v*.96&&p.v>start.v*.8);
+  console.log('Lumivalli',id,Math.round(start.v*3.6),'→',Math.round(p.v*3.6),'km/h');
+}
+
+// Myös valmiiksi viivan ulkopuolelle sijoitettu lähtötila palaa.
+// Mittaa etenemä, kunnes x on viimeisellä hyväksytyllä osuudella.
+for(const side of [-1,1]){
+  const race=K.start(1,'skis'),r=race.racers[0],p=r.p,c=race.c;
+  p.x=c.center(p.s)+side*(c.width(p.s)+1.6);p.y=R.snow(p.s,p.x);p.v=31;
+  p.yaw=p.track=side*.45;
+  const first=p.s;
+  while(race.time<1.2){
+    const prev=p.x;
+    K.advance(race);
+    assert.ok(!r.falls&&!r.boost&&Math.abs(p.x-prev)<.35);
+    if(Math.abs(p.x-c.center(p.s))>c.width(p.s))assert.equal(r.valid.s,first);
+  }
+  assert.ok(r.valid.s>first+15&&Math.abs(p.x-c.center(p.s))<c.width(p.s)-3);
+}
+// Jo alkanut pitkä sladi tarttuu samalla hetkellä keskellä ja vallilla.
+// Aseta vain alkutila. Kaatuminen ja paluu tapahtuvat tavallisessa ajossa.
+for(const id of ids){
+  let time;
+  for(const edge of [false,true]){
+    const race=K.start(0,id),r=race.racers[0],p=r.p,c=race.c;
+    if(edge){p.x=c.center(p.s)+c.width(p.s)-2.5;p.y=R.snow(p.s,p.x);r.valid.x=p.x}
+    Object.assign(p,{v:20.7,track:.8,yaw:1.58,slip:.91,skid:2.1,lean:1});
+    let wall=false;
+    while(race.time<1&&!r.pick){K.advance(race,{steer:1});check(r,c);wall||=!!p.wall}
+    assert.equal(wall,edge);assert.equal(p.crash?.why,'Kantti tarttui');
+    if(!edge)time=p.time;
+    else assert.equal(p.time,time);
+    for(let n=0;n<240;n++){K.advance(race);check(r,c)}
+    assert.ok(!p.crash&&!r.pick&&r.falls===1&&p.v>8);
+  }
 }
 // Ensimmäinen puhdas hyppy ilman temppua ja kotkalla. Bonus ei jää päälle.
 for(const trick of [false,true]){

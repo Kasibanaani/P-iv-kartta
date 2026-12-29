@@ -1,15 +1,16 @@
 # Kuura · Talvipelit
 
-Päivitetty 29.12.2026 · Kuuravaaran seitsemäs versio · [Valikko](https://kasibanaani.github.io/P-iv-kartta/kuura/) · [Ohjaus ja testit](README.md) · [Animaatiot ja koodin kartta](ANIMAATIOT.md) · [Suunnitelma](SUUNNITELMA.md) · [Rinteenrakentajan ohje](MAAILMA.md)
+Päivitetty 29.12.2026 · Kuuravaaran kilpailun lumivallit · [Valikko](https://kasibanaani.github.io/P-iv-kartta/kuura/) · [Ohjaus ja testit](README.md) · [Animaatiot ja koodin kartta](ANIMAATIOT.md) · [Suunnitelma](SUUNNITELMA.md) · [Rinteenrakentajan ohje](MAAILMA.md)
 
 ## Tila
 
-Seitsemäs versio lisää Kuuravaaraan erillisen [kilpailun](https://kasibanaani.github.io/P-iv-kartta/kuura/#kilpailu). Vapaalasku on oletus. Kuudennen version piirrostyyli, kehon liike, kamera, säädöt, temput ja vapaan rinteen fysiikka säilyvät.
+Kuuravaaran [kilpailussa](https://kasibanaani.github.io/P-iv-kartta/kuura/#kilpailu) radan reuna ohjaa takaisin ja hidastaa hieman. Lentolinja kaartuu pehmeästi ja temppu jatkuu. Pelkkä reunaan osuminen ei kaada. Vapaalasku on edelleen oletus.
 
-- **Kilpailu** alkaa kolmen sekunnin lähtölaskennalla. Aava ja Pyry käyttävät pelaajalta jääviä välineitä. Kaikilla on sama fysiikka ja säännöt. Vastustajat ennakoivat alastuloja, tekevät temppuja ja voivat ajaa ulos. Laskijat voivat ohittaa toisensa samasta kohdasta.
+- **Kilpailu** alkaa kolmen sekunnin lähtölaskennalla. Aava ja Pyry käyttävät pelaajalta jääviä välineitä. Kaikilla on sama fysiikka ja säännöt. Vastustajat ennakoivat alastuloja, tekevät temppuja ja voivat kaatua. Laskijat voivat ohittaa toisensa samasta kohdasta.
 - **Viisi rataa** ovat Tunturitie, Tykkypolku, Lumikuru, Harjanne ja Itäseinä. Pituus 1 394–2 607 m, jokaisella 8–12 hyppyriä. [Reittien tiedot](README.md#kilpailu) ja [ratojen muokkaus](MAAILMA.md#kilparadat).
 - **Sijoitus** perustuu järjestyksessä hyväksyttyihin rataosuuksiin. Reunat tarkistetaan myös ilmassa. Maalissa ratkaisee viivan ylitysaika. Aika tallentuu erikseen joka rata- ja välineparille. Vanhoihin pisteisiin ei kirjoiteta kilpailusta.
-- **Puhdas alastulo** antaa hetkeksi enintään noin 5 km/h lisää, onnistuneen tempun kanssa noin 10 km/h. Ulosajo tai kaatuminen katkaisee lisän. Laskija kierähtää, hakee välineen vierestään ja palaa 1,55–2,07 sekunnissa viimeiseen hyväksyttyyn kohtaan. Kello käy koko ajan.
+- **Puhdas alastulo** antaa hetkeksi enintään noin 5 km/h lisää, onnistuneen tempun kanssa noin 10 km/h. Vallin ohjaamasta hypystä saa temppupisteet mutta ei vauhtilisää. Reunassa myös aiempi vauhtilisä hiipuu.
+- **Kaatuminen** esimerkiksi huonossa alastulossa katkaisee vauhtilisän. Laskija kierähtää, hakee välineen vierestään ja palaa 1,55–2,07 sekunnissa viimeiseen hyväksyttyyn kohtaan. Kello käy koko ajan.
 
 ## Vapaalasku ja yhteinen toteutus
 
@@ -29,13 +30,13 @@ Vapaalaskun ennätysavaimet ja yhteiset säädöt säilyvät. Kilpailulla on oma
 
 ## Kilpailun tarkistukset
 
-- [Kilpailutesti](testit/kilpailu.cjs) ajoi 15 yhdistelmää ja 45 maaliintuloa. Kaikki sijoitukset toteutuivat. Kaksi bottia teki yhteensä 154 temppua ja palasi 21 kaatumisesta. Jokaisella välineellä myös vino alastulo ja tahallinen ulosajo.
-- Harjanteen sisäkaarteen leikkaus 101–105 km/h vauhdissa pysäytti hyväksytyn etenemän. Paluu kesti 1,56 s. Ero puhtaaseen linjaan seuraavassa mittauspisteessä oli +3,11–3,15 s. Palautus ei antanut vauhtilisää.
-- [Kilpailun selaintesti](testit/kilpaselain.cjs) lähti valikosta, vaihtoi puhelimen suuntaa kesken laskun ja vertasi kosketusohjauksen syötteitä erilliseen simulaatioon. Tunturitien maaliajat täsmäsivät sadasosalleen. Uusinta ja paluu vapaalaskuun toimivat.
-- Chromium ja WebKit. Ratavalinta, kaksi näyttösuuntaa ja suunnan vaihto ajossa, tauko, voitto, uusinta ja jatko ulosajon jälkeen. WebKitissä myös kaikki 15 lähtöä valikosta ja Harjanteen sisämutkasta paluu kolmanneksi maaliin.
-- Vapaalaskun `sh kuura/testit/aja.sh` läpäisi Chromiumilla fysiikan, kaatumiset, eleet, näppäimistön, ennätykset ja kameran tarkistukset. Vertailussa kuudennen version lähdekoodiin 6 500 maastopistettä ja 1 614 simulaatiotilaa täsmäsivät kaikilla välineillä, myös kaatumisten jälkeen.
+- [Kilpailutesti](testit/kilpailu.cjs) ajoi 15 yhdistelmää ja 45 maaliintuloa. Kaikki sijat toteutuivat. Aava ja Pyry tekivät 167 temppua. Jokaisella välineellä ja molemmilla boteilla erikseen aiheutettu väärä alastulo johti kaatumiseen ja paluuseen samasta kohdasta 1,56 sekunnissa. Pitkä sladi kaatoi kolmella välineellä samalla hetkellä keskellä ja reunalla.
+- Myös kaikki 15 ohjaamatonta laskua pääsivät perille, 5,88–14,27 s ohjattua hitaammin. Hyväksyttyjä osuuksia ei jäänyt välistä. Harjanteen sisäkaarteen leikkaus hävisi puhtaalle linjalle 0,15–0,18 s.
+- Harjanteen hypyssä 126–129 km/h ja 54–59° poikittain valli ohjasi 0,78 s. Voltti onnistui pisteineen, myöhäinen pyöritys johti kaatumiseen. Tunturitien maavalli hidasti 6–7 km/h.
+- [Selaintesti](testit/kilpaselain.cjs) lähti valikosta Chromiumilla ja WebKitillä. Kosketusohjaus, pysty ja vaaka, tauko, voitto, uusinta, lumivalli, sivuttaishyppy 125 km/h, väärä alastulo ja paluu vapaalaskuun toimivat. Kaikki kolme maaliaikaa täsmäsivät erilliseen syötetoistoon sadasosalleen.
+- Vapaalaskun `sh kuura/testit/aja.sh` läpäisi Chromiumilla fysiikan, kaatumiset, eleet, näppäimistön, ennätykset ja kameran tarkistukset. Vertailussa edelliseen kilpailujulkaisuun 7 289 pelitilaa täsmäsi 15 vapaalaskussa, myös kaatumisten jälkeen.
 - Lähtökuva samalla kameralla ja radalla. Kolme laskijaa käytti 153 piirtokutsua ja 224 543 kolmiota. Yhdellä näkyvällä laskijalla luvut olivat 142 ja 222 455. Mittaus tehtiin ohjelmistopiirrolla, joten sen perusteella ei voi arvioida iPhonen ruutunopeutta.
-- Modern Web Guidance · `efficient-background-processing`. Muiden lajien ollessa auki kilpailun fysiikka ja piirtäminen pysähtyvät.
+- Modern Web Guidance · `physics-based-easing`. Lentolinja lasketaan 120 Hz:n välein ja väliarvot interpoloidaan samalla käyrällä myös alastulokohtaa etsittäessä.
 
 ## Vapaalaskun vertailukohta kuudennesta versiosta
 
@@ -52,7 +53,7 @@ Vapaalaskun ennätysavaimet ja yhteiset säädöt säilyvät. Kilpailulla on oma
 
 ## Seuraavaksi
 
-Tarkista oikealla puhelimella, onko Tunturitien tutustumiskierros sopiva ja onko Harjanteella tilaa korjata ajolinja ennen irtoamista. Tarkista myös ilmalennon ja palautuksen sulavuus. Säädettävät luvut: `quick` osiossa `#talvipelit`, `lane` ja `top` osiossa `#rinne`, `strike` (asennon napakkuus ja pito) ja `aimPose` (kehonkieli) osiossa `#kuva`.
+Tarkista oikealla puhelimella Tunturitien lumivallin jarrutus ja Harjanteen poikittaisen hypyn tuntuma. Säädettävät luvut: `quick` osiossa `#talvipelit`, `lane` ja `top` osiossa `#rinne`, `strike` (asennon napakkuus ja pito) ja `aimPose` (kehonkieli) osiossa `#kuva`.
 
 ## Avoimet kysymykset
 
