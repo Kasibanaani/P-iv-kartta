@@ -1,6 +1,6 @@
 # Karku
 
-Vaihe: kokeilu · Versio: 6 (lentävä moottoripyörä, oikea maa horisonttiin, liukuva tarkentuminen) · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
+Vaihe: kokeilu · Versio: 7 (rauhallisempi lento ja lentokamera) · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
 
 Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä laaksossa, ennen kuin yö tulee. Oma pelinsä: Lautturi on ennallaan. Paikat ovat keksittyjä.
 
@@ -26,9 +26,10 @@ Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä l
 - **Kaatuminen:** jäbä lentää, pyörä jää siihen ja läheinen lauma kääntyy katsomaan. Pyörän saa pystyyn ja selkään napista. Merkki näyttää, missä pyörä on.
 - **Riippuliidin (Emil 29.12.2026, kokeilu, vain vapaassa ajossa):** nappi oikeassa alakulmassa avaa pyörän yläpuolelle riippuliitimen, ja perässä palaa pakoputken kokoinen rakettimoottori. Pyörä nousee heti, vauhti vähintään 150. Tarinaan tai pakoon liidin ei vielä kuulu.
   - Oikea peukalo ennallaan, asteikko 100–500 km/h: ensimmäinen liuku enintään 250:een, uusi 500:aan, nopea alas palauttaa sataan. Katto noin 100 metriä maasta, pehmeä.
-  - Vasen peukalo: alas = keula ylös, ylös = keula alas, pohjassa silmukka. Sivulle = kaarto (kallistus enintään noin 65°), yli renkaan reunan = jatkuva vaakakierre. Kädet irti lento palaa vaakaan noin kahdessa sekunnissa. Samat herkkyyssäädöt kuin maassa.
-  - Kamera kääntyy pyörän mukana viiveellä kaikissa suunnissa, myös silmukassa ja kierteessä 360°. Viive tulee säädöstä *suunnan seuranta*.
-  - Laskeutuminen: enintään noin 9 m/s pystyvauhtia satasessa, vähemmän kovemmassa vauhdissa, yli 300 km/h ei onnistu. Liian jyrkkä, vino, liian kova tai järveen = kaatuminen. Satasessa kädet irti pyörä vajoaa itsestään loivasti maahan. Liidin taittuu aina kosketuksessa. Nappi sulkee sen myös ilmassa, ja uudestaan saa auki.
+  - Vasen peukalo: alas = keula ylös, ylös = keula alas, sivulle = kaarto. Renkaan sisällä tavallista lentoa (kallistus enintään noin 75°, nousu noin 50–60°). Temput vasta renkaan ulkopuolella: alas silmukka, sivulle vaakakierre. Kädet irti lento palaa vaakaan noin kahdessa sekunnissa. Samat herkkyyssäädöt kuin maassa.
+  - **Herkkyys vähenee vauhdin mukaan portaattomasti (Emil 29.12.2026):** 100–150 km/h täysi, 500:ssa alle puolet. Silmukka kestää satasessa 3,3 s ja 500:ssa 4,9 s. 500:n silmukka on noin 200 metriä korkea, joten katto antaa periksi sen ajaksi.
+  - **Lentokamera (Emil 29.12.2026, sama ajatus kuin Lautturin keilassa):** tavallisessa kaarrossa, nousussa ja laskussa horisontti pysyy melko suorassa (pyörä 60° kallella, kuva noin 17°, nousussa 42° ja 6°). Vasta lähellä kylkiasentoa tai pystyä (noin 50° alkaen, täysi 88°) kamera lähtee nopeasti mukaan ja kiertää 360°. Pieni suunnan korjaus tuskin liikuttaa kuvaa, pitkä kaarto kääntää sen perässä. Kohta `flyCamera`, viive säädöstä *suunnan seuranta*.
+  - Laskeutuminen: enintään noin 9 m/s pystyvauhtia satasessa, vähemmän kovemmassa vauhdissa, yli 300 km/h ei onnistu. Liian jyrkkä, vino, liian kova tai järveen = kaatuminen. Matalaa tien pengertä ei lasketa rinteeksi. Satasessa kädet irti pyörä vajoaa itsestään loivasti maahan. Liidin taittuu aina kosketuksessa. Nappi sulkee sen myös ilmassa, ja uudestaan saa auki.
   - Varjo kulkee maassa edellä ja liukuu pyörän alle, kun maa lähestyy. Puihin, taloihin, tolppiin ja sähköjohtoihin osuu.
 - **Maa jatkuu oikeana horisonttiin** joka suuntaan (12–20 km, loppu häviää usvaan), maalattu vuorijono on poistettu. Laakson ulkopuolella on vain paljasta maastoa: ei puita, teitä eikä kyliä. Pään päällä on oma pilvitaivas.
 - **Tarkkuus elää etäisyyden ja korkeuden mukaan:** puut muuttavat muotoaan ja ääriviivaansa liukuen (täysin tarkka noin 10 metrissä), ruoho häviää alta noustessa ja palaa laskeutuessa, puut ja zombit kevenevät ylhäältä katsottuna, ja usva ohenee korkealla. Vuorten taakse piiloon jääviä maastolaattoja ei piirretä.
@@ -45,8 +46,8 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
 `sh karku/testit/aja.sh`, kesto alle puoli minuuttia. Chromium, ei oikea iPhone.
 
-- `peli.cjs`: 34 logiikkatestiä. Liidin: aukeaa vain vapaassa ajossa, 100–500 km/h, katto, nousu, lasku ja paluu vaakaan, silmukka, kierre, loiva ja rysähtävä lasku, törmäykset, sulkeminen ilmassa, lento laakson ulkopuolella. Ohjeen esimerkkikylä ja -tie syntyvät yhdestä rivistä eikä muu maailma siirry. Kolme koko pakoa automaattikuskilla, jatko sillalta, vauhdin asettuminen asetettuun, nopeuden pysyminen, 0–100 ja huippu, kääntösäde, jarru, hyppyri, maasto, kaatuminen ja nousu selkään, juoksu, mailan kosketus, etäisyys, suunta ja ajoitus, vastaisku, hudin aukko, zombin iskun väistö, kehon lentokorkeus hidastuksessa, kallistus ja sladit, auringonlasku.
-- `selain.cjs`, osa `lento`: nappi, liuku napin päältä (säätää kaasua eikä avaa liidintä), peukalot, kameran 360° ja laskeutuminen vaaka- ja pystyruudulla.
+- `peli.cjs`: 37 logiikkatestiä. Liidin: herkkyys eri vauhdeissa, tavallinen ohjaus ei karkaa temppuun, katto joustaa silmukassa, aukeaa vain vapaassa ajossa, 100–500 km/h, katto, nousu, lasku ja paluu vaakaan, silmukka, kierre, loiva ja rysähtävä lasku, törmäykset, sulkeminen ilmassa, lento laakson ulkopuolella. Ohjeen esimerkkikylä ja -tie syntyvät yhdestä rivistä eikä muu maailma siirry. Kolme koko pakoa automaattikuskilla, jatko sillalta, vauhdin asettuminen asetettuun, nopeuden pysyminen, 0–100 ja huippu, kääntösäde, jarru, hyppyri, maasto, kaatuminen ja nousu selkään, juoksu, mailan kosketus, etäisyys, suunta ja ajoitus, vastaisku, hudin aukko, zombin iskun väistö, kehon lentokorkeus hidastuksessa, kallistus ja sladit, auringonlasku.
+- `selain.cjs`, osa `lento`: nappi, liuku napin päältä (säätää kaasua eikä avaa liidintä), peukalot, horisontti melko suorassa tavallisessa kaarrossa ja nousussa, kameran 360° ja laskeutuminen vaaka- ja pystyruudulla.
 - `selain.cjs`: kosketuseleet (kaksivaiheinen liuku, yhden liu'un hidastus, jarru, katse), ikkunat ja napit leveyksillä 320, 390, 667 ja 844 px sekä tietokone näppäimistöllä. Piirretty maila on samassa paikassa kuin laskettu, pysäytys ja hidastus, punaiset reunat, juoksun käsien tahti ja pito. Voitto, häviö, jatkopaikka ja säätöjen säilyminen.
 - Kuorma raskaimmassa testikohdassa 286 piirtokutsua ja 510 000 kolmiota, eli sama kuin versiossa 5, vaikka maa jatkuu horisonttiin. Metsäpolulla 597 000 (raja 600 000). Ilmassa vähemmän: 220 kutsua ja 403 000 kolmiota 95 metrissä 500 km/h. Käynnistys testikoneella 1,8 s (versio 5: 1,5 s).
 - Modern Web Guidance: form-factor-adaptation, light-dismiss-a-dialog.
@@ -54,7 +55,7 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 ## Ei tarkistettu
 
 - Oikea iPhone: versiossa 2 kaukaisin kamera pätki, kun ruudulla tapahtui paljon (Emil 28.12.2026). Version 3 kevennys on mitattu vain tietokoneella.
-- **Lentäminen puhelimella:** ohjauksen tuntu, kameran pyörähdykset (voiko pahoin), laskeutumisen vaikeus ja se, osuuko oikea peukalo vahingossa liidinnappiin. Rakettimoottorin ja kankaan äänet korvalla.
+- **Lentäminen puhelimella:** uusi ohjauksen tuntu eri vauhdeissa, kohta jossa kamera lähtee mukaan, kameran pyörähdykset (voiko pahoin), laskeutumisen vaikeus ja se, osuuko oikea peukalo vahingossa liidinnappiin. Rakettimoottorin ja kankaan äänet korvalla.
 - Puiden liukuva tarkentuminen liikkeessä: katsottu pysäytyskuvista, ei puhelimella.
 - Pehmennetyn liikkeen tuntu puhelimella. Mitattu: zombin käsi liikkui lyönnissä nopeimmillaan 40 m/s, nyt 15 m/s.
 - Osumien vaikeus, hidastuksen pituus ja sladien määrä sormin. Juoksu liikkeessä: katsottu ruutu ruudulta, ei puhelimella.
@@ -65,9 +66,11 @@ Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
 Emilin korjauslista 28.12.2026 on kokonaan tehty.
 
-1. **Isompi maailma** (Emil 29.12.2026: ei vielä. Sama päivä: kiinnostaa noin 500 × 500 km, enimmäkseen asumatonta: rinteitä, metsiä, aukioita, järviä, siellä täällä kyliä, lento 50–100 metrissä. Odottaa rakennuslupaa). Tekoälyn ehdotus: moottori ilman kokorajaa, nykyinen laakso käsintehtynä keskellä, ensin noin 20 × 20 km kunnolla täytettynä. Vaiheet: a) palat (oikea maa horisonttiin on tehty versiossa 6), b) maastotyypit, järvet ja metsät, c) tieverkko ja kylät. Mitattu testikoneella: 256 metrin pala (maasto ja puiden paikat) noin 5 ms, 200 km/h ja 3 km näkyvyys vaatii 5 palaa sekunnissa; usva peittää 3 km päässä 95 %. 250 km päässä keskeltä pinta hajosi ruuduiksi: piirron nollakohdan on seurattava pelaajaa. Suurin vaara on yksitoikkoisuus. Mitä se vaatii: MAAILMA.md, viimeinen kohta.
+1. **Pohja valmiiksi yhdessä paikassa ennen laajennusta** (tekoälyn ehdotus 29.12.2026, Emil kysyi, odottaa lupaa): pelin perusohje ja tuntumaa vartioivat testit, paikan tila vaihdettavaksi (sama kylä, eri ulkoasu) ja hahmo tietokortiksi. Tausta yksityisessä repossa `master-tiedot/IDEAT.md`, kohta Karku.
 
-2. **Lento osaksi peliä.** Nyt liidin on vain vapaan ajon kokeilu. Avoinna: mistä sen saa, mitä se maksaa ja miten pako pysyy jännittävänä.
+2. **Isompi maailma** (Emil 29.12.2026: ei vielä. Sama päivä: kiinnostaa noin 500 × 500 km, enimmäkseen asumatonta: rinteitä, metsiä, aukioita, järviä, siellä täällä kyliä, lento 50–100 metrissä. Odottaa rakennuslupaa). Tekoälyn ehdotus: moottori ilman kokorajaa, nykyinen laakso käsintehtynä keskellä, ensin noin 20 × 20 km kunnolla täytettynä. Vaiheet: a) palat (oikea maa horisonttiin on tehty versiossa 6), b) maastotyypit, järvet ja metsät, c) tieverkko ja kylät. Mitattu testikoneella: 256 metrin pala (maasto ja puiden paikat) noin 5 ms, 200 km/h ja 3 km näkyvyys vaatii 5 palaa sekunnissa; usva peittää 3 km päässä 95 %. 250 km päässä keskeltä pinta hajosi ruuduiksi: piirron nollakohdan on seurattava pelaajaa. Suurin vaara on yksitoikkoisuus. Mitä se vaatii: MAAILMA.md, viimeinen kohta.
+
+3. **Lento osaksi peliä.** Nyt liidin on vain vapaan ajon kokeilu. Avoinna: mistä sen saa, mitä se maksaa ja miten pako pysyy jännittävänä.
 
 ## Avoimet kysymykset
 

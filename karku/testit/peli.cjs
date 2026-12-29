@@ -177,17 +177,35 @@ test('liidin: huippu 500, katto noin sadassa metrissä',()=>{
 });
 test('liidin: veto nostaa, työntö laskee, ja ilman ohjausta lento palaa pehmeästi vaakaan',()=>{
   const g=sky(35);run(g,1.2,{...quiet,set:42,pull:.5});assert.ok(g.bike.pitch>20*deg&&g.bike.vy>8,'nousu '+g.bike.pitch/deg);let last=g.bike.pitch,step=0;run(g,3,{...quiet,set:42},x=>{step=max(step,abs(x.bike.pitch-last));last=x.bike.pitch});assert.ok(abs(g.bike.pitch)<4*deg,'nokka jäi '+g.bike.pitch/deg);assert.ok(step/h<150*deg,'nykäys');
-  run(g,.8,{...quiet,set:42,pull:-.5});assert.ok(g.bike.pitch<-15*deg&&g.bike.vy<-6,'lasku');
-  for(const side of [1,-1]){const k=sky(45);run(k,1.6,{...quiet,set:42,steer:side});const yaw=k.bike.yaw;assert.ok(k.bike.roll*side>45*deg&&k.bike.roll*side<75*deg,'kallistus '+k.bike.roll/deg);run(k,1,{...quiet,set:42,steer:side});assert.ok(wrap(k.bike.yaw-yaw)*side>25*deg,'kaarto '+wrap(k.bike.yaw-yaw)/deg);run(k,3,{...quiet,set:42});assert.ok(abs(k.bike.roll)<5*deg,'jäi vinoon '+k.bike.roll/deg)}
+  run(g,1.2,{...quiet,set:42,pull:-.5});assert.ok(g.bike.pitch<-15*deg&&g.bike.vy<-6,'lasku');
+  for(const side of [1,-1]){const k=sky(45);run(k,1.6,{...quiet,set:42,steer:side});const yaw=k.bike.yaw;assert.ok(k.bike.roll*side>45*deg&&k.bike.roll*side<80*deg,'kallistus '+k.bike.roll/deg);run(k,1,{...quiet,set:42,steer:side});assert.ok(wrap(k.bike.yaw-yaw)*side>25*deg,'kaarto '+wrap(k.bike.yaw-yaw)/deg);run(k,3,{...quiet,set:42});assert.ok(abs(k.bike.roll)<5*deg,'jäi vinoon '+k.bike.roll/deg)}
 });
 test('liidin: silmukka ja vaakakierre menevät ympäri ja päättyvät oikein päin',()=>{
   const g=sky(30,48);let over=false;run(g,6,x=>({...quiet,set:48,pull:said(x,'Silmukka')?0:1}),x=>{over=over||Karku.spun(x.bike.wing?.q||[0,0,0,1],[0,1,0])[1]<-.9;return !x.boy.fall});assert.ok(over&&said(g,'Silmukka'));assert.ok(g.bike.wing&&Karku.spun(g.bike.wing.q,[0,1,0])[1]>.95,'jäi ylösalaisin');
   for(const side of [1.75,-1.75]){const k=sky(60,45);let head=false;run(k,5,x=>({...quiet,set:45,steer:said(x,'Vaakakierre')?0:side}),x=>{head=head||Karku.spun(x.bike.wing?.q||[0,0,0,1],[0,1,0])[1]<-.9;return !x.boy.fall});assert.ok(head&&said(k,'Vaakakierre'));assert.ok(k.bike.wing&&Karku.spun(k.bike.wing.q,[0,1,0])[1]>.95)}
 });
+test('liidin: herkkyys vähenee portaattomasti vauhdin kasvaessa, hiljaa se on täysi',()=>{
+  // Sama peukalon liike eri vauhdeissa: kallistus ja nokka sekunnin kohdalla sekä silmukan kesto.
+  const lean=[],nose=[],loop=[];for(const kmh of [100,150,200,275,350,425,500]){const v=kmh/3.6,c={...quiet,set:v};
+    let k=sky(60,v);run(k,1,{...c,steer:.6});lean.push(k.bike.roll/deg);k=sky(60,v);run(k,1,{...c,pull:.6});nose.push(k.bike.pitch/deg);
+    k=sky(60,v);let t=0;run(k,9,{...c,pull:1},x=>{t+=h;return !said(x,'Silmukka')});assert.ok(said(k,'Silmukka'),'silmukka '+kmh);loop.push(t)}
+  assert.ok(lean[0]>30&&abs(lean[0]-lean[1])<1.5&&abs(nose[0]-nose[1])<2,'hiljaisen vauhdin herkkyys muuttui '+lean+' | '+nose);
+  for(let i=2;i<lean.length;i++){assert.ok(lean[i]<lean[i-1]&&lean[i]>lean[i-1]*.6,'kallistus '+lean);assert.ok(nose[i]<nose[i-1]&&nose[i]>nose[i-1]*.6,'nokka '+nose);assert.ok(loop[i]>loop[i-1],'silmukka '+loop)}
+  assert.ok(lean[6]<lean[0]*.5&&nose[6]<nose[0]*.5&&loop[6]>loop[0]*1.35,'500 on liian herkkä '+lean+' | '+nose+' | '+loop);
+});
+test('liidin: tavallinen ohjaus ei karkaa kierteeseen eikä silmukkaan missään vauhdissa',()=>{
+  for(const v of [28,70,139]){let k=sky(45,v),far=0;run(k,3.2,{...quiet,set:v,steer:1.25},x=>{far=max(far,abs(x.bike.roll));return !x.boy.fall});assert.ok(far>60*deg&&far<85*deg,'kallistus '+far/deg);
+    k=sky(25,v);far=0;run(k,1.9,{...quiet,set:v,pull:.78},x=>{far=max(far,x.bike.pitch);return !x.boy.fall});assert.ok(far>18*deg&&far<60*deg,'nousu '+far/deg)}
+});
+test('liidin: katto antaa periksi silmukan ajaksi ja palaa sen jälkeen',()=>{
+  const g=sky(80,130);let top=0;run(g,8,x=>({...quiet,set:130,pull:said(x,'Silmukka')?0:1}),x=>{top=max(top,high(x));return !x.boy.fall});assert.ok(said(g,'Silmukka'),'ei silmukkaa');assert.ok(top>170&&top<330,'silmukan laki '+top);
+  // Paluu laakson päällä: tavallisessa lennossa sadan metrin raja pätee taas.
+  const b=g.bike;Object.assign(b,{x:208,z:-264,v:42,set:42});b.y=Maa.ground(208,-264)+170;b.wing.free=0;run(g,9,{...quiet,set:42,steer:.8},x=>!x.boy.fall);assert.ok(!g.boy.fall&&high(g)<118,'jäi korkealle '+high(g));
+});
 test('liidin: loiva lasku onnistuu ja ajo jatkuu, jyrkkä ja liian kova rysähtää, liidin taittuu aina',()=>{
   const down=(v,pull,up=7)=>{const g=sky(up,v);run(g,9,{...quiet,set:v,pull},x=>!!x.bike.wing);assert.ok(!g.bike.wing,'ei maassa');assert.ok(g.events.some(e=>e.k==='taittui'));return g};
   for(const pull of [0,-.15,-.3]){const g=down(27.8,pull);assert.ok(!g.boy.fall,'rysähti työnnöllä '+pull);assert.ok(said(g,'askeutuminen'));assert.ok(g.bike.set<=50);run(g,1.2,{...quiet,set:14});assert.ok(!g.boy.fall&&g.boy.on&&!g.bike.air&&g.bike.v<27&&high(g)<.3,'ajo ei jatku');assert.ok(g.bike.sail<.01,'liidin jäi näkyviin');assert.ok(Karku.canGlide(g)&&Karku.glide(g)&&g.bike.wing,'ei aukea uudestaan')}
-  assert.ok(down(27.8,-1,14).boy.fall,'jyrkkä lasku onnistui');assert.ok(down(120,-.4,20).boy.fall,'liian kova lasku onnistui');
+  assert.ok(!down(42,-.2,20).boy.fall,'tien penger kaatoi');assert.ok(down(27.8,-1,14).boy.fall,'jyrkkä lasku onnistui');assert.ok(down(120,-.4,20).boy.fall,'liian kova lasku onnistui');
 });
 test('liidin: puuhun, taloon ja sähköjohtoon voi törmätä, ja nappi sulkee ilmassa',()=>{
   const at=(q,h,back=30)=>{const g=empty(),b=g.bike,s=q.a??0;Object.assign(b,{x:q.x-sin(s)*back,z:q.z-cos(s)*back,yaw:s,v:40,set:40});b.y=Maa.ground(b.x,b.z);Object.assign(g.boy,{x:b.x,y:b.y,z:b.z});Karku.glide(g);b.wing.t=2;b.v=40;b.y=q.y+h;run(g,1.2,{...quiet,set:40},x=>{if(!x.boy.fall)x.bike.y=q.y+h;return !x.boy.fall});return g.boy.fall?.why};
