@@ -36,7 +36,7 @@
     const l=way?hypot(way[0],way[2])||1:1,u=way?way[0]/l:1,v=way?way[2]/l:0,e=way?1+min(1.5,l*.22):1,rim=[],base=floorAt(x,z,y0+.6);
     if(water(x,z)>base)return;
     for(let i=0;i<splatSides;i++){const a=i*TAU/splatSides,q=r*(i%3?rand(.72,1.0):rand(.80,1.42)),c=cos(a)*q*e,s=sin(a)*q/sqrt(e),X=x+c*u-s*v,Z=z+c*v+s*u,y=floorAt(X,Z,y0+.6);rim.push([X,abs(y-base)<.5?y+.035:base+.035,Z])}
-    let n=splatAt*splatSides*18;const put3=(p,w)=>{splatArray[n++]=p[0];splatArray[n++]=p[1];splatArray[n++]=p[2];splatArray[n++]=w;splatArray[n++]=.93;splatArray[n++]=2},mid=[x,base+.035,z];
+    let n=splatAt*splatSides*18;const put3=(p,w)=>{splatArray[n++]=p[0]-ox;splatArray[n++]=p[1];splatArray[n++]=p[2]-oz;splatArray[n++]=w;splatArray[n++]=.93;splatArray[n++]=2},mid=[x,base+.035,z];
     for(let i=0;i<splatSides;i++){put3(mid,0);put3(rim[i],1);put3(rim[(i+1)%splatSides],1)}
     splatAt=(splatAt+1)%splatLimit;splats=min(splatLimit,splats+1);splatDirty=true;
   }
@@ -153,7 +153,7 @@
     for(let i=1;i<trail.length;i++){
       const A=trail[i-1],B=trail[i];if(A.cut||hypot(A.x-B.x,A.z-B.z)>3)continue;
       const f=sat(i/40),[a,p]=A.row,[q,d]=B.row;
-      for(const [v,e,o] of [[a,-1,A],[p,1,A],[d,1,B],[a,-1,A],[d,1,B],[q,-1,B]]){trailArray[n++]=v[0];trailArray[n++]=v[1];trailArray[n++]=v[2];trailArray[n++]=e;trailArray[n++]=o.k*f;trailArray[n++]=o.t}
+      for(const [v,e,o] of [[a,-1,A],[p,1,A],[d,1,B],[a,-1,A],[d,1,B],[q,-1,B]]){trailArray[n++]=v[0]-ox;trailArray[n++]=v[1];trailArray[n++]=v[2]-oz;trailArray[n++]=e;trailArray[n++]=o.k*f;trailArray[n++]=o.t}
     }
     trailCount=n/6;gl.bindBuffer(gl.ARRAY_BUFFER,trailBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,trailArray.subarray(0,n));
   }

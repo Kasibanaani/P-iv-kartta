@@ -1,0 +1,231 @@
+  function teeVerkko(L){
+    const {paikat,polut,siemen}=koeluettelo(),koti=paikat.find(p=>p.laji==='laakso'),origo={x:koti.x,z:koti.z};
+    koti.x=koti.z=0;
+    const jarvet=paikat.filter(p=>p.laji==='jarvi'),kylat=paikat.filter(p=>p.laji==='kyla'),risteykset=paikat.filter(p=>p.laji==='risteys');
+    // Jokainen näyte riippuu vain sijainnista ja luettelon siemenestä.
+    function arvo(x,z){
+      let h=Math.imul(x,17354927)^Math.imul(z,67772191)^siemen;
+      h=Math.imul(h^(h>>>16),0x7feb352d);h=Math.imul(h^(h>>>15),0x846ca68b);
+      return ((h^(h>>>16))>>>0)/4294967296;
+    }
+    function kohina(x,z){
+      const i=floor(x),j=floor(z),a=x-i,b=z-j,t=a*a*(3-2*a);
+      return lerp(lerp(arvo(i,j),arvo(i+1,j),t),lerp(arvo(i,j+1),arvo(i+1,j+1),t),b*b*(3-2*b));
+    }
+    const pohjoinen=z=>smooth((z-285000)/310000);
+    // Käsintehdyt tiet, kylä ja sillat jäävät vanhalle pinnalle. Harjanteet
+    // loivenevat jo laakson reunoilla, vanhaa vuorikaavaa ei jatketa maailmaan.
+    function laakso(x,z){
+      if(abs(x)>620||z>1050||z< -1010)return 0;
+      const n=smooth((z-335)/255),s=smooth((-z-355)/295);
+      const vasen=-390+185*n+88*s,oikea=430-208*n-240*s;
+      return 1-smooth(max((x-oikea)/170,(vasen-x)/170,(-830-z)/180,(z-930)/120));
+    }
+    function alue(x,z){
+      const X=x+origo.x,Z=z+origo.z,n=pohjoinen(Z),a=kohina(X/327+27,Z/392),b=kohina(X/129,Z/119+31);
+      const suo=smooth((a+.28*b-.79)*6),pelto=(1-n)*smooth((.52-a-.29*b)*7);
+      const metsa=(.52+.48*b)*(1-.82*suo)*(1-.95*pelto)*(1-.56*n);
+      return {suo,pelto,metsa,pohjoinen:n};
+    }
+    function maa(x,z,tausta=true){
+      const X=x+origo.x,Z=z+origo.z,n=pohjoinen(Z),u=.8*X+.6*Z,v=.8*Z-.6*X;
+      const a=kohina(X/760,Z/685),b=kohina(u/271,v/320),c=kohina(X/86,Z/103),d=kohina(u/38,v/29);
+      let h=9+(a-.5)*34+(b-.5)*(19+8*a)+(c-.5)*6+(d-.5)*1.9;
+      // Suoselänteet ovat loivia, matalalla vedet kerääntyvät järviksi.
+      const suo=smooth((kohina(X/327+27,Z/392)+.28*kohina(X/129,Z/119+31)-.79)*6);
+      h=lerp(h,1.1+b*3+c*.95+d*.36,.91*suo);
+      if(n)h+=n*(14*b+315*smooth((kohina(u/3890+11,v/2530)-.41)*2.1));
+      for(const j of jarvet){
+        const dx=(x-j.x)/j.r,dz=(z-j.z)/j.r,r2=dx*dx+dz*dz;
+        if(r2<2.56){
+          const e=sqrt(r2)+.16*(b-.5)+.08*(c-.5)+.045*(d-.5);
+          h=lerp(min(h,(e-.94)*29),h,smooth((e-.94)/.5));
+        }
+      }
+      if(tausta&&z>350&&z<2700&&abs(x)<1350){
+        const s=max(0,z-930),k=smooth((z-350)/450)*(1-smooth((abs(x-120)-370)/820));
+        h+=k*(103-.109*s*exp(-s/500))*(1-smooth(s/1770));
+      }
+      return h;
+    }
+
+    // Karkeat kaaret luetteloa varten. Pinta, korkeuskäyrä ja suunta arvioidaan
+    // vasta haetussa pisteessä. Näin tie ei tarvitse 50 km:n tarkkaa nauhaa.
+    const ruudut=new Map(),sivu=128,ulottuma=88;
+    const kuutio=(a,b,m,o,t)=>a+t*(m+t*(3*(b-a)-2*m-o+t*(2*(a-b)+m+o)));
+    const kulku=(a,b,m,o,t)=>m+t*(2*(3*(b-a)-2*m-o)+3*t*(2*(a-b)+m+o));
+    for(const tie of polut){
+      const P=i=>tie.pts[clamp(i,0,tie.pts.length-1)],solmut=[];
+      let s=0;
+      for(let i=0;i<tie.pts.length;i++){
+        const a=P(i-1),p=P(i),q=P(i+1),b=P(i+2),n=max(1,ceil(hypot(q[0]-p[0],q[1]-p[1])/48));
+        for(let k=0;k<n;k++){
+          const t=k/n,osa=j=>kuutio(p[j],q[j],(q[j]-a[j])*.5,(b[j]-p[j])*.5,t);
+          const x=osa(0),z=osa(1),prev=solmut.at(-1);
+          if(prev)s+=hypot(x-prev.x,z-prev.z);
+          solmut.push({x,z,s,y:max(2.1,maa(x,z,false)+.4)});
+          if(!k)for(const o of paikat)if(o.tie===tie.id&&o.p===p)Object.assign(o,{x,z,s});
+        }
+      }
+      tie.length=s;
+      const A=i=>solmut[clamp(i,0,solmut.length-1)];
+      // Tie seuraa harjuja, mutta yksittäinen kivi tai notkelma ei tee hyppyriä.
+      for(let i=0;i<solmut.length;i++){
+        const p=A(i),a=A(i-1),b=A(i+1),d=hypot(b.x-a.x,b.z-a.z);
+        p.dx=(b.x-a.x)/d;p.dz=(b.z-a.z)/d;
+        let h=0,w=0;
+        for(let j=-8;j<=8;j++){
+          const q=A(i+j),paino=exp(-(((p.s-q.s)/(tie.kind?85:166))**2));
+          h+=q.y*paino;w+=paino;
+        }
+        p.h=h/w;
+      }
+      const alku=solmut[0],liitos=lahin(alku.x,alku.z);
+      if(!liitos&&tie===polut[0]){
+        const a=L.main.at(-1);alku.dx=a.dx;alku.dz=a.dz;
+        const y=L.height(a.x,a.z),dy=y-L.height(a.x-a.dx,a.z-a.dz);
+        for(const p of solmut)if(p.s<1780)p.h=lerp(y+p.s*dy*exp(-p.s/500),p.h,smooth(p.s/1780));
+      }else if(liitos){
+        for(const p of solmut)if(p.s<255)p.h=lerp(liitos.y,p.h,smooth((p.s-95)/160));
+      }
+      // Molemmat tiet lepäävät risteyksessä samalla, loivasti liittyvällä tasolla.
+      for(const o of paikat)if(o.tie===tie.id&&o.laji==='risteys'){
+        const y=solmut.find(p=>p.s===o.s).h;
+        for(const p of solmut)p.h=lerp(y,p.h,smooth((abs(p.s-o.s)-95)/135));
+      }
+      for(let i=0;i<solmut.length;i++){
+        const p=A(i),a=A(i-1),b=A(i+1);
+        p.dy=(b.h-a.h)/(b.s-a.s);
+        if(i===0&&!liitos&&tie===polut[0])p.dy=L.height(p.x,p.z)-L.height(p.x-p.dx,p.z-p.dz);
+        if(i===0)continue;
+        const osa={tie,a,b:p,l:p.s-a.s};
+        for(let z=floor((min(a.z,p.z)-ulottuma)/sivu);z<=floor((max(a.z,p.z)+ulottuma)/sivu);z++){
+          if(!ruudut.has(z))ruudut.set(z,new Map());
+          const rivi=ruudut.get(z);
+          for(let x=floor((min(a.x,p.x)-ulottuma)/sivu);x<=floor((max(a.x,p.x)+ulottuma)/sivu);x++){
+            if(!rivi.has(x))rivi.set(x,[]);
+            rivi.get(x).push(osa);
+          }
+        }
+      }
+      tie.piste=s=>{
+        s=clamp(s,0,tie.length);
+        let i=0,j=solmut.length-1;
+        while(j-i>1){const k=i+j>>1;if(A(k).s>s)j=k;else i=k}
+        const a=A(i),b=A(j),l=b.s-a.s;
+        const p=piste(a,b,l,(s-a.s)/l);
+        p.y=jatko(p.x,p.z,p.y);
+        return p;
+      };
+      for(const o of paikat)if(o.tie===tie.id)Object.assign(o,tie.piste(o.s));
+    }
+    function piste(a,b,l,t){
+      const x=kuutio(a.x,b.x,a.dx*l,b.dx*l,t),z=kuutio(a.z,b.z,a.dz*l,b.dz*l,t);
+      const dx=kulku(a.x,b.x,a.dx*l,b.dx*l,t),dz=kulku(a.z,b.z,a.dz*l,b.dz*l,t),d=sqrt(dx*dx+dz*dz);
+      return {x,z,dx:dx/d,dz:dz/d,y:kuutio(a.h,b.h,a.dy*l,b.dy*l,t),s:a.s+t*l};
+    }
+    // Lähimmän pisteen alkuarvo saadaan jänteeltä. Tarkennus tehdään vain
+    // lähimmän kaaren kohdalla, samoilla kuutioilla kuin piirron tienviivat.
+    function lahin(x,z,raja=80){
+      const osat=ruudut.get(floor(z/sivu))?.get(floor(x/sivu));
+      if(!osat)return null;
+      let paras=raja*raja,osa,t0;
+      for(const kaari of osat){
+        const {a,b,l}=kaari;
+        const u=b.x-a.x,v=b.z-a.z;
+        let t=sat(((x-a.x)*u+(z-a.z)*v)/(l*l));
+        const dx=x-a.x-u*t,dz=z-a.z-v*t;
+        if(dx*dx+dz*dz>paras+8*raja+16)continue;
+        for(let i=0;i<3;i++){
+          const tx=kuutio(a.x,b.x,a.dx*l,b.dx*l,t)-x,tz=kuutio(a.z,b.z,a.dz*l,b.dz*l,t)-z;
+          const ux=kulku(a.x,b.x,a.dx*l,b.dx*l,t),uz=kulku(a.z,b.z,a.dz*l,b.dz*l,t);
+          const q=sat(t-(tx*ux+tz*uz)/(ux*ux+uz*uz));
+          if(abs(t-q)<1e-7)break;
+          t=q;
+        }
+        const X=x-kuutio(a.x,b.x,a.dx*l,b.dx*l,t),Z=z-kuutio(a.z,b.z,a.dz*l,b.dz*l,t),d=X*X+Z*Z;
+        if(d<paras){paras=d;osa=kaari;t0=t}
+      }
+      if(!osa)return null;
+      const {tie,a,b,l}=osa,p=piste(a,b,l,t0);
+      p.id=tie.id;p.w=tie.w;p.kind=tie.kind;p.d=sqrt(paras);
+      return p;
+    }
+    // Päädyn poikittainen kallistus ja pituuskaltevuus jatkuvat saumatta.
+    function jatko(x,z,y){
+      return z>=930&&z<950&&abs(x-58)<90?lerp(L.height(x,z),y,smooth((z-930)/20)):y;
+    }
+    function height(x,z){
+      const vanha=laakso(x,z);
+      if(vanha===1)return L.height(x,z);
+      const p=lahin(x,z),reuna=p?p.d-p.w-2:99;
+      if(reuna<=0)return jatko(x,z,p.y);
+      let h=maa(x,z);
+      if(vanha)h=lerp(h,L.height(x,max(z,-830)),vanha);
+      if(!p)return h;
+      let piha=0;
+      for(const o of kylat)if(o.tie===p.id)piha=max(piha,18*smooth((o.r-abs(o.s-p.s))/50));
+      const leveys=max(p.kind?17:29,min(71-piha,abs(h-p.y)*4));
+      let t=smooth((reuna-piha)/leveys);
+      if(z<950)t=lerp(smooth(reuna/8),t,smooth((z-930)/20));
+      let y=lerp(jatko(x,z,p.y),h,t);
+      for(const o of risteykset)if(abs(o.x-x)<o.r&&abs(o.z-z)<o.r){
+        const d=hypot(x-o.x,z-o.z);
+        y=lerp(y,o.y,smooth((o.r-d)/31));
+      }
+      return y;
+    }
+    function ground(x,z,from){
+      return laakso(x,z)===1?L.ground(x,z,from):height(x,z);
+    }
+    const slope=(x,z,f)=>[(ground(x+.35,z,f)-ground(x-.35,z,f))/.7,(ground(x,z+.35,f)-ground(x,z-.35,f))/.7];
+    function water(x,z){
+      if(laakso(x,z)===1)return L.water(x,z);
+      return height(x,z)<.25?0:-99;
+    }
+    function roadNear(x,z){
+      if(laakso(x,z)===1)return L.roadNear(x,z);
+      const p=lahin(x,z,35);
+      if(p)p.y=jatko(p.x,p.z,p.y);
+      return p;
+    }
+    function surface(x,z){
+      if(laakso(x,z)===1&&z<929)return L.surface(x,z);
+      const p=lahin(x,z,10),tar=p&&p.kind===0?sat((p.w+.38-p.d)*1.6):0;
+      const dirt=p?sat((p.w+(p.kind?.65:1.55)-p.d)*1.15):0;
+      return {tar,dirt,grip:lerp(.5+.2*dirt,1,tar)};
+    }
+    // Samaa ruutuhakua käyttävät piirron tiepalat ja kartta. Kiertoreitti
+    // voi osua useaan erilliseen kaariväliin samalla näkyvyysalueella.
+    function valit(x,z,r){
+      const osumat=new Set();
+      for(let j=floor((z-r)/sivu);j<=floor((z+r)/sivu);j++){
+        const rivi=ruudut.get(j);
+        if(!rivi)continue;
+        for(let i=floor((x-r)/sivu);i<=floor((x+r)/sivu);i++){
+          const osat=rivi.get(i);
+          if(osat)for(const p of osat)osumat.add(p);
+        }
+      }
+      const tulos=[];
+      for(const {tie,a,b} of [...osumat].sort((a,b)=>polut.indexOf(a.tie)-polut.indexOf(b.tie)||a.a.s-b.a.s)){
+        const v=tulos.at(-1);
+        if(v&&v.tie===tie&&v.loppu===a.s)v.loppu=b.s;
+        else tulos.push({tie,alku:a.s,loppu:b.s});
+      }
+      return tulos;
+    }
+    // Kyläkilvet ja risteyksen molemmat tulosuunnat. Nimet tulevat luettelosta.
+    const viitat=[];
+    for(const q of [...kylat,...risteykset]){
+      const tie=polut.find(t=>t.id===q.tie);
+      const sivu=polut.find(t=>t!==tie&&hypot(t.pts[0][0]-q.x,t.pts[0][1]-q.z)<1);
+      for(const e of [1,-1]){
+        const p=tie.piste(q.s-e*(sivu?26:q.r)),d=e*(tie.w+2.8);
+        const x=p.x+p.dz*d,z=p.z-p.dx*d;
+        const nimi=sivu?paikat.find(a=>a.tie===sivu.id&&a.laji==='paa')?.nimi||sivu.nimi:q.nimi;
+        viitat.push({x,z,y:height(x,z),a:atan2(e*p.dx,e*p.dz),nimi,nuoli:sivu?e:0,r:.13,h:2.75,why:'Tienviitta'});
+      }
+    }
+    return {height,ground,slope,surface,water,roadNear,laakso,polut,paikat,siemen,alue,origo,valit,viitat};
+  }

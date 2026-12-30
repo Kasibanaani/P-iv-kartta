@@ -5,6 +5,9 @@ function laaksokuva(canvas,prefs){
   const {clamp,sat,smooth,follow,lerp,wrap,PI,TAU,height,ground:floorAt,slope,surface,maps,water}=Maa;
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,depth:true,powerPreference:'high-performance'});
   if(!gl)throw Error('WebGL 2');
+  const iso=Maa.iso,Matriisi=iso?Float64Array:Float32Array;
+  let ox=0,oz=0;
+  const paikallinen=p=>iso?[p[0]-ox,p[1],p[2]-oz]:p;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let seed=67135;
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
