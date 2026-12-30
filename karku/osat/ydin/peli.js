@@ -99,7 +99,7 @@ const Karku=(()=>{
   // Tallennuspiste matkana Solatiellä: heti sillan ja sen romujen takana.
   const checkpoint=Maa.main[Maa.nearest(Maa.main,Maa.bridge.x,Maa.bridge.z)].s+58;
   // Huiput: asfaltti 180, polku 140 ja pelto 110 km/h.
-  const limits={road:50.02,dirt:38.9,rough:30.6,reverse:2.4,air:138.9,glide:27.78,roof:100};
+  const limits={road:50.02,dirt:38.9,rough:30.6,reverse:2.4,air:138.9,glide:150/3.6,roof:100};
   // aika ja hahmo ovat valintoja: sama laakso, sama ohjaus.
   function fresh(mode='pako',level=2,from='alku',{aika='nyky',hahmo='eka'}={}){
     Maa.vaihda(aika);
@@ -235,8 +235,12 @@ const Karku=(()=>{
       const spin=stop>.02?0:sat((b.push-(3.0+5.6*S.tar))/6.5)*(1-.55*sat(fast/24)),lock=b.brake*bite;
       if(spin+lock>.12&&b.spin+b.lock<=.12&&abs(b.steer)<.12)b.side*=-1;else if(abs(b.steer)>.12)b.side=sign(b.steer);
       b.spin=follow(b.spin,spin,9,dt);b.lock=lock;
-      const turned=clamp(need/22,-1,1)*(.115+.22*soft)*bite*(1+.5*b.spin),kicked=b.side*(b.spin*(.13+.17*soft)*sat(fast/2)+lock*(.14+.22*soft)),out=clamp(turned+kicked,-.52,.52);
-      b.drift=follow(b.drift,out,abs(out)>abs(b.drift)?7.5:3.6,dt);
+      // Hallittu sladi: vasen peukalo kääntää, oikea vastakkaiseen suuntaan irrottaa perän ulos. Suorassa tai samaan suuntaan se ei tee mitään.
+      const into=sign(b.steer),sladi=b.sladi=follow(b.sladi||0,stop>.5?0:sat(-into*(c.slide||0))*smooth((abs(b.steer)-.10)/.25)*bite,abs(c.slide||0)>.05?9:6,dt);
+      const auki=lerp(.74,.46,sat((fast-14)/34))*(1+.10*soft);
+      b.slide-=into*sladi*(4+.10*fast)*dt;b.v-=sladi*sladi*(.6+.05*fast)*dt*sign(b.v);yawRate*=1+.28*sladi;
+      const turned=clamp(need/22,-1,1)*(.115+.22*soft)*bite*(1+.5*b.spin),kicked=b.side*(b.spin*(.13+.17*soft)*sat(fast/2)+lock*(.14+.22*soft)),out=lerp(clamp(turned+kicked,-.52,.52),into*auki,sladi);
+      b.drift=follow(b.drift,out,abs(out)>abs(b.drift)?7.5:sladi>.05?5:3.6,dt);
       b.slide*=exp(-(1.7+3.8*S.grip)*dt);b.slide=clamp(b.slide,-9,9);
       b.v-=abs(b.slide)*.34*dt*sign(b.v);
       if(b.wobble>.02)yawRate+=sin(g.time*17)*b.wobble*.8*sat(fast/8);
@@ -297,6 +301,7 @@ const Karku=(()=>{
     g.top=max(g.top,b.v);
     hitThings(g,dt);
     if(p.on)Object.assign(p,{x:b.x,y:b.y,z:b.z,yaw:b.yaw,vx:u*b.v,vz:v*b.v});
+    b.nousu=canGlide(g);
     if(b.wobble>1)crash(g,'Tasapaino petti');
     g.noise-=dt;
     if(g.noise<=0){g.noise=.3;noise(g,b.x,b.z,18+32*b.rpm+34*b.gas+20*sat(fast/28),.34)}
@@ -307,7 +312,8 @@ const Karku=(()=>{
      Yksi jatkuva käyrä ilman portaita: peukalon matka antaa asennon, johon pyörä asettuu (renkaan reunassa noin 60 astetta sivulle,
      50 ylös). Siitä yli paluuvoima hellittää vähitellen, kunnes pyörä menee ympäri. Ilman ohjausta se hakeutuu rauhassa vaakaan. */
   const reach=s=>{const a=abs(s);return sign(s)*(a<1?.75*a+.25*a**3:1+(1-exp((1-a)*1.8))/1.2)},holds=(s,from,width)=>1-smooth((abs(s)-from)/width);
-  const canGlide=g=>g.mode==='vapaa'&&kortti(g.boy).taidot.liidin&&g.boy.on&&!g.boy.fall&&!g.over;
+  // Liidin aukeaa vasta 150:ssä, joten nousuun tarvitaan asfalttia. Pieni vara alaspäin, jottei nappi vilku rajalla.
+  const canGlide=g=>g.mode==='vapaa'&&kortti(g.boy).taidot.liidin&&g.boy.on&&!g.boy.fall&&!g.over&&(!!g.bike.wing||hypot(g.bike.v,g.bike.air?g.bike.vy:0)>=limits.glide-(g.bike.nousu?1.6:.2));
   function glide(g){
     if(!canGlide(g))return false;
     if(g.bike.wing)furl(g);else unfurl(g);
@@ -316,7 +322,7 @@ const Karku=(()=>{
   function unfurl(g){
     const b=g.bike,u=sin(b.yaw),v=cos(b.yaw),vel=[u*b.v+v*b.slide,b.vy,v*b.v-u*b.slide],n=hypot(...vel),q=frame(b.yaw+b.drift,b.pitch+b.wheelie,b.roll);
     b.wing={t:0,q,way:n>3?vel.map(e=>e/n):spun(q,[0,0,1]),steer:0,pull:0,pitch:0,roll:0,help:0,room:1,loop:0,turn:0,high:0,far:0};
-    b.air=null;b.v=min(n,limits.air);b.wheelie=b.drift=b.spin=b.lock=b.slide=b.bend=0;b.set=max(b.set,150/3.6);
+    b.air=null;b.v=min(n,limits.air);b.wheelie=b.drift=b.spin=b.lock=b.slide=b.bend=0;b.set=max(b.set,limits.glide);
     say(g,'liidin',{x:b.x,y:b.y,z:b.z});noise(g,b.x,b.z,70,.6);
   }
   // Liidin kiinni ilmassa: loppu on tavallista ilmalentoa, joka päättyy maahan omalla painollaan.
@@ -330,7 +336,7 @@ const Karku=(()=>{
   function flyStep(g,dt,c){
     const b=g.bike,p=g.boy,W=b.wing;W.t+=dt;
     if(c.set!==undefined)b.set=clamp(c.set,0,limits.air);
-    const stop=sat(c.brake||0),ready=smooth((W.t-.2)/.7),fast=sat((b.v-28)/110);
+    const stop=sat(c.brake||0),ready=smooth((W.t-.2)/.7),fast=sat((b.v-42)/97);
     // Herkkyys: 100–150 km/h täysi, siitä portaattomasti alas. Säätö *Ohjausherkkyys* (lentäminen) muuttaa samalla nopeutta, jolla asento vaihtuu.
     const rush=sat((b.v-42)/97),quick=clamp(c.quick||1,.5,2);
     b.brake=follow(b.brake,stop,12,dt);b.steer=follow(b.steer,clamp(c.steer,-1,1),15,dt);
@@ -338,7 +344,7 @@ const Karku=(()=>{
     const X=spun(W.q,[1,0,0]),U=spun(W.q,[0,1,0]),F=spun(W.q,[0,0,1]),flat=sqrt(max(0,1-F[1]*F[1])),bank=atan2(-X[1],U[1]);
     const here=ground(b.x,b.z,b.y+1),h=b.y-here;W.high=max(W.high,h);
     // Edessä nouseva rinne nostaa nokkaa, kun peukalo on irti: ohjaamaton lento ei tökkää mäkeen. Hitaimmillaan varaa ei pidetä, vaan pyörä vajoaa maahan.
-    const far=b.v*1.1+8,ahead=ground(b.x+F[0]/(flat||1)*far,b.z+F[2]/(flat||1)*far,b.y+30),rise=max((ahead-here)/far*(1-smooth((h-20)/40)),(ahead+7*sat((b.v-29)/7)-b.y)/far);
+    const far=b.v*1.1+8,ahead=ground(b.x+F[0]/(flat||1)*far,b.z+F[2]/(flat||1)*far,b.y+30),rise=max((ahead-here)/far*(1-smooth((h-20)/40)),(ahead+7*sat((b.v-43)/7)-b.y)/far);
     W.help=follow(W.help,clamp(rise,0,.8)/hypot(1,rise)*(1-sat(abs(W.pull)*4)),3,dt);
     // Poikkeama vaakatasosta rungon omilla akseleilla. Sama luku kelpaa pienessä kallistuksessa ja selällään, joten ohjaus ei vaihda tapaa missään kohdassa.
     const [qx,qy,qz,qw]=W.q,twist=hypot(qy,qw)||1e-6,nose=-2*(qw*qx-qy*qz)/twist,side=-2*(qw*qz+qy*qx)/twist;
@@ -353,7 +359,7 @@ const Karku=(()=>{
     W.pitch=follow(W.pitch,1.55*turnover*(lift*ha-(nose-W.help)*both*ha)-(1.7*near+(1-W.room)*1.2*(nose>0?1:0))*(nose-W.help)*both,8,dt);
     const yaw=sin(bank)*lerp(1.15,.52,rush)*flat*both;
     let q=compose(rotation(0,yaw*dt,0),compose(W.q,rotation(-W.pitch*dt,0,-W.roll*dt)));const n=hypot(...q);W.q=q=q.map(e=>e/n);
-    // Vauhti: raketti ei anna alittaa sataa. Syöksy kiihdyttää, nousu syö hiukan.
+    // Vauhti: raketti ei anna alittaa sataaviittäkymmentä. Syöksy kiihdyttää, nousu syö hiukan.
     const goal=stop>.02?limits.glide:clamp(b.set,limits.glide,limits.air),low=b.v<limits.glide-.2;
     b.v=min(limits.air,b.v+(low?27:clamp((goal-b.v)*1.6,stop>.02?-30:-15,lerp(25,13,fast))-F[1]*5)*dt);if(!low)b.v=max(b.v,limits.glide);
     b.gas=follow(b.gas,stop>.02?.1:sat(.25+.5*b.v/limits.air+max(0,goal-b.v)*.06+(low?.5:0)),7,dt);
@@ -363,7 +369,7 @@ const Karku=(()=>{
     W.free=follow(W.free||0,hb<.6||U[1]<.1||abs(W.loop)>1.2?1:0,hb<.6?7:1.1,dt);
     W.room=follow(W.room,max(1-smooth((h-76)/27),W.free*(1-smooth((h-270)/60))),5,dt);
     let vy=W.way[1]*b.v;if(vy>0)vy*=W.room;if(h>limits.roof+6)vy-=min(18,(h-limits.roof-6)*.6)*(1-W.free);
-    vy+=6.2*(1-smooth(W.t/1.15))-1.9*(1-smooth((b.v-28.5)/5))*smooth((W.t-2)/2);
+    vy+=6.2*(1-smooth(W.t/1.15))-1.9*(1-smooth((b.v-42.4)/5))*smooth((W.t-2)/2);
     const vx=W.way[0]*b.v,vz=W.way[2]*b.v;b.x+=vx*dt;b.y+=vy*dt;b.z+=vz*dt;b.vy=vy;
     const N=spun(q,[0,0,1]),S=spun(q,[1,0,0]),T=spun(q,[0,1,0]);if(hypot(N[0],N[2])>.12)b.yaw=atan2(N[0],N[2]);b.pitch=Math.asin(clamp(N[1],-1,1));b.roll=atan2(-S[1],T[1]);b.lean=sin(b.roll)*.32;
     b.turn=yaw;b.slide=b.skid=b.push=0;b.tar=1;b.grip=1;b.wet=follow(b.wet,0,6,dt);b.cap=limits.air;b.wobble=max(0,b.wobble-dt);
@@ -380,13 +386,14 @@ const Karku=(()=>{
     if(W.t<.9){b.y=max(b.y,y+.02);return}
     if(b.y<max(y,wetY-.25))touch(g,y,[vx,vy,vz],T,wetY-y>.6);
   }
+  // Armoa on eniten 150:ssä (noin 20 astetta alaspäin), ja se vähenee vauhdin kasvaessa.
   // Maakosketus: riittävän loiva ja suora on laskeutuminen, muu rysähtää. Liidin taittuu kummassakin.
   function touch(g,y,V,up,wet){
     const b=g.bike,W=b.wing,near=slope(b.x,b.z,b.y+1),e=14,far=[(ground(b.x+e,b.z,b.y+1)-ground(b.x-e,b.z,b.y+1))/e/2,(ground(b.x,b.z+e,b.y+1)-ground(b.x,b.z-e,b.y+1))/e/2];
     // Suotuisampi mitta ratkaisee: matala tien penger ei ole rinne, johon rysähdetään.
     const hits=q=>-(V[1]-V[0]*q[0]-V[2]*q[1])/hypot(q[0],1,q[1]),[sx,sz]=hits(far)<hits(near)?far:near,l=hypot(sx,1,sz),into=hits([sx,sz]),straight=(up[1]-up[0]*sx-up[2]*sz)/l;
-    const face=atan(sx*sin(b.yaw)+sz*cos(b.yaw)),err=b.pitch-face,limit=lerp(9.5,4.5,sat((b.v-36)/48));
-    const why=wet?'Järvi':y-b.y>1.4?'Törmäys':b.v>84?'Liian kova vauhti':into>limit||err<-.42?'Liian jyrkkä lasku':straight<.80?'Vino laskeutuminen':null;
+    const face=atan(sx*sin(b.yaw)+sz*cos(b.yaw)),err=b.pitch-face,limit=lerp(14.5,5,sat((b.v-42)/42));
+    const why=wet?'Järvi':y-b.y>1.4?'Törmäys':b.v>84?'Liian kova vauhti':into>limit||err<-.58?'Liian jyrkkä lasku':straight<.70?'Vino laskeutuminen':null;
     b.wing=null;b.cap=limits.road;b.y=max(b.y,y);say(g,'taittui',{x:b.x,y:b.y,z:b.z});
     if(why){b.v=min(b.v,30);b.vy=0;b.roll=clamp(b.roll,-1.2,1.2);b.pitch=clamp(b.pitch,-.9,.9);b.lean=b.roll;crash(g,why);return}
     b.set=min(b.v,limits.road);b.lean=b.roll*.5;b.bend=b.lean*2;b.pitch=face+clamp(err,-.5,.5);b.vy=V[0]*sx+V[2]*sz;b.bobV-=clamp(into*.32,0,3);

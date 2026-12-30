@@ -165,9 +165,9 @@ test('paikalleen jäänyt jää lauman alle',()=>{const g=put(Karku.fresh('pako'
 // Riippuliidin. Suora avoimen niityn yllä, ja lento siitä valmiiksi annettuun korkeuteen.
 const sky=(up=0,v=42)=>{const g=empty(),b=g.bike;Object.assign(b,{x:208,z:-264,y:Maa.ground(208,-264),yaw:4.42,v,set:v});Object.assign(g.boy,{x:b.x,y:b.y,z:b.z,yaw:b.yaw});assert.ok(Karku.glide(g));if(up){run(g,1.5,{...quiet,set:v});Object.assign(b,{x:208,z:-264,y:Maa.ground(208,-264)+up,v})}g.events.length=0;return g};
 const high=g=>g.bike.y-Maa.ground(g.bike.x,g.bike.z,g.bike.y+1),deg=PI/180,said=(g,n)=>g.events.some(e=>e.k==='temppu'&&e.name.includes(n));
-test('liidin: auki vain vapaassa ajossa, pyörä nousee heti ja vauhti on vähintään sata',()=>{
+test('liidin: auki vain vapaassa ajossa, pyörä nousee heti ja vauhti on vähintään 150',()=>{
   const pako=put(Karku.fresh('pako',0),0,560);assert.ok(!Karku.canGlide(pako));Karku.glide(pako);assert.ok(!pako.bike.wing);
-  const g=sky(0,0);assert.ok(g.bike.wing);let low=0;run(g,2.5,{...quiet,set:undefined},x=>{if(x.bike.wing.t>.6)low=low||high(x)});assert.ok(low>.6,'ei irronnut '+low);assert.ok(high(g)>4&&high(g)<25,'korkeus '+high(g));
+  const g=sky(0);assert.ok(g.bike.wing);let low=0;run(g,2.5,{...quiet,set:undefined},x=>{if(x.bike.wing.t>.6)low=low||high(x)});assert.ok(low>.6,'ei irronnut '+low);assert.ok(high(g)>4&&high(g)<25,'korkeus '+high(g));
   run(g,2,{...quiet,set:0,brake:1});assert.ok(g.bike.v*3.6>=99,'vauhti '+g.bike.v*3.6);assert.equal(Karku.action(g),null,'pyörältä ei voi nousta ilmassa');
 });
 test('liidin: huippu 500, katto noin sadassa metrissä',()=>{
@@ -186,7 +186,7 @@ test('liidin: silmukka ja vaakakierre menevät ympäri ja päättyvät oikein p�
 });
 test('liidin: herkkyys vähenee portaattomasti vauhdin kasvaessa, hiljaa se on täysi',()=>{
   // Sama peukalon liike eri vauhdeissa: kallistus ja nokka sekunnin kohdalla, suunta kahden sekunnin kohdalla ja silmukan kesto.
-  const lean=[],nose=[],way=[],loop=[];for(const kmh of [100,150,200,275,350,425,500]){const v=kmh/3.6,c={...quiet,set:v};
+  const lean=[],nose=[],way=[],loop=[];for(const kmh of [150,175,200,275,350,425,500]){const v=kmh/3.6,c={...quiet,set:v};
     let k=sky(60,v);run(k,1,{...c,steer:.6});lean.push(k.bike.roll/deg);k=sky(60,v);const from=k.bike.yaw;run(k,2,{...c,steer:.6});way.push(abs(wrap(k.bike.yaw-from))/deg);k=sky(60,v);run(k,1,{...c,pull:.6});nose.push(k.bike.pitch/deg);
     k=sky(60,v);let t=0;run(k,9,{...c,pull:1},x=>{t+=h;return !said(x,'Silmukka')});assert.ok(said(k,'Silmukka'),'silmukka '+kmh);loop.push(t)}
   assert.ok(lean[0]>20&&abs(lean[0]-lean[1])<1.5&&abs(nose[0]-nose[1])<2,'hiljaisen vauhdin herkkyys muuttui '+lean+' | '+nose);
@@ -195,17 +195,17 @@ test('liidin: herkkyys vähenee portaattomasti vauhdin kasvaessa, hiljaa se on t
 });
 test('liidin: ohjauksessa ei ole portaita, tavallinen ohjaus ei karkaa temppuun',()=>{
   // Asento, johon pyörä asettuu, kasvaa tasaisesti peukalon mukana renkaan reunaan asti (ohjaus 1, veto 0,7).
-  for(const v of [30,83,139])for(const [key,edge,unit] of [['steer',1,.1],['pull',.7,.07]]){const list=[];for(let i=1;i<=10;i++){const g=sky(key==='pull'?8:45,v);run(g,key==='pull'?1.5:2.4,{...quiet,set:v,[key]:i*unit},x=>!x.boy.fall);list.push((key==='pull'?g.bike.pitch:g.bike.roll)/deg)}
+  for(const v of [42,83,139])for(const [key,edge,unit] of [['steer',1,.1],['pull',.7,.07]]){const list=[];for(let i=1;i<=10;i++){const g=sky(key==='pull'?8:45,v);run(g,key==='pull'?1.5:2.4,{...quiet,set:v,[key]:i*unit},x=>!x.boy.fall);list.push((key==='pull'?g.bike.pitch:g.bike.roll)/deg)}
     const step=list.map((a,i)=>a-(list[i-1]||0));assert.ok(step.every(a=>a>.8&&a<12),key+' '+v+' porras '+step.map(a=>a.toFixed(1)));assert.ok(max(...step)<step[0]*3.5,key+' '+v+' epätasainen '+step.map(a=>a.toFixed(1)));assert.ok(list[9]>(v>100?20:35)&&list[9]<70,key+' '+v+' reunassa '+list[9])}
-  for(const v of [28,70,139]){const k=sky(45,v);let far=0;run(k,3.2,{...quiet,set:v,steer:1.1},x=>{far=max(far,abs(x.bike.roll));return !x.boy.fall});assert.ok(far>45*deg&&far<85*deg,'kallistus '+far/deg)}
+  for(const v of [42,70,139]){const k=sky(45,v);let far=0;run(k,3.2,{...quiet,set:v,steer:1.1},x=>{far=max(far,abs(x.bike.roll));return !x.boy.fall});assert.ok(far>45*deg&&far<85*deg,'kallistus '+far/deg)}
   // Nykäys: asento ei muutu eikä käännöksen vauhti hypähdä, vaikka peukalo siirtyy kerralla reunaan ja takaisin.
-  for(const c of [{steer:1},{steer:.6},{pull:.7},{pull:-.6}]){const g=sky(50,40);let t=0,last=null,w0=0,rate=0,jerk=0;run(g,3,()=>({...quiet,set:40,...(t<1.4?c:{})}),x=>{t+=h;const a=[x.bike.roll,x.bike.pitch];if(last){const w=hypot(a[0]-last[0],a[1]-last[1])/h;rate=max(rate,w);if(t>.05)jerk=max(jerk,abs(w-w0)/h);w0=w}last=a;return !x.boy.fall});assert.ok(rate<100*deg,'liian nopea '+rate/deg);assert.ok(jerk<460*deg,'nykäys '+jerk/deg+' '+JSON.stringify(c))}
+  for(const c of [{steer:1},{steer:.6},{pull:.7},{pull:-.6}]){const g=sky(50,42);let t=0,last=null,w0=0,rate=0,jerk=0;run(g,3,()=>({...quiet,set:42,...(t<1.4?c:{})}),x=>{t+=h;const a=[x.bike.roll,x.bike.pitch];if(last){const w=hypot(a[0]-last[0],a[1]-last[1])/h;rate=max(rate,w);if(t>.05)jerk=max(jerk,abs(w-w0)/h);w0=w}last=a;return !x.boy.fall});assert.ok(rate<100*deg,'liian nopea '+rate/deg);assert.ok(jerk<460*deg,'nykäys '+jerk/deg+' '+JSON.stringify(c))}
 });
 test('liidin: oma ohjausherkkyys muuttaa vain sitä, kuinka nopeasti asento vaihtuu',()=>{
-  const at=(quick,t)=>{const g=sky(50,40);run(g,t,{...quiet,set:40,steer:.7,quick});return g.bike.roll/deg},slow=at(.66,.7),mid=at(1,.7),fast=at(1.5,.7);
+  const at=(quick,t)=>{const g=sky(50,42);run(g,t,{...quiet,set:42,steer:.7,quick});return g.bike.roll/deg},slow=at(.66,.7),mid=at(1,.7),fast=at(1.5,.7);
   assert.ok(slow<mid*.8&&fast>mid*1.2,'ei vaikuta '+[slow,mid,fast]);assert.ok(abs(at(.66,4)-at(1.5,4))<3,'asento muuttuu');
   // Silmukka menee ympäri myös pienimmällä herkkyydellä kaikissa vauhdeissa.
-  for(const v of [28,60,95,139]){const g=sky(30,v);run(g,9,{...quiet,set:v,pull:1,quick:.66},x=>!said(x,'Silmukka')&&!x.boy.fall);assert.ok(said(g,'Silmukka'),'silmukka jäi kesken '+v)}
+  for(const v of [42,60,95,139]){const g=sky(30,v);run(g,9,{...quiet,set:v,pull:1,quick:.66},x=>!said(x,'Silmukka')&&!x.boy.fall);assert.ok(said(g,'Silmukka'),'silmukka jäi kesken '+v)}
 });
 test('liidin: katto antaa periksi silmukan ajaksi ja palaa sen jälkeen',()=>{
   const g=sky(80,130);let top=0;run(g,8,x=>({...quiet,set:130,pull:said(x,'Silmukka')?0:1}),x=>{top=max(top,high(x));return !x.boy.fall});assert.ok(said(g,'Silmukka'),'ei silmukkaa');assert.ok(top>170&&top<330,'silmukan laki '+top);
@@ -214,11 +214,32 @@ test('liidin: katto antaa periksi silmukan ajaksi ja palaa sen jälkeen',()=>{
 });
 test('liidin: loiva lasku onnistuu ja ajo jatkuu, jyrkkä ja liian kova rysähtää, liidin taittuu aina',()=>{
   const down=(v,pull,up=7)=>{const g=sky(up,v);run(g,9,{...quiet,set:v,pull},x=>!!x.bike.wing);assert.ok(!g.bike.wing,'ei maassa');assert.ok(g.events.some(e=>e.k==='taittui'));return g};
-  for(const pull of [0,-.15,-.3]){const g=down(27.8,pull);assert.ok(!g.boy.fall,'rysähti työnnöllä '+pull);assert.ok(said(g,'askeutuminen'));assert.ok(g.bike.set<=50);run(g,1.2,{...quiet,set:14});assert.ok(!g.boy.fall&&g.boy.on&&!g.bike.air&&g.bike.v<27&&high(g)<.3,'ajo ei jatku');assert.ok(g.bike.sail<.01,'liidin jäi näkyviin');assert.ok(Karku.canGlide(g)&&Karku.glide(g)&&g.bike.wing,'ei aukea uudestaan')}
-  assert.ok(!down(42,-.2,20).boy.fall,'tien penger kaatoi');assert.ok(down(27.8,-1,14).boy.fall,'jyrkkä lasku onnistui');assert.ok(down(120,-.4,20).boy.fall,'liian kova lasku onnistui');
+  for(const pull of [0,-.15,-.3,-.4]){const g=down(41.7,pull);assert.ok(!g.boy.fall,'rysähti työnnöllä '+pull);assert.ok(said(g,'askeutuminen'));assert.ok(g.bike.set<=50);run(g,2.6,{...quiet,set:14});assert.ok(!g.boy.fall&&g.boy.on&&!g.bike.air&&g.bike.v<27&&high(g)<.3,'ajo ei jatku');assert.ok(g.bike.sail<.01,'liidin jäi näkyviin');assert.ok(!Karku.canGlide(g),'hiljaa ei nousta');g.bike.v=42;assert.ok(Karku.canGlide(g)&&Karku.glide(g)&&g.bike.wing,'ei aukea uudestaan')}
+  assert.ok(!down(42,-.2,20).boy.fall,'tien penger kaatoi');for(const pull of [-.75,-1])assert.ok(down(41.7,pull,18).boy.fall,'jyrkkä lasku onnistui '+pull);assert.ok(down(120,-.4,20).boy.fall,'liian kova lasku onnistui');
+});
+test('liidin: aukeaa vasta 150:ssä, joten nousuun tarvitaan asfalttia, eikä lento hidastu sen alle',()=>{
+  const at=(road,s,e,set,t=14)=>{const g=put(empty(),road,s,set*.9,e);run(g,t,x=>({...pilot(x,Maa.roads[road].line,1,60),set,brake:0}),x=>!x.boy.fall&&!Karku.canGlide(x));return Karku.canGlide(g)};
+  assert.equal(at(0,1200,0,150/3.6),true,'asfaltti 150');assert.equal(at(0,1200,0,140/3.6,5),false,'asfaltti 140');
+  for(const [maa,cap] of [['polku',Karku.limits.dirt],['pelto',Karku.limits.rough]])assert.ok(cap<Karku.limits.glide-2,maa);
+  const g=empty(),b=g.bike;b.v=41.7;assert.ok(Karku.canGlide(g));run(g,h);b.v=40.5;assert.ok(Karku.canGlide(g),'nappi vilkkuu rajalla');b.v=39;assert.ok(!Karku.canGlide(g));assert.equal(Karku.glide(g),false);
+  const k=sky(60,60);let low=999;run(k,6,{...quiet,set:0,brake:1,pull:.1},x=>{low=min(low,x.bike.v);return !!x.bike.wing});assert.ok(low*3.6>149.5,'hidastui '+low*3.6);
+});
+test('sladi: oikea peukalo vastakkaiseen suuntaan irrottaa perän, muuten ei mitään',()=>{
+  const aja=(steer,slide,t=.9,v=20,e=0)=>{const g=put(empty(),0,1392,v,e);run(g,.3,{...quiet,set:v});run(g,t,{...quiet,set:v,steer,slide},x=>!x.boy.fall);assert.ok(!g.boy.fall,'kaatui '+[steer,slide]);return g};
+  for(const s of [1,-1]){
+    const ilman=aja(s,0),kanssa=aja(s,-s),puolet=aja(s,-s*.5);
+    assert.ok(kanssa.bike.drift*s>.55&&kanssa.bike.drift*s<.85,'kulma '+kanssa.bike.drift);assert.ok(kanssa.bike.drift*s>ilman.bike.drift*s+.25,'ei eroa tavalliseen kaarteeseen '+[kanssa.bike.drift,ilman.bike.drift]);assert.ok(puolet.bike.drift*s>ilman.bike.drift*s+.1&&puolet.bike.drift*s<kanssa.bike.drift*s-.1,'ei portaaton '+puolet.bike.drift);
+    assert.ok(kanssa.bike.v>13,'sladi pysäyttää '+kanssa.bike.v);assert.ok(abs(kanssa.bike.turn)>abs(ilman.bike.turn),'kääntyy loivemmin');assert.ok(kanssa.bike.skid>.7);
+    // Sama suunta tai suora ohjaus: täsmälleen sama ajo kuin ilman oikeaa peukaloa.
+    const sama=aja(s,s);assert.equal(sama.bike.x,ilman.bike.x);assert.equal(sama.bike.drift,ilman.bike.drift);
+    const suora=aja(0,s),tyhja=aja(0,0);assert.equal(suora.bike.x,tyhja.bike.x);assert.equal(suora.bike.drift,tyhja.bike.drift);
+    // Irrotus: perä palaa pehmeästi, pyörä ei kaadu.
+    const k=aja(s,-s);let step=0,last=k.bike.drift;run(k,.8,{...quiet,set:20},x=>{step=max(step,abs(x.bike.drift-last));last=x.bike.drift;return !x.boy.fall});assert.ok(!k.boy.fall&&abs(k.bike.drift)<.12,'jäi sivuun '+k.bike.drift);assert.ok(step/h<4,'nykäys '+step/h);
+  }
+  const kova=aja(.5,-1,.8,45);assert.ok(kova.bike.drift>.3&&kova.bike.drift<.62,'kovassa vauhdissa '+kova.bike.drift);assert.ok(abs(aja(1,-1,.8,1.5).bike.drift)<.15,'seistessä');
 });
 test('liidin: puuhun, taloon ja sähköjohtoon voi törmätä, ja nappi sulkee ilmassa',()=>{
-  const at=(q,h,back=30)=>{const g=empty(),b=g.bike,s=q.a??0;Object.assign(b,{x:q.x-sin(s)*back,z:q.z-cos(s)*back,yaw:s,v:40,set:40});b.y=Maa.ground(b.x,b.z);Object.assign(g.boy,{x:b.x,y:b.y,z:b.z});Karku.glide(g);b.wing.t=2;b.v=40;b.y=q.y+h;run(g,1.2,{...quiet,set:40},x=>{if(!x.boy.fall)x.bike.y=q.y+h;return !x.boy.fall});return g.boy.fall?.why};
+  const at=(q,h,back=30)=>{const g=empty(),b=g.bike,s=q.a??0;Object.assign(b,{x:q.x-sin(s)*back,z:q.z-cos(s)*back,yaw:s,v:42,set:42});b.y=Maa.ground(b.x,b.z);Object.assign(g.boy,{x:b.x,y:b.y,z:b.z});Karku.glide(g);b.wing.t=2;b.v=40;b.y=q.y+h;run(g,1.2,{...quiet,set:40},x=>{if(!x.boy.fall)x.bike.y=q.y+h;return !x.boy.fall});return g.boy.fall?.why};
   const house=Maa.builds.find(q=>q.type==='kirkko'),y=Maa.ground(house.x,house.z);assert.ok(at({x:house.x,z:house.z,y,a:house.a},4),'talon läpi');assert.equal(at({x:house.x,z:house.z,y,a:house.a},75),undefined,'osui ilmaan');
   // Puu, jonka edessä on tyhjää: latvan alta osuu, reilusti yli pääsee. Johto roikkuu kahden tolpan puolivälissä.
   const free=(x,z,a,l)=>{for(let k=3;k<l;k+=2)if(Maa.around(x-sin(a)*k,z-cos(a)*k).some(o=>hypot(o.x-x+sin(a)*k,o.z-z+cos(a)*k)<4))return false;return true};
@@ -230,7 +251,7 @@ test('liidin: puuhun, taloon ja sähköjohtoon voi törmätä, ja nappi sulkee i
   const k=sky(95,138);Karku.glide(k);run(k,16,quiet);assert.ok(!k.over&&!k.boy.on&&!k.boy.fall&&k.boy.hp>.1,'peli päättyi törmäykseen');
 });
 test('liidin: lento kantaa laakson ulkopuolelle asti',()=>{
-  const g=empty(),b=g.bike;Object.assign(b,{x:2400,z:2600,y:Maa.ground(2400,2600),yaw:.8,v:40,set:40});Object.assign(g.boy,{x:b.x,y:b.y,z:b.z});Karku.glide(g);b.y+=60;b.wing.t=2;run(g,6,{...quiet,set:50,pull:.2});assert.ok(Number.isFinite(b.y)&&Number.isFinite(b.x)&&!g.boy.fall,'kaatui '+g.boy.fall?.why);
+  const g=empty(),b=g.bike;Object.assign(b,{x:2400,z:2600,y:Maa.ground(2400,2600),yaw:.8,v:42,set:42});Object.assign(g.boy,{x:b.x,y:b.y,z:b.z});Karku.glide(g);b.y+=60;b.wing.t=2;run(g,6,{...quiet,set:50,pull:.2});assert.ok(Number.isFinite(b.y)&&Number.isFinite(b.x)&&!g.boy.fall,'kaatui '+g.boy.fall?.why);
 });
 // Kaksintaistelu: hahmo ja yksi zombi suoraan edessä. aseeton = ase selässä.
 const duel=(hahmo,key,{aseeton=false,hp=1,vali=1.25,kohta=0,zombi=0}={})=>{
