@@ -5,6 +5,7 @@ import {dateLabel,localKey,offset,range} from './model.ts'
 import {type Span,clock,durationText,hhmm,moment} from './entries.ts'
 import {type TimePeriod,type TimeSelection,timePeriods,timerWindow,timerTotals,periodLabel,dayTime,durationOf,finishTime,history,linkedForms,removeTime,saveTime,startTime,timed,timeIssue,timeLabel} from './duration.ts'
 import {useClock} from './controls.tsx'
+import {useScrub} from './use-scrub.tsx'
 import {Sheet,colors} from './ui.tsx'
 import {SymbolIcon} from './history.tsx'
 import {viewList} from './views.ts'
@@ -40,7 +41,9 @@ export function Wheel({label,value,max,onChange,valueAt}:{label:string,value:num
     }
   },[value])
   const choose=(i:number)=>onChange(Math.max(0,Math.min(max,i)))
-  return <div className="time-wheel" ref={ref} role="spinbutton" tabIndex={0} aria-label={label}
+  // The selected number accepts a relative drag. The other rows retain native wheel scrolling.
+  const {preview,grip}=useScrub({min:0,max,step:1,value,save:choose,handle:el=>el.dataset.on==='true'})
+  return <div className="time-wheel" ref={ref} role="spinbutton" tabIndex={0} aria-label={label} {...grip}
     aria-valuemin={valueAt?.(0)??0} aria-valuemax={valueAt?.(max)??max} aria-valuenow={valueAt?.(value)??value}
     onKeyDown={e=>{
       const v=({ArrowUp:value+1,ArrowDown:value-1,PageUp:value+5,PageDown:value-5,Home:0,End:max} as Record<string,number>)[e.key]
@@ -50,7 +53,12 @@ export function Wheel({label,value,max,onChange,valueAt}:{label:string,value:num
       const i=Math.round(e.currentTarget.scrollTop/44)
       if(i!==selected.current&&i>=0&&i<=max){selected.current=i;onChange(i)}
     }}>
-    {Array.from({length:max+1},(_,i)=><span key={i} aria-hidden="true" data-on={i===value} onClick={()=>choose(i)}>{valueAt?String(valueAt(i)).replace('.',','):String(i).padStart(2,'0')}</span>)}
+    {Array.from({length:max+1},(_,i)=>{
+      const shown=i+(preview??value)-value
+      return <span key={i} aria-hidden="true" data-on={i===value} data-scrub={i===value?'':undefined} onClick={()=>choose(i)}>
+        {shown<0||shown>max?'':valueAt?String(valueAt(shown)).replace('.',','):String(shown).padStart(2,'0')}
+      </span>
+    })}
   </div>
 }
 export function TimeSheet({s,n,date,item,exact=false,fixedDate,save,close}:Base&TimeEditor&{fixedDate?:boolean,close:()=>void}){

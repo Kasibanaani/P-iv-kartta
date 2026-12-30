@@ -1,5 +1,5 @@
 import {RowSettings} from './row-settings.tsx'
-import {specIssue,defaultRows} from './rows.ts'
+import {specIssue,defaultRows,rowTemplates} from './rows.ts'
 import {TimerForms} from './timer-forms.tsx'
 import {instrument,linkedMeters,splitTarget} from './instruments.ts'
 import {FormulaEditor,MethodChoices} from './formula-editor.tsx'
@@ -152,7 +152,8 @@ export function controlFields(n:Node,kind:Control,old?:Node,original=n):Partial<
     const choice=kind==='choice'||kind==='multi',timer=kind==='timer',button=kind==='button'
     if(kind==='rows'){
       return {calc:undefined,kind:'amount',control:'rows',repeat:undefined,rowSpec:n.rowSpec??defaultRows(),
-        field:{key:'rows-'+n.id,label:title,max:10000,unit:n.control==='rows'?n.field!.unit:old?.control==='rows'?old.field!.unit:'sarjaa'},
+        field:{key:'rows-'+n.id,label:title,max:10000,unit:n.control==='rows'?n.field!.unit:old?.control==='rows'?old.field!.unit:
+          n.rowSpec&&n.field?.key==='rows-'+n.id?n.field.unit:rowTemplates.general.unit},
         options:undefined,multi:undefined,amount:1,goal:undefined,check:false,sliderMax:undefined,stepSize:undefined,
         ...(n.control==='timer'?{timer:false,durationRequired:false}:{})}
     }
@@ -167,16 +168,16 @@ export function controlFields(n:Node,kind:Control,old?:Node,original=n):Partial<
       goal:button!== (n.kind==='button')||m?undefined:n.goal,sliderMax:undefined,stepSize:undefined}
 }
 
-export function ValueFields({s,n,frozen,patch,reset}:{s:Data,n:Node,frozen:boolean,patch:(p:Partial<Node>)=>void,reset:()=>void}){
-  if(n.control==='rows'&&n.rowSpec)return <RowSettings {...{s,n,patch}}/>
+export function ValueFields({s,n,frozen,patch,reset,existingRows}:{s:Data,n:Node,frozen:boolean,patch:(p:Partial<Node>)=>void,reset:()=>void,existingRows:boolean}){
+  if(n.control==='rows'&&n.rowSpec)return <RowSettings key={n.id} {...{s,n,patch,reset}} existing={existingRows}/>
   const f=n.field,type=controlOf(n),style=f&&!n.calc?sliderBounds(n):undefined
   return <>
         {f&&type!=='timer'&&<>
           {!frozen&&<div className="line"><label className="edit-line">Yksikkö<input type="text" maxLength={16} placeholder="kpl" value={f.unit} onChange={e=>patch({field:{...f,unit:e.target.value}})}/></label>
             {n.kind!=='choice'&&<NumberBox label="Vähintään" value={f.min??0} min={-1e6} change={min=>patch({field:{...f,min}})}/>}
             {n.kind!=='choice'&&<NumberBox label="Enintään" value={f.max} min={.001} change={max=>patch({field:{...f,max}})}/>}</div>}
-          {(type==='slider'||type==='spread')&&style&&<div className="line">
-            {frozen&&<NumberBox label={'Asteikon loppu ('+f.unit+')'} value={style.max} min={.001} change={v=>patch({sliderMax:Math.min(f.max,v)})}/>}
+          {(type==='slider'||type==='spread'||type==='number')&&style&&<div className="line">
+            {frozen&&type!=='number'&&<NumberBox label={'Asteikon loppu ('+f.unit+')'} value={style.max} min={.001} change={v=>patch({sliderMax:Math.min(f.max,v)})}/>}
             <NumberBox label={'Askel'+(f.unit?' ('+f.unit+')':'')} value={style.step} min={.0001} change={v=>patch({stepSize:v})}/></div>}
           {type==='amount'&&<NumberBox label="Yhdellä painalluksella" value={n.amount??1} min={.001} change={amount=>patch({amount:Math.min(f.max,amount)})}/>}
           {n.kind==='choice'&&<>
@@ -228,7 +229,7 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
         <h3>Kirjaamistapa</h3>
         <div className="chips">{(Object.keys(controls) as Control[]).map(k=><button key={k} aria-pressed={!isBlank(n)&&type===k} disabled={n.source?k!=='button':frozen&&!['slider','number','amount','spread'].includes(k)}
           onClick={()=>(isBlank(n)||type!==k)&&select(k)}>{controls[k]}</button>)}</div>
-        <ValueFields s={s} n={n} frozen={frozen} patch={patch} reset={()=>tryIt({})}/>
+        <ValueFields s={s} n={n} frozen={frozen} patch={patch} existingRows={!!old?.rowSpec} reset={()=>tryIt({})}/>
       </>}
 
       {!!linked.length&&<label className="edit-line">Lisälukema kortilla<select aria-label="Lisälukema kortilla" value={n.secondary??''} onChange={e=>patch({secondary:e.target.value||undefined})}>

@@ -3,12 +3,19 @@ import {Check,X} from 'lucide-react'
 import {type Node,amountText} from './tree.ts'
 import {num} from './model.ts'
 import {stepFrom} from './slider.ts'
+import {useScrub} from './use-scrub.tsx'
 import {type Scale,type Spread,adjust,initialSpread,meanOf} from './spread.ts'
 import './spread.css'
 
 type Props={n:Node,value?:number,current?:Spread,prior?:Spread,scale:Scale,save:(s?:Spread)=>void,extra?:React.ReactNode}
 type Drag={id:number,i:number,x:number,y:number,base:Spread,box:DOMRect,handle:boolean,moved:boolean}
 const names=['Alin','Välipiste','Ylin']
+function Reading({scale,value,save,children,...props}:React.ButtonHTMLAttributes<HTMLButtonElement>&{
+  scale:Scale,value:number,save:(v:number)=>void
+}){
+  const {preview,grip}=useScrub({...scale,value,save})
+  return <button type="button" {...props} {...grip}>{children} <b>{num(preview??value)}</b></button>
+}
 export function SpreadControl({n,value,current,prior,scale,save,extra}:Props){
   const [selected,select]=useState(1),[preview,draw]=useState<Spread>()
   const plot=useRef<HTMLDivElement>(null),drag=useRef<Drag|null>(null),id=useId()
@@ -80,8 +87,10 @@ export function SpreadControl({n,value,current,prior,scale,save,extra}:Props){
         onClick={()=>select(i)} onKeyDown={e=>key(e,i)}/>)}
     </div>
     <div className="spread-legend"><small>{num(min)}</small>
-      {points.map((p,i)=><button type="button" key={i} aria-label={'Valitse '+caption(i)} aria-pressed={selected===i}
-        onClick={()=>select(i)} onKeyDown={e=>key(e,i)}>{names[i]} <b>{num(p.x)}</b></button>)}
+      {points.map((p,i)=><Reading key={i} aria-label={'Valitse '+caption(i)} aria-pressed={selected===i}
+        value={p.x} scale={{min:i===0?min:points[0].x,max:i===2?max:points[2].x,step}}
+        save={v=>{select(i);save(adjust(points,i,v,p.w,{min,max,step}))}}
+        onClick={()=>select(i)} onKeyDown={e=>key(e,i)}>{names[i]}</Reading>)}
       <small>{num(max)}</small>
     </div>
     <span id={id+'-hint'} hidden>Siirrä pisteitä vetämällä tai valitse piste ja napauta käyrän aluetta. Sivunuolet säätävät arvoa, ylä- ja alanuoli painoa.</span>

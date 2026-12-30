@@ -11,11 +11,18 @@ export type RowSpec={name:string,countLabel:string,fields:RowField[]}
 // The order in the day's list is the order of entry. Never infer a time of performance.
 export type LogLine={id:string,values:Record<string,number>}
 export const lineKey=()=>crypto.randomUUID?.()??crypto.getRandomValues(new Uint32Array(4)).join('-')
-export function defaultRows():RowSpec{
-  return {name:'Sarja',countLabel:'Sarjat',fields:[
-    {id:lineKey(),label:'Paino',unit:'kg',method:'slider',min:0,max:300,step:2.5,summary:'mean',suggest:true},
-    {id:lineKey(),label:'Toistot',unit:'toistoa',method:'wheel',min:1,max:50,step:1,summary:'sum'}
+export const blankField={label:'',unit:'',min:0,max:100,step:1,method:'number',summary:'sum'} as const
+export const rowTemplates={
+  general:{label:'Yleinen',unit:'kirjausta',name:'Kirjaus',countLabel:'Kirjaukset',fields:[{...blankField,label:'Arvo'}]},
+  gym:{label:'Salitreeni',unit:'sarjaa',name:'Sarja',countLabel:'Sarjat',fields:[
+    {label:'Paino',unit:'kg',method:'slider',min:0,max:300,step:2.5,summary:'mean',suggest:true},
+    {label:'Toistot',unit:'toistoa',method:'wheel',min:1,max:50,step:1,summary:'sum'}
   ]}
+} as const
+export type RowTemplate=keyof typeof rowTemplates
+export function defaultRows(template:RowTemplate='general'):RowSpec{
+  const {name,countLabel,fields}=rowTemplates[template]
+  return {name,countLabel,fields:fields.map(f=>({...f,id:lineKey()}))}
 }
 export const fieldSource=(id:string,f:RowField)=>'row:'+id+':'+f.id
 export const steps=(f:RowField)=>Math.floor((f.max-f.min)/f.step+1e-8)

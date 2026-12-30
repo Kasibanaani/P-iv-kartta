@@ -6,9 +6,10 @@ import {type LogLine,type RowField,atStep,steps,fits,lineKey,writeLines,specIssu
 import {SymbolIcon} from './history.tsx'
 import {Sheet} from './ui.tsx'
 import {Wheel} from './duration-ui.tsx'
+import {ScrubInput,useScrub} from './use-scrub.tsx'
 
 const display=(n:number)=>String(n).replace('.',',')
-const unit=(f:RowField,v:number)=>v===1&&f.unit==='toistoa'?'toisto':f.unit||f.label
+const unit=(f:RowField,v:number)=>v===1&&f.unit==='toistoa'?'toisto':f.unit||(f.label==='Arvo'?'':f.label)
 const valueText=(f:RowField,v:number)=>(display(v)+' '+unit(f,v)).trim()
 const title=(spec:{name:string},i:number)=>spec.name+' '+(i+1)
 
@@ -34,7 +35,8 @@ function FieldPicker({f,name,current,previous,save,close}:{
       </div>:<>
         <div className="row-stepper">
           <button type="button" className="plain" aria-label="Vähennä" disabled={valid&&!index} onClick={()=>pick(Math.max(0,index-1))}><Minus size={19}/></button>
-          <input ref={input} name="value" aria-label={f.label} type="text" inputMode="decimal" autoComplete="off" value={text}
+          <ScrubInput ref={input} name="value" aria-label={f.label} type="text" inputMode="decimal" autoComplete="off" value={text}
+            bounds={{...f,max:atStep(f,last)}} apply={v=>set(display(v))} comma
             onChange={e=>set(e.target.value)} onFocus={e=>e.currentTarget.select()} aria-invalid={!!text&&!valid}/>
           {f.unit&&<b>{f.unit}</b>}
           <button type="button" className="plain" aria-label="Lisää" disabled={index>=last} onClick={()=>pick(valid?index+1:0)}><Plus size={19}/></button>
@@ -51,6 +53,19 @@ function FieldPicker({f,name,current,previous,save,close}:{
       </div>
     </form>
   </Sheet>
+}
+
+function RowCell({f,name,value,prior,open,save}:{f:RowField,name:string,value?:number,
+  prior:()=>number|undefined,open:()=>void,save:(v:number)=>void}){
+  const {preview,grip}=useScrub({min:f.min,max:atStep(f,steps(f)),step:f.step,value,save,tap:open,initial:()=>{
+    const v=prior()
+    return v!=null&&fits(f,v)?v:undefined
+  }})
+  const shown=preview??value
+  return <button type="button" className="row-cell" {...grip} onClick={open}
+    aria-label={name+' · '+f.label+' · '+(shown==null?'Tyhjä':display(shown)+' '+f.unit)}>
+    {shown==null?<span>{f.label}</span>:<><b>{display(shown)}</b> {unit(f,shown)}</>}
+  </button>
 }
 
 type Props={s:Data,n:Node,date:string,period:number,focus?:()=>void,update:(d:Day)=>void,extra?:React.ReactNode}
@@ -86,17 +101,17 @@ export function RowCard({s,n,date,period,focus,update,extra}:Props){
     fold(false);show(undefined);ask(undefined);mark(id)
     commit([...lines,{id,values:{}}])
   }
-  function save(value?:number){
-    if(!field||index<0)return
-    const values={...lines[index].values}
-    if(value==null)delete values[field.id]
-    else values[field.id]=value
-    commit(lines.map((line,i)=>i===index?{...line,values}:line))
+  function saveCell(row:LogLine,f:RowField,value?:number){
+    if(issue||value!=null&&!fits(f,value))return
+    const values={...row.values}
+    if(value==null)delete values[f.id]
+    else values[f.id]=value
+    commit(lines.map(line=>line===row?{...line,values}:line))
     pick(undefined)
   }
-  function prior(f:RowField){
+  function prior(f:RowField,before:number){
     if(!f.suggest)return
-    for(let i=index-1;i>=0;i--){
+    for(let i=before-1;i>=0;i--){
       const v=lines[i].values[f.id]
       if(v!=null)return v
     }
@@ -110,11 +125,8 @@ export function RowCard({s,n,date,period,focus,update,extra}:Props){
     }
   }
   function cell(row:LogLine,i:number,f:RowField){
-    const value=row.values[f.id]
-    return <button type="button" className="row-cell" key={f.id} onClick={()=>pick({row:row.id,field:f.id})}
-      aria-label={title(spec,i)+' · '+f.label+' · '+(value==null?'Tyhjä':display(value)+' '+f.unit)}>
-      {value==null?<span>{f.label}</span>:<><b>{display(value)}</b> {unit(f,value)}</>}
-    </button>
+    return <RowCell key={f.id} f={f} name={title(spec,i)} value={row.values[f.id]} prior={()=>prior(f,i)}
+      open={()=>pick({row:row.id,field:f.id})} save={v=>saveCell(row,f,v)}/>
   }
   return <div className="row-card" role="group" aria-label={n.label} data-open={expanded}>
     <div className="row-head">
@@ -160,6 +172,6 @@ export function RowCard({s,n,date,period,focus,update,extra}:Props){
       </div>
     </div>
     {edit&&index>=0&&field&&!issue&&<FieldPicker key={edit.row+field.id} name={title(spec,index)} f={field}
-      current={lines[index].values[field.id]} previous={prior(field)} close={()=>pick(undefined)} save={save}/>}
+      current={lines[index].values[field.id]} previous={prior(field,index)} close={()=>pick(undefined)} save={v=>saveCell(lines[index],field,v)}/>}
   </div>
 }

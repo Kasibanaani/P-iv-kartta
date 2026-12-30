@@ -1,4 +1,5 @@
 import {useSlide} from './use-slide.ts'
+import {ScrubInput,useScrub} from './use-scrub.tsx'
 import {useState} from 'react'
 import {Check,ChevronRight,CopyPlus,Plus,Trash2,X} from 'lucide-react'
 import {type Area,type Diary,type Entry,type Exercise,type Field,type Preferences,areas,clamp,dateLabel,fields,rest,sports,titles,totalWeight,num} from './model.ts'
@@ -15,19 +16,24 @@ function NumberBox({field,value,set,required=false}:{field:Field,value?:number,s
   if(key==='sleep') {
     const h=Math.floor((value??0)/60),m=(value??0)%60
     return <div className="inputs">
-      <span className="num"><input aria-label="Tunnit" type="number" placeholder="0" inputMode="numeric" min={0} max={m===0?24:23} value={value==null?'':h} onChange={e=>set(+e.target.value*60+m)}/>h</span>
-      <span className="num"><input aria-label="Minuutit" type="number" placeholder="0" inputMode="numeric" min={0} max={h===24?0:59} value={value==null?'':m} onChange={e=>set(h*60+ +e.target.value)}/>min</span>
+      <span className="num"><ScrubInput aria-label="Tunnit" type="number" placeholder="0" inputMode="numeric" min={0} max={m===0?24:23}
+        bounds={{min:0,max:m===0?24:23,step:1}} apply={v=>set(v*60+m)} value={value==null?'':h} onChange={e=>set(+e.target.value*60+m)}/>h</span>
+      <span className="num"><ScrubInput aria-label="Minuutit" type="number" placeholder="0" inputMode="numeric" min={0} max={h===24?0:59}
+        bounds={{min:0,max:h===24?0:59,step:1}} apply={v=>set(h*60+v)} value={value==null?'':m} onChange={e=>set(h*60+ +e.target.value)}/>min</span>
     </div>
   }
-  return <span className="num"><input aria-label={label} type="number" placeholder="–" required={required} min={min} max={max} step={step} value={value??''}
+  return <span className="num"><ScrubInput aria-label={label} type="number" placeholder="–" required={required} min={min} max={max} step={step}
+    bounds={{min,max,step}} apply={set} value={value??''}
     inputMode={step<1?'decimal':'numeric'} onChange={change}/>{unit}</span>
 }
 function Slider({f,value,set}:{f:Field,value?:number,set:(n:number|undefined)=>void}){
   const low=f.min??0
   const {visible,ratio,sliding,handlers}=useSlide({min:low,max:f.max,step:f.step??1,value,save:set})
+  const {preview,grip}=useScrub({min:low,max:f.max,step:f.step??1,value,save:set})
   return <div className="slider">
     <div className="line"><span id={'label-'+f.key}>{f.label}</span>
-      <span>{visible!=null?<button type="button" className="textbtn" onClick={()=>set(undefined)} title="Poista arvo">{visible} {f.unit} <X size={14}/></button>:'Ei valittu'}</span></div>
+      {visible!=null?<button type="button" className="textbtn" {...grip} onClick={()=>set(undefined)} title="Poista arvo">{preview??visible} {f.unit} <X size={14}/></button>:
+        <span {...grip}>{preview!=null?preview+' '+f.unit:'Ei valittu'}</span>}</div>
     <div className={'fine-slide'+(sliding?' sliding':'')} tabIndex={0} role="slider" aria-labelledby={'label-'+f.key}
       aria-valuemin={low} aria-valuemax={f.max} aria-valuenow={visible??low} aria-valuetext={visible==null?'Ei valittu':String(visible)}
       style={{'--filled':100*ratio+'%',opacity:visible==null?.55:1} as React.CSSProperties} {...handlers}><i/></div>
@@ -47,7 +53,8 @@ function Lifts({exercises,set,prev}:{exercises:Exercise[],set:(list:Exercise[])=
       <div className="line"><input type="text" aria-label="Liike" placeholder="Liikkeen nimi" list="moves" required pattern=".*\S.*" maxLength={70} value={e.name} onChange={ev=>modify(i,{name:ev.target.value})}/>
         <button aria-label="Poista liike" type="button" className="plain" onClick={()=>set(exercises.filter((_,idx)=>idx!==i))}><X size={19}/></button></div>
       <div className="exercise-numbers">{(['sets','reps','kg','rir'] as const).map((field,j)=>
-        <label key={field}>{['Sarjat','Toistot','Paino (kg)','RIR'][j]}<input type="number" required inputMode={j===2?'decimal':'numeric'} step={j===2?.01:1} min={j<2?1:0} max={[100,500,2000,10][j]}
+        <label key={field}>{['Sarjat','Toistot','Paino (kg)','RIR'][j]}<ScrubInput type="number" required inputMode={j===2?'decimal':'numeric'} step={j===2?.01:1} min={j<2?1:0} max={[100,500,2000,10][j]}
+          bounds={{min:j<2?1:0,max:[100,500,2000,10][j],step:j===2?.01:1}} apply={v=>modify(i,{[field]:v})}
           value={isNaN(e[field])?'':e[field]} onChange={ev=>modify(i,{[field]:ev.target.valueAsNumber})}/></label>)}</div>
     </div>)}
     <button className="secondary full" type="button" onClick={add}><Plus size={18}/> Lisää liike</button>

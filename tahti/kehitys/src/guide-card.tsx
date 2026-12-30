@@ -17,12 +17,12 @@ import {required,timed} from './duration.ts'
 import {summaries} from './entries.ts'
 
 const how={
-  rows:'Lisää yksi rivi kerrallaan. Voit kirjata esimerkiksi jokaisen sarjan painon ja toistot.',
+  rows:'Lisää yksi kirjaus kerrallaan. Valitse riville yksi tai useita lukuja, kuten määrä ja hinta.',
   button:'Kuittaa päivän suoritus yhdellä napautuksella. Sopii esimerkiksi salitreeniin.',
   amount:'Lisää tai vähennä määrää painamalla. Sopii vaikkapa vesilaseihin.',
   spread:'Valitse päivän alin ja ylin arvo sekä piste niiden väliltä. Nosta sitä kohtaa, joka kuvasi päivääsi parhaiten.',
   slider:'Vedä arvo asteikolle. Voit arvioida esimerkiksi vireystilaa.',
-  number:'Kirjoita tarkka lukema, kuten paino kiloina.',
+  number:'Kirjoita tarkka lukema tai säädä sitä liu’uttamalla sormea luvun päällä.',
   choice:'Valitse yksi nimeämistäsi vaihtoehdoista.',
   multi:'Valitse monta vaihtoehtoa. Niiden arvot lasketaan yhteen.',
   timer:'Ajanotto on samalla kirjaus. Päivän arvoksi tulee kesto minuutteina.'
@@ -142,7 +142,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
           }
           set(next)
         }}/>)}</div>}
-    {page==='values'&&<div className="metric-section"><ValueFields s={s} n={n} frozen={frozen} patch={patch} reset={()=>{}}/></div>}
+    {page==='values'&&<div className="metric-section"><ValueFields s={s} n={n} frozen={frozen} patch={patch} existingRows={!!d.before?.rowSpec} reset={()=>{}}/></div>}
     {page==='time'&&<TimeChoice t={t} n={n} patch={patch}/>}
     {page==='intent'&&<div className="guide-list">
       <LinkRow icon={<Flag size={19}/>} selected={!!n.plan} label="Aion" note="Näytä aikomus omana painikkeenaan kirjauksissa." click={()=>patch({plan:!n.plan})}/>

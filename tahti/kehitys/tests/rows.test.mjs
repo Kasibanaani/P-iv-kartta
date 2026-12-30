@@ -14,7 +14,7 @@ import {resolve} from '../src/views.ts'
 import {newForm,addForm} from '../src/guide.ts'
 
 const date='2026-03-30',past='2026-03-24'
-const n={id:'press',label:'Jalkaprässi',independent:true,kind:'amount',control:'rows',rowSpec:defaultRows(),
+const n={id:'press',label:'Jalkaprässi',independent:true,kind:'amount',control:'rows',rowSpec:defaultRows('gym'),
   field:{key:'rows-press',label:'Jalkaprässi',unit:'sarjaa',max:10000}}
 const [kg,reps]=n.rowSpec.fields
 const row=(id,weight,count)=>({id,values:{...weight!=null?{[kg.id]:weight}:{},...count!=null?{[reps.id]:count}:{}}})
