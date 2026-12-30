@@ -239,7 +239,7 @@ const duel=(hahmo,key,{aseeton=false,hp=1,vali=1.25,kohta=0,zombi=0}={})=>{
   Object.assign(q,{x:x+kohta,z:z+vali,yaw:PI+zombi,hp,k:1.24,run:0,state:'chase',seen:9,wake:9,pace:.001,v:0});q.y=Maa.ground(q.x,q.z);
   const set=Karku.sarjaOf(p),n=(set.sarja||['oikea','vasen']).indexOf(key);if(n>=0){p.chain=n-1;p.last=g.time;Karku.strike(g,'kaari')}else Karku.strike(g,key);
   assert.equal(p.strike?.key,key,hahmo+' '+key+' ei alkanut');return g};
-const nimet=(hahmo,aseeton)=>{const s=Karku.sarjaOf({kortti:Karku.hahmot[hahmo],paljas:aseeton});return [...(s.sarja||['oikea','vasen']),'nousu','lasku','pyorre']};
+const nimet=(hahmo,aseeton)=>{const s=Karku.sarjaOf({kortti:Karku.hahmot[hahmo],paljas:aseeton});return [...(s.sarja||['oikea','vasen']),'nousu','lasku','pyorre',...(s.sivupotku?['sivupotku']:[])]};
 test('taistelu: jokainen isku osuu molemmilla hahmoilla, aseella ja ilman',()=>{
   for(const hahmo of ['eka','toka'])for(const aseeton of [false,true])for(const key of nimet(hahmo,aseeton)){
     const nimi=[hahmo,aseeton?'ilman asetta':'aseella',key].join(' '),g=duel(hahmo,key,{aseeton,hp:9});let laji=null,osumat=0;
@@ -252,6 +252,41 @@ test('taistelu: ilman asetta ei katkea mitään',()=>{
   for(const hahmo of ['eka','toka'])for(const key of nimet(hahmo,true)){
     const g=duel(hahmo,key,{aseeton:true}),q=g.zombies[0];run(g,1.6);assert.equal(q.alive,false,hahmo+' '+key);assert.equal(q.osa,null);assert.deepEqual(Object.keys(q.lost).filter(k=>q.lost[k]),[],hahmo+' '+key);
   }
+});
+// Potkun jälki: matka eteen ja sivulle potkaisijasta katsoen, kehon keskikohdan nousu ja se, irtoavatko jalat.
+const jalki=(key,o={})=>{
+  const g=duel('toka',key,{aseeton:true,hp:9,...o}),q=g.zombies[0],x=q.x,z=q.z,r={g,q,nousu:0,jalat:0,kaatui:false,aika:null,osuma:null};if(o.koko)q.k=o.koko;const hp=q.hp,t0=g.time;let y0=null;
+  run(g,1.8,quiet,()=>{for(const e of g.events)if(e.k==='mailaosuma'&&!r.osuma){r.osuma={...e,korkeus:(e.y-q.y)/q.k};r.aika=g.time-t0;r.teho=hp-q.hp}g.events.length=0;
+    if(q.limp){r.kaatui=true;y0??=q.limp.o[1];r.nousu=max(r.nousu,q.limp.o[1]-y0);r.jalat=max(r.jalat,min(...q.limp.now.map(v=>v[1]-Maa.ground(v[0],v[2],v[1]+1))))}});
+  r.eteen=q.z-z;r.sivu=q.x-x;return r};
+test('potkut: kolme tasoa, nopein on heikoin ja ladattu kovin',()=>{
+  const etu=jalki('oikea'),kierto=jalki('pyorre'),sivu=jalki('sivupotku'),set=Karku.hahmot.toka.kasin,mies=Karku.hahmot.eka.iskut.pyorre;
+  assert.ok(etu.teho<kierto.teho&&kierto.teho<sivu.teho,[etu.teho,kierto.teho,sivu.teho].join(' '));assert.ok(etu.aika<kierto.aika,'etupotku on nopein');assert.ok(set.oikea.len<set.pyorre.len&&set.pyorre.len<mies.len*.75,'kierto on selvästi miehen pyörähdystä nopeampi');
+  assert.ok(etu.osuma.korkeus<.94&&etu.osuma.korkeus>.7,'etupotku rintaan '+etu.osuma.korkeus);assert.ok(sivu.osuma.korkeus>.94&&kierto.osuma.korkeus>.94,'pään korkeus '+sivu.osuma.korkeus+' '+kierto.osuma.korkeus);
+});
+test('potkut: etupotku kaataa joskus, tappaa vain heikon ja päähän osuessaan kaataa aina',()=>{
+  const g=duel('toka','oikea',{aseeton:true,hp:3}),q=g.zombies[0],p=g.boy;let kaatui=0,osui=0;run(g,8);assert.ok(q.alive&&!q.limp,'terve ei kuole ja nousee ylös');
+  for(let i=0;i<24;i++){Object.assign(q,{x:p.x,z:p.z+1.25,y:p.y,yaw:PI,hp:3,limp:null,rise:0,state:'chase',lunge:0,grab:0,v:0,push:[0,0],k:1.24});Object.assign(p,{yaw:0,look:0,hp:1,pain:0,strike:null});Karku.strike(g,'oikea');run(g,.5,quiet);osui+=q.hp<3;kaatui+=!!q.limp;assert.ok(q.alive)}
+  assert.equal(osui,24);assert.ok(kaatui>4&&kaatui<20,'kaatui '+kaatui+'/24');
+  assert.equal(jalki('oikea',{hp:1}).q.alive,false,'heikko kuolee');
+  const pieni=jalki('oikea',{koko:1.08,hp:9});assert.ok(pieni.osuma.korkeus>.94&&pieni.kaatui&&pieni.teho>1,'päähän');
+});
+test('potkut: takakiertopotku kaataa potkun kulkusuuntaan, ei taakse eikä ylös',()=>{
+  for(const vali of [1.1,1.3,1.5])for(const [key,s] of [['pyorre',1],['pyorre-',-1]]){
+    const g=duel('toka','pyorre',{aseeton:true,hp:9,vali});if(s<0)g.boy.strike.side=-1;const q=g.zombies[0],x=q.x,z=q.z,y=q.y;let ylin=0,kaatui=false;run(g,1.8,quiet,()=>{if(q.limp){kaatui=true;ylin=max(ylin,q.limp.o[1]-y)}});
+    assert.ok(kaatui&&(q.x-x)*s>1.4&&(q.x-x)*s>(q.z-z)*1.5,[key,vali,q.x-x,q.z-z].join(' '));assert.ok(ylin<1.5,'lensi '+ylin);
+  }
+});
+test('potkut: kukaan ei lennä, sivupotkussa jalat irtoavat hetkeksi',()=>{
+  for(const key of nimet('toka',true)){const r=jalki(key,{hp:1});assert.ok(r.nousu<.35&&hypot(r.eteen,r.sivu)<5.5,[key,r.nousu,r.eteen,r.sivu].join(' '));if(key==='sivupotku')assert.ok(r.jalat>.2&&r.jalat<.9&&r.eteen>2.5&&abs(r.sivu)<.8,'sivupotku '+[r.jalat,r.eteen,r.sivu])}
+});
+test('sivupotku: ladataan hetki, myös kävellessä, ja vain paljain käsin',()=>{
+  const uusi=(hahmo='toka',paljas=true)=>{const g=duel(hahmo,'nousu',{aseeton:paljas});g.zombies=[];run(g,1.5);return g},laukaus=(g,s,c=quiet)=>{assert.equal(Karku.lataa(g),true);run(g,s,c);Karku.laukaise(g);return g.boy.strike?.key};
+  assert.equal(laukaus(uusi(),.1),undefined,'nykäisy');assert.equal(laukaus(uusi(),.5),'oikea','kesken');assert.equal(laukaus(uusi(),1),'sivupotku');
+  const g=uusi(),z=g.boy.z;assert.equal(laukaus(g,1,{...quiet,x:0,y:1}),'sivupotku','kävellessä');assert.ok(g.boy.z-z>1.5&&g.boy.v<4,'matka '+(g.boy.z-z));run(g,1.5);assert.equal(g.boy.strike,null);assert.equal(g.boy.lataus,null);
+  assert.equal(Karku.lataa(uusi('eka')),false);assert.equal(Karku.lataa(uusi('toka',false)),false,'miekat kädessä');
+  const k=uusi();Karku.lataa(k);run(k,1);Karku.peruLataus(k);assert.equal(Karku.laukaise(k),false);assert.equal(k.boy.strike,null);
+  const m=uusi();Karku.lataa(m);run(m,.7);Karku.hurt(m,.1);assert.equal(m.boy.lataus,0,'osuma katkaisee latauksen');
 });
 test('miekat: kuollut halkeaa terän tasossa eikä lennä',()=>{
   let halki=0,kaikki=0;

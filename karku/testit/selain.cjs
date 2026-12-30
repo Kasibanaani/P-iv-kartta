@@ -153,7 +153,7 @@ const parts={
       for(const paljas of [false,true]){
         if(await state('p.paljas')!==paljas){await page.tap('#ase');await go(40)}assert.equal(await state('p.paljas'),paljas);if(paljas)await t.shot('aseeton-'+w);
         const erot=await page.evaluate(()=>{const {g,view}=karkuTila(),p=g.boy,out=[],set=Karku.sarjaOf(p);
-          for(const key of [...(set.sarja||['oikea','vasen']),'nousu','lasku','pyorre']){
+          for(const key of [...(set.sarja||['oikea','vasen']),'nousu','lasku','pyorre',...(set.sivupotku?['sivupotku']:[])]){
             go(150);const n=(set.sarja||['oikea','vasen']).indexOf(key);if(n>=0){p.chain=n-1;p.last=g.time;Karku.strike(g,'kaari')}else Karku.strike(g,key);
             let most=0,seen=0;for(let i=0;i<80&&p.strike;i++){go(1);const s=p.strike;if(!s||!s.w.liike)continue;const jaksot=s.w.osat||[[s.w.on,s.w.off]];if(s.t<s.w.on||s.t>s.w.off)continue;
               const f=view.shown.body,W=view.shown.aseet;Karku.viivat(p,s.t).forEach((l,j)=>{if(!l)return;const tip=l.o.map((v,k)=>v+l.d[k]*l.long),d=(a)=>Math.hypot(...a.map((v,k)=>v-tip[k]));
@@ -161,6 +161,17 @@ const parts={
             out.push([key,+most.toFixed(3),seen,!!(set[key]&&set[key].liike)])}return out});
         for(const [key,ero,n,liike] of erot)if(liike)assert.ok(n>0&&ero<.34,[query,paljas,key,ero,n].join(' ')+': piirtyy eri paikkaan');
         if(process.env.PUHU)console.log(query,paljas,JSON.stringify(erot));
+      }
+      if(query){
+        // Ladattu sivupotku: veto alas, hetki pohjassa, liuku ylös. Irrotus peruu, nopea nykäisy alas on kirvespotku.
+        const {touch}=t,R=[240,380],potku=()=>state('p.strike&&p.strike.key'),lataus=()=>state('p.lataus'),ala=async()=>{await go(90);await touch.press(1,...R);await touch.slide(1,R[0],R[1]+60,120);await go(1)};
+        await ala();assert.ok(await lataus()!==null,'ei lataa');const katse=await state('p.look');await go(20);await t.shot('lataus-kesken');await go(50);assert.equal(await page.getAttribute('#lataus','class'),'valmis');await t.layout('lataus');await t.shot('lataus-valmis');assert.equal(await state('p.look'),katse,'kamera kääntyi');
+        await touch.slide(1,R[0],R[1]+10,60);await go(1);assert.equal(await potku(),'sivupotku');assert.equal(await page.isVisible('#lataus'),false);await touch.lift(1);await go(8);assert.equal(await potku(),'sivupotku','irrotus potkaisi uudelleen');
+        await ala();await wait(300);await go(60);await touch.lift(1);await go(2);assert.equal(await potku(),null,'irrotus potkaisi');assert.equal(await lataus(),null);
+        await go(60);await touch.flick(1,...R,0,60);await go(1);assert.equal(await potku(),'lasku');
+        // Kävellessä: vasen peukalo ohjaa samalla.
+        await go(90);await touch.press(0,80,400);await touch.slide(0,80,340,60);await go(30);await ala();await go(60);assert.ok(await state('p.v')>1.5&&await lataus()>.8,'lataus kävellessä');await touch.slide(1,R[0],R[1],60);await go(1);assert.equal(await potku(),'sivupotku');await touch.lift(1);await touch.lift(0);
+        await go(90);await page.keyboard.down('Digit2');await go(60);await page.keyboard.up('Digit2');await go(1);assert.equal(await potku(),'sivupotku','näppäin');await go(90);await page.keyboard.press('Digit2');await go(1);assert.equal(await potku(),'lasku','lyhyt näppäin');
       }
       await t.close();
     }

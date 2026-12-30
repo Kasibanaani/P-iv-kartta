@@ -106,7 +106,7 @@ const Karku=(()=>{
     const s=Maa.start,y=ground(s.x,s.z);
     const g={mode,level,aika:Maa.aika,time:0,phase:mode==='pako'?'silta':'vapaa',hour:0,events:[],debris:[],zombies:[],knocked:0,top:0,air:0,flips:0,travel:0,over:null,saved:from==='silta',noise:0,
       bike:{x:s.x,z:s.z,y,yaw:s.yaw,v:0,vy:0,lean:0,steer:0,slide:0,pitch:0,roll:0,wheelie:0,air:null,turn:0,bob:0,bobV:0,wobble:0,gas:0,brake:0,down:null,wet:0,rpm:0,skid:0,landed:null,set:0,cap:50,push:0,bend:0,drift:0,spin:0,lock:0,side:1,wing:null,sail:0},
-      boy:{on:true,x:s.x,z:s.z,y,yaw:s.yaw,vx:0,vz:0,vy:0,v:0,hp:1,hurt:-9,safe:0,walk:0,strike:null,chain:0,queue:null,fall:null,mount:0,look:s.yaw,pain:0,paljas:false,vaihto:0,kortti:Hahmot[hahmo]||Hahmot.eka},next:0};
+      boy:{on:true,x:s.x,z:s.z,y,yaw:s.yaw,vx:0,vz:0,vy:0,v:0,hp:1,hurt:-9,safe:0,walk:0,strike:null,chain:0,queue:null,fall:null,mount:0,look:s.yaw,pain:0,paljas:false,vaihto:0,lataus:null,kortti:Hahmot[hahmo]||Hahmot.eka},next:0};
     if(Maa.koe){
       const {laitos,kohtaus,ajo,zombit}=Maa.koe;
       const syvyys=laitos?0:Maa.sizes[Maa.builds[0].type][1];
@@ -185,7 +185,7 @@ const Karku=(()=>{
   }
   function hurt(g,n,wait=.55,quiet,way=[0,0]){
     const p=g.boy;if(g.over||g.time-p.hurt<wait)return;
-    p.hurt=g.time;p.safe=0;p.hp-=n*kortti(p).voimat.vahinko;p.pain=1;if(!quiet)say(g,'osuma',{n,dx:way[0],dz:way[1]});
+    p.hurt=g.time;p.safe=0;p.hp-=n*kortti(p).voimat.vahinko;p.pain=1;if(p.lataus!==null)p.lataus=0;if(!quiet)say(g,'osuma',{n,dx:way[0],dz:way[1]});
     if(p.hp<=0){p.hp=0;if(p.on&&g.bike.v<4||!p.on&&!p.fall)fallDown(g);g.over={why:'lauma',t:0}}
   }
   function fallDown(g){
@@ -477,15 +477,24 @@ const Karku=(()=>{
     const p=g.boy;if(g.over||p.on||p.fall||p.up||p.mount||p.strike||p.vaihto>0)return false;
     p.paljas=!p.paljas;p.vaihto=.34;p.chain=0;say(g,'ase',{paljas:p.paljas});return true;
   }
+  // Ladattava isku: peukalo pohjassa kerää voimaa, liuku ylös laukaisee. Kesken jäänyt lataus on tavallinen perusisku, vahingossa nykäisty ei mitään.
+  const latausRaja=.8,lataa=g=>{const p=g.boy;if(g.over||p.fall||p.mount||p.on||p.up||!sarjaOf(p).sivupotku)return false;p.lataus=0;return true};
+  const peruLataus=g=>{g.boy.lataus=null};
+  function laukaise(g){const k=g.boy.lataus;g.boy.lataus=null;if(k===null||k<.3)return false;return strike(g,k>=latausRaja?'sivupotku':'kaari')}
+  function latausStep(g,dt){
+    const p=g.boy;if(p.lataus===null)return;if(g.over||p.fall||p.mount||p.on||p.up||!sarjaOf(p).sivupotku){p.lataus=null;return}
+    if(p.strike)return;const was=p.lataus;p.lataus+=dt;if(was<latausRaja&&p.lataus>=latausRaja)say(g,'ladattu');
+  }
   function strike(g,key){
     const p=g.boy;if(g.over||p.fall||p.mount||p.on||p.up)return false;
+    p.lataus=null;
     const s=p.strike;if(s&&s.t<follows(p,s)){p.queue=key;return false}
     let dir=0;const set=sarjaOf(p),row=set.sarja||['oikea','vasen'];if(key==='kaari'){p.chain=s||g.time-(p.last||-9)<.9?p.chain+1:0;key=row[p.chain%row.length]}else if(key==='pyorre-'){key='pyorre';dir=-1}
     // Isku lähtee katseen suuntaan. Edessä olevaan zombiin tähtäys tarkentuu, sivulla olevaan pitää kääntyä itse.
     let best=null,m=9;
     for(const q of g.zombies){if(!q.alive||q.limp)continue;const d=hypot(q.x-p.x,q.z-p.z);if(d>2.7)continue;const to=atan2(q.x-p.x,q.z-p.z),a=min(abs(wrap(to-p.yaw)),abs(wrap(to-p.look))),w=d+a;if(a<.65&&w<m){m=w;best=q}}
     const w=set[key];p.strike={key,w,t:0,osui:new Map(),side:dir||(key==='vasen'&&!w.liike?-1:1),done:new Set(),aim:best?atan2(best.x-p.x,best.z-p.z):key==='pyorre'||g.time-(p.moved??-9)<.5?p.yaw:p.look,far:best?hypot(best.x-p.x,best.z-p.z):9};
-    say(g,'huitaisu',{strong:key==='pyorre'||key==='lasku',laji:w.laji});return true;
+    say(g,'huitaisu',{strong:key==='pyorre'||key==='lasku'||key==='sivupotku',laji:w.laji});return true;
   }
   // Osuma: horjahdus tai lento. Kova osuma irrottaa kappaleita.
   function knock(g,q,vel,power,why,o={}){
@@ -505,7 +514,14 @@ const Karku=(()=>{
       if(!Object.keys(q.lost).length)off(random()<.5?'arm0':'arm1');
     }else if(good&&!kill)off(random()<.5?'arm0':'arm1',.35);
     say(g,'mailaosuma',{q,x:at[0],y:at[1],z:at[2],power:sat(flat/14),dx:d[0]/flat,dz:d[2]/flat,why,good,kill,part:o.part,speed:o.speed||0,laji:o.laji});
-    if(kill||good&&(flat>9||d[1]>5)){
+    if(o.kaato){
+      // Potku: rintaan osunut horjuttaa ja kaataa osan, päähän osunut kaataa aina ja kovemmin. Keho kaatuu potkun suuntaan pää edellä, ei nouse lentoon.
+      const m=o.kaato;if(kill||good&&(o.head&&m.paa||random()<(o.horjui?1:m.tn))){
+        const far=m.far*(o.head&&m.paa?1.3:1)*(good?1:.6),ux=d[0]/flat,uz=d[2]/flat,r=m.kaatuu*far;
+        q.limp=limp([q.x,q.y,q.z],frame(q.yaw,0,0),[ux*far,m.nosto*(o.head&&m.paa?1.3:1),uz*far],[uz*r+rand(-.4,.4),(m.kierre||.6)*rand(.4,1)*(random()<.5?-1:1),-ux*r+rand(-.4,.4)],q.k);
+        if(kill){q.alive=false;g.knocked++}
+      }else{q.state='hit';q.t=good?.70:.34;q.push=[d[0]*.55,d[2]*.55];q.lean=1}
+    }else if(kill||good&&(flat>9||d[1]>5)){
       // Keho kaatuu tai käy matalassa kaaressa, jalat hetken irti maasta. Se ei lennä ylös.
       const drop=why==='lasku'||!good||random()<.3,far=ride?min(flat,3.2+.24*flat):min(flat,drop?2.2:4.4),rise=drop?rand(0,.5):ride?1.0+.010*flat:why==='nousu'?2.6:1.9,e=[d[0]/flat*far,rise,d[2]/flat*far],roll=ride?.34:.55;
       q.limp=limp([q.x,q.y,q.z],frame(q.yaw,0,0),e,[e[2]*roll+rand(-.8,.8),rand(-1.6,1.6),-e[0]*roll+rand(-.8,.8)],q.k);
@@ -643,7 +659,8 @@ const Karku=(()=>{
         s.osui.set(q,had|bit);s.done.add(q);
         if(tera){viilla(g,q,c,l,v,w,good,i);continue}
         const r=hypot(v[0],v[2])||1,k=w.push*kortti(p).voimat.isku*(good?1:.5),side=w.sivu??.5;
-        knock(g,q,[(x/f*.8+v[0]/r*side)*k,w.lift*(good?1:.35),(z/f*.8+v[2]/r*side)*k],good?w.good:w.weak,s.key,{at:c.at,part:c.s,good,tylppa:true,laji:l.laji});
+        const sade=w.sade??.8,head=!!w.kaato&&c.at[1]>q.y+.94*q.k;
+        knock(g,q,[(x/f*sade+v[0]/r*side)*k,w.lift*(good?1:.35),(z/f*sade+v[2]/r*side)*k],(good?w.good:w.weak)+(head&&good?w.kaato.paa||0:0),s.key,{at:c.at,part:c.s,good,tylppa:true,laji:l.laji,kaato:w.kaato,head,horjui:q.state==='hit'});
       }
     });
   }
@@ -653,7 +670,7 @@ const Karku=(()=>{
     const p=g.boy,K=kortti(p),{kavely,juoksu,vauhtiin,seis,kaannos}=K.liike,m=min(1,hypot(c.x,c.y));
     if(m>.1)p.look=wrap(p.look+c.x*(c.chase??1.3)*dt);
     const a=p.look+atan2(c.x,c.y),busy=p.strike?p.strike.key==='pyorre'?.45:p.strike.t<p.strike.w.off?.22:.6:1;if(p.v>.6)p.moved=g.time;
-    const deep=max(0,water(p.x,p.z)-p.y),want=(m<.06?0:m<.62?m/.62*kavely:lerp(kavely,juoksu,(m-.62)/.38))*busy*(1-.55*sat(deep))*(p.pain>.55?.7:1);
+    const deep=max(0,water(p.x,p.z)-p.y),want=(m<.06?0:m<.62?m/.62*kavely:min(lerp(kavely,juoksu,(m-.62)/.38),p.lataus===null?99:kavely*1.25))*busy*(1-.55*sat(deep))*(p.pain>.55?.7:1);
     p.vx=follow(p.vx,sin(a)*want,want?vauhtiin:seis,dt);p.vz=follow(p.vz,cos(a)*want,want?vauhtiin:seis,dt);p.v=hypot(p.vx,p.vz);
     if(p.v>.35&&!p.strike)p.yaw+=wrap(atan2(p.vx,p.vz)-p.yaw)*min(1,kaannos*dt);
     p.x+=p.vx*dt;p.z+=p.vz*dt;
@@ -931,7 +948,7 @@ const Karku=(()=>{
     const p=g.boy,b=g.bike;g.time+=dt;
     if(!g.over&&!Maa.koe)g.hour=g.mode==='pako'?min(1,g.hour+dt/day):1-abs((g.time/420+(g.time0||0))%2-1);
     if(g.over)g.over.t+=dt;
-    p.pain=max(0,p.pain-dt*1.7);if(p.vaihto>0)p.vaihto=max(0,p.vaihto-dt);p.safe+=dt;
+    p.pain=max(0,p.pain-dt*1.7);if(p.vaihto>0)p.vaihto=max(0,p.vaihto-dt);latausStep(g,dt);p.safe+=dt;
     if(p.safe>6&&p.hp<1&&!g.over)p.hp=min(1,p.hp+dt*kortti(p).voimat.toipuminen);
     if(p.fall){
       tumble(p.fall,dt);const o=p.fall.o;p.x=o[0];p.z=o[2];p.y=max(ground(o[0],o[2],p.fall.from),o[1]-.5);
@@ -980,5 +997,5 @@ const Karku=(()=>{
   const reset=()=>{for(const o of Maa.posts){o.t=-1;o.q=null;o.game=null}};
   // Ajan vaihto kesken pelin. Paikka, vauhti ja lauma säilyvät.
   function aikaan(g,nimi){Maa.vaihda(nimi);g.aika=Maa.aika}
-  return {hahmot:Hahmot,aikaan,step,day,dusk,G,fresh,advance,strike,strikes,act,action,glide,canGlide,target,reset,size,frame,rotation,compose,spun,limp,crash,hurt,flight,noise,checkpoint,limits,batPose,batHold,batLine,batLong,vaihdaAse,asento,viivat,teraLong,sarjaOf};
+  return {hahmot:Hahmot,aikaan,step,day,dusk,G,fresh,advance,strike,strikes,act,action,glide,canGlide,target,reset,size,frame,rotation,compose,spun,limp,crash,hurt,flight,noise,checkpoint,limits,batPose,batHold,batLine,batLong,vaihdaAse,lataa,laukaise,peruLataus,latausRaja,asento,viivat,teraLong,sarjaOf};
 })();

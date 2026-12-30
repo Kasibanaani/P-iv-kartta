@@ -193,6 +193,13 @@
         if(ase&&since<.75){const k=smooth((since-.05)/.40),m=smooth((since-.20)/.42);o.b=heita(o.b,-TAU*k);o.l=heita(o.l,TAU*m)}
       }
     }
+    if(p.lataus!==null&&!strikeNow){
+      // Lataus: paino painuu takajalalle, lantio kiertyy ja kädet vetäytyvät. Täydessä latauksessa keho värisee.
+      const k=smooth(p.lataus/.30),full=p.lataus>=Karku.latausRaja?1:0,q=k*calm;
+      o.h[1]-=.085*k;o.h[2]-=.045*k;o.h[0]+=.0045*full*sin(time*62);o.hr[0]+=.34*k;o.c[0]+=.30*k;o.c[1]+=.10*k;o.n[0]-=.60*k;C=runko(o);
+      o.R=mix(o.R,vec2(C,[-.03,-.15,.15]),k);o.L=mix(o.L,vec2(C,[.05,.0,.20],-1),k);o.E=mix(o.E,vec(C,.6,-1,-.3),k);o.D=mix(o.D,vec(C,-.5,-1,-.1),k);o.o[0]=o.o[1]=0;
+      o.F=mix(o.F,[.12,.150,-.24],q);o.G=mix(o.G,[-.09,.098,.20],q);o.q[0]=lerp(o.q[0],-.55,q);
+    }
     if(strikeNow&&strikeNow.w.liike){
       const t=strikeNow.t,w=strikeNow.w,A=Karku.asento(p,t),own=min(smooth(t/.05),1-smooth((t-w.len+.08)/.08));
       for(const k of ['h','hr','c','n','R','L','b','l','E','D','F','G','K','M','q'])o[k]=mix(o[k],A[k],own);

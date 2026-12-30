@@ -32,7 +32,7 @@
   const controls={steer:0,set:undefined,brake:0,pull:0,x:0,y:0,look:0,chase:1.35},contacts=new Map(),keys=new Set();
   let stamp=0,rem=0,dirty=true,painted=0,quality=1,settled=false,firstFps=60,frames=0,elapsed=0,layoutDirty=false,tempo=1,slow=0,slowTo=1,freeze=0,stretched=-9,popUntil=0,hudAt=0,dial=null;
 
-  function clear(){contacts.clear();taps.clear();keys.clear();Object.assign(controls,{steer:0,set:undefined,brake:0,pull:0,x:0,y:0,look:0});dial=null;show('gas',false);show('stick',false)}
+  function clear(){contacts.clear();taps.clear();keys.clear();Object.assign(controls,{steer:0,set:undefined,brake:0,pull:0,x:0,y:0,look:0});dial=null;show('gas',false);show('stick',false);show('lataus',false)}
   function display(name){
     clear();mode=name;stamp=0;dirty=true;
     show('home',name==='home');show('hud',name==='play');show('modal',name!=='home'&&name!=='play');
@@ -92,14 +92,14 @@
   }
   function tuneHome(){back='home';dialog('tune','Säädöt','<div id="tune">'+tuneHtml()+'</div>',[['Takaisin',close,1]]);bindTune()}
   function guide(){
-    back=mode;const list=(t,r)=>'<h3>'+t+'</h3><dl class="moves">'+r.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>';
+    back=mode;const potku=t=>g?.boy.kortti?.kasin?.sivupotku?[[t,'Ladattu sivupotku, kun ase on selässä']]:[],list=(t,r)=>'<h3>'+t+'</h3><dl class="moves">'+r.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')+'</dl>';
     dialog('guide','Näin ajetaan',byTouch?
       list('Pyörällä',[['Vasen peukalo','Ohjaa. Vedä alas: keula nousee, ilmassa takavoltti'],['Oikea ylös','Nosta nopeutta, enintään 100'],['Uudelleen ylös','100–180 km/h'],['Oikea alas','Laske nopeutta, mistä vain nollaan'],['Nopeasti alas','Jarru. Pidä: peruutus'],['Oikea irti','Asetettu nopeus pysyy'],['Oikea sivulle','Katso sivulle']])+
       list('Riippuliidin, vapaa ajo',[['Liidinnappi','Auki ja ilmaan, uudelleen kiinni'],['Vasen alas, ylös','Keula nousee, laskee. Pohjassa silmukka'],['Vasen sivulle','Kaarto. Reilusti yli renkaan: kierre'],['Oikea','Nopeus 100–500'],['Laskeutuminen','Hiljennä sataan, loivasti ja suorassa']])+
-      list('Jalan',[['Vasen peukalo','Kävele. Reunaan asti: juokse'],['Oikea hitaasti','Käännä kameraa'],['Napautus','Kaari'],['Nopea ylös','Nousu'],['Nopea alas','Lasku'],['Nopea sivulle','Pyörre'],['Nappi yläkulmassa','Ase käteen tai selkään']]):
+      list('Jalan',[['Vasen peukalo','Kävele. Reunaan asti: juokse'],['Oikea hitaasti','Käännä kameraa'],['Napautus','Kaari'],['Nopea ylös','Nousu'],['Nopea alas','Lasku'],['Nopea sivulle','Pyörre'],['Nappi yläkulmassa','Ase käteen tai selkään'],...potku('Alas, hetki pohjassa, ylös')]):
       list('Pyörällä',[['W tai ↑','Nosta nopeutta sataan, uudelleen 180:een'],['S tai ↓','Jarru ja peruutus'],['A D tai ← →','Ohjaa'],['K, I','Keula ylös, alas'],['J, L','Katso sivulle']])+
       list('Riippuliidin, vapaa ajo',[['R','Auki ja ilmaan, uudelleen kiinni'],['K, I','Keula ylös, alas. Shift ja K: silmukka'],['A D','Kaarto. Shift: kierre'],['W, S','Nopeus 100–500'],['Laskeutuminen','Hiljennä sataan, loivasti ja suorassa']])+
-      list('Jalan',[['WASD','Kävele, Shift juoksee'],['Q, E','Käännä kameraa'],['Välilyönti','Kaari'],['1, 2, 3','Nousu, Lasku, Pyörre'],['X','Ase käteen tai selkään']])+list('Muut',[['F tai Enter','Selkään, pois kyydistä'],['Esc','Tauko ja kartta']]),
+      list('Jalan',[['WASD','Kävele, Shift juoksee'],['Q, E','Käännä kameraa'],['Välilyönti','Kaari'],['1, 2, 3','Nousu, Lasku, Pyörre'],['X','Ase käteen tai selkään'],...potku('Pidä 2 pohjassa')])+list('Muut',[['F tai Enter','Selkään, pois kyydistä'],['Esc','Tauko ja kartta']]),
       [['Takaisin',close,1]]);
     $('info').insertAdjacentHTML('beforeend','<p>Moottorin ääni kantaa kauas ja herättää lauman. Jalan olet hiljainen. Jos kaadut, lauma kääntyy katsomaan: raivaa tie pyörälle ja jatka matkaa.</p>');
   }
@@ -286,7 +286,7 @@
      Pyörällä: vasen ohjaa, oikea säätää nopeutta, jarruttaa ja katsoo sivulle. Jalan: vasen liikuttaa, oikea kääntää ja lyö. */
   const riding=()=>g.boy.on&&!g.boy.fall;
   function begin(c){
-    c.x0=c.x;c.y0=c.y;c.sx=c.sy=0;c.ride=riding();c.aloft=aloft();c.lx=0;c.stop=false;c.low=c.y;c.trail=[[c.t,c.y]];c.x1=c.x;c.used=false;c.grab=null;c.axis=null;c.value=c.sent=undefined;
+    c.x0=c.x;c.y0=c.y;c.sx=c.sy=0;c.ride=riding();c.aloft=aloft();c.lx=0;c.stop=false;c.low=c.y;c.trail=[[c.t,c.y]];c.x1=c.x;c.used=false;c.grab=null;c.axis=null;c.value=c.sent=undefined;c.yla=c.y;c.xla=c.x;c.lataa=false;
   }
   function move(e,up=false){
     const c=contacts.get(e.pointerId);if(!c||mode!=='play')return;
@@ -319,6 +319,16 @@
       }
       const dx=x-c.x0;c.lx=sign(dx)*max(0,abs(dx)-13)/clamp(innerWidth*.17,64,124);
     }else{
+      if(y<c.yla){c.yla=y;c.xla=x}
+      // Ladattava potku: veto alas alkaa ladata, pohjassa voi kävellä ja kääntää kameraa, liuku ylös potkaisee. Nopea nykäisy alas on yhä oma iskunsa.
+      if(c.lataa){
+        c.ala=max(c.ala,y);
+        if(c.ala-y>=24){c.lataa=false;c.yla=y;c.xla=x;Karku.laukaise(g)}
+        else if(up){const lyhyt=now-c.lt<280;c.lataa=false;Karku.peruLataus(g);if(lyhyt)hit('lasku')}
+        else{g.boy.look=wrap(g.boy.look+(x-c.x1)*.0068*[.55,.76,1,1.34,1.85][prefs.camera-1]);c.x1=x}
+        return;
+      }
+      if(!up&&y-c.yla>=30&&abs(x-c.xla)<(y-c.yla)*.6&&Karku.lataa(g)){c.lataa=c.used=c.done=true;c.lt=now;c.ala=y;c.x1=x;return}
       const age=now-c.t,dx=x-c.x1,dy=y-c.y0,d=hypot(x-c.x0,dy);
       if(!c.used&&(age<130&&d>=30||up&&age<270&&d>=26)){c.used=true;c.done=true;const h=x-c.x0;hit(abs(h)>abs(dy)?h>0?'pyorre':'pyorre-':dy<0?'nousu':'lasku')}
       else if(!c.done&&(age>150||c.turning)){if(!c.turning){c.turning=true;c.x1=x}else{g.boy.look=wrap(g.boy.look+dx*.0068*[.55,.76,1,1.34,1.85][prefs.camera-1]);c.x1=x}}
@@ -349,7 +359,7 @@
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   for(const n of ['gesturestart','gesturechange','gestureend','dblclick','touchmove','touchstart','touchend'])canvas.addEventListener(n,e=>{if(mode==='play'&&e.cancelable)e.preventDefault()},{passive:false});
   function sample(dt){
-    let steer=0,set,brake=0,pull=0,x=0,y=0,look=0,G=null,S=null;const ride=riding(),b=g.bike;
+    let steer=0,set,brake=0,pull=0,x=0,y=0,look=0,G=null,S=null;const ride=riding(),b=g.bike,p0=g.boy;
     for(const c of contacts.values()){
       if(c.ride!==ride){const t=c.t;c.t=performance.now();begin(c);c.used=c.done=true;c.t=t}
       // Liidin auki tai kiinni kesken otteen: ohjaus jatkuu, mutta korkeus ja nopeusasteikko alkavat tästä.
@@ -368,6 +378,11 @@
     else{const k=shift?1:.6;x+=turn*k;y+=ahead*k;g.boy.look=wrap(g.boy.look+(has('KeyE')-has('KeyQ'))*2.2*dt)}
     controls.steer=aloft()?clamp(steer,-1.75,1.75):clamp(steer,-1,1);controls.set=set===undefined?undefined:set/3.6;controls.brake=brake;controls.pull=clamp(pull,-1,1);controls.x=x;controls.y=y;controls.look=look;controls.quick=[.66,.82,1,1.22,1.5][prefs.flySteer-1];controls.chase=[.35,.7,1.05,1.45,2.0][prefs.follow-1];
     // Asetettava nopeus näkyy peukalon vieressä, liikkumisen keskipiste peukalon alla.
+    // Lataus elää vain otteen tai näppäimen mukana. Rengas täyttyy peukalon ympärillä.
+    let L=null;for(const c of contacts.values())if(c.lataa)L=c;
+    if(p0.lataus!==null&&!L&&!keys.has('Digit2'))Karku.peruLataus(g);
+    show('lataus',!!L&&byTouch&&p0.lataus!==null);
+    if(L&&p0.lataus!==null){const k=sat(p0.lataus/Karku.latausRaja),e=$('lataus');e.style.transform='translate('+L.x.toFixed(0)+'px,'+L.y.toFixed(0)+'px)';e.classList.toggle('valmis',k>=1);e.querySelectorAll('circle')[1].style.strokeDashoffset=(100-100*k).toFixed(1)}
     const el=$('gas');show(el,!!G&&byTouch);
     if(G&&byTouch){
       const v=G.stop?least():min(G.value??999,settles(G.value===undefined?b:{set:full(),cap:b.cap}));
@@ -405,9 +420,9 @@
     if(mode!=='play')return;
     if(!/^(Key[WASDQEIJKLFRX]|Arrow\w+|Shift\w+|Space|Enter|Digit[123])$/.test(k))return;
     e.preventDefault();byTouch=false;sound.wake();if(e.repeat)return;keys.add(k);
-    if(k==='Enter'&&ovella())avaaKohtaus();else if(k==='KeyR')wing();else if(k==='KeyX')Karku.vaihdaAse(g);else if(k==='KeyF'||k==='Enter')Karku.act(g);else if(strikesByKey[k])hit(k==='Digit3'&&(keys.has('KeyA')||keys.has('ArrowLeft'))?'pyorre-':strikesByKey[k]);
+    if(k==='Enter'&&ovella())avaaKohtaus();else if(k==='KeyR')wing();else if(k==='KeyX')Karku.vaihdaAse(g);else if(k==='KeyF'||k==='Enter')Karku.act(g);else if(k==='Digit2'&&!riding()&&Karku.lataa(g));else if(strikesByKey[k])hit(k==='Digit3'&&(keys.has('KeyA')||keys.has('ArrowLeft'))?'pyorre-':strikesByKey[k]);
   });
-  addEventListener('keyup',e=>keys.delete(e.code));
+  addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Digit2'&&mode==='play'&&g.boy.lataus!==null){if(g.boy.lataus<.25)hit('lasku');else Karku.laukaise(g)}});
   addEventListener('blur',()=>{clear();pause()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();sound.hush()}stamp=0});
   const resize=()=>{layoutDirty=true;dirty=true};
