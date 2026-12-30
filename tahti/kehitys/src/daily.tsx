@@ -6,7 +6,7 @@ import {type Area,type Day,dateLabel,offset,rest} from './model.ts'
 import {Sheet} from './ui.tsx'
 import {type Data,type Tree,type Node,treeNode,children,markKey,lineage,active,buttonLike,evaluate,amountText,round} from './tree.ts'
 import {HistoryView} from './history.tsx'
-import {type ViewRow,rankedForms,recordable,planned,canMark,viewList,tagsFor,resolve,viewsFor} from './views.ts'
+import {type ViewRow,rankedForms,recordable,planned,canMark,viewList,tagsFor,resolve} from './views.ts'
 import {ViewEditor,ViewIcon,ScheduleEdit} from './view-editor.tsx'
 import {ContextStat,useClock} from './controls.tsx'
 import {LogRow} from './log-row.tsx'
@@ -16,14 +16,6 @@ import {status,hhmm,running} from './entries.ts'
 import {ringIds} from './rings.ts'
 import {headline,makeReader,meterText} from './meters.ts'
 
-export function Shortcuts({s,date,open}:{s:Data,date:string,open:(id:string)=>void}){
-  const time=useClock(true,30000)
-  const choices=viewsFor({store:s,date,time:hhmm(time)})
-  if(!choices.length)return null
-  return <div className="today-views">
-    {choices.map(v=><button key={v.id} onClick={()=>open(v.id)}><ViewIcon name={v.icon}/>{v.label}<ChevronRight size={14}/></button>)}
-  </div>
-}
 export function QuickMenu({store,open}:{store:Data,open:(tab:string,id?:string,timer?:string)=>void}){
   const t=store.tree
   return <div className="quick-menu">
@@ -39,11 +31,11 @@ export function QuickMenu({store,open}:{store:Data,open:(tab:string,id?:string,t
   </div>
 }
 
-function SessionLine({s,n,save,edit}:{s:Data,n:Node,save:Change,edit:()=>void}){
+export function SessionLine({s,n,save,edit,heading}:{heading?:React.ReactNode,s:Data,n:Node,save:Change,edit:()=>void}){
   const live=running(s).find(item=>item.id===n.id)?.item
   const recent=history(s,n).filter(row=>row.item.savedAt&&Date.now()-row.item.savedAt<60000).sort((a,b)=>b.item.savedAt!-a.item.savedAt!)[0]?.item
   const now=useClock(!!live,1000,(recent?.savedAt??0)+60000)
-  return <div className="session-line line"><strong>{live?'Käynnissä':'Ajanotto'} · {n.label}</strong><NowButton {...{s,n,save,edit,live,now,recent}}/></div>
+  return <div className="session-line line">{heading??<strong>{live?'Käynnissä':'Ajanotto'} · {n.label}</strong>}<NowButton {...{s,n,save,edit,live,now,recent}}/></div>
 }
 type Props={activity?:string,save:Change,today:string,setDate:(v:string)=>void,transfer:(n:Node,to:string)=>void,date:string,store:Data,update:(d:Day)=>void,edit:(a:Area)=>void,
   pick:()=>void,close:()=>void,failed:boolean,initial:string,focus?:string,configure:(t:Tree)=>void}

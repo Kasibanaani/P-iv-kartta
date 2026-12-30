@@ -1,3 +1,4 @@
+import {onBoard,toggleCard} from './board.ts'
 import {timed} from './duration.ts'
 import {type Pick,allTags,orderedRows,gridBase,emptyMeter,pickOptions,rowPicks,archiveOne,addInput,combined,calculated} from './composition.ts'
 import {type PickControls,SourceTable,Tags,References,PickButton,dragType} from './source-table.tsx'
@@ -29,9 +30,9 @@ type Mode=keyof typeof modes
 const columns={
   score:['target','count','method','curve','points'],
   input:['controls','repeat','intent','time'],
-  visibility:['am','day','pin','quick','mark']
+  visibility:['am','day','pin','today','quick','mark']
 }
-const headers={score:['Tavoite','Jakso','Tapa','Käyrä','Pisteet'],input:['Kirjaustapa','Päivän arvo','Aion','Ajastin'],visibility:['Aamu','Päivä','Etusivun kortti','Päivän mittari','Kuittaus']}
+const headers={score:['Tavoite','Jakso','Tapa','Käyrä','Pisteet'],input:['Kirjaustapa','Päivän arvo','Aion','Ajastin'],visibility:['Aamu','Päivä','Tavoitelista','Tänään','Päivän mittari','Kuittaus']}
 const aggregations=[['sum','Summa'],['mean','Keskiarvo'],['blend','Painotettu']] as const
 const desc=(n:Node)=>n.calc?({weighted:'Painotus',raw:'Arvo',formula:'Kaava',default:'Oletus'})[n.calc.method]:names[controlOf(n)]
 const unit=(n:Node)=>n.field?.unit??(n.method==='mean'||n.method==='blend'?'%':'pv')
@@ -106,7 +107,8 @@ function Side({s,n,old,date,commit,issue,show,controls:pick}:{controls:PickContr
       <References s={s} n={n} show={show}/>
       <section data-panel="place">
         {!isBlank(n)&&<><h3>Näkyvyys</h3>
-        <div className="chips">{(['am','day','home'] as Place[]).map((p,i)=><button key={p} aria-pressed={t[p].includes(n.id)} onClick={()=>commit(place(t,p,n.id))}>{['Aamu','Päivä','Etusivu'][i]}</button>)}</div>
+        <div className="chips">{(['am','day','home'] as Place[]).map((p,i)=><button key={p} aria-pressed={t[p].includes(n.id)} onClick={()=>commit(place(t,p,n.id))}>{['Aamu','Päivä','Tavoitelista'][i]}</button>)}</div>
+        <label className="tile-check"><input type="checkbox" checked={onBoard(t,n.id)} onChange={()=>commit(toggleCard(t,n.id))}/>Näytä Tänään-sivulla</label>
         <h3>Päivän mittari etusivulla</h3>
         <div className="chips">{(['off','value','score'] as const).map((v,i)=><button key={v} disabled={v==='score'&&!scored} aria-pressed={ring===v} onClick={()=>commit(setQuickRing(t,n,v))}>{['Ei rengasta','Arvo','Pisteet'][i]}</button>)}</div>
         <small>Arvo näyttää päivän lukeman. Pisteet käyttävät tämän kortin tavoitejaksoa ja pistekäyrää.</small>
@@ -141,6 +143,7 @@ function ExtraCells({t,n,old,mode,commit,open}:{t:Tree,n:Node,old?:Node,mode:Mod
       {(['am','day','home'] as const).map((p,i)=><td key={p}>
         <button className="grid-switch" aria-label={headers.visibility[i]+' · '+label} aria-pressed={t[p].includes(n.id)} onClick={()=>commit(place(t,p,n.id))}>{t[p].includes(n.id)?<Check size={15}/>:<Plus size={14}/>}</button>
       </td>)}
+      {toggle('Näytä Tänään-sivulla',onBoard(t,n.id),()=>commit(toggleCard(t,n.id)))}
       <td><div className="grid-toggle">{(['off','value','score'] as const).map((v,i)=><button key={v} disabled={v==='score'&&!scoreEnabled(t,n)} aria-label={['Ei rengasta','Arvorengas','Pisterengas'][i]+' · '+label} aria-pressed={ring===v} onClick={()=>commit(setQuickRing(t,n,v))}>{['Pois','Arvo','Pisteet'][i]}</button>)}</div></td>
       {toggle('Kuittaus',canMark(n),()=>patch({check:!canMark(n)}),n.kind==='button')}
     </>
@@ -170,14 +173,16 @@ function ExtraCells({t,n,old,mode,commit,open}:{t:Tree,n:Node,old?:Node,mode:Mod
 
 function MassEdit({nodes,t,commit,clear,warn,mode}:{mode:Mode,nodes:Node[],t:Tree,commit:Edit,clear:()=>void,warn:(msg:string)=>void}){
   const [value,setValue]=useState(''),[period,setPeriod]=useState(''),[method,setMethod]=useState<'mean'|'sum'>()
-  const [flag,setFlag]=useState<Place|'plan'|'timer'>(mode==='input'?'plan':'am')
+  const [flag,setFlag]=useState<Place|'today'|'plan'|'timer'>(mode==='input'?'plan':'am')
   const [on,setOn]=useState(true)
-  const places={am:'Aamu',day:'Päivä',home:'Etusivu',plan:'Aion',timer:'Ajastin'}
+  const places={am:'Aamu',day:'Päivä',home:'Tavoitelista',today:'Tänään',plan:'Aion',timer:'Ajastin'}
   function apply(){
     if(mode!=='score'){
       let next=t
       for(const row of nodes){
-        if(flag==='plan'){
+        if(flag==='today'){
+          if(onBoard(next,row.id)!==on)next=toggleCard(next,row.id)
+        }else if(flag==='plan'){
           if(!!row.plan!==on)next=updateNode(next,{...row,plan:on})
         }else if(flag==='timer'){
           if(controlOf(row)!=='timer'&&timed(next,row)!==on)next=updateNode(next,{...row,timer:on,durationRequired:false})
@@ -199,7 +204,7 @@ function MassEdit({nodes,t,commit,clear,warn,mode}:{mode:Mode,nodes:Node[],t:Tre
     <button className="grid-icon" title="Poista valinnat" aria-label="Poista valinnat" onClick={clear}><X size={15}/></button>
     <strong>{nodes.length} valittu</strong>
     {nodes.some(isBlank)?<span>Valitse ensin kirjaustapa tai laskenta.</span>:<>{mode!=='score'?<>
-      <div className="grid-toggle">{(mode==='input'?['plan','timer'] as const:['am','day','home'] as const).map(f=><button key={f} aria-pressed={flag===f} onClick={()=>setFlag(f)}>{places[f]}</button>)}</div>
+      <div className="grid-toggle">{(mode==='input'?['plan','timer'] as const:['am','day','home','today'] as const).map(f=><button key={f} aria-pressed={flag===f} onClick={()=>setFlag(f)}>{places[f]}</button>)}</div>
       <div className="grid-toggle">{[true,false].map(v=><button key={String(v)} aria-pressed={v===on} onClick={()=>setOn(v)}>{v?'Päälle':'Pois'}</button>)}</div>
     </>:<>
     <label>Tavoite <input inputMode="decimal" placeholder="–" value={value} onChange={e=>setValue(e.target.value)}/></label>
@@ -565,7 +570,7 @@ export function GoalTable({store,date,initial,studio,exit}:Props){
         <div className="grid-foot" role="status">
           {notice?<button onClick={()=>warn('')}>{notice}<X size={14}/></button>:picking?<span>{lastPick||'Valitse tieto tai vedä se oikealle.'}</span>:bad?
             <button className="grid-error" onClick={()=>reveal(bad)}><CircleAlert size={15}/>{treeNode(t,bad)?.label||'Uusi rivi'} · {errors.get(bad)}</button>:
-            mode==='input'?<span>Liuku · vaihteluväli · numero · määrä · kyllä/ei · valinta · monivalinta · ajanotto</span>:mode==='visibility'?<span>Valitse kortin paikat. Kuittaus lisää painikkeen kirjaukseen.</span>:
+            mode==='input'?<span>Liuku · vaihteluväli · numero · määrä · kyllä/ei · valinta · monivalinta · ajanotto</span>:mode==='visibility'?<span>Tänään näyttää oman kortin. Tavoitelista kerryttää viikkohaasteen pisteitä.</span>:
             <><span><kbd>Tab</kbd> eteen</span><span><kbd>Enter</kbd> alas</span><span>Σ summa · KA keskiarvo</span><span className="paste-tip"><kbd>Ctrl V</kbd> nimi · tavoite · pv</span></>}
           <div className="grid-spacer"/><strong>{changed?'Tallentamattomia muutoksia':dateLabel(date)}</strong>
         </div>

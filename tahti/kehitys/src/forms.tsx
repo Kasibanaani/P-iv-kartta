@@ -98,7 +98,7 @@ export function EntryForm({area,date,days,save}:{area:Area,date:string,days:Diar
     {error&&<p role="alert">{error}</p>}
     <div className="actions">{entry&&<button type="button" className="secondary" aria-label="Poista merkintä" onClick={()=>setRemove(true)}><Trash2 size={18}/></button>}
       <button className="primary full"><Check size={18}/> Tallenna</button></div>
-    {remove&&<div className="confirm"><p>Poistetaanko tämän osa-alueen kirjaus valitulta päivältä?</p>
+    {remove&&<div className="confirm"><p>Poistetaanko tämän kortin kirjaus valitulta päivältä?</p>
       <div className="actions"><button type="button" onClick={()=>setRemove(false)} className="secondary">Peruuta</button><button type="button" className="danger" onClick={()=>save()}>Poista</button></div></div>}
   </form>
 }
@@ -111,7 +111,7 @@ export function PreferencesForm({initial,save,total}:{total:number,initial:Prefe
     e.preventDefault()
     save({...p,pace:clamp(p.pace,1,Math.max(total,1)),companion:p.companion.trim()||'Aava'})
   }}>
-    <p className="sub">Etusivulle valitut tavoitteet kerryttävät haastepisteitä. Muuta valintaa Tavoitteet-näkymässä.</p>
+    <p className="sub">Päivän tavoitteisiin valitut kortit kerryttävät haastepisteitä. Muuta valintaa Tavoitteet-näkymässä.</p>
     <div className="line challenge-settings"><h3>Viikkohaaste</h3>
       <label className="switch"><input type="checkbox" aria-label="Viikkohaaste" checked={p.story} onChange={()=>update({story:!p.story})}/><span/></label></div>
     {p.story&&<>

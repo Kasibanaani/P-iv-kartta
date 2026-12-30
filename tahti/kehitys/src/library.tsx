@@ -1,3 +1,4 @@
+import {Dock} from './dock.tsx'
 import {TableButton} from './goal-workspace.tsx'
 import {MetricEdit,sentence,fresh} from './metric-edit.tsx'
 import {useState,useEffect,useMemo,useLayoutEffect,useRef} from 'react'
@@ -132,11 +133,12 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
       })}
     </div>
   }
-  return <>
-    {!studio&&<div className="page-title"><h1>Tavoitteet</h1>{s.prefs.story&&<button className="secondary" onClick={challenge}><Flag size={16}/>Viikkohaaste</button>}</div>}
-    <div className="line library-tools"><input type="search" aria-label="Hae korttia" placeholder="Hae korttia" value={query} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onChange={e=>{search(e.target.value);show([])}}/>
+  const tools=<div className="line library-tools"><input type="search" aria-label="Hae korttia" placeholder="Hae korttia" value={query} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onChange={e=>{search(e.target.value);show([])}}/>
+      {!studio&&s.prefs.story&&<button className="page-link" aria-label="Viikkohaaste" title="Viikkohaaste" onClick={challenge}><Flag size={16}/><span>Viikkohaaste</span></button>}
       <TableButton open={table?()=>table(visible.at(-1)):undefined}/>
-      <button className="secondary" onClick={()=>start(fresh())}><Plus size={17}/> Uusi kortti</button></div>
+      <button className="secondary" aria-label="Uusi kortti" onClick={()=>start(fresh())}><Plus size={17}/><span>Uusi kortti</span></button></div>
+  return <>
+    {studio?tools:<><div className="page-title"><h1>Tavoitteet</h1></div><Dock>{tools}</Dock></>}
     {!studio&&!query&&!!suggestions.length&&<button className="thought" onClick={()=>setThought(true)}><Lightbulb size={20}/><span><b>Pohdittavaa</b><small>{suggestions[0].n.label} jäi alle tavoitteen kolmena jaksona.</small></span><ChevronRight size={17}/></button>}
     {!s.tree.nodes.some(n=>!n.archived)&&<p className="card">Ei vielä tavoitteita. Lisää ensimmäinen kortti ja valitse, kirjaatko arvon itse vai lasketko sen muista korteista.</p>}
     {cards()}

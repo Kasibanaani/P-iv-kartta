@@ -4,7 +4,7 @@ import {Report,details} from './tracking.tsx'
 import {ringRows,isOriginal} from './rings.ts'
 import {type Slot,makeReader,headline,descriptor} from './meters.ts'
 import {SymbolIcon} from './history.tsx'
-import {Sparkles,ClipboardList,ChartSpline,ArrowUpRight,Check,ChevronRight,Flag,Sunrise,Trophy} from 'lucide-react'
+import {Sparkles,ChartSpline,ArrowUpRight,Check,ChevronRight,Flag,Sunrise,Trophy} from 'lucide-react'
 import {type Area,clamp,dateLabel} from './model.ts'
 import {colors,Sheet} from './ui.tsx'
 import {mint,peach} from './chart.tsx'
@@ -41,9 +41,8 @@ export function Hero({store,date,explain,challenge,open,guide}:{guide:()=>void,s
   </div>
 }
 
-export function Goals({store,date,browse,log,quick}:{store:Data,date:string,log:(n?:Node,mode?:Place)=>void,quick?:()=>void,browse:(id?:string)=>void}){
+export function Goals({store,date,browse,log,title}:{title?:string,store:Data,date:string,log:(n?:Node,mode?:Place)=>void,browse:(id?:string)=>void}){
   const {days}=store,read=makeReader(store)
-  const plans=store.tree.nodes.filter(n=>n.plan&&!n.source&&!n.archived&&days[date]?.actions?.[n.id]==='plan').length
   const list=placed(store.tree,'home').map(n=>{
     const area=rootOf(store.tree,n)
     const result=evaluate(store,n,date,read.sample)
@@ -54,7 +53,7 @@ export function Goals({store,date,browse,log,quick}:{store:Data,date:string,log:
     return {n,area,met:result.full,ratio:result.ratio,text}
   })
   return <section className="card goals">
-    <div className="line"><h2>Päivän tavoitteet {!!list.length&&<span className="counter">{list.filter(r=>r.met).length}/{list.length}</span>}</h2>
+    <div className="line"><h2>{title??"Päivän tavoitteet"} {!!list.length&&<span className="counter">{list.filter(r=>r.met).length}/{list.length}</span>}</h2>
       <button className="plain" aria-label="Tavoitteiden kehitys" onClick={()=>browse()}><ArrowUpRight size={20}/></button></div>
     <div className="goal-rows">
       {!list.length&&<button className="secondary" onClick={()=>browse()}>{store.tree.nodes.length?'Valitse seurattavat kortit':'Lisää ensimmäinen kortti'}</button>}
@@ -72,8 +71,6 @@ export function Goals({store,date,browse,log,quick}:{store:Data,date:string,log:
         </button><button className="plain chart-link" aria-label={'Kehitys · '+n.label} onClick={()=>browse(n.id)}><ChartSpline size={17}/></button></div>
       })}
     </div>
-    {quick&&<div className="home-log"><button className="daily-open" onClick={()=>log(undefined,'am')}><Sunrise size={18}/>Aamu</button>
-      <button className="daily-open" onClick={quick}><ClipboardList size={17}/>Päivä{plans>0&&<small>{plans} auki</small>}<ChevronRight size={16}/></button></div>}
   </section>
 }
 

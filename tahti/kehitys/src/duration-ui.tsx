@@ -175,7 +175,7 @@ export function Now({s,today,days,save,open,goals,writing}:{writing:(v:boolean)=
   const rows=timerTotals(period,now)
   const forms=viewList(s.tree)
   return <>
-    <div className="page-title"><h1>Nyt</h1><button className="secondary" onClick={goals}>Tavoitteet<ChevronRight size={16}/></button></div>
+    <div className="page-title"><h1>Nyt</h1></div>
     {!rows.length?<section className="card"><h2>Lisää ajanotto</h2><p className="sub">Avaa tavoitteen kynä ja valitse Keston seuranta → Valinnainen tai Pakollinen. Voit liittää mukaan oman lomakkeen.</p></section>:<>
       <p className="now-hint">Nimestä näet kirjaukset. Pitkä painallus ajastimeen lisää aiemman ajan.</p>
       <section className="now-list" aria-label={days===1?'Ajankäyttö tänään':'Ajankäyttö viimeiset '+days+' päivää'}>

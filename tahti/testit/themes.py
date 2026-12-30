@@ -47,7 +47,7 @@ with sync_playwright() as pw:
         assert p.locator('.journal').count()==7
         click('Näytä aiempia kirjauksia')
         assert p.locator('.journal').count()==14
-        p.locator('.chips').get_by_role('button',name='Uni',exact=True).first.click()
+        p.get_by_label('Päiväkirjan kortit').select_option(label='Uni')
         assert p.locator('.journal').count()==14
         assert not p.locator('.journal').get_by_text('Liikunta',exact=True).count()
         p.reload()
