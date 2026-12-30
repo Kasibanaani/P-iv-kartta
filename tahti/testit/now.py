@@ -15,6 +15,18 @@ def exercise(browser,w):
         else:b(name).click()
     def stored():return p.evaluate("JSON.parse(localStorage.getItem('seuranta-v1-mode-personal'))")
     def day():return stored()['days'].get(today,{})
+    def check_dock(bar,top):
+        x,right,bottom,height,tl,tr,bl,br=bar.evaluate("""e=>{
+          const r=e.getBoundingClientRect(),s=getComputedStyle(e)
+          return [r.left,innerWidth-r.right,innerHeight-r.bottom,r.height,
+            ...[s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomLeftRadius,s.borderBottomRightRadius].map(parseFloat)]
+        }""")
+        assert abs(bottom-gap)<1,(bottom,gap)
+        assert tl==tr==top and bl==br and tl+bl<=height,(tl,tr,bl,br,height)
+        if w<=480:
+            assert abs(x-9)<1 and abs(right-9)<1 and bl>top,(x,right,bl,top)
+        else:
+            assert bl==top
     def screen(name):
         p.wait_for_timeout(40)
         boxes=p.evaluate("""()=>[document.documentElement,...document.querySelectorAll('dialog[open],.log-scroll,.record-bar,.record-row,.now-item,.clock-edit,.duration-sheet .sheet-body')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>[e.className,e.scrollWidth,e.clientWidth])""")
@@ -55,6 +67,7 @@ def exercise(browser,w):
         assert nav.locator(':scope > button').first.inner_text()=='Nyt' and 'Päiväkirja' not in nav.inner_text()
         gap=nav.evaluate('e=>innerHeight-e.getBoundingClientRect().bottom')
         assert 0<gap<=12
+        check_dock(nav,22)
         if w==390:
             c('Tavoitteet');c('Muokkaa korttia · Sali')
             c('Pakollinen')
@@ -69,6 +82,7 @@ def exercise(browser,w):
         assert p.locator('.quick-menu button').count()==3
         assert 0<=nav.bounding_box()['y']-p.locator('.add-menu').evaluate('e=>e.getBoundingClientRect().bottom')<15
         c('Kaikki kirjattavat');screen('all')
+        check_dock(p.locator('.record-bar'),18)
         assert p.locator('.record-row').count()==5
         assert 'Tänään ' in b('Vaihda kirjauspäivää').inner_text() and '.' in b('Vaihda kirjauspäivää').inner_text()
         c('Ei · Juoksu')
@@ -85,6 +99,7 @@ def exercise(browser,w):
         c('Vaihda kirjauspäivää');c('Tänään')
         assert p.locator('.record-row').count()==2
         c('Takaisin');c('Nyt');screen('now')
+        check_dock(nav,22)
         c('Käynnistä Sali');c('Tänään');p.reload()
         c('Uusi kirjaus');screen('live');c('Nyt: Sali')
         assert p.locator('.log-heading h3').inner_text()=='Voima'
