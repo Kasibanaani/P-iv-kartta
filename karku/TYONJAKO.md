@@ -143,7 +143,7 @@ Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, y
 |---|---|---|---|---|
 | M1 | Yhteiset liitoskohdat (a), sitten suuri maailma (b) | `karku/m1a`, myöhemmin `karku/m1b` | `osat/ydin/`, `kokoa.py` | M1a julkaistu `1225f23d`; M1b `22dde72f` hyväksytty ja julkaistu `36f18a8f`, Pages 52662791980, puhelinkoe `?maailma=iso` |
 | M2 | Puoliavoin lato ja saman rakennuksen raunio | `karku/m2` | `osat/sarjat/malli/`, myöhemmin mitat PERUSOHJE.md:hen Dotin kautta | mallipari julkaistu `b42e1fb9`, Pages 52638739270; 24/24 läpikulut, 12/12 kamera, odottaa Emilin puhelinkoetta |
-| P1 | Yksi kuvitettu kohtauskokeilu | `karku/p1` | `osat/kohtaukset/`, `kuvat/` (vain optimoitu kuva), alkuperäinen yksityiseen repoon | kohtaus `b92fb88` etähaarassa; ovikoe ja paluu läpi, odottaa liitosta |
+| P1 | Yksi kuvitettu kohtauskokeilu | `karku/p1` | `osat/kohtaukset/`, `kuvat/` (vain optimoitu kuva), alkuperäinen yksityiseen repoon | kohtaus `b92fb88` julkaistu `088d76c4`, Pages 52669761120; odottaa puhelinkoetta `?kohtaus=tupa` |
 | L1 | Suuren laitoksen pohjapiirrosvaihtoehdot, sitten kuori | `karku/l1` | `osat/laitos/` | kuori `add201f2` julkaistu `cec21e43`, Pages 52666425473, odottaa puhelinkoetta `?paikka=laitos` |
 | N1 | Toisen hahmon asun kolme kulumisastetta pelin mallissa | `karku/n1` | `osat/hahmot/toka/` | A valittu, kengät kuluneet; valmis `b94be2d`, testit läpi, odottaa liitosta |
 | K1 | Kolme karttaehdotusta | yksityinen repo, main | `master-tiedot/karku/kartta-ehdotukset.md` | maantieteellinen luonnos valittu; tarkat paikat ja välimatkat auki, ei koodia |
