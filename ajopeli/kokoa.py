@@ -13,9 +13,9 @@ def lue(*nimet):return ''.join((OSAT/n).read_text(encoding='utf-8') for n in nim
 def kansio(polku,malli='*.js'):return [str(p.relative_to(OSAT)) for p in sorted((OSAT/polku).glob(malli))]
 def lohkot():
     # Kuusi ensimmäistä ovat sivun lohkot. Loput menevät merkkeihin näiden sisällä, joten järjestys on tärkeä.
-    return {'MAAILMA':lue('ydin/maa.js'),'PELI':lue('ydin/peli.js'),'KISA':lue('ydin/kisa.js'),'KUVA':lue(*kansio('ydin/kuva')),'AANI':lue('ydin/aani.js'),'OHJAUS':lue('ydin/ohjaus.js'),
-        'AJONEUVOT':lue(*kansio('ajoneuvot')),'KUSKIT':lue('kuskit/kuski.js'),'VAATTEET':lue('kuskit/vaatteet.js'),
-        'MAISEMA':lue('maisema/talot.js','maisema/luonto.js','maisema/valo.js')}
+    return {'MAAILMA':lue('ydin/pohja.js','ydin/lenkki.js',*kansio('maailmat')),'PELI':lue('ydin/peli.js'),'KISA':lue('ydin/kisa.js'),'KUVA':lue(*kansio('ydin/kuva')),'AANI':lue('ydin/aani.js'),'OHJAUS':lue('ydin/ohjaus.js'),
+        'AJONEUVOT':lue(*kansio('ajoneuvot')),'MALLIT':lue(*kansio('ajoneuvot/mallit')),'KUSKIT':lue('kuskit/kuski.js'),'VAATTEET':lue('kuskit/vaatteet.js'),
+        'MAISEMA':lue('maisema/talot.js','maisema/luonto.js','maisema/valo.js',*kansio('maisema/radat'))}
 def kokoa():
     sivu=lue('sivu.html')
     for nimi,koodi in lohkot().items():

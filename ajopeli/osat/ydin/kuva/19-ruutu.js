@@ -8,7 +8,7 @@
       const b=g.bike,p=g.boy,x=p.on?b.x:p.x,z=p.on?b.z:p.z,near=d<34*(.6+.4*detail);
       vaihda(g,nro,near&&(n<1||n<2&&d<13)?1:2);
       if(!sees(cam,b.x,b.y+.9,b.z,2.2)&&!sees(cam,p.x,p.y+.9,p.z,2.2)){me.p=null;me.joints=null;continue}
-      if(d>75*(.55+.45*detail))kaukokuski(g,dt);else{drawBike(b,dt);boy(g,clock,dt);if(d<60)emit(g,dt)}
+      if(d>75*(.55+.45*detail))kaukokuski(g,dt);else{drawBike(g,dt);boy(g,clock,dt);if(d<60)emit(g,dt)}
       if(d<130){shade(b.x,floorAt(b.x,b.z,b.y+1),b.z,.85,.42*smooth((130-d)/40)*(b.air?.6:1));if(!p.on)shade(x,floorAt(x,z,p.y+1),z,.5,.36)}
     }
   }
@@ -20,7 +20,7 @@
     clock+=dt;blink=real;kick*=exp(-5.5*real);punch*=exp(-7*real);shove=shove.map(n=>n*exp(-8*real));if(reduced.matches){kick=punch=0;shove=[0,0]}
     shown.tris=shown.calls=0;for(const m of models){m.count=m.own=0;m.near=-1}
     const b=g.bike,p=g.boy;
-    vaihda(g,0,0);drawBike(b,dt);
+    vaihda(g,0,0);drawBike(g,dt);
     shot=camera(g,menu,dt,look,kierto);const {eye,view,lens}=shot;
     boy(g,clock,dt);daylight(g);
     // Korkealla sumu ohenee ja laakso avautuu. Maan tasalla se on ennallaan.
@@ -59,7 +59,7 @@
       const speed=p.on?b.v:0;terrain(shot,[p.x+sin(b.yaw)*speed*1.2,eye[1],p.z+cos(b.yaw)*speed*1.2]);
       u=use(roadProgram);gl.uniform3fv(u.center,center);gl.uniform4fv(u.under,under);
       for(const q of roadParts)if(sees(shot,q.x,q.y,q.z,q.r)){gl.bindVertexArray(q.v);gl.drawElements(gl.TRIANGLES,q.n,q.type,0);shown.calls++;shown.tris+=q.n/3}
-      u=use(waterProgram);gl.bindVertexArray(lakePart.v);gl.drawElements(gl.TRIANGLES,lakePart.n,lakePart.type,0);shown.calls++;
+      if(lakePart.n){u=use(waterProgram);gl.bindVertexArray(lakePart.v);gl.drawElements(gl.TRIANGLES,lakePart.n,lakePart.type,0);shown.calls++}
     }
     // Maisema saa auringon valon, hahmot osin kameran suunnasta: ne erottuvat vastavalossa.
     u=use(solid);gl.uniform3fv(u.KEY,lamp);paintModels(0,false);
@@ -90,10 +90,17 @@
   // Mitä ruudulla on, osittain eriteltynä: testit ja säätö.
   const debug=()=>{
     const name=new Map(),n=(k,v)=>{if(v&&v.vao)name.set(v,k);else if(Array.isArray(v))v.forEach((q,i)=>n(k+i,q));else if(v&&typeof v==='object')for(const i in v)n(k+'.'+i,v[i])},o={};
-    n('puu',flora);n('heina',tufts);n('talo',houses);n('talokauk',housesFar);for(const q of [0,1,2])n('kuski'+q,puku(Ajo.Kuskit.perus,q));bikeModels.forEach((m,q)=>n('kuski'+q,m));n('kaukokuski',kaukoMalli);n('pallo',ball);n('muu',{...things,wires,kite,crow,wing,flame,ember});for(const c of groves.values())name.set(c.model,'metsa');
+    n('puu',flora);n('heina',tufts);n('talo',houses);n('talokauk',housesFar);for(const q of [0,1,2])n('kuski'+q,puku(Ajo.Kuskit.perus,q));for(const k in Kulkuneuvot){for(const q of [0,1,2])n('kuski'+q,osatOf(Kulkuneuvot[k],q));n('kaukokuski',kerran(Kulkuneuvot[k].kauko))}n('pallo',ball);n('muu',{...things,wires,kite,crow,wing,flame,ember});for(const c of groves.values())name.set(c.model,'metsa');
     for(const m of models){const k=(name.get(m)||'?').replace(/^(kuski\d).*/,'$1'),q=o[k]||(o[k]={n:0,t:0,c:0});if(m.count){q.n+=m.count;q.t+=m.n/3*m.count*(m.ink?2:1);q.c+=m.ink?2:1}}
     return Object.entries(o).filter(e=>e[1].n).sort((a,b)=>b[1].t-a[1].t).map(([k,q])=>k+' kpl '+q.n+' kolm '+(q.t/1000).toFixed(0)+'k kutsut '+q.c).join('\n');
   };
-  return {draw,resize,reset,events,project,shown,debug,get yaw(){return cam?cam.yaw+cam.side:0},get cam(){return shot},counts:()=>({models:models.length,tiles:tiles.size,chosen:chosen.length}),
+  // Kuskit ja kulkuneuvot veistetään valmiiksi ennen lähtöä, ettei mikään nykäise, kun joku tulee ensi kertaa lähelle.
+  const varaa=l=>{for(const g of l){const K=kulkuneuvo(g);for(const q of [0,1,2]){osatOf(K,q);puku(g.boy.kortti,q)}kerran(K.kauko)}};
+  // Radan vaihto: kaikki tämän maailman näytönohjaimesta pois, jotta uusi mahtuu tilalle.
+  function vapauta(){
+    gl.bindVertexArray(null);gl.useProgram(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);for(let i=0;i<8;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,null)}
+    for(const [n,o] of luodut)gl['delete'+n](o);luodut.length=0;for(const n of ['Texture','Buffer','VertexArray','Framebuffer','Program'])delete gl['create'+n];
+  }
+  return {vapauta,varaa,draw,resize,reset,events,project,shown,debug,get yaw(){return cam?cam.yaw+cam.side:0},get cam(){return shot},counts:()=>({models:models.length,tiles:tiles.size,chosen:chosen.length}),
     adapt(level){quality=level;detail=lerp(.45,1,sat((level-.62)/.38));moteLimit=Math.round(lerp(150,320,sat((level-.62)/.38)));resize()}};
 }

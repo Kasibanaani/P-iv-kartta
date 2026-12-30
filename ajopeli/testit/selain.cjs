@@ -90,13 +90,13 @@ const parts={
     await vie(900,0);assert.equal(await (await go(2),page.isVisible('#palaa')),false);await page.evaluate(()=>{const {g}=ajoTila(),b=g.bike;b.x+=45;b.y=Maa.ground(b.x,b.z);b.set=b.v=0;Object.assign(g.boy,{x:b.x,y:b.y,z:b.z})});await go(12);assert.equal(await page.isVisible('#palaa'),true,'paluunappi');await layout(L+'eksynyt');await page.tap('#palaa');await go(12);assert.equal(await page.isVisible('#palaa'),false);assert.ok(await state('k.pelaaja.etaisyys')<4,'ei palannut');
     // Loppuun asti. Tulokset täyttyvät, kun muut tulevat maaliin, eikä mikään nappi liiku.
     await autolla(1e9);await go(1);assert.equal(await page.isVisible('#palaa'),false);await go(100);assert.equal(await state('s.mode'),'end');await layout(L+'tulokset');await t.shot('tulos'+w);
-    const aika=await state('s.store.paras');/* Testi hyppäsi alusta 900 metriin, joten aika on tavallista lyhyempi. */assert.ok(aika>70&&aika<260,'aika '+aika);assert.match(await page.textContent('#heading'),/^[1-4]\. sija$/);assert.equal(await page.textContent('#best'),'Uusi paras aika');assert.equal(await page.locator('.results tr').count(),4);assert.equal(await page.locator('.results tr.me').count(),1);
+    const aika=await state('s.store.paras["laakso/pyora"]');/* Testi hyppäsi alusta 900 metriin, joten aika on tavallista lyhyempi. */assert.ok(aika>70&&aika<260,'aika '+aika);assert.match(await page.textContent('#heading'),/^[1-4]\. sija$/);assert.equal(await page.textContent('#best'),'Uusi paras aika');assert.equal(await page.locator('.results tr').count(),4);assert.equal(await page.locator('.results tr.me').count(),1);
     const paikat=()=>page.$$eval('#actions button,.results tr',l=>l.map(e=>Math.round(e.getBoundingClientRect().top))),P=await paikat();await page.evaluate(()=>{for(let i=0;i<60;i++)window.go(60)});assert.deepEqual(await paikat(),P);assert.ok(await state('k.kuskit.every(q=>q.aika!==null)'),'joku jäi matkalle');assert.equal((await page.$$eval('.results td:last-child',l=>l.map(e=>e.textContent))).filter(x=>/^\d\.\d\d,\d\d$/.test(x)).length,4);
     // Uusinta yhdellä napautuksella.
     await page.tap('#actions button');await go(2);assert.equal(await state('s.mode'),'play');assert.equal(await state('k.tila'),'lahto');assert.ok(await state('k.t')<-3);
     await page.keyboard.press('Escape');await page.click('#actions button:last-child');await go(1);assert.equal(await page.isVisible('#bestInfo'),true);await layout(L+'koti ja paras aika');
     // Huonompi aika ei korvaa parasta. Aika säilyy, ja Karkun muisti on koskematon.
-    await page.reload();await page.evaluate(()=>window.go(2));assert.equal(await state('s.store.paras'),aika);await page.tap('#race0');await go(1);await page.evaluate(()=>{const {k}=ajoTila();k.t=60;k.tila='ajo'});await autolla(1e9,'valkoinen');await go(100);assert.equal(await state('s.store.paras'),aika);assert.match(await page.textContent('#best'),/^Paras aika \d\.\d\d,\d\d$/);
+    await page.reload();await page.evaluate(()=>window.go(2));assert.equal(await state('s.store.paras["laakso/pyora"]'),aika);await page.tap('#race0');await go(1);await page.evaluate(()=>{const {k}=ajoTila();k.t=60;k.tila='ajo'});await autolla(1e9,'valkoinen');await go(100);assert.equal(await state('s.store.paras["laakso/pyora"]'),aika);assert.match(await page.textContent('#best'),/^Paras aika \d\.\d\d,\d\d$/);
     assert.equal(await page.evaluate(()=>localStorage.getItem('karku:v1')),vanha);assert.deepEqual(await page.evaluate(()=>Object.keys(localStorage).sort()),['ajopeli:v1','karku:v1']);
     await t.close();
   },
@@ -141,9 +141,37 @@ const parts={
     for(const k in mitat){const l=[];for(const n of [1,5]){await aseta(k,n);l.push(await mitat[k]())}await page.evaluate(()=>{const {g}=ajoTila();if(g.bike.wing)Ajo.glide(g)});await aseta(k,oletus[k]);assert.ok(l[1]>l[0]*1.08+.004||l[0]<0&&l[1]>l[0]*.93+.001,'säätö ei vaikuta: '+nimet[k]+' '+l);console.log('    '+nimet[k].padEnd(20)+l.map(v=>v.toFixed(3)).join(' → '))}
     // Säätö säilyy sivun uudelleenlatauksen yli. Rikkinäinen muisti ei kaada peliä.
     await aseta('palautus',1);await page.reload();await page.evaluate(()=>window.go(2));assert.equal(await state('s.prefs.palautus'),1);await page.tap('#tuneHome');await go(1);await layout('säädöt');assert.equal(await valittu('palautus'),'1');await page.tap('#modal',{position:{x:6,y:6}});await go(1);assert.equal(await state('s.mode'),'home');await t.close();
-    for(const m of ['{rikki','{"saadot":{"kulma":9,"suora":"x","kaanto":2},"paras":-4}']){const q=await open(b,667,320,{muisti:{'ajopeli:v1':m}});assert.deepEqual(await q.state('s.prefs'),{...oletus,kaanto:m[1]==='r'?3:2});assert.equal(await q.state('s.store.paras'),null);await q.page.tap('#tuneHome');await q.go(1);await q.layout('säädöt pieni');await q.close()}
+    for(const m of ['{rikki','{"saadot":{"kulma":9,"suora":"x","kaanto":2},"paras":-4}']){const q=await open(b,667,320,{rata:null,muisti:{'ajopeli:v1':m}});assert.deepEqual(await q.state('s.prefs'),{...oletus,kaanto:m[1]==='r'?3:2});assert.deepEqual(await q.state('s.store.paras'),{});await q.page.tap('#tuneHome');await q.go(1);await q.layout('säädöt pieni');await q.close()}
     // Kisassa säädöt koskevat vain pelaajaa.
     const q=await open(b,844,390);await q.page.tap('#race0');await q.go(2);await q.page.tap('#pause');await q.page.locator('.tr[data-k="kulma"] button[data-n="5"]').tap();assert.deepEqual(await q.state('k.kuskit.map(q=>q.g.tuntuma.kulma===Ajo.tuntuma().kulma)'),[true,true,true,false]);await q.page.tap('#help');await q.go(1);await q.layout('ohjeet');await q.page.click('#actions button');await q.go(1);assert.equal(await q.state('s.mode'),'pause');await q.close();
+  },
+  // Radan ja kulkuneuvon valinta: tausta vaihtuu, valinta säilyy, parhaat ajat ovat erikseen ja vanha tallennus luetaan.
+  async valinta(b){
+    const t=await open(b,844,390,{rata:null}),{page,go,state,layout}=t,koot=()=>page.$$eval('#home button',l=>l.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round).join()}));
+    const valittu=id=>page.$$eval('#'+id+' [aria-pressed=true]',l=>l.map(e=>e.textContent).join()),valmis=()=>page.waitForFunction(()=>{const s=ajoTila();return s.view&&document.querySelector('#lataa').hidden});
+    // Näytönohjaimen muisti: vaihdossa edellinen maailma vapautetaan.
+    const gl=()=>page.evaluate(()=>window.elossa);await page.evaluate(()=>{window.elossa=0;const elavat=new Set();const G=WebGL2RenderingContext.prototype;for(const k of ['Buffer','Texture','VertexArray','Program','Framebuffer','Shader','Renderbuffer']){const c=G['create'+k],d=G['delete'+k];G['create'+k]=function(...v){const o=c.apply(this,v);elavat.add(o);window.elossa=elavat.size;return o};G['delete'+k]=function(o){elavat.delete(o);window.elossa=elavat.size;return d.call(this,o)}}});
+    assert.equal(await valittu('rata'),'Kanjoni');assert.equal(await valittu('kone'),'Moottoripyörä');await layout('valinta');const K=await koot(),maara={};
+    const vaihda=async v=>{await page.tap('[data-v='+v+']');assert.equal(await page.getAttribute('[data-v='+v+']','aria-pressed'),'true');assert.deepEqual(await koot(),K,'napit liikkuivat');await valmis();await go(2)};
+    let alku=null;for(const v of ['tunturi','laakso','kanjoni','tunturi','laakso','kanjoni']){await vaihda(v);assert.equal(await state('Maa.id'),v);assert.equal(await state('k.kuskit.length'),4);const n=await gl();if(maara[v]!==undefined)assert.ok(Math.abs(n-maara[v])<=2,v+': muistiin jäi '+(n-maara[v])+' osaa');maara[v]=n;await t.shot('koti-'+v)}
+    for(const v of ['karting','skuutti']){await vaihda(v);await page.waitForFunction(v=>ajoTila().g.ajoneuvo.id===v,v);assert.ok(await state('k.kuskit.every(q=>q.g.ajoneuvo.id==="'+v+'")'))}
+    // Nopea naputus: viimeinen jää voimaan, ja kisan voi aloittaa kesken latauksen.
+    await page.evaluate(()=>{for(const v of ['tunturi','laakso','tunturi'])document.querySelector('[data-v='+v+']').click();document.querySelector('#race0').click()});await go(2);assert.equal(await state('s.mode'),'play');assert.equal(await state('Maa.id'),'tunturi');assert.equal(await page.isVisible('#lataa'),false);assert.equal(await state('g.ajoneuvo.id'),'skuutti');
+    await page.tap('#pause');await go(1);await page.tap('#help');await go(1);const ohje=await page.textContent('.panel');assert.match(ohje,/Sähköskuutti/);assert.match(ohje,/60–110 km\/h/);assert.doesNotMatch(ohje,/Riippuliidin/);await layout('ohje skuutti');
+    await page.reload();await page.evaluate(()=>window.go(2));assert.equal(await valittu('rata'),'Tunturi');assert.equal(await valittu('kone'),'Sähköskuutti');await t.close();
+    // Ensimmäisen version tallennus: paras aika on laakson ja moottoripyörän, säädöt säilyvät.
+    const q=await open(b,667,320,{rata:null,muisti:{'ajopeli:v1':JSON.stringify({v:1,saadot:{kulma:4},aani:false,paras:123.45})}});await q.layout('valinta pieni');assert.equal(await q.page.isVisible('#bestInfo'),false);
+    await q.page.tap('[data-v=laakso]');await q.page.waitForFunction(()=>document.querySelector('#lataa').hidden);await q.go(2);assert.equal(await q.page.textContent('#bestInfo'),'Paras aika 2.03,4');assert.equal(await q.state('s.prefs.kulma'),4);await q.layout('valinta pieni, paras aika');
+    await q.page.tap('[data-v=karting]');await q.go(1);assert.equal(await q.page.isVisible('#bestInfo'),false);assert.deepEqual(JSON.parse(await q.page.evaluate(()=>localStorage['ajopeli:v1'])).paras,{'laakso/pyora':123.45});await q.close();
+  },
+  // Kierrosrata peukaloilla: kierrokset, oma nopeusasteikko, tulokset ja harjoittelun kierrosaika.
+  async kierros(b){
+    const t=await open(b,844,390,{rata:'kanjoni',kone:'karting'}),{page,go,state,touch,autolla,layout}=t;
+    await page.tap('#race0');await go(235);const veto=async(dy,ms=300)=>{await touch.press(1,700,340);await touch.slide(1,700,340+dy,ms);await go(2);await touch.lift(1);await go(2);return Math.round(await state('b.set*3.6'))};
+    assert.equal(await veto(-230),80);assert.equal(await veto(-230),150);assert.equal(await page.textContent('#lap'),'1/3');await go(90);assert.ok(await state('b.v')>9);await layout('kisa karting');
+    const C=await state('Maa.reitti.kierros.matka');await autolla(C+120);await go(12);assert.equal(await page.textContent('#lap'),'2/3');await autolla(1e9);await go(110);assert.equal(await state('s.mode'),'end');await layout('tulokset karting');assert.ok(await state('s.store.paras["kanjoni/karting"]')>90);assert.equal(await state('s.store.paras["kanjoni/pyora"]'),undefined);
+    await page.click('#actions button:last-child');await go(1);await page.tap('#practice');await go(2);assert.equal(await page.isVisible('#lap'),false);await autolla(C-150);await page.evaluate(()=>{ajoTila().k.pelaaja.botti=Kisa.tavat.punainen});
+    const nahty=await page.evaluate(()=>{const l=[];window.go(700,()=>{const e=document.querySelector('#time'),v=e.classList.contains('pysyy')?e.textContent:'';if(l.at(-1)!==v)l.push(v)});return l});assert.equal(nahty.length,3,'kierrosaika '+nahty);assert.match(nahty[1],/^0\.\d\d,\d$/);assert.match(await page.textContent('#time'),/^0\.0\d,\d$/,'kello ei alkanut alusta');await layout('harjoittelu karting');await t.close();
   },
   async tietokone(b){
     const t=await open(b,1440,900,{mobile:false}),{page,go,state,put,vie}=t;
@@ -154,17 +182,18 @@ const parts={
     await page.keyboard.press('Escape');assert.equal(await state('s.mode'),'pause');await t.layout('tietokone tauko');await page.keyboard.press('Escape');assert.equal(await state('s.mode'),'play');await t.close();
     const q=await open(b,1280,800,{mobile:false});await q.page.click('#race0');await q.go(230);await q.vie(900,0);await q.page.evaluate(()=>{const b=ajoTila().g.bike;b.x+=45;b.y=Maa.ground(b.x,b.z);b.set=0});await q.go(12);await q.page.keyboard.press('t');await q.go(10);assert.ok(await q.state('k.pelaaja.etaisyys')<4);await q.layout('tietokone kisa');await q.close();
   },
-  async kuorma(b){
-    // Piirron määrä, kun kaikki neljä kuskia ovat kuvassa ja kamera kaukana. Aika on ruudun oma laskenta ilman näytönohjainta.
-    const t=await open(b,844,390),{page}=t;await page.tap('#race0');await t.go(2);
+  kuorma(b){return kuorma(b,'laakso','pyora')},kuorma2(b){return kuorma(b,'kanjoni','karting')},kuorma3(b){return kuorma(b,'tunturi','skuutti')},kuorma4(b){return kuorma(b,'laakso','karting')}
+};
+// Piirron määrä, kun kaikki neljä kuskia ovat kuvassa ja kamera kaukana. Aika on ruudun oma laskenta ilman näytönohjainta.
+async function kuorma(b,rata,kone){
+    const t=await open(b,844,390,{rata,kone}),{page}=t;console.log('    '+rata+', '+kone);await page.tap('#race0');await t.go(2);
     const rows=await page.evaluate(()=>{const {k,prefs}=ajoTila(),l=[];prefs.distance=5;const mittaa=(nimi,n)=>{const a=[];let calls=0,tris=0;for(let i=0;i<n;i++){window.calls=window.tris=0;const t=performance.now();window.go(1);a.push(performance.now()-t);calls=Math.max(calls,window.calls);tris=Math.max(tris,window.tris)}a.sort((x,y)=>x-y);l.push([nimi,a[n>>1],a[Math.floor(n*.95)],calls,tris])};
       window.go(4);mittaa('lähtö',30);
-      for(let s=200;s<Maa.reitti.maali;s+=45){window.vie(s,20);k.kuskit.forEach((q,i)=>{if(q===k.pelaaja)return;const p=Kisa.piste(s+[9,16,40][i]),e=[-1.6,1.6,0][i],b=q.g.bike;Object.assign(b,{x:p.x+p.dz*e,z:p.z-p.dx*e,yaw:Math.atan2(p.dx,p.dz),v:20,slide:0,down:null,air:false});b.y=Maa.ground(b.x,b.z);Object.assign(q.g.boy,{on:true,fall:null,up:null,mount:0,x:b.x,y:b.y,z:b.z,yaw:b.yaw});q.i=p.i;q.s=s+9;q.aika=null;q.portti=k.pelaaja.portti});window.go(6);mittaa(String(s),5)}
+      for(let s=200;s<(Maa.reitti.kierros?.matka||Maa.reitti.maali);s+=45){window.vie(s,20);k.kuskit.forEach((q,i)=>{if(q===k.pelaaja)return;const p=Kisa.piste(s+[9,16,40][i]),e=[-1.6,1.6,0][i],b=q.g.bike;Object.assign(b,{x:p.x+p.dz*e,z:p.z-p.dx*e,yaw:Math.atan2(p.dx,p.dz),v:20,slide:0,down:null,air:false});b.y=Maa.ground(b.x,b.z);Object.assign(q.g.boy,{on:true,fall:null,up:null,mount:0,x:b.x,y:b.y,z:b.z,yaw:b.yaw});q.i=p.i;q.s=s+9;q.aika=null;q.portti=k.pelaaja.portti});window.go(6);mittaa(String(s),5)}
       return l});
     rows.sort((a,b)=>b[4]-a[4]);const kutsut=[...rows].sort((a,b)=>b[3]-a[3]);for(const [n,mid,high,calls,tris] of [...rows.slice(0,3),...kutsut.slice(0,3)])console.log('    '+n.padEnd(8)+mid.toFixed(1)+' ms, 95 % '+high.toFixed(1)+' ms, '+calls+' kutsua, '+Math.round(tris/1000)+' tuhatta kolmiota');
     for(const [n,mid,,calls,tris] of rows){assert.ok(mid<8,n+' '+mid);assert.ok(calls<310,n+' kutsuja '+calls);assert.ok(tris<560000,n+' kolmioita '+tris)}
     await t.close();
-  }
-};
+}
 selain(async b=>{for(const [name,f] of Object.entries(parts))if(!process.env.OSA||process.env.OSA===name){await f(b);console.log('ok  selain: '+name)}})
   .catch(e=>{console.error('VIRHE selain '+(process.env.OSA||'')+': '+(e.stack||e).toString().slice(0,900));process.exit(1)});

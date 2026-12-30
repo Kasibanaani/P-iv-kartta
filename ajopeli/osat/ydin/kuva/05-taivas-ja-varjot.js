@@ -30,7 +30,7 @@
       image.data[o*4]=255*(1-.92*smooth((s-h+.1)/2.2));image.data[o*4+3]=255;
     }
     const small=document.createElement('canvas');small.width=NX;small.height=NZ;small.getContext('2d').putImageData(image,0,0);
-    const W=1280,D=1760,c=document.createElement('canvas');c.width=W;c.height=D;
+    const W=1280,D=Math.round(W*(Z1-Z0)/(X1-X0)),c=document.createElement('canvas');c.width=W;c.height=D;
     const g=c.getContext('2d'),kx=W/(X1-X0),kz=D/(Z1-Z0);
     g.imageSmoothingEnabled=true;g.drawImage(small,0,0,W,D);
     g.setTransform(kx,0,0,kz,-X0*kx,-Z0*kz);
@@ -58,7 +58,7 @@
     for(const b of blocks)if(!b.rail)cast(b.x,b.z,b.a,b.hw,b.hd,min(b.h,14)*(b.why==='Seinä'?.82:1));
     for(const p of poles)cast(p.x,p.z,p.a,.14,.14,8);
     for(const p of props)if(p.k==='valo')cast(p.x,p.z,p.a,.09,.09,6);else if(p.k==='paali')cast(p.x,p.z,p.a,.6,.6,1.1);else if(p.k==='puomi')cast(p.x,p.z,p.a,p.w,.05,1.2);
-    cast(Maa.station.x,Maa.station.z,Maa.station.a,6.4,3.4,4.7);
+    if(Maa.station)cast(Maa.station.x,Maa.station.z,Maa.station.a,6.4,3.4,4.7);
     const t=texture(W,D,null,{inner:gl.RG8,format:gl.RG,clamp:1,plain:1});
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,gl.RG,gl.UNSIGNED_BYTE,c);
     gl.generateMipmap(gl.TEXTURE_2D);

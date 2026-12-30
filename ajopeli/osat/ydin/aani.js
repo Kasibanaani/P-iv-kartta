@@ -30,7 +30,7 @@ function pelinaanet(){
     pulse.connect(mixer);buzz.connect(buzzGain).connect(mixer);puffs.connect(puffFilter).connect(chop).connect(puffGain).connect(mixer);
     mixer.connect(shaper).connect(body).connect(muffler).connect(engine).connect(out);
     for(const o of [pulse,buzz,chopper])o.start();puffs.start();
-    loops={pulse,buzz,buzzGain,chopper,puffGain,muffler,engine,wind:noiseLoop(pink,filter('bandpass',420,.6)),tyre:noiseLoop(pink,filter('lowpass',520,.7)),skid:noiseLoop(N,filter('bandpass',1150,3.2)),air:noiseLoop(pink,filter('lowpass',260,.4)),rocket:noiseLoop(pink,filter('lowpass',520,.9))};
+    loops={pulse,buzz,buzzGain,chopper,puffGain,muffler,engine,wind:noiseLoop(pink,filter('bandpass',420,.6)),tyre:noiseLoop(pink,filter('lowpass',520,.7)),skid:noiseLoop(N,filter('bandpass',1150,3.2)),vinku:(()=>{const f=filter('bandpass',900,.5),g=gain(0),o=[1,2.02,3.01].map((k,i)=>{const n=ctx.createOscillator(),v=gain([.8,.34,.12][i]);n.type=i?'triangle':'sine';n.connect(v).connect(f);n.start();return n});f.connect(g).connect(out);return {o,f,g}})(),air:noiseLoop(pink,filter('lowpass',260,.4)),rocket:noiseLoop(pink,filter('lowpass',520,.9))};
     // Lähin kilpailija: yksi kevyt moottori, jonka puoli ja etäisyys kuuluvat.
     const o=ctx.createOscillator(),f=filter('lowpass',620,1.4),g=gain(0),p=ctx.createStereoPanner?.()||gain(1);o.type='sawtooth';o.connect(f).connect(g).connect(p).connect(out);o.start();loops.muu={o,f,g,p};
   }
@@ -66,10 +66,13 @@ function pelinaanet(){
   function frame(g,playing,dt,yaw,muut=[]){
     if(!ctx||ctx.state!=='running')return;
     const l=loops,b=g.bike,p=g.boy,ride=p.on&&!p.fall,v=abs(b.v),k=playing&&on?1:0,far=ride?1:1/(1+hypot(b.x-p.x,b.z-p.z)*.09),running=b.rpm>.03||ride;
-    const rpm=max(.10,b.rpm),hz=34+118*rpm;
+    // Pyörä jyrisee, karting käy korkeammalla ja kireämmin, ja skuutti vain vinkuu vauhdin mukaan.
+    const laji=g.ajoneuvo.id,sahko=laji==='skuutti',kart=laji==='karting',rpm=max(.10,b.rpm),hz=kart?56+172*rpm:34+118*rpm;
     set(l.pulse.frequency,hz,.03);set(l.buzz.frequency,hz*2.01,.03);set(l.chopper.frequency,hz*.5,.03);
-    set(l.buzzGain.gain,.10+.34*b.gas,.05);set(l.puffGain.gain,.30+.5*b.gas,.05);set(l.muffler.frequency,380+1500*rpm*(.35+.65*b.gas)+500*b.gas,.05);
-    set(l.engine.gain,k*far*(running?(ride?.085+.17*b.gas+.05*rpm:.07*b.rpm):0),.07);
+    set(l.buzzGain.gain,.10+.34*b.gas,.05);set(l.puffGain.gain,.30+.5*b.gas,.05);set(l.muffler.frequency,(380+1500*rpm*(.35+.65*b.gas)+500*b.gas)*(kart?1.45:1),.05);
+    set(l.engine.gain,sahko?0:k*far*(kart?.82:1)*(running?(ride?.085+.17*b.gas+.05*rpm:.07*b.rpm):0),.07);
+    if(sahko){const f=130+21*v+26*b.gas;l.vinku.o.forEach((o,i)=>set(o.frequency,f*[1,2.02,3.01][i],.05));set(l.vinku.f.frequency,420+34*v,.06)}
+    set(l.vinku.g.gain,sahko?k*far*(ride?sat(v/2.5)*(.035+.075*b.gas+.035*b.brake):0):0,.06);
     set(l.wind.g.gain,k*(ride?.42*sat((v-6)/32)**1.6:0));set(l.wind.f.frequency,320+22*min(v,75));
     const tar=b.tar??1,ground=ride&&!b.air&&!b.wing?1:0;
     set(l.rocket.g.gain,k*(ride&&b.wing?.20+.34*b.gas:0),.10);set(l.rocket.f.frequency,300+620*b.gas+1.6*v,.10);
@@ -77,7 +80,7 @@ function pelinaanet(){
     set(l.skid.g.gain,k*ground*tar*sat(b.skid*1.4-.35)*sat(v/8)*.20,.03);set(l.skid.f.frequency,900+16*v);
     set(l.air.g.gain,k*tausta.ilma,.4);set(l.air.f.frequency,tausta.savel,.4);
     let lahin=null,m=60;for(const q of muut){const c=q.bike,d=hypot(c.x-p.x,c.z-p.z);if(d<m){m=d;lahin=c}}
-    if(lahin){const x=lahin.x-p.x,z=lahin.z-p.z,e=l.muu,r=max(.10,lahin.rpm);set(e.o.frequency,40+128*r,.05);set(e.f.frequency,380+900*r,.05);if(e.p.pan)set(e.p.pan,max(-.8,min(.8,(x*cos(yaw)-z*sin(yaw))/max(6,m))),.08)}
+    if(lahin){const x=lahin.x-p.x,z=lahin.z-p.z,e=l.muu,r=max(.10,lahin.rpm);set(e.o.frequency,sahko?130+21*abs(lahin.v):kart?60+176*r:40+128*r,.05);set(e.f.frequency,sahko?260+12*abs(lahin.v):380+900*r,.05);if(e.p.pan)set(e.p.pan,max(-.8,min(.8,(x*cos(yaw)-z*sin(yaw))/max(6,m))),.08)}
     set(l.muu.g.gain,k*(lahin?.075*(.35+.65*lahin.rpm)*sat(1.15-m/52)**2:0),.09);
     if(!k)return;
     live+=dt;

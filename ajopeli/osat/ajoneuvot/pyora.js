@@ -16,5 +16,9 @@
     // kulma: perän suurin kulma (rad) hitaasti ja lujaa. sivu ja vauhti: luisu ulos ja vauhdin menetys. kaanto: paljonko kääntyminen tiukkenee.
     sladi:{kulma:[.74,.46],pehmea:.10,sivu:[4,.10],vauhti:[.6,.05],kaanto:.28},
     // Kohtisuora vauhti m/s, josta kaadutaan: kaide, pehmeä este, muu este, toisen kuskin kylki ja perä.
-    kestaa:{kaide:12.5,pehmea:16,muu:9.6,kylki:6.4,pera:10.5}
+    kestaa:{kaide:12.5,pehmea:16,muu:9.6,kylki:6.4,pera:10.5},
+    // osuma: mistä kohdista (eteen, taakse) ja kuinka leveästi esteisiin osutaan. keula: keulimisen määrä. horju: kuinka paljon osuma horjuttaa.
+    osuma:{eteen:.80,taakse:-.42,sade:.33},keula:1,horju:1,liidin:true,
+    // Bottien rohkeus mutkassa ja lisäväli toiseen kuskiin. keho: kuskin nivelet kyydissä, null on pyörän asento (peli.js, riding).
+    botti:{pito:1,tila:0},keho:null
   };

@@ -1,5 +1,5 @@
 // Kisa: reitti, tarkistuspisteet, botit, töniminen ja tulokset. Jokainen kuski ajaa samalla fysiikalla (Ajo). Ei piirtoa eikä selainta.
-const Kisa=(()=>{
+function teeKisa(Maa,Ajo){
   'use strict';
   const {min,max,sin,cos,sqrt,abs,hypot,atan2,atan,floor,round,sign,PI}=Math;
   const {clamp,sat,lerp,smooth,follow,wrap,water,ground}=Maa,R=Maa.reitti,L=R.line,VALI=R.vali,N=L.length,h=Ajo.step;
@@ -32,28 +32,29 @@ const Kisa=(()=>{
     valkoinen:{nro:3,nimi:'Valkoinen',vari:0xece8df,pito:11.8,jarru:7,huippu:41.5,sora:.76,sladi:0,virhe:.05,tila:1.8,hyppy:1.4,lahto:.44}
   };
   // Nopeus joka kohdassa: mutka, mäki ja jarrutusmatka seuraavaan mutkaan.
-  function vauhdit(T){
-    const v=new Float32Array(N),{mutka,harja,sora}=linja,M=Ajo.Ajoneuvot.pyora.huippu;
-    for(let i=0;i<N;i++)v[i]=min(T.huippu,sora[i]?M.hiekka*T.huippu/50:99,sqrt(T.pito*(sora[i]?T.sora:1)/max(1e-4,abs(mutka[i]))),sqrt(Ajo.G*T.hyppy/max(1e-4,harja[i])));
+  function vauhdit(T,A){
+    const v=new Float32Array(N),{mutka,harja,sora}=linja,M=A.huippu,huippu=T.huippu*M.tie/50.02;
+    for(let i=0;i<N;i++)v[i]=min(huippu,sora[i]?M.hiekka*T.huippu/50:99,sqrt(T.pito*A.botti.pito*(sora[i]?T.sora:1)/max(1e-4,abs(mutka[i]))),sqrt(Ajo.G*T.hyppy/max(1e-4,harja[i])));
     // Harjan jälkeen pyörä on ilmassa: siellä ei jarruteta.
     const lento=new Uint8Array(N);for(let i=0;i<N;i++)if(harja[i]>.012)for(let j=i;j<min(N,i+11);j++)lento[j]=1;
     for(let i=N-2;i>=0;i--)v[i]=min(v[i],sqrt(v[i+1]**2+2*(lento[i]?.6:T.jarru*(sora[i]?.72:1))*VALI));
     return v;
   }
-  for(const k in tavat)tavat[k].vauhti=vauhdit(tavat[k]);
+  // Lasketaan ajoneuvoa kohti kerran, kun sitä ensimmäisen kerran tarvitaan.
+  const taulut=new Map(),vauhtiOf=(T,A)=>{const k=T.nro+A.nimi;let v=taulut.get(k);if(!v)taulut.set(k,v=vauhdit(T,A));return v};
   const arpoja=n=>()=>{n=n+0x6D2B79F5|0;let t=Math.imul(n^n>>>15,1|n);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 
   /* ---- Uusi kisa ---- */
   const LASKENTA=3.4,HARJOITUS=1.0;
   // Lähtöruudukko 2 × 2: rauhallisin edessä, pelaaja viimeisenä. Kohta on metriä lähtöviivasta taaksepäin ja sivuun.
   const ruudut=[[4,-1.7],[7.5,1.7],[11,-1.7],[14.5,1.7]];
-  function luo({laji='kisa',saadot,siemen=1,botit=['valkoinen','sininen','punainen']}={}){
-    const kisa=laji==='kisa',k={laji,tila:'lahto',t:-(kisa?LASKENTA:HARJOITUS),events:[],askel:0,maalissa:0,kuskit:[]};
+  function luo({laji='kisa',saadot,siemen=1,ajoneuvo='pyora',botit=['valkoinen','sininen','punainen']}={}){
+    const kisa=laji==='kisa',k={laji,ajoneuvo,tila:'lahto',t:-(kisa?LASKENTA:HARJOITUS),events:[],askel:0,maalissa:0,kuskit:[]};
     const lista=kisa?[...botit,null]:[null];
     lista.forEach((b,n)=>{
       const [taa,sivu]=kisa?ruudut[n]:[5,1.2],p=piste(R.alku-taa),paikka={x:p.x+p.dz*sivu,z:p.z-p.dx*sivu,yaw:atan2(p.dx,p.dz)};
-      const g=Ajo.fresh({paikka,liidin:!kisa,saadot:b?undefined:saadot});
-      const q={g,botti:b?tavat[b]:null,avain:b||'pelaaja',nro:b?tavat[b].nro:0,nimi:b?tavat[b].nimi:'Sinä',vari:b?tavat[b].vari:null,i:p.i,s:R.alku-taa,portti:0,etaisyys:0,aika:null,sija:n+1,ohi:false,ulkona:0,jumissa:0,suoja:0,vesi:0,liitanyt:false,siirto:0,
+      const g=Ajo.fresh({paikka,ajoneuvo,liidin:!kisa,saadot:b?undefined:saadot});
+      const q={g,botti:b?tavat[b]:null,avain:b||'pelaaja',nro:b?tavat[b].nro:0,nimi:b?tavat[b].nimi:'Sinä',vari:b?tavat[b].vari:null,i:p.i,s:R.alku-taa,portti:0,etaisyys:0,aika:null,kierrokset:[],vauhti:b?vauhtiOf(tavat[b],Ajo.Ajoneuvot[ajoneuvo]):null,sija:n+1,ohi:false,ulkona:0,jumissa:0,suoja:0,vesi:0,liitanyt:false,siirto:0,
         rnd:arpoja(siemen*97+n*13),o:{steer:0,set:0,brake:0,pull:0,x:0,y:0,slide:0},sivu:0,virhe:null,mutkassa:false,paiva:1,aalto:0,kosketus:0,vaisto:0};
       q.paiva=.985+.035*q.rnd();q.aalto=q.rnd()*6;k.kuskit.push(q);if(!b)k.pelaaja=q;
     });
@@ -69,9 +70,11 @@ const Kisa=(()=>{
     const p=L[j],eteen=(b.x-p.x)*p.dx+(b.z-p.z)*p.dz;q.etaisyys=abs((b.x-p.x)*p.dz-(b.z-p.z)*p.dx)+max(0,abs(eteen)-VALI);q.sivulla=(b.x-p.x)*p.dz-(b.z-p.z)*p.dx;
     const s=p.s+clamp(eteen,-VALI,VALI);
     if(q.portti<R.portit.length){
-      const e=R.portit[q.portti],c=piste(e);
-      if(hypot(c.x-b.x,c.z-b.z)<PORTTI&&s>e-1.5){
+      const e=R.portit[q.portti],c=piste(e),C=R.kierros,viiva=C&&(q.portti+1)%C.portteja===0;
+      if(hypot(c.x-b.x,c.z-b.z)<PORTTI&&s>(viiva?e-1e-6:e-1.5)){
         // Kisan aika lasketaan maaliviivasta, ei portin reunasta.
+        // Kierros tulee täyteen lähtöviivalla. Harjoittelussa niitä riittää: matka siirtyy kierroksen taaksepäin.
+        if(viiva){const alku=q.kierrokset.reduce((a,b)=>a+b,0);q.kierrokset.push(k.t-alku);k.events.push({k:'kierros',q,n:q.kierrokset.length,aika:k.t-alku});if(k.laji==='harjoitus'&&(q.portti+1)/C.portteja>=2){q.portti-=C.portteja-1;q.i=j-C.pisteet;q.s=s-C.matka;return}}
         if(q.portti===R.portit.length-1){if(s>=e&&q.etaisyys<PORTTI){q.portti++;q.aika=k.t;q.sija=++k.maalissa;k.events.push({k:'maali',q})}}
         else{q.portti++;k.events.push({k:'portti',q})}
       }
@@ -79,6 +82,8 @@ const Kisa=(()=>{
     const raja=q.portti<R.portit.length?R.portit[q.portti]:1e9;
     q.ohi=s>raja+6;q.i=q.ohi?min(j,Math.ceil(raja/VALI)+6):j;q.s=min(s,raja);
   }
+  // Meneillään oleva kierros 1…n.
+  const kierros=q=>R.kierros?min(q.botti||q.aika!==null?R.kierros.n:99,q.kierrokset.length+1):1;
   const jaljella=q=>max(0,R.maali-q.s);
   function sijat(k){
     const l=k.kuskit.filter(q=>q.aika===null).sort((a,b)=>b.s-a.s);l.forEach((q,i)=>q.sija=k.maalissa+i+1);
@@ -86,7 +91,7 @@ const Kisa=(()=>{
 
   /* ---- Palautus reitille ---- */
   function palautuspaikka(k,q){
-    let s=max(3,min(q.s,q.portti?1e9:R.alku));
+    let s=max(3,q.s);
     // Ei veteen eikä toisen kuskin päälle.
     for(let n=0;n<12;n++){const p=piste(s);if(water(p.x,p.z)<ground(p.x,p.z)+.1)break;s-=4}
     const p=piste(s);let paras=0,pisteet=-1;
@@ -111,7 +116,7 @@ const Kisa=(()=>{
   /* ---- Botti ----
      Päättää 30 kertaa sekunnissa: kohde ajolinjalta, vauhti taulukosta, väistöt muista kuskeista. */
   function paata(k,q,dt){
-    const T=q.botti,b=q.g.bike,o=q.o,v=max(0,b.v),i=q.i;
+    const T=q.botti,b=q.g.bike,o=q.o,v=max(0,b.v),i=q.i,TILA=T.tila+q.g.ajoneuvo.botti.tila;
     if(!q.g.boy.on||b.air){o.steer*=.8;o.slide=0;o.brake=0;return}
     // Virhe: mutkaan tullaan liian lujaa tai linja lipsuu. Se päätetään mutkan alussa.
     const edessa=min(N-1,i+3+round(v*.55/VALI)),tiukka=abs(linja.mutka[edessa])>1/70;
@@ -123,11 +128,11 @@ const Kisa=(()=>{
     for(const e of k.kuskit){
       if(e===q||e.g.bike.wing)continue;
       const c=e.g.bike,ds=e.g.boy.on?e.s-q.s:((c.x-b.x)*L[i].dx+(c.z-b.z)*L[i].dz),oma=q.sivulla,toinen=e.g.boy.on?e.sivulla:(c.x-L[i].x)*L[i].dz-(c.z-L[i].z)*L[i].dx,rako=toinen-oma,suhde=v-(e.g.boy.on?c.v:0);
-      if(abs(ds)<2.6&&abs(rako)<T.tila+.9){aie+=-sign(rako||q.rnd()-.5)*(T.tila+.9-abs(rako))*1.2;varaa=1}
+      if(abs(ds)<2.6&&abs(rako)<TILA+.9){aie+=-sign(rako||q.rnd()-.5)*(TILA+.9-abs(rako))*1.2;varaa=1}
       else if(ds>0&&ds<9+max(0,suhde)*2.2&&suhde>-1.5){
         const linjalla=linja.ohi[min(N-1,i+3)]+q.sivu;
-        if(abs(toinen-linjalla)<T.tila+.7){
-          const vas=toinen-(T.tila+.75),oik=toinen+(T.tila+.75),kohti=abs(vas-linjalla)<abs(oik-linjalla)&&vas>-w||oik>w?vas:oik;
+        if(abs(toinen-linjalla)<TILA+.7){
+          const vas=toinen-(TILA+.75),oik=toinen+(TILA+.75),kohti=abs(vas-linjalla)<abs(oik-linjalla)&&vas>-w||oik>w?vas:oik;
           if(kohti>-w-.3&&kohti<w+.3)aie+=kohti-linjalla;else katto=min(katto,max(3,(e.g.boy.on?c.v:0)+(ds-4)*.5));
           if(ds<4.5&&abs(rako)<1.0)katto=min(katto,max(2,(e.g.boy.on?c.v:0)+.5));
           varaa=1;
@@ -143,7 +148,7 @@ const Kisa=(()=>{
     // Pyörän kallistus tulee viiveellä, joten jo alkanut käännös lasketaan mukaan.
     const tie=linja.mutka[min(N-1,i+2)]*v,D=max(1.5,hypot(X-b.x,Z-b.z)),e=wrap(atan2(X-b.x,Z-b.z)-b.yaw-atan(b.slide/max(6,v))*(.6+.35*pehmea)-(b.turn-tie)*(v>8?.16:0)),kaari=2*sin(clamp(e,-1.45,1.45))/D,M=q.g.ajoneuvo;
     const ohjaus=v<6?e*1.5:atan(kaari*v*v/(9.8*M.kaarre))/(M.kallistus.hidas+M.kallistus.nopea*smooth(v/M.kallistus.vauhti));
-    let vauhti=T.vauhti[min(N-1,i+1)]*q.paiva*(q.virhe?q.virhe.vauhti:1);
+    let vauhti=(q.vauhti||=vauhtiOf(T,q.g.ajoneuvo))[min(N-1,i+1)]*q.paiva*(q.virhe?q.virhe.vauhti:1);
     const harha=abs(q.sivulla-lin-q.sivu);if(harha>1.6)vauhti*=max(.5,1-(harha-1.6)*.09);if(q.etaisyys>L[i].w+1)vauhti=min(vauhti,17);if(abs(e)>.7)vauhti=min(vauhti,9);
     vauhti=min(vauhti,katto);
     const kaanto=lerp(1,.78,pehmea);o.steer=clamp(ohjaus,-kaanto,kaanto);o.set=max(4,vauhti);o.brake=v>vauhti+1.6?min(sat((v-vauhti)/5),lerp(1,abs(o.steer)>.45?.25:.9,pehmea)):0;o.pull=0;
@@ -170,9 +175,9 @@ const Kisa=(()=>{
     if(p.botti)p.kosketus+=h*2.2;if(q.botti)q.kosketus+=h*2.2;
     for(const e of [p,q])if(e.kosketus>.9){e.kosketus=0;e.vaisto=.9}
     const nop=c=>[sin(c.yaw)*c.v+cos(c.yaw)*c.slide,cos(c.yaw)*c.v-sin(c.yaw)*c.slide],[ax,az]=nop(a),[bx,bz]=nop(b),into=-((ax-bx)*nx+(az-bz)*nz);if(into<=0)return;
-    const j=1.25*into/(1/ma+1/mb),anna=(c,x,z)=>{const u=sin(c.yaw),v=cos(c.yaw);c.v+=x*u+z*v;c.slide=clamp(c.slide+x*v-z*u,-9,9);c.wobble=min(.85,c.wobble+into*.03);c.lean=clamp(c.lean+(x*v-z*u)*.035,-.7,.7)};
+    const j=1.25*into/(1/ma+1/mb),anna=(M,c,x,z)=>{const u=sin(c.yaw),v=cos(c.yaw);c.v+=x*u+z*v;c.slide=clamp(c.slide+x*v-z*u,-9,9);c.wobble=min(.85,c.wobble+into*.03*M.horju);c.lean=clamp(c.lean+(x*v-z*u)*.035*M.keula,-.7,.7)};
     const kylki=c=>abs(nx*sin(c.yaw)+nz*cos(c.yaw))<.7;
-    anna(a,nx*j/ma,nz*j/ma);anna(b,-nx*j/mb,-nz*j/mb);
+    anna(MA,a,nx*j/ma,nz*j/ma);anna(MB,b,-nx*j/mb,-nz*j/mb);
     if(into>.8)k.events.push({k:'tonaisy',power:sat(into/8),x:(a.x+b.x)/2,y:a.y+.6,z:(a.z+b.z)/2,p,q});
     const kaada=(g,M,c,x,z)=>{const raja=(kylki(c)?M.kestaa.kylki:M.kestaa.pera);if(into>raja)Ajo.crash(g,'Osuma',[x*into*.4,z*into*.4])};
     // Keulallaan osuva kestää enemmän kuin kylkeen saanut.
@@ -214,6 +219,8 @@ const Kisa=(()=>{
     const p=L[min(N-1,i+2+round(v*.3/VALI))],puoli=clamp((q.sija%2?1:-1)*1.5,-p.w+1,p.w-1),X=p.x+p.dz*puoli,Z=p.z-p.dx*puoli,e=wrap(atan2(X-b.x,Z-b.z)-b.yaw),tilaa=max(0,(N-1-i)*VALI-14-q.sija*5);
     o.set=min(24,sqrt(2*7*tilaa));if(tilaa<3)o.set=0;o.brake=v>o.set+1?sat((v-o.set)/4):0;o.steer=v<2?0:clamp(e*2.2,-1,1);o.slide=0;o.pull=0;void dt;
   }
-  return {luo,advance,palauta,eksynyt,jaljella,piste,linja,tavat,LASKENTA,reitti:R,matka:R.maali-R.alku};
-})();
-if(typeof module!=="undefined")module.exports=Kisa;
+  return {luo,advance,palauta,eksynyt,jaljella,kierros,piste,linja,tavat,LASKENTA,reitti:R,matka:R.maali-R.alku};
+}
+/* Valittu rata ja sen säännöt. Vaihto tekee kaiken uudestaan, joten edellisestä maailmasta ei jää mitään. */
+let Maa=null,Ajo=null,Kisa=null;
+function lataaRata(id){Maa=Maailmat[id]();Maa.id=id;Ajo=teeAjo(Maa);Kisa=teeKisa(Maa,Ajo)}

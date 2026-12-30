@@ -23,75 +23,26 @@
   // Kevyimmällä mallilla ei ole ääriviivaa: kaukaa sitä ei erota, ja puolet piirtokutsuista jää pois.
   const viivatta=o=>{for(const v of Object.values(o))if(v&&v.vao)v.ink=0;else if(v&&typeof v==='object')viivatta(v);return o};
   const puku=(k,tarkkuus)=>{const o=kerran(Vaatteet.perus,k.varit,TARKKUUS[tarkkuus]);return tarkkuus===2?viivatta(o):o};
-  /* ---- Moottoripyörä: itse rakennettu. Matala runko, ylileveät nappularenkaat, polttomoottorin rinnalla sähköveto takanavassa.
-     Vasemmalla akkukanisteri ja oranssi kaapeli, oikealla kaksi lyhyttä putkea. Origo maassa, z eteen. ---- */
+  /* ---- Kulkuneuvojen mallit ja kuskin asento kyydissä: osat/ajoneuvot/mallit. Yksi tiedosto kulkuneuvoa kohti.
+     osat(q) tekee mallit tarkkuuskertoimella q: body, front ja pyörien mallit. pyorat luettelee pyörät: malli, paikka [x,y,z], säde, etu (kääntyy ohjauksesta) ja leveys.
+     ohjaus: keulan nivel ja akseli, tai kartingissa pelkät pyörät ja ratti. ---- */
   const metal={tank:C1,tank2:0xf3e6c4,dark:0x2b2a33,steel:0xb8bcc6,black:0x24222a,seat:0x4a3a3a,rust:0xa86a4a,rim:0xcfae62,red:0xff5a3c,lamp:0xfff1c4,glow:0x7dfbe6,cable:0xff9a3a,frame:0x3b3746,crate:0xe0a63a};
-  const wheelR=.330,axleF=.86,axleB=-.70,headAt=[.93,.50],headAxis=[.575,-.38];
-  const pyoramalli=q=>{
-    const veista=(ps,h)=>sculpt(ps,h*q);
-    const bolt=metal.frame,fin=0x8a8e9b,left=(x,a,b)=>x<0?a:b;
-    const body=veista([
-      // Kotelo on hitsattu levyistä: keula leveä, vasen kylki paikattu ruosteisella levyllä.
-      swing(box(0,.800,.185,.158,.092,.300,.050,(x,y,z)=>abs(x)<.042?metal.tank2:x<-.10&&z>-.02&&z<.22&&y<.86?metal.rust:metal.tank,.02),'x',[0,.800,.185],.13),
-      both(swing(box(.205,.735,.400,.034,.100,.140,.022,(x,y,z)=>z>.500?bolt:y>.780?metal.tank2:z>.375&&abs(y-.70)<.055&&((y-.645)/.037+9)%1<.5?bolt:metal.tank,.015),'y',[.205,.735,.400],-.20)),
-      // Matala satula ja lyhyt perä, takarengas jää näkyviin.
-      swing(box(0,.785,-.270,.142,.050,.255,.042,metal.seat,.02),'x',[0,.785,-.270],-.08),swing(box(0,.838,-.560,.132,.072,.135,.040,(x,y,z)=>abs(x)<.042?metal.tank2:metal.tank,.03),'x',[0,.838,-.560],-.24),
-      box(0,.850,-.700,.124,.022,.020,.010,metal.red),box(0,.790,-.660,.158,.022,.040,.014,bolt),
-      // Putkirunko.
-      both(cap(.060,.905,.490,.190,.640,.020,.026,.026,bolt)),both(cap(.190,.640,.020,.140,.775,-.580,.026,.024,bolt)),both(cap(.060,.860,.500,.185,.360,.330,.028,.026,bolt)),both(cap(.185,.360,.330,.200,.340,-.160,.028,.030,bolt)),both(cap(.200,.340,-.160,.190,.640,.020,.028,.026,bolt)),
-      // Moottori: matala lohko, ripasylinteri ja kopat. Oikealla kytkinkoppa, vasemmalla hehkuva staattori.
-      box(0,.450,.080,.170,.140,.215,.045,metal.steel,.02),...[0,1,2,3].map(i=>box(0,.600+.042*i,.120+.012*i,.172,.0130,.135,.010,i&1?fin:bolt)),
-      cap(.150,.450,.030,.232,.450,.030,.118,.100,bolt,.01),cap(.225,.450,.030,.244,.450,.030,.066,.060,fin,.004),
-      cap(-.150,.450,.030,-.226,.450,.030,.122,.112,bolt,.01),swing(ring(-.232,.450,.030,.080,.022,.024,metal.glow),'z',[-.232,.450,.030],PI/2),cap(-.226,.450,.030,-.250,.450,.030,.046,.040,metal.rim),
-      box(0,.285,.060,.150,.020,.230,.014,fin),
-      // Akkukanisteri ja kaapeli takanapaan.
-      box(-.245,.600,-.300,.062,.098,.135,.026,(x,y,z)=>abs(z+.300)<.022||abs(z+.395)<.016||abs(z+.205)<.016?bolt:metal.crate),box(-.309,.640,-.300,.008,.018,.085,.006,metal.glow),
-      cap(-.262,.520,-.420,-.300,.450,-.560,.017,.017,metal.cable,.008),cap(-.300,.450,-.560,-.285,wheelR+.02,-.690,.017,.017,metal.cable,.008),
-      // Lyhyet putket oikealla.
-      cap(.160,.660,.250,.262,.560,.120,.036,.038,metal.rust,.01),cap(.262,.560,.120,.272,.590,-.180,.040,.042,metal.rust,.01),cap(.272,.590,-.180,.288,.665,-.600,.058,.062,metal.steel,.008),cap(.288,.665,-.600,.289,.674,-.650,.042,.042,metal.black),
-      cap(.165,.600,.220,.268,.455,.100,.034,.036,metal.rust,.01),cap(.268,.455,.100,.276,.470,-.180,.038,.040,metal.rust,.01),cap(.276,.470,-.180,.290,.530,-.560,.052,.056,metal.steel,.008),cap(.290,.530,-.560,.291,.538,-.610,.038,.038,metal.black),
-      // Rakettimoottori: samaa putkea kuin pakoputket, suutin taaksepäin ja kaksi pantaa kiinni perässä.
-      cap(0,.955,-.440,0,.975,-.820,.062,.066,metal.steel,.008),cap(0,.955,-.440,0,.953,-.400,.050,.034,metal.rust,.01),cap(0,.976,-.835,0,.982,-.945,.050,.084,metal.rust,.004),cap(0,.983,-.946,0,.984,-.962,.060,.060,metal.black),
-      ...[-.52,-.74].map(z=>box(0,.915,z,.074,.052,.016,.010,bolt,.008)),cap(.058,.930,-.470,.120,.800,-.380,.014,.014,metal.cable,.006),
-      // Leveä takahaarukka ja kaksi näkyvää iskunvaimenninta.
-      both(cap(.215,.400,-.130,.238,wheelR,axleB,.044,.040,fin)),both(cap(.232,wheelR,axleB-.020,.262,wheelR,axleB-.020,.050,.044,bolt)),
-      both(cap(.205,.450,-.500,.165,.760,-.400,.022,.024,metal.steel)),both(cap(.200,.500,-.484,.177,.670,-.430,.040,.040,metal.red-0x2a1a10)),
-      both(cap(.200,.365,.050,.300,.365,.050,.022,.026,metal.black))
-    ],.0310);
-    const front=veista([
-      // Paksu ylösalainen haarukka leveän renkaan ympärillä.
-      both(cap(.190,wheelR,axleF,.180,.590,.720,.034,.036,metal.steel)),both(cap(.180,.590,.720,.160,.985,.464,.052,.050,(x,y,z)=>y<.645?bolt:y>.705&&y<.790?metal.tank:metal.tank2)),both(cap(.170,wheelR,axleF,.226,wheelR,axleF,.046,.044,bolt)),
-      swing(box(0,.790,.592,.200,.026,.052,.016,bolt),'x',[0,.790,.592],.58),swing(box(0,.965,.477,.190,.024,.052,.016,bolt),'x',[0,.965,.477],.58),
-      // Lyhyt lokasuoja renkaan päällä.
-      ...[-.62,-.22,.18].map(a=>swing(box(0,wheelR+.375,axleF,.166,.017,.088,.014,(x,y,z)=>abs(x)<.042?metal.tank2:metal.tank,.02),'x',[0,wheelR,axleF],a)),both(cap(.160,.690,.760,.186,.560,.752,.016,.016,bolt)),
-      // Matala tanko, leveät kahvat ja mittaritaulu.
-      cap(-.200,1.020,.440,.200,1.020,.440,.024,.024,bolt,.01),both(cap(.200,1.020,.440,.425,1.030,.300,.022,.022,metal.steel,.01)),both(cap(.300,1.026,.378,.450,1.032,.285,.032,.032,metal.black)),both(cap(.330,1.010,.430,.462,1.015,.345,.034,.026,metal.tank,.01)),
-      swing(box(0,1.050,.480,.080,.046,.014,.010,(x,y,z)=>abs(x)<.062&&y>1.022&&y<1.080?metal.glow:bolt),'x',[0,1.050,.480],-.50),
-      // Kulmikas valo häkissä: kaksi leveää valopalkkia.
-      box(0,.890,.625,.150,.092,.050,.026,bolt),box(0,.932,.676,.124,.030,.020,.012,metal.lamp),box(0,.850,.676,.124,.030,.020,.012,metal.lamp),both(box(.146,.890,.680,.014,.086,.018,.008,fin)),
-      swing(box(0,1.020,.585,.130,.062,.012,.010,metal.tank),'x',[0,1.020,.585],.62)
-    ],.0285);
-    // Rengas on leveä ja litteä: korkeus tulee kumista, vanne jää pieneksi. Nappulat ovat osa muotoa.
-    const wheel=(()=>{
-      const W=.188,mid=wheelR-.084,soft=(d,w)=>sat(.5+d/w),lug=(x,y,z)=>{
-        // Keskellä vuorottelevat palat, reunoissa isot olkapäänappulat.
-        const a=atan2(y,z)/TAU*11,q=abs(x),edge=q>.098,row=edge?a+.5:a+(x<0?.25:-.25)+q*2.2,f=abs(row-Math.floor(row)-.5)*2;
-        return soft((edge?.60:.56)-f,.16)*soft(abs(q-.098)-.012,.012)*(edge?1:soft(q-.010,.010));
-      };
-      const tyre={c:(x,y,z)=>hypot(y,z)>wheelR-.022?0x2f2c36:metal.black,k:0,b:[-W-.01,-wheelR-.01,-wheelR-.01,W+.01,wheelR+.01,wheelR+.01],f:(x,y,z)=>{
-        const r=hypot(y,z),crown=.45*x*x,p=abs(x)-W+.052,q=abs(r-mid)-.084+.052,d=hypot(max(p,0),max(q,0))+min(max(p,q),0)-.052;
-        return (r>mid?d+crown+.040*(1-lug(x,y,z)):d)*.8;
-      }};
-      const q=[tyre,swing(ring(0,0,0,.168,.016,.150,metal.rim,.004),'z',[0,0,0],PI/2),cap(-.120,0,0,.120,0,0,.112,.112,fin),cap(-.150,0,0,.150,0,0,.056,.056,metal.steel),swing(ring(-.118,0,0,.086,.014,.018,metal.glow),'z',[-.118,0,0],PI/2)];
-      for(let i=0;i<5;i++){const a=i*TAU/5;q.push(cap(0,sin(a)*.10,cos(a)*.10,0,sin(a)*.172,cos(a)*.172,.026,.022,metal.steel,.01))}
-      return veista(q,.0280);
-    })();
-    const shiny=c=>c===metal.tank?.7:c===metal.tank2?.55:c===metal.steel||c===fin||c===metal.rim?.65:c===metal.red||c===metal.glow||c===metal.lamp?-.5:.12;
-    body.shine=front.shine=shiny;wheel.shine=c=>c===metal.black?.05:shiny(c);
-    // Vain lähin tarkkuus heittää tarkan varjon.
-    return q>1?{body:mine(body),front:mine(front),wheel:mine(wheel,0)}:{body:cast0(body,.050),front:cast0(front,.045),wheel:cast0(wheel,.075,0)};
+  // Leveä ja litteä nappularengas: korkeus tulee kumista, vanne jää pieneksi. Nappulat ovat osa muotoa. R säde, W puolileveys, paksu puolet kumin korkeudesta.
+  const nappularengas=({R,W,paksu,palat=11,syva=.040})=>{
+    const mid=R-paksu,k=paksu*.62,olka=W*.52,soft=(d,w)=>sat(.5+d/w),lug=(x,y,z)=>{
+      // Keskellä vuorottelevat palat, reunoissa isot olkapäänappulat.
+      const a=atan2(y,z)/TAU*palat,q=abs(x),edge=q>olka,row=edge?a+.5:a+(x<0?.25:-.25)+q*2.2,f=abs(row-floor(row)-.5)*2;
+      return soft((edge?.60:.56)-f,.16)*soft(abs(q-olka)-.012,.012)*(edge?1:soft(q-.010,.010));
+    };
+    return {c:(x,y,z)=>hypot(y,z)>R-.022?0x2f2c36:metal.black,k:0,b:[-W-.01,-R-.01,-R-.01,W+.01,R+.01,R+.01],f:(x,y,z)=>{
+      const r=hypot(y,z),crown=.45*x*x,p=abs(x)-W+k,q=abs(r-mid)-paksu+k,d=hypot(max(p,0),max(q,0))+min(max(p,q),0)-k;
+      return (r>mid?d+crown+syva*(1-lug(x,y,z)):d)*.8;
+    }};
   };
-  const bikeModels=TARKKUUS.map(pyoramalli);viivatta(bikeModels[2]);
+  const Kulkuneuvot={};
+  /*MALLIT*/
+  // Mallit tehdään vasta, kun kulkuneuvo tulee ruudulle.
+  const kulkuneuvo=g=>Kulkuneuvot[g.ajoneuvo.id],veistaOsat=(K,q)=>{const o=K.osat(TARKKUUS[q]);return q===2?viivatta(o):o},osatOf=(K,q)=>kerran(veistaOsat,K,q);
 
   /* ---- Riippuliidin: kaksi purjepuolikasta kölin ympärillä, paikattu eri kankaista. Origo kölillä, z eteen. ---- */
   const kite=(()=>{

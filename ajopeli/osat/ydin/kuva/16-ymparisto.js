@@ -5,6 +5,7 @@
   const whole=basis([0,0,0]),wholeMatrix=matrix(whole,1,0,0,0);
   // Laituri siihen kohtaan, missä rantatie on lähimpänä järveä.
   const jettyAt=(()=>{
+    if(Maa.rata)return null;
     let best=null,m=1e9;
     for(const p of Maa.roads[1].line)for(let a=0;a<TAU;a+=.26)for(let d=6;d<46;d+=2){const x=p.x+sin(a)*d,z=p.z+cos(a)*d,w=water(x,z);if(w>-90&&w-height(x,z)>.05&&d<m&&water(x+sin(a)*10,z+cos(a)*10)-height(x+sin(a)*10,z+cos(a)*10)>.7){m=d;best=[x-sin(a)*2.5,w,z-cos(a)*2.5,a]}}
     return best;
@@ -17,20 +18,25 @@
   };
   // Kaikki paikallaan pysyvä. f valitsee talon maalin värisarjasta (4–7).
   const statics=(()=>{
-    const l=[viiva(Maa.reitti.alku),viiva(Maa.reitti.maali)],paikka=(q,m,y,r,far)=>l.push({m,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+y,z:q.z,r,far,f:0});
+    const l=Maa.rata?[viiva(Maa.reitti.alku)]:[viiva(Maa.reitti.alku),viiva(Maa.reitti.maali)],paikka=(q,m,y,r,far)=>l.push({m,o:turn(basis([q.x,q.y,q.z]),q.a),x:q.x,y:q.y+y,z:q.z,r,far,f:0});
     for(const b of Maa.builds){const i=floor(abs(b.x*7+b.z*3)),n=i%houses[b.type].length;l.push({m:houses[b.type][n],thin:housesFar[b.type][n],o:turn(basis([b.x,b.y,b.z]),b.a),f:4+b.tint,x:b.x,y:b.y+6,z:b.z,r:16,far:1400})}
     for(const p of Maa.props){
       const o=turn(basis([p.x,p.y,p.z]),p.a);
       if(p.k==='paali')l.push({m:things.paali,o:shift(o,0,.86,0),x:p.x,y:p.y+1,z:p.z,r:7,far:420,f:0});
+      else if(Maisema.tavarat[p.k]){
+        paikka(p,things[p.k],p.h/2,p.h*1.1+2,p.h>5?1100:420);const q=things[p.k+'Pyorii'];
+        if(q)l.push({m:q,o:shift(o,0,p.h,.62),pyorii:1.1,x:p.x,y:p.y+p.h,z:p.z,r:3,far:700});
+      }
       else if(p.k==='valo')paikka(p,things.lamppu,1,7,330);
       else if(p.k==='puomi'){l.push({m:things.puomi,o,size:[p.w,1,1],x:p.x,y:p.y+1,z:p.z,r:p.w+1,far:420,f:0});if(p.suunta)paikka({...p,a:p.suunta<0?p.a+PI:p.a},things.puominuoli,1,3,420)}
     }
     for(const p of Maa.poles)paikka(p,things.pylvas,4,5,520);
     for(const r of Maa.rails){const a=[r.x0,r.y0,r.z0],d=[r.x1-r.x0,r.y1-r.y0,r.z1-r.z0],n=hypot(...d),z=mul(d,1/n),x=unit(cross(Y,z));l.push({m:things.kaide,o:basis(a,x,cross(z,x),z),size:[1,1,n],x:r.x0,y:r.y0,z:r.z0,r:n+1,far:420,f:0})}
-    paikka(Maa.station,things.asema,5,13,1200);paikka(Maa.tunnel,things.tunneli,5,16,900);paikka(Maa.goal,things.maali,4,10,1400);
-    {const q=Maa.bridge;paikka({...q,a:atan2(q.dx,q.dz)},things.silta,0,36,1600)}
+    if(Maa.station){paikka(Maa.station,things.asema,5,13,1200);paikka(Maa.tunnel,things.tunneli,5,16,900)}
+    paikka(Maa.goal,things.maali,4,10,1400);
+    if(Maa.bridge){const q=Maa.bridge;paikka({...q,a:atan2(q.dx,q.dz)},things.silta,0,36,1600)}
     if(jettyAt)paikka({x:jettyAt[0],y:jettyAt[1]+.12,z:jettyAt[2],a:jettyAt[3]},things.laituri,0,14,500);
-    for(const q of l)if(!q.k){const s=q.size||[1,1,1],b=q.o;q.k=matrix(basis(b.o,mul(b.x,s[0]),mul(b.y,s[1]),mul(b.z,s[2])),1,0,q.f,.30)}
+    for(const q of l)if(!q.k&&!q.pyorii){const s=q.size||[1,1,1],b=q.o;q.k=matrix(basis(b.o,mul(b.x,s[0]),mul(b.y,s[1]),mul(b.z,s[2])),1,0,q.f,.30)}
     return l;
   })();
 
@@ -40,7 +46,7 @@
     const h=n=>{const s=sin(i*127.1+j*311.7+n*74.7)*43758.5453;return s-floor(s)},x=(i+h(1))*tuftCell,z=(j+h(2))*tuftCell,s=surface(x,z);
     if(s.tar>.05||s.dirt>.35||height(x,z)>240||water(x,z)>height(x,z)-.15)return null;
     const crop=Maa.grid(maps.crop,x,z)/255,wood=Maa.grid(maps.woods,x,z)/255,road=Maa.grid(maps.roadD,x,z,99);
-    if(crop<.4&&h(3)>(road<3.5?.80:.62-.3*wood)||road<.35)return null;
+    if(crop<.4&&h(3)>(road<3.5?.80:.62-.3*wood)*(LUONTO.tiheys??1)||road<.35)return null;
     const [gx,gz]=slope(x,z);if(hypot(gx,gz)>.9)return null;
     if(around0(x,z))return null;
     const y=unit([-gx*.6,1,-gz*.6]),a=h(4)*TAU,q=unit(cross(y,[sin(a),0,cos(a)])),b=basis([x,height(x,z),z],q,y,cross(q,y)),k=crop>.4?1.05+.25*h(5):.85+.75*h(5);
@@ -68,7 +74,7 @@
   let flock=[];
   function birds(){
     flock=[];const l=Maa.roads;
-    for(const [r,s] of [[0,150],[0,420],[0,640],[2,240],[2,500],[3,190],[3,500],[1,260],[0,1330],[0,1760]]){const n=l[r].line,i0=min(n.length-2,Maa.nearest(n,Maa.lineY(n,s).x,Maa.lineY(n,s).z)),p=n[i0],q=n[i0+1],u=atan2(q.x-p.x,q.z-p.z),e=(s%20?-1:1)*11;for(let i=0;i<6;i++){const x=p.x+cos(u)*e+rand(-4,4),z=p.z-sin(u)*e+rand(-4,4);flock.push({x,z,y:floorAt(x,z,p.y+2),q:random()*9,t:0,v:null,a:rand(0,TAU)})}}
+    for(const [r,s] of Maa.rata?l.flatMap((q,r)=>[.25,.5,.75].map(t=>[r,Math.round(q.length*t/10)*10+(r&1)*5])):[[0,150],[0,420],[0,640],[2,240],[2,500],[3,190],[3,500],[1,260],[0,1330],[0,1760]]){const n=l[r].line,i0=min(n.length-2,Maa.nearest(n,Maa.lineY(n,s).x,Maa.lineY(n,s).z)),p=n[i0],q=n[i0+1],u=atan2(q.x-p.x,q.z-p.z),e=(s%20?-1:1)*11;for(let i=0;i<6;i++){const x=p.x+cos(u)*e+rand(-4,4),z=p.z-sin(u)*e+rand(-4,4);flock.push({x,z,y:floorAt(x,z,p.y+2),q:random()*9,t:0,v:null,a:rand(0,TAU)})}}
   }
   function crows(g,dt){
     const p=g.boy;
@@ -123,6 +129,7 @@
     for(const q of statics){
       const d=hypot(q.x-eye[0],q.z-eye[2],max(0,eye[1]-q.y-q.r));
       if(d>q.far||!sees(cam,q.x,q.y,q.z,q.r))continue;
+      if(q.pyorii){put(q.m,turn(q.o,0,0,clock*q.pyorii),1,1,1,0,0,.3);continue}
       const m=q.thin&&d>165?q.thin:q.m;
       if(d<62+q.r)stamp(m,q.k);else later.push(m,q);
     }

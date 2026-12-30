@@ -41,7 +41,7 @@
     }
   }
   function emit(g,dt){
-    const b=g.bike,u=sin(b.yaw),v=cos(b.yaw),fast=abs(b.v),at=bikeAt.R,rear=[at.o[0]+at.z[0]*axleB,b.y+.08,at.o[2]+at.z[2]*axleB],vel=[u*b.v+v*b.slide,b.vy||0,v*b.v-u*b.slide],p=g.boy;
+    const b=g.bike,K=kulkuneuvo(g),u=sin(b.yaw),v=cos(b.yaw),fast=abs(b.v),at=bikeAt.R,sivu=K.jaljet[random()*K.jaljet.length|0],rear=[at.o[0]+at.z[0]*K.taka+at.x[0]*sivu,b.y+.08,at.o[2]+at.z[2]*K.taka+at.x[2]*sivu],vel=[u*b.v+v*b.slide,b.vy||0,v*b.v-u*b.slide],p=g.boy;
     if(b.down&&b.down.still<.3){const s=hypot(...b.down.v);me.owed+=dt*min(60,s*4);while(me.owed>1){me.owed--;mote(around3([b.x,b.y+.1,b.z],.4),[b.down.v[0]*rand(.1,.6)+rand(-1,1),rand(.4,2),b.down.v[2]*rand(.1,.6)+rand(-1,1)],rand(.12,.36),rand(.5,1.1),random()<.2?soot:dust,1,2)}}
     if(b.wing){
       // Rakettimoottorin liekki, kipinät ja ohut vana.
@@ -56,7 +56,7 @@
       if(b.wet>.4){me.owed+=dt*90*n;while(me.owed>1){me.owed--;const s=random()<.5?-1:1;mote([rear[0]+v*s*.2,rear[1]+.2,rear[2]-u*s*.2],[vel[0]*.5+v*s*rand(1,4),rand(1.5,4.6),vel[2]*.5-u*s*rand(1,4)],rand(.05,.16),rand(.3,.7),drop,9,.8,1.6)}}
       else{
         // Hiekalla jää pitkä pölypilvi, kaarteessa pöly lentää ulkoreunalle.
-        me.owed+=dt*loose*(8+72*n+60*sat(abs(b.slide)/4+abs(b.drift)*2)+30*b.gas+55*b.spin)*(b.grip<.6?.8:1);
+        me.owed+=dt*loose*(LUONTO.polya??1)*(8+72*n+60*sat(abs(b.slide)/4+abs(b.drift)*2)+30*b.gas+55*b.spin)*(b.grip<.6?.8:1);
         while(me.owed>1){
           me.owed--;const s=clamp(-b.slide*.4-b.drift*9-b.steer*1.4*n,-4.5,4.5),big=random()<.6,side=random()<.5?-1:1;
           mote([rear[0]+rand(-.15,.15),rear[1]+(big?.10:0),rear[2]+rand(-.15,.15)],[vel[0]*(big?.10:.42)+v*(s+side*rand(.6,2.6)),rand(.3,big?1.1:3.6),vel[2]*(big?.10:.42)-u*(s+side*rand(.6,2.6))],big?rand(.14,.36)*(.6+.7*n):rand(.025,.06),big?rand(.7,1.5):rand(.3,.6),big?dust:soot,big?-.15:9,big?1.9:.8,big?1:1.5);
@@ -65,26 +65,28 @@
         while(me.owedSkid>1){me.owedSkid--;mote(around3(rear,.12),[vel[0]*.25+rand(-1,1),rand(.3,1.2),vel[2]*.25+rand(-1,1)],rand(.09,.24),rand(.45,1.0),pale,-.3,2)}
       }
     }
-    if(p.on&&(me.puffAt-=dt*(1+4*b.gas))<0){me.puffAt=.34;mote([b.x-u*.68+v*.29,b.y+.66,b.z-v*.68-u*.29],[vel[0]*.7-u*1.4,.5,vel[2]*.7-v*1.4],rand(.05,.09)*(1+b.gas),.42,smoke,-.6,1.4)}
+    if(K.pako&&p.on&&(me.puffAt-=dt*(1+4*b.gas))<0){const [px,py,pz]=K.pako;me.puffAt=.34;mote([b.x+u*pz+v*px,b.y+py,b.z+v*pz-u*px],[vel[0]*.7-u*1.4,.5,vel[2]*.7-v*1.4],rand(.05,.09)*(1+b.gas),.42,smoke,-.6,1.4)}
     if(!p.on&&!p.fall&&p.v>3.6&&random()<dt*9){const s=surface(p.x,p.z);if(s.tar<.5)mote([p.x,p.y+.05,p.z],[-p.vx*.1,.7,-p.vz*.1],.11,.45,dust,.4,2)}
   }
   /* ---- Renkaanjäljet ---- */
-  const trailLimit=300,trailVao=gl.createVertexArray(),trailBuffer=gl.createBuffer(),trailArray=new Float32Array(trailLimit*6*6);
+  const trailLimit=300,trailVao=gl.createVertexArray(),trailBuffer=gl.createBuffer(),trailArray=new Float32Array(trailLimit*6*6*2);
   gl.bindVertexArray(trailVao);gl.bindBuffer(gl.ARRAY_BUFFER,trailBuffer);gl.bufferData(gl.ARRAY_BUFFER,trailArray.byteLength,gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,16);gl.bindVertexArray(null);
   let trail=[],trailCount=0;
   function mark(g){
     const b=g.bike,last=trail[trail.length-1],tar=b.tar??1,k=b.air||b.wing||b.down||!g.boy.on?0:tar>.5?sat(b.skid*1.5-.45)*.75:.34+.4*sat(b.skid);
     if(k<.05){if(last)last.cut=true;return}
-    const R=bikeAt.R,x=R.o[0]+R.z[0]*axleB,z=R.o[2]+R.z[2]*axleB;
+    const K=kulkuneuvo(g),R=bikeAt.R,x=R.o[0]+R.z[0]*K.taka,z=R.o[2]+R.z[2]*K.taka;
     if(last&&!last.cut&&hypot(x-last.x,z-last.z)<.45)return;
-    const w=.075+.05*sat(b.skid),c=cos(b.yaw),s=sin(b.yaw),row=[-1,1].map(e=>{const X=x+c*e*w,Z=z-s*e*w;return [X,floorAt(X,Z,b.y+1)+.03,Z]});
-    trail.push({x,z,row,k,t:tar>.5?0:1,cut:false});if(trail.length>trailLimit)trail.shift();
+    // Yksi jälki pyörälle, kaksi kartingille.
+    const w=K.jalki*(1+.66*sat(b.skid)),c=cos(b.yaw),s=sin(b.yaw),rows=K.jaljet.map(o=>[-1,1].map(e=>{const X=x+c*(o+e*w),Z=z-s*(o+e*w);return [X,floorAt(X,Z,b.y+1)+.03,Z]}));
+    trail.push({x,z,rows,k,t:tar>.5?0:1,cut:false});if(trail.length>trailLimit)trail.shift();
     let n=0;
     for(let i=1;i<trail.length;i++){
       const A=trail[i-1],B=trail[i];if(A.cut||hypot(A.x-B.x,A.z-B.z)>3)continue;
-      const f=sat(i/40),[a,p]=A.row,[q,d]=B.row;
-      for(const [v,e,o] of [[a,-1,A],[p,1,A],[d,1,B],[a,-1,A],[d,1,B],[q,-1,B]]){trailArray[n++]=v[0];trailArray[n++]=v[1];trailArray[n++]=v[2];trailArray[n++]=e;trailArray[n++]=o.k*f;trailArray[n++]=o.t}
+      const f=sat(i/40);
+      for(let j=0;j<A.rows.length;j++){const [a,p]=A.rows[j],[q,d]=B.rows[j];
+      for(const [v,e,o] of [[a,-1,A],[p,1,A],[d,1,B],[a,-1,A],[d,1,B],[q,-1,B]]){trailArray[n++]=v[0];trailArray[n++]=v[1];trailArray[n++]=v[2];trailArray[n++]=e;trailArray[n++]=o.k*f;trailArray[n++]=o.t}}
     }
     trailCount=n/6;gl.bindBuffer(gl.ARRAY_BUFFER,trailBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,trailArray.subarray(0,n));
   }

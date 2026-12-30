@@ -1,5 +1,5 @@
 // Ajon säännöt ja fysiikka: yksi kuski ja ajoneuvo. Ei piirtoa eikä selainta. Kisa on tiedostossa kisa.js.
-const Ajo=(()=>{
+function teeAjo(Maa){
   const {min,max,sin,cos,tan,sqrt,abs,hypot,atan,atan2,floor,exp,sign}=Math;
   const {clamp,sat,lerp,smooth,follow,wrap,ground,slope,surface,water,around,gap,PI,TAU}=Maa;
   const step=1/120,G=11.6;
@@ -100,7 +100,7 @@ const Ajo=(()=>{
   const limits={road:50.02,dirt:38.9,rough:30.6,reverse:2.4,air:138.9,glide:150/3.6,roof:100};
   function fresh({liidin=false,paikka=Maa.start,ajoneuvo='pyora',kuski='perus',saadot}={}){
     const {x,z,yaw}=paikka,y=ground(x,z);
-    return {ajoneuvo:Ajoneuvot[ajoneuvo],tuntuma:tuntuma(saadot),liidin,time:0,hour:0,events:[],top:0,air:0,travel:0,suunta:null,jumi:false,
+    return {ajoneuvo:Object.assign(Ajoneuvot[ajoneuvo],{id:ajoneuvo}),tuntuma:tuntuma(saadot),liidin,time:0,hour:0,events:[],top:0,air:0,travel:0,suunta:null,jumi:false,
       bike:{x,z,y,yaw,v:0,vy:0,lean:0,steer:0,slide:0,pitch:0,roll:0,wheelie:0,air:null,turn:0,bob:0,bobV:0,wobble:0,gas:0,brake:0,down:null,wet:0,rpm:0,skid:0,landed:null,set:0,cap:50,push:0,bend:0,drift:0,spin:0,lock:0,side:1,wing:null,sail:0,korvaus:{auki:false,ennen:0,hukka:0,kaari:0,anti:0,t:0}},
       boy:{on:true,x,z,y,yaw,vx:0,vz:0,vy:0,v:0,walk:0,fall:null,poissa:0,mount:0,look:yaw,kortti:Kuskit[kuski]}};
   }
@@ -112,7 +112,7 @@ const Ajo=(()=>{
     b.v=min(b.v,limits.road);
     const u=sin(b.yaw),v=cos(b.yaw),vel=[u*b.v+v*b.slide,b.vy,v*b.v-u*b.slide],power=abs(b.v);
     const q=frame(b.yaw,b.pitch+b.wheelie,b.roll),w=min(13,2.5+power*.36);
-    p.fall=limp([b.x,b.y,b.z],q,[vel[0]*.92+push[0],max(vel[1],0)+1.8+.085*power,vel[2]*.92+push[1]],[w*v,-sign(b.lean||push[0]||1)*2,-w*u],p.kortti.koko,riding,p.kortti.luut);
+    p.fall=limp([b.x,b.y,b.z],q,[vel[0]*.92+push[0],max(vel[1],0)+1.8+.085*power,vel[2]*.92+push[1]],[w*v,-sign(b.lean||push[0]||1)*2,-w*u],p.kortti.koko,g.ajoneuvo.keho||riding,p.kortti.luut);
     p.fall.why=why;p.on=false;p.poissa=0;
     b.down={t:0,still:0,way:b.yaw,q,v:[vel[0]*.86-push[0]*.4,max(vel[1],0)+.9+.03*power,vel[2]*.86-push[1]*.4],w:[rand(-1,1)*2+v*power*.06,rand(-2,2),sign(b.lean||1)*-4]};b.air=b.wing=null;b.gas=0;b.set=b.push=0;
     say(g,'kaatui',{why,power:sat(power/30),x:b.x,y:b.y,z:b.z});
@@ -123,7 +123,7 @@ const Ajo=(()=>{
     let u=sin(b.yaw),v=cos(b.yaw);
     const fast=abs(b.v),S=surface(b.x,b.z),wetY=water(b.x,b.z),deep=wetY>-90?max(0,wetY-b.y):0;
     // Nopeus asetetaan ja pysyy, kunnes sitä muutetaan. Jarru vaikuttaa vain painettuna.
-    if(c.set!==undefined)b.set=clamp(c.set,0,limits.road);
+    if(c.set!==undefined)b.set=clamp(c.set,0,M.huippu.tie);
     const stop=sat(c.brake||0);
     b.wet=follow(b.wet,deep>.05?1:0,6,dt);b.grip=S.grip;b.tar=S.tar;
     b.wobble=max(0,b.wobble-dt*(.55+.3*S.tar));
@@ -131,11 +131,11 @@ const Ajo=(()=>{
     b.steer=follow(b.steer,c.steer,M.ohjaus.vaste,dt);
     if(!A){
       const [gx,gz]=slope(b.x,b.z,b.y+1),along=gx*u+gz*v,across=gx*v-gz*u,shake=S.tar>.5?0:sat(fast/18);
-      const top=lerp(lerp(M.huippu.pelto,M.huippu.hiekka,S.dirt),M.huippu.tie,S.tar)*(1-.6*sat(deep*1.4));b.cap=follow(b.cap,top,6,dt);
+      const top=lerp(lerp(M.huippu.pelto*(Maa.pehmea??1),M.huippu.hiekka,S.dirt),M.huippu.tie,S.tar)*(1-.6*sat(deep*1.4));b.cap=follow(b.cap,top,6,dt);
       // Veto on kova alussa ja tasoittuu huippua kohti. Vastukset lasketaan mukaan, joten vauhti asettuu täsmälleen asetettuun.
       const aim=min(b.set,top),drag=9*along*.62+.22*sign(b.v)*sat(fast*2)+b.v*.012,pull=lerp(M.veto.alku,M.veto.loppu,pow01(fast/M.huippu.tie,M.veto.kayra))*(M.veto.pohja+M.veto.pito*S.grip);
       b.push=follow(b.push,stop>.02?0:clamp((aim-b.v)*2.6+drag,M.veto.moottorijarru,pull),M.veto.vaste,dt);
-      b.gas=follow(b.gas,stop>.02||b.set<.5?0:sat(max(0,b.push)/pull*.8+.13+.30*fast/limits.road),9,dt);
+      b.gas=follow(b.gas,stop>.02||b.set<.5?0:sat(max(0,b.push)/pull*.8+.13+.30*fast/M.huippu.tie),9,dt);
       let a=b.push-drag;
       if(b.v>top)a-=(b.v-top)*.7;
       if(deep>.02)a-=sign(b.v)*min(9,deep*b.v*b.v*.05);
@@ -179,7 +179,7 @@ const Ajo=(()=>{
       }
       // Keuliminen: paino taakse ja kaasua.
       const lift=c.pull>.25&&!stop&&b.set>b.v*.7&&b.v>2&&b.v<42?(c.pull-.25)/.75*.92:0;
-      b.wheelie=follow(b.wheelie,lift+.15*sat(b.push/12)*(1-sat(b.v/20)),lift>b.wheelie?4.6:6.5,dt);
+      b.wheelie=follow(b.wheelie,(lift+.15*sat(b.push/12)*(1-sat(b.v/20)))*M.keula,lift>b.wheelie?4.6:6.5,dt);
       u=sin(b.yaw);v=cos(b.yaw);
       b.x+=(u*b.v+v*b.slide)*dt;b.z+=(v*b.v-u*b.slide)*dt;
       const y=ground(b.x,b.z,b.y+1),vg=(y-b.y)/dt,free=b.vy-G*dt;
@@ -196,7 +196,7 @@ const Ajo=(()=>{
       }
       g.travel+=fast*dt;
     }else{
-      A.t+=dt;b.vy-=G*dt;b.bend=follow(b.bend,b.steer*.62,4,dt);b.lean=follow(b.lean,b.bend*.55,5,dt);b.drift=follow(b.drift,0,2.2,dt);b.spin=follow(b.spin,0,3,dt);b.lock=0;
+      A.t+=dt;b.vy-=G*dt;b.bend=follow(b.bend,b.steer*.62,4,dt);b.lean=follow(b.lean,b.bend*.55*(M.kallistus.nakyva/.50),5,dt);b.drift=follow(b.drift,0,2.2,dt);b.spin=follow(b.spin,0,3,dt);b.lock=0;
       b.yaw+=b.steer*.55*dt;b.v*=1-.02*dt;
       const X=u*b.v+v*b.slide,Z=v*b.v-u*b.slide;b.x+=X*dt;b.z+=Z*dt;b.y+=b.vy*dt;b.slide*=1-1.2*dt;
       A.peak=max(A.peak,b.y-ground(b.x,b.z,b.y+1));
@@ -246,7 +246,7 @@ const Ajo=(()=>{
      50 ylös). Siitä yli paluuvoima hellittää vähitellen, kunnes pyörä menee ympäri. Ilman ohjausta se hakeutuu rauhassa vaakaan. */
   const reach=s=>{const a=abs(s);return sign(s)*(a<1?.75*a+.25*a**3:1+(1-exp((1-a)*1.8))/1.2)},holds=(s,from,width)=>1-smooth((abs(s)-from)/width);
   // Liidin aukeaa vasta 150:ssä, joten nousuun tarvitaan asfalttia. Pieni vara alaspäin, jottei nappi vilku rajalla.
-  const canGlide=g=>g.liidin&&g.boy.on&&!g.boy.fall&&(!!g.bike.wing||hypot(g.bike.v,g.bike.air?g.bike.vy:0)>=limits.glide-(g.bike.nousu?1.6:.2));
+  const canGlide=g=>g.liidin&&g.ajoneuvo.liidin&&g.boy.on&&!g.boy.fall&&(!!g.bike.wing||hypot(g.bike.v,g.bike.air?g.bike.vy:0)>=limits.glide-(g.bike.nousu?1.6:.2));
   function glide(g){
     if(!canGlide(g))return false;
     if(g.bike.wing)furl(g);else unfurl(g);
@@ -359,31 +359,39 @@ const Ajo=(()=>{
     return t;
   }
   function hitThings(g,dt){
-    const M=g.ajoneuvo.kestaa,b=g.bike,u=sin(b.yaw),v=cos(b.yaw);
-    for(const lead of [.80,-.42]){
-      const x=b.x+u*lead,z=b.z+v*lead;
-      for(const o of around(x,z)){
-        if(b.y>o.y+o.h||b.y+1.5<(o.y??-1e9)-1&&!o.tree)continue;
-        const [d,nx,nz]=gap(o,x,z),r=.33;
-        if(d>=r)continue;
+    const {kestaa:M,osuma:O,horju}=g.ajoneuvo,b=g.bike,u=sin(b.yaw),v=cos(b.yaw),r=O.sade;
+    // Osuma esteeseen: d etäisyys, (nx,nz) esteestä poispäin. Palauttaa true, kun kuski kaatuu.
+    const osu=(o,d,nx,nz,x,z)=>{
         const X=u*b.v+v*b.slide,Z=v*b.v-u*b.slide,into=-(X*nx+Z*nz);
         b.x+=nx*(r-d+.005);b.z+=nz*(r-d+.005);
-        if(into<=0)continue;
+        if(into<=0)return false;
         const limit=o.rail?M.kaide:o.soft?M.pehmea:M.muu;
-        if(into>limit){crash(g,o.why,[nx*into*(o.rail?-.1:.55),nz*into*(o.rail?-.1:.55)]);return}
+        if(into>limit){crash(g,o.why,[nx*into*(o.rail?-.1:.55),nz*into*(o.rail?-.1:.55)]);return true}
         // Loiva osuma ohjaa pyörän seinän suuntaan, suora pysäyttää.
         const tx=X+nx*into*1.18,tz=Z+nz*into*1.18,s=tx*u+tz*v;
         b.v=s*(1-min(.5,into*.045));b.slide=0;b.push=0;if(into>2&&abs(b.v)<2)b.set=0;
         const along=wrap(atan2(tx,tz)-b.yaw);if(abs(along)<1.3&&b.v>2)b.yaw+=along*.8;
-        b.wobble=min(.98,b.wobble+into*.032);if(into>1.5)say(g,'kolahti',{power:sat(into/9),x,y:b.y+.5,z,rail:o.rail});
+        b.wobble=min(.98,b.wobble+into*.032*horju);if(into>1.5)say(g,'kolahti',{power:sat(into/9),x,y:b.y+.5,z,rail:o.rail});
+        return false;
+    };
+    for(const lead of [O.eteen,O.taakse]){
+      const x=b.x+u*lead,z=b.z+v*lead;
+      for(const o of around(x,z)){
+        if(b.y>o.y+o.h||b.y+1.5<(o.y??-1e9)-1&&!o.tree)continue;
+        const [d,nx,nz]=gap(o,x,z);
+        if(d<r&&osu(o,d,nx,nz,x,z))return;
       }
+      // Kanjonin seinämä: sen juuressa törmätään kallioon, ylhäällä tasangolla ei.
+      const s=Maa.seina?.(x,z);if(s&&s[0]<r&&s[0]>-1.6&&osu(KALLIO,...s,x,z))return;
     }
     for(const o of Maa.posts)if(o.t<0&&abs(o.x-b.x)<1&&hypot(o.x-b.x-u*.5,o.z-b.z-v*.5)<.55&&abs(b.v)>3&&b.y<o.y+1){o.t=0;o.v=[u*b.v*.8+rand(-2,2),rand(3,6),v*b.v*.8+rand(-2,2)];o.w=[rand(-14,14),rand(-14,14),rand(-14,14)];o.o=[o.x,o.y+.4,o.z];o.game=g;b.v*=.985;say(g,'paalu',{x:o.x,y:o.y,z:o.z})}
   }
+  const KALLIO={why:'Kallio',y:-1e9,h:2e9};
   function slideBike(g,dt){
     const b=g.bike,d=b.down;if(!d||d.still>=1)return;
     d.t+=dt;d.v[1]-=G*dt;b.x+=d.v[0]*dt;b.y+=d.v[1]*dt;b.z+=d.v[2]*dt;
     for(const o of around(b.x,b.z)){if(b.y>o.y+o.h)continue;const [e,nx,nz]=gap(o,b.x,b.z);if(e<.5){b.x+=nx*(.5-e);b.z+=nz*(.5-e);const into=d.v[0]*nx+d.v[2]*nz;if(into<0){d.v[0]-=nx*into*1.5;d.v[2]-=nz*into*1.5;d.w=d.w.map(q=>q*.7+rand(-2,2));if(into<-3)say(g,'kolahti',{power:sat(-into/9),x:b.x,y:b.y+.3,z:b.z})}}}
+    {const s=Maa.seina?.(b.x,b.z);if(s&&s[0]<.6&&s[0]>-1.6){const [e,nx,nz]=s,into=d.v[0]*nx+d.v[2]*nz;b.x+=nx*(.6-e);b.z+=nz*(.6-e);if(into<0){d.v[0]-=nx*into*1.4;d.v[2]-=nz*into*1.4}}}
     d.q=compose(rotation(d.w[0]*dt,d.w[1]*dt,d.w[2]*dt),d.q);const n=hypot(...d.q);d.q=d.q.map(e=>e/n);
     const y=ground(b.x,b.z,b.y+1);
     if(b.y<=y){
@@ -392,7 +400,7 @@ const Ajo=(()=>{
       // Pyörä kaatuu kyljelleen ja liukuu.
       d.w=d.w.map(q=>q*(1-4*dt));
       const up=spun(d.q,[0,1,0]),f=spun(d.q,[0,0,1]),yaw=atan2(f[0],f[2]),side=spun(d.q,[1,0,0])[1]>0?-1:1;
-      const goalQ=compose(frame(yaw,atan(sx*sin(yaw)+sz*cos(yaw)),0),rotation(0,0,-side*1.36)),k=1-exp(-5*dt),s=d.q[0]*goalQ[0]+d.q[1]*goalQ[1]+d.q[2]*goalQ[2]+d.q[3]*goalQ[3]<0?-1:1;void up;
+      const goalQ=compose(frame(yaw,atan(sx*sin(yaw)+sz*cos(yaw)),0),rotation(0,0,-side*(g.ajoneuvo.kyljelleen??1.36))),k=1-exp(-5*dt),s=d.q[0]*goalQ[0]+d.q[1]*goalQ[1]+d.q[2]*goalQ[2]+d.q[3]*goalQ[3]<0?-1:1;void up;
       d.q=d.q.map((q,i)=>lerp(q,goalQ[i]*s,k));const m=hypot(...d.q);d.q=d.q.map(e=>e/m);d.side=side;
       const slip=hypot(...d.v);if(slip<.5)d.still=min(1,d.still+dt*2);
       if(slip>3)b.skid=1;
@@ -456,5 +464,4 @@ const Ajo=(()=>{
   }
   const reset=()=>{for(const o of Maa.posts){o.t=-1;o.q=null;o.game=null}};
   return {step,G,fresh,advance,crash,palauta,paluu,glide,canGlide,flight,reset,tuntuma,asteikko,limits,Ajoneuvot,Kuskit,size,frame,rotation,compose,spun,limp};
-})();
-if(typeof module!=="undefined")module.exports=Ajo;
+}

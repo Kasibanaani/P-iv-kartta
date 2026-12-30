@@ -12,7 +12,9 @@ async function selain(tehtava){
   try{await tehtava(b)}finally{await b.close();host.close()}
 }
 // muisti: {avain: teksti} selaimen muistiin ennen sivun avausta.
-async function open(b,w,h,{mobile=true,muisti={},tarkkuus=mobile?2:1}={}){
+// rata ja kone lisätään tallennukseen, ellei siinä jo ole niitä. rata null: sivu saa valita itse.
+async function open(b,w,h,{mobile=true,muisti={},tarkkuus=mobile?2:1,rata='laakso',kone='pyora'}={}){
+  if(rata)muisti={...muisti,'ajopeli:v1':JSON.stringify({rata,kone,...JSON.parse(muisti['ajopeli:v1']||'{"v":1}')})};
   const context=await b.newContext({viewport:{width:w,height:h},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:tarkkuus}),page=await context.newPage(),errors=[];
   page.setDefaultTimeout(20000);page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&!/favicon|404/.test(m.text()))errors.push(m.text())});
   await page.addInitScript(value=>{

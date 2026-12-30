@@ -1,5 +1,5 @@
-  // Näkyvä aurinko laskee solan viereen. Maaston maalausvalo tulee samasta suunnasta korkeammalta.
-  const sun=unit([-.50,.115,.86]),lamp=unit([-.56,.60,.57]);
+  // Näkyvä aurinko laskee solan viereen. Maaston maalausvalo tulee samasta suunnasta korkeammalta. Radalla voi olla oma aurinkonsa.
+  const [sun,lamp]=(Maa.aurinko||[[-.50,.115,.86],[-.56,.60,.57]]).map(unit);
 
   /* ---- WebGL 2 ---- */
   const glsl=v=>'vec3('+v.map(n=>n.toFixed(5)).join(',')+')';
@@ -29,7 +29,8 @@ vec4 mist(vec3 q){
       const s=gl.createShader(type);
       gl.shaderSource(s,head+src);gl.compileShader(s);
       if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(gl.getShaderInfoLog(s));
-      gl.attachShader(p,s);
+      // Varjostimen teksti vapautuu ohjelmansa mukana.
+      gl.attachShader(p,s);gl.deleteShader(s);
     }
     gl.linkProgram(p);
     if(!gl.getProgramParameter(p,gl.LINK_STATUS)&&!gl.isContextLost())throw Error(gl.getProgramInfoLog(p));
@@ -60,7 +61,7 @@ layout(location=7) in vec4 toAt;layout(location=8) in vec3 toDir;layout(location
   const hex=n=>'vec3('+[16,8,0].map(s=>((n>>s&255)/255).toFixed(3)).join(',')+')';
   /* Värisarjat: malli on harmaa ja put-kutsun merkintä valitsee värin, joten sama malli riittää kaikille kuskeille.
      A: pipot 0–3, talot 4–7, hiukkaset 8–15. B: takit, C: pyörän maali. Järjestys on sama kuin kuskien numerot: pelaaja, punainen, sininen, valkoinen. */
-  const dyes=talot=>({A:[0xb64d29,0x2f2b36,0xf0d9b0,0xc23b30, ...talot, 0xcfa673,0x8a7f8c,0xbfa9a4,0x43313f,0xff9a3c,0xffe08a,0xfff6e0,0x9db7c4],
+  const dyes=(talot,poly=[0xcfa673,0x43313f])=>({A:[0xb64d29,0x2f2b36,0xf0d9b0,0xc23b30, ...talot, poly[0],0x8a7f8c,0xbfa9a4,poly[1],0xff9a3c,0xffe08a,0xfff6e0,0x9db7c4],
     B:[0xebaf49,0xb3262b,0x2c5fa8,0xece8df],C:[0x1f8a86,0xa3211f,0x24498f,0xd6d0c2]});
 
   /* ---- Ohjelmat maiseman väreillä ----
@@ -68,7 +69,7 @@ layout(location=7) in vec4 toAt;layout(location=8) in vec3 toDir;layout(location
   function ohjelmat(V,L,T){
   const n=v=>v.toFixed(5),c=(v,t)=>Array.isArray(v[0])?'mix('+glsl(v[0])+','+glsl(v[1])+','+t+')':glsl(v);
   const savy=q=>'mix(c,vec3(g),'+n(q.harmaus)+')*'+c(q.kerroin)+(q.lisa?'+'+c(q.lisa):'');
-  const H=V.hetket,S=V.savy,m=L.varit.maa,t=L.varit.tie;
+  const H=V.hetket,S=V.savy,m=L.varit.maa,t=L.varit.tie,metsaan=L.metsaraja||[200,265],lumi=L.lumiraja||[372,390];
   // Sävyt ovat valmiita ruudun värejä iltaruskossa. Ilta ja yö värjäävät ne yhdessä paikassa.
   const tone=`
 vec3 grade(vec3 c){
@@ -113,7 +114,7 @@ void main(){
   vec4 g=inside?texture(ground,uv):vec4(1.,0.,0.,1.),k=inside?texture(cover,uv):vec4(0.);
   float steep=n.y+(fine.z-.5)*.16+(wide.z-.5)*.20;
   // Kartan ulkopuolella metsä on maalattu rinteisiin.
-  float far=smoothstep(.46,.52,broad.z*.55+wide.z*.45+.10*(n.y-.6))*(1.-smoothstep(200.,265.,P.y+60.*(broad.z-.5)))*smoothstep(.40,.62,n.y);
+  float far=smoothstep(.46,.52,broad.z*.55+wide.z*.45+.10*(n.y-.6))*(1.-smoothstep(${n(metsaan[0])},${n(metsaan[1])},P.y+60.*(broad.z-.5)))*smoothstep(.40,.62,n.y);
   if(!inside)k.b=far;
   // Muodot liioitellaan: poikkeama tasaisesta ratkaisee sävyn. Sivellinvedot rikkovat rajan.
   vec3 m=normalize(n+(n-vec3(0.,1.,0.))*vec3(1.15,.2,1.15));
@@ -149,12 +150,20 @@ void main(){
     float face=smoothstep(.55,.62,crag+.30*(l-.25));
     L=mix(L,mix(${c(m.kallio.valo[0])},${c(m.kallio.valo[1])},face),bare);M=mix(M,mix(${c(m.kallio.puoli[0])},${c(m.kallio.puoli[1])},face),bare);D=mix(D,mix(${c(m.kallio.varjo[0])},${c(m.kallio.varjo[1])},face),bare);
   }
-  float snow=smoothstep(372.,390.,P.y+70.*(broad.z-.5)+34.*(wide.z-.5))*smoothstep(.45,.60,steep);
+${m.kerrokset?`
+  // Kallion kerrokset: vaakasuorat raidat, jotka aaltoilevat hieman ja vaihtavat paksuutta.
+  if(bare>0.){
+    float h=P.y+2.6*(broad.z-.5)+1.5*(wide.z-.5),b1=texture(grain,vec2(h*.0163,.31)).z,b2=texture(grain,vec2(h*.051,.77)).z,k=clamp(1.3-d*.0012,.45,1.);
+    float vaalea=smoothstep(.55,.59,b1)*bare*k,tumma=smoothstep(.43,.39,b1*.55+b2*.45)*bare*k;
+    L=mix(L,${c(m.kerrokset.vaalea)},vaalea*.85);M=mix(M,${c(m.kerrokset.vaalea)}*vec3(.62,.56,.66),vaalea*.85);D=mix(D,${c(m.kerrokset.vaalea)}*vec3(.34,.33,.48),vaalea*.8);
+    L=mix(L,${c(m.kerrokset.tumma)},tumma*.8);M=mix(M,${c(m.kerrokset.tumma)}*vec3(.66,.62,.76),tumma*.8);D=mix(D,${c(m.kerrokset.tumma)}*vec3(.42,.44,.66),tumma*.7);
+  }`:''}
+  float snow=smoothstep(${n(lumi[0])},${n(lumi[1])},P.y+70.*(broad.z-.5)+34.*(wide.z-.5))*smoothstep(.45,.60,steep);
   L=mix(L,${c(m.lumi.valo)},snow);M=mix(M,${c(m.lumi.puoli)},snow);D=mix(D,${c(m.lumi.varjo)},snow);
   vec3 u=mix(mix(D,M,mid),L,hi);
   // Lyhyet ruohonvedot antavat vauhdille vastinpinnan.
   float dash=smoothstep(.63,.69,tiny.z)*near*(1.-bare)*(1.-t*.6);
-  u=mix(u,mix(D,L,hi*.7+.15),dash*.42);
+  u=mix(u,mix(D,L,hi*.7+.15),dash*${n(L.vedot??.42)});
   u*=1.-.20*smoothstep(.08,.30,g.g)*(1.-hi*.5);
   u=grade(u)+mix(M,L,.55)*lights(P,n,.35);
   o=vec4(mix(u,F.rgb,F.a),1.);
@@ -235,7 +244,7 @@ void main(){
 }`);
 
   /* ---- Kappaleet: puut, talot, ajoneuvot ja hahmot samalla ohjelmalla ---- */
-  const D=dyes(T.varit),dyeText='const vec3 DA['+D.A.length+']=vec3[]('+D.A.map(hex).join(',')+');const vec3 DB[4]=vec3[]('+D.B.map(hex).join(',')+');const vec3 DC[4]=vec3[]('+D.C.map(hex).join(',')+');\n';
+  const D=dyes(T.varit,L.poly),dyeText='const vec3 DA['+D.A.length+']=vec3[]('+D.A.map(hex).join(',')+');const vec3 DB[4]=vec3[]('+D.B.map(hex).join(',')+');const vec3 DC[4]=vec3[]('+D.C.map(hex).join(',')+');\n';
   const shape=dyeText+`
 vec3 P,N;vec4 hue;float gloss,soft;
 void form(){
@@ -409,7 +418,7 @@ void main(){
 }`,'in float K;in vec2 T;in vec3 U;out vec4 o;void main(){float a=K*(1.-T.x*T.x);o=vec4(U*a,a);}');
   const trackProgram=program(place+tone+`
 layout(location=0) in vec4 at;layout(location=1) in vec2 b;out vec2 T;out vec4 F;
-void main(){T=vec2(at.w,b.x);F=vec4(grade(mix(vec3(.13,.11,.17),vec3(.34,.25,.21),b.y)),mist(at.xyz).a);gl_Position=place(at.xyz);gl_Position.z-=.24*(.04/max(gl_Position.w,1.)+.0165);}`,`
+void main(){T=vec2(at.w,b.x);F=vec4(grade(mix(vec3(.13,.11,.17),${glsl(t.jalki||[.34,.25,.21])},b.y)),mist(at.xyz).a);gl_Position=place(at.xyz);gl_Position.z-=.24*(.04/max(gl_Position.w,1.)+.0165);}`,`
 in vec2 T;in vec4 F;out vec4 o;void main(){float a=T.y*smoothstep(1.,.75,abs(T.x))*(1.-F.a);o=vec4(F.rgb*a,a);}`);
     return {landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram};
   }

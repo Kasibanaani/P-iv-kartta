@@ -52,7 +52,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 | `pruju/` | Pruju: omat ohjekirjat puhelimella (sivut, sisällys aihesanoin, lasihuurteiset laatikot ja napit, sanalinkit, upotukset; sivut Holvissa omina tiedostoina; tila `pruju/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/pruju/ |
 | `kuura/` | Talvipelit · Rattikelkka, [Lumisota](lumisota/TILA.md) ja [Lätkä](talvilatka/TILA.md) ([tila](kuura/TILA.md), [suunnitelma ja animaatiot](kuura/SUUNNITELMA.md), [rinteenrakentajan ohje](kuura/MAAILMA.md)) | https://kasibanaani.github.io/P-iv-kartta/kuura/ |
 | `karku/` | Karku · itse rakennetulla moottoripyörällä karkuun zombeja vuorten laaksossa ([tila](karku/TILA.md), [maailmanrakentajan ohje](karku/MAAILMA.md)) | https://kasibanaani.github.io/P-iv-kartta/karku/ |
-| `ajopeli/` | Ajopeli (työnimi) · kilpa-ajoa moottoripyörällä vuorilaakson maanteillä ja hiekkateillä, kolme bottikuskia ja harjoittelu ([tila](ajopeli/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/ajopeli/ |
+| `ajopeli/` | Ajopeli (työnimi) · kilpa-ajoa moottoripyörällä, karting-autolla tai sähköskuutilla kanjonissa, lumisella tunturilla ja vuorilaaksossa, kolme bottikuskia ja harjoittelu ([tila](ajopeli/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/ajopeli/ |
 
 Uusi appi tulee omaan kansioonsa nimellä `index.html`. Osoite on silloin `https://kasibanaani.github.io/P-iv-kartta/<kansio>/`.
 

@@ -25,7 +25,8 @@ html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:no
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 main,canvas#scene,.layer{position:absolute;inset:0;width:100%;height:100%}
 main{position:fixed;isolation:isolate;overflow:hidden;height:100%;height:100dvh}
-canvas#scene{display:block;touch-action:none}
+canvas#scene{display:block;touch-action:none;transition:opacity .28s}canvas#scene.vaihtuu{opacity:0;transition:none}
+#lataa{position:absolute;left:60%;right:var(--right);top:50%;margin:-.6em 0 0;text-align:center;font-size:17px;line-height:1.2;color:#f4e3ea}
 button{color:inherit;font:inherit;border:0;cursor:pointer;touch-action:manipulation;min-height:44px;min-width:44px;
  display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:620;transition:background .14s;background:none}
 button:focus-visible,input:focus-visible{outline:2px solid #ffe2b4;outline-offset:2px}
@@ -46,7 +47,10 @@ button:active{background:#7b5a70;color:#fff}
 .choice svg:first-child{width:30px;height:30px;stroke-width:1.6;color:#ffd393}
 .choice svg:last-child{margin-left:auto;width:18px;height:18px;color:#d9c3cf}
 .choice small{display:block;text-wrap:balance;color:#e6d5dd;font-size:12px;font-weight:450;margin-top:4px;letter-spacing:.012em}
-.choice.lead{box-shadow:inset 3px 0 #ffc077;background:#6b4460b8}
+.valinta{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #ffeedd49}
+.valinta button{padding:0 4px;font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;color:#f4e6ec;border-right:1px solid #ffeedd2e}.valinta button:last-child{border-right:0}
+.valinta button[aria-pressed=true]{background:#fbeede;color:#2a1826;font-weight:700}
+.choice.lead{min-height:clamp(56px,8.4vh,72px);box-shadow:inset 3px 0 #ffc077;background:#6b4460b8}
 @media(hover:hover){.choice:hover{background:#7b5470b8}}
 #tools{display:flex;align-items:center;gap:9px;position:absolute;right:var(--right);top:var(--top)}
 #hud{pointer-events:none;text-shadow:0 1px 3px #1a0b2287}
@@ -54,7 +58,7 @@ button:active{background:#7b5a70;color:#fff}
 #strip{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;position:absolute;top:var(--top);left:var(--left);right:var(--right)}
 #race{display:flex;align-items:baseline;gap:14px;padding:0 14px;height:46px;line-height:46px;font-size:clamp(15px,4.2vmin,18px);font-weight:700;white-space:nowrap}
 #race b{font-size:clamp(20px,6vmin,25px);font-weight:900;letter-spacing:-.02em;color:var(--gold)}#race b small{font-size:.62em;font-weight:760;color:#f4e3ea}
-#time{min-width:4.2em}#left{min-width:3.9em;color:#f4e3ea}
+#time{min-width:4.2em}#time.pysyy{color:var(--gold)}#lap{display:inline-flex;align-items:baseline;gap:5px}#lap svg{align-self:center;width:17px;height:17px;stroke-width:2.2;color:#f4e3ea}#left{min-width:3.9em;color:#f4e3ea}
 #rightBox{display:flex;align-items:flex-start;gap:8px}
 #speedBox{padding:7px 12px 6px;min-height:46px;text-align:right;font-size:clamp(21px,4vmin,29px);font-weight:900;line-height:1.02;letter-spacing:-.03em;min-width:88px}
 #speedBox small{display:block;font-size:11px;letter-spacing:.02em;font-weight:640;color:#f4e3ea;margin-top:3px}
@@ -124,19 +128,22 @@ h2{font-size:clamp(20px,4vmin,27px);font-weight:600;letter-spacing:-.02em;margin
 }
 @media(max-height:340px) and (orientation:landscape){.choice{font-size:16px;padding:5px 12px}#brand{font-size:34px;margin-bottom:6px}}
 @media(max-width:380px){#race{gap:8px;padding:0 9px;font-size:14px}#rightBox{gap:5px}#strip{gap:5px}#speedBox{min-width:74px;padding:6px 8px 8px}#aim{font-size:12px;margin-right:3px}.moves{grid-template-columns:118px 1fr}}
-@media(prefers-reduced-motion:reduce){button,.tr button::before{transition:none}}
+@media(prefers-reduced-motion:reduce){canvas#scene,button,.tr button::before{transition:none}}
 </style>
 </head>
 <body>
 <main>
-<canvas id="scene" aria-label="Laakso auringonlaskussa"></canvas>
+<canvas id="scene" aria-label="Rata"></canvas>
 <section id="home" class="layer" aria-label="Aloitus">
+ <p id="lataa" role="status" hidden>Ladataan</p>
  <div id="titleBox">
   <h1 id="brand">Ajopeli</h1>
   <div id="lower">
    <nav id="menu" aria-label="Valitse peli">
+    <div class="valinta" id="rata" role="group" aria-label="Rata"><button type="button" data-v="kanjoni">Kanjoni</button><button type="button" data-v="tunturi">Tunturi</button><button type="button" data-v="laakso">Laakso</button></div>
+    <div class="valinta" id="kone" role="group" aria-label="Kulkuneuvo"><button type="button" data-v="pyora">Moottoripyörä</button><button type="button" data-v="karting">Karting-auto</button><button type="button" data-v="skuutti">Sähköskuutti</button></div>
     <button id="race0" class="choice lead"><svg viewBox="0 0 36 36"><path d="M8 32V5M8 6q6-3 11 0t11 0V20q-6 3-11 0T8 20M8 13q6-3 11 0t11 0M15.500 5v14.500M23 7v14"/></svg><span>Kisa<small id="bestInfo" hidden></small></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg></button>
-    <button id="practice" class="choice"><svg viewBox="0 0 36 36"><circle cx="8" cy="25.500" r="6.500"/><circle cx="8" cy="25.500" r="2.500"/><circle cx="28.500" cy="25.500" r="6.500"/><circle cx="28.500" cy="25.500" r="2.500"/><path d="M28.500 25.500 23.500 10M20 11.500l6.500-2.500M2.500 13.500l5 1.500h6l3.500-2.500h7M8.500 15l4 4M14.500 17.500l1 7.500h5.500l2.500-9M10.500 25h5M27 17l5.500-.5"/></svg><span>Harjoittelu</span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg></button>
+    <button id="practice" class="choice"><svg viewBox="0 0 36 36"><circle cx="18" cy="20.500" r="11.500"/><path d="M18 20.500v-6.500M14.500 4.500h7M18 4.500V9M27 11.500l2-2"/></svg><span>Harjoittelu</span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg></button>
    </nav>
    <p id="problem" role="alert" hidden>Peli vaatii WebGL 2 -tuen.</p>
   </div>
@@ -151,7 +158,7 @@ h2{font-size:clamp(20px,4vmin,27px);font-weight:600;letter-spacing:-.02em;margin
  <div id="gas" hidden aria-hidden="true"><b></b><div><i></i><u></u><s></s></div></div>
  <div id="count" hidden role="status"></div>
  <div id="strip">
-  <div class="glass" id="race"><b id="place"><span></span><small>/4</small></b><span id="time"></span><span id="left"></span></div>
+  <div class="glass" id="race"><b id="place"><span></span><small>/4</small></b><span id="lap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.400-5.500M17.500 2.500v4.300h-4.300"/></svg><span></span></span><span id="time"></span><span id="left"></span></div>
   <div id="rightBox">
    <div class="glass" id="speedBox"><span id="speed">0</span><small><span id="aim"></span>km/h</small></div>
    <button id="pause" class="round" aria-label="Tauko"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></svg></button>

@@ -12,8 +12,8 @@ function rata(r,kulma,ennen=90,jalkeen=140){
 }
 // Kohta radalla: haetaan edellisen läheltä.
 const kohta=(R,b,s)=>{for(let k=0;k<4;k++){const [x,z,a]=R.at(s);s+=(b.x-x)*sin(a)+(b.z-z)*cos(a)}const [x,z,a]=R.at(s);return [s,(b.x-x)*cos(a)-(b.z-z)*sin(a)]};
-function aja(P,R,{v0,vc,sladi,saadot,jarru=12}){
-  const g=P.fresh({paikka:{x:0,z:0,yaw:0},saadot}),b=g.bike;b.v=b.set=v0;let s=0,e=0,t=0,ulos=0,ylin=0;
+function aja(P,R,{v0,vc,sladi,saadot,ajoneuvo='pyora',jarru=12}){
+  const g=P.fresh({paikka:{x:0,z:0,yaw:0},saadot,ajoneuvo}),b=g.bike;b.v=b.set=v0;let s=0,e=0,t=0,ulos=0,ylin=0;
   while(s<R.pit&&t<40){
     [s,e]=kohta(R,b,s);ulos=max(ulos,abs(e));if(ulos>3.2)return null;ylin=max(ylin,b.v);
     const mutkassa=s>R.ennen-b.v*.16&&s<R.ennen+R.kaari-b.v*.16,raja=s<R.ennen?sqrt(vc*vc+2*jarru*max(0,R.ennen-2-s)):s<R.ennen+R.kaari-b.v*.25?vc:99,set=min(v0,raja);
