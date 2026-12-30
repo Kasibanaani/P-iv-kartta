@@ -10,6 +10,17 @@ def choose(name):
     p.locator('.theme-options label').filter(has_text=name).click()
     assert p.get_by_role('radio',name=name,exact=True).is_checked()
 
+def verify_icons():
+    assert p.evaluate("""async()=>{
+        for(const [rel,size] of [['icon',44],['apple-touch-icon',180]]){
+            const image=new Image()
+            image.src=document.querySelector('link[rel="'+rel+'"]').href
+            await image.decode()
+            if(image.naturalWidth!==size || image.naturalHeight!==size)return false
+        }
+        return true
+    }""")
+
 def verify(theme):
     p.wait_for_function("""id=>getComputedStyle(document.querySelector('.hero-art'))
         .backgroundImage.includes('/teemat/'+id+'.webp')""",arg=theme)
@@ -17,20 +28,31 @@ def verify(theme):
         ?!document.documentElement.dataset.theme
         :getComputedStyle(document.querySelector('#root'),'::before').backgroundImage.includes(id+'.webp')""",theme)
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    mark=p.locator('.brand svg')
+    assert mark.is_visible()
+    assert not mark.locator('.tahti-tile').is_visible()
+    assert p.locator('.brand').evaluate("""e=>e.getBoundingClientRect().right<=
+        document.querySelector('.utilities').getBoundingClientRect().left""")
+    color=mark.locator('.tahti-vein').evaluate('e=>getComputedStyle(e).stroke')
+    assert color==colors.setdefault(theme,color)
+    assert len(set(colors.values()))==len(colors)
     assert not errors,errors
 
 with sync_playwright() as pw:
-    browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
+    browser=(pw.webkit.launch(executable_path=os.environ['WEBKIT']) if os.environ.get('WEBKIT')
+        else pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium')))
     for width in map(int,sys.argv[1:]):
         p=browser.new_page(viewport={'width':width,'height':844},has_touch=width<960,
             locale='fi-FI',timezone_id='Europe/Helsinki',reduced_motion='reduce')
-        p.set_default_timeout(6500)
+        p.set_default_timeout(20000 if browser.browser_type.name=='webkit' else 6500)
         p.route('https://api.github.com/**',lambda r:r.abort())
         p.add_init_script("localStorage.setItem('seuranta-v1-mode','sample')")
         errors=[]
+        colors={}
         p.on('pageerror',lambda error:errors.append(str(error)))
         p.goto(os.environ['TAHTI_URL'])
         verify('aamu')
+        verify_icons()
         before=p.locator('.hero-art').evaluate('e=>getComputedStyle(e).backgroundImage')
         sample="localStorage.getItem('seuranta-v1-mode-sample')"
         p.wait_for_function('()=>'+sample)
@@ -90,6 +112,6 @@ with sync_playwright() as pw:
             verify('havu')
             assert not p.locator('[role=alert]').count()
         assert not errors,errors
-        print('Ulkoasu ja tallennus OK',width,flush=True)
+        print('Ulkoasu, logo, kuvakkeet ja tallennus OK',width,flush=True)
         p.close()
     browser.close()

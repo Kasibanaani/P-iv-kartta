@@ -13,7 +13,8 @@
 - Painike avaa lomakkeen tai kortin. Pieni kortti näyttää tilanteen. Keskikoossa voit kirjata suoraan valitulle päivälle, käynnistää ajanoton tänään tai täyttää lomakkeen kaksi ensimmäistä kysymystä. Suuri näyttää myös kehityksen tai koko lomakkeen. Puhelimessa kokoa, ryhmittelyä ja järjestystä voi muuttaa erikseen. Sisältö ja otsikot ovat yhteisiä.
 - **Tavoitteet → kortin kynä → Näytä Tänään-sivulla** tai taulukon **Näkyvyys → Tänään**. Näkyvyys ei vaikuta viikkohaasteen pisteisiin. Päivän tavoitteet on erillinen valinta. Vanhat kortit ja niiden laskut säilyvät. Aiempi ryhmäotsikko on poistettu.
 - Alapalkista valittu osio avautuu ilman aiempaa 240 millisekunnin häivytystä ja liukua. Pitkistä korttilistoista näytetään ensin ylimmät rivit. Muut rivit ja Tilastojen alemmat vertailut täydentyvät automaattisesti. Suora siirtyminen korttiin ja asettelun muokkaus avaavat koko listan kerralla.
-- Pääsivut käyttävät tietokoneella samaa leveyttä kuin tavoitetaulukko. Alapalkin ylärivillä vaihtuvat päivämäärä ja sivun omat valinnat. Tavoitteissa sieltä löytyvät haku, viikkohaaste, uuden kortin luonti ja tietokoneella taulukko. Aloita, valintapainikkeet ja valintaruudut on yhtenäistetty. Logo jäi ennalleen.
+- Pääsivut käyttävät tietokoneella samaa leveyttä kuin tavoitetaulukko. Alapalkin ylärivillä vaihtuvat päivämäärä ja sivun omat valinnat. Tavoitteissa sieltä löytyvät haku, viikkohaaste, uuden kortin luonti ja tietokoneella taulukko. Aloita, valintapainikkeet ja valintaruudut on yhtenäistetty.
+- Yläpalkissa on viimeisen luonnossarjan lehtilogo 2. Keskilehden kulmikas viiva erottuu vahvistettuna myös pienessä koossa. **Asetukset → Ulkoasu** vaihtaa logon sävyn teeman mukana. Selaimen välilehdellä ja iPhonen kotinäytön kuvakkeessa on mintunvihreä versio.
 
 ### Opas ja kirjaukset
 
@@ -73,6 +74,7 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 - `today.tsx`, `board-content.tsx` ja `board.css` näyttävät sivun ja erillisen muokkaimen. `board.ts` sovittaa koot, lukee vanhan asettelun ja tallentaa valinnaisen `tree.board`-tiedon osana tavoitepuuta. `items` sisältää ruudut, `phone` puhelimen vaihtoehtoiset paikat ja koot. `board-drag.ts` käsittelee vedon, esikatselun, vierityksen ja animaation. `dock.tsx` ja `finish.css` tukevat yhteistä alapalkkia ja ulkoasua. Selainohjeena Modern Web Guidance, vetäminen.
 - `guide-hub.tsx`, `guide-card.tsx`, `guide-setup.tsx`, `guide-ui.tsx`, `guide-tools.tsx` ja `guide.css` sisältävät opastuksen. `guide.ts` käsittelee luonnokset, suositukset ja tarkistukset. Selaimen avain on `tahti:v1:opas:<tila>`. Aiemmin tallennettua korttia verrataan nykyiseen ennen muutosta. Tallennusmuoto ja Holvi-yhteys säilyvät ennallaan. Selainohjeena Modern Web Guidance, lomakkeet.
 - `theme.tsx` lukee selaimen avaimen `tahti:v1:theme` ja vaihtaa juurielementin teeman. `theme.css` rajaa ja häivyttää saman kuvan kahdessa paikassa. [Kuvitusten lähteet ja kuvaukset](kehitys/kuvitus.md). Vanha `morning.png` on muunnettu häviöttömästi muotoon `aamu.webp`.
+- `kehitys/src/tahti.svg` on yläpalkin ja selaimen kuvakkeen yhteinen lähde. Jos muoto vaihtuu, tee myös [kotinäytön PNG-kuvake](kehitys/kuvitus.md#lehtilogo) uudelleen ennen julkaisua. Selainohjeena Modern Web Guidance, icons.
 
 - `rings.ts` ja `ring-ui.tsx` yhdistävät päivän mittarit kortteihin. `goal-table.ts` ylläpitää valintaa, `analysis.tsx` käyttää samaa mittaria käyriin. `use-slide.ts` ja `slider.ts` käsittelevät vedon ja askelvälin.
 - Kirjausikkunan tausta päivittyy suljettaessa. Sama näkymä hyödyntää laskutulokset ja lukujen sekä päivämäärien muotoilijat uudelleen. Päiväkirja muodostaa ensin vain näkyvät päivät ja tarkistaa, löytyykö seuraavaa. Taulukon painojen veto esikatselee jakaumaa ja laskee tuloksen irrotettaessa. Holvin tarkistuksissa vältetään toistuva kopiointi.
@@ -89,6 +91,8 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 ## Tarkistukset ja jatko
 
 Node 24, `npm run julkaisu`, 93/93 testiä. `sh tahti/testit/aja.sh` läpi Chromium 156:ssa leveyksillä 320, 390, 1280 ja 1440 px. Käytössä kuvitteellinen seuranta ja Holvi-jäljitelmä.
+
+`testit/themes.py` tarkisti Chromiumissa ja WebKitissä samoilla leveyksillä yläpalkin tilan, logon sävyn neljässä teemassa sekä selainkuvakkeen ja 180 × 180 px kotinäyttökuvan latautumisen. Havu ja Alkuperäinen tarkistettiin myös uudelleenlatauksen jälkeen. Ulkoasua verrattiin kuvakaappauksista.
 
 Nyt-näkymän nopeuskoe tietokoneella 390 × 844 px. Jakson vaihto 7 ja 30 päivän välillä käänsi koko järjestyksen. Kahden lämmittelynapautuksen jälkeen 12 mittausta. Chromiumin Event Timing -mediaani klikkauksesta ruudun päivitykseen muuttui versioon `4197d37` verrattuna 17 ajastimella 36 → 40 ms ja 80 ajastimella 64 → 72 ms. WebKitissä liike valmistui napautuksesta mitattuna mediaanissa 302 ja 382 ms, hitaimmillaan 738 ms. Eri mittaustavat, ei laitevertailu.
 
@@ -114,6 +118,6 @@ Chromium ja WebKit, 320 × 568 ja 390 × 844 px pystyssä ja vaakasuunnassa sek�
 
 ### Seuraavaksi
 
-Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista iPhonessa rivien liike omilla ajastimilla ja paluu kotinäytön kautta yön jälkeen. Kokeile myös kulmakahvaa ja alapalkin etäisyyttä kotieleestä. Logon uusi ilme on vielä avoin.
+Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista iPhonessa, päivittyykö aiemmin lisätty kotinäytön kuvake. Kokeile myös rivien liikettä omilla ajastimilla, paluuta kotinäytön kautta yön jälkeen, kulmakahvaa ja alapalkin etäisyyttä kotieleestä.
 
 ## Emilin kommentit

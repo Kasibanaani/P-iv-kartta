@@ -1,4 +1,5 @@
 import {useState} from 'react'
+import logo from './tahti.svg?raw'
 import {RingStrip} from './ring-ui.tsx'
 import {Report,details} from './tracking.tsx'
 import {ringRows,isOriginal} from './rings.ts'
@@ -11,10 +12,8 @@ import {mint,peach} from './chart.tsx'
 import {answerNames,type Data,type Node,type Place,placed,rootOf,buttonLike,markKey,evaluate,week,amountText,round} from './tree.ts'
 
 export function Logo(){
-  return <svg viewBox="0 0 46 42" width="44" height="41" fill="none" aria-hidden="true">
-    <path d="M5 22a18 18 0 0 1 36 0c-6 2-12 1-17-1-8-3-13-3-19 1" fill="#ff9966"/>
-    <path d="M2 28Q10 21 22 26T44 26 M6 35Q12 30 22 34T40 34" stroke="currentColor" strokeWidth="4.3" strokeLinecap="round"/>
-  </svg>
+  // Only the bundled vector is inlined so theme styles can reach its gradients.
+  return <span aria-hidden="true" dangerouslySetInnerHTML={{__html:logo}}/>
 }
 
 export function Hero({store,date,reader:read,explain,challenge,open,guide}:{reader:Reader,guide:()=>void,store:Data,date:string,explain:(slot?:Slot)=>void,challenge:()=>void,open:(a:Area)=>void}){
