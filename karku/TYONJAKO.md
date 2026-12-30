@@ -151,17 +151,17 @@ Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, y
 
 M1 on ainoa ydintiedostojen omistaja tässä aallossa, myös Clauden aiemmin omistaman ytimen osalta. M1a:n rajapinnat: automaattinen sarjojen mukaanotto, molempien aikojen mallit ja mitat, tarpeen mukaan valmistelu ja vapautus, seinäkohtaiset törmäykset, kohtausten avaaminen ja paluu, erillinen tila ja katseluosoite. Katselu-, kohtaus- ja laitoskokeet eivät muuta oletuspeliä tai `karku:v1`:tä. M1b aloitetaan vasta testatun a:n julkaisun jälkeen; siemenpohjaiset palat, tieverkko ja koetie, 10/100/250/500/1 000 km numeeriset vakauskokeet (1 000 km on tekninen testiraja, ei maailman koko); ei kartan kokopäätöstä.
 
-**Sarjat:** M1a julkaistu 30.12. klo 00.25; käynnistetään ensimmäiset malliparit. M1a:n liittämisen jälkeen enintään noin kahdeksan yhtäaikaista sarjaistuntoa. Oma `karku/sarja-<nimi>` ja `osat/sarjat/<nimi>/`. Ensierä keskusta, teollisuus, maatilat, mökit, huoltoasemat, rautatie, järvenrannat, suo/erämaa. Kukin tekee ensin yhden mallin kummassakin ajassa, kuvavalinta ennen 6–10 mallin laajennusta. Puoliavoimet rakenteet vasta M2:n hyväksynnän jälkeen. Toisen erän aiheita ovat kerrostaloalue, satama, koulu/urheilu, sairaala/pelastusasema, tunturi ja vartioitu alue. Dot kokoaa kuvat ja hallitsee liittämisen.
+**Sarjat:** M1a julkaistu 30.12. klo 00.25; kaikki kahdeksan ensimmäistä malliparia valmistuivat klo 02.51 mennessä. M1a:n liittämisen jälkeen enintään noin kahdeksan yhtäaikaista sarjaistuntoa. Oma `karku/sarja-<nimi>` ja `osat/sarjat/<nimi>/`. Ensierä keskusta, teollisuus, maatilat, mökit, huoltoasemat, rautatie, järvenrannat, suo/erämaa. Kukin tekee ensin yhden mallin kummassakin ajassa, kuvavalinta ennen 6–10 mallin laajennusta. Puoliavoimet rakenteet vasta M2:n hyväksynnän jälkeen. Toisen erän aiheita ovat kerrostaloalue, satama, koulu/urheilu, sairaala/pelastusasema, tunturi ja vartioitu alue. Dot kokoaa kuvat ja hallitsee liittämisen.
 
 | Sarja | Haara | Omat tiedostot | Tila |
 |---|---|---|---|
-| keskusta | `karku/sarja-keskusta` | `osat/sarjat/keskusta/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| teollisuus | `karku/sarja-teollisuus` | `osat/sarjat/teollisuus/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| maatilat | `karku/sarja-maatilat` | `osat/sarjat/maatilat/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| mokit | `karku/sarja-mokit` | `osat/sarjat/mokit/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| huoltoasemat | `karku/sarja-huoltoasemat` | `osat/sarjat/huoltoasemat/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
+| keskusta | `karku/sarja-keskusta` | `osat/sarjat/keskusta/` | mallipari `571bf673` testattu, odottaa kuvavalintaa |
+| teollisuus | `karku/sarja-teollisuus` | `osat/sarjat/teollisuus/` | mallipari `19d2c3d5` testattu, odottaa kuvavalintaa |
+| maatilat | `karku/sarja-maatilat` | `osat/sarjat/maatilat/` | mallipari `d01b4c74` testattu, odottaa kuvavalintaa |
+| mokit | `karku/sarja-mokit` | `osat/sarjat/mokit/` | mallipari `8135587` testattu, odottaa kuvavalintaa |
+| huoltoasemat | `karku/sarja-huoltoasemat` | `osat/sarjat/huoltoasemat/` | mallipari `3507ebe8` testattu, odottaa kuvavalintaa |
 | rautatie | `karku/sarja-rautatie` | `osat/sarjat/rautatie/` | mallipari `ca0c112` testattu, odottaa kuvavalintaa |
-| jarvenrannat | `karku/sarja-jarvenrannat` | `osat/sarjat/jarvenrannat/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
+| jarvenrannat | `karku/sarja-jarvenrannat` | `osat/sarjat/jarvenrannat/` | mallipari `63cbcfe9` testattu, odottaa kuvavalintaa |
 | eramaa | `karku/sarja-eramaa` | `osat/sarjat/eramaa/` | mallipari `622e1a00` testattu, odottaa kuvavalintaa |
 
 Kuormarajat ja nykyisen pelin kuvavertailu samat kuin ennen. Uutta kuvaa saa ladata vain P1:n avautuvassa erillisessä näkymässä (WebP, tavoite alle 300 kt); ei uusia kirjastoja. Laitoksen sisäkameran poikkeus on mahdollinen vain siellä, ei ulkona. Tässä aallossa ei käsitellä juonta julkisessa repossa.
