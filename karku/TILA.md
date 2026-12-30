@@ -112,3 +112,8 @@ M1b (Ultra Fast), L1:n kuori (Max Fast) ja kahdeksan ensimmäisen sarjan mallipa
 - L1 `add201f2`: 30 huoneen kuori, 24 840 kamerakulmaa sekä 256 peruutuskoetta ilman osumia, 11/11 vanhaa testiä, odottaa julkaisua. Ei vielä kalusteita tai muita sisältöjä.
 - Erämaa `622e1a00` ja rautatie `ca0c112` malliparit valmiit haaroissa, kuusi muuta käynnissä. Ensin yhteinen kuvavalinta, ei laajennusta.
 - P1 ja N1 odottavat liitosta. Yöksi ei uusia raskaita integraatioita; 5 % vanhaa käyttövaraa jäljellä klo 01.40.
+
+
+### 30.12.2026 klo 02.51 – ensimmäinen sarjaerä valmis
+
+Kaikkien kahdeksan sarjan ensimmäinen tavallinen mallipari (nykyaika ja Tuhkatuuli) on valmis omassa haarassaan: keskusta `571bf673`, teollisuus `19d2c3d5`, maatilat `d01b4c74`, mökit `8135587`, huoltoasemat `3507ebe8`, rautatie `ca0c112`, järvenrannat `63cbcfe9`, erämaa `622e1a00`. Jokainen läpäisi 11 alkuperäistä testiosiota, vertailukuvat, kuormarajat ja tallennuseristyksen. Ei uusia laaksosijoituksia eikä puoliavoimia rakenteita. Odottaa Emilin kuvavalintaa ja sen jälkeistä liitosta. Kaikki tämän aallon rakennusistunnot päättivät vuoronsa turvalliseen kohtaan. M1b, L1, P1 ja N1 odottavat erillistä integraatiota; M2 julkaistu puhelinkokeeseen.
