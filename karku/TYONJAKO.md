@@ -124,6 +124,7 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 | S3 | tekstiehdotukset toimitettu (29.12.) | suunnittelu, ei koodia | | Emilin valinnat; olemassa oleva kuvitus säilyy |
 | S4 | **valmis** – WebKit-pako ja lento testattu | `karku/t` | `e0a46898` | fyysinen iPhone |
 | R | **julkaistu** – 14 rakennus- ja rakennelmamallia | `karku/r` | `37504661` | |
+| R2 | **julkaistu 30.12.** – köynnökset raunioiden seinillä | `karku/r2` | `4d1763c7` → `b586989e`, [Pages 52758909292](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52758909292) | fyysinen iPhone |
 | L | **julkaistu** – luontomallit | `karku/l` | `f756e330` | |
 | L2 | **julkaistu 30.12.** – elävät metsät, sammal ja köynnökset | `karku/l2` | `af226ce8` → `2b65ad59`, [Pages 52745971355](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52745971355) | fyysinen iPhone |
 | V | **julkaistu** – kolme vuorokaudenaikaa ja äänimaisema | `karku/v` | `075d66ec` | |
