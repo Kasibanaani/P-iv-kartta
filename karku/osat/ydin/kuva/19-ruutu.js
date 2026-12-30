@@ -1,16 +1,17 @@
   /* ---- Ruutu ---- */
   // Vauhtiviuhka lasketaan samasta mailasta kuin osuma: se näyttää reitin, jonka maila todella kulki.
-  const fanSteps=16,fanArray=new Float32Array(fanSteps*6*5),fanVao=gl.createVertexArray(),fanBuffer=gl.createBuffer();
+  const fanSteps=16,fanArray=new Float32Array(fanSteps*6*5*2),fanVao=gl.createVertexArray(),fanBuffer=gl.createBuffer();
   gl.bindVertexArray(fanVao);gl.bindBuffer(gl.ARRAY_BUFFER,fanBuffer);gl.bufferData(gl.ARRAY_BUFFER,fanArray.byteLength,gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,1,gl.FLOAT,false,20,16);gl.bindVertexArray(null);
   function whoosh(p){
     const s=p.strike;let n=0;
     if(s){
-      const card=p.kortti||Karku.hahmot.eka,w=card.iskut[s.key],long=Karku.batLong*(card.koko/Karku.hahmot.eka.koko),tail=s.key==='pyorre'?.085:.070,a=max(w.on-.01,s.t-tail),b=min(s.t,w.off+.01);
-      if(b>a+.002){
-        const row=i=>{const f=i/fanSteps,t=lerp(a,b,f),l=Karku.batLine(p,t),e=long,at=k=>[l.o[0]+l.d[0]*e*k,l.o[1]+l.d[1]*e*k,l.o[2]+l.d[2]*e*k];return [at(.30),at(1.03),sat((t-s.t+tail)/tail)]};
+      const now=Karku.viivat(p,s.t),tail=s.key==='pyorre'||s.w.kierros?.085:.070;
+      now.forEach((l,nro)=>{
+        const a=max((l.on??s.w.on)-.01,s.t-tail),b=min(s.t,(l.off??s.w.off)+.01);if(b<=a+.002||nro>1)return;
+        const row=i=>{const f=i/fanSteps,t=lerp(a,b,f),l=Karku.viivat(p,t)[nro],e=l.long,at=k=>[l.o[0]+l.d[0]*e*k,l.o[1]+l.d[1]*e*k,l.o[2]+l.d[2]*e*k];return [at(l.alku),at(1.03),sat((t-s.t+tail)/tail)]};
         let A=row(0);for(let i=1;i<=fanSteps;i++){const B=row(i);for(const [v,u,k] of [[A[0],A[2],0],[A[1],A[2],1],[B[1],B[2],1],[A[0],A[2],0],[B[1],B[2],1],[B[0],B[2],0]]){fanArray[n++]=v[0]-ox;fanArray[n++]=v[1];fanArray[n++]=v[2]-oz;fanArray[n++]=u;fanArray[n++]=k}A=B}
-      }
+      });
     }
     if(!n&&warm)return;
     gl.useProgram(smear.p);gl.uniform2fv(smear.u.lens,shot.lens);gl.uniformMatrix3fv(smear.u.view,false,shot.view);gl.uniform3fv(smear.u.eye,paikallinen(shot.eye));if(smear.u.mood)gl.uniform4fv(smear.u.mood,mood);
@@ -23,13 +24,13 @@
     if(asu.nimi!==(g.aika||'nyky'))pue(g.aika||'nyky');
     if(previous!==g){previous=g;reset()}
     clock+=dt;blink=real;kick*=exp(-5.5*real);punch*=exp(-7*real);shove=shove.map(n=>n*exp(-8*real));if(reduced.matches){kick=punch=0;shove=[0,0]}
-    shown.tris=shown.calls=0;for(const m of models){m.count=m.own=0;m.near=-1}
+    shown.tris=shown.calls=0;leikeN=0;for(const m of models){m.count=m.own=0;m.near=-1}
     const b=g.bike,p=g.boy;
     if(iso)siirra(p);
     const sisalla=!!Maa.koe?.laitos;
     if(!g.jalan)drawBike(b,dt);
     shot=camera(g,menu,dt,look);const {eye,view,lens}=shot;
-    boy(g,clock,dt,eye,menu);daylight(g,dt,menu);
+    boy(g,clock,dt,eye,menu);verivanat(g,dt);daylight(g,dt,menu);
     // Korkealla sumu ohenee ja laakso avautuu. Maan tasalla se on ennallaan.
     air=1-.5*max(smooth((eye[1]-floorAt(eye[0],eye[2],eye[1]+1)-7)/75),smooth((eye[1]-110)/260));
     if(!menu&&!g.jalan){emit(g,dt);mark(g)}
@@ -66,6 +67,7 @@
       if(u.pohja)gl.uniform1i(u.pohja,8);
       if(u.laaksoraja)gl.uniform1i(u.laaksoraja,9);
       for(const k in units)if(u[k])gl.uniform1i(u[k],units[k]);
+      if(u['leike[0]'])gl.uniform4fv(u['leike[0]'],leikkeet);
       return u;
     }
     let u;
@@ -94,6 +96,7 @@
     if(splatDirty){splatDirty=false;gl.bindBuffer(gl.ARRAY_BUFFER,splatBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,splatArray)}
     if(splats&&!menu){use(trackProgram);gl.bindVertexArray(splatVao);gl.drawArrays(gl.TRIANGLES,0,splats*splatSides*3);shown.calls++}
     whoosh(p);
+    if(vanaN||!warm){use(roiske);gl.bindVertexArray(vanaVao);gl.bindBuffer(gl.ARRAY_BUFFER,vanaBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,vanaArray.subarray(0,max(vanaN,48)));gl.drawArrays(gl.TRIANGLES,0,max(6,vanaN/8));shown.calls++}
     if(trailCount&&!menu||!warm){use(trackProgram);gl.bindVertexArray(trailVao);gl.drawArrays(gl.TRIANGLES,0,trailCount||6)}
     if(!sisalla&&(mood[3]>.02||!warm)){u=use(beam);const z=lampTo,x=unit(cross(Y,z)),y=cross(z,x);gl.uniformMatrix3fv(u.aim,false,[...x,...y,...z]);gl.bindVertexArray(beamPart.v);gl.drawElements(gl.TRIANGLES,beamPart.n,beamPart.type,0)}
     if(!sisalla){

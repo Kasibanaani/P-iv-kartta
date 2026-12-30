@@ -139,9 +139,31 @@ const parts={
     // Puolikas = kävely, reuna = juoksu.
     await touch.press(0,...L);await touch.slide(0,L[0],L[1]-28,60);await go(50);const walk=await state('p.v');await touch.slide(0,L[0],L[1]-90,60);await go(50);const run=await state('p.v');
     assert.ok(walk>.6&&walk<2.4&&run>5,'kävely '+walk+' juoksu '+run);assert.ok(await page.evaluate(()=>!document.querySelector('#stick').hidden&&document.querySelector('#stick b').getBoundingClientRect().width>80));await t.shot('juoksu');await touch.lift(0);await go(40);assert.ok(await state('p.v')<.1);
+    // Aseen vaihto: nappi yläkulmassa, ei peukalon tiellä, eikä se vaihda mitään kesken iskun.
+    assert.equal(await page.isVisible('#ase'),true);assert.equal(await page.getAttribute('#ase','aria-pressed'),'true');await page.tap('#ase');await go(30);assert.equal(await state('p.paljas'),true);assert.equal(await page.getAttribute('#ase','aria-pressed'),'false');await t.layout('ilman asetta');
+    assert.equal(await strike(0,-60),'nousu');await page.tap('#ase');await go(1);assert.equal(await state('p.paljas'),true,'vaihtui kesken iskun');await go(90);await page.tap('#ase');await go(30);assert.equal(await state('p.paljas'),false);
     // Pyörän merkki näkyy, kun pyörä on kaukana kuvassa.
     await page.evaluate(()=>{const {g}=karkuTila();g.boy.look=Math.atan2(g.bike.x-g.boy.x,g.bike.z-g.boy.z)});await go(50);assert.equal(await page.isVisible('#bikeMark'),true);
     await t.close();
+  },
+  async taistelu(b){
+    // Piirretty terä, nyrkki ja jalka ovat siinä, missä osuma lasketaan, ja nappi mahtuu kapeimmallekin näytölle.
+    for(const [query,w,h] of [['',390,844],['?aika=tuleva&hahmo=toka',320,568]]){
+      const t=await open(b,w,h,true,undefined,query),{page,go,state}=t;await page.tap('#free');await go(2);await page.evaluate(()=>{const {g}=karkuTila();g.zombies=[];if(g.boy.on)Karku.act(g)});await go(60);assert.equal(await state('p.on'),false);await t.layout(w+' jalan');await t.shot('ase-'+w);
+      for(const paljas of [false,true]){
+        if(await state('p.paljas')!==paljas){await page.tap('#ase');await go(40)}assert.equal(await state('p.paljas'),paljas);if(paljas)await t.shot('aseeton-'+w);
+        const erot=await page.evaluate(()=>{const {g,view}=karkuTila(),p=g.boy,out=[],set=Karku.sarjaOf(p);
+          for(const key of [...(set.sarja||['oikea','vasen']),'nousu','lasku','pyorre']){
+            go(150);const n=(set.sarja||['oikea','vasen']).indexOf(key);if(n>=0){p.chain=n-1;p.last=g.time;Karku.strike(g,'kaari')}else Karku.strike(g,key);
+            let most=0,seen=0;for(let i=0;i<80&&p.strike;i++){go(1);const s=p.strike;if(!s||!s.w.liike)continue;const jaksot=s.w.osat||[[s.w.on,s.w.off]];if(s.t<s.w.on||s.t>s.w.off)continue;
+              const f=view.shown.body,W=view.shown.aseet;Karku.viivat(p,s.t).forEach((l,j)=>{if(!l)return;const tip=l.o.map((v,k)=>v+l.d[k]*l.long),d=(a)=>Math.hypot(...a.map((v,k)=>v-tip[k]));
+                const real=l.laji==='tera'?(()=>{const w=W&&W[l.kasi??j];if(!w)return null;const n=Math.hypot(...w.d);return w.o.map((v,k)=>v+w.d[k]/n*l.long)})():null;if(real){seen++;most=Math.max(most,d(real))}else if(l.laji!=='maila'){seen++;most=Math.max(most,Math.min(...[...f.arms,...f.legs].map(a=>d(a.c))))}})}
+            out.push([key,+most.toFixed(3),seen,!!(set[key]&&set[key].liike)])}return out});
+        for(const [key,ero,n,liike] of erot)if(liike)assert.ok(n>0&&ero<.34,[query,paljas,key,ero,n].join(' ')+': piirtyy eri paikkaan');
+        if(process.env.PUHU)console.log(query,paljas,JSON.stringify(erot));
+      }
+      await t.close();
+    }
   },
   async ikkunat(b){
     for(const [w,h] of [[844,390],[667,320],[390,844],[320,568]]){

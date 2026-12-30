@@ -133,12 +133,18 @@
           by(f.H.o);by(f.C.o);by(f.N.o);for(const a of f.arms){by(a.a);by(a.b);by(a.c)}for(const a of f.legs){by(a.a);by(a.b);by(a.c);if(a.foot.o!==a.c)by(a.foot.o)}
         }else{f=undeadFigure(q,clock,dt+(A?.owed||0));const B=q.A;B.owed=0;B.f=f;B.at=[q.x,q.y,q.z];B.skip=2;B.mode=q.state}
         if(sink)for(const a of [f.H,f.C,f.N])a.o=add(a.o,[0,-sink,0]);
-        drawUndead(q,f,full<3&&d<12?0:full<9&&d<17?1:2);full++;
+        const tarkkuus=full<3&&d<12?0:full<9&&d<17?1:2;drawUndead(q,f,tarkkuus);full++;
+        if(q.osa){
+          const o=puolikas(q.osa,q.k,q.A,dt);if(sink)for(const a of [o.H,o.C,o.N])a.o=add(a.o,[0,-sink,0]);drawUndead(q,o,tarkkuus);full++;
+          // Kumpikin leikkauspinta tihkuu hetken ja jättää oman lammikkonsa.
+          const A=q.A;if((A.gush||0)<.7&&random()<dt*46)for(const [t,s] of [[f.taso,1],[o.taso,1]]){const e=mul(t.n,-s);drip(around3(add(t.p,mul(t.n,.03)),.07),[e[0]*rand(.5,2)+rand(-.4,.4),e[1]*rand(.5,2)+rand(-.2,.9),e[2]*rand(.5,2)+rand(-.4,.4)],rand(.020,.045),1,q.y)}
+          if(q.osa.still>.3&&!A.pool2){A.pool2=true;pools.push({x:o.taso.p[0],z:o.taso.p[2],y:q.y+.4,r:rand(.40,.62),t:0,n:0})}
+        }
         if(q.limp&&!q.alive){
           // Kaula tai olkapää suihkuaa hetken, sitten alle leviää lammikko.
           const A=q.A;A.gush=(A.gush||0)+dt;
           if(A.gush<.9&&(A.next=(A.next||0)-dt)<0){A.next=.03;const n=q.lost.head?pt(f.C,0,.24*q.k,0):q.lost.arm0?f.arms[0].a:q.lost.arm1?f.arms[1].a:null;if(n){const e=q.lost.head?f.C.y:f.C.x;drip(n.slice(),[e[0]*2.6+rand(-.6,.6),e[1]*2.6+rand(.2,1.4),e[2]*2.6+rand(-.6,.6)],rand(.024,.05),1,q.y)}}
-          if(q.limp.still>.3&&!A.pool){A.pool=true;pools.push({x:f.C.o[0],z:f.C.o[2],y:q.y+.4,r:rand(.55,.85),t:0,n:0})}
+          if(q.limp.still>.3&&!A.pool){A.pool=true;const c=f.taso?f.taso.p:f.C.o;pools.push({x:c[0],z:c[2],y:q.y+.4,r:rand(.55,.85),t:0,n:0})}
         }
       }else if(!q.limp){
         q.A=null;const s=sin(q.walk*(q.run?3.2:5.2)+q.q*9),o=turn(basis([q.x,q.y,q.z]),q.yaw+.10*s,q.run?.22:.04,.10*s);

@@ -96,12 +96,12 @@
     dialog('guide','Näin ajetaan',byTouch?
       list('Pyörällä',[['Vasen peukalo','Ohjaa. Vedä alas: keula nousee, ilmassa takavoltti'],['Oikea ylös','Nosta nopeutta, enintään 100'],['Uudelleen ylös','100–180 km/h'],['Oikea alas','Laske nopeutta, mistä vain nollaan'],['Nopeasti alas','Jarru. Pidä: peruutus'],['Oikea irti','Asetettu nopeus pysyy'],['Oikea sivulle','Katso sivulle']])+
       list('Riippuliidin, vapaa ajo',[['Liidinnappi','Auki ja ilmaan, uudelleen kiinni'],['Vasen alas, ylös','Keula nousee, laskee. Pohjassa silmukka'],['Vasen sivulle','Kaarto. Reilusti yli renkaan: kierre'],['Oikea','Nopeus 100–500'],['Laskeutuminen','Hiljennä sataan, loivasti ja suorassa']])+
-      list('Jalan',[['Vasen peukalo','Kävele. Reunaan asti: juokse'],['Oikea hitaasti','Käännä kameraa'],['Napautus','Kaari'],['Nopea ylös','Nousu'],['Nopea alas','Lasku'],['Nopea sivulle','Pyörre']]):
+      list('Jalan',[['Vasen peukalo','Kävele. Reunaan asti: juokse'],['Oikea hitaasti','Käännä kameraa'],['Napautus','Kaari'],['Nopea ylös','Nousu'],['Nopea alas','Lasku'],['Nopea sivulle','Pyörre'],['Nappi yläkulmassa','Ase käteen tai selkään']]):
       list('Pyörällä',[['W tai ↑','Nosta nopeutta sataan, uudelleen 180:een'],['S tai ↓','Jarru ja peruutus'],['A D tai ← →','Ohjaa'],['K, I','Keula ylös, alas'],['J, L','Katso sivulle']])+
       list('Riippuliidin, vapaa ajo',[['R','Auki ja ilmaan, uudelleen kiinni'],['K, I','Keula ylös, alas. Shift ja K: silmukka'],['A D','Kaarto. Shift: kierre'],['W, S','Nopeus 100–500'],['Laskeutuminen','Hiljennä sataan, loivasti ja suorassa']])+
-      list('Jalan',[['WASD','Kävele, Shift juoksee'],['Q, E','Käännä kameraa'],['Välilyönti','Kaari'],['1, 2, 3','Nousu, Lasku, Pyörre']])+list('Muut',[['F tai Enter','Selkään, pois kyydistä'],['Esc','Tauko ja kartta']]),
+      list('Jalan',[['WASD','Kävele, Shift juoksee'],['Q, E','Käännä kameraa'],['Välilyönti','Kaari'],['1, 2, 3','Nousu, Lasku, Pyörre'],['X','Ase käteen tai selkään']])+list('Muut',[['F tai Enter','Selkään, pois kyydistä'],['Esc','Tauko ja kartta']]),
       [['Takaisin',close,1]]);
-    $('info').insertAdjacentHTML('beforeend','<p>Moottorin ääni kantaa kauas ja herättää lauman. Jalan olet hiljainen. Jos kaadut, lauma kääntyy katsomaan: raivaa mailalla tie pyörälle ja jatka matkaa.</p>');
+    $('info').insertAdjacentHTML('beforeend','<p>Moottorin ääni kantaa kauas ja herättää lauman. Jalan olet hiljainen. Jos kaadut, lauma kääntyy katsomaan: raivaa tie pyörälle ja jatka matkaa.</p>');
   }
   // Yksi valikko, samat osoitteet kuin suoraan avattaessa. Paluu pääpeliin poistaa koetilan.
   function kokeilut(){
@@ -236,6 +236,7 @@
     $('hurt').style.opacity=max(min(1,p.pain*1.5),sat((.42-p.hp)*1.7)*(.75+.2*Math.sin(clock*5))).toFixed(3);
     // Nappi ilmestyy hetken viiveellä, jottei se vilahda liikkeessä.
     show('sail',Karku.canGlide(g));$('sail').setAttribute('aria-pressed',String(!!b.wing));
+    show('ase',!p.on&&!p.fall&&!p.mount);$('ase').setAttribute('aria-pressed',String(!p.paljas));
     if(kohtaus){text('deed',kohtaus.teksti);show('deed',ovella());return}
     const k=Karku.action(g);if(k!==deedNow){deedNow=k;deedSince=clock}
     const ready=k&&clock-deedSince>(k==='pois'?.45:.08);if(ready)text('deed',deeds[k]);show('deed',ready);
@@ -385,6 +386,7 @@
   function quick(id,fn){const el=$(id);let at=-9e9;el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();at=e.timeStamp;fn()});el.addEventListener('click',e=>{if(e.timeStamp-at>700)fn()});el.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault()},{passive:false})}
   if(kohtaus)$('deed').onclick=avaaKohtaus;
   else quick('deed',()=>{if(mode==='play'){sound.wake();Karku.act(g)}});
+  quick('ase',()=>{if(mode==='play'){sound.wake();Karku.vaihdaAse(g)}});
   quick('pause',pause);
   $('escape').onclick=()=>start('pako');$('free').onclick=()=>start('vapaa');$('resumeSaved').onclick=()=>start('pako','silta');
   $('trials').onclick=kokeilut;
@@ -401,9 +403,9 @@
     if(e.metaKey||e.ctrlKey||e.altKey||!view||mode==='kohtaus')return;const k=e.code;
     if(k==='Escape'){e.preventDefault();if(!e.repeat){if(mode==='play')pause();else if(mode==='end')home();else close()}return}
     if(mode!=='play')return;
-    if(!/^(Key[WASDQEIJKLFR]|Arrow\w+|Shift\w+|Space|Enter|Digit[123])$/.test(k))return;
+    if(!/^(Key[WASDQEIJKLFRX]|Arrow\w+|Shift\w+|Space|Enter|Digit[123])$/.test(k))return;
     e.preventDefault();byTouch=false;sound.wake();if(e.repeat)return;keys.add(k);
-    if(k==='Enter'&&ovella())avaaKohtaus();else if(k==='KeyR')wing();else if(k==='KeyF'||k==='Enter')Karku.act(g);else if(strikesByKey[k])hit(k==='Digit3'&&(keys.has('KeyA')||keys.has('ArrowLeft'))?'pyorre-':strikesByKey[k]);
+    if(k==='Enter'&&ovella())avaaKohtaus();else if(k==='KeyR')wing();else if(k==='KeyX')Karku.vaihdaAse(g);else if(k==='KeyF'||k==='Enter')Karku.act(g);else if(strikesByKey[k])hit(k==='Digit3'&&(keys.has('KeyA')||keys.has('ArrowLeft'))?'pyorre-':strikesByKey[k]);
   });
   addEventListener('keyup',e=>keys.delete(e.code));
   addEventListener('blur',()=>{clear();pause()});

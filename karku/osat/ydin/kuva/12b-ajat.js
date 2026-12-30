@@ -34,12 +34,12 @@
   const farTree=(paint,k,v)=>{const s=sheet();paint(s,k,v);return model(s)};
   // Käytössä olevan ajan osat. Piirto lukee ne suoraan näistä nimistä.
   let asu=null,hours,haze,flora,tufts,houses,housesFar,cars,lampPost,things,groves,tracts,wires,post,meadow,skies,roofs,ground,statics,
-    landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,beam;
+    landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,roiske,beam;
   const asut={};
   function pue(nimi){
     asu=asut[nimi]||(asut[nimi]=dressAge(nimi));
     ({hours,haze,flora,tufts,houses,housesFar,cars,lampPost,things,groves,tracts,wires,post,meadow,skies,roofs,ground,statics,
-      landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,beam}=asu);
+      landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,roiske,beam}=asu);
   }
   // Toisen ajan voi koota etukäteen, jotta vaihto ei pysäytä kuvaa.
   function valmistele(nimi){if(asut[nimi])return;const kept=Maa.aika;Maa.vaihda(nimi);try{asut[nimi]=dressAge(nimi)}finally{Maa.vaihda(kept)}}

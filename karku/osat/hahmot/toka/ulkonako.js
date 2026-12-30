@@ -128,7 +128,12 @@
       el(0,.070,-.064,.074,.052,.046,cloth.hair,.012),cap(-.03,.05,-.095,-.038,.012,-.108,.020,.007,cloth.hair,.01),cap(.02,.05,-.097,.03,.006,-.106,.020,.007,cloth.hair,.01),
       ...[[-.044,.055],[.020,.073],[.048,.052]].map(([x,z],i)=>cap(x*.9,.146,z*.98,x+.008,.122-.006*(i&1),z+.008,.0125,.004,cloth.hair,.006)),
       both(el(.072,.090,.004,.014,.044,.030,cloth.hair,.008)),both(el(.083,.080,-.006,.011,.020,.014,cloth.skin,.004))],.0090));
-    parts.bat=cast(sculpt([cap(0,-.03,0,0,.24,0,.0175,.0175,(x,y)=>abs(y*26%1)<.2?0x57484c:cloth.grip),el(0,-.045,0,.028,.016,.028,cloth.grip),
-      cap(0,.24,0,0,.46,0,.018,.033,cloth.wood,.02),cap(0,.46,0,0,.80,0,.034,.043,(x,y)=>abs(y-.60)<.018?base.shoe:cloth.wood,.02)],.0165));
+    // Yhden käden miekka. Origo on kämmenessä, kärki ylöspäin, leikkaava puoli +z. Terä kaartuu selkää kohti.
+    const teras=(x,y,z)=>z+.075*(y*y)>.0065?0xf2f6f8:abs(x)>.0028?0xb9c4cc:0x8d98a3,punos=(x,y,z)=>(abs((y*30+(abs(x)>abs(z)?.5:0))%1)<.36?0xd9cfb6:0x2c3a35);
+    {const M=9,pala=i=>{const t=i/M,y=.068+.632*t;return [0,y,-.075*y*y]},osa=[];
+      for(let i=0;i<M;i++){const a=pala(i),b=pala(i+1),w=i===M-1?.004:.0125;osa.push(bump(cap(...a,...b,.0125,w,teras,.004),(x,y,z)=>-abs(x)*1.15,.002))}
+      parts.miekka=cast(sculpt([...osa,cap(0,-.085,-.001,0,.050,-.001,.0145,.0140,punos),el(0,-.092,-.001,.0165,.010,.0175,0xb08a4a),el(0,.057,-.001,.034,.0060,.038,(x,y,z)=>hypot(x,z)<.024?0x4a4038:0xb08a4a),box(0,.067,-.001,.0085,.008,.0150,.003,0xc9a55e)],.0082));
+      const huotra=[];for(let i=0;i<M;i++){const a=pala(i),b=pala(i+1);huotra.push(cap(a[0],a[1]+.012,a[2],b[0],b[1]+.012,b[2],.0205,.0195,(x,y)=>y<.115?0xb08a4a:abs(y-.23)<.016||abs(y-.27)<.010?0x7d5b3c:0x26332f,.004))}
+      parts.tuppi=cast(sculpt(huotra,.0125))}
     return parts;
   };

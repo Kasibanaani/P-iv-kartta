@@ -315,7 +315,7 @@ void main(){
   /* ---- Kappaleet: puut, talot, ajoneuvot ja hahmot samalla ohjelmalla ---- */
   const D=dyes(L.varit.autot,T.varit),dyeText='const vec3 DA['+D.A.length+']=vec3[]('+D.A.map(hex).join(',')+');const vec3 DB[8]=vec3[]('+D.B.map(hex).join(',')+');const vec3 DC[8]=vec3[]('+D.C.map(hex).join(',')+');\n';
   const shape=dyeText+`
-vec3 P,N;vec4 hue;float gloss,soft;
+vec3 P,N;vec4 hue;float gloss,soft;uniform vec4 leike[24];
 void form(){
   vec3 q=at,face=dir.xyz;hue=paint;gloss=dir.w;soft=0.;
   if(toAt.w>1.){
@@ -341,6 +341,8 @@ void form(){
 #endif
   vec3 k=vec3(dot(vec3(m0.x,m1.x,m2.x),vec3(m0.x,m1.x,m2.x)),dot(vec3(m0.y,m1.y,m2.y),vec3(m0.y,m1.y,m2.y)),dot(vec3(m0.z,m1.z,m2.z),vec3(m0.z,m1.z,m2.z)));
   vec3 n=face/k;N=normalize(vec3(dot(m0.xyz,n),dot(m1.xyz,n),dot(m2.xyz,n)));
+  // Leikattu kappale: tason väärällä puolella olevat kärjet painuvat tasoon, joten leikkauspinta sulkeutuu itsestään.
+  if(mark.w<-.5){vec4 c=leike[int(-mark.w-.5)];float e=dot(c.xyz,P)+c.w;if(e<0.){P-=c.xyz*e;N=-c.xyz;hue.rgb=vec3(.47,.035,.055);gloss=.5;}}
 }
 `;
   const solid=program(place+attributes+shape+`
@@ -518,8 +520,28 @@ in vec2 T;in vec4 F;out vec4 o;void main(){float a=T.y*smoothstep(1.,.75,abs(T.x
 layout(location=0) in vec4 at;layout(location=1) in float s;out vec2 T;out vec3 U;
 void main(){T=vec2(at.w,s);U=grade(vec3(1.02,.95,.80))+.10;gl_Position=place(at.xyz);}`,`
 in vec2 T;in vec3 U;out vec4 o;void main(){float a=smoothstep(0.,.05,T.y-(1.-T.x)*.92)*(.50+.36*step(.42,fract(T.y*4.6+.1)))*smoothstep(0.,.25,T.x);o=vec4(U*a,a);}`);
+  // Veriroiske: nestekalvo, joka repeää ensin reunoista, sitten säikeiksi terän suuntaan ja lopulta pisaroiksi. b on [matka radalla, ikä 0–1, paksuus, siemen].
+  const roiske=program(place+tone+`
+layout(location=0) in vec4 at;layout(location=1) in vec4 b;out vec4 T;out vec3 U;out float X,M;
+void main(){X=at.w;T=b;vec4 f=mist(at.xyz);U=grade(vec3(.56,.030,.055));M=f.a;gl_Position=place(at.xyz);}`,`
+in vec4 T;in vec3 U;in float X,M;out vec4 o;
+float h(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.3);return fract((p.x+p.y)*p.x*97.);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  float s=T.x,a=T.y,e=abs(X);vec2 q=vec2(s,X*.5)+T.w*vec2(7.3,3.1);
+  // Isot aukot ja lieverreunat ensin, sitten pitkät säikeet radan suuntaan, lopuksi helmeily katkoo säikeet pisaroiksi.
+  q.y+=(n(q*vec2(3.,2.))-.5)*.22;
+  float aukko=n(q*vec2(3.2,5.)+9.),saie=n(q*vec2(2.6,17.)),helmi=n(q*vec2(21.,15.)+5.);
+  float c=T.z*(1.08-e*e*.80)-aukko*(.62+.50*a)-saie*(.52+.50*a)-helmi*(.16+smoothstep(.06,.60,a)*.85)+.20*(1.-a);
+  if(c<=0.)discard;
+  float reuna=smoothstep(0.,.04,c);
+  // Ohut reuna on kirkkaampi, paksu kohta tumma, ja kiilto on harva pitkä viiru vain paksussa kohdassa.
+  vec3 k=mix(U*1.45+vec3(.05,.0,.0),U*.78,smoothstep(.05,.30,c));
+  k+=vec3(.46,.20,.19)*smoothstep(.80,.86,n(q*vec2(3.5,23.)+31.))*smoothstep(.12,.26,c)*(1.-a);
+  float v=reuna*(1.-M)*.97;o=vec4(k*v,v);
+}`);
   const beam=program(place+`
 layout(location=0) in vec3 at;uniform mat3 aim;out float K;
 void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Position=place(q);}`,'in float K;out vec4 o;void main(){o=vec4(vec3(1.,.86,.58)*K*.16,0.);}');
-    return {landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,beam};
+    return {landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,roiske,beam};
   }

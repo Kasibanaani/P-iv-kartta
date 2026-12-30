@@ -60,8 +60,14 @@ function laaksoaanet(){
       case 'kaatui':hiss({f:700,to:120,t:.5,v:.5+.3*e.power,type:'lowpass'});tone({f:120,to:38,t:.4,v:.6});for(let i=0;i<4;i++)tone({f:rand(700,2200),to:rand(400,900),t:.12,v:.10,type:'square',at:.05+i*rand(.05,.12)});break;
       case 'alastulo':tone({f:115,to:42,t:.22,v:.25+.45*e.power});hiss({f:900,to:200,t:.2,v:.10+.25*e.power,type:'lowpass'});break;
       case 'kolahti':{const [q,v]=where(e);tone({f:e.rail?520:210,to:e.rail?380:70,t:.2,v:(.15+.4*e.power)*v,type:'triangle',pan:q});hiss({f:2600,to:900,t:.14,v:.28*v,pan:q});break}
-      case 'mailaosuma':{const [q,v]=where(e),bike=e.why==='pyora';tone({f:bike?150:190,to:52,t:.17,v:.62*v,pan:q});hiss({f:bike?900:1700,to:260,t:.10,v:.42*v,q:.7,pan:q});if(!bike)tone({f:760,to:540,t:.07,v:.16,type:'triangle'});if(e.good||e.kill){hiss({f:e.kill?620:900,to:120,t:e.kill?.30:.18,v:.50*v,q:.5,pan:q});tone({f:96,to:38,t:.20,v:.55*v,pan:q})}if(e.kill)hiss({f:2600,to:700,t:.07,v:.34*v,q:1.8,pan:q,at:.03});if(random()<.6)groan(q,.13*v,1.25);break}
-      case 'huitaisu':hiss({f:e.strong?300:480,to:e.strong?1500:1900,t:e.strong?.34:.2,v:.17,q:1.6,a:.07});break;
+      case 'mailaosuma':{const [q,v]=where(e),bike=e.why==='pyora';
+        // Terä sihahtaa ja viiltää, nyrkki ja jalka tömähtävät.
+        if(e.laji==='tera'){hiss({f:5200,to:2100,t:.09,v:.26*v,q:1.4,pan:q});hiss({f:1500,to:240,t:.16,v:.46*v,q:.7,pan:q,at:.015});tone({f:2350,to:1900,t:.22,v:.045*v,type:'triangle',pan:q});if(e.kill){hiss({f:760,to:130,t:.30,v:.46*v,q:.5,pan:q,at:.05});tone({f:92,to:40,t:.16,v:.34*v,pan:q,at:.03})}if(random()<.5)groan(q,.12*v,1.25);break}
+        if(e.laji){const k=e.laji==='potku'?1:.8;tone({f:e.laji==='potku'?130:170,to:46,t:.15,v:.66*v*k,pan:q});hiss({f:1250,to:300,t:.07,v:.46*v*k,q:.8,pan:q});if(e.good)hiss({f:2600,to:900,t:.045,v:.26*v,q:1.2,pan:q});if(random()<.55)groan(q,.13*v,1.25);break}
+        tone({f:bike?150:190,to:52,t:.17,v:.62*v,pan:q});hiss({f:bike?900:1700,to:260,t:.10,v:.42*v,q:.7,pan:q});if(!bike)tone({f:760,to:540,t:.07,v:.16,type:'triangle'});if(e.good||e.kill){hiss({f:e.kill?620:900,to:120,t:e.kill?.30:.18,v:.50*v,q:.5,pan:q});tone({f:96,to:38,t:.20,v:.55*v,pan:q})}if(e.kill)hiss({f:2600,to:700,t:.07,v:.34*v,q:1.8,pan:q,at:.03});if(random()<.6)groan(q,.13*v,1.25);break}
+      case 'ase':hiss({f:e.paljas?2600:1500,to:e.paljas?1100:4200,t:.16,v:.13,q:2.2,a:.03});if(!e.paljas&&(g.boy.kortti?.ase==='miekat'))tone({f:2700,to:2500,t:.30,v:.035,type:'triangle',at:.08});break;
+      case 'huitaisu':if(e.laji==='tera'){for(const at of [0,.045])hiss({f:900,to:4300,t:.13,v:.12,q:2.4,a:.04,at});break}if(e.laji==='nyrkki'){hiss({f:420,to:1200,t:.10,v:.12,q:1.4,a:.03});break}
+        hiss({f:e.strong?300:480,to:e.strong?1500:1900,t:e.strong?.34:.2,v:.17,q:1.6,a:.07});break;
       case 'osuma':tone({f:260,to:90,t:.2,v:.4,type:'triangle'});hiss({f:1300,to:300,t:.12,v:.3});break;
       case 'murahdus':if(e.d<70){const [q,v]=where(e);groan(q,.22*v)}break;
       case 'paalu':tone({f:430,to:190,t:.1,v:.2,type:'triangle'});hiss({f:2100,to:800,t:.07,v:.2});break;
