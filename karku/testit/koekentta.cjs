@@ -281,6 +281,8 @@ async function maisemat(b,tiedosto,nimi,query) {
   const p = await vapaaAjo(b,tiedosto,query);
   const kuvat=[];
   await p.evaluate(()=>{karkuTila().g.zombies=[]});
+  // Vertailu koskee maisemaa. Pyörän ja liitimen nappi siirtyivät Emilin pyynnöstä 30.12.2026, joten ne piilotetaan molemmista versioista.
+  await p.addStyleTag({content:'#deed,#sail{visibility:hidden!important}'});
   for (const piste of otokset) {
     const paikka = await p.evaluate(sijoita,piste);
     const id = nimi+'-'+piste.join('-');
