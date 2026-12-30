@@ -1,0 +1,187 @@
+<!doctype html>
+<!-- Koottu kansiosta ajopeli/osat/ ohjelmalla kokoa.py. Muokkaa osia, ei tätä tiedostoa. -->
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b1b30">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ajopeli">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./ajopeli-180.png">
+<title>Ajopeli</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e8894f'/%3E%3Cpath d='M0 34L18 22L34 33L48 20L64 32V64H0Z' fill='%23482c4a'/%3E%3Cpath d='M8 64C12 50 46 50 44 41C43 36 34 36 33 33H37C40 36 54 35 55 42C56 52 34 54 34 64Z' fill='%23f3d9a8'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--ink:#1d1424;--gold:#ffce8a;--life:#ff8a78;--edge:clamp(12px,2.4vmin,26px);
+ --top:max(var(--edge),env(safe-area-inset-top));--right:max(var(--edge),env(safe-area-inset-right));
+ --bottom:max(var(--edge),env(safe-area-inset-bottom));--left:max(var(--edge),env(safe-area-inset-left))}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;
+ background:#2b1b30;color:#fffaf4;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",system-ui,sans-serif;
+ font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+main,canvas#scene,.layer{position:absolute;inset:0;width:100%;height:100%}
+main{position:fixed;isolation:isolate;overflow:hidden;height:100%;height:100dvh}
+canvas#scene{display:block;touch-action:none}
+button{color:inherit;font:inherit;border:0;cursor:pointer;touch-action:manipulation;min-height:44px;min-width:44px;
+ display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:620;transition:background .14s;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid #ffe2b4;outline-offset:2px}
+svg{display:block;width:24px;height:24px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.glass,.dark,.round{background:#241830e6;border:1px solid #ffe6cf40;border-radius:7px}
+.round{border-radius:50%;width:46px;height:46px;padding:0}
+.main{color:#2a1826;background:#fbeede;border-radius:6px}
+@media(hover:hover){.main:hover{background:#ffdb9d}.round:hover,.dark:hover{background:#4a3350}}
+button:active{background:#7b5a70;color:#fff}
+#home{padding:var(--top) var(--right) var(--bottom) max(var(--left),6.5vw);display:flex;align-items:center;
+ background:linear-gradient(90deg,#1c1026f0 0%,#24142fbf 26%,#2b183000 62%),linear-gradient(#2a163060,transparent 26%)}
+#titleBox{width:clamp(284px,36vw,376px)}
+#brand{color:#fff9ef;font-size:clamp(46px,min(8vw,13.8vh),86px);font-weight:680;letter-spacing:-.02em;margin:4px 0 clamp(10px,3.4vh,34px) -.03em;line-height:1.08}
+.kicker{font-size:11px;font-weight:660;letter-spacing:.22em;text-transform:uppercase;color:#ffce87}
+#menu{border-top:1px solid #ffeedd56;background:#2a183969}
+.choice{width:100%;justify-content:flex-start;border-bottom:1px solid #ffeedd49;border-radius:0;padding:clamp(10px,1.65vh,18px) 15px;gap:17px;text-align:left;
+ font-size:clamp(17px,2.28vmin,22px);line-height:1.15}
+.choice svg:first-child{width:30px;height:30px;stroke-width:1.6;color:#ffd393}
+.choice svg:last-child{margin-left:auto;width:18px;height:18px;color:#d9c3cf}
+.choice small{display:block;text-wrap:balance;color:#e6d5dd;font-size:12px;font-weight:450;margin-top:4px;letter-spacing:.012em}
+.choice.lead{box-shadow:inset 3px 0 #ffc077;background:#6b4460b8}
+@media(hover:hover){.choice:hover{background:#7b5470b8}}
+#tools{display:flex;align-items:center;gap:9px;position:absolute;right:var(--right);top:var(--top)}
+#hud{pointer-events:none;text-shadow:0 1px 3px #1a0b2287}
+#hud button{pointer-events:auto}
+#strip{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;position:absolute;top:var(--top);left:var(--left);right:var(--right)}
+#race{display:flex;align-items:baseline;gap:14px;padding:0 14px;height:46px;line-height:46px;font-size:clamp(15px,4.2vmin,18px);font-weight:700;white-space:nowrap}
+#race b{font-size:clamp(20px,6vmin,25px);font-weight:900;letter-spacing:-.02em;color:var(--gold)}#race b small{font-size:.62em;font-weight:760;color:#f4e3ea}
+#time{min-width:4.2em}#left{min-width:3.9em;color:#f4e3ea}
+#rightBox{display:flex;align-items:flex-start;gap:8px}
+#speedBox{padding:7px 12px 6px;min-height:46px;text-align:right;font-size:clamp(21px,4vmin,29px);font-weight:900;line-height:1.02;letter-spacing:-.03em;min-width:88px}
+#speedBox small{display:block;font-size:11px;letter-spacing:.02em;font-weight:640;color:#f4e3ea;margin-top:3px}
+#speedBox small{white-space:nowrap}#aim{color:var(--gold);font-size:13px;font-weight:800;margin-right:5px;font-variant-numeric:tabular-nums}#speed{font-variant-numeric:tabular-nums}
+/* Yksi kuvanappi oikeassa reunassa: liidin tai paluu reitille samassa kohdassa. */
+#palaa,#sail{touch-action:none;position:absolute;right:var(--right);top:max(calc(50% - 32px),calc(var(--top) + 112px));width:64px;height:64px;border-radius:50%;padding:0;display:grid;place-items:center;background:#241830d9;border:1.5px solid #ffe6cf73}
+#palaa[hidden],#sail[hidden]{display:none}
+#palaa svg{width:44px;height:44px;stroke-width:1.9}#sail svg{width:40px;height:40px;stroke-width:1.7}
+#palaa:active,#sail:active{background:#ffce8a;color:#2a1826}
+#palaa[aria-pressed=true],#sail[aria-pressed=true]{background:#fbeedef2;color:#2a1826;border-color:#fbeede}
+/* Lähtölaskenta */
+#count{position:absolute;left:0;right:0;top:15%;text-align:center;font-size:clamp(76px,29vmin,150px);font-weight:900;line-height:1;letter-spacing:-.04em;color:#fff6e8;text-shadow:0 3px 26px #1a0b22b3;pointer-events:none}
+#gas{position:absolute;left:0;top:0;width:68px;display:flex;flex-direction:column;align-items:center;gap:7px}
+#gas b{font-size:32px;font-weight:900;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 1px 2px #1c0a24,0 0 10px #1c0a24d9}
+#gas div{position:relative;width:14px;height:150px;border-radius:8px;background:#241830c7;border:1px solid #ffe6cf8c;overflow:hidden}
+#gas i{position:absolute;left:0;right:0;bottom:0;height:100%;background:var(--gold);transform-origin:50% 100%}
+#gas u{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:#fff;box-shadow:0 0 0 1px #241830}
+#gas s{position:absolute;left:0;right:0;top:0;height:44.4%;border-bottom:2px solid #fff4e6;background:repeating-linear-gradient(135deg,#ffe6cf38 0 3px,#0000 3px 7px)}
+#gas.air s{height:50%}#gas.more s{background:none}
+#gas.stop div{background:#c5432f;border-color:#ffd2c4}#gas.stop b{color:#ffb7a8}
+#modal{background:#1a0c2480;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:var(--top) max(16px,var(--right)) var(--bottom) max(16px,var(--left))}
+.panel{width:min(100%,434px);border:1px solid #d6b4c452;background:#24162ff7;box-shadow:0 18px 65px #14071f73;border-radius:14px;padding:clamp(16px,3vmin,24px);
+ max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y pinch-zoom;scrollbar-width:thin}
+.panel.wide{width:min(100%,720px)}
+.head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+h2{font-size:clamp(20px,4vmin,27px);font-weight:600;letter-spacing:-.02em;margin:0;line-height:1.12;flex:1}
+.head button{font-size:13px;padding:6px 11px;border-radius:7px;white-space:nowrap}#defaults{min-width:138px}#copy{min-width:118px}.head .round{border-radius:50%;font-size:18px;padding:0}
+#info{font-size:15px;line-height:1.45;color:#efe0e7}
+#info p{margin:7px 0}#info strong{color:#ffcf8b;font-weight:640}
+#info h3{font-size:12px;font-weight:660;color:#dcc1cf;margin:12px 0 3px}
+.moves{display:grid;grid-template-columns:138px 1fr;margin:0;font-size:14px;line-height:1.25}
+.moves dt,.moves dd{margin:0;padding:6px 0;border-top:1px solid #ffe8dd26}
+.moves dt{color:#ffcf8b;font-weight:600}.moves dd{color:#fdf4f0}
+/* Tulokset: neljä riviä, joiden paikka ei muutu */
+.results{border-collapse:collapse;width:100%;font-size:17px;font-weight:600}
+.results td{height:40px;border-top:1px solid #ffe8dd26;padding:0}.results td:first-child{width:34px;color:#dcc1cf}.results td:last-child{text-align:right}
+.results tr:first-child td{border-top:0}.results i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:10px;border:1px solid #fff4e299}
+.results tr.me{color:var(--gold)}.results tr.me td:first-child{color:inherit}#best{margin:6px 0 0;text-align:right;color:#efe0e7}
+.actions{z-index:2;margin:12px 0 0;display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:calc(-1*clamp(16px,3vmin,24px));padding:8px 0 clamp(16px,3vmin,24px);margin-bottom:calc(-1*clamp(16px,3vmin,24px));background:#24162f}
+.actions button{border-radius:6px;flex:1 1 84px;padding:9px;font-size:15px}
+.split{display:flex;gap:18px;align-items:flex-start}
+#map{display:block;height:min(100vh - 166px,340px);height:min(100dvh - 166px,340px);position:sticky;top:0;width:auto;aspect-ratio:640/881;border-radius:8px;border:1px solid #ffe6cf40;flex:none}
+#tune{flex:1;min-width:0}
+/* Säädöt taulukkona: asia rivillä, 1–5 sarakkeina. Napautus vaikuttaa ja tallentuu heti. */
+.tr{display:grid;grid-template-columns:minmax(0,1fr) repeat(5,44px);align-items:center;border-top:1px solid #ffe8dd26;font-size:14.5px;font-weight:520;line-height:1.15}
+.tr.th{position:sticky;top:0;z-index:1;border:0;background:#24162f;color:#dcc1cf;font-size:12px;font-weight:660;height:26px;text-align:center}.tr.th b{text-align:left;font-weight:660}
+.tr button{display:grid;place-items:center;width:44px;height:42px;min-height:42px;padding:0;border-radius:0}
+.tr button::before{content:"";width:26px;height:26px;border-radius:7px;border:1px solid #ffeedd66;transition:background .12s}
+.tr button[aria-pressed=true]::before{background:#fbeede;border-color:#fbeede}.tr button:active{background:none}
+#tune .tr.th:not(:first-child){margin-top:12px}
+.flip{width:100%;justify-content:space-between;font-size:14px;font-weight:520;border-top:1px solid #ffe8dd26;padding:0}
+.flip b{min-width:64px;height:30px;border-radius:7px;border:1px solid #ffeedd49;display:grid;place-items:center;font-size:13px}
+.flip[aria-pressed=true] b{background:#fbeede;color:#2a1826}
+@media(orientation:portrait){
+ #home{padding-left:var(--left);align-items:flex-start;justify-content:center;background:linear-gradient(#25142fd9 2%,#2a163000 36%,#1c0f2600 56%,#1a0c24e6 100%)}
+ #titleBox{width:100%;margin-top:max(56px,7.8vh);text-align:center}
+ #brand{font-size:min(15vw,8vh);margin:6px 0 0 .1em}
+ #lower{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);width:min(94%,390px);background:#24162fe0;border-radius:10px;padding-bottom:10px;text-align:left}
+ .split{flex-direction:column;align-items:stretch}
+ #map{height:36vh;height:36dvh;margin:0 auto}
+}
+@media(max-height:500px){
+ .panel{padding:12px 17px}.actions{margin:4px 0 -12px;bottom:-12px;padding:6px 0 11px}.head{margin-bottom:5px}
+ #info{font-size:13.5px;line-height:1.36}#info p{margin:5px 0}.results td{height:36px}
+ .choice{padding:8px 13px;gap:13px}.choice small{margin-top:3px}
+ #brand{font-size:44px;margin-bottom:10px}
+}
+@media(max-height:340px) and (orientation:landscape){.choice{font-size:16px;padding:5px 12px}#brand{font-size:34px;margin-bottom:6px}}
+@media(max-width:380px){#race{gap:8px;padding:0 9px;font-size:14px}#rightBox{gap:5px}#strip{gap:5px}#speedBox{min-width:74px;padding:6px 8px 8px}#aim{font-size:12px;margin-right:3px}.moves{grid-template-columns:118px 1fr}}
+@media(prefers-reduced-motion:reduce){button,.tr button::before{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="scene" aria-label="Laakso auringonlaskussa"></canvas>
+<section id="home" class="layer" aria-label="Aloitus">
+ <div id="titleBox">
+  <h1 id="brand">Ajopeli</h1>
+  <div id="lower">
+   <nav id="menu" aria-label="Valitse peli">
+    <button id="race0" class="choice lead"><svg viewBox="0 0 36 36"><path d="M8 32V5M8 6q6-3 11 0t11 0V20q-6 3-11 0T8 20M8 13q6-3 11 0t11 0M15.500 5v14.500M23 7v14"/></svg><span>Kisa<small id="bestInfo" hidden></small></span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg></button>
+    <button id="practice" class="choice"><svg viewBox="0 0 36 36"><circle cx="8" cy="25.500" r="6.500"/><circle cx="8" cy="25.500" r="2.500"/><circle cx="28.500" cy="25.500" r="6.500"/><circle cx="28.500" cy="25.500" r="2.500"/><path d="M28.500 25.500 23.500 10M20 11.500l6.500-2.500M2.500 13.500l5 1.500h6l3.500-2.500h7M8.500 15l4 4M14.500 17.500l1 7.500h5.500l2.500-9M10.500 25h5M27 17l5.500-.5"/></svg><span>Harjoittelu</span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" stroke-width="3"/></svg></button>
+   </nav>
+   <p id="problem" role="alert" hidden>Peli vaatii WebGL 2 -tuen.</p>
+  </div>
+ </div>
+ <div id="tools">
+  <button class="round sound" aria-label="Ääni"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9ZM16.500 9a4 4 0 0 1 0 6"/><path class="off" d="m17 9 5 6m0-6-5 6"/></svg></button>
+  <button class="round" id="tuneHome" aria-label="Säädöt"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h3m5 0h8"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="9.500" cy="17" r="2.500"/></svg></button>
+  <button class="round" id="guide" aria-label="Ohjeet"><svg viewBox="0 0 24 24"><path d="M12 11v7M12 6.500h.01" stroke-width="2.800"/></svg></button>
+ </div>
+</section>
+<section class="layer" id="hud" hidden aria-label="Peli">
+ <div id="gas" hidden aria-hidden="true"><b></b><div><i></i><u></u><s></s></div></div>
+ <div id="count" hidden role="status"></div>
+ <div id="strip">
+  <div class="glass" id="race"><b id="place"><span></span><small>/4</small></b><span id="time"></span><span id="left"></span></div>
+  <div id="rightBox">
+   <div class="glass" id="speedBox"><span id="speed">0</span><small><span id="aim"></span>km/h</small></div>
+   <button id="pause" class="round" aria-label="Tauko"><svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></svg></button>
+  </div>
+ </div>
+ <button id="sail" hidden aria-label="Riippuliidin" aria-pressed="false"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M18 5 33 17.500Q29 16.200 25.500 18 22 16.400 18 18.300 14 16.400 10.500 18 7 16.200 3 17.500ZM18 5v13.300M14 17.500 16.500 26M22 17.500 19.500 26"/><circle cx="12.500" cy="29" r="2.800"/><circle cx="23.500" cy="29" r="2.800"/><path d="M12.500 29 16 25.500h4.500l3 3.500"/></svg></button>
+ <button id="palaa" hidden aria-label="Palauta reitille"><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M15 38 20 8M35 38 30 8M25 34v-5M25 23v-4M25 13.500v-3M4 27a9 9 0 0 1 9-9M8.500 13.500 13.500 18 9 23"/></svg></button>
+</section>
+<section id="modal" hidden class="layer" role="dialog" aria-modal="true" aria-labelledby="heading">
+ <div class="panel"><div class="head"><h2 id="heading"></h2><button class="dark" id="copy" hidden type="button">Kopioi säädöt</button><button class="dark" id="defaults" hidden type="button">Palauta oletukset</button><button class="round" id="help" hidden aria-label="Ohjeet"><svg viewBox="0 0 24 24"><path d="M12 11v7M12 6.500h.01" stroke-width="2.800"/></svg></button></div>
+  <div id="info"></div><div class="actions" id="actions"></div><span id="tip" role="status" class="sr"></span></div>
+</section>
+</main>
+<script>
+/*MAAILMA*/
+</script>
+<script>
+/*PELI*/
+</script>
+<script>
+/*KISA*/
+</script>
+<script>
+/*KUVA*/
+</script>
+<script>
+/*AANI*/
+</script>
+<script>
+/*OHJAUS*/
+</script>
+</body>
+</html>
