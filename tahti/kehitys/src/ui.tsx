@@ -1,9 +1,21 @@
-import {useLayoutEffect,useRef,useState} from 'react'
+import {useDeferredValue,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {Dumbbell,Apple,MoonStar,Wallet,UsersRound,BriefcaseBusiness,Brain,Footprints,Droplets,Leaf,ChevronLeft,X} from 'lucide-react'
 import {type Area,type GoalKey} from './model.ts'
 
 export const icons={sport:Dumbbell,food:Apple,sleep:MoonStar,money:Wallet,social:UsersRound,work:BriefcaseBusiness,mind:Brain}
 export const colors={sport:'#ff9e71',food:'#b0dc8b',sleep:'#9bafff',money:'#67d6bd',social:'#f69cae',work:'#ffd07f',mind:'#be9ce7'}
+// Long grids can contain hundreds of SVG charts. Mount the first screen immediately
+// and append the remaining keyed cards at lower priority without rebuilding the first rows.
+// Explicit destinations and the layout editor need all rows from the start.
+export function PageCards<T>({items,columns,immediate=false,compact=0,children:render}:{
+  items:T[],columns:number,immediate?:boolean,compact?:number,children:(item:T)=>React.ReactElement
+}){
+  // Allow one spare row and don't charge full card height for shortcut buttons.
+  const limit=immediate?items.length:columns*(Math.ceil(window.innerHeight/125)+1)+compact
+  const complete=useDeferredValue(true,items.length<=limit)
+  const first=useMemo(()=>items.slice(0,limit).map(render),[items,limit,render])
+  return complete&&items.length>limit?first.concat(items.slice(limit).map(render)):first
+}
 export function Badge({area,goal,size=20}:{area:Area,goal?:GoalKey,size?:number}){
   const Icon=goal==='steps'?Footprints:goal==='water'?Droplets:goal==='pause'?Leaf:icons[area]
   return <span className="badge" style={{color:colors[area]}}><Icon size={size}/></span>

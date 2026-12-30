@@ -5,7 +5,7 @@ import {type Data,type Tree,type Node,type Place,treeNode,children,share,rootOf,
 import {avg} from './model.ts'
 import {OrderEditor,TreeEditor,Selections,placementIcons} from './tree-editor.tsx'
 import {SymbolIcon,HistoryView} from './history.tsx'
-import {colors,Sheet} from './ui.tsx'
+import {colors,PageCards,Sheet} from './ui.tsx'
 import {Spark} from './chart.tsx'
 import {MeterEditor} from './meter-editor.tsx'
 import {TrackingEditor} from './tracking.tsx'
@@ -13,7 +13,7 @@ import {SymbolPicker} from './symbols.tsx'
 import {WeightRows,GoalFields,GoalCurve,quickGoal} from './goal-controls.tsx'
 import {RingsEditor,QuickTracker} from './ring-ui.tsx'
 import {fromGoal,track,ringIds,isDaily,toggleRing} from './rings.ts'
-import {meterKeys,descriptor} from './meters.ts'
+import {meterKeys,descriptor,type Reader} from './meters.ts'
 
 type Props={store:Data,date:string,save:(t:Tree)=>void}
 type Focus={id?:string,mode?:'edit'|'history'|'new'|'place'|'tracking'|'meters'|'formula'|'archive'|'order',tab?:Place}
@@ -194,16 +194,16 @@ export function Creator({store:s,date,initial,save,challenge,table}:Props&{table
     </Sheet>}
   </>
 }
-export function AreaScores({store:s,date,open}:{store:Data,date:string,open:(id?:string)=>void}){
+export function AreaScores({store:s,date,reader,open}:{reader:Reader,store:Data,date:string,open:(id?:string)=>void}){
   return <section className="card score-summary"><div className="line"><h2>Tavoitepisteet</h2><button className="textbtn" onClick={()=>open()}>Tavoitteet <ArrowUpRight size={15}/></button></div>
-    <div className="range-summary">{children(s.tree).map(n=>{
-      const v=historyValues(s,n,date,7)
+    <div className="range-summary"><PageCards items={children(s.tree)} columns={window.innerWidth<=680?2:7}>{n=>{
+      const v=historyValues(s,n,date,7,reader)
       const valid=v.filter((x):x is number=>x!=null)
       const color=colors[rootOf(s.tree,n)]
       const scored=scoreEnabled(s.tree,n)
       return <button key={n.id} onClick={()=>open(n.id)}><span><SymbolIcon t={s.tree} n={n} size={16}/>{n.label}</span>
         <b style={{color}}>{scored?round(v.at(-1)):amountText(n,v.at(-1))} {scored&&<small>/ 100</small>}</b><small>7 pv ka. {scored?round(avg(valid)):amountText(n,avg(valid))}</small><Spark color={color} values={v}/></button>
-    })}</div>
+    }}</PageCards></div>
     <small>Tavoitteesta voi saada 100 pistettä. Päiväpisteet lasketaan päivän omilla tavoitteilla. Kirjaus jälkikäteen päivittää myös pisteet.</small>
   </section>
 }

@@ -5,7 +5,7 @@ import {useState} from 'react'
 import {ArrowDown,ArrowUp,ChartSpline,Plus,Pencil,Trash2} from 'lucide-react'
 import {type Data,type Tree,reorder,treeNode,buttonLike,rootOf} from './tree.ts'
 import {type TrackingCard,windows,rolling,validMix} from './windows.ts'
-import {type Slot,meterKeys,checkMeter,makeReader,sources,slotColor,descriptor,slotIcons} from './meters.ts'
+import {type Reader,type Slot,meterKeys,checkMeter,makeReader,sources,slotColor,descriptor,slotIcons} from './meters.ts'
 import {range,duration,num} from './model.ts'
 import {SymbolPicker,symbolByName} from './symbols.tsx'
 import {SymbolIcon} from './history.tsx'
@@ -49,9 +49,8 @@ export function Report({s,card,date}:{s:Data,card:TrackingCard,date:string}){
     {view.rate&&<small>Tehtyjen päivien osuus kaikista päivistä, joilla on jokin kirjaus.</small>}
   </>
 }
-export function Trackers({store,date,all=false}:{store:Data,date:string,all?:boolean}){
+export function Trackers({store,date,reader:read,all=false}:{reader:Reader,store:Data,date:string,all?:boolean}){
   const [shown,open]=useState<TrackingCard>()
-  const read=makeReader(store)
   const ids=ringIds(store.tree)
   const list=store.tree.tracking?.filter(c=>c.id.startsWith('quick-')?all&&ids.includes(c.id):all||!ids.includes(c.id))??[]
   if(!list.length)return null

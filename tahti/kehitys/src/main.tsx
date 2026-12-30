@@ -12,13 +12,13 @@ import {colors} from './ui.tsx'
 import {treeNode,children,active,rootOf,lineage,answerNames,buttonLike,markKey,amountText,rawValue} from './tree.ts'
 import {Calendar} from './calendar.tsx'
 import {moveLog} from './move-log.ts'
-import type {Slot} from './meters.ts'
+import {makeReader,type Slot} from './meters.ts'
 import {Trackers} from './tracking.tsx'
 import {Studio} from './studio.tsx'
 import {Library} from './library.tsx'
 import {AreaScores} from './creator.tsx'
 import {type Node,type Data,type Place,withTree,preserveScores} from './tree.ts'
-import {memo,useEffect,useState} from 'react'
+import {memo,useDeferredValue,useEffect,useMemo,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Sparkles,X,Pencil,Timer,BookOpen,CalendarDays,ChartSpline,Check,ChevronDown,ChevronLeft,ChevronRight,Download,RefreshCw,FileJson,Flag,House,Info,Plus,Settings,SlidersHorizontal,Target} from 'lucide-react'
 import {type Area,type Entry,areas,dateLabel,localKey,offset,titles} from './model.ts'
@@ -113,6 +113,12 @@ const PageBody=memo(({page,children}:PageProps)=><main key={page}>{children}</ma
   prev.page===next.page&&prev.nowPeriod===next.nowPeriod&&prev.visit===next.visit&&prev.mode===next.mode&&prev.date===next.date&&prev.today===next.today&&
   (next.covered||prev.store===next.store))
 
+// Render the top of the statistics page and its navigation before the longer reports.
+// Only the initial mount is deferred. Subsequent edits always use the current data.
+function MoreStats({children}:{children:React.ReactNode}){
+  return useDeferredValue(true,false)?children:null
+}
+
 function App(){
   const [today,setToday]=useState(()=>localKey())
   const [date,setDate]=useState(today)
@@ -172,6 +178,9 @@ function App(){
   }
   const vault=useVault({store,mode,blocked:layout||guide==='open'||!!table||editing||writing||!!modal,replace:setStore,notify:setToast,open:()=>show('vault'),close})
   const failed=vault.failed||vault.stale
+  // One bounded set of readings for the same data and date across tab changes.
+  const reader=useMemo(()=>makeReader(store),[store,date])
+  const live=useMemo(()=>running(store).length,[store.days])
   if(table)return <GoalTable store={store} date={today} initial={table.id} exit={t=>{
     if(t){setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Tavoitteet tallennettu')}
     if(new URLSearchParams(location.search).get('nakyma')==='taulukko'){
@@ -205,15 +214,13 @@ function App(){
     const link=document.createElement('a');link.download='tahti-'+mode+'-'+today+'.json';link.href=url;link.click()
     setTimeout(()=>URL.revokeObjectURL(url),2000)
   }
-  const props={date,store},explain=()=>{selectRing(undefined);show('score')},add=()=>daily()
-  const categories=children(store.tree).length>0&&<section className="categories"><Categories {...props} open={open} browse={library}/></section>
+  const props={date,store,reader},explain=()=>{selectRing(undefined);show('score')},add=()=>daily()
   const board:TodayProps={...props,today,open,guide:openGuide,save:setStore,challenge:()=>go('challenge'),
     explain:k=>{selectRing(k);show('score')},log,form:id=>daily(date,undefined,id),browse:library}
   if(layout)return <BoardEditor p={board} exit={tree=>{
     if(tree){setStore(old=>({...old,tree}));setToast('Näkymä tallennettu')}
     design(false)
   }}/>
-  const live=running(store).length
   const tabs=[{key:'now',name:'Nyt',Icon:Timer},{key:'home',name:'Tänään',Icon:House},
     {key:'stats',name:'Tilastot',Icon:ChartSpline},{key:'tree',name:'Tavoitteet',Icon:Target}] as const
   const tab=({key,name,Icon}:typeof tabs[number])=>
@@ -251,11 +258,13 @@ function App(){
         <div className={store.tree.general?'general-stats':'columns stats'}><Trends {...props} explain={explain}/>{!store.tree.general&&<SleepStudy days={store.days} date={date}/>}</div>
         {!!store.tree.tracking?.length&&<Trackers {...props} all/>}
         <AreaScores {...props} open={library}/>
-        <Breakdown {...props}/>
-        {!store.tree.general&&<Observations {...props} change={comparison=>setStore({...store,comparison})}/>}
-        <Correlations {...props} change={comparison=>setStore({...store,comparison})}/>
-        {categories}
-        {!store.tree.general&&<Strength {...props} edit={edit}/>}
+        <MoreStats>
+          <Breakdown {...props}/>
+          {!store.tree.general&&<Observations {...props} change={comparison=>setStore({...store,comparison})}/>}
+          <Correlations {...props} change={comparison=>setStore({...store,comparison})}/>
+          {!!children(store.tree).length&&<section className="categories"><Categories {...props} open={open} browse={library}/></section>}
+          {!store.tree.general&&<Strength {...props} edit={edit}/>}
+        </MoreStats>
       </>}
       {page==='tree'&&<Library key={visit+mode} {...props} initial={start} log={log} table={editTable} editingChanged={write} save={t=>{setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Kortti tallennettu')}}
         challenge={()=>go('challenge')} snooze={n=>setStore({...store,snooze:{...store.snooze,[n.id]:offset(date,14)}})}/>}

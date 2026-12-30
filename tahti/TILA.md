@@ -12,6 +12,7 @@
 - Siirrä kahvasta, muuta kokoa oikeasta alakulmasta. Kehyksiä mahtuu leveällä näytöllä enintään neljä vierekkäin. Koko ja paikka asettuvat valmiisiin kohtiin. Säädinkuvakkeesta voit myös valita koon ja sijainnin, vaihtaa otsikon tai aloittaa uuden rivin. Kehyksen purkaminen säilyttää sen sisällön. Kumoa peruu askeleen, rasti koko muokkauksen ja **Valmis** tallentaa. Tavallisessa käytössä asettelua ei voi vetää.
 - Painike avaa lomakkeen tai kortin. Pieni kortti näyttää tilanteen. Keskikoossa voit kirjata suoraan valitulle päivälle, käynnistää ajanoton tänään tai täyttää lomakkeen kaksi ensimmäistä kysymystä. Suuri näyttää myös kehityksen tai koko lomakkeen. Puhelimessa kokoa, ryhmittelyä ja järjestystä voi muuttaa erikseen. Sisältö ja otsikot ovat yhteisiä.
 - **Tavoitteet → kortin kynä → Näytä Tänään-sivulla** tai taulukon **Näkyvyys → Tänään**. Näkyvyys ei vaikuta viikkohaasteen pisteisiin. Päivän tavoitteet on erillinen valinta. Vanhat kortit ja niiden laskut säilyvät. Aiempi ryhmäotsikko on poistettu.
+- Alapalkista valittu osio avautuu ilman aiempaa 240 millisekunnin häivytystä ja liukua. Pitkistä korttilistoista näytetään ensin ylimmät rivit. Muut rivit ja Tilastojen alemmat vertailut täydentyvät automaattisesti. Suora siirtyminen korttiin ja asettelun muokkaus avaavat koko listan kerralla.
 - Pääsivut käyttävät tietokoneella samaa leveyttä kuin tavoitetaulukko. Alapalkin ylärivillä vaihtuvat päivämäärä ja sivun omat valinnat. Tavoitteissa sieltä löytyvät haku, viikkohaaste, uuden kortin luonti ja tietokoneella taulukko. Aloita, valintapainikkeet ja valintaruudut on yhtenäistetty. Logo jäi ennalleen.
 
 ### Opas ja kirjaukset
@@ -67,6 +68,7 @@
 
 Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin ja tyylit. Selain hakee vain valitun kuvan. Lisenssit ovat tiedostossa `LISENSSIT.txt`. Muokkaa lähteitä kansiossa `kehitys/src`. Käytä Node 24:ää ja lukittuja riippuvuuksia. Aja kansiossa `tahti/kehitys` ensin `npm ci`, sitten `npm run julkaisu`. Komento rakentaa ja kopioi HTML:n ja kuvat. Repon juuresta `sh tahti/testit/aja.sh` testaa julkaisun. Selaintestit käyttävät Pythonin Playwrightia ja Chromiumia, jonka polun voi antaa muuttujassa `CHROMIUM`.
 
+- `main.tsx` jakaa mittarilaskennan tuloksia sivujen välillä, kunnes tiedot tai valittu päivä vaihtuvat. `PageCards` (`ui.tsx`) ja `MoreStats` keventävät ensimmäistä päivitystä Reactin `useDeferredValue`-toiminnolla. Tallennus ja synkronointi eivät muuttuneet. Selainohjeena Modern Web Guidance, identify-inp-causes.
 - `today.tsx`, `board-content.tsx` ja `board.css` näyttävät sivun ja erillisen muokkaimen. `board.ts` sovittaa koot, lukee vanhan asettelun ja tallentaa valinnaisen `tree.board`-tiedon osana tavoitepuuta. `items` sisältää ruudut, `phone` puhelimen vaihtoehtoiset paikat ja koot. `board-drag.ts` käsittelee vedon, esikatselun, vierityksen ja animaation. `dock.tsx` ja `finish.css` tukevat yhteistä alapalkkia ja ulkoasua. Selainohjeena Modern Web Guidance, vetäminen.
 - `guide-hub.tsx`, `guide-card.tsx`, `guide-setup.tsx`, `guide-ui.tsx`, `guide-tools.tsx` ja `guide.css` sisältävät opastuksen. `guide.ts` käsittelee luonnokset, suositukset ja tarkistukset. Selaimen avain on `tahti:v1:opas:<tila>`. Aiemmin tallennettua korttia verrataan nykyiseen ennen muutosta. Tallennusmuoto ja Holvi-yhteys säilyvät ennallaan. Selainohjeena Modern Web Guidance, lomakkeet.
 - `theme.tsx` lukee selaimen avaimen `tahti:v1:theme` ja vaihtaa juurielementin teeman. `theme.css` rajaa ja häivyttää saman kuvan kahdessa paikassa. [Kuvitusten lähteet ja kuvaukset](kehitys/kuvitus.md). Vanha `morning.png` on muunnettu häviöttömästi muotoon `aamu.webp`.
@@ -84,7 +86,11 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 
 ## Tarkistukset ja jatko
 
-Node 24, `npm ci`, `npm run julkaisu`, 91/91 testiä. `sh tahti/testit/aja.sh` läpi Chromium 156:ssa leveyksillä 320, 390, 1280 ja 1440 px. Käytössä kuvitteellinen seuranta ja Holvi-jäljitelmä. `testit/today.py` tarkistaa myös WebKitissä muokkaustilan, koon vaihdon, perumisen, aiemman päivän kirjauksen, ajanoton, lomakkeen, näkyvyyden ja uudelleenlatauksen. Chromiumissa lisäksi simuloitu kosketusveto. Erilliskokeissa siirrot kehysten välillä ja ulos, rinnakkaisten kehysten koon muuttaminen ja neljä vierekkäistä kehystä eri kirjaustavoilla. Viimeistelyssä laskurin säätimet siirtyivät kapeassa kehyksessä nimen alle ja lomakkeen muokkaus säilyttää aina näkyvän pikavalinnan.
+Node 24, `npm run julkaisu`, 91/91 testiä. `sh tahti/testit/aja.sh` läpi Chromium 156:ssa leveyksillä 320, 390, 1280 ja 1440 px. Käytössä kuvitteellinen seuranta ja Holvi-jäljitelmä.
+
+Erillinen nopeusvertailu versioon `98664ed` tietokoneen Chromiumissa 390 × 844 px. Vuorotellen vanha ja uusi versio, yksi lämmittelykierros ja 12 simuloidun napautuksen mediaani osiota kohti. Selaimen Event Timing mittasi ajan klikkauksesta seuraavaan ruudun päivitykseen. 80 kortilla Tilastot 196 → 48 ms, Tavoitteet 108 → 52 ms, Tänään 88 → 48 ms ja Nyt 32 → 32 ms. Esimerkkitilassa vastaavasti 68 → 44, 40 → 40, 56 → 48 ja 32 → 24 ms. Koko sivun häivytyksen kesto ja myöhemmin täydentyvät rivit eivät sisälly näihin aikoihin.
+
+`testit/navigation.py` ja `testit/today.py` läpi Chromiumissa ja WebKitissä 320, 390, 1280 ja 1440 px leveydessä. Kokeissa nopeat peräkkäiset vaihdot, 80 korttia ja lomakepainike, pitkän listan täydentyminen ja viimeisen kortin avaus, pisteiden päivitys kirjauksen ja päivänvaihdon jälkeen sekä muokkaustila, ajanotto, lomake ja näkyvyys. Chromiumissa myös simuloitu kosketusveto.
 
 `testit/spread.py` tarkistaa Oppaan kautta luodun kortin, plussasta kirjaamisen, keskiarvon 6,8, edellisen päivän pohjan, tyhjennyksen, näppäimistön, uudelleenlatauksen ja kahdeksan lähteen poiminnan. Chromiumissa ja WebKitissä 320 × 568 ja 390 × 844 px pysty- ja vaakasuunnassa sekä 1280 ja 1440 px leveydessä. Kahden laitteen kokeessa painomuutos ja päiväarvo siirtyivät molempiin suuntiin Holvi-jäljitelmällä. Selainohjeena Modern Web Guidance, vetäminen.
 
@@ -104,6 +110,6 @@ Chromium ja WebKit, 320 × 568 ja 390 × 844 px pystyssä ja vaakasuunnassa sek�
 
 ### Seuraavaksi
 
-Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista erityisesti kulmakahvan tuntuma ja vieritys pitkällä sivulla, alapalkin etäisyys kotieleestä sekä saman asettelun käyttö puhelimella ja tietokoneella. Logon uusi ilme on vielä avoin.
+Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista Safarissa osionvaihdon tuntuma omilla korttimäärillä, erityisesti Tänään → Tilastot → Tavoitteet sekä paluu pitkän listan lopusta. Kokeile myös kulmakahvaa ja alapalkin etäisyyttä kotieleestä. Logon uusi ilme on vielä avoin.
 
 ## Emilin kommentit

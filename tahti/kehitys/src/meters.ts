@@ -190,6 +190,7 @@ function result(meter:Meter,value?:number,components:Component[]=[],error?:strin
   return {meter,value,components,gauge,error}
 }
 // A scoped reader memoizes shared inputs when a chart contains many overlapping windows.
+export type Reader=ReturnType<typeof makeReader>
 export function makeReader(s:Data){
   const cache=new Map<string,Reading>()
   const values=new Map<string,number|undefined>()

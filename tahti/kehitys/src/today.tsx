@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState,type RefObject} from 'react'
+import {useEffect,useLayoutEffect,useMemo,useRef,useState,type RefObject} from 'react'
 import {ArrowDown,ArrowUp,Check,ChevronRight,Columns2,GripVertical,PanelTop,Plus,Settings2,Trash2,Undo2,X} from 'lucide-react'
 import {active,isBlank,type Tree} from './tree.ts'
 import {viewList,matches,resolve} from './views.ts'
@@ -7,7 +7,7 @@ import {timed} from './duration.ts'
 import {hhmm} from './entries.ts'
 import {ringIds} from './rings.ts'
 import {useClock} from './controls.tsx'
-import {Sheet,colors} from './ui.tsx'
+import {PageCards,Sheet,colors} from './ui.tsx'
 import {SymbolIcon} from './history.tsx'
 import {rootOf} from './tree.ts'
 import {arrange,blocks,boardOf,canShrink,cardTile,commitBoard,fit,formTile,levels,moveTile,removeTile,resizeTile,spanNames,spans,usable,widths,type Tile} from './board.ts'
@@ -47,7 +47,8 @@ function TileGrid({p,items,frame,tools}:GridProps){
   const width=useWidth(ref)
   const here=items.filter(x=>x.frame===frame)
   return <div ref={ref} className="tile-grid" data-frame={frame}>
-    {here.map(x=>{
+    <PageCards items={here} columns={Math.max(1,Math.floor(width/136))}
+      immediate={!!tools} compact={here.filter(x=>x.h===0).length}>{x=>{
       const label=tileLabel(p.store.tree,x)
       const group=x.kind==='frame'
       const span=fit(x,width)
@@ -78,7 +79,7 @@ function TileGrid({p,items,frame,tools}:GridProps){
           </button>}
         </div>
       </div>
-    })}
+    }}</PageCards>
   </div>
 }
 
@@ -90,7 +91,7 @@ function available(p:TodayProps,items:Tile[]){
 }
 export function Today({p}:{p:TodayProps}){
   const small=usePhone(),t=p.store.tree
-  const tiles=available(p,arrange(boardOf(t),small))
+  const tiles=useMemo(()=>available(p,arrange(boardOf(t),small)),[t,small])
   const now=useClock(tiles.some(x=>x.conditional),30000)
   const ctx={store:p.store,date:p.date,time:hhmm(now)}
   const forms=viewList(t)

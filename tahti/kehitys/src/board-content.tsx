@@ -15,11 +15,11 @@ import {SessionLine} from './daily.tsx'
 import {TimeSheet,type Change} from './duration-ui.tsx'
 import {ViewIcon} from './view-editor.tsx'
 import {LogRow} from './log-row.tsx'
-import type {Slot} from './meters.ts'
+import type {Reader,Slot} from './meters.ts'
 import type {Tile} from './board.ts'
 
 export type TodayProps={
-  store:Data,date:string,today:string,save:Change,
+  store:Data,date:string,today:string,reader:Reader,save:Change,
   open:(a:Area)=>void,guide:()=>void,challenge:()=>void,explain:(slot?:Slot)=>void,
   log:(n?:Node,mode?:Place)=>void,form:(id:string)=>void,browse:(id?:string)=>void
 }
@@ -41,7 +41,7 @@ function InlineRow({p,n,session,onlyCheck}:{p:TodayProps,n:Node,session?:number,
   if(n.field?.area==='sport'&&s.days[date]?.sport?.type===rest&&['min','rpe'].includes(n.field.key))
     return <button className="listrow" onClick={()=>p.open('sport')}>{n.label} · Lepopäivä<ChevronRight size={17}/></button>
   if(!recordable(n)&&!onlyCheck)return <button className="listrow" onClick={()=>p.browse(n.id)}>{n.label}
-    <b className="push">{amountText(n,historyValues(s,n,date,1)[0])}</b></button>
+    <b className="push">{amountText(n,historyValues(s,n,date,1,p.reader)[0])}</b></button>
   return <LogRow {...{s,date,n,save,session,onlyCheck}}/>
 }
 function FormTile({p,v,x}:{p:TodayProps,v:View,x:Tile}){
@@ -77,7 +77,8 @@ function CardTile({p,n,x}:{p:TodayProps,n:Node,x:Tile}){
   if(!x.h)return <div className="today-views"><button className="board-link" onClick={tap}>
     <span style={{color}}>{icon}</span><span>{n.label}</span><ChevronRight size={15}/></button></div>
   const timer=timed(t,n),canTime=timer&&date===today&&!n.source
-  const series=historyValues(s,n,date,14),value=series.at(-1)
+  const graph=x.h!==2||x.readOnly
+  const series=historyValues(s,n,date,graph?14:1,p.reader),value=series.at(-1)
   const field=classic?fields[a][0]:undefined
   const text=isBlank(n)?'Tyhjä kortti':field?(a==='sport'&&d?.sport?.type===rest?rest:format(d?.[a]?.values[field.key],field)):
     timer&&(!n.field||n.control==='timer')?timeLabel(dayTime(d,n).total??0):scoreEnabled(t,n)?round(value)+' p':
