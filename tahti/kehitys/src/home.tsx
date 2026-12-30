@@ -2,7 +2,7 @@ import {useState} from 'react'
 import {RingStrip} from './ring-ui.tsx'
 import {Report,details} from './tracking.tsx'
 import {ringRows,isOriginal} from './rings.ts'
-import {type Slot,makeReader,headline,descriptor} from './meters.ts'
+import {type Reader,type Slot,makeReader,headline,descriptor} from './meters.ts'
 import {SymbolIcon} from './history.tsx'
 import {Sparkles,ChartSpline,ArrowUpRight,Check,ChevronRight,Flag,Sunrise,Trophy} from 'lucide-react'
 import {type Area,clamp,dateLabel} from './model.ts'
@@ -17,8 +17,7 @@ export function Logo(){
   </svg>
 }
 
-export function Hero({store,date,explain,challenge,open,guide}:{guide:()=>void,store:Data,date:string,explain:(slot?:Slot)=>void,challenge:()=>void,open:(a:Area)=>void}){
-  const read=makeReader(store)
+export function Hero({store,date,reader:read,explain,challenge,open,guide}:{reader:Reader,guide:()=>void,store:Data,date:string,explain:(slot?:Slot)=>void,challenge:()=>void,open:(a:Area)=>void}){
   const [title,subtitle]=headline(store,date,read)
   const [shown,pick]=useState<string>()
   const rows=ringRows(store.tree)
@@ -41,8 +40,8 @@ export function Hero({store,date,explain,challenge,open,guide}:{guide:()=>void,s
   </div>
 }
 
-export function Goals({store,date,browse,log,title}:{title?:string,store:Data,date:string,log:(n?:Node,mode?:Place)=>void,browse:(id?:string)=>void}){
-  const {days}=store,read=makeReader(store)
+export function Goals({store,date,browse,log,title,reader:read=makeReader(store)}:{reader?:Reader,title?:string,store:Data,date:string,log:(n?:Node,mode?:Place)=>void,browse:(id?:string)=>void}){
+  const {days}=store
   const list=placed(store.tree,'home').map(n=>{
     const area=rootOf(store.tree,n)
     const result=evaluate(store,n,date,read.sample)

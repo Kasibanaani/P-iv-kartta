@@ -4,17 +4,17 @@ import {MetricEdit,sentence,fresh} from './metric-edit.tsx'
 import {useState,useEffect,useMemo,useLayoutEffect,useRef} from 'react'
 import {ChevronRight,ChevronUp,Pencil,Plus,Flag,Lightbulb} from 'lucide-react'
 import {isBlank,type Data,type Tree,type Node,type Place,treeNode,rootOf,path,lineage,historyValues,amountText,periodDays,periodName,children,evaluate,round,scoreEnabled,share} from './tree.ts'
-import {colors,Sheet} from './ui.tsx'
+import {colors,PageCards,Sheet} from './ui.tsx'
 import {HistoryView,SymbolIcon} from './history.tsx'
 import {Spark} from './chart.tsx'
 import {reviews} from './patterns.ts'
 import {avg,range} from './model.ts'
-import {type Slot,meterKeys,makeReader,meterText,slotIcons,slotColor} from './meters.ts'
+import {type Reader,type Slot,meterKeys,makeReader,meterText,slotIcons,slotColor} from './meters.ts'
 import {MeterEditor} from './meter-editor.tsx'
 import {MeterReport} from './meter-report.tsx'
 import {symbolByName} from './symbols.tsx'
 
-export function Library({store:s,date,initial,log,challenge,snooze,save,studio=false,editingChanged,table}:{table?:(id?:string)=>void,editingChanged?:(v:boolean)=>void,studio?:boolean,save:(t:Tree)=>void,store:Data,date:string,initial?:string,log:(n?:Node,mode?:Place)=>void,challenge:()=>void,snooze:(n:Node)=>void}){
+export function Library({store:s,date,reader,initial,log,challenge,snooze,save,studio=false,editingChanged,table}:{reader?:Reader,table?:(id?:string)=>void,editingChanged?:(v:boolean)=>void,studio?:boolean,save:(t:Tree)=>void,store:Data,date:string,initial?:string,log:(n?:Node,mode?:Place)=>void,challenge:()=>void,snooze:(n:Node)=>void}){
   const t=s.tree
   const legacy=meterKeys(s).filter(k=>s.sampleSections||t.meters?.[k])
   const trail=(id?:string)=>{
@@ -27,7 +27,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
   const [pickFirst,setPickFirst]=useState(false)
   const [slot,openMeter]=useState<Slot>()
   const [customizing,customize]=useState<Slot>()
-  const read=useMemo(()=>makeReader(s),[s])
+  const read=useMemo(()=>reader??makeReader(s),[reader,s])
   useEffect(()=>{
     if(!editing&&!customizing)return
     editingChanged?.(true)
@@ -98,7 +98,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
     }):children(t,parent)
     if(!list.length)return query&&!parent&&!meters.length?<p>Ei osumia</p>:null
     return <div className="node-grid read-only">
-      {list.map(n=>{
+      <PageCards items={list} columns={window.innerWidth<=830?2:4} immediate={!!(initial||parent||query||focus||studio)}>{n=>{
         const color=colors[rootOf(t,n)]
         const track=scoreEnabled(t,n)
         const result=evaluate(s,n,date,read.sample)
@@ -130,7 +130,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
           <small>{n.goal?periodName(n)+' · '+amountText(n,n.goal):caption}</small>
           {valid.length>1?<Spark values={vals} color={color}/>:<span className="placeholder-line"/>}
         </button></div>
-      })}
+      }}</PageCards>
     </div>
   }
   const tools=<div className="line library-tools"><input type="search" aria-label="Hae korttia" placeholder="Hae korttia" value={query} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onChange={e=>{search(e.target.value);show([])}}/>

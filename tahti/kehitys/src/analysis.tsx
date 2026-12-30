@@ -1,6 +1,6 @@
 import {ringMetric} from './ring-ui.tsx'
 import {ringIds,isOriginal} from './rings.ts'
-import {type Slot,meterKeys,slots,makeReader,descriptor,wellnessRoles} from './meters.ts'
+import {type Reader,type Slot,meterKeys,slots,makeReader,descriptor,wellnessRoles} from './meters.ts'
 import {MeterReport} from './meter-report.tsx'
 import {SymbolIcon} from './history.tsx'
 import {isBlank,type Data,type Tree,treeNode,children,rootOf,historyValues,round,scoreEnabled,amountText} from './tree.ts'
@@ -13,7 +13,7 @@ import {Chart,Period,Spark,mint,peach,sky} from './chart.tsx'
 
 export type Source={store:Store,date:string}
 type Edit=(area:Area,key?:string)=>void
-export function Trends({store,date,explain,title}:{title?:string,explain:()=>void,store:Data,date:string}){
+export function Trends({store,date,reader:read,explain,title}:{reader:Reader,title?:string,explain:()=>void,store:Data,date:string}){
   const [n,setN]=useState(7)
   const [page,show]=useState(0)
   const ids=ringIds(store.tree)
@@ -21,7 +21,7 @@ export function Trends({store,date,explain,title}:{title?:string,explain:()=>voi
   const current=Math.min(page,Math.max(0,pages-1))
   const dates=range(date,n)
   const series=useMemo(()=>{
-    const read=makeReader(store),previous=range(offset(date,-n),n)
+    const previous=range(offset(date,-n),n)
     return ringIds(store.tree).slice(3*current,3*current+3).map((key,i)=>{
       const m=ringMetric(store,key,read,3*current+i)
       const data=dates.map(m.get),before=previous.map(m.get)
@@ -34,7 +34,7 @@ export function Trends({store,date,explain,title}:{title?:string,explain:()=>voi
       }
       return {key,m,data,summary:{key,label:m.label,color:m.color,...count}}
     })
-  },[store,date,current,n])
+  },[store,date,current,n,read])
   if(!series.length)return <section className="card trends empty-trends"><h2>{title??"Päivän mittarit"}</h2>
     <p>Valitse kortin kynästä tai taulukon Näkyvyys-välilehdeltä arvo tai pisteet. Näet tässä valittujen mittarien keskiarvot ja kehityksen.</p></section>
   return <section className="card trends">
@@ -53,8 +53,8 @@ export function Trends({store,date,explain,title}:{title?:string,explain:()=>voi
   </section>
 }
 
-export function Categories({store,date,open,browse}:{store:Data,date:string,open:(a:Area)=>void,browse:(id:string)=>void}){
-  const t=store.tree,read=makeReader(store)
+export function Categories({store,date,reader:read,open,browse}:{reader:Reader,store:Data,date:string,open:(a:Area)=>void,browse:(id:string)=>void}){
+  const t=store.tree
   const dates=range(date,14)
   return <div className="areas">
     {children(t).map(n=>{

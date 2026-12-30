@@ -1,9 +1,9 @@
-import {useEffect,useMemo,useRef,useState} from 'react'
+import {Component,createRef,memo,useEffect,useMemo,useRef,useState} from 'react'
 import {Check,ChevronRight,ClipboardList,Clock3,History,Pencil,Play,Plus,Square,Trash2} from 'lucide-react'
 import {type Data,type Node,active,treeNode,rootOf} from './tree.ts'
 import {dateLabel,localKey,offset,range} from './model.ts'
 import {type Span,clock,durationText,hhmm,moment} from './entries.ts'
-import {type TimePeriod,timePeriods,timerWindow,timerTotals,dayTime,durationOf,finishTime,history,linkedForm,removeTime,saveTime,startTime,timed,timeIssue,timeLabel} from './duration.ts'
+import {type TimePeriod,type TimeSelection,timePeriods,timerWindow,timerTotals,periodLabel,dayTime,durationOf,finishTime,history,linkedForm,removeTime,saveTime,startTime,timed,timeIssue,timeLabel} from './duration.ts'
 import {useClock} from './controls.tsx'
 import {Sheet,colors} from './ui.tsx'
 import {SymbolIcon} from './history.tsx'
@@ -138,11 +138,18 @@ export function NowButton({s,n,save,edit,now,live,recent}:Base&{edit:()=>void,no
   </div>
 }
 
-export function NowPeriod({days,change}:{days:TimePeriod,change:(v:TimePeriod)=>void}){
+export function NowPeriod({selection:{days,average},change}:{selection:TimeSelection,change:(v:TimePeriod)=>void}){
+  const mode=average?'Päiväkeskiarvo':'Summa'
   return <div className="now-period" role="group" aria-label="Ajankäytön jakso">
-    {timePeriods.map(v=><button key={v} aria-pressed={days===v} onClick={()=>change(v)}>
-      {v===1?'Tänään':v+' päivää'}
-    </button>)}
+    {timePeriods.map(v=>{
+      const active=days===v
+      const tip=active&&v!==1?mode+'. Vaihda '+(average?'summaan':'päiväkeskiarvoon')+' napauttamalla uudelleen.':undefined
+      return <button key={v} aria-pressed={active} title={tip} aria-description={tip} onClick={()=>change(v)}>
+        {v===1?'Tänään':v+' päivää'}
+        {active&&v!==1&&<span aria-hidden="true">· {average?'ka.':'Σ'}</span>}
+      </button>
+    })}
+    <span className="period-status" role="status">{days===1?'Tänään':days+' päivää. '+mode}. Suurin aika ensin.</span>
   </div>
 }
 
@@ -163,7 +170,51 @@ function TimerDetails({s,n,today,edit,close}:{s:Data,n:Node,today:string,edit:(v
   </Sheet>
 }
 
-export function Now({s,today,days,save,open,goals,writing}:{writing:(v:boolean)=>void,s:Data,today:string,days:TimePeriod,save:Change,open:(id:string,n:Node)=>void,goals:()=>void}){
+type ListProps={rows:ReturnType<typeof timerTotals>,label:string,children:React.ReactNode}
+type Positions=Map<Element,DOMRect>
+// Measure before React moves the keyed rows, including any movement still in progress.
+class TimerList extends Component<ListProps>{
+  private list=createRef<HTMLElement>()
+  private moves:Animation[]=[]
+  getSnapshotBeforeUpdate(previous:ListProps){
+    const {rows}=this.props
+    if(rows.length===previous.rows.length&&rows.every(({n},i)=>previous.rows[i].n.id===n.id))return null
+    if(!Element.prototype.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return null
+    return new Map(Array.from(this.list.current!.children,el=>[el,el.getBoundingClientRect()] as const))
+  }
+  componentDidUpdate(_previous:ListProps,_state:unknown,before:Positions|null){
+    if(!before)return
+    this.moves.forEach(move=>move.cancel())
+    const height=window.innerHeight
+    // Read all destinations together before starting animations. Desktop grids move on both axes.
+    const next=Array.from(this.list.current!.children,el=>({el,rect:el.getBoundingClientRect()}))
+    this.moves=[]
+    for(const {el,rect} of next){
+      const old=before.get(el)
+      if(!old||(old.bottom<0||old.top>height)&&(rect.bottom<0||rect.top>height))continue
+      // Rows entering from far down the list start at the edge of the viewport.
+      const x=old.left-rect.left,y=Math.max(-old.height,Math.min(height,old.top))-rect.top
+      if(Math.abs(x)+Math.abs(y)<1)continue
+      this.moves.push(el.animate([
+        {transform:'translate('+x+'px,'+y+'px)'},
+        {transform:'translate(0,0)'}
+      ],{duration:260,easing:'cubic-bezier(.22,.72,.26,1)'}))
+    }
+  }
+  render(){
+    return <section ref={this.list} className="now-list" aria-label={this.props.label}>{this.props.children}</section>
+  }
+}
+
+const TimerIcon=memo(SymbolIcon)
+const TimerActions=memo(function TimerActions({today,edit,...props}:Base&{
+  today:string,edit:(v:TimeEditor)=>void,now:number,live?:Span,recent?:Span
+}){
+  return <NowButton {...props} edit={()=>edit({n:props.n,date:today,exact:true})}/>
+})
+
+export function Now({s,today,selection,save,open,writing}:{writing:(v:boolean)=>void,s:Data,today:string,selection:TimeSelection,save:Change,open:(id:string,n:Node)=>void}){
+  const {days,average}=selection
   const [editing,edit]=useState<TimeEditor>()
   const [selected,select]=useState<string>()
   const current=treeNode(s.tree,selected)
@@ -177,24 +228,25 @@ export function Now({s,today,days,save,open,goals,writing}:{writing:(v:boolean)=
   return <>
     <div className="page-title"><h1>Nyt</h1></div>
     {!rows.length?<section className="card"><h2>Lisää ajanotto</h2><p className="sub">Avaa tavoitteen kynä ja valitse Keston seuranta → Valinnainen tai Pakollinen. Voit liittää mukaan oman lomakkeen.</p></section>:<>
-      <p className="now-hint">Nimestä näet kirjaukset. Pitkä painallus ajastimeen lisää aiemman ajan.</p>
-      <section className="now-list" aria-label={days===1?'Ajankäyttö tänään':'Ajankäyttö viimeiset '+days+' päivää'}>
+      <p className="now-hint">{days===1?'Nimestä näet kirjaukset. Pitkä painallus ajastimeen lisää aiemman ajan.':
+        average?'Keskiarvo sisältää myös nollapäivät. Näet summan napauttamalla samaa jaksoa.':
+        'Näet päiväkeskiarvon napauttamalla valittua jaksoa uudelleen.'}</p>
+      <TimerList rows={rows} label={days===1?'Ajankäyttö tänään':'Viimeiset '+days+' päivää, '+(average?'päiväkeskiarvo':'summa')}>
         {rows.map(({n,live,recent,total})=>{
           const form=live&&forms.find(f=>f.id===linkedForm(s.tree,n))
-          const manual=()=>edit({n,date:today,exact:true})
           const tone=colors[rootOf(s.tree,n)]
-          const label=timeLabel(total)
+          const label=periodLabel(total,selection)
           return <div key={n.id} className="card now-item" data-active={!!live}>
             {form&&<button className="now-form" aria-label={'Avaa lomake · '+form.label} title={form.label} onClick={()=>open(form.id,n)}><ClipboardList size={19}/></button>}
             <button className="now-details" aria-haspopup="dialog" aria-label={'Kirjaukset · '+n.label+' · '+label} title={n.label} onClick={()=>select(n.id)}>
-              {!form&&<span className="badge" style={{color:tone}}><SymbolIcon t={s.tree} n={n} size={18}/></span>}
+              {!form&&<span className="badge" style={{color:tone}}><TimerIcon t={s.tree} n={n} size={18}/></span>}
               <strong>{n.label}</strong>
               <span className="now-total" data-empty={!total}>{label}</span>
             </button>
-            <NowButton s={s} n={n} now={now} save={save} live={live} recent={recent} edit={manual}/>
+            <TimerActions s={s} n={n} now={live||recent?now:0} save={save} live={live} recent={recent} today={today} edit={edit}/>
           </div>
         })}
-      </section>
+      </TimerList>
     </>}
     {current&&<TimerDetails s={s} n={current} today={today} edit={edit} close={()=>select(undefined)}/>}
     {editing&&<TimeSheet key={editing.item?.start} s={s} {...editing} save={save} close={()=>edit(undefined)}/>}

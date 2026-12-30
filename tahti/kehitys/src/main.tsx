@@ -4,7 +4,7 @@ import {ThemePicker} from './theme.tsx'
 import {QuickMenu} from './daily.tsx'
 import {running,withDay} from './entries.ts'
 import {Now,NowPeriod,TimeStats} from './duration-ui.tsx'
-import {type TimePeriod,dayTime,timeLabel} from './duration.ts'
+import {type TimeSelection,selectPeriod,dayTime,timeLabel} from './duration.ts'
 import {DayTimeline} from './controls.tsx'
 import {useVault,SyncButton,VaultPanel,Transfer} from './vault-ui.tsx'
 import {SymbolIcon} from './history.tsx'
@@ -12,13 +12,13 @@ import {colors} from './ui.tsx'
 import {treeNode,children,active,rootOf,lineage,answerNames,buttonLike,markKey,amountText,rawValue} from './tree.ts'
 import {Calendar} from './calendar.tsx'
 import {moveLog} from './move-log.ts'
-import type {Slot} from './meters.ts'
+import {makeReader,type Slot} from './meters.ts'
 import {Trackers} from './tracking.tsx'
 import {Studio} from './studio.tsx'
 import {Library} from './library.tsx'
 import {AreaScores} from './creator.tsx'
 import {type Node,type Data,type Place,withTree,preserveScores} from './tree.ts'
-import {memo,useEffect,useState} from 'react'
+import {memo,useDeferredValue,useEffect,useMemo,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Sparkles,X,Pencil,Timer,BookOpen,CalendarDays,ChartSpline,Check,ChevronDown,ChevronLeft,ChevronRight,Download,RefreshCw,FileJson,Flag,House,Info,Plus,Settings,SlidersHorizontal,Target} from 'lucide-react'
 import {type Area,type Entry,areas,dateLabel,localKey,offset,titles} from './model.ts'
@@ -108,10 +108,16 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
   </>
 }
 // A modal owns the interaction. Keep the underlying page still until it is visible again.
-type PageProps={page:Page,nowPeriod:TimePeriod,visit:number,store:Data,date:string,today:string,mode:Mode,covered:boolean,children:React.ReactNode}
+type PageProps={page:Page,nowPeriod:TimeSelection,visit:number,store:Data,date:string,today:string,mode:Mode,covered:boolean,children:React.ReactNode}
 const PageBody=memo(({page,children}:PageProps)=><main key={page}>{children}</main>,(prev,next)=>
   prev.page===next.page&&prev.nowPeriod===next.nowPeriod&&prev.visit===next.visit&&prev.mode===next.mode&&prev.date===next.date&&prev.today===next.today&&
   (next.covered||prev.store===next.store))
+
+// Render the top of the statistics page and its navigation before the longer reports.
+// Only the initial mount is deferred. Subsequent edits always use the current data.
+function MoreStats({children}:{children:React.ReactNode}){
+  return useDeferredValue(true,false)?children:null
+}
 
 function App(){
   const [today,setToday]=useState(()=>localKey())
@@ -119,7 +125,7 @@ function App(){
   const [mode,setMode]=useState<Mode>(currentMode)
   const [store,setStore]=useState<Data>(()=>withTree(read(mode,today)))
   const [page,setPage]=useState<Page>('home')
-  const [nowPeriod,setNowPeriod]=useState<TimePeriod>(1)
+  const [nowPeriod,setNowPeriod]=useState<TimeSelection>({days:1,average:false})
   const [guide,setGuide]=useState<'open'|'back'>()
   const [stack,setStack]=useState<Modal[]>([])
   const [area,setArea]=useState<Area>('sport')
@@ -131,11 +137,27 @@ function App(){
   const [toast,setToast]=useState('')
   const modal=stack.at(-1),sample=mode==='sample'
   useEffect(()=>{if(toast){const id=setTimeout(()=>setToast(''),2300);return ()=>clearTimeout(id)}},[toast])
+  function refreshDay(){
+    const current=localKey()
+    if(current===today)return
+    if(date===today&&!modal)setDate(current)
+    setToday(current)
+  }
   useEffect(()=>{
-    const update=()=>{const t=localKey();if(t!==today){if(date===today&&!modal)setDate(t);setToday(t)}}
-    const timer=setInterval(update,30000)
-    window.addEventListener('focus',update)
-    return ()=>{clearInterval(timer);window.removeEventListener('focus',update)}
+    // A home-screen app may sleep through midnight and resume without a focus event.
+    refreshDay()
+    const midnight=new Date().setHours(24,0,0,0)
+    const rollover=setTimeout(refreshDay,midnight-Date.now())
+    const timer=setInterval(refreshDay,30000)
+    window.addEventListener('focus',refreshDay)
+    window.addEventListener('pageshow',refreshDay)
+    document.addEventListener('visibilitychange',refreshDay)
+    return ()=>{
+      clearTimeout(rollover);clearInterval(timer)
+      window.removeEventListener('focus',refreshDay)
+      window.removeEventListener('pageshow',refreshDay)
+      document.removeEventListener('visibilitychange',refreshDay)
+    }
   },[today,date,modal])
   function show(m:Modal){setStack(old=>[...old,m])}
   function close(){setStack([])}
@@ -172,6 +194,9 @@ function App(){
   }
   const vault=useVault({store,mode,blocked:layout||guide==='open'||!!table||editing||writing||!!modal,replace:setStore,notify:setToast,open:()=>show('vault'),close})
   const failed=vault.failed||vault.stale
+  // One bounded set of readings for the same data and date across tab changes.
+  const reader=useMemo(()=>makeReader(store),[store,date])
+  const live=useMemo(()=>running(store).length,[store.days])
   if(table)return <GoalTable store={store} date={today} initial={table.id} exit={t=>{
     if(t){setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Tavoitteet tallennettu')}
     if(new URLSearchParams(location.search).get('nakyma')==='taulukko'){
@@ -205,15 +230,13 @@ function App(){
     const link=document.createElement('a');link.download='tahti-'+mode+'-'+today+'.json';link.href=url;link.click()
     setTimeout(()=>URL.revokeObjectURL(url),2000)
   }
-  const props={date,store},explain=()=>{selectRing(undefined);show('score')},add=()=>daily()
-  const categories=children(store.tree).length>0&&<section className="categories"><Categories {...props} open={open} browse={library}/></section>
+  const props={date,store,reader},explain=()=>{selectRing(undefined);show('score')},add=()=>daily()
   const board:TodayProps={...props,today,open,guide:openGuide,save:setStore,challenge:()=>go('challenge'),
     explain:k=>{selectRing(k);show('score')},log,form:id=>daily(date,undefined,id),browse:library}
   if(layout)return <BoardEditor p={board} exit={tree=>{
     if(tree){setStore(old=>({...old,tree}));setToast('Näkymä tallennettu')}
     design(false)
   }}/>
-  const live=running(store).length
   const tabs=[{key:'now',name:'Nyt',Icon:Timer},{key:'home',name:'Tänään',Icon:House},
     {key:'stats',name:'Tilastot',Icon:ChartSpline},{key:'tree',name:'Tavoitteet',Icon:Target}] as const
   const tab=({key,name,Icon}:typeof tabs[number])=>
@@ -243,7 +266,7 @@ function App(){
     </div>}
     {failed&&<p role="alert">{vault.stale?'Toinen välilehti muuttui. Lataa tiedot talteen ja avaa Tahti uudelleen.':'Selain ei salli tallennusta. Kirjaukset säilyvät vain tässä näkymässä.'} <button className="textbtn" onClick={backup}>Lataa tiedot</button></p>}
     <PageBody page={page} nowPeriod={nowPeriod} visit={visit} store={store} date={date} today={today} mode={mode} covered={!!modal||guide==='open'}>
-      {page==='now'&&<Now s={store} today={today} days={nowPeriod} save={setStore} writing={write} open={(id,n)=>daily(today,undefined,id,n.id)} goals={()=>library()}/>}
+      {page==='now'&&<Now s={store} today={today} selection={nowPeriod} save={setStore} writing={write} open={(id,n)=>daily(today,undefined,id,n.id)}/>}
       {page==='home'&&<Today p={board}/>}
       {page==='stats'&&<>
         <div className="page-title"><h1>Tilastot</h1></div>
@@ -251,11 +274,13 @@ function App(){
         <div className={store.tree.general?'general-stats':'columns stats'}><Trends {...props} explain={explain}/>{!store.tree.general&&<SleepStudy days={store.days} date={date}/>}</div>
         {!!store.tree.tracking?.length&&<Trackers {...props} all/>}
         <AreaScores {...props} open={library}/>
-        <Breakdown {...props}/>
-        {!store.tree.general&&<Observations {...props} change={comparison=>setStore({...store,comparison})}/>}
-        <Correlations {...props} change={comparison=>setStore({...store,comparison})}/>
-        {categories}
-        {!store.tree.general&&<Strength {...props} edit={edit}/>}
+        <MoreStats>
+          <Breakdown {...props}/>
+          {!store.tree.general&&<Observations {...props} change={comparison=>setStore({...store,comparison})}/>}
+          <Correlations {...props} change={comparison=>setStore({...store,comparison})}/>
+          {!!children(store.tree).length&&<section className="categories"><Categories {...props} open={open} browse={library}/></section>}
+          {!store.tree.general&&<Strength {...props} edit={edit}/>}
+        </MoreStats>
       </>}
       {page==='tree'&&<Library key={visit+mode} {...props} initial={start} log={log} table={editTable} editingChanged={write} save={t=>{setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Kortti tallennettu')}}
         challenge={()=>go('challenge')} snooze={n=>setStore({...store,snooze:{...store.snooze,[n.id]:offset(date,14)}})}/>}
@@ -263,7 +288,10 @@ function App(){
       {page==='challenge'&&<Challenge {...props} log={log} browse={library} select={select}/>}
     </PageBody>
     <nav aria-label="Päävalikko">
-      {page==='now'?<NowPeriod days={nowPeriod} change={setNowPeriod}/>:<div className="dock-tools">
+      {page==='now'?<NowPeriod selection={nowPeriod} change={days=>{
+        refreshDay()
+        setNowPeriod(previous=>selectPeriod(previous,days))
+      }}/>:<div className="dock-tools">
         {page==='tree'||page==='journal'?<button className="compact-date" aria-label={'Valitse päivä · '+dateLabel(date)} onClick={()=>show('calendar')}>
           <CalendarDays size={18}/><span>{dateLabel(date)}</span></button>:<>
       <div className="date-nav">

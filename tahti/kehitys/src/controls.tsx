@@ -22,7 +22,14 @@ export function useClock(live=true,delay=1000,until=0){
     refresh()
     const timer=setInterval(refresh,delay)
     window.addEventListener('focus',refresh)
-    return ()=>{clearInterval(timer);window.removeEventListener('focus',refresh)}
+    window.addEventListener('pageshow',refresh)
+    document.addEventListener('visibilitychange',refresh)
+    return ()=>{
+      clearInterval(timer)
+      window.removeEventListener('focus',refresh)
+      window.removeEventListener('pageshow',refresh)
+      document.removeEventListener('visibilitychange',refresh)
+    }
   },[on,delay])
   return stamp
 }
