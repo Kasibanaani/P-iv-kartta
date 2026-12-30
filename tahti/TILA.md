@@ -23,7 +23,7 @@
 - Oppaasta pääsee myös kirjauksiin, Nyt-osioon, historiaan, tilastoihin, haasteeseen, ulkoasuun, varmuuskopioihin ja Holvin asetuksiin. Osa kohdista avaa Tahdin tavallisen työkalun, jolla on oma tallennustapansa. Tavoitetaulukko näkyy vähintään 960 px leveänä.
 - Neljän vaiheittaisen polun luonnokset ja viimeisin kohta jäävät samaan selaimeen erikseen omalle seurannalle ja esimerkkitilalle. Ne eivät siirry varmuuskopioon tai Holviin. Roskakori hylkää vahvistuksen jälkeen vain kyseisen luonnoksen. Tallennetut tulokset toimivat ja synkronoituvat kuten muutkin kortit ja lomakkeet.
 
-- Alapalkki on alempana. Vasemmalla on Nyt. Päiväkirjaan pääsee Tilastoista. Plussa avaa valikon heti palkin yläpuolelle. Valitse Kaikki kirjattavat, Suunnitellut tänään tai Lomakkeet. Käynnissä olevalle suoritukselle on lisäksi oma Nyt-rivi.
+- Puhelimessa päävalikon ja kirjauspäivän alapalkit ovat aiempaa leveämmät. Vain alakulmat pyöristyvät enemmän. Yläkulmat ja etäisyys näytön alareunasta säilyvät. Vasemmalla on Nyt. Päiväkirjaan pääsee Tilastoista. Plussa avaa valikon heti palkin yläpuolelle. Valitse Kaikki kirjattavat, Suunnitellut tänään tai Lomakkeet. Käynnissä olevalle suoritukselle on lisäksi oma Nyt-rivi.
 - Plussasta kirjaus alkaa valitusta päivästä. Nyt-sivulla ja käynnissä olevassa ajanotossa se alkaa tästä päivästä. Vaihda päivää alapalkin nuolilla tai avaa kalenteri niiden välistä. Lista pysyy samana ja näytettävät tiedot vaihtuvat päivän mukaan. Kirjaukset tallentuvat automaattisesti. Takaisin palaa edelliseen näkymään. Tuleville päiville voi merkitä aikomuksia.
 - Aion ja Tehty ovat erillisiä. Myös liukusäädin, lukema tai laskuri voi toteuttaa aikomuksen. Suunnitellut näyttää saman päivän aikomukset myös toteutumisen jälkeen. Pelkkä Ei ei lisää suunnitelmaa.
 - Plussa → Lomakkeet → Uusi lomake. Valitse mittarit ja järjestä ne. Sama kirjaus näkyy kaikissa lomakkeissa. Kortissa voi valita yhden päiväarvon tai useita havaintoja ja niiden laskentatavan. Jokainen täyttyvä lomakkeen ehto nostaa lomaketta listalla. Esimerkiksi kellonaika, viikonpäivä ja viikon parillisuus voivat osua yhtä aikaa. Tasatilanteessa oma järjestys ratkaisee. Kaikki lomakkeet ovat valittavissa. Osioiden ehdot rajaavat kysymyksiä erikseen.
@@ -108,7 +108,7 @@ Erillinen nopeusvertailu versioon `98664ed` tietokoneen Chromiumissa 390 × 844 
 
 `testit/periods.py` läpi Chromiumissa ja WebKitissä 320 × 568 ja 390 × 844 px pysty- ja vaakasuunnassa sekä 1280 ja 1440 px leveydessä. Kaikki neljä teemaa, 17 ajastinta, summat ja päiväkeskiarvot, nopea vaihto kesken liikkeen, vähennetty liike, näppäimistö, korjaus, peruminen ja lomake. Simuloitu keskiyö ja paluu sovellukseen 390 px leveydessä. Eilinen 90 min näkyi tänään nollana ja keskiarvoina 13 min/pv ja 3 min/pv. Erillisissä kokeissa käynnissä olevan ajanoton ohitus, pysäytys keskiyön jälkeen ja peruminen sekä 80 ajastimen listan vierityskohdan säilyminen molemmissa selaimissa.
 
-`testit/now.py` kattaa alapalkin, päivän vaihdon, saman kortin usealla lomakkeella, ajastimet, kestorullat ja minuutin perumisajan. Alapalkin alle jää turvarajasta riippuen 5–12 px.
+`testit/now.py` kattaa myös alapalkkien mitat ja pyöristykset. `finish.css` muuttaa alakulmia ja leveyttä enintään 480 px leveässä näkymässä. Erillisessä Chromium- ja WebKit-kokeessa tarkistettiin neljä pääsivua ja kirjausnäkymä leveyksillä 320, 375, 390, 393, 440 ja 844 px. Kun näyttö oli 393 × 852 px ja alareunan turva-alueeksi simuloitiin 34 px, sivuille jäi 9 px ja alle noin 11 px. Kaksirivisen palkin ylä- ja alakulmien säteet olivat 22 ja 45 px, yksirivisen 18 ja 42 px. Selainohjeena Modern Web Guidance, element-shape.
 
 ### Aiemman korttimuokkauksen tarkistukset
 
@@ -118,6 +118,6 @@ Chromium ja WebKit, 320 × 568 ja 390 × 844 px pystyssä ja vaakasuunnassa sek�
 
 ### Seuraavaksi
 
-Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista iPhonessa, päivittyykö aiemmin lisätty kotinäytön kuvake. Kokeile myös rivien liikettä omilla ajastimilla, paluuta kotinäytön kautta yön jälkeen, kulmakahvaa ja alapalkin etäisyyttä kotieleestä.
+Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista iPhonessa päävalikon ja kirjauspäivän palkkien etäisyys näytön alakulmista ja kotieleestä sekä aiemmin lisätyn kotinäyttökuvakkeen päivittyminen. Kokeile myös rivien liikettä omilla ajastimilla, paluuta kotinäytön kautta yön jälkeen ja kulmakahvaa.
 
 ## Emilin kommentit
