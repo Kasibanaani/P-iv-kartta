@@ -117,3 +117,7 @@ M1b (Ultra Fast), L1:n kuori (Max Fast) ja kahdeksan ensimmäisen sarjan mallipa
 ### 30.12.2026 klo 02.51 – ensimmäinen sarjaerä valmis
 
 Kaikkien kahdeksan sarjan ensimmäinen tavallinen mallipari (nykyaika ja Tuhkatuuli) on valmis omassa haarassaan: keskusta `571bf673`, teollisuus `19d2c3d5`, maatilat `d01b4c74`, mökit `8135587`, huoltoasemat `3507ebe8`, rautatie `ca0c112`, järvenrannat `63cbcfe9`, erämaa `622e1a00`. Jokainen läpäisi 11 alkuperäistä testiosiota, vertailukuvat, kuormarajat ja tallennuseristyksen. Ei uusia laaksosijoituksia eikä puoliavoimia rakenteita. Odottaa Emilin kuvavalintaa ja sen jälkeistä liitosta. Kaikki tämän aallon rakennusistunnot päättivät vuoronsa turvalliseen kohtaan. M1b, L1, P1 ja N1 odottavat erillistä integraatiota; M2 julkaistu puhelinkokeeseen.
+
+### 30.12.2026 klo 04.34 – M1b julkaistu
+
+M1b `36f18a8f89a5c782668ff542078ba9f6a7e632d2` ja T:n raportti `2b1622b6c656462020d69b126340e4e2cc44fc6f`, Pages 52662791980 ja 52663783032: build, deploy ja report-build-status onnistuneet. [49,64 km koetie](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=iso) ja 3,84 km sivuhaara, vakaus 10–1 000 km, vanhan pelin 64 kuvaparia identtisiä, M2 24/24 läpikulkua ja 12/12 kamera, 0 seinäylitystä, kuormarajat läpi. Julkinen reitti toimi molemmissa selaimissa ja ruutusuunnissa, 0 tallennuskirjoitusta; fyysistä iPhonea ei testattu. Koetie ei lukitse lopullista karttaa. L1, P1 ja N1 odottavat erillisiä liitoksia ja käyttäjän kokeita.
