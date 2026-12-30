@@ -161,7 +161,7 @@ export function Creator({store:s,date,initial,save,challenge,table}:Props&{table
       document.getElementById('branch-'+n.id)?.closest('article')?.scrollIntoView({block:'center'})
     })
   }
-  const labels={tracking:'Etusivun kortit',meters:'Päivän mittarit',formula:'Oma kaavakortti',edit:selected?.label??'Muokkaa',history:selected?.label??'Kehitys',new:selected?'Lisää kortti':'Lisää osa-alue',place:'Näkyvät kortit',archive:'Arkisto',order:'Järjestys'}
+  const labels={tracking:'Etusivun kortit',meters:'Päivän mittarit',formula:'Oma kaavakortti',edit:selected?.label??'Muokkaa',history:selected?.label??'Kehitys',new:'Lisää kortti',place:'Näkyvät kortit',archive:'Arkisto',order:'Järjestys'}
   return <>
     <div className="page-title"><h1>Tavoitteet</h1><button className="secondary" onClick={()=>arrange(!rings)} aria-expanded={rings}><CircleGauge size={18}/>Renkaat</button></div>
     {rings&&<section className="editor-rings card"><RingsEditor store={s} date={date} save={save}/><button className="textbtn" onClick={()=>arrange(false)}><Check size={16}/>Sulje renkaat</button></section>}
@@ -177,10 +177,10 @@ export function Creator({store:s,date,initial,save,challenge,table}:Props&{table
       {!!arch.length&&<button onClick={()=>show({mode:'archive'})}><Archive size={16}/>Arkisto</button>}
     </div>
     {!!s.tree.nodes.length&&!s.tree.nodes.some(n=>n.independent)&&<button className="textbtn" onClick={()=>old(!legacy)}>{legacy?'Takaisin kortteihin':'Aiempi ryhmämuokkain'}</button>}
-    {!legacy||s.tree.nodes.some(n=>n.independent)?<Library studio table={table} save={save} store={s} date={date} challenge={challenge} log={()=>{}} snooze={()=>{}}/>:<><div className="line root-heading"><h2>Osa-alueet</h2><input type="search" aria-label="Etsi kortteja" placeholder="Etsi kortteja" value={find} onChange={e=>searchTree(e.target.value)}/></div>
+    {!legacy||s.tree.nodes.some(n=>n.independent)?<Library studio table={table} save={save} store={s} date={date} challenge={challenge} log={()=>{}} snooze={()=>{}}/>:<><div className="line root-heading"><h2>Kortit</h2><input type="search" aria-label="Etsi kortteja" placeholder="Etsi kortteja" value={find} onChange={e=>searchTree(e.target.value)}/></div>
     <div className="goal-tree">
       {visible.map(n=><EditorBranch key={n.id} n={n} store={s} date={date} save={save} added={saveNode} opened={expanded} toggle={toggle} searchTerm={term}/>)}
-      {!term&&<button className="add-root" onClick={()=>show({mode:'new'})}><Plus size={21}/>Lisää osa-alue</button>}
+      {!term&&<button className="add-root" onClick={()=>show({mode:'new'})}><Plus size={21}/>Lisää kortti</button>}
       {!visible.length&&<p>Ei osumia.</p>}
     </div></>}
     {dialog.mode&&<Sheet title={labels[dialog.mode]} key={dialog.mode+dialog.id} close={close}>

@@ -13,7 +13,7 @@ import {Chart,Period,Spark,mint,peach,sky} from './chart.tsx'
 
 export type Source={store:Store,date:string}
 type Edit=(area:Area,key?:string)=>void
-export function Trends({store,date,explain}:{explain:()=>void,store:Data,date:string}){
+export function Trends({store,date,explain,title}:{title?:string,explain:()=>void,store:Data,date:string}){
   const [n,setN]=useState(7)
   const [page,show]=useState(0)
   const ids=ringIds(store.tree)
@@ -35,10 +35,10 @@ export function Trends({store,date,explain}:{explain:()=>void,store:Data,date:st
       return {key,m,data,summary:{key,label:m.label,color:m.color,...count}}
     })
   },[store,date,current,n])
-  if(!series.length)return <section className="card trends empty-trends"><h2>Päivän mittarit</h2>
+  if(!series.length)return <section className="card trends empty-trends"><h2>{title??"Päivän mittarit"}</h2>
     <p>Valitse kortin kynästä tai taulukon Näkyvyys-välilehdeltä arvo tai pisteet. Näet tässä valittujen mittarien keskiarvot ja kehityksen.</p></section>
   return <section className="card trends">
-    <div className="line"><h2>Keskiarvot ja kehitys<button className="info" onClick={explain} aria-label="Miten pisteet lasketaan?"><Info size={16}/></button></h2>
+    <div className="line"><h2>{title??"Keskiarvot ja kehitys"}<button className="info" onClick={explain} aria-label="Miten pisteet lasketaan?"><Info size={16}/></button></h2>
       <Period n={n} change={setN}/></div>
     {pages>1&&<div className="line trend-pager">
       <button className="plain" aria-label="Edelliset mittarit" disabled={!current} onClick={()=>show(current-1)}><ChevronLeft size={17}/></button>

@@ -1,3 +1,4 @@
+import {validBoard} from './board.ts'
 import {readValue,setValue} from './insights.ts'
 import {validSpread,meanOf} from './spread.ts'
 import {type Data,type Node,withTree,treeNode,kinds} from './tree.ts'
@@ -63,6 +64,7 @@ function verify(data:Data,allowSample=false){
   }
   const t=data.tree
   verifyNodes(t.nodes)
+  if(t.board&&!validBoard(t.board))throw Error()
   for(const v of data.scoreRules??[]){if(!date(v.until))throw Error();verifyNodes(v.nodes)}
   for(const ids of [t.am,t.day,t.home])if(!Array.isArray(ids)||ids.some(id=>!treeNode(t,id)))throw Error()
   for(const ids of [t.layout,t.ringOrder,t.ringBreaks,t.gridOrder,t.tagNames])if(ids!=null&&(!Array.isArray(ids)||ids.some(id=>typeof id!=='string')))throw Error()

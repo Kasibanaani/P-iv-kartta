@@ -52,7 +52,7 @@ def exercise(browser,w):
         p.reload()
         p.locator('.daily-hero').wait_for()
         nav=p.locator('.shell>nav')
-        assert nav.locator('button').first.inner_text()=='Nyt' and 'Päiväkirja' not in nav.inner_text()
+        assert nav.locator(':scope > button').first.inner_text()=='Nyt' and 'Päiväkirja' not in nav.inner_text()
         gap=nav.evaluate('e=>innerHeight-e.getBoundingClientRect().bottom')
         assert 0<gap<=12
         if w==390:
@@ -67,7 +67,7 @@ def exercise(browser,w):
             c('Tallenna kortti');c('Tänään')
         c('Uusi kirjaus');screen('menu')
         assert p.locator('.quick-menu button').count()==3
-        assert abs(nav.locator('.add').bounding_box()['y']-p.locator('.add-menu').evaluate('e=>e.getBoundingClientRect().bottom'))<38
+        assert 0<=nav.bounding_box()['y']-p.locator('.add-menu').evaluate('e=>e.getBoundingClientRect().bottom')<15
         c('Kaikki kirjattavat');screen('all')
         assert p.locator('.record-row').count()==5
         assert 'Tänään ' in b('Vaihda kirjauspäivää').inner_text() and '.' in b('Vaihda kirjauspäivää').inner_text()

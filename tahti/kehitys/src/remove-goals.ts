@@ -1,3 +1,4 @@
+import {commitBoard} from './board.ts'
 import {spreadNames} from './spread.ts'
 import {type Data,type Tree,rootOf,treeNode} from './tree.ts'
 import {type Input,descriptor,meterKeys} from './meters.ts'
@@ -37,5 +38,6 @@ export function planRemoval(s:Data,selected:string[]){
   const tree:Tree={...t,nodes,views,am:t.am.filter(keep),day:t.day.filter(keep),home:t.home.filter(keep),
     gridOrder:t.gridOrder?.filter(keep),tracking:t.tracking?.filter(c=>!tracks.has(c.id)),
     ringOrder:t.ringOrder?.filter(id=>!tracks.has(id)),ringBreaks:t.ringBreaks?.filter(id=>!tracks.has(id))}
+  if(t.board)tree.board=commitBoard(t.board,t.board.items.filter(x=>x.kind!=="card"||keep(x.ref!)),false)
   return {tree,removed,trackCount:tracks.size}
 }

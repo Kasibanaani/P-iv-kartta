@@ -1,3 +1,4 @@
+import {setShortcut} from './board.ts'
 import {type Data,type Tree,type Node,active,append,isBlank,place,replace,scoreEnabled,treeNode} from './tree.ts'
 import {type View,viewList,saveView} from './views.ts'
 import {ringIds} from './rings.ts'
@@ -128,7 +129,7 @@ export function addForm(t:Tree,d:FormDraft){
   const issue=formIssue(t,d)
   if(issue)throw Error(issue)
   // Keep old session-based timers working also after the first named form has been added.
-  const next=saveView(t,{...d.v,label:d.v.label.trim()})
+  const next=setShortcut(saveView(t,{...d.v,label:d.v.label.trim()}),d.v,!d.v.manual)
   return {...next,nodes:next.nodes.map(n=>d.links.includes(n.id)?{...n,timerForm:d.v.id}:n)}
 }
 export function setTimer(t:Tree,n:Node,mode:'none'|'optional'|'required',form?:string){

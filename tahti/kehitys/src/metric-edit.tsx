@@ -1,3 +1,4 @@
+import {onBoard,toggleCard} from './board.ts'
 import {type Mode,methods,modeOf,calculation,emptyMeter,calculated} from './composition.ts'
 import {CardPicker,PickBar} from './card-picker.tsx'
 import {useLayoutEffect,useState,useRef} from 'react'
@@ -325,7 +326,8 @@ export function MetricEdit({store,date,original,cancel,save,pickFirst}:{store:Da
         <div className="move-group"><button className="plain" aria-label="Siirrä ylemmäs" disabled={idx===0} onClick={()=>changeOrder(-1)}><ArrowUp size={16}/></button>
           <button className="plain" aria-label="Siirrä alemmas" disabled={idx===siblings.length-1} onClick={()=>changeOrder(1)}><ArrowDown size={16}/></button></div></div>
       <small>Sijainti ei vaikuta pisteisiin. Valitse lähteet laskettavalta kortilta. Kaikki mittarit löytyvät plusvalikon Kaikki-näkymästä.</small>
-      {!isBlank(n)&&<><div className="chips">{(['am','day','home'] as const).map((p,i)=><button key={p} aria-pressed={prefs[p].includes(n.id)} onClick={()=>arrange(place(prefs,p,n.id))}>{['Aamu','Päivä','Etusivun kortti'][i]}</button>)}</div>
+      <label className="tile-check"><input type="checkbox" checked={onBoard(t,n.id)} onChange={()=>arrange(toggleCard(t,n.id))}/>Näytä Tänään-sivulla</label>
+      {!isBlank(n)&&<><div className="chips">{(['am','day','home'] as const).map((p,i)=><button key={p} aria-pressed={prefs[p].includes(n.id)} onClick={()=>arrange(place(prefs,p,n.id))}>{['Aamu','Päivä','Päivän tavoitteet'][i]}</button>)}</div>
       <small>Päivän mittari etusivulla</small><div className="chips">{(['off','value','score'] as const).map((v,i)=><button key={v} disabled={v==='score'&&!scored} aria-pressed={ring===v} onClick={()=>display(v)}>{['Ei rengasta','Arvo','Pisteet'][i]}</button>)}</div>
       <small>Arvo näyttää päivän lukeman. Pisteet näyttävät tavoitteen tuloksen asteikolla 0–100.</small>
       </>}

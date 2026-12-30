@@ -1,3 +1,4 @@
+import type {Board} from './board.ts'
 import type {Aggregate} from './entries.ts'
 import type {View,Schedule} from './views.ts'
 import {originalRings} from './rings.ts'
@@ -19,7 +20,7 @@ export type Node=Rule&{
   plan?:boolean,locked?:boolean,archived?:boolean,upper?:boolean,source?:string,changed?:string
 }
 export type Place='am'|'day'|'home'
-export type Tree={gridOrder?:string[],tagNames?:string[],views?:View[],schedule?:Schedule,ringOrder?:string[],ringBreaks?:string[],ringColumns?:number,tracking?:TrackingCard[],meters?:Meters,headline?:string,caption?:string,general?:boolean,layout?:Panel[],nodes:Node[],am:string[],day:string[],home:string[]}
+export type Tree={board?:Board,gridOrder?:string[],tagNames?:string[],views?:View[],schedule?:Schedule,ringOrder?:string[],ringBreaks?:string[],ringColumns?:number,tracking?:TrackingCard[],meters?:Meters,headline?:string,caption?:string,general?:boolean,layout?:Panel[],nodes:Node[],am:string[],day:string[],home:string[]}
 export type Data=Store&{tree:Tree}
 export const places:Record<Place,string>={am:'Aamu',day:'Päivä',home:'Etusivu'}
 export const kinds:Record<Kind,string>={group:'Ryhmä',button:'Painike',amount:'Määrä',slider:'Liukusäädin',choice:'Valinnat'}
