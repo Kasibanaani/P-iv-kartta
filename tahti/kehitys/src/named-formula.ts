@@ -8,6 +8,7 @@ const aliases:Record<string,string>={KA:'KESKIARVO',AVG:'KESKIARVO',SUM:'SUMMA',
 export function variables(opts:Pick[]){
   const values=new Set(opts.map(o=>o.source))
   const labels=opts.map(o=>{
+    if(o.rowField)return (o.title.trim()+'.'+o.kind.trim()).replaceAll('[','(').replaceAll(']',')')
     const main=o.primaryScore?o.source==='score:'+o.owner:o.source==='value:'+o.owner||o.source===o.owner&&!values.has('value:'+o.owner)
     return ((o.title.trim()||'Nimetön')+(!o.owner||main?'':' · '+(o.source===o.owner?'Tehty':o.kind))).replaceAll('[','(').replaceAll(']',')')
   })
@@ -39,7 +40,7 @@ export function toNamed(m:Meter,v:Variables){
 
 // Text is only an editing view. The persisted expression refers to input slots, whose
 // sources are stable identifiers. Each window is an independent input to the reader.
-const token=/([a-zåäö_]+)\.JAKSO\(\s*(\[[^\[\]]+\]|[a-zåäö_][a-zåäö_0-9]*)\s*[;,]\s*(\d+|[a-z]\d*)\s*(?:;\s*(\d+)\s*)?\)|\[[^\[\]]+\]|[a-zåäö_][a-zåäö_0-9]*/gi
+const token=/([a-zåäö_]+)\.JAKSO\(\s*(\[[^\[\]]+\]|[a-zåäö_][a-zåäö_0-9]*(?:\.[a-zåäö_][a-zåäö_0-9]*)?)\s*[;,]\s*(\d+|[a-z]\d*)\s*(?:;\s*(\d+)\s*)?\)|\[[^\[\]]+\]|[a-zåäö_][a-zåäö_0-9]*(?:\.[a-zåäö_][a-zåäö_0-9]*)?/gi
 export function fromNamed(text:string,m:Meter,opts:Pick[],v=variables(opts)):Meter{
   if(text.length>10000)throw Error('Lyhennä kaavaa.')
   const inputs:Input[]=[]

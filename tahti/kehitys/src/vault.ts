@@ -1,3 +1,4 @@
+import {specIssue,lineIssue} from './rows.ts'
 import {validScale} from './scoring.ts'
 import {validBoard} from './board.ts'
 import {readValue,setValue} from './insights.ts'
@@ -29,6 +30,8 @@ function verifyNodes(nodes:Node[]){
     if(typeof n.id!=='string'||typeof n.label!=='string'||!Object.hasOwn(kinds,n.kind))throw Error()
     if(n.calc?.scale&&(!validScale(n.calc.scale)||n.calc.method!=='raw'||n.calc.format!=='points'||n.calc.inputs?.length!==1))throw Error()
     if(n.secondary!=null&&typeof n.secondary!=='string'||n.formerId!=null&&typeof n.formerId!=='string')throw Error()
+    if(n.control==='rows'&&(!n.field||n.calc||n.repeat||n.kind!=='amount'||specIssue(n)))throw Error()
+    if(n.moreTimerForms!=null&&(!n.timerForm||!Array.isArray(n.moreTimerForms)||n.moreTimerForms.some(id=>typeof id!=='string'||!id)))throw Error()
     if(n.timerForm!=null&&typeof n.timerForm!=='string'||n.durationRequired!=null&&typeof n.durationRequired!=='boolean')throw Error()
     if(n.tags!=null&&(!Array.isArray(n.tags)||n.tags.some(tag=>typeof tag!=='string')))throw Error()
     if(n.period!=null&&!period(n.period)||n.method==='blend'&&!validMix(n.mix)||n.curve&&(!Array.isArray(n.curve)||n.curve.length!==101||n.curve.some(v=>!Number.isFinite(v))))throw Error()
@@ -51,6 +54,7 @@ function verify(data:Data,allowSample=false){
       const e=d[a]
       if(e&&(!object(e.values)||!Object.values(e.values).every(Number.isFinite)||e.note!=null&&typeof e.note!=='string'||e.exercises&&!Array.isArray(e.exercises)))throw Error()
     }
+    if(d.rows!=null&&(!object(d.rows)||Object.values(d.rows).some(lineIssue)))throw Error()
     if(d.tags&&(!Array.isArray(d.tags)||d.tags.some(v=>typeof v!=='string')))throw Error()
     for(const samples of Object.values(d.samples??{}))if(!Array.isArray(samples)||samples.some(row=>row.spread!=null&&(!validSpread(row.spread)||meanOf(row.spread)!==row.value)||!Number.isFinite(row.value)||!Number.isFinite(row.at)||row.picks&&!Array.isArray(row.picks)))throw Error()
     if(d.timeMark&&(!object(d.timeMark)||Object.values(d.timeMark).some(v=>!['plan','skip','none'].includes(v))))throw Error()

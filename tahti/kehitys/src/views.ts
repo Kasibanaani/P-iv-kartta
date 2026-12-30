@@ -93,7 +93,7 @@ export function resolve(view:View,ctx:Context,views=viewList(ctx.store.tree)){
       const start=rows.length
       if(block.type==='title'){if(block.label)rows.push({title:block.label});continue}
       const add=(n:Node|undefined,onlyCheck=false,plan=false)=>{
-        if(!n||isBlank(n)||!active(t,n)||v.hideDone&&filled(d,n)||view.hideDone&&filled(d,n))return
+        if(!n||isBlank(n)||!active(t,n)||n.control!=='rows'&&(v.hideDone||view.hideDone)&&filled(d,n))return
         const k=n.field?'field:'+n.field.key:'node:'+markKey(n)
         if(seen.has(k)){
           const existing=rows.find(r=>r.n?.id===n.id)

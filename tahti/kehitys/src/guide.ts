@@ -2,7 +2,7 @@ import {setShortcut} from './board.ts'
 import {type Data,type Tree,type Node,active,append,isBlank,place,replace,scoreEnabled,treeNode} from './tree.ts'
 import {type View,viewList,saveView} from './views.ts'
 import {ringIds} from './rings.ts'
-import {timed,linkedForm} from './duration.ts'
+import {timed,linkedForms,timerLinks} from './duration.ts'
 import {setQuickRing,updateNode,rowIssue} from './goal-table.ts'
 import {independent,sources} from './meters.ts'
 import {validMix} from './windows.ts'
@@ -90,7 +90,7 @@ export function draftCard(s:Data,d:CardDraft,date:string){
   const data={...s,tree}
   let issue=rowIssue(data,card)
   if(!issue&&card.method==='blend'&&card.goal&&!validMix(card.mix))issue='Tarkista jaksojen painot.'
-  if(!issue&&card.timerForm&&timed(tree,card)&&!viewList(tree).some(v=>v.id===card.timerForm))issue='Valittu lomake puuttuu. Valitse lomake uudelleen.'
+  if(!issue&&timed(tree,card)&&linkedForms(tree,card).some(id=>!viewList(tree).some(v=>v.id===id)))issue='Valittu lomake puuttuu. Valitse lomake uudelleen.'
   if(!issue&&card.calc){
     const available=new Set(sources(data,'user-draft').map(v=>v.source))
     if(card.calc.inputs.some(i=>!available.has(i.source)))issue='Yksi lähteistä puuttuu. Tarkista lähteet ennen tallennusta.'
@@ -131,11 +131,11 @@ export function addForm(t:Tree,d:FormDraft){
   if(issue)throw Error(issue)
   // Keep old session-based timers working also after the first named form has been added.
   const next=setShortcut(saveView(t,{...d.v,label:d.v.label.trim()}),d.v,!d.v.manual)
-  return {...next,nodes:next.nodes.map(n=>d.links.includes(n.id)?{...n,timerForm:d.v.id}:n)}
+  return {...next,nodes:next.nodes.map(n=>d.links.includes(n.id)?{...n,...timerLinks([...linkedForms(t,n),d.v.id])}:n)}
 }
 export function setTimer(t:Tree,n:Node,mode:'none'|'optional'|'required',form?:string){
   if(n.control==='timer'&&mode!=='required')return t
-  return replace(t,{...n,timer:mode!=='none',durationRequired:mode==='required',timerForm:form??linkedForm(t,n)})
+  return replace(t,{...n,timer:mode!=='none',durationRequired:mode==='required',...(form==null?{}:timerLinks([form]))})
 }
 export function nextTopic(s:Data):Topic{
   const t=s.tree,items=visibleCards(independent(t))

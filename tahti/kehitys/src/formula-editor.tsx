@@ -53,7 +53,7 @@ export function FormulaEditor({s,n,date,opts,handle,locate,apply,close}:Props){
       return {calc,reading}
     }catch(e){return {issue:(e as Error).message}}
   },[s,n,date,text,m,opts,v])
-  const fragment=/\[[^\[\]]*$|[a-zåäö_][a-zåäö_0-9]*$/i.exec(text.slice(0,pos))?.[0]??''
+  const fragment=/\[[^\[\]]*$|[a-zåäö_][a-zåäö_0-9]*(?:\.[a-zåäö_0-9]*)?$/i.exec(text.slice(0,pos))?.[0]??''
   const find=fold(query||fragment.replace(/^\[/,''))
   const matches=[...v.sources.values()].filter(o=>!o.blocked&&!o.alias&&(!find||fold(v.names.get(o.source)!).includes(find)))
   function put(value:string,back=0,complete=false){
@@ -92,7 +92,7 @@ export function FormulaEditor({s,n,date,opts,handle,locate,apply,close}:Props){
   }}>
     <div className="line"><h3>{handle?'ƒx　Kaavatila':n.label||'Uusi mittari'}</h3><button className="textbtn" onClick={()=>{set('=');move(1);box.current?.focus()}}>Tyhjennä</button></div>
     <div className="formula-field">
-      <pre aria-hidden="true" ref={mirror}>{text.split(/(\[[^\[\]]*\]|[a-zåäö_][a-zåäö_0-9]*)/gi).map((part,i)=>{
+      <pre aria-hidden="true" ref={mirror}>{text.split(/(\[[^\[\]]*\]|[a-zåäö_][a-zåäö_0-9]*(?:\.[a-zåäö_0-9]*)?)/gi).map((part,i)=>{
         const o=v.sources.get(fold(part.startsWith('[')?part.slice(1,-1):part))
         return o&&!o.blocked?<span key={i}>{part}</span>:part
       })}{'\n'}</pre>
@@ -120,6 +120,8 @@ export function FormulaEditor({s,n,date,opts,handle,locate,apply,close}:Props){
     <small>{handle?'Poimi vasemmalta tai täydennä nimi sarkaimella.':'Napauta lähdettä lisätäksesi sen kursorin kohdalle.'} Käytä desimaalipilkkua ja erota arvot puolipisteellä.</small>
     <details><summary>Esimerkit ja jaksot</summary>
       <p>=MAX([Kävely]; [Juoksu])</p>
+      <p>=SUMMA(Jalkaprässi.Paino * Jalkaprässi.Toistot)</p>
+      <small>SUMMA, KESKIARVO, MIN ja MAX käsittelevät yhden lausekkeen saman kortin riveittäin. Puuttuva tulo jää pois. Muissa laskuissa käytetään tiedon päivän arvoa.</small>
       <p>=JOS([Unimäärä] &gt;= 8; 100; [Unimäärä] / 8 * 100)</p>
       <p>=KESKIARVO.JAKSO([Unimäärä]; 7; 1)</p>
       <small>Jakson toinen luku on päivien määrä. Kolmas siirtää jaksoa taaksepäin. Esimerkissä lasketaan seitsemän päivää eiliseen asti. Myös SUMMA, MIN, MAX, MEDIAANI, MÄÄRÄ ja VIIMEISIN toimivat jaksoilla. Puuttuvan arvon voi korvata funktiolla JOSPUUTTUU.</small>

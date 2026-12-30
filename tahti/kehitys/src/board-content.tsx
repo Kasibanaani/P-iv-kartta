@@ -11,7 +11,7 @@ import {SymbolIcon} from './history.tsx'
 import {Spark} from './chart.tsx'
 import {viewList,resolve,filled,recordable,type View} from './views.ts'
 import {running} from './entries.ts'
-import {dayTime,timeLabel,timed,linkedForm} from './duration.ts'
+import {dayTime,timeLabel,timed,linkedForms} from './duration.ts'
 import {SessionLine} from './daily.tsx'
 import {TimeSheet,type Change} from './duration-ui.tsx'
 import {ViewIcon} from './view-editor.tsx'
@@ -54,7 +54,7 @@ function FormTile({p,v,x}:{p:TodayProps,v:View,x:Tile}){
   const rows=v.hideDone?resolve(v,{store:s,date}):all
   const nodes=all.flatMap(row=>row.n?[row.n]:[])
   const done=nodes.filter(n=>filled(s.days[date]??{},n)).length
-  const timers=date===today?s.tree.nodes.filter(n=>active(s.tree,n)&&timed(s.tree,n)&&linkedForm(s.tree,n)===v.id):[]
+  const timers=date===today?s.tree.nodes.filter(n=>active(s.tree,n)&&timed(s.tree,n)&&linkedForms(s.tree,n).includes(v.id)):[]
   const session=running(s).find(o=>timers.some(n=>n.id===o.id))?.item.start
   return <section className="card board-form">
     <button className="board-title" onClick={tap}>{icon}<strong>{v.label}</strong><ChevronRight size={17}/></button>

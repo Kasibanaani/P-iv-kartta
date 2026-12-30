@@ -98,7 +98,7 @@ export function combined(m:Meter,inputs:Input[],opts:SourceOption[],mode:Mode=mo
   return next
 }
 
-export type Pick=SourceOption&{title:string,kind:string,owner?:string,blocked?:boolean,primaryScore?:boolean,alias?:boolean}
+export type Pick=SourceOption&{title:string,kind:string,owner?:string,blocked?:boolean,primaryScore?:boolean,rowField?:boolean,alias?:boolean}
 const used=(m:Meter)=>{
   if(m.method==='formula')try{
     const vars=parseFormula(m.formula,m.inputs.map(i=>i.name)).used
@@ -121,6 +121,10 @@ function depends(s:Data,source:string,id:string,seen=new Set<string>()):boolean{
 }
 export function sourceName(n:Node,source:string){
   if(n.calc?.scale&&source==='value:'+n.id)return 'Pisteet'
+  if(n.control==='rows'&&n.rowSpec){
+    if(source===n.id)return n.rowSpec.countLabel
+    if(source.startsWith('row:'))return n.rowSpec.fields.find(f=>f.id===source.split(':')[2])?.label??'Tieto'
+  }
   const type=source.split(':')[0]
   const labels:Record<string,string>={...spreadNames,value:'Arvo',time:'Kesto',avgtime:'Keskikesto',runs:'Suorituskerrat',done:'Tehty',intent:'Aion',visits:'Havainnot',score:'Pisteet',total:'Toteuma',target:'Tavoite',rate:'Täyttö %'}
   if(source===n.id||source===n.source)return n.control==='spread'?'Painotettu keskiarvo':buttonLike(n)?'Tehty':n.field?.unit==='sarjaa'?'Sarjat':n.field?.unit==='min'?'Aika':n.field?.unit?.startsWith('/')?'Arvo '+n.field.unit:n.field?.unit||'Arvo'
@@ -131,7 +135,7 @@ export function pickOptions(s:Data,target?:string):Pick[]{
   return sources(s,'user-draft').map(opt=>{
     const owner=nodes.get(opt.source.split(':')[1]??opt.source)
     const blocked=!!target&&(owner?.id===target||depends(s,opt.source,target))
-    return {...opt,owner:owner?.id,primaryScore:!!(owner?.formerId&&owner.goal),alias:!!owner?.calc?.scale&&opt.source==='score:'+owner.id,kind:owner?sourceName(owner,opt.source):opt.unit||'Arvo',title:owner?owner.label:opt.label,blocked}
+    return {...opt,owner:owner?.id,rowField:owner?.control==='rows'&&(opt.source===owner.id||opt.source.startsWith('row:')),primaryScore:!!(owner?.formerId&&owner.goal),alias:!!owner?.calc?.scale&&opt.source==='score:'+owner.id,kind:owner?sourceName(owner,opt.source):opt.unit||'Arvo',title:owner?owner.label:opt.label,blocked}
   })
 }
 export function rowPicks(n:Node,opts:Pick[]){

@@ -1,3 +1,4 @@
+import {TimerForms} from './timer-forms.tsx'
 import {splitTarget} from './instruments.ts'
 import {useState} from 'react'
 import {Check,Clock3,Flag,Plus,Trash2} from 'lucide-react'
@@ -12,11 +13,11 @@ import {GoalFields,GoalCurve} from './goal-controls.tsx'
 import {changeTarget,quickGoal} from './goal-table.ts'
 import {SymbolPicker} from './symbols.tsx'
 import {SymbolIcon} from './history.tsx'
-import {viewList} from './views.ts'
-import {timed,required,linkedForm} from './duration.ts'
+import {required,timed} from './duration.ts'
 import {summaries} from './entries.ts'
 
 const how={
+  rows:'Lisää yksi rivi kerrallaan. Voit kirjata esimerkiksi jokaisen sarjan painon ja toistot.',
   button:'Kuittaa päivän suoritus yhdellä napautuksella. Sopii esimerkiksi salitreeniin.',
   amount:'Lisää tai vähennä määrää painamalla. Sopii vaikkapa vesilaseihin.',
   spread:'Valitse päivän alin ja ylin arvo sekä piste niiden väliltä. Nosta sitä kohtaa, joka kuvasi päivääsi parhaiten.',
@@ -41,9 +42,7 @@ export function TimeChoice({t,n,patch}:{t:Tree,n:Node,patch:(p:Partial<Node>)=>v
       <div className="guide-list">{['Ei käytössä','Valinnainen','Pakollinen'].map((label,i)=><LinkRow key={label} label={label}
         note={['Kirjaa ilman ajanottoa.','Voit kuitata myös ilman kestoa. Puuttuva aika jää pois keskiarvosta.','Kirjauksen voi vahvistaa vasta, kun kesto on tiedossa.'][i]}
         selected={i===(!has?0:required(n)?2:1)} click={()=>patch({timer:i>0,durationRequired:i===2})}/>)}</div>}
-    {has&&<><label className="edit-line">Nyt-lomake<select value={linkedForm(t,n)??''} onChange={e=>patch({timerForm:e.target.value})}>
-      <option value="">Ei liitettyä lomaketta</option>{viewList(t).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
-    </select></label><p className="guide-note">Kun ajanotto on päällä, voit avata tämän lomakkeen plussasta. Voit myös liittää lomakkeen myöhemmin.</p></>}
+    {has&&<TimerForms {...{t,n,patch}}/>}
   </>
 }
 function Sources({s,n,recent,put}:{s:Data,n:Node,recent:string[],put:(m:Meter)=>void}){
@@ -99,7 +98,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
     name:m?['Mitä haluat laskea?','Laskettava mittari kokoaa tietoa muista korteista. Anna sille nimi, jonka tunnistat etusivulla.']:
       ['Mitä haluat seurata?','Yksi kortti seuraa yhtä asiaa. Voit asettaa sille tavoitteen tai kerätä pelkkiä kirjauksia.'],
     type:['Miten haluat kirjata sen?','Valitse tapa, joka tuntuu arjessa helpoimmalta. Kestoa voit seurata myös muiden kirjaustapojen rinnalla.'],
-    values:['Millaisia arvoja kirjaat?',n.kind==='choice'?'Nimeä vaihtoehdot ja anna niille arvot. Voit käyttää niitä myöhemmin laskuissa.':
+    values:['Millaisia arvoja kirjaat?',type==='rows'?'Nimeä rivi ja valitse tiedot. Napauta tietoa vaihtaaksesi sen nimen tai kirjaamistavan.':n.kind==='choice'?'Nimeä vaihtoehdot ja anna niille arvot. Voit käyttää niitä myöhemmin laskuissa.':
       'Valitse yksikkö ja sopiva asteikko. Päivän arvo ratkaisee, korvaako uusi kirjaus aiemman vai yhdistetäänkö useita havaintoja.'],
     time:['Haluatko seurata kestoa?', 'Ajanoton voi aloittaa Nyt-osiosta tai keston voi lisätä jälkikäteen. Minuutit ja suorituskerrat saa myös erikseen laskuihin.'],
     intent:['Haluatko suunnitella etukäteen?', 'Aion merkitsee suunnitelman. Toteutuminen kirjautuu vasta, kun kuittaat suorituksen tai annat arvon.'],
@@ -143,7 +142,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
           }
           set(next)
         }}/>)}</div>}
-    {page==='values'&&<div className="metric-section"><ValueFields n={n} frozen={frozen} patch={patch} reset={()=>{}}/></div>}
+    {page==='values'&&<div className="metric-section"><ValueFields s={s} n={n} frozen={frozen} patch={patch} reset={()=>{}}/></div>}
     {page==='time'&&<TimeChoice t={t} n={n} patch={patch}/>}
     {page==='intent'&&<div className="guide-list">
       <LinkRow icon={<Flag size={19}/>} selected={!!n.plan} label="Aion" note="Näytä aikomus omana painikkeenaan kirjauksissa." click={()=>patch({plan:!n.plan})}/>

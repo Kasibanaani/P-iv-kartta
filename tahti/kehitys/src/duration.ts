@@ -4,7 +4,20 @@ import {setSpans,status,withDay,type Span} from './entries.ts'
 
 export const timed=(t:Tree,n:Node)=>n.control==='timer'||(n.timer??(t.views?t.views.some(v=>v.session===n.id):n.id==='gym'))
 export const required=(n:Node)=>n.control==='timer'||!!(n.timer&&n.durationRequired)
-export const linkedForm=(t:Tree,n:Node)=>n.timerForm??(t.views?t.views.find(v=>v.session===n.id)?.id:n.id==='gym'?'gym':undefined)
+// Keep the first link readable by older versions. An explicit empty value disables the legacy session.
+export function linkedForms(t:Tree,n:Node):string[]{
+  if(n.timerForm==null)return t.views?t.views.filter(v=>v.session===n.id).map(v=>v.id):n.id==='gym'?['gym']:[]
+  return [...new Set([n.timerForm,...n.moreTimerForms??[]].filter(Boolean))]
+}
+export const linkedForm=(t:Tree,n:Node)=>linkedForms(t,n)[0]
+export function timerLinks(ids:string[]){
+  const [timerForm='',...more]=new Set(ids.filter(Boolean))
+  return {timerForm,moreTimerForms:more.length?more:undefined}
+}
+export function unlinkForm(t:Tree,n:Node,id:string){
+  const ids=linkedForms(t,n)
+  return ids.includes(id)?{...n,...timerLinks(ids.filter(k=>k!==id))}:n
+}
 export const timeLabel=(ms:number)=>{
   if(ms>0&&ms<60000)return Math.max(1,Math.round(ms/1000))+' s'
   const min=Math.round(ms/60000)

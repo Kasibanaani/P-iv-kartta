@@ -25,7 +25,7 @@ import {dateLabel,areas,titles} from './model.ts'
 const ruleNames=['Vähintään','Enintään','Tasan','Välillä']
 const marks=['≥','≤','=','↔']
 const rule=(n:Node)=>n.ceiling!=null?3:n.precise?2:n.upper?1:0
-const icons={spread:ChartSpline,amount:Plus,slider:SlidersHorizontal,number:Hash,button:MousePointerClick,choice:List,multi:ListChecks,timer:Timer}
+const icons={rows:Table2,spread:ChartSpline,amount:Plus,slider:SlidersHorizontal,number:Hash,button:MousePointerClick,choice:List,multi:ListChecks,timer:Timer}
 const names={...controls,spread:'Vaihteluväli',amount:'Määrä',slider:'Liuku',timer:'Ajanotto'}
 const modes={score:'Pisteytys',input:'Kirjaus',visibility:'Näkyvyys'}
 type Mode=keyof typeof modes
@@ -173,7 +173,7 @@ function ExtraCells({t,n,old,mode,commit,open}:{t:Tree,n:Node,old?:Node,mode:Mod
         return <button key={k} title={name} aria-label={name+' · '+label} disabled={n.source?k!=='button':frozen&&!['slider','number','amount','spread'].includes(k)}
           aria-pressed={type===k} onClick={()=>{if(k!==type)patch(controlFields(n,k,old));open('input')}}><Icon size={16}/></button>
       })}</div>}</td>
-    <td>{n.calc||type==='button'||type==='timer'||type==='spread'?<span className="dash">{n.calc?'Laskettu':type==='spread'?'Yksi':type==='timer'?'Kesto':'Kuittaus'}</span>:
+    <td>{n.calc||type==='button'||type==='timer'||type==='spread'||type==='rows'?<span className="dash">{n.calc?'Laskettu':type==='rows'?'Rivejä':type==='spread'?'Yksi':type==='timer'?'Kesto':'Kuittaus'}</span>:
       <div className="grid-toggle repeat-strip">{amounts.map((k,i)=>{
         const title=['Yksi','Summa','Keskiarvo','Muut'][i]
         const more=!!n.repeat&&!amounts.includes(n.repeat)

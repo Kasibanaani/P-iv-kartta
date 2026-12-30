@@ -48,7 +48,7 @@ export function Tools({s,date,tool,close,onDay,onTree,onPrefs,open,failed}:Chang
         current&&<><p>Valitse, voiko asian kirjata ilman kestoa. Löydät ajastettavat asiat alapalkin Nyt-osiosta.</p>
           <TimeChoice t={draft} n={current} patch={p=>{
             const next={...current,...p}
-            set(setTimer(draft,current,!timed(draft,next)?'none':required(next)?'required':'optional',next.timerForm))
+            set(setTimer(draft,next,!timed(draft,next)?'none':required(next)?'required':'optional'))
           }}/></>}
     </EditPanel>
   }

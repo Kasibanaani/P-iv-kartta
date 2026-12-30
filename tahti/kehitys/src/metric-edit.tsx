@@ -1,3 +1,6 @@
+import {RowSettings} from './row-settings.tsx'
+import {specIssue,defaultRows} from './rows.ts'
+import {TimerForms} from './timer-forms.tsx'
 import {instrument,linkedMeters,splitTarget} from './instruments.ts'
 import {FormulaEditor,MethodChoices} from './formula-editor.tsx'
 import {variables,toNamed} from './named-formula.ts'
@@ -18,8 +21,8 @@ import {sliderBounds} from './controls.tsx'
 import {summaries} from './entries.ts'
 import {SymbolIcon} from './history.tsx'
 import {SymbolPicker} from './symbols.tsx'
-import {linkedForm,required,timed} from './duration.ts'
-import {canMark,viewList} from './views.ts'
+import {required,timed} from './duration.ts'
+import {canMark} from './views.ts'
 import {ringIds} from './rings.ts'
 import {setQuickRing} from './goal-table.ts'
 import {Sheet,EditPanel,colors} from './ui.tsx'
@@ -46,7 +49,7 @@ export function NumberBox({value,label,change,min=0}:{value:number,label:string,
       if(Number.isFinite(v)&&v>=min)change(v)
     }}/></label>
 }
-export const controls={slider:'Liukusäädin',spread:'Painotettu vaihteluväli',number:'Numero',amount:'− / +',button:'Kyllä / ei',choice:'Valinta',multi:'Monivalinta',timer:'Ajanotto'}
+export const controls={slider:'Liukusäädin',spread:'Painotettu vaihteluväli',number:'Numero',amount:'− / +',button:'Kyllä / ei',choice:'Valinta',multi:'Monivalinta',timer:'Ajanotto',rows:'Rivikirjaus'}
 type Control=keyof typeof controls
 export const controlOf=(n:Node):Control=>n.kind==='choice'?n.multi?'multi':'choice':n.control??(n.kind==='group'?'button':n.kind)
 function normalize(inputs:Input[],weights=distribute(inputs.map(i=>i.weight))){
@@ -147,9 +150,15 @@ export function Calculation({s,date,n,update,issue,guided=false}:{guided?:boolea
 export function controlFields(n:Node,kind:Control,old?:Node,original=n):Partial<Node>{
     const title=n.label.trim(),m=n.calc
     const choice=kind==='choice'||kind==='multi',timer=kind==='timer',button=kind==='button'
-    const prev=!n.calc&&n.field&&n.control!=='timer'&&(old||n.field.unit||n.field.max!==10)?n.field:old?.field&&!old.calc?old.field:undefined
+    if(kind==='rows'){
+      return {calc:undefined,kind:'amount',control:'rows',repeat:undefined,rowSpec:n.rowSpec??defaultRows(),
+        field:{key:'rows-'+n.id,label:title,max:10000,unit:n.control==='rows'?n.field!.unit:old?.control==='rows'?old.field!.unit:'sarjaa'},
+        options:undefined,multi:undefined,amount:1,goal:undefined,check:false,sliderMax:undefined,stepSize:undefined,
+        ...(n.control==='timer'?{timer:false,durationRequired:false}:{})}
+    }
+    const prev=n.control==='rows'?undefined:!n.calc&&n.field&&n.control!=='timer'&&(old||n.field.unit||n.field.max!==10)?n.field:old?.field&&!old.calc?old.field:undefined
     const fieldKey=isBlank(n)||isBlank(original)?'input-'+n.id:n.id
-    const field=timer?{key:prev?.key??fieldKey,label:title,max:1440,unit:'min'}:prev??{key:original.field?.key&&!original.calc?original.field.key:fieldKey,label:title,max:timer?1440:kind==='amount'?9999:choice?100:10,unit:timer?'min':kind==='amount'?'kpl':''}
+    const field=timer?{key:prev?.key??fieldKey,label:title,max:1440,unit:'min'}:prev??{key:original.field?.key&&!original.calc&&original.control!=='rows'?original.field.key:fieldKey,label:title,max:timer?1440:kind==='amount'?9999:choice?100:10,unit:timer?'min':kind==='amount'?'kpl':''}
     const options=n.options??[0,50,100].map((value,i)=>({id:key(),value,label:['Vähän','Jonkin verran','Paljon'][i]}))
     return {calc:undefined,kind:button?'button':choice?'choice':kind==='amount'?'amount':'slider',
       field:button?undefined:field,options:choice?options:undefined,multi:kind==='multi',
@@ -158,7 +167,8 @@ export function controlFields(n:Node,kind:Control,old?:Node,original=n):Partial<
       goal:button!== (n.kind==='button')||m?undefined:n.goal,sliderMax:undefined,stepSize:undefined}
 }
 
-export function ValueFields({n,frozen,patch,reset}:{n:Node,frozen:boolean,patch:(p:Partial<Node>)=>void,reset:()=>void}){
+export function ValueFields({s,n,frozen,patch,reset}:{s:Data,n:Node,frozen:boolean,patch:(p:Partial<Node>)=>void,reset:()=>void}){
+  if(n.control==='rows'&&n.rowSpec)return <RowSettings {...{s,n,patch}}/>
   const f=n.field,type=controlOf(n),style=f&&!n.calc?sliderBounds(n):undefined
   return <>
         {f&&type!=='timer'&&<>
@@ -218,7 +228,7 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
         <h3>Kirjaamistapa</h3>
         <div className="chips">{(Object.keys(controls) as Control[]).map(k=><button key={k} aria-pressed={!isBlank(n)&&type===k} disabled={n.source?k!=='button':frozen&&!['slider','number','amount','spread'].includes(k)}
           onClick={()=>(isBlank(n)||type!==k)&&select(k)}>{controls[k]}</button>)}</div>
-        <ValueFields n={n} frozen={frozen} patch={patch} reset={()=>tryIt({})}/>
+        <ValueFields s={s} n={n} frozen={frozen} patch={patch} reset={()=>tryIt({})}/>
       </>}
 
       {!!linked.length&&<label className="edit-line">Lisälukema kortilla<select aria-label="Lisälukema kortilla" value={n.secondary??''} onChange={e=>patch({secondary:e.target.value||undefined})}>
@@ -237,9 +247,7 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
           <div className="chips" role="group" aria-label="Keston seuranta">{['Ei käytössä','Valinnainen','Pakollinen'].map((label,i)=>
             <button key={label} aria-pressed={i===(!hasTime?0:required(n)?2:1)} onClick={()=>patch({timer:i>0,durationRequired:i===2})}>{label}</button>)}</div>}
         {hasTime&&<>
-          <label className="edit-line">Nyt-lomake<select value={linkedForm(t,n)??''} onChange={e=>patch({timerForm:e.target.value})}>
-            <option value="">Ei liitettyä lomaketta</option>{viewList(t).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
-          </select></label>
+          <TimerForms {...{t,n,patch}}/>
           <small>{required(n)?'Kuittaus vaatii keston.':'Voit kuitata myös ilman kestoa.'} Käynnistä Nyt-palkista tai lisää kesto kirjauksen kellosta.</small>
         </>}
       </>}
@@ -290,7 +298,7 @@ export function MetricEdit({store,date,original,cancel,save,pickFirst,derive}:{d
   const changeOrder=(step:number)=>arrange(moveNode(t,treeNode(t,n.id)!,step))
   const scored=scoreEnabled(t,n)
   const resultIssue=m?checkMeter(s,'user-draft',n.id):undefined
-  const issue=!title?'Anna kortille nimi.':resultIssue??(n.kind==='choice'&&(!n.options?.length||n.options.some(o=>!o.label.trim()))?'Nimeä kaikki vaihtoehdot.':
+  const issue=!title?'Anna kortille nimi.':resultIssue??specIssue(n)??(n.kind==='choice'&&(!n.options?.length||n.options.some(o=>!o.label.trim()))?'Nimeä kaikki vaihtoehdot.':
     n.ceiling!=null&&n.goal&&n.ceiling<n.goal?'Ylärajan on oltava vähintään alarajan suuruinen.':
     n.goal&&maximumGoal(n)<n.goal?'Tavoite ylittää asteikon. Muuta määrää tai jaksoa.':
     f&&!m&&f.max<=(f.min??0)?'Ylärajan on oltava alarajaa suurempi.':undefined)

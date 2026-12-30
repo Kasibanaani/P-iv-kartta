@@ -209,7 +209,7 @@ export function Guide(props:Props){
           <div className="guide-list">
             {!manual.length&&more('goal','Aloita yhdestä asiasta','Kokeile esimerkiksi Salitreeniä. Valitse Kyllä / ei ja tavoitteeksi kolme päivää seitsemästä.')}
             {manual.length>=2&&more('calc','Yhdistä kaksi korttia',duo+' voivat muodostaa painotetun mittarin. Poimi molemmat ja säädä osuuksia.')}
-            {timer&&more('form','Avaa lomake, kun '+timer.label+' on käynnissä','Valitse kortit, järjestä ne ja liitä lomake lopuksi ajanottoon.')}
+            {timer&&more('form','Liitä lomake ajanottoon · '+timer.label,'Valitse kortit, järjestä ne ja liitä lomake lopuksi ajanottoon.')}
             {timer&&more('calc','Seuraa minuutteja','Valitse Yksi arvo ja poimi kortilta '+timer.label+' kesto. Valitse jaksoksi seitsemän päivää ja laske summa.')}
             {manual[0]&&more('display','Nosta '+manual[0].label+' etusivulle','Seuraa lukemaa renkaasta tai lisää kortti päivän listalle.')}
             {more('goal','Seuraa vireyttä useasti päivässä','Valitse liukusäädin ja päivän arvoksi keskiarvo.')}

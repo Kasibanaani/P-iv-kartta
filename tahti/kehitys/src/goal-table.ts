@@ -1,3 +1,4 @@
+import {specIssue} from './rows.ts'
 import {isBlank,type Data,type Tree,type Node,active,children,lineage,treeNode,replace,periodDays,scoreEnabled,append} from './tree.ts'
 import {checkMeter} from './meters.ts'
 import {localKey} from './model.ts'
@@ -46,6 +47,8 @@ export function changeTarget(n:Node,value?:number):Node{
 
 export function rowIssue(s:Data,n:Node){
   if(!n.label.trim())return 'Anna riville nimi.'
+  const problem=specIssue(n)
+  if(problem)return problem
   if(n.calc){
     const problem=checkMeter(s,'user-draft',n.id)
     if(problem)return problem

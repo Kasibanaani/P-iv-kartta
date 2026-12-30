@@ -1,7 +1,7 @@
 import {ArrowDown,ArrowUp,Timer,Trash2} from 'lucide-react'
 import {type Tree,path,treeNode,scoreEnabled,placed,reorder} from './tree.ts'
 import {type View,type Condition,viewList} from './views.ts'
-import {linkedForm,timed} from './duration.ts'
+import {linkedForms,timed} from './duration.ts'
 import {makeReader} from './meters.ts'
 import {ringRows} from './rings.ts'
 import {RingStrip} from './ring-ui.tsx'
@@ -40,7 +40,7 @@ export function FormFlow({s,d,edit,save,leave,failed}:Base&{d:FormDraft}){
     cards:['Mitä haluat kirjata yhdessä?','Valitse niin monta korttia kuin tarvitset. Päivän tiedot näkyvät myös muissa lomakkeissa.'],
     order:['Missä järjestyksessä vastaat?','Siirrä kortteja nuolilla. Roskakori poistaa vain valinnan tästä lomakkeesta.'],
     rules:['Milloin lomake olisi hyödyllisin?','Jokainen täyttynyt ehto nostaa lomaketta listalla. Voit aina avata sen plussasta, myös muina aikoina.'],
-    link:['Liitetäänkö lomake ajanottoon?','Kun valittu asia on käynnissä, saat tämän lomakkeen auki suoraan plussasta. Valinnan voi jättää tyhjäksi.'],
+    link:['Liitetäänkö lomake ajanottoon?','Voit avata lomakkeen Nyt-osiosta myös ennen ajanoton käynnistämistä. Valinnan voi jättää tyhjäksi.'],
     check:['Onko lomake valmis?','Löydät sen plussasta kohdasta Lomakkeet. Kynästä voit myöhemmin lisätä osioita ja niiden omia ehtoja.']
   }
   const available=new Set(visibleCards(t).map(n=>n.id))
@@ -81,9 +81,9 @@ export function FormFlow({s,d,edit,save,leave,failed}:Base&{d:FormDraft}){
     </div>}
     {page==='link'&&<div className="guide-list">
       {timers.map(n=>{
-        const prev=names.find(o=>o.id===linkedForm(t,n))
+        const prev=names.filter(o=>linkedForms(t,n).includes(o.id))
         return <LinkRow key={n.id} icon={<Timer size={18}/>} label={n.label} selected={d.links.includes(n.id)}
-          note={prev?'Korvaa liitoksen lomakkeeseen '+prev.label+'. Lomake säilyy.':undefined} click={()=>edit({...d,links:flip(d.links,n.id)})}/>
+          note={prev.length?'Myös aiemmat lomakkeet säilyvät. ' + prev.map(o=>o.label).join(', '):undefined} click={()=>edit({...d,links:flip(d.links,n.id)})}/>
       })}
       {d.links.some(k=>!timers.some(n=>n.id===k))&&<button className="textbtn" onClick={()=>edit({...d,links:[]})}>Tyhjennä puuttuvat liitokset</button>}
     </div>}

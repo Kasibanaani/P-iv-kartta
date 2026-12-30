@@ -6,7 +6,7 @@ import {type View,type When,type Block,type Condition,type Schedule,conditionLab
 import {SymbolIcon} from './history.tsx'
 import {SymbolPicker,symbolByName} from './symbols.tsx'
 import {type Day,localKey} from './model.ts'
-import {timed} from './duration.ts'
+import {timed,unlinkForm,linkedForms,timerLinks} from './duration.ts'
 import {hhmm,status} from './entries.ts'
 import {LogRow} from './log-row.tsx'
 import {makeReader} from './meters.ts'
@@ -144,6 +144,18 @@ export function ViewEditor({s,date,original,save,close}:{s:Data,date:string,orig
   const [conditional,chooseRules]=useState(!!shortcut?.conditional)
   const [v,set]=useState<View>(()=>original?{...original,manual:!shortcut,blocks:original.blocks.map(b=>b.base?{...b,ids:t[b.base]}:b)}:
     {label:'',manual:true,id:'view-'+Date.now().toString(36),icon:'Lista',blocks:[{type:'set',ids:[]}]})
+  const timers=t.nodes.filter(n=>!n.source&&active(t,n)&&timed(t,n))
+  const [links,setLinks]=useState(()=>timers.filter(n=>linkedForms(t,n).includes(v.id)).map(n=>n.id))
+  function commit(){
+    const next=setShortcut(prev,v,!v.manual,conditional)
+    const nodes=next.nodes.map(n=>{
+      if(!timers.some(o=>o.id===n.id))return n
+      const ids=linkedForms(t,n)
+      if(ids.includes(v.id)===links.includes(n.id))return n
+      return links.includes(n.id)?{...n,...timerLinks([...ids,v.id])}:unlinkForm(t,n,v.id)
+    })
+    save({...next,nodes},v.id)
+  }
   const [demo,test]=useState<Day>(s.days[date]??{}),[time,stamp]=useState(hhmm(Date.now())),[del,confirm]=useState(false)
   const [order,arrange]=useState(views.map(o=>o.id))
   const patch=(p:Partial<View>)=>set({...v,...p})
@@ -168,7 +180,10 @@ export function ViewEditor({s,date,original,save,close}:{s:Data,date:string,orig
     <p>Jokainen täyttynyt ehto nostaa lomaketta listalla. Tasatilanteessa oma järjestys ratkaisee. Kaikki lomakkeet ovat aina avattavissa.</p>
     <div className="chips"><button aria-pressed={!!v.hideDone} onClick={()=>patch({hideDone:!v.hideDone})}>Piilota täytetyt</button>
       <button aria-pressed={!!v.stats} onClick={()=>patch({stats:!v.stats})}>Näytä 7 pv trendi</button></div>
-    <small>Liitä lomake ajanottoon kortin kynästä kohdassa Keston seuranta.</small>
+    {timers.length>0&&<details><summary>Liitä ajanottoon{links.length?' · '+links.length:''}</summary>
+      <div className="chips">{timers.map(n=><button key={n.id} aria-label={'Liitä ajanottoon · '+n.label} aria-pressed={links.includes(n.id)}
+        onClick={()=>setLinks(links.includes(n.id)?links.filter(k=>k!==n.id):[...links,n.id])}>{n.label}</button>)}</div>
+    </details>}
     <h3>Sisältö</h3>
     {v.blocks.map((b,i)=><BlockEdit key={i+b.type} b={b} t={t} v={v} views={views} index={i} move={d=>patch({blocks:reorder(v.blocks,i,d)})} remove={()=>patch({blocks:v.blocks.filter((_,j)=>i!==j)})} set={p=>patch({blocks:v.blocks.map((o,j)=>i===j?{...o,...p}:o)})}/>)}
     <div className="chips">{(Object.keys(labels) as Block['type'][]).map(type=><button key={type} onClick={()=>patch({blocks:[...v.blocks,{type}]})}>＋ {labels[type]}</button>)}</div>
@@ -183,8 +198,8 @@ export function ViewEditor({s,date,original,save,close}:{s:Data,date:string,orig
       {rows.map(({title,n,onlyCheck},i)=>!n?<h4 key={i}>{title}</h4>:<LogRow key={n.id} s={draft} date={date} n={n} onlyCheck={onlyCheck} save={data=>test(data.days[date]??{})}/>)}
       {!rows.length&&<p>Ei kysymyksiä näillä valinnoilla.</p>}
     </div>
-    {original&&!['am','day'].includes(v.id)&&<button className="textbtn" disabled={views.some(o=>o.blocks.some(b=>b.link===v.id))} onClick={()=>del?save({...setShortcut(t,v,false),nodes:t.nodes.map(n=>n.timerForm===v.id?{...n,timerForm:''}:n),views:views.filter(o=>o.id!==v.id)},'forms'):confirm(true)}><Trash2 size={15}/>{del?'Vahvista poisto · kirjaukset säilyvät':'Poista lomake'}</button>}
+    {original&&!['am','day'].includes(v.id)&&<button className="textbtn" disabled={views.some(o=>o.blocks.some(b=>b.link===v.id))} onClick={()=>del?save({...setShortcut(t,v,false),nodes:t.nodes.map(n=>unlinkForm(t,n,v.id)),views:views.filter(o=>o.id!==v.id)},'forms'):confirm(true)}><Trash2 size={15}/>{del?'Vahvista poisto · kirjaukset säilyvät':'Poista lomake'}</button>}
     <div className="builder-footer">{error&&<small>{error}</small>}<div className="line"><button className="textbtn" onClick={close}>Peruuta</button>
-      <button className="primary" disabled={!!error} onClick={()=>save(setShortcut(prev,v,!v.manual,conditional),v.id)}>Tallenna lomake</button></div></div>
+      <button className="primary" disabled={!!error} onClick={commit}>Tallenna lomake</button></div></div>
   </div>
 }

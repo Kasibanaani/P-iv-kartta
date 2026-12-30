@@ -1,3 +1,4 @@
+import {fieldSource,fieldValue} from './rows.ts'
 import {part,spreadItem,spreadNames} from './spread.ts'
 import {dayTime,timed} from './duration.ts'
 import {ringIds} from './rings.ts'
@@ -6,7 +7,7 @@ import {clamp,duration,num,offset,scores} from './model.ts'
 import {isBlank,type Data, type Tree,allocation,markKey,active,buttonLike,path,rawValue,dailyRules,evaluate,scoreEnabled,periodDays} from './tree.ts'
 import {advice,morning} from './insights.ts'
 import {type Scale,validScale,pointsAt} from './scoring.ts'
-import {parseFormula} from './formula.ts'
+import {parseFormula,type RowColumn} from './formula.ts'
 
 export const slots=['power','load','third'] as const
 export type Slot=typeof slots[number]|`user-${string}`
@@ -42,11 +43,15 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
     const field=n.field
 
     const unit=field?.unit??'pv'
-    const high=field?.key==='sleep'?480:n.kind==='amount'?Math.max(n.amount??1,1):
+    const high=n.control==='rows'?10:field?.key==='sleep'?480:n.kind==='amount'?Math.max(n.amount??1,1):
       n.kind==='choice'?Math.max(1,n.multi?n.options!.reduce((sum,o)=>sum+o.value,0):Math.max(...n.options!.map(o=>o.value))):field?.max??1
     const label=path(s.tree,n)
     const srcGroup=archived?'Arkisto':buttonLike(n)?'Tehty-merkinnät':group
     if(!n.source&&(!n.calc||n.plan||n.check))options.push({source:n.id,label:n.calc?label+' · tehty':n.control==='spread'?label+' · Painotettu keskiarvo':label,unit:n.calc?'pv':unit,low:n.calc?0:field?.min??0,high:n.calc?1:high,group:srcGroup})
+    if(n.control==='rows'&&n.rowSpec){
+      for(const f of n.rowSpec.fields)options.push({source:fieldSource(n.id,f),label:label+' · '+f.label,unit:f.unit,
+        low:f.min,high:f.max,group:archived?'Arkisto':'Rivikirjaukset'})
+    }
     if(n.control==='spread'&&field&&!n.calc){
       for(const [key,name] of Object.entries(spreadNames)){
         const weight=key.startsWith('weight'),width=key==='rangeWidth',low=field.min??0
@@ -210,6 +215,11 @@ export function makeReader(s:Data){
       const previous=n?.calc?.scale&&dailyRules(s,n,date)
       v=previous&&previous.tree!==s.tree?evaluate(s,n!,date).score:read(('node:'+id.slice(6)) as Slot,date,trail).value
     }
+    else if(id.startsWith('row:')){
+      const [,owner,field]=id.split(':'),n=index.get(owner)
+      const f=n?.control==='rows'&&n.rowSpec?.fields.find(o=>o.id===field)
+      if(f)v=fieldValue(s.days[date]?.rows?.[owner],f)
+    }
     else if(id.includes(':')&&Object.hasOwn(spreadNames,id.split(':')[0])){
       const [type,key]=id.split(':'),n=index.get(key)
       const spread=n?.field&&spreadItem(s.days[date],n.field.key)
@@ -277,14 +287,20 @@ export function makeReader(s:Data){
   function component(input:Input,date:string,trail:Slot[]=[]){
     const day=input.lag?offset(date,-input.lag):date
     const raw=index.get(input.source)
+    const countField=input.method==='count'&&input.source.startsWith('row:')
     const occurrences=input.method==='count'&&raw
     const {value,count}=rolling(day,k=>{
+      if(countField){
+        const [,owner,field]=input.source.split(':')
+        return s.days[k]?.rows?.[owner]?.filter(r=>r.values[field]!=null).length
+      }
       if(!occurrences)return sample(input.source,k,trail)
       const d=s.days[k]
       if(!d)return
+      if(raw.control==='rows')return d.rows?.[raw.id]?.length
       const samples=raw.field&&d.samples?.[raw.field.key]
       return samples?.length??(rawValue(raw,d)!=null?1:0)
-    },{...input,method:occurrences?'sum':input.method,period:periodDays(input)})
+    },{...input,method:occurrences||countField?'sum':input.method,period:periodDays(input)})
     const ratio=clamp(((value??0)-input.low)/(input.high-input.low))
     const scaled=value==null?undefined:100*(input.invert?1-ratio:ratio)
     return {input,value,count,scaled}
@@ -305,7 +321,14 @@ export function makeReader(s:Data){
       }
       if(parsed){
         const refs=Object.fromEntries(components.map(c=>[c.input.name,c.value]))
-        return result(m,parsed.evaluate(refs),components)
+        const columns:Record<string,RowColumn>={}
+        for(const {input:i} of components){
+          if(!i.source.startsWith('row:')||i.period!==1||i.method!=='mean')continue
+          const [,owner,field]=i.source.split(':'),day=i.lag?offset(date,-i.lag):date
+          const lines=s.days[day]?.rows?.[owner]??[]
+          columns[i.name]={group:owner+'|'+day,values:lines.map(row=>row.values[field])}
+        }
+        return result(m,parsed.evaluate(refs,columns),components)
       }
       const valid=components.filter(c=>c.scaled!=null)
       const total=(m.missingZero?components:valid).reduce((sum,c)=>sum+c.input.weight,0)

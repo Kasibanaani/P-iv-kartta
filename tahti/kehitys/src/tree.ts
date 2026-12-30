@@ -1,3 +1,4 @@
+import type {RowSpec} from './rows.ts'
 import type {Board} from './board.ts'
 import type {Aggregate} from './entries.ts'
 import type {View,Schedule} from './views.ts'
@@ -13,7 +14,7 @@ export type Kind='group'|'button'|'amount'|'slider'|'choice'
 export type Answer={id:string,label:string,value:number}
 export type Node=Rule&{
   secondary?:string,formerId?:string,
-  tags?:string[],calc?:Meter,control?:'spread'|'slider'|'number'|'amount'|'timer',repeat?:Aggregate,check?:boolean,timer?:boolean,durationRequired?:boolean,timerForm?:string,
+  tags?:string[],calc?:Meter,rowSpec?:RowSpec,control?:'rows'|'spread'|'slider'|'number'|'amount'|'timer',repeat?:Aggregate,check?:boolean,timer?:boolean,durationRequired?:boolean,timerForm?:string,moreTimerForms?:string[],
   precise?:boolean,ceiling?:number,stepSize?:number,sliderMax?:number,independent?:boolean,
 
   icon?:string,tone?:Area,options?:Answer[],multi?:boolean,
@@ -135,8 +136,9 @@ export function withTree(store:Store,t=store.tree??buildTree(store)):Data{
   const c=store.comparison
   return {...store,tree:t,prefs,form:formFrom(t),snooze,comparison:c&&(used(c.x)||used(c.y))?undefined:c}
 }
-export const amountText=(n:Node,v?:number)=>v==null?'–':n.calc?.format==='minutes'?format(Math.round(v),{key:'sleep',label:n.label,max:1440,unit:'min'}):n.kind==='button'&&(n.method==='mean'||n.method==='blend')?num(v)+' %':n.field?format(n.field.key==='sleep'?Math.round(v):v,n.field):num(v)+' pv'
+export const amountText=(n:Node,v?:number)=>v==null?'–':n.control==='rows'&&v===1&&n.rowSpec?'1 '+n.rowSpec.name.toLocaleLowerCase('fi'):n.calc?.format==='minutes'?format(Math.round(v),{key:'sleep',label:n.label,max:1440,unit:'min'}):n.kind==='button'&&(n.method==='mean'||n.method==='blend')?num(v)+' %':n.field?format(n.field.key==='sleep'?Math.round(v):v,n.field):num(v)+' pv'
 export function rawValue(n:Node,d?:Day){
+  if(n.control==='rows')return d?.rows?.[n.id]?.length||undefined
   if(buttonLike(n))return d?.actions?.[markKey(n)]==='done'?1:d?.skipped?.[markKey(n)]?0:undefined
   return n.field&&readValue(d,n.field)
 }

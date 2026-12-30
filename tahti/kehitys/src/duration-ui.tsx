@@ -3,7 +3,7 @@ import {Check,ChevronRight,ClipboardList,Clock3,History,Pencil,Play,Plus,Square,
 import {type Data,type Node,active,treeNode,rootOf} from './tree.ts'
 import {dateLabel,localKey,offset,range} from './model.ts'
 import {type Span,clock,durationText,hhmm,moment} from './entries.ts'
-import {type TimePeriod,type TimeSelection,timePeriods,timerWindow,timerTotals,periodLabel,dayTime,durationOf,finishTime,history,linkedForm,removeTime,saveTime,startTime,timed,timeIssue,timeLabel} from './duration.ts'
+import {type TimePeriod,type TimeSelection,timePeriods,timerWindow,timerTotals,periodLabel,dayTime,durationOf,finishTime,history,linkedForms,removeTime,saveTime,startTime,timed,timeIssue,timeLabel} from './duration.ts'
 import {useClock} from './controls.tsx'
 import {Sheet,colors} from './ui.tsx'
 import {SymbolIcon} from './history.tsx'
@@ -29,7 +29,7 @@ export function HoldButton({hold,onClick,...props}:React.ButtonHTMLAttributes<HT
     onClick={e=>{if(!held.current||!e.detail)onClick?.(e);held.current=false}}/>
 }
 
-function Wheel({label,value,max,onChange}:{label:string,value:number,max:number,onChange:(v:number)=>void}){
+export function Wheel({label,value,max,onChange,valueAt}:{label:string,value:number,max:number,onChange:(v:number)=>void,valueAt?:(i:number)=>number}){
   const ref=useRef<HTMLDivElement>(null)
   const selected=useRef(-1)
   // The dialog is visible only after its parent layout effect has run.
@@ -41,7 +41,7 @@ function Wheel({label,value,max,onChange}:{label:string,value:number,max:number,
   },[value])
   const choose=(i:number)=>onChange(Math.max(0,Math.min(max,i)))
   return <div className="time-wheel" ref={ref} role="spinbutton" tabIndex={0} aria-label={label}
-    aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}
+    aria-valuemin={valueAt?.(0)??0} aria-valuemax={valueAt?.(max)??max} aria-valuenow={valueAt?.(value)??value}
     onKeyDown={e=>{
       const v=({ArrowUp:value+1,ArrowDown:value-1,PageUp:value+5,PageDown:value-5,Home:0,End:max} as Record<string,number>)[e.key]
       if(v!=null){e.preventDefault();choose(v)}
@@ -50,7 +50,7 @@ function Wheel({label,value,max,onChange}:{label:string,value:number,max:number,
       const i=Math.round(e.currentTarget.scrollTop/44)
       if(i!==selected.current&&i>=0&&i<=max){selected.current=i;onChange(i)}
     }}>
-    {Array.from({length:max+1},(_,i)=><span key={i} aria-hidden="true" data-on={i===value} onClick={()=>choose(i)}>{String(i).padStart(2,'0')}</span>)}
+    {Array.from({length:max+1},(_,i)=><span key={i} aria-hidden="true" data-on={i===value} onClick={()=>choose(i)}>{valueAt?String(valueAt(i)).replace('.',','):String(i).padStart(2,'0')}</span>)}
   </div>
 }
 export function TimeSheet({s,n,date,item,exact=false,fixedDate,save,close}:Base&TimeEditor&{fixedDate?:boolean,close:()=>void}){
@@ -224,20 +224,30 @@ export function Now({s,today,selection,save,open,writing}:{writing:(v:boolean)=>
   const period=useMemo(()=>timerWindow(s,date,days),[s,date,days])
   const now=useClock(period.visible.some(row=>!!row.live),1000,period.undoUntil)
   const rows=timerTotals(period,now)
-  const forms=viewList(s.tree)
+  const linksByTimer=useMemo(()=>{
+    const forms=viewList(s.tree)
+    const result=new Map<string,typeof forms>()
+    for(const {n} of period.visible){
+      const ids=linkedForms(s.tree,n)
+      const links=ids.length?forms.filter(v=>ids.includes(v.id)):[]
+      if(links.length)result.set(n.id,links)
+    }
+    return result
+  },[s.tree,period])
   return <>
     <div className="page-title"><h1>Nyt</h1></div>
     {!rows.length?<section className="card"><h2>Lisää ajanotto</h2><p className="sub">Avaa tavoitteen kynä ja valitse Keston seuranta → Valinnainen tai Pakollinen. Voit liittää mukaan oman lomakkeen.</p></section>:<>
-      <p className="now-hint">{days===1?'Nimestä näet kirjaukset. Pitkä painallus ajastimeen lisää aiemman ajan.':
+      <p className="now-hint">{days===1?(linksByTimer.size?'Kuvakkeesta avaat lomakkeen, nimestä kirjaukset. Paina ajastinta pitkään lisätäksesi aiemman ajan.':'Nimestä näet kirjaukset. Pitkä painallus ajastimeen lisää aiemman ajan.'):
         average?'Keskiarvo sisältää myös nollapäivät. Näet summan napauttamalla samaa jaksoa.':
         'Näet päiväkeskiarvon napauttamalla valittua jaksoa uudelleen.'}</p>
       <TimerList rows={rows} label={days===1?'Ajankäyttö tänään':'Viimeiset '+days+' päivää, '+(average?'päiväkeskiarvo':'summa')}>
         {rows.map(({n,live,recent,total})=>{
-          const form=live&&forms.find(f=>f.id===linkedForm(s.tree,n))
+          const links=linksByTimer.get(n.id)??[]
+          const form=links[0],many=links.length>1
           const tone=colors[rootOf(s.tree,n)]
           const label=periodLabel(total,selection)
           return <div key={n.id} className="card now-item" data-active={!!live}>
-            {form&&<button className="now-form" aria-label={'Avaa lomake · '+form.label} title={form.label} onClick={()=>open(form.id,n)}><ClipboardList size={19}/></button>}
+            {form&&<button className="now-form" aria-label={many?'Avaa lomakkeet · '+n.label:'Avaa lomake · '+form.label} title={links.map(v=>v.label).join(', ')} onClick={()=>open(many?'forms':form.id,n)}><ClipboardList size={19}/>{many&&<small>{links.length}</small>}</button>}
             <button className="now-details" aria-haspopup="dialog" aria-label={'Kirjaukset · '+n.label+' · '+label} title={n.label} onClick={()=>select(n.id)}>
               {!form&&<span className="badge" style={{color:tone}}><TimerIcon t={s.tree} n={n} size={18}/></span>}
               <strong>{n.label}</strong>
