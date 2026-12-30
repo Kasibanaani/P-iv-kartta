@@ -30,6 +30,7 @@ export function planRemoval(s:Data,selected:string[]){
     return {...v,session:v.session&&keep(v.session)?v.session:undefined,blocks}
   })
   const nodes=rest.map(n=>{
+    if(n.secondary&&ids.has(n.secondary))n={...n,secondary:undefined}
     if(!n.parent||keep(n.parent))return n
     let parent:string|undefined=n.parent
     while(parent&&ids.has(parent))parent=treeNode(t,parent)?.parent

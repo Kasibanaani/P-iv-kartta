@@ -1,3 +1,4 @@
+import {instrument,supplement} from './instruments.ts'
 import {Dock} from './dock.tsx'
 import {TableButton} from './goal-workspace.tsx'
 import {MetricEdit,sentence,fresh} from './metric-edit.tsx'
@@ -104,7 +105,8 @@ export function Library({store:s,date,reader,initial,log,challenge,snooze,save,s
         const result=evaluate(s,n,date,read.sample)
         const vals=historyValues(s,n,date,7,read),valid=vals.filter((x):x is number=>x!=null)
         const label=isBlank(n)?'Tyhjä kortti':track?round(result.score)+' p':n.field?amountText(n,result.value):valid.filter(v=>v>0).length+' / 7 pv'
-        const caption=isBlank(n)?'Valitse kirjaustapa tai laskenta kynästä':track?'7 pv ka. '+round(avg(valid))+' p':n.field?'7 pv ka. '+amountText(n,avg(valid)):'Tehty 7 päivän aikana'
+        const extra=supplement(t,n,date,read)
+        const caption=extra|| (isBlank(n)?'Valitse kirjaustapa tai laskenta kynästä':track?'7 pv ka. '+round(avg(valid))+' p':n.field?'7 pv ka. '+amountText(n,avg(valid)):'Tehty 7 päivän aikana')
         const style={'--accent':color} as React.CSSProperties
         const hasKids=children(t,n.id).length>0
         const pencil=<button className="plain goal-pencil" aria-label={'Muokkaa korttia · '+n.label} aria-haspopup="dialog" onClick={()=>start(n)}><Pencil size={16}/></button>
@@ -121,6 +123,7 @@ export function Library({store:s,date,reader,initial,log,challenge,snooze,save,s
             </div>
             {n.goal!=null&&<p className="explain-goal">{sentence(n)}</p>}
             {!isBlank(n)&&<HistoryView store={s} date={date} n={n} inline/>}
+            {!isBlank(n)&&<button className="textbtn add-child" onClick={()=>start(instrument(s,n,fresh()))}><Plus size={15}/> Luo mittari tästä</button>}
             <button className="textbtn add-child" aria-label={'Lisää alakortti · '+n.label} onClick={()=>start(fresh(n.id))}><Plus size={15}/> Lisää alakortti</button>
           </div>
           {hasKids&&cards(n.id)}
@@ -163,7 +166,7 @@ export function Library({store:s,date,reader,initial,log,challenge,snooze,save,s
             <Spark values={vals} color={tone}/>
           </button></div>
       })}</div></>}
-    {editing&&<MetricEdit key={editing.id} store={s} date={date} original={editing} pickFirst={pickFirst} cancel={()=>edit(undefined)} save={finish}/>}
+    {editing&&<MetricEdit key={editing.id} store={s} date={date} original={editing} derive={n=>{setPickFirst(false);edit(n)}} pickFirst={pickFirst} cancel={()=>edit(undefined)} save={finish}/>}
     {customizing&&<MeterEditor initialSlot={customizing} date={date} store={s} cancel={()=>customize(undefined)} save={t=>{save(t);customize(undefined)}}/>}
     {thought&&<Sheet title="Pohdittavaa" close={()=>setThought(false)}>
       <div className="prose">

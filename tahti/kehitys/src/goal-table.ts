@@ -133,7 +133,7 @@ export function duplicateRow(n:Node,id:string):Node{
   // Duplicate the settings only. Manual values and check-ins need new storage keys.
   const key=n.calc?'virtual-'+id:id
   const label=n.label.slice(0,62)+' (kopio)'
-  return {...n,id,label,source:undefined,locked:false,changed:localKey(),options:n.options?.map(o=>({...o})),
+  return {...n,id,label,formerId:undefined,source:undefined,locked:false,changed:localKey(),options:n.options?.map(o=>({...o})),
     field:n.field&&{...n.field,label,key,area:undefined},calc:n.calc&&{...n.calc,label}}
 }
 export const allowedParents=(t:Tree,n:Node)=>t.nodes.filter(v=>active(t,v)&&!lineage(t,v).includes(n))

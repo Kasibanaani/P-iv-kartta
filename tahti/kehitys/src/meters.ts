@@ -3,8 +3,9 @@ import {dayTime,timed} from './duration.ts'
 import {ringIds} from './rings.ts'
 import {type Interval,validMix,rolling} from './windows.ts'
 import {clamp,duration,num,offset,scores} from './model.ts'
-import {isBlank,type Data, type Tree,allocation,markKey,active,buttonLike,path,rawValue,evaluate,scoreEnabled,periodDays} from './tree.ts'
+import {isBlank,type Data, type Tree,allocation,markKey,active,buttonLike,path,rawValue,dailyRules,evaluate,scoreEnabled,periodDays} from './tree.ts'
 import {advice,morning} from './insights.ts'
+import {type Scale,validScale,pointsAt} from './scoring.ts'
 import {parseFormula} from './formula.ts'
 
 export const slots=['power','load','third'] as const
@@ -16,6 +17,7 @@ export type Input={
   low:number,high:number,invert:boolean,weight:number
 }
 export type Meter={
+  scale?:Scale
   shortcut?:string,missingZero?:boolean,label:string,icon?:string,method:'default'|'raw'|'weighted'|'formula',inputs:Input[],formula:string,
   format:'points'|'number'|'minutes',unit:string,min:number,max:number
 }
@@ -52,7 +54,7 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
           low:weight||width?0:low,high:weight?100:width?field.max-low:field.max,group:archived?'Arkisto':'Painotettu vaihteluväli'})
       }
     }
-    if(n.calc)options.push({source:'value:'+n.id,label:label+' · arvo',unit:meterUnit(n.calc),low:n.calc.min,high:n.calc.max,group:'Lasketut arvot'})
+    if(n.calc)options.push({source:'value:'+n.id,label:label+(n.calc.scale?' · pisteet':' · arvo'),unit:meterUnit(n.calc),low:n.calc.min,high:n.calc.max,group:'Lasketut arvot'})
     if(n.goal){
       const scoredUnit=n.kind==='button'&&(n.method==='mean'||n.method==='blend')?'%':unit
       options.push({source:'total:'+n.id,label:label+' · toteuma',unit:scoredUnit,low:0,high:n.goal,group:'Tavoitejakson toteumat'},
@@ -94,7 +96,7 @@ export const meterUnit=(m:Meter)=>m.format==='minutes'?'min':m.format==='points'
 export function meterText(m:Meter,value?:number){
   if(value==null)return '–'
   if(m.format==='minutes')return (value<0?'−':'')+duration(Math.round(Math.abs(value)))
-  return m.format==='points'?num(Math.round(value))+' / 100':(num(value)+' '+m.unit).trim()
+  return m.format==='points'?num(Math.round(value*10)/10)+' / 100':(num(value)+' '+m.unit).trim()
 }
 export function prepare(s:Data,key:Slot,method:Meter['method'],old:Meter):Meter{
   if(method==='default')return {...descriptor({...s,tree:{...s.tree,meters:undefined}},key),label:old.label,icon:old.icon}
@@ -168,6 +170,7 @@ export function checkMeter(s:Data,slot:Slot,calcId?:string){
   if(!calcId&&meterKeys(s).some(k=>k!==slot&&descriptor(s,k).label.trim().toLocaleLowerCase('fi')===m.label.trim().toLocaleLowerCase('fi')))return 'Valitse eri nimi kuin toisella mittarilla.'
   if(m.method==='default')return
   if(!Number.isFinite(m.min)||!Number.isFinite(m.max)||m.min>=m.max)return 'Tarkista renkaan ala- ja yläraja.'
+  if(m.scale&&(!validScale(m.scale)||m.method!=='raw'||m.format!=='points'||m.inputs.length!==1))return 'Pisteytys tarvitsee yhden lähteen ja vähintään kaksi eri kohtaa käyrälle.'
   if(!m.inputs.length)return 'Lisää ainakin yksi arvo.'
   for(const i of m.inputs){
     if(i.source.startsWith('card:')&&!s.tree.tracking?.some(c=>c.id===i.source.slice(5)))return 'Vaihda puuttuva kortti muuttujalle '+i.name+'.'
@@ -202,7 +205,11 @@ export function makeReader(s:Data){
     const key=date+'|'+id
     if(values.has(key))return values.get(key)
     let v:number|undefined
-    if(id.startsWith('value:'))v=read(('node:'+id.slice(6)) as Slot,date,trail).value
+    if(id.startsWith('value:')){
+      const n=index.get(id.slice(6))
+      const previous=n?.calc?.scale&&dailyRules(s,n,date)
+      v=previous&&previous.tree!==s.tree?evaluate(s,n!,date).score:read(('node:'+id.slice(6)) as Slot,date,trail).value
+    }
     else if(id.includes(':')&&Object.hasOwn(spreadNames,id.split(':')[0])){
       const [type,key]=id.split(':'),n=index.get(key)
       const spread=n?.field&&spreadItem(s.days[date],n.field.key)
@@ -292,7 +299,10 @@ export function makeReader(s:Data){
       if(m.method==='formula'&&!formulas.has(m))formulas.set(m,parseFormula(m.formula,m.inputs.map(i=>i.name)))
       const parsed=formulas.get(m)
       components=m.inputs.filter(i=>!parsed||parsed.used.has(i.name)).map(input=>component(input,date,trail))
-      if(m.method==='raw')return result(m,components[0]?.value,components)
+      if(m.method==='raw'){
+        const v=components[0]?.value
+        return result(m,m.scale?pointsAt(m.scale,v):v,components)
+      }
       if(parsed){
         const refs=Object.fromEntries(components.map(c=>[c.input.name,c.value]))
         return result(m,parsed.evaluate(refs),components)

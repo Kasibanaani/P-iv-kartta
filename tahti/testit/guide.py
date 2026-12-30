@@ -45,27 +45,29 @@ def exercise(browser,w):
         c('Jatka');mark('g-check');c('Tallenna kortti')
         b('Luo seurattava asia').wait_for()
         first=tree()['nodes'][0]
-        assert first['label']=='Salitreeni' and first['timer'] and first['plan'] and first['goal']==3 and first['period']==7
+        assert first['label']=='Salitreeni' and first['timer'] and first['plan'] and 'goal' not in first
+        points=tree()['nodes'][1]
+        assert points['goal']==3 and points['period']==7 and points['calc']['inputs'][0]['source']==first['id']
         mark('g-saved')
         c('Luo seurattava asia')
         p.get_by_label('Kortin nimi',exact=True).last.fill('Vireys')
         p.keyboard.press('Enter');c('Liukusäädin');c('Jatka');mark('g-values')
         c('Jatka');c('Jatka');c('Jatka');c('Ei vielä');c('Jatka');c('Tallenna kortti')
         b('Luo seurattava asia').wait_for()
-        assert len(tree()['nodes'])==2
-        second=tree()['nodes'][1]
+        assert len(tree()['nodes'])==3
+        second=tree()['nodes'][2]
         assert second['label']=='Vireys' and second['kind']=='slider'
         c('Aiheet');c('Haluan laskea mittarin');c('Luo laskettava mittari')
         c('Liikunta');c('Jatka');c('Painotus');c('Jatka');c('Poimi');mark('g-pick')
-        c('Poimi Salitreeni · Pisteet');c('Poimi Vireys · Arvo');c('OK')
+        c('Poimi Salitreeni · pisteet · Pisteet');c('Poimi Vireys · Arvo');c('OK')
         c('Jatka');mark('g-combine')
         p.locator('.share-row input[type=number]').first.fill('65')
         c('Jatka');c('Jatka');c('Tallenna mittari')
         b('Luo laskettava mittari').wait_for()
-        calc=tree()['nodes'][2]
+        calc=tree()['nodes'][3]
         assert [i['weight'] for i in calc['calc']['inputs']]==[65,35]
         c('Aiheet');c('Haluan muokata etusivua');c('Valitse etusivun tiedot')
-        c('Salitreeni');c('Jatka');c('Arvo · Liikunta');c('Pisteet · Salitreeni');mark('g-rings')
+        c('Salitreeni');c('Jatka');c('Arvo · Liikunta');c('Pisteet · Salitreeni · pisteet');mark('g-rings')
         c('Jatka');mark('g-preview');c('Tallenna etusivu')
         c('Katso etusivua');c('Opas')
         c('Aiheet');c('Haluan tehdä lomakkeen');c('Luo lomake')
@@ -81,7 +83,7 @@ def exercise(browser,w):
         assert form['blocks'][0]['ids']==[second['id'],first['id']] and len(form['rules'])==2
         assert t['nodes'][0]['timerForm']==form['id']
         assert t['home']==[first['id']] and len(t['tracking'])==2
-        assert t['nodes'][2]==calc
+        assert t['nodes'][3]==calc
         mark('g-result')
         c('Opas');c('Aiheet');c('Kirjaukset ja aika');c('Nyt · aloita ajanotto')
         c('Käynnistä Salitreeni');c('Uusi kirjaus');c('Nyt: Salitreeni')
@@ -107,7 +109,7 @@ def exercise(browser,w):
             assert stored()['prefs']['story']
             c('Aiheet');c('Kirjaukset ja aika');c('Valitse Aion-kortit')
             c('Vireys');c('Tallenna')
-            assert tree()['nodes'][1]['plan'] and tree()['nodes'][0]['plan']
+            assert tree()['nodes'][2]['plan'] and tree()['nodes'][0]['plan']
             c('Valitse ajastettavat asiat');c('Salitreeni')
             c('Pakollinen');c('Tallenna')
             assert tree()['nodes'][0]['durationRequired'] and tree()['nodes'][0]['timerForm']==form['id']
@@ -122,7 +124,7 @@ def exercise(browser,w):
             c('Tänään');c('Opas')
             assert p.locator('.guide-body h2').inner_text()=='Kortti on muuttunut'
             c('Hylkää luonnos');c('Hylkää luonnos')
-            assert tree()['nodes'][1]['label']=='Vireys nyt'
+            assert tree()['nodes'][2]['label']=='Vireys nyt'
             c('Luo seurattava asia');c('Lukeminen');c('Aiheet')
             c('Omat tiedot');c('Vaihda seurantatilaa');c('Kokeile esimerkkidataa')
             c('Opas')
@@ -147,7 +149,7 @@ def exercise(browser,w):
             other.close()
             c('Sulje opas');c('Opas')
             assert p.locator('.guide .edit-name input').input_value()=='Uudempi nimi'
-            assert len(tree()['nodes'])==3
+            assert len(tree()['nodes'])==4
         assert not errors,errors
         print('Opas',browser.browser_type.name,w,'x',h,'OK',flush=True)
     except Exception:

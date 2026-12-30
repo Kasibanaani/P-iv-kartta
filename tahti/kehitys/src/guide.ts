@@ -68,6 +68,7 @@ export const visibleCards=(t:Tree)=>t.nodes.filter(n=>!n.source&&!isBlank(n)&&ac
 export const sameName=(a:string,b:string)=>a.trim().toLocaleLowerCase('fi')===b.trim().toLocaleLowerCase('fi')
 export function cardSteps(n:Node){
   const basic=n.calc?['name','method','sources','combine']:['name','type',...(n.field&&n.control!=='timer'?['values']:[]),'time','intent']
+  if(n.calc?.scale)return [...basic,'check']
   return [...basic,'target',...(n.goal?['amount']:[]),'check']
 }
 // On a new card, keep the initial equal split when adding choices one at a time.

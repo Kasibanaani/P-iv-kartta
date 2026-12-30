@@ -12,6 +12,7 @@ import {reward} from './curve.ts'
 export type Kind='group'|'button'|'amount'|'slider'|'choice'
 export type Answer={id:string,label:string,value:number}
 export type Node=Rule&{
+  secondary?:string,formerId?:string,
   tags?:string[],calc?:Meter,control?:'spread'|'slider'|'number'|'amount'|'timer',repeat?:Aggregate,check?:boolean,timer?:boolean,durationRequired?:boolean,timerForm?:string,
   precise?:boolean,ceiling?:number,stepSize?:number,sliderMax?:number,independent?:boolean,
 
@@ -210,7 +211,8 @@ export function preserveScores(before:Data,after:Data,today:string):Data{
 export function dailyRules(store:Data,n:Node,date:string){
   const version=store.scoreRules?.find(v=>date<v.until)
   const tree=version&&(store.tree.nodes===version.nodes?store.tree:{...store.tree,nodes:version.nodes})
-  const previous=tree&&treeNode(tree,n.id)
+  const previous=tree&&(treeNode(tree,n.id)??(n.formerId?treeNode(tree,n.formerId):undefined))
+  if(previous?.goal&&!n.calc&&!n.goal&&store.tree.nodes.some(v=>v.formerId===n.id))return {tree:store.tree,n}
   if(tree&&previous&&scoreEnabled(tree,previous))return {tree,n:previous}
   return {tree:store.tree,n}
 }
@@ -234,8 +236,11 @@ function calculate(store:Data,n:Node,date:string,sample?:Sampler):Result{
   }
   const today=periodDays(n)===1||!n.goal
   const get=sample??(n.calc?makeReader(store).sample:undefined)
-  const {value,count}=rolling(date,k=>n.calc?get!('value:'+n.id,k):goalValue(n,store.days[k]),{method:n.goal?n.method??'sum':'today',period:today?1:periodDays(n),mix:n.mix})
-  const resting=n.field?.key==='min'&&today&&store.days[date]?.sport?.type===rest
+  const original=n.formerId&&n.goal&&n.calc?.method==='raw'&&!n.calc.scale?treeNode(store.tree,n.formerId):undefined
+  const input=n.calc?.inputs[0]
+  const plain=original&&input?.source===markKey(original)&&input.method==='mean'&&input.period===1&&!input.lag?{...original,method:n.method}:undefined
+  const {value,count}=rolling(date,k=>plain?goalValue(plain,store.days[k]):n.calc?get!('value:'+n.id,k):goalValue(n,store.days[k]),{method:n.goal?n.method??'sum':'today',period:today?1:periodDays(n),mix:n.mix})
+  const resting=(plain??n).field?.key==='min'&&today&&store.days[date]?.sport?.type===rest
   const target=n.goal??(n.calc?.format==='points'?100:undefined)
   const upper=n.ceiling??(n.precise||n.upper?target:undefined)
   const ratio=resting?1:value==null?0:!target?1:upper!=null&&value>upper?clamp(upper/value):n.upper?1:clamp(value/target)

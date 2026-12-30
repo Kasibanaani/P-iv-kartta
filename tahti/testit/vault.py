@@ -143,7 +143,8 @@ with sync_playwright() as p:
                 assert 'Luonnos A' not in base64.b64decode(vault['body']).decode()
                 sync(other);ok(other)
                 new=next(n for n in local(other)['tree']['nodes'] if n['label']=='Lukeminen')
-                assert new['timer'] and new['plan'] and new['goal']==3 and local(other)['days']==before['days']
+                target=next(n for n in local(other)['tree']['nodes'] if n.get('formerId')==new['id'])
+                assert new['timer'] and new['plan'] and 'goal' not in new and target['goal']==3 and local(other)['days']==before['days']
                 other.close()
             if width>=960:
                 vault['private']=True
