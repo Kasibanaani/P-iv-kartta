@@ -1,6 +1,6 @@
 # Karku
 
-Vaihe: kokeilu · Versio: 8 (tasainen lento-ohjaus ja lentokamera, omat säädöt). Pohja kahdelle ajalle ja kahdelle hahmolle valmis, Tuhkatuuli-koekenttä julkaistu; oletusnäkymä ja nykyajan tuntuma ennallaan · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
+Vaihe: kokeilu · Versio: 8 (tasainen lento-ohjaus ja lentokamera, omat säädöt). Pohja kahdelle ajalle ja kahdelle hahmolle valmis, Tuhkatuuli-koekenttä julkaistu; oletusnäkymä ja nykyajan tuntuma ennallaan · Päivitetty: 30.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
 
 Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä laaksossa, ennen kuin yö tulee. Oma pelinsä: Lautturi on ennallaan. Paikat ovat keksittyjä.
 
@@ -44,7 +44,7 @@ T/V/R/L liitetty yksi kerrallaan, julkaistu pelin commit `f756e3309373f9a7574169
 - **Tarkkuus elää etäisyyden ja korkeuden mukaan:** puut muuttavat muotoaan ja ääriviivaansa liukuen (täysin tarkka noin 10 metrissä), ruoho häviää alta noustessa ja palaa laskeutuessa, puut ja zombit kevenevät ylhäältä katsottuna, ja usva ohenee korkealla. Vuorten taakse piiloon jääviä maastolaattoja ei piirretä.
 - **Säädöt** kuten Kuurassa: ohjausherkkyys, kameran herkkyys, suunnan seuranta, kameran etäisyys. Lentämiselle omat kolme. Tauolla kartta.
 - **Ei tankkausta** (Emilin päätös 28.12.2026).
-- **Kaksi aikaa ja kaksi hahmoa, vasta pohja:** laakso on yhteinen, ja vain ulkoasu vaihtuu. Avautuu osoitteella `?aika=tuleva&hahmo=toka`, valikossa ei näy mitään. Tulevaisuudessa on toistaiseksi vain raunioitunut omakotitalo, ja toisella hahmolla on samat vaatteet eri väreissä. Molemmat ovat teknisiä esimerkkejä, eivät hyväksyttyä ilmettä. Kokeilu ei muuta tallennettuja aikoja eikä säätöjä.
+- **Koetilat.** Peli avautuu edelleen nykyiseen laaksoon tutulla hahmolla. Päävalikon Koetilat-painike avaa kahdeksan valintaa. Ensimmäinen on pääpeli ja muut seitsemän ovat kokeiluja. Myös suorat osoitteet toimivat. Kokeilut eivät muuta pääpelin tallennusta. Naishahmolla on haalistunut takki ja kuluneet kengät. Kasvot ovat vielä tilapäiset.
 
 Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
@@ -133,3 +133,11 @@ P1 `088d76c42e775a891b11459027f5ee87ac86dffc`, [Pages 52669761120](https://githu
 ### 30.12.2026 klo 05.55 – N1 julkaistu, sovitut integraatiot valmiit
 
 N1 `0090b70a46df1ce255e97d588e63d72c83ac973e`, [Pages 52674315385](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52674315385), kaikki kolme jobia onnistuneet. [Toisen hahmon asu](https://kasibanaani.github.io/P-iv-kartta/karku/?aika=tuleva&hahmo=toka), Vapaa ajo → Pois kyydistä. A–Haalistunut ja kuluneet kengät; housut, mittasuhteet ja tilapäiset kasvot säilyneet. 114 identtistä vertailukuvaa, M1b, M2, L1 ja P1 ennallaan, alkuperäinen testisarja läpi, kuormarajat läpi, molemmat selaimet/ruutusuunnat, 0 tallennuskirjoitusta. Fyysistä iPhonea ei testattu. Kaikki tämän aallon hyväksytyt erillisliitokset julkaistu. Kahdeksan ensimmäistä sarjamalliparia odottaa kuvavalintaa omissa haaroissaan. Uudet sisustukset, sarjat ja kohtaukset vasta sovittujen käyttäjäkokeiden ja päätösten jälkeen. Kaikki työvuorot päättyneet turvallisesti.
+
+### 30.12.2026 – M1c julkaistu
+
+[Päävalikko](https://kasibanaani.github.io/P-iv-kartta/karku/) → Koetilat → [Koetie](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=iso). Peliversio `6d3711b23c250949835e15c3cce91767622ed6aa`, [Pages 52720403565](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52720403565). Kaikki kolme julkaisuvaihetta onnistuivat.
+
+Koetiellä fysiikka päivittää pyörän sijainnin 120 kertaa sekunnissa. Kun ruudun kesto vaihteli, kamera tulkitsi askelmäärän vaihtelun kiihdytykseksi ja jarrutukseksi. Ajokamera käyttää nyt pyörän liikkeeseen kulunutta fysiikka-aikaa. Kun nopeus oli 180 km/h ja ruututahti vaihteli, pään suurin siirtymä ruutujen välillä pieneni 8,66 pikselistä 0,67 pikseliin. Ajourat säilyivät kaikissa 32 vertailussa. Laaksosta poistumisen pieni hyppy ja tarkoitetut tärähdykset säilyivät.
+
+Alkuperäiset 11 testiä, koekenttä ja kuormarajat läpäistiin. Laakson 52 kuvaparissa ei ollut pikselieroja. Chromiumissa ja WebKitissä kaikki kahdeksan valintaa ja suorat osoitteet toimivat pysty- ja vaakasuunnassa. Kokeilut eivät kirjoittaneet tallennukseen. Tupakuva latautui vasta ovea avattaessa. Julkisesta päävalikosta pääsi Koetielle ja takaisin. Fyysisellä iPhonella on vielä tarkistettava valikon käytettävyys ja ajon tasaisuus molemmissa ruutusuunnissa.

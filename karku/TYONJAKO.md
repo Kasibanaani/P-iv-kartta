@@ -1,6 +1,6 @@
 # Karku · työnjako usealle istunnolle
 
-Päivitetty 29.12.2026. Tekijä Claude, Emilin pyynnöstä. Lukijat: **Dot** (käynnistää, tarkistaa ja liittää muiden työn), **istunnot** (koodaavat) ja **Claude** (ydin, Emil käynnistää itse).
+Päivitetty 30.12.2026. Tekijä Claude, Emilin pyynnöstä. Lukijat: **Dot** (käynnistää, tarkistaa ja liittää muiden työn), **istunnot** (koodaavat) ja **Claude** (ydin, Emil käynnistää itse).
 
 **Tavoite:** sama laakso kahdessa ajassa (nykyaika ja tulevaisuus) ja kahdella hahmolla, niin että tuntuma ja ilme pysyvät samoina tekijästä riippumatta. Ensin yksi paikka kuntoon, vasta sitten lisää paikkoja. Emil tekee luovat päätökset.
 
@@ -137,11 +137,12 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 
 ## 7b. Uusi ympäristö- ja moottoriaalto (29.12.2026 klo 22.30)
 
-Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, ydintiedostojen omistajuutta ja rinnakkaisten istuntojen määrää koskevan rajauksen **vain näissä tehtävissä**. Muut säännöt, erityisesti nykyisen pelin säilyttäminen, yhden tiedoston omistajuus, erilliset haarat ja testit, jäävät voimaan. Ei uusia lopullisia paikkoja ennen Emilin valintaa. Nykyinen kartta siirrettävissä; ei ennalta päätettyä maailmankokorajaa. Kokeilut omien osoitteiden taakse.
+Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, ydintiedostojen omistajuutta ja rinnakkaisten istuntojen määrää koskevan rajauksen **vain näissä tehtävissä**. Muut säännöt, erityisesti nykyisen pelin säilyttäminen, yhden tiedoston omistajuus, erilliset haarat ja testit, jäävät voimaan. Ei uusia lopullisia paikkoja ennen Emilin valintaa. Nykyinen kartta siirrettävissä; ei ennalta päätettyä maailmankokorajaa. Kokeiluilla on omat osoitteensa. M1c:n Koetilat-valikko näyttää pääpelin ja seitsemän julkaistua kokeilua. Keskeneräiset työt pysyvät piilossa.
 
 | Tunnus | Tehtävä | Haara | Omat tiedostot | Tila / odottaa |
 |---|---|---|---|---|
 | M1 | Yhteiset liitoskohdat (a), sitten suuri maailma (b) | `karku/m1a`, myöhemmin `karku/m1b` | `osat/ydin/`, `kokoa.py` | M1a julkaistu `1225f23d`; M1b `22dde72f` hyväksytty ja julkaistu `36f18a8f`, Pages 52662791980, puhelinkoe `?maailma=iso` |
+| M1c | Koetien ajokameran tahdistus ja Koetilat päävalikkoon | `karku/m1c` | `osat/sivu.html`, `osat/ydin/ohjaus.js` | `9020dc15` julkaistu 30.12.2026 versiossa `6d3711b2`, [Pages 52720403565](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52720403565). [Päävalikko](https://kasibanaani.github.io/P-iv-kartta/karku/) → Koetilat → Koetie. Odottaa iPhonen uusintakoetta. |
 | M2 | Puoliavoin lato ja saman rakennuksen raunio | `karku/m2` | `osat/sarjat/malli/`, myöhemmin mitat PERUSOHJE.md:hen Dotin kautta | mallipari julkaistu `b42e1fb9`, Pages 52638739270; 24/24 läpikulut, 12/12 kamera, odottaa Emilin puhelinkoetta |
 | P1 | Yksi kuvitettu kohtauskokeilu | `karku/p1` | `osat/kohtaukset/`, `kuvat/` (vain optimoitu kuva), alkuperäinen yksityiseen repoon | kohtaus `b92fb88` julkaistu `088d76c4`, Pages 52669761120; odottaa puhelinkoetta `?kohtaus=tupa` |
 | L1 | Suuren laitoksen pohjapiirrosvaihtoehdot, sitten kuori | `karku/l1` | `osat/laitos/` | kuori `add201f2` julkaistu `cec21e43`, Pages 52666425473, odottaa puhelinkoetta `?paikka=laitos` |
