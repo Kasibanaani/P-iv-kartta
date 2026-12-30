@@ -7,7 +7,7 @@ import {togglePlan,status,withDay,running,moment} from '../src/entries.ts'
 import {moveReason,moveLog} from '../src/move-log.ts'
 import {rankedForms,viewsFor,planned,resolve} from '../src/views.ts'
 import {pack,unpack,reconcile} from '../src/vault.ts'
-import {startTime,finishTime,removeTime,dayTime,saveTime,history,timed,linkedForm,timerWindow,timerTotals} from '../src/duration.ts'
+import {startTime,finishTime,removeTime,dayTime,saveTime,history,timed,linkedForm,timerWindow,timerTotals,selectPeriod,periodLabel} from '../src/duration.ts'
 
 const date='2026-03-30',tomorrow='2026-03-31'
 const n={id:'training',label:'Sali',kind:'button',plan:true,timer:true,independent:true,timerForm:'one'}
@@ -141,6 +141,35 @@ test('Nyt includes today and six or 29 earlier dates, sorted by measured time wi
   assert.deepEqual(totals(7),[['walk',115],['training',90],['yoga',0],['unused',0]])
   assert.deepEqual(totals(30),[['yoga',200],['walk',115],['training',90],['unused',0]])
   assert.deepEqual(s,before)
+})
+
+test('Nyt shows yesterday only on longer periods, and averages all days even without entries',()=>{
+  const s=saveTime(blank(),n,minutes(90),undefined,ending)
+  let selected={days:1,average:false}
+  const tap=days=>{
+    selected=selectPeriod(selected,days)
+    const [row]=timerTotals(timerWindow(s,tomorrow,selected.days),moment(tomorrow,'00:00'))
+    return periodLabel(row.total,selected)
+  }
+  assert.equal(tap(1),'0 min')
+  assert.equal(tap(7),'1 h 30 min')
+  assert.equal(tap(7),'13 min/pv')
+  assert.equal(tap(30),'3 min/pv')
+  assert.equal(tap(30),'1 h 30 min')
+  assert.equal(tap(30),'3 min/pv')
+  assert.equal(tap(1),'0 min')
+  assert.equal(tap(1),'0 min')
+  assert.equal(tap(30),'1 h 30 min')
+})
+
+test('Nyt clips unsplit clock intervals but keeps manually entered durations on their chosen day',()=>{
+  const s=blank()
+  const start=moment(date,'23:30'),end=moment(tomorrow,'00:15')
+  s.days={[date]:{spans:{training:[{start,end},{start,end,manual:true}]}}}
+  const total=(key,days)=>timerTotals(timerWindow(s,key,days),end)[0].total/60000
+  assert.equal(total(date,1),30+45)
+  assert.equal(total(tomorrow,1),15)
+  assert.equal(total(tomorrow,7),90)
 })
 
 test('Nyt clips live time to local midnight and agrees with finished spans across the clock change',()=>{

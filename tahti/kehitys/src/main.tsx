@@ -4,7 +4,7 @@ import {ThemePicker} from './theme.tsx'
 import {QuickMenu} from './daily.tsx'
 import {running,withDay} from './entries.ts'
 import {Now,NowPeriod,TimeStats} from './duration-ui.tsx'
-import {type TimePeriod,dayTime,timeLabel} from './duration.ts'
+import {type TimeSelection,selectPeriod,dayTime,timeLabel} from './duration.ts'
 import {DayTimeline} from './controls.tsx'
 import {useVault,SyncButton,VaultPanel,Transfer} from './vault-ui.tsx'
 import {SymbolIcon} from './history.tsx'
@@ -108,7 +108,7 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
   </>
 }
 // A modal owns the interaction. Keep the underlying page still until it is visible again.
-type PageProps={page:Page,nowPeriod:TimePeriod,visit:number,store:Data,date:string,today:string,mode:Mode,covered:boolean,children:React.ReactNode}
+type PageProps={page:Page,nowPeriod:TimeSelection,visit:number,store:Data,date:string,today:string,mode:Mode,covered:boolean,children:React.ReactNode}
 const PageBody=memo(({page,children}:PageProps)=><main key={page}>{children}</main>,(prev,next)=>
   prev.page===next.page&&prev.nowPeriod===next.nowPeriod&&prev.visit===next.visit&&prev.mode===next.mode&&prev.date===next.date&&prev.today===next.today&&
   (next.covered||prev.store===next.store))
@@ -125,7 +125,7 @@ function App(){
   const [mode,setMode]=useState<Mode>(currentMode)
   const [store,setStore]=useState<Data>(()=>withTree(read(mode,today)))
   const [page,setPage]=useState<Page>('home')
-  const [nowPeriod,setNowPeriod]=useState<TimePeriod>(1)
+  const [nowPeriod,setNowPeriod]=useState<TimeSelection>({days:1,average:false})
   const [guide,setGuide]=useState<'open'|'back'>()
   const [stack,setStack]=useState<Modal[]>([])
   const [area,setArea]=useState<Area>('sport')
@@ -137,11 +137,27 @@ function App(){
   const [toast,setToast]=useState('')
   const modal=stack.at(-1),sample=mode==='sample'
   useEffect(()=>{if(toast){const id=setTimeout(()=>setToast(''),2300);return ()=>clearTimeout(id)}},[toast])
+  function refreshDay(){
+    const current=localKey()
+    if(current===today)return
+    if(date===today&&!modal)setDate(current)
+    setToday(current)
+  }
   useEffect(()=>{
-    const update=()=>{const t=localKey();if(t!==today){if(date===today&&!modal)setDate(t);setToday(t)}}
-    const timer=setInterval(update,30000)
-    window.addEventListener('focus',update)
-    return ()=>{clearInterval(timer);window.removeEventListener('focus',update)}
+    // A home-screen app may sleep through midnight and resume without a focus event.
+    refreshDay()
+    const midnight=new Date().setHours(24,0,0,0)
+    const rollover=setTimeout(refreshDay,midnight-Date.now())
+    const timer=setInterval(refreshDay,30000)
+    window.addEventListener('focus',refreshDay)
+    window.addEventListener('pageshow',refreshDay)
+    document.addEventListener('visibilitychange',refreshDay)
+    return ()=>{
+      clearTimeout(rollover);clearInterval(timer)
+      window.removeEventListener('focus',refreshDay)
+      window.removeEventListener('pageshow',refreshDay)
+      document.removeEventListener('visibilitychange',refreshDay)
+    }
   },[today,date,modal])
   function show(m:Modal){setStack(old=>[...old,m])}
   function close(){setStack([])}
@@ -250,7 +266,7 @@ function App(){
     </div>}
     {failed&&<p role="alert">{vault.stale?'Toinen välilehti muuttui. Lataa tiedot talteen ja avaa Tahti uudelleen.':'Selain ei salli tallennusta. Kirjaukset säilyvät vain tässä näkymässä.'} <button className="textbtn" onClick={backup}>Lataa tiedot</button></p>}
     <PageBody page={page} nowPeriod={nowPeriod} visit={visit} store={store} date={date} today={today} mode={mode} covered={!!modal||guide==='open'}>
-      {page==='now'&&<Now s={store} today={today} days={nowPeriod} save={setStore} writing={write} open={(id,n)=>daily(today,undefined,id,n.id)} goals={()=>library()}/>}
+      {page==='now'&&<Now s={store} today={today} selection={nowPeriod} save={setStore} writing={write} open={(id,n)=>daily(today,undefined,id,n.id)}/>}
       {page==='home'&&<Today p={board}/>}
       {page==='stats'&&<>
         <div className="page-title"><h1>Tilastot</h1></div>
@@ -272,7 +288,10 @@ function App(){
       {page==='challenge'&&<Challenge {...props} log={log} browse={library} select={select}/>}
     </PageBody>
     <nav aria-label="Päävalikko">
-      {page==='now'?<NowPeriod days={nowPeriod} change={setNowPeriod}/>:<div className="dock-tools">
+      {page==='now'?<NowPeriod selection={nowPeriod} change={days=>{
+        refreshDay()
+        setNowPeriod(previous=>selectPeriod(previous,days))
+      }}/>:<div className="dock-tools">
         {page==='tree'||page==='journal'?<button className="compact-date" aria-label={'Valitse päivä · '+dateLabel(date)} onClick={()=>show('calendar')}>
           <CalendarDays size={18}/><span>{dateLabel(date)}</span></button>:<>
       <div className="date-nav">
