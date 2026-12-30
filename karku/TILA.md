@@ -125,3 +125,7 @@ M1b `36f18a8f89a5c782668ff542078ba9f6a7e632d2` ja T:n raportti `2b1622b6c6564620
 ### 30.12.2026 klo 04.56 – L1 julkaistu
 
 L1 Kahdeksikko-kuori julkaistu main `cec21e435511369455db070fa764453e07c66188`, [Pages 52666425473](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52666425473), kaikki kolme jobia onnistuneet. [Laitos](https://kasibanaani.github.io/P-iv-kartta/karku/?paikka=laitos): 30/30 huonetta, molemmat lenkit, 24 840 kamerakulmaa ja 256 peruutusta ilman osumia, enintään 84 kutsua ja 143 754 kolmiota. Vanha peli, M1b ja M2: 78 identtistä kuvaparia, alkuperäinen testisarja läpi, molemmat selaimet/ruutusuunnat, 0 tallennuskirjoitusta. Odottaa Emilin fyysisen iPhonen koetta, mittasuhteita ja kameratuntumaa ennen sisustusta. Ei tarinaa tai sijoitusta maailmaan. P1 ja N1 odottavat liitosta.
+
+### 30.12.2026 klo 05.20 – P1 julkaistu
+
+P1 `088d76c42e775a891b11459027f5ee87ac86dffc`, [Pages 52669761120](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52669761120), kaikki kolme jobia onnistuneet. [Tupakoe](https://kasibanaani.github.io/P-iv-kartta/karku/?kohtaus=tupa): kävele talolle ja avaa ovi. Kuva (257 062 tavua) latautuu vasta ovesta, 2/2 löydöt toimivat, paluu samaan sijaintiin, suuntaan ja peliaikaan, 0 tallennuskirjoitusta. Vanha peli ja M1b, M2, L1 ennallaan, 98 kuvaparia identtisiä, testit ja kuormarajat läpi, Chromium/WebKit molemmat ruutusuunnat. Latausvirhe ja Esc-sulkeminen testattu. Odottaa Emilin fyysisen iPhonen koetta ennen uusia kohtauksia. N1 odottaa liitosta.
