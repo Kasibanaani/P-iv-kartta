@@ -52,6 +52,18 @@ button:active{background:#7b5a70;color:#fff}
 .seg button{flex:1 1 auto;padding:0 5px;min-width:44px;font-size:13px;font-weight:560;color:#eadbe2;border-radius:0}
 .seg button[aria-pressed=true]{background:#fbeede;color:#2a1826;font-weight:700}
 #tools{display:flex;align-items:center;gap:9px;position:absolute;right:var(--right);top:var(--top)}
+#trials{height:46px;padding:0 15px;border-radius:24px;color:var(--gold);font-size:14px;font-weight:700}
+#trialList{display:grid;gap:4px 8px}
+#trialList a{position:relative;display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:44px;
+ padding:4px 24px 4px 12px;color:#fff9ef;background:#412b45;border-radius:6px;text-decoration:none;font-size:15px;font-weight:680;line-height:1.15;scroll-margin-bottom:84px}
+#trialList a::after{content:"";position:absolute;right:13px;width:6px;height:6px;transform:rotate(45deg);border:solid var(--gold);border-width:2px 2px 0 0}
+#trialList small{color:#eadbe2;font-size:12px;font-weight:460}
+#trialList a[aria-current]{box-shadow:inset 3px 0 #ffc077;background:#67445b}
+#trialList a:focus-visible{outline:2px solid #ffe2b4;outline-offset:1px}
+@media(hover:hover){#trialList a:hover{background:#754e68}}
+#trialList a:active{background:#805b71}
+@media(min-width:500px){#trialList{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-height:620px){#trialList{gap:8px}#trialList a{padding-block:11px}}
 #hud{pointer-events:none;text-shadow:0 1px 3px #1a0b2287}
 #hud button{pointer-events:auto}
 #strip{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;position:absolute;top:var(--top);left:var(--left);right:var(--right)}
@@ -160,6 +172,7 @@ h2{font-size:clamp(20px,4vmin,27px);font-weight:600;letter-spacing:-.02em;margin
   </div>
  </div>
  <div id="tools">
+  <button class="dark" id="trials" aria-haspopup="dialog" aria-controls="modal">Koetilat</button>
   <button class="round sound" aria-label="Ääni"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9ZM16.500 9a4 4 0 0 1 0 6"/><path class="off" d="m17 9 5 6m0-6-5 6"/></svg></button>
   <button class="round" id="tuneHome" aria-label="Säädöt"><svg viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h3m5 0h8"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="9.500" cy="17" r="2.500"/></svg></button>
   <button class="round" id="guide" aria-label="Ohjeet"><svg viewBox="0 0 24 24"><path d="M7.500 7a4.500 4 0 1 1 7 3.200C12.800 11.600 12 12 12 14.500M12 19h.01" stroke-width="2.800"/></svg></button>
@@ -6526,7 +6539,7 @@ function laaksoaanet(){
     for(const n of [0,1,2,3])if(s.best?.[n]>0)store.best[n]=Number(s.best[n]);
     if([0,1,2,3].includes(s.saved?.level)&&s.saved.hour>=0&&s.saved.hour<=1)store.saved={level:s.saved.level,hour:s.saved.hour,time:Number(s.saved.time)||0};
   }catch{}
-  // Keskeneräinen aika tai hahmo avautuu vain osoitteesta: ?aika=tuleva&hahmo=toka. Kokeilu ei koske tallennettuihin aikoihin.
+  // Koetiloihin pääsee aloitusvalikosta ja suoraan osoitteella. Ne eivät kirjoita päätallennukseen.
   const parametrit=new URLSearchParams(location.search);
   const hahmo=parametrit.get('hahmo');
   const trial={aika:parametrit.get('aika')==='tuleva'?'tuleva':'nyky',hahmo:Object.hasOwn(Karku.hahmot,hahmo)?hahmo:'eka'};
@@ -6611,9 +6624,31 @@ function laaksoaanet(){
       [['Takaisin',close,1]]);
     $('info').insertAdjacentHTML('beforeend','<p>Moottorin ääni kantaa kauas ja herättää lauman. Jalan olet hiljainen. Jos kaadut, lauma kääntyy katsomaan: raivaa mailalla tie pyörälle ja jatka matkaa.</p>');
   }
+  // Yksi valikko, samat osoitteet kuin suoraan avattaessa. Paluu pääpeliin poistaa koetilan.
+  function kokeilut(){
+    const kohteet=[
+      ['','Nykyinen laakso','Pääpeli · tallennus käytössä'],
+      ['?aika=tuleva','Tuhkatuuli','Laakso tulevaisuudessa'],
+      ['?maailma=iso','Koetie','49,64 km ja metsäinen sivutie'],
+      ['?sarja=malli','Lato','Kävele sisään latoon'],
+      ['?sarja=malli&aika=tuleva','Ladon raunio','Lato Tuhkatuulessa'],
+      ['?paikka=laitos','Kahdeksikko','Tutki laitoksen 30 huonetta'],
+      ['?kohtaus=tupa','Tupakoe','Kävele talolle ja avaa ovi'],
+      ['?aika=tuleva&hahmo=toka','Naishahmo','Vapaa ajo → Pois kyydistä']
+    ];
+    dialog('kokeilut','Koetilat','<nav id="trialList" aria-label="Valitse peli tai koetila"></nav>',[['Takaisin',close,1]],true);
+    for(const [haku,nimi,ohje] of kohteet){
+      const linkki=document.createElement('a'),vihje=document.createElement('small');
+      linkki.href=location.pathname+haku;
+      if(haku===location.search)linkki.setAttribute('aria-current','page');
+      text(vihje,ohje);linkki.append(nimi,vihje);$('trialList').append(linkki);
+    }
+    $('trialList').firstChild.focus({preventScroll:true});
+  }
   function close(){
     if(mode==='pause')display('play');
     else if(mode==='guide'&&back==='pause'){display('play');pause()}
+    else if(mode==='kokeilut'){display('home');$('trials').focus({preventScroll:true})}
     else if(mode==='guide'||mode==='tune')display('home');
   }
   function finish(){
@@ -7180,6 +7215,7 @@ function avaaTupa({juuri,palaa}){
   else quick('deed',()=>{if(mode==='play'){sound.wake();Karku.act(g)}});
   quick('pause',pause);
   $('escape').onclick=()=>start('pako');$('free').onclick=()=>start('vapaa');$('resumeSaved').onclick=()=>start('pako','silta');
+  $('trials').onclick=kokeilut;
   $('guide').onclick=guide;$('help').onclick=guide;$('tuneHome').onclick=tuneHome;
   for(const b of document.querySelectorAll('.sound'))b.onclick=toggleSound;paintSound();
   $('crowd').onclick=e=>{const n=e.target.closest('button')?.dataset.n;if(n===undefined)return;store.level=Number(n);save();crowd();const b=store.best[store.level];text('escapeInfo',b?'Paras aika '+clockText(b):'Kylän läpi ja solan yli ennen yötä')};
@@ -7211,10 +7247,12 @@ function avaaTupa({juuri,palaa}){
     sample(dt);
     // Isku ja kaatuminen venyttävät hetkeä. Askelia otetaan yhtä monta, ne vain lyhenevät: liike pysyy tasaisena.
     if(freeze>0)freeze-=dt;else if(slow>0)slow-=dt;const goal=calm.matches?1:freeze>0?.03:slow>0?slowTo:1;tempo=goal<tempo?goal:lerp(tempo,1,1-exp(-9*dt));
-    rem+=dt;const h=Karku.step;while(rem>=h-1e-6){Karku.advance(g,h*tempo,controls);rem-=h}
+    rem+=dt;const h=Karku.step;let askeleet=0;
+    while(rem>=h-1e-6){Karku.advance(g,h*tempo,controls);rem-=h;askeleet++}
     const list=g.events.splice(0);
     if(list.length){happened(list);view.events(list,g);sound.events(list,g,view.yaw)}
     if(g.over&&g.over.t>(g.over.why==='sola'?1.1:2.3)&&mode==='play')finish();
+    return askeleet*h*tempo;
   }
   let density=devicePixelRatio;
   function tick(t){
@@ -7227,8 +7265,14 @@ function avaaTupa({juuri,palaa}){
       for(const n of [120,60,30])if(abs(dt-1/n)<.0016)dt=1/n;
       stamp=t;painted=t;dirty=false;clock+=dt;
       if(layoutDirty){view.resize();layoutDirty=false}
+      let piirtoDt=title?dt:0;
       if(playing){
-        simulate(dt);frames++;elapsed+=dt;
+        const ajettu=simulate(dt);
+        // Koetiellä pyörä liikkuu kokonaisin 1/120 s askelin. Jos kamera jakaa
+        // saman matkan ruudun kestolla, se tulkitsee askelten vaihtelun
+        // kiihdytykseksi ja jarrutukseksi. Käytä ajossa samaa aikaa molemmille.
+        piirtoDt=Maa.iso&&g.boy.on&&!g.bike.wing?ajettu:dt*tempo;
+        frames++;elapsed+=dt;
         if(elapsed>1.1){
           const fps=frames/elapsed;
           // Kevennys tehdään vain alaspäin: edestakainen vaihtelu näkyisi nykäyksinä.
@@ -7236,7 +7280,8 @@ function avaaTupa({juuri,palaa}){
           elapsed=frames=0;
         }
       }
-      view.draw(g,title,playing?dt*tempo:title?dt:0,controls.look,dt);
+      // Tehosteiden ja tarkoituksellisen tärinän kello käy todellista aikaa.
+      view.draw(g,title||mode==='kokeilut',piirtoDt,controls.look,dt);
       if(mode==='play')hud();
       sound.frame(g,playing,dt,view.yaw);
     }

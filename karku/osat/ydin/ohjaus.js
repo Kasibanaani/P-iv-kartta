@@ -18,7 +18,7 @@
     for(const n of [0,1,2,3])if(s.best?.[n]>0)store.best[n]=Number(s.best[n]);
     if([0,1,2,3].includes(s.saved?.level)&&s.saved.hour>=0&&s.saved.hour<=1)store.saved={level:s.saved.level,hour:s.saved.hour,time:Number(s.saved.time)||0};
   }catch{}
-  // Keskeneräinen aika tai hahmo avautuu vain osoitteesta: ?aika=tuleva&hahmo=toka. Kokeilu ei koske tallennettuihin aikoihin.
+  // Koetiloihin pääsee aloitusvalikosta ja suoraan osoitteella. Ne eivät kirjoita päätallennukseen.
   const parametrit=new URLSearchParams(location.search);
   const hahmo=parametrit.get('hahmo');
   const trial={aika:parametrit.get('aika')==='tuleva'?'tuleva':'nyky',hahmo:Object.hasOwn(Karku.hahmot,hahmo)?hahmo:'eka'};
@@ -103,9 +103,31 @@
       [['Takaisin',close,1]]);
     $('info').insertAdjacentHTML('beforeend','<p>Moottorin ääni kantaa kauas ja herättää lauman. Jalan olet hiljainen. Jos kaadut, lauma kääntyy katsomaan: raivaa mailalla tie pyörälle ja jatka matkaa.</p>');
   }
+  // Yksi valikko, samat osoitteet kuin suoraan avattaessa. Paluu pääpeliin poistaa koetilan.
+  function kokeilut(){
+    const kohteet=[
+      ['','Nykyinen laakso','Pääpeli · tallennus käytössä'],
+      ['?aika=tuleva','Tuhkatuuli','Laakso tulevaisuudessa'],
+      ['?maailma=iso','Koetie','49,64 km ja metsäinen sivutie'],
+      ['?sarja=malli','Lato','Kävele sisään latoon'],
+      ['?sarja=malli&aika=tuleva','Ladon raunio','Lato Tuhkatuulessa'],
+      ['?paikka=laitos','Kahdeksikko','Tutki laitoksen 30 huonetta'],
+      ['?kohtaus=tupa','Tupakoe','Kävele talolle ja avaa ovi'],
+      ['?aika=tuleva&hahmo=toka','Naishahmo','Vapaa ajo → Pois kyydistä']
+    ];
+    dialog('kokeilut','Koetilat','<nav id="trialList" aria-label="Valitse peli tai koetila"></nav>',[['Takaisin',close,1]],true);
+    for(const [haku,nimi,ohje] of kohteet){
+      const linkki=document.createElement('a'),vihje=document.createElement('small');
+      linkki.href=location.pathname+haku;
+      if(haku===location.search)linkki.setAttribute('aria-current','page');
+      text(vihje,ohje);linkki.append(nimi,vihje);$('trialList').append(linkki);
+    }
+    $('trialList').firstChild.focus({preventScroll:true});
+  }
   function close(){
     if(mode==='pause')display('play');
     else if(mode==='guide'&&back==='pause'){display('play');pause()}
+    else if(mode==='kokeilut'){display('home');$('trials').focus({preventScroll:true})}
     else if(mode==='guide'||mode==='tune')display('home');
   }
   function finish(){
@@ -365,6 +387,7 @@
   else quick('deed',()=>{if(mode==='play'){sound.wake();Karku.act(g)}});
   quick('pause',pause);
   $('escape').onclick=()=>start('pako');$('free').onclick=()=>start('vapaa');$('resumeSaved').onclick=()=>start('pako','silta');
+  $('trials').onclick=kokeilut;
   $('guide').onclick=guide;$('help').onclick=guide;$('tuneHome').onclick=tuneHome;
   for(const b of document.querySelectorAll('.sound'))b.onclick=toggleSound;paintSound();
   $('crowd').onclick=e=>{const n=e.target.closest('button')?.dataset.n;if(n===undefined)return;store.level=Number(n);save();crowd();const b=store.best[store.level];text('escapeInfo',b?'Paras aika '+clockText(b):'Kylän läpi ja solan yli ennen yötä')};
@@ -396,10 +419,12 @@
     sample(dt);
     // Isku ja kaatuminen venyttävät hetkeä. Askelia otetaan yhtä monta, ne vain lyhenevät: liike pysyy tasaisena.
     if(freeze>0)freeze-=dt;else if(slow>0)slow-=dt;const goal=calm.matches?1:freeze>0?.03:slow>0?slowTo:1;tempo=goal<tempo?goal:lerp(tempo,1,1-exp(-9*dt));
-    rem+=dt;const h=Karku.step;while(rem>=h-1e-6){Karku.advance(g,h*tempo,controls);rem-=h}
+    rem+=dt;const h=Karku.step;let askeleet=0;
+    while(rem>=h-1e-6){Karku.advance(g,h*tempo,controls);rem-=h;askeleet++}
     const list=g.events.splice(0);
     if(list.length){happened(list);view.events(list,g);sound.events(list,g,view.yaw)}
     if(g.over&&g.over.t>(g.over.why==='sola'?1.1:2.3)&&mode==='play')finish();
+    return askeleet*h*tempo;
   }
   let density=devicePixelRatio;
   function tick(t){
@@ -412,8 +437,14 @@
       for(const n of [120,60,30])if(abs(dt-1/n)<.0016)dt=1/n;
       stamp=t;painted=t;dirty=false;clock+=dt;
       if(layoutDirty){view.resize();layoutDirty=false}
+      let piirtoDt=title?dt:0;
       if(playing){
-        simulate(dt);frames++;elapsed+=dt;
+        const ajettu=simulate(dt);
+        // Koetiellä pyörä liikkuu kokonaisin 1/120 s askelin. Jos kamera jakaa
+        // saman matkan ruudun kestolla, se tulkitsee askelten vaihtelun
+        // kiihdytykseksi ja jarrutukseksi. Käytä ajossa samaa aikaa molemmille.
+        piirtoDt=Maa.iso&&g.boy.on&&!g.bike.wing?ajettu:dt*tempo;
+        frames++;elapsed+=dt;
         if(elapsed>1.1){
           const fps=frames/elapsed;
           // Kevennys tehdään vain alaspäin: edestakainen vaihtelu näkyisi nykäyksinä.
@@ -421,7 +452,8 @@
           elapsed=frames=0;
         }
       }
-      view.draw(g,title,playing?dt*tempo:title?dt:0,controls.look,dt);
+      // Tehosteiden ja tarkoituksellisen tärinän kello käy todellista aikaa.
+      view.draw(g,title||mode==='kokeilut',piirtoDt,controls.look,dt);
       if(mode==='play')hud();
       sound.frame(g,playing,dt,view.yaw);
     }
