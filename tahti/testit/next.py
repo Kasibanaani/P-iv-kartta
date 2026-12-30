@@ -101,7 +101,7 @@ with sync_playwright() as p:
             c('− / +')
             page.locator('.metric-form').get_by_label('Päivän arvo').select_option('sum')
             page.locator('.metric-form').get_by_role('button',name='Päivä',exact=True).click()
-            c('Aseta tavoite') if b('Aseta tavoite').count() else c('＋ Aseta tavoite')
+            assert not b('＋ Aseta tavoite').count()
             c('Tallenna kortti')
             c('Kirjaa · Kahvit')
             c('Lisää Kahvit');c('Lisää Kahvit')

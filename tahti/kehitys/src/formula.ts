@@ -25,7 +25,7 @@ function arithmetic(op:string,a:Value,b:Value):Value{
   }
 }
 function call(name:string,args:Expression[]):Expression{
-  const alias:Record<string,string>={IF:'JOS',SUM:'SUMMA',AVG:'KA',KESKIARVO:'KA',ABS:'ITSEISARVO',ROUND:'PYÖRISTÄ',CLAMP:'RAJAA',COALESCE:'JOSPUUTTUU'}
+  const alias:Record<string,string>={SUURIN:'MAX',MAKSIMI:'MAX',PIENIN:'MIN',MINIMI:'MIN',IF:'JOS',SUM:'SUMMA',AVG:'KA',KESKIARVO:'KA',ABS:'ITSEISARVO',ROUND:'PYÖRISTÄ',CLAMP:'RAJAA',COALESCE:'JOSPUUTTUU'}
   const fn=alias[name]??name
   const arity:Record<string,number[]>={JOS:[3,3],MIN:[1,60],MAX:[1,60],KA:[1,60],SUMMA:[1,60],ITSEISARVO:[1,1],PYÖRISTÄ:[1,2],RAJAA:[3,3],JOSPUUTTUU:[2,2]}
   if(!Object.hasOwn(arity,fn))throw Error('Tuntematon funktio '+name+'.')

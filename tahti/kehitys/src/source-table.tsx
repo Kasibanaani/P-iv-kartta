@@ -1,8 +1,12 @@
+import {FormulaEditor,MethodChoices} from './formula-editor.tsx'
+import {variables,toNamed} from './named-formula.ts'
+import {ScaleEditor} from './scale-editor.tsx'
+import type {FormulaHandle} from './formula-editor.tsx'
 import {useRef,useState,useMemo,Fragment} from 'react'
 import {Check,ChevronDown,LockKeyhole,LockKeyholeOpen,MousePointer2,Plus,SlidersHorizontal,X,GripVertical} from 'lucide-react'
 import {type Data,type Node,type Tree,round,rootOf,treeNode} from './tree.ts'
 import {type Input,type Meter,makeReader,meterText,meterUnit} from './meters.ts'
-import {type Pick,type Mode,modeOf,methods,combined,equalize,setWeight,removeInput,assignWeights,references,allTags,orderedRows} from './composition.ts'
+import {type Pick,modeOf,combined,equalize,setWeight,removeInput,assignWeights,references,allTags,orderedRows} from './composition.ts'
 import {type Interval,intervalNames,windows} from './windows.ts'
 import {WindowCurve,formatAverage} from './window-curve.tsx'
 import {colors} from './ui.tsx'
@@ -13,7 +17,7 @@ const tones=['#63dcc0','#ffae79','#8cbcf8','#efc56e','#c5a5fc','#f49db4','#b2dc8
 export const dragType='application/x-tahti-source'
 export function PickButton({item,onPick,amount}:{item:Pick,onPick:(opt:Pick)=>void,amount:number}){
   const title=item.title+' · '+item.kind
-  return <button className="pick-chip" aria-label={'Poimi '+title} title={item.blocked?'Tämä lähde muodostaisi kehäviittauksen':title+' · Lisää klikkaamalla tai raahaamalla'}
+  return <button className="pick-chip" data-source={item.source} aria-label={'Poimi '+title} title={item.blocked?'Tämä lähde muodostaisi kehäviittauksen':title+' · Lisää klikkaamalla tai raahaamalla'}
     disabled={item.blocked} draggable={!item.blocked} data-chosen={amount>0} onClick={()=>onPick(item)}
     onDragStart={e=>{
       e.dataTransfer.effectAllowed='copy'
@@ -89,9 +93,9 @@ function Numeric({value,name,change,min=-1e9,max=1e9,whole=false}:{value:number,
     }} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onBlur={()=>set(undefined)}/>
 }
 
-export type PickControls={picking:boolean,toggle:()=>void,opts:Pick[],warn:(text:string)=>void}
+export type PickControls={locate:(o:Pick)=>void,fx:boolean,fxRef:React.RefObject<FormulaHandle|null>,openFx:()=>void,picking:boolean,toggle:()=>void,opts:Pick[],warn:(text:string)=>void}
 type BoardProps=PickControls&{s:Data,n:Node,date:string,update:(value:Meter,group?:string)=>void,issue?:string}
-export function SourceTable({s,n,date,update,opts,toggle,picking,warn,issue}:BoardProps){
+export function SourceTable({s,n,date,update,opts,toggle,picking,warn,issue,fx,fxRef,openFx,locate}:BoardProps){
   const m=n.calc!,mode=modeOf(m),weighted=mode==='weighted'
   const [draft,preview]=useState<Input[]>()
   const list=draft??assignWeights(m.inputs)
@@ -106,17 +110,15 @@ export function SourceTable({s,n,date,update,opts,toggle,picking,warn,issue}:Boa
   function change(inputs:Input[],group?:string){
     update(combined(m,inputs,opts),group)
   }
-  function changeMode(k:Mode){
-    if(k==='raw'&&list.length>1){warn('Säilytä yksi lähde ennen kuin valitset yhden arvon.');return}
-    update(combined(m,list,opts,k))
-  }
   const formatChoices=['number','minutes','points'] as const
+  if(fx)return <section className="source-board" data-panel="sources"><FormulaEditor n={n} date={date} s={s} opts={opts} handle={fxRef} locate={locate} apply={v=>update(v)} close={toggle}/></section>
   return <section className="source-board" data-panel="sources" data-pick={picking}>
-    <div className="line"><h3>Laskutapa</h3>
+    <div className="line fx-top"><h3>Laskutapa</h3>
+      <button className="pick-mode" aria-label="Kaavatila" onClick={openFx}>ƒx　Kaavatila <kbd>F</kbd></button>
       <button className="pick-mode" aria-pressed={picking} onClick={toggle}><MousePointer2 size={15}/>{picking?'Lopeta poiminta':'Poimi lähteitä'}<kbd>P</kbd></button>
     </div>
-    <div className="chips mode-options">{(Object.keys(methods) as Mode[]).map(k=><button key={k} aria-pressed={mode===k} onClick={()=>changeMode(k)}>{methods[k]}</button>)}</div>
-    {mode==='formula'&&<label className="edit-line formula-line">Kaava<input type="text" value={m.formula} placeholder="A * 0,7 + B * 0,3" onChange={e=>update({...m,formula:e.target.value},'formula')}/></label>}
+    <MethodChoices meter={m} change={k=>update(combined(m,list,opts,k))} open={openFx}/>
+    {mode==='formula'&&<button className="fx-summary" onClick={openFx}>{toNamed(m,variables(opts))}</button>}
     <div className="line sources-title"><h3>Lähteet <small>{list.length}</small></h3>
       {weighted&&list.length>0&&<><span>Painot · 100 %</span><button className="textbtn" disabled={list.filter(i=>!i.locked).length<2} onClick={()=>change(equalize(list))}>Jaa tasan</button></>}
     </div>
@@ -129,7 +131,7 @@ export function SourceTable({s,n,date,update,opts,toggle,picking,warn,issue}:Boa
         const id=item.name
         const src=opts.find(v=>v.source===item.source)
         const owner=treeNode(s.tree,src?.owner)
-        const types=owner?opts.filter(o=>o.owner===owner.id):src?[src]:[]
+        const types=owner?opts.filter(o=>o.owner===owner.id&&(!o.alias||o.source===item.source)):src?[src]:[]
         const measured=reading?.components.find(v=>v.input.name===id)??(!issue?reader.component(item,date):undefined)
         const open=expanded===id
         const useUnit=item.method==='count'?'kpl':src?.unit
@@ -190,14 +192,15 @@ export function SourceTable({s,n,date,update,opts,toggle,picking,warn,issue}:Boa
         </Fragment>
       })}
     </div>}
-    <button className="drop-source"  onClick={toggle}>{picking?<><MousePointer2 size={15}/> Klikkaa vasemmalta tai vedä tähän · Esc lopettaa</>:<><Plus size={16}/> {mode==='raw'&&list.length?'Vaihda lähde':'Lisää lähde'} <kbd>P</kbd></>}</button>
+    <button className="drop-source"  onClick={toggle}>{picking?<><MousePointer2 size={15}/> Klikkaa vasemmalta tai vedä tähän · Esc lopettaa</>:<><Plus size={16}/> {(mode==='raw'||mode==='score')&&list.length?'Vaihda lähde':'Lisää lähde'} <kbd>P</kbd></>}</button>
+    {m.scale&&list.length>0&&<ScaleEditor key={list[0].source} scale={m.scale} unit={list[0].method==='count'?'kpl':opts.find(o=>o.source===list[0].source)?.unit??''} measured={reading?.components[0]?.value} change={scale=>update({...m,scale})}/>}
     {weighted&&list.some(v=>!v.source.startsWith('score:'))&&<p className="bounds-note">
       {list.filter(v=>!v.source.startsWith('score:')).map(v=>v.name+' · '+v.low+'–'+v.high+' '+(v.method==='count'?'kpl':opts.find(o=>o.source===v.source)?.unit??'')+' → '+(v.invert?'100–0':'0–100')+' p').join('　')}
     </p>}
     {weighted?<div className="chips missing-rule" ><button aria-pressed={!m.missingZero} onClick={()=>update({...m,missingZero:false})}>Ohita puuttuvat</button>
       <button aria-pressed={!!m.missingZero} onClick={()=>update({...m,missingZero:true})}>Puuttuvasta 0 p</button>
       <small>Asteikko ja siirto rivin nimestä</small></div>:
-      <><button className="textbtn" onClick={()=>format(!formatting)}>Tulos · {meterUnit(m)||'Luku'} <ChevronDown size={14}/></button>
+      !m.scale&&<><button className="textbtn" onClick={()=>format(!formatting)}>Tulos · {meterUnit(m)||'Luku'} <ChevronDown size={14}/></button>
         {formatting&&<div className="chips">{formatChoices.map((v,i)=><button key={v} aria-pressed={m.format===v} onClick={()=>update({...m,format:v,min:0,max:v==='minutes'?1440:100})}>{['Luku','Minuutit','Pisteet'][i]}</button>)}
           {m.format==='number'&&<><label className="edit-line">Yksikkö<input type="text" value={m.unit} onChange={e=>update({...m,unit:e.target.value},'unit')}/></label>
             <label className="edit-line">Asteikon yläraja<Numeric name="Asteikon yläraja" value={m.max} change={max=>update({...m,max},'max')}/></label></>}</div>}</>}

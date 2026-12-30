@@ -1,3 +1,4 @@
+import {validScale} from './scoring.ts'
 import {validBoard} from './board.ts'
 import {readValue,setValue} from './insights.ts'
 import {validSpread,meanOf} from './spread.ts'
@@ -26,6 +27,8 @@ function verifyNodes(nodes:Node[]){
   if(byId.size!==nodes.length)throw Error()
   for(const n of nodes){
     if(typeof n.id!=='string'||typeof n.label!=='string'||!Object.hasOwn(kinds,n.kind))throw Error()
+    if(n.calc?.scale&&(!validScale(n.calc.scale)||n.calc.method!=='raw'||n.calc.format!=='points'||n.calc.inputs?.length!==1))throw Error()
+    if(n.secondary!=null&&typeof n.secondary!=='string'||n.formerId!=null&&typeof n.formerId!=='string')throw Error()
     if(n.timerForm!=null&&typeof n.timerForm!=='string'||n.durationRequired!=null&&typeof n.durationRequired!=='boolean')throw Error()
     if(n.tags!=null&&(!Array.isArray(n.tags)||n.tags.some(tag=>typeof tag!=='string')))throw Error()
     if(n.period!=null&&!period(n.period)||n.method==='blend'&&!validMix(n.mix)||n.curve&&(!Array.isArray(n.curve)||n.curve.length!==101||n.curve.some(v=>!Number.isFinite(v))))throw Error()

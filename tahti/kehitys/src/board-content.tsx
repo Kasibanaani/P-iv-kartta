@@ -1,3 +1,4 @@
+import {supplement} from './instruments.ts'
 import {memo,useState} from 'react'
 import {ArrowUpRight,ChevronRight} from 'lucide-react'
 import {type Data,type Tree,type Node,type Place,active,treeNode,rootOf,amountText,historyValues,scoreEnabled,round,isBlank,markKey,children} from './tree.ts'
@@ -80,6 +81,7 @@ function CardTile({p,n,x}:{p:TodayProps,n:Node,x:Tile}){
   const graph=x.h!==2||x.readOnly
   const series=historyValues(s,n,date,graph?14:1,p.reader),value=series.at(-1)
   const field=classic?fields[a][0]:undefined
+  const extra=supplement(t,n,date,p.reader)
   const text=isBlank(n)?'Tyhjä kortti':field?(a==='sport'&&d?.sport?.type===rest?rest:format(d?.[a]?.values[field.key],field)):
     timer&&(!n.field||n.control==='timer')?timeLabel(dayTime(d,n).total??0):scoreEnabled(t,n)?round(value)+' p':
     n.calc||n.field?amountText(n,value):value?'Tehty':d?.actions?.[markKey(n)]==='plan'?'Aion':'–'
@@ -89,14 +91,15 @@ function CardTile({p,n,x}:{p:TodayProps,n:Node,x:Tile}){
   const style={'--accent':color} as React.CSSProperties
   if(x.h===1)return <button className="area card" style={style} onClick={()=>classic?p.open(a):p.browse(n.id)}>
     <span className="line"><span className="badge" style={{color}}>{icon}</span><ChevronRight size={16}/></span>
-    <span>{n.label}</span><strong>{text}</strong><Spark values={series} color={color}/>
+    <span>{n.label}</span><strong>{text}{extra&&<small> · {extra}</small>}</strong><Spark values={series} color={color}/>
   </button>
   return <section className="card board-form" style={style}>
     {!clock&&(!input||x.h===3||n.calc)&&<button className="board-title" onClick={tap}>
-      {icon}<strong>{n.label}</strong><b>{text}</b><ChevronRight size={15}/></button>}
+      {icon}<strong>{n.label}</strong><b>{text}{extra&&<small> · {extra}</small>}</b><ChevronRight size={15}/></button>}
     {clock&&<Clock p={p} n={n} heading={<button className="board-clock" onClick={tap}>
-      {icon}<span><strong>{n.label}</strong><small>{timeLabel(dayTime(d,n).total??0)}</small></span></button>}/>}
+      {icon}<span><strong>{n.label}</strong><small>{timeLabel(dayTime(d,n).total??0)}{extra&&' · '+extra}</small></span></button>}/>}
     {input&&<InlineRow p={p} n={n}/>}
+    {extra&&input&&x.h===2&&!clock&&!n.calc&&<small>{extra}</small>}
     {(x.h===3||x.readOnly)&&<button className="board-history" onClick={()=>p.browse(n.id)}>
       <span>14 päivän kehitys <ArrowUpRight size={15}/></span><Spark values={series} color={color}/></button>}
   </section>
