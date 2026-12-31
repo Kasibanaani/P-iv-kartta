@@ -101,11 +101,16 @@ with sync_playwright() as p:
             c('− / +')
             page.locator('.metric-form').get_by_label('Päivän arvo').select_option('sum')
             page.locator('.metric-form').get_by_role('button',name='Päivä',exact=True).click()
-            c('Aseta tavoite') if b('Aseta tavoite').count() else c('＋ Aseta tavoite')
+            assert not b('＋ Aseta tavoite').count()
             c('Tallenna kortti')
             c('Kirjaa · Kahvit')
-            c('Lisää Kahvit');c('Lisää Kahvit')
-            assert page.locator('.steps b').first.inner_text()=='2'
+            for _ in range(2):
+                c('Kahvit · Arvo · Tyhjä')
+                page.locator('.row-stepper input').fill('1')
+                c('Valmis');c('Lisää rivi · Kahvit')
+            assert page.locator('.row-fold b').first.inner_text()=='2'
+            c('Avaa rivit · Kahvit')
+            assert page.locator('.row-values').count()==2
             s('ncoffee')
             c('Sulje')
             c('Uusi kortti')

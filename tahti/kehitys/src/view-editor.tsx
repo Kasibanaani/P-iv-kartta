@@ -1,3 +1,4 @@
+import {boardOf,setShortcut} from './board.ts'
 import {useState} from 'react'
 import {Check,ChevronDown,ArrowUp,ArrowDown,Trash2,Plus,X,CalendarDays,Eye} from 'lucide-react'
 import {isBlank,type Data,type Tree,type Node,treeNode,path,active,reorder,children,lineage} from './tree.ts'
@@ -5,7 +6,7 @@ import {type View,type When,type Block,type Condition,type Schedule,conditionLab
 import {SymbolIcon} from './history.tsx'
 import {SymbolPicker,symbolByName} from './symbols.tsx'
 import {type Day,localKey} from './model.ts'
-import {timed} from './duration.ts'
+import {timed,unlinkForm,linkedForms,timerLinks} from './duration.ts'
 import {hhmm,status} from './entries.ts'
 import {LogRow} from './log-row.tsx'
 import {makeReader} from './meters.ts'
@@ -139,8 +140,22 @@ function BlockEdit({t,b,v,views,index,set,move,remove}:{t:Tree,b:Block,v:View,vi
 }
 export function ViewEditor({s,date,original,save,close}:{s:Data,date:string,original?:View,save:(t:Tree,id:string)=>void,close:()=>void}){
   const t=s.tree,views=viewList(t)
-  const [v,set]=useState<View>(()=>original?{...original,blocks:original.blocks.map(b=>b.base?{...b,ids:t[b.base]}:b)}:
-    {label:'',id:'view-'+Date.now().toString(36),icon:'Lista',blocks:[{type:'set',ids:[]}]})
+  const shortcut=boardOf(t).items.find(x=>x.kind==='form'&&x.ref===original?.id)
+  const [conditional,chooseRules]=useState(!!shortcut?.conditional)
+  const [v,set]=useState<View>(()=>original?{...original,manual:!shortcut,blocks:original.blocks.map(b=>b.base?{...b,ids:t[b.base]}:b)}:
+    {label:'',manual:true,id:'view-'+Date.now().toString(36),icon:'Lista',blocks:[{type:'set',ids:[]}]})
+  const timers=t.nodes.filter(n=>!n.source&&active(t,n)&&timed(t,n))
+  const [links,setLinks]=useState(()=>timers.filter(n=>linkedForms(t,n).includes(v.id)).map(n=>n.id))
+  function commit(){
+    const next=setShortcut(prev,v,!v.manual,conditional)
+    const nodes=next.nodes.map(n=>{
+      if(!timers.some(o=>o.id===n.id))return n
+      const ids=linkedForms(t,n)
+      if(ids.includes(v.id)===links.includes(n.id))return n
+      return links.includes(n.id)?{...n,...timerLinks([...ids,v.id])}:unlinkForm(t,n,v.id)
+    })
+    save({...next,nodes},v.id)
+  }
   const [demo,test]=useState<Day>(s.days[date]??{}),[time,stamp]=useState(hhmm(Date.now())),[del,confirm]=useState(false)
   const [order,arrange]=useState(views.map(o=>o.id))
   const patch=(p:Partial<View>)=>set({...v,...p})
@@ -157,31 +172,34 @@ export function ViewEditor({s,date,original,save,close}:{s:Data,date:string,orig
     <SymbolPicker value={v.icon} preview={<ViewIcon name={v.icon}/>} choose={icon=>patch({icon:icon??'Lista'})}/>
     {idx>=0&&<div className="line"><small>Järjestys {idx+1} / {order.length}</small><div className="chips">
       <button disabled={!idx} onClick={()=>arrange(reorder(order,idx,-1))}>Aiemmaksi</button><button disabled={idx===order.length-1} onClick={()=>arrange(reorder(order,idx,1))}>Myöhemmäksi</button></div></div>}
-    <h4>Milloin lomaketta ehdotetaan?</h4>
+    <h4>Näytä Tänään-sivulla</h4>
     <div className="chips"><button aria-pressed={!!v.manual} onClick={()=>patch({manual:true})}>Vain plusvalikossa</button>
-      <button aria-pressed={!v.manual&&!v.rules?.length} onClick={()=>patch({manual:false,rules:[]})}>Aina</button>
-      <button aria-pressed={!v.manual&&!!v.rules?.length} onClick={()=>patch({manual:false,rules:v.rules?.length?v.rules:[{kind:'time',from:'06:00',to:'11:59'}]})}>Ehdot</button></div>
+      <button aria-pressed={!v.manual&&(!conditional||!v.rules?.length)} onClick={()=>{chooseRules(false);patch({manual:false})}}>Aina</button>
+      <button aria-pressed={!v.manual&&conditional&&!!v.rules?.length} onClick={()=>{chooseRules(true);patch({manual:false,rules:v.rules?.length?v.rules:[{kind:'time',from:'06:00',to:'11:59'}]})}}>Ehdot</button></div>
     {(v.manual||!!v.rules?.length)&&<Rules t={t} when={v} set={patch}/>}
     <p>Jokainen täyttynyt ehto nostaa lomaketta listalla. Tasatilanteessa oma järjestys ratkaisee. Kaikki lomakkeet ovat aina avattavissa.</p>
     <div className="chips"><button aria-pressed={!!v.hideDone} onClick={()=>patch({hideDone:!v.hideDone})}>Piilota täytetyt</button>
       <button aria-pressed={!!v.stats} onClick={()=>patch({stats:!v.stats})}>Näytä 7 pv trendi</button></div>
-    <small>Liitä lomake ajanottoon kortin kynästä kohdassa Keston seuranta.</small>
+    {timers.length>0&&<details><summary>Liitä ajanottoon{links.length?' · '+links.length:''}</summary>
+      <div className="chips">{timers.map(n=><button key={n.id} aria-label={'Liitä ajanottoon · '+n.label} aria-pressed={links.includes(n.id)}
+        onClick={()=>setLinks(links.includes(n.id)?links.filter(k=>k!==n.id):[...links,n.id])}>{n.label}</button>)}</div>
+    </details>}
     <h3>Sisältö</h3>
     {v.blocks.map((b,i)=><BlockEdit key={i+b.type} b={b} t={t} v={v} views={views} index={i} move={d=>patch({blocks:reorder(v.blocks,i,d)})} remove={()=>patch({blocks:v.blocks.filter((_,j)=>i!==j)})} set={p=>patch({blocks:v.blocks.map((o,j)=>i===j?{...o,...p}:o)})}/>)}
     <div className="chips">{(Object.keys(labels) as Block['type'][]).map(type=><button key={type} onClick={()=>patch({blocks:[...v.blocks,{type}]})}>＋ {labels[type]}</button>)}</div>
     <h3 className="preview-heading"><Eye size={17}/> Esikatselu</h3><small>Kokeile ehtoja ja kirjauksia. Esikatselu ei tallenna arvoja.</small>
     <div className="line"><input aria-label="Kokeile kellonaikaa" type="time" value={time} onChange={e=>stamp(e.target.value)}/>
-      <small>{!v.manual&&matches(v,ctx)?'Näkyy etusivulla':'Vain plusvalikossa'}</small></div>
+      <small>{!v.manual&&(!conditional||matches(v,ctx))?'Näkyy etusivulla':'Vain plusvalikossa'}</small></div>
     <Tags calendar={t.schedule??defaults} tags={tagsFor(t,date,demo)} change={tags=>test({...demo,tags})}/>
     <div className="chips">{t.nodes.filter(n=>n.plan&&active(t,n)).map(n=><button key={n.id} aria-pressed={!!demo.actions?.[n.id]} onClick={()=>{
       const st=demo.actions?.[n.id];test(status(demo,n,st==='plan'?'done':st?undefined:'plan'))
     }}>{n.label} · {demo.actions?.[n.id]==='plan'?'Aion':demo.actions?.[n.id]?'Tehty':'–'}</button>)}</div>
     <div className="log-buttons simulated">
-      {rows.map(({title,n,onlyCheck},i)=>!n?<h4 key={i}>{title}</h4>:<LogRow key={n.id} s={draft} date={date} n={n} onlyCheck={onlyCheck} save={data=>test(data.days[date]??{})}/>)}
+      {rows.map(({title,n,onlyCheck},i)=>!n?<h4 key={i}>{title}</h4>:<LogRow preview key={n.id} s={draft} date={date} n={n} onlyCheck={onlyCheck} save={data=>test(data.days[date]??{})}/>)}
       {!rows.length&&<p>Ei kysymyksiä näillä valinnoilla.</p>}
     </div>
-    {original&&!['am','day'].includes(v.id)&&<button className="textbtn" disabled={views.some(o=>o.blocks.some(b=>b.link===v.id))} onClick={()=>del?save({...t,nodes:t.nodes.map(n=>n.timerForm===v.id?{...n,timerForm:''}:n),views:views.filter(o=>o.id!==v.id)},'forms'):confirm(true)}><Trash2 size={15}/>{del?'Vahvista poisto · kirjaukset säilyvät':'Poista lomake'}</button>}
+    {original&&!['am','day'].includes(v.id)&&<button className="textbtn" disabled={views.some(o=>o.blocks.some(b=>b.link===v.id))} onClick={()=>del?save({...setShortcut(t,v,false),nodes:t.nodes.map(n=>unlinkForm(t,n,v.id)),views:views.filter(o=>o.id!==v.id)},'forms'):confirm(true)}><Trash2 size={15}/>{del?'Vahvista poisto · kirjaukset säilyvät':'Poista lomake'}</button>}
     <div className="builder-footer">{error&&<small>{error}</small>}<div className="line"><button className="textbtn" onClick={close}>Peruuta</button>
-      <button className="primary" disabled={!!error} onClick={()=>save(prev,v.id)}>Tallenna lomake</button></div></div>
+      <button className="primary" disabled={!!error} onClick={commit}>Tallenna lomake</button></div></div>
   </div>
 }

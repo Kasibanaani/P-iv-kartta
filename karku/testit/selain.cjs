@@ -58,9 +58,10 @@ const parts={
     // Uusi ote sadasta: 100–180. Yksi liuku alas vie mistä vain nollaan.
     await put(0,1392,27);await go(45);await touch.press(1,...R);await go(1);assert.equal(await aim(),100);await touch.slide(1,R[0],R[1]-74,300);await go(1);const g2=await aim();assert.ok(g2>=130&&g2<=150,'toinen liuku '+g2);await touch.slide(1,R[0],R[1]-200,400);await go(1);assert.equal(await aim(),180);await t.shot('saato');await touch.lift(1);
     await put(0,1392,27);await touch.press(1,680,120);await touch.slide(1,680,196,400);await go(1);const g3=await aim();assert.ok(g3>=70&&g3<=95,'puoli liukua alas '+g3);await touch.slide(1,680,262,400);await go(1);assert.equal(await aim(),0);assert.equal(await state('s.controls.brake'),0);await touch.lift(1);
-    // Sivulle vetäminen kääntää katseen, nopeus pysyy, vaikka peukalo valuu hieman.
-    await put(0,1392,15);await page.evaluate(()=>{karkuTila().g.bike.set=15});await touch.press(1,...R);await touch.slide(1,R[0]+120,R[1]+22,300);await go(30);const look=await state('s.controls.look'),cam=await state('s.view.yaw-b.yaw');assert.ok(look>.7&&Math.abs(cam)>.3,'katse '+look+' '+cam);assert.equal(await aim(),54);
-    await touch.slide(1,R[0],R[1],250);await go(90);assert.ok(Math.abs(await state('s.view.yaw-b.yaw'))<.25,'kamera ei palaudu');await touch.lift(1);
+    // Sivulle vetäminen ei käännä kameraa eikä muuta nopeutta. Kaarteessa vastakkain se irrottaa perän, suorassa se ei tee mitään.
+    const sladi=async(lx,rx)=>{await put(0,1392,18);await page.evaluate(()=>{const b=karkuTila().g.bike;b.set=18;b.drift=b.steer=b.sladi=0});await touch.press(1,...R);if(lx){await touch.press(0,...L);await touch.slide(0,L[0]+lx,L[1],80)}await touch.slide(1,R[0]+rx,R[1]+14,120);await go(50);const m=[await state('b.drift'),await state('s.controls.slide'),await state('b.set*3.6'),await state('s.controls.look')];if(lx*rx<0)await t.shot(lx>0?'sladi-oikealle':'sladi-vasemmalle');await touch.lift(1);if(lx)await touch.lift(0);await go(40);return m};
+    {const oik=await sladi(60,-110),vas=await sladi(-60,110),sama=await sladi(60,110),suora=await sladi(0,110);
+      assert.ok(oik[0]>.5&&vas[0]<-.5,'ei sladia '+[oik[0],vas[0]]);assert.ok(Math.abs(sama[0])<.27&&Math.abs(suora[0])<.1,'sladi väärässä kohdassa '+[sama[0],suora[0]]);for(const m of [oik,vas,sama,suora]){assert.ok(Math.abs(m[1])>.9);assert.ok(Math.abs(m[2]-65)<1,'nopeus muuttui '+m[2]);assert.equal(m[3],0)}}
     // Nopea veto alas jarruttaa, irrotus jättää nopeuden nollaan. Jarrusta ylös jatketaan sen hetken vauhdista.
     await put(0,1392,25);await touch.press(1,680,130);await touch.slide(1,680,240,50,4);await go(2);assert.equal(await state('s.controls.brake'),1);const v1=await state('b.v');await go(30);const v2=await state('b.v');assert.ok(v2<v1-4,'jarru');assert.ok(await page.evaluate(()=>document.querySelector('#gas').classList.contains('stop')));
     await touch.slide(1,680,214,160);await go(1);const g4=await aim();assert.ok(Math.abs(g4-v2*3.6)<14,'jarrusta jatko '+g4+' / '+v2*3.6);assert.equal(await state('s.controls.brake'),0);
@@ -82,15 +83,18 @@ const parts={
     for(const [w,h] of [[844,390],[390,844]]){
       const t=await open(b,w,h),{page,touch,go,state}=t,R=[w*.72,h*.62],L=[w*.2,h*.7],label=w+'×'+h;
       const place=(up,v)=>page.evaluate(([up,v])=>{const s=karkuTila(),b=s.g.bike;Object.assign(b,{x:208,z:-264,y:Maa.ground(208,-264)+up,v,yaw:4.42});if(b.wing)b.wing.q=Karku.frame(4.42,0,0),b.wing.way=[Math.sin(4.42),0,Math.cos(4.42)];else b.set=0;Object.assign(s.g.boy,{x:b.x,y:b.y,z:b.z})},[up,v]);
+      const paikka=id=>page.evaluate(id=>{const r=document.querySelector(id).getBoundingClientRect();return [r.x,r.y,r.width,r.height]},id);
       const mid=()=>page.evaluate(()=>{const r=document.querySelector('#sail').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}),aim=async()=>Math.round(await state('b.set*3.6')),up=()=>page.evaluate(()=>karkuTila().view.cam.view[4]);
       await page.tap('#escape');await go(2);assert.equal(await page.isVisible('#sail'),false,'liidin paossa');await page.tap('#pause');await go(1);await page.click('#actions button:last-child');await go(1);
-      await page.tap('#free');await go(2);await page.evaluate(()=>{karkuTila().g.zombies=[]});await place(0,0);await go(3);assert.equal(await page.isVisible('#sail'),true);await t.layout(label+' vapaa ajo');
+      await page.tap('#free');await go(2);await page.evaluate(()=>{karkuTila().g.zombies=[]});await place(0,0);await go(40);assert.equal(await page.isVisible('#sail'),false,'liidin näkyy hiljaa');assert.equal(await page.isVisible('#deed'),true);const D=await paikka('#deed');await place(0,38);await go(1);assert.equal(await page.isVisible('#sail'),false,'liidin 137 km/h');await place(0,43);await go(1);assert.equal(await page.isVisible('#sail'),true);assert.equal(await page.isVisible('#deed'),false,'kaksi nappia');await t.layout(label+' vapaa ajo');
+      // Pyörän ja liitimen kuva ovat täsmälleen samassa kohdassa oikeassa reunassa.
+      assert.deepEqual(await paikka('#sail'),D);assert.ok(D[0]+D[2]>w-40&&D[1]>h*.3&&D[1]+D[3]<h*.72,'napin paikka '+D);
       // Liuku napin päältä on tavallinen kaasu eikä avaa liidintä. Napautus avaa.
       const S=await mid();await touch.press(1,...S);await touch.slide(1,S[0],S[1]-70,300);await go(2);assert.ok(await aim()>=30,'kaasu napin päältä '+await aim());await touch.lift(1);await go(2);assert.equal(await state('!!b.wing'),false);
-      await place(0,0);await touch.press(1,...S);await wait(40);await touch.lift(1);await go(2);assert.equal(await state('!!b.wing'),true,'napautus ei avannut');assert.equal(await page.getAttribute('#sail','aria-pressed'),'true');
+      await place(0,43);await go(1);await touch.press(1,...S);await wait(40);await touch.lift(1);await go(2);assert.equal(await state('!!b.wing'),true,'napautus ei avannut');assert.equal(await page.getAttribute('#sail','aria-pressed'),'true');
       await go(100);const top=await state('b.y-Maa.ground(b.x,b.z)');assert.ok(top>2,'ei noussut '+top);assert.match(await page.textContent('#goal'),/^Korkeus \d+ m$/);await t.layout(label+' lento');await t.shot(label+'-lento');
       // Vasen peukalo alas nostaa nokan, ylös laskee. Irrotus palauttaa vaakaan.
-      await place(35,42);await touch.press(0,...L);await touch.slide(0,L[0],L[1]+42,120);await go(45);assert.ok(await state('b.pitch')>.2,'nokka '+await state('b.pitch'));assert.ok(await page.evaluate(()=>Math.asin(karkuTila().view.cam.view[5]))<await state('b.pitch')*.65,'kamera nousee liikaa');assert.ok(await page.evaluate(()=>!document.querySelector('#stick').hidden));await touch.lift(0);await go(150);assert.ok(Math.abs(await state('b.pitch'))<.09);
+      await place(35,42);await touch.press(0,...L);await touch.slide(0,L[0],L[1]+42,120);await go(45);assert.ok(await state('b.pitch')>.2,'nokka '+await state('b.pitch'));assert.ok(await page.evaluate(()=>Math.asin(karkuTila().view.cam.view[5]))<await state('b.pitch')*.65,'kamera nousee liikaa');await touch.lift(0);await go(150);assert.ok(Math.abs(await state('b.pitch'))<.09);
       await place(60,42);await touch.press(0,...L);await touch.slide(0,L[0],L[1]-42,120);await go(40);assert.ok(await state('b.pitch')<-.15);await touch.lift(0);await go(100);
       // Sivulle: renkaan sisällä kaarto, yli renkaan kierre. Kamera seuraa viiveellä ympäri asti.
       const r=await page.evaluate(()=>karkuTila().prefs.steer);await place(60,42);await touch.press(0,...L);await touch.slide(0,L[0]+38,L[1],120);await go(20);const early=[await state('b.roll'),await up()];await go(70);assert.ok(await state('b.roll')>.45,'kaarto '+await state('b.roll'));assert.ok(await state('Math.abs(b.wing.turn)<4'));assert.ok(Math.acos(Math.min(1,early[1]))<early[0],'kamera ei viivy');
@@ -102,20 +106,20 @@ const parts={
         assert.ok(m[0]>8&&m[0]<top,'kuva kääntyy liian nopeasti '+[dx,dy,...m]);assert.ok(m[1]<jolt,'kuva nykäisee '+[dx,dy,...m]);await touch.lift(0);await go(150)}
       await place(80,45);await touch.press(0,...L);await touch.slide(0,L[0]+150,L[1],160,10);let head=1;for(let i=0;i<26;i++){await go(6);head=Math.min(head,await up())}assert.ok(head<-.8,'kamera ei käynyt ympäri '+head);await touch.lift(0);await go(170);assert.ok(await up()>.95,'kamera jäi ylösalaisin '+await up());
       await place(40,50);head=1;await touch.press(0,...L);await touch.slide(0,L[0],Math.min(h-4,L[1]+110),160,10);for(let i=0;i<30;i++){await go(6);head=Math.min(head,await up())}assert.ok(head<-.7,'silmukassa kamera '+head);await touch.lift(0);await go(150);assert.ok(await up()>.95);
-      // Oikea peukalo: sama liuku, asteikko 100–500. Ensin 250, uusi liuku 500, nopea alas palauttaa sataan.
+      // Oikea peukalo: sama liuku, asteikko 150–500. Ensin 250, uusi liuku 500, nopea alas palauttaa 150:een.
       const drag=async(dy,ms=350)=>{await touch.press(1,...R);await touch.slide(1,R[0],R[1]+dy,ms);await go(2);await touch.lift(1);await go(2);return aim()},G=await(async()=>{await place(80,42);return drag(-Math.min(230,R[1]-6))})();assert.equal(G,250,'ensimmäinen liuku '+G);
-      await place(80,69);assert.equal(await drag(-Math.min(230,R[1]-6)),500);await place(80,120);await touch.press(1,R[0],R[1]-90);await touch.slide(1,R[0],R[1]+20,50,5);await go(4);assert.equal(await page.textContent('#gas b'),'100');await touch.lift(1);await go(2);assert.equal(await aim(),100,'nopea alas');
-      // Kädet irti satasessa: pyörä vajoaa ja laskeutuu, liidin taittuu, ajo jatkuu.
-      await place(5,28);let n=0;for(;n<60&&await state('!!b.wing');n++)await go(10);assert.ok(n<60,'ei laskeutunut');assert.equal(await state('!!g.boy.fall'),false,'rysähti');assert.equal(await page.getAttribute('#sail','aria-pressed'),'false');await go(50);assert.ok(await state('b.sail')<.01);assert.equal(await page.textContent('#goal'),'Vapaa ajo');assert.ok(await up()>.97);assert.ok(await aim()<=105);
+      await place(80,69);assert.equal(await drag(-Math.min(230,R[1]-6)),500);await place(80,120);await touch.press(1,R[0],R[1]-90);await touch.slide(1,R[0],R[1]+20,50,5);await go(4);assert.equal(await page.textContent('#gas b'),'150');await touch.lift(1);await go(2);assert.equal(await aim(),150,'nopea alas');
+      // Kädet irti 150:ssä: pyörä vajoaa ja laskeutuu, liidin taittuu, ajo jatkuu.
+      await place(5,42);let n=0;for(;n<60&&await state('!!b.wing');n++)await go(10);assert.ok(n<60,'ei laskeutunut');assert.equal(await state('!!g.boy.fall'),false,'rysähti');assert.equal(await page.getAttribute('#sail','aria-pressed'),'false');await go(50);assert.ok(await state('b.sail')<.01);assert.equal(await page.textContent('#goal'),'Vapaa ajo');assert.ok(await up()>.97);assert.ok(await aim()<=155);
       await t.close();
     }
-    const t=await open(b,320,568);await t.page.tap('#free');await t.go(2);await t.layout('320 vapaa ajo');await t.page.tap('#sail');await t.go(60);await t.layout('320 lento');assert.equal(await t.state('!!b.wing'),true);await t.close();
+    const t=await open(b,320,568);await t.page.tap('#free');await t.go(2);await t.layout('320 vapaa ajo');await t.page.evaluate(()=>{const {g}=karkuTila();g.zombies=[];g.bike.v=g.bike.set=43});await t.go(1);await t.layout('320 liidin');await t.page.tap('#sail');await t.go(60);await t.layout('320 lento');assert.equal(await t.state('!!b.wing'),true);await t.close();
   },
   async jalan(b){
     const t=await open(b,844,390),{page,touch,go,state,put}=t,R=[680,230],L=[150,250];
     await page.tap('#free');await go(2);await page.evaluate(()=>{karkuTila().g.zombies=[]});await put(0,1392);await go(50);
-    assert.equal(await page.textContent('#deed'),'Pois kyydistä');await page.tap('#deed');await go(3);assert.equal(await state('p.on'),false);
-    await go(10);assert.equal(await page.textContent('#deed'),'Selkään');await t.layout('jalan');
+    assert.equal(await page.getAttribute('#deed','aria-label'),'Pois kyydistä');assert.equal((await page.textContent('#deed')).trim(),'');await t.shot('nappi-pois');await page.tap('#deed');await go(3);assert.equal(await state('p.on'),false);
+    await go(10);assert.equal(await page.getAttribute('#deed','aria-label'),'Pyörän selkään');await t.layout('jalan');await t.shot('nappi-selkaan');
     // Iskut samoilla eleillä kuin Lautturissa.
     const strike=async(dx,dy)=>{await go(90);await touch.flick(1,...R,dx,dy);await go(1);return state('p.strike&&p.strike.key+(p.strike.side<0?"-":"")')};
     assert.match(await strike(0,0),/^(oikea|vasen)/);assert.equal(await strike(0,-60),'nousu');assert.equal(await strike(0,60),'lasku');assert.equal(await strike(64,4),'pyorre');assert.equal(await strike(-64,4),'pyorre-');
@@ -134,14 +138,50 @@ const parts={
       const held=R.filter(z=>(z-lo)/(hi-lo)<.22||(z-lo)/(hi-lo)>.78).length/R.length;
       assert.ok(arms.v>5,'ei juokse');assert.ok(hi-lo>.35,'käsi ei liiku '+(hi-lo));assert.ok(corr(R,col(3))>.6&&corr(col(1),col(2))>.6,'tahti '+corr(R,col(3))+' '+corr(col(1),col(2)));assert.ok(corr(R,col(1))<-.8,'kädet eivät vuorottele');assert.ok(held>.6,'pito '+held);assert.ok(Math.max(...col(4))<.03,'kyynärpää '+Math.max(...col(4)));}
     await go(30);
-    // Rauhallinen veto kääntää kameraa eikä lyö.
-    await go(90);const a=await state('p.look');await touch.press(1,...R);await wait(190);await touch.slide(1,R[0]+90,R[1],300);await go(1);await touch.lift(1);await go(1);assert.equal(await state('p.strike'),null);assert.ok(Math.abs(await state('p.look')-a)>.35,'kamera ei käänny');
+    // Oikean puolen yläosa kääntää vain kameraa, nopeastikin. Alaosa vain lyö, hitaastikaan kamera ei käänny.
+    const Y=[680,110];await go(90);{const a=await state('p.look');await touch.press(1,...Y);await touch.slide(1,Y[0]+90,Y[1]+8,60,4);await go(1);await touch.lift(1);await go(1);assert.equal(await state('p.strike'),null,'kamera löi');assert.ok(Math.abs(await state('p.look')-a)>.35,'kamera ei käänny')}
+    for(const [dx,dy] of [[0,0],[64,0],[-64,0],[0,60],[0,-60]]){await touch.flick(1,...Y,dx,dy);await go(1);assert.equal(await state('p.strike'),null,'yläosa löi '+[dx,dy])}
+    {const a=await state('p.look');await touch.press(1,...R);await wait(320);await touch.slide(1,R[0]+90,R[1],300);await go(1);await touch.lift(1);await go(1);assert.equal(await state('p.look'),a,'alaosa käänsi kameraa');assert.equal(await state('p.strike'),null);
+      await touch.press(1,...R);await touch.slide(1,R[0]+70,R[1]+6,200);await touch.lift(1);await go(1);assert.equal(await state('p.strike&&p.strike.key'),'pyorre','rauhallisempi pyyhkäisy');assert.equal(await state('p.look'),a)}
     // Puolikas = kävely, reuna = juoksu.
     await touch.press(0,...L);await touch.slide(0,L[0],L[1]-28,60);await go(50);const walk=await state('p.v');await touch.slide(0,L[0],L[1]-90,60);await go(50);const run=await state('p.v');
-    assert.ok(walk>.6&&walk<2.4&&run>5,'kävely '+walk+' juoksu '+run);assert.ok(await page.evaluate(()=>!document.querySelector('#stick').hidden&&document.querySelector('#stick b').getBoundingClientRect().width>80));await t.shot('juoksu');await touch.lift(0);await go(40);assert.ok(await state('p.v')<.1);
+    assert.ok(walk>.6&&walk<2.4&&run>5,'kävely '+walk+' juoksu '+run);assert.ok(await page.evaluate(()=>!document.querySelector('#stick,#pop')),'ohjaustikku tai selostusteksti näkyy');await t.shot('juoksu');await touch.lift(0);await go(40);assert.ok(await state('p.v')<.1);
+    // Aseen vaihto: nappi yläkulmassa, ei peukalon tiellä, eikä se vaihda mitään kesken iskun.
+    assert.equal(await page.isVisible('#ase'),true);assert.equal(await page.getAttribute('#ase','aria-pressed'),'true');await page.tap('#ase');await go(30);assert.equal(await state('p.paljas'),true);assert.equal(await page.getAttribute('#ase','aria-pressed'),'false');await t.layout('ilman asetta');
+    assert.equal(await strike(0,-60),'nousu');await page.tap('#ase');await go(1);assert.equal(await state('p.paljas'),true,'vaihtui kesken iskun');await go(90);await page.tap('#ase');await go(30);assert.equal(await state('p.paljas'),false);
     // Pyörän merkki näkyy, kun pyörä on kaukana kuvassa.
     await page.evaluate(()=>{const {g}=karkuTila();g.boy.look=Math.atan2(g.bike.x-g.boy.x,g.bike.z-g.boy.z)});await go(50);assert.equal(await page.isVisible('#bikeMark'),true);
     await t.close();
+  },
+  async taistelu(b){
+    // Piirretty terä, nyrkki ja jalka ovat siinä, missä osuma lasketaan, ja nappi mahtuu kapeimmallekin näytölle.
+    for(const [query,w,h] of [['',390,844],['?aika=tuleva&hahmo=toka',320,568]]){
+      const t=await open(b,w,h,true,undefined,query),{page,go,state}=t;await page.tap('#free');await go(2);await page.evaluate(()=>{const {g}=karkuTila();g.zombies=[];if(g.boy.on)Karku.act(g)});await go(60);assert.equal(await state('p.on'),false);await t.layout(w+' jalan');await t.shot('ase-'+w);
+      for(const paljas of [false,true]){
+        if(await state('p.paljas')!==paljas){await page.tap('#ase');await go(40)}assert.equal(await state('p.paljas'),paljas);if(paljas)await t.shot('aseeton-'+w);
+        const erot=await page.evaluate(()=>{const {g,view}=karkuTila(),p=g.boy,out=[],set=Karku.sarjaOf(p);
+          for(const key of [...(set.sarja||['oikea','vasen']),'nousu','lasku','pyorre',...(set.sivupotku?['sivupotku']:[])]){
+            go(150);const n=(set.sarja||['oikea','vasen']).indexOf(key);if(n>=0){p.chain=n-1;p.last=g.time;Karku.strike(g,'kaari')}else Karku.strike(g,key);
+            let most=0,seen=0;for(let i=0;i<80&&p.strike;i++){go(1);const s=p.strike;if(!s||!s.w.liike)continue;const jaksot=s.w.osat||[[s.w.on,s.w.off]];if(s.t<s.w.on||s.t>s.w.off)continue;
+              const f=view.shown.body,W=view.shown.aseet;Karku.viivat(p,s.t).forEach((l,j)=>{if(!l)return;const tip=l.o.map((v,k)=>v+l.d[k]*l.long),d=(a)=>Math.hypot(...a.map((v,k)=>v-tip[k]));
+                const real=l.laji==='tera'?(()=>{const w=W&&W[l.kasi??j];if(!w)return null;const n=Math.hypot(...w.d);return w.o.map((v,k)=>v+w.d[k]/n*l.long)})():null;if(real){seen++;most=Math.max(most,d(real))}else if(l.laji!=='maila'){seen++;most=Math.max(most,Math.min(...[...f.arms,...f.legs].map(a=>d(a.c))))}})}
+            out.push([key,+most.toFixed(3),seen,!!(set[key]&&set[key].liike)])}return out});
+        for(const [key,ero,n,liike] of erot)if(liike)assert.ok(n>0&&ero<.34,[query,paljas,key,ero,n].join(' ')+': piirtyy eri paikkaan');
+        if(process.env.PUHU)console.log(query,paljas,JSON.stringify(erot));
+      }
+      if(query){
+        // Ladattu sivupotku: veto alas, hetki pohjassa, liuku ylös. Irrotus peruu, nopea nykäisy alas on kirvespotku.
+        const {touch}=t,R=[240,380],potku=()=>state('p.strike&&p.strike.key'),lataus=()=>state('p.lataus'),ala=async()=>{await go(90);await touch.press(1,...R);await touch.slide(1,R[0],R[1]+60,120);await go(1)};
+        await ala();assert.ok(await lataus()!==null,'ei lataa');const katse=await state('p.look');await go(20);await t.shot('lataus-kesken');await go(50);assert.equal(await page.getAttribute('#lataus','class'),'valmis');await t.layout('lataus');await t.shot('lataus-valmis');assert.equal(await state('p.look'),katse,'kamera kääntyi');
+        await touch.slide(1,R[0],R[1]+10,60);await go(1);assert.equal(await potku(),'sivupotku');assert.equal(await page.isVisible('#lataus'),false);await touch.lift(1);await go(8);assert.equal(await potku(),'sivupotku','irrotus potkaisi uudelleen');
+        await ala();await wait(300);await go(60);await touch.lift(1);await go(2);assert.equal(await potku(),null,'irrotus potkaisi');assert.equal(await lataus(),null);
+        await go(60);await touch.flick(1,...R,0,60);await go(1);assert.equal(await potku(),'lasku');
+        // Kävellessä: vasen peukalo ohjaa samalla.
+        await go(90);await touch.press(0,80,400);await touch.slide(0,80,340,60);await go(30);await ala();await go(60);assert.ok(await state('p.v')>1.5&&await lataus()>.8,'lataus kävellessä');await touch.slide(1,R[0],R[1],60);await go(1);assert.equal(await potku(),'sivupotku');await touch.lift(1);await touch.lift(0);
+        await go(90);await page.keyboard.down('Digit2');await go(60);await page.keyboard.up('Digit2');await go(1);assert.equal(await potku(),'sivupotku','näppäin');await go(90);await page.keyboard.press('Digit2');await go(1);assert.equal(await potku(),'lasku','lyhyt näppäin');
+      }
+      await t.close();
+    }
   },
   async ikkunat(b){
     for(const [w,h] of [[844,390],[667,320],[390,844],[320,568]]){
@@ -171,7 +211,7 @@ const parts={
     await key('w',90);assert.ok(await state('b.v')>8);await page.keyboard.down('w');await key('d',20);await page.keyboard.up('w');await put(0,1392,18);await key('s',50);assert.ok(await state('b.v')<9);
     assert.equal(await page.isVisible('#sail'),false);await page.keyboard.press('r');await go(1);assert.equal(await state('!!b.wing'),false,'liidin paossa');await key('s',120);await put(0,1392,0);await go(2);await page.keyboard.press('f');await go(2);assert.equal(await state('p.on'),false);await page.keyboard.press('Space');await go(1);assert.ok(await state('!!p.strike'));await go(60);await page.keyboard.press('f');await go(60);assert.equal(await state('p.on'),true);
     // Liidin näppäimillä vapaassa ajossa: R avaa, K nostaa, Shift + D kiertää.
-    {const f=await open(b,1280,800,false);await f.page.click('#free');await f.go(2);await f.page.evaluate(()=>{karkuTila().g.zombies=[]});await f.layout('tietokone vapaa');await f.page.keyboard.press('r');await f.go(100);assert.equal(await f.state('!!b.wing'),true);await f.page.keyboard.down('k');await f.go(60);await f.page.keyboard.up('k');assert.ok(await f.state('b.y-Maa.ground(b.x,b.z)')>8);
+    {const f=await open(b,1280,800,false);await f.page.click('#free');await f.go(2);await f.page.evaluate(()=>{karkuTila().g.zombies=[]});await f.layout('tietokone vapaa');await f.page.keyboard.press('r');await f.go(1);assert.equal(await f.state('!!b.wing'),false,'nousi paikaltaan');await f.page.evaluate(()=>{const b=karkuTila().g.bike;Object.assign(b,{x:208,z:-264,y:Maa.ground(208,-264),yaw:4.42,v:43,set:43})});await f.go(1);await f.page.keyboard.press('r');await f.go(100);assert.equal(await f.state('!!b.wing'),true);await f.page.keyboard.down('k');await f.go(60);await f.page.keyboard.up('k');assert.ok(await f.state('b.y-Maa.ground(b.x,b.z)')>8);
     await f.page.evaluate(()=>{const b=karkuTila().g.bike;b.y=Maa.ground(b.x,b.z)+80});await f.page.keyboard.down('Shift');await f.page.keyboard.down('d');await f.go(30);assert.ok(await f.state('Math.abs(b.wing.steer)')>1.3);await f.page.keyboard.up('d');await f.page.keyboard.up('Shift');await f.page.click('#sail');await f.go(1);assert.equal(await f.state('!!b.wing'),false);await f.close()}
     // Tallennuspiste sillan jälkeen, sola, paras aika ja jatko.
     await page.evaluate(()=>{const s=karkuTila();window.bridge=Karku.checkpoint});await put(0,await page.evaluate(()=>window.bridge)-6,16);await go(90);assert.equal(await state('g.phase'),'sola');assert.equal(await state('s.store.saved.level'),2);await go(12);assert.equal(await page.textContent('#goal'),'Sola');

@@ -34,11 +34,11 @@
   function put(m,b,sx=1,sy=sx,sz=sx,e=0,f=0,g=1,h=0){
     if((m.count+1)*16>m.data.length){const d=new Float32Array(m.data.length*2);d.set(m.data);m.data=d}
     const d=m.data,o=m.count++*16,{x,y,z}=b;
-    d[o]=x[0]*sx;d[o+1]=y[0]*sy;d[o+2]=z[0]*sz;d[o+3]=b.o[0];
+    d[o]=x[0]*sx;d[o+1]=y[0]*sy;d[o+2]=z[0]*sz;d[o+3]=b.o[0]-ox;
     d[o+4]=x[1]*sx;d[o+5]=y[1]*sy;d[o+6]=z[1]*sz;d[o+7]=b.o[1];
-    d[o+8]=x[2]*sx;d[o+9]=y[2]*sy;d[o+10]=z[2]*sz;d[o+11]=b.o[2];
+    d[o+8]=x[2]*sx;d[o+9]=y[2]*sy;d[o+10]=z[2]*sz;d[o+11]=b.o[2]-oz;
     d[o+12]=e;d[o+13]=f;d[o+14]=g;d[o+15]=h;
-    if(h){if(m.low)put(m.low,b,sx,sy,sz,e,f,g,2);else m.own++;}
+    if(h>0){if(m.low)put(m.low,b,sx,sy,sz,e,f,g,2);else m.own++;}
   }
   function pack(){
     let n=0;
@@ -60,6 +60,12 @@
       gl.drawElementsInstanced(gl.TRIANGLES,m.n,m.big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0,many);
       shown.tris+=m.n/3*many;shown.calls++;
     }
+  }
+  // Leikkaustasot tälle ruudulle. n osoittaa jäljelle jäävään puoleen, p on tason piste maailmassa. Tulos on put-kutsun viimeinen merkintä.
+  const leikkeet=new Float32Array(24*4);let leikeN=0;
+  function leikkaus(n,p){
+    if(leikeN>=24)return null;
+    leikkeet.set([n[0],n[1],n[2],-(n[0]*(p[0]-ox)+n[1]*p[1]+n[2]*(p[2]-oz))],leikeN*4);return -++leikeN;
   }
   const shown={tris:0,calls:0};
 

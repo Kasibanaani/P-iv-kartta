@@ -4,7 +4,20 @@ import {setSpans,status,withDay,type Span} from './entries.ts'
 
 export const timed=(t:Tree,n:Node)=>n.control==='timer'||(n.timer??(t.views?t.views.some(v=>v.session===n.id):n.id==='gym'))
 export const required=(n:Node)=>n.control==='timer'||!!(n.timer&&n.durationRequired)
-export const linkedForm=(t:Tree,n:Node)=>n.timerForm??(t.views?t.views.find(v=>v.session===n.id)?.id:n.id==='gym'?'gym':undefined)
+// Keep the first link readable by older versions. An explicit empty value disables the legacy session.
+export function linkedForms(t:Tree,n:Node):string[]{
+  if(n.timerForm==null)return t.views?t.views.filter(v=>v.session===n.id).map(v=>v.id):n.id==='gym'?['gym']:[]
+  return [...new Set([n.timerForm,...n.moreTimerForms??[]].filter(Boolean))]
+}
+export const linkedForm=(t:Tree,n:Node)=>linkedForms(t,n)[0]
+export function timerLinks(ids:string[]){
+  const [timerForm='',...more]=new Set(ids.filter(Boolean))
+  return {timerForm,moreTimerForms:more.length?more:undefined}
+}
+export function unlinkForm(t:Tree,n:Node,id:string){
+  const ids=linkedForms(t,n)
+  return ids.includes(id)?{...n,...timerLinks(ids.filter(k=>k!==id))}:n
+}
 export const timeLabel=(ms:number)=>{
   if(ms>0&&ms<60000)return Math.max(1,Math.round(ms/1000))+' s'
   const min=Math.round(ms/60000)
@@ -21,8 +34,15 @@ export function dayTime(d:Day|undefined,n:Node){
 }
 export const timePeriods=[1,7,30] as const
 export type TimePeriod=typeof timePeriods[number]
+export type TimeSelection={days:TimePeriod,average:boolean}
+export function selectPeriod(current:TimeSelection,days:TimePeriod):TimeSelection{
+  return {days,average:days!==1&&(current.days===days?!current.average:current.average)}
+}
+export function periodLabel(total:number,{days,average}:TimeSelection){
+  return average&&days>1?timeLabel(total/days)+'/pv':timeLabel(total)
+}
 
-// Completed spans have already been split into local calendar days. Live ones have not.
+const overlap=(start:number,end:number,from:number,until:number)=>Math.max(0,Math.min(until,end)-Math.max(from,start))
 // Collect totals, active timers and the undo target once, independent of the ticking clock.
 export function timerWindow(s:Data,today:string,days:TimePeriod){
   const first=offset(today,1-days)
@@ -37,7 +57,10 @@ export function timerWindow(s:Data,today:string,days:TimePeriod){
       if(!row)continue
       for(const item of spans){
         if(item.end==null){row.live=item;continue}
-        if(date>=first&&date<=today)row.finished+=item.end-item.start
+        // A duration entered without clock times belongs to its chosen day, even on a 23-hour day.
+        if(item.manual){
+          if(date>=first&&date<=today)row.finished+=item.end-item.start
+        }else row.finished+=overlap(item.start,item.end,from,until)
         if(!item.part&&(item.savedAt??0)>(row.recent?.savedAt??0))row.recent=item
       }
     }
@@ -48,7 +71,7 @@ export function timerWindow(s:Data,today:string,days:TimePeriod){
 }
 export function timerTotals({from,until,visible}:ReturnType<typeof timerWindow>,now:number){
   return visible.map(({n,live,recent,finished})=>{
-    const current=live?Math.max(0,Math.min(until,now)-Math.max(from,live.start)):0
+    const current=live?overlap(live.start,now,from,until):0
     return {n,live,recent,total:finished+current}
   }).sort((a,b)=>b.total-a.total)
 }
@@ -74,7 +97,7 @@ export function removeTime(s:Data,n:Node,item:Span){
     const keep=list.filter(v=>!sameSpan(v,item))
     let out=setSpans(d,n,keep)
     const previous=d.timeMark?.[n.id]
-    if(previous&&!keep.some(v=>v.end!=null&&!v.part)){
+    if((previous||required(n)&&!item.part)&&!keep.some(v=>v.end!=null&&!v.part)){
       if(out.actions?.[n.id]==='done'){
         const state=previous==='skip'?'skip':out.intents?.[n.id]?'plan':undefined
         out=status(out,n,state)

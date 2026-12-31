@@ -10,7 +10,7 @@
       motes[n++]=m;
       const k=exp(-m.d*dt),{o,v}=m,f=m.t/m.l;v[1]-=m.w*dt;
       for(let i=0;i<3;i++){v[i]*=k;o[i]+=v[i]*dt}
-      if(m.low!==undefined&&v[1]<0&&o[1]<m.low+.04){if(random()<.34)splat(o[0],o[2],m.low+.5,m.r*rand(2.2,4.2),v);n--;continue}
+      if(m.low!==undefined&&v[1]<0&&o[1]<m.low+.04){if(m.r>.030||random()<.42){const k=m.r*rand(2.2,3.8);splat(o[0],o[2],m.low+.5,k,v);if(m.r>.034){const l=hypot(v[0],v[2])||1;for(let i=0;i<2;i++){const e=k*rand(1.8,4.2);splat(o[0]+v[0]/l*e+rand(-.05,.05),o[2]+v[2]/l*e+rand(-.05,.05),m.low+.5,k*rand(.16,.34),v)}}}n--;continue}
       const away=hypot(o[0]-eye[0],o[1]-eye[1],o[2]-eye[2]),r=m.r*(m.low!==undefined?1-.4*f:smooth(f/.22+.25)*(1-smooth((f-.34)/.66)))*smooth((away-3.0)/3.0);
       if(r<.006)continue;
       if(m.e===1)put(m.m,basis(o),r,r,r,0,m.c,.85);
@@ -27,26 +27,67 @@
     }
   }
   /* ---- Veri: pisarat, läiskät maassa ja irtoavat kappaleet ---- */
-  const red=25,wine=26,splatLimit=130,splatSides=10,splatArray=new Float32Array(splatLimit*splatSides*18),splatVao=gl.createVertexArray(),splatBuffer=gl.createBuffer();
+  const red=25,wine=26,splatLimit=260,splatSides=10,splatArray=new Float32Array(splatLimit*splatSides*18),splatVao=gl.createVertexArray(),splatBuffer=gl.createBuffer();
   gl.bindVertexArray(splatVao);gl.bindBuffer(gl.ARRAY_BUFFER,splatBuffer);gl.bufferData(gl.ARRAY_BUFFER,splatArray.byteLength,gl.DYNAMIC_DRAW);
   gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,16);gl.bindVertexArray(null);
   let splats=0,splatAt=0,splatDirty=false,pieces=[],pools=[];
   // Rosoreunainen läiskä. way venyttää sen lentosuuntaan. Vanhin väistyy, kun raja täyttyy.
   function splat(x,z,y0,r,way=null){
-    const l=way?hypot(way[0],way[2])||1:1,u=way?way[0]/l:1,v=way?way[2]/l:0,e=way?1+min(1.5,l*.22):1,rim=[],base=floorAt(x,z,y0+.6);
+    const l=way?hypot(way[0],way[2])||1:1,u=way?way[0]/l:1,v=way?way[2]/l:0,e=way?1+min(1.9,l*.30):1,rim=[],base=floorAt(x,z,y0+.6);
     if(water(x,z)>base)return;
     for(let i=0;i<splatSides;i++){const a=i*TAU/splatSides,q=r*(i%3?rand(.72,1.0):rand(.80,1.42)),c=cos(a)*q*e,s=sin(a)*q/sqrt(e),X=x+c*u-s*v,Z=z+c*v+s*u,y=floorAt(X,Z,y0+.6);rim.push([X,abs(y-base)<.5?y+.035:base+.035,Z])}
-    let n=splatAt*splatSides*18;const put3=(p,w)=>{splatArray[n++]=p[0];splatArray[n++]=p[1];splatArray[n++]=p[2];splatArray[n++]=w;splatArray[n++]=.93;splatArray[n++]=2},mid=[x,base+.035,z];
+    let n=splatAt*splatSides*18;const put3=(p,w)=>{splatArray[n++]=p[0]-ox;splatArray[n++]=p[1];splatArray[n++]=p[2]-oz;splatArray[n++]=w;splatArray[n++]=.93;splatArray[n++]=2},mid=[x,base+.035,z];
     for(let i=0;i<splatSides;i++){put3(mid,0);put3(rim[i],1);put3(rim[(i+1)%splatSides],1)}
     splatAt=(splatAt+1)%splatLimit;splats=min(splatLimit,splats+1);splatDirty=true;
   }
-  function drip(o,v,r,l,low){if(motes.length<moteLimit+90)motes.push({o,v,r,l,t:0,c:random()<.7?red:wine,w:13,d:.35,e:1.7,m:bead,low})}
+  function drip(o,v,r,l,low){if(motes.length<moteLimit+170)motes.push({o,v,r,l,t:0,c:random()<.7?red:wine,w:13,d:.35,e:1.7,m:bead,low})}
   function bleed(o,way,n,power,low){for(let i=0;i<n;i++){const s=rand(1,6.5)*power;drip(around3(o,.15),[way[0]*s+rand(-1.5,1.5)*power,rand(.4,4.4)*power,way[2]*s+rand(-1.5,1.5)*power],(random()<.22?rand(.06,.095):rand(.022,.05))*(.8+.35*power),rand(.7,1.3),low)}}
   function piece(e){
-    const {q}=e,J=q.A?.joints,part=e.part.slice(0,3)==='hea'?'head':e.part.slice(0,3),i=+e.part.slice(3)||0,at=J?(part==='head'?J[0]:part==='arm'?J[6+i]:J[10+i]):[q.x,q.y+(part==='leg'?.4:part==='arm'?1.1:1.5)*q.k,q.z];
+    const {q}=e,J=q.A?.joints,part=e.part.slice(0,3)==='hea'?'head':e.part.slice(0,3),i=+e.part.slice(3)||0,at=e.at?e.at:J?(part==='head'?J[0]:part==='arm'?J[6+i]:J[10+i]):[q.x,q.y+(part==='leg'?.4:part==='arm'?1.1:1.5)*q.k,q.z];
     if(pieces.length>=34)pieces.shift();
     const a=rand(0,TAU),ax=unit([rand(-1,1),rand(-.4,.4),rand(-1,1)]);
-    pieces.push({k:part,q:{k:q.k,kind:q.kind,run:q.run},b:turn(basis(at.slice()),a,rand(-.5,.5),0),v:e.v.slice(),ax,w:rand(7,15),t:0,rest:false,low:q.y,drip:0});
+    pieces.push({k:part,puolikas:e.ylos===false,q:{k:q.k,kind:q.kind,run:q.run},b:turn(basis(at.slice()),a,rand(-.5,.5),0),v:e.v.slice(),ax,w:rand(7,15),t:0,rest:false,low:q.y,drip:0});
+  }
+  /* ---- Veriroiske terän radalla. Neste lähtee osumasta, kulkee terän rataa ohuena kalvona, repeilee säikeiksi ja irtoaa kärjestä erikokoisina pisaroina.
+     Pisarat putoavat kaaren alle ja jättävät maahan kaaren suuntaan venyneen jonon. ---- */
+  const vanaMax=9*46,vanaArray=new Float32Array(vanaMax*48),vanaVao=gl.createVertexArray(),vanaBuffer=gl.createBuffer();
+  gl.bindVertexArray(vanaVao);gl.bindBuffer(gl.ARRAY_BUFFER,vanaBuffer);gl.bufferData(gl.ARRAY_BUFFER,vanaArray.byteLength,gl.DYNAMIC_DRAW);
+  for(let k=0;k<2;k++){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,4,gl.FLOAT,false,32,k*16)}gl.bindVertexArray(null);
+  let vanat=[],vanaN=0;
+  // Paljon pieniä, muutama iso.
+  const pisara=(k=1)=>k*(.014+.060*random()**2.8);
+  function verivanat(g,dt){
+    vanaN=0;const p=g.boy;
+    for(const v of vanat){
+      if(v.s===p.strike&&v.t<v.off){
+        const end=min(v.s.t,v.off);
+        while(v.t<end-1e-4){
+          v.t=min(end,v.t+.005);const l=Karku.viivat(p,v.t)[v.osa],m=Karku.viivat(p,v.t+.004)[v.osa],at=(l,k)=>[0,1,2].map(i=>l.o[i]+l.d[i]*l.long*k),e=(v.t-v.t0)/(v.off-v.t0+.02),k=smooth(e/.22+.10)*(1-smooth((e-.30)/.70));
+          const tip=at(l,1.04),vel=mul(sub(at(m,1.04),tip),1/.004),last=v.pts.at(-1);v.s0+=last?hypot(...sub(tip,last.b0)):0;
+          v.pts.push({a:at(l,lerp(.97,max(.30,v.osuma-.10),k)),b:tip,b0:tip.slice(),v:vel.map((n,i)=>n*.075+.22*sin(v.s0*(5+i*2.3)+v.siemen+i*2)+(i===1?.30:0)),age:-.02*random(),w:.62+.55*k,s:v.s0});
+          // Kärjestä irtoavat pisarat jatkavat tangentin suuntaan eri vauhdeilla: osa roikkuu jäljessä, osa sinkoaa edelle.
+          for(let n=random()<.5+.5*k?1+(random()<.8*k):0;n>0;n--){const q=rand(.08,.46)**1.1,o=at(l,lerp(1.05,.45,random()**2));drip(o,vel.map(n=>n*q+rand(-.7,.7)),pisara(),rand(.6,1.2),v.low)}
+        }
+      }
+      let last=null;
+      for(const q of v.pts){
+        q.age+=dt;const h=exp(-2.0*dt);q.v[1]-=8*dt;for(let i=0;i<3;i++){q.v[i]*=h;q.a[i]+=q.v[i]*dt*1.12;q.b[i]+=q.v[i]*dt*.94}
+        const f=max(0,q.age/.46);
+        if(f>=1){last=null;q.pois=true;continue}
+        // Repeävä kalvo muuttuu oikeiksi pisaroiksi samassa kohdassa.
+        if(f>.30&&!q.irti&&random()<dt*7){q.irti=random()<.4;const u=random();drip(mix(q.a,q.b,u),q.v.map(n=>n*rand(.8,1.3)+rand(-.3,.3)),pisara(.9),1,v.low)}
+        const e=.16*smooth(f),A=mix(q.a,q.b,e),B=mix(q.b,q.a,e*.4),k=q.w*(1-smooth((f-.55)/.45)*.55),row=[k,q.s,f];
+        if(last&&vanaN+48<=vanaArray.length)for(const [c,x,o] of [[last.A,-1,last.row],[last.B,1,last.row],[B,1,row],[last.A,-1,last.row],[B,1,row],[A,-1,row]]){vanaArray[vanaN++]=c[0]-ox;vanaArray[vanaN++]=c[1];vanaArray[vanaN++]=c[2]-oz;vanaArray[vanaN++]=x;vanaArray[vanaN++]=o[1];vanaArray[vanaN++]=o[2];vanaArray[vanaN++]=o[0];vanaArray[vanaN++]=v.siemen}
+        last={A,B,row};
+      }
+    }
+    vanat=vanat.filter(v=>v.pts.length?v.pts.some(q=>!q.pois):v.s===p.strike&&v.t<v.off);
+  }
+  // Leikkaushaava jää kehoon siihen kohtaan ja kulmaan, josta terä kulki.
+  function haava(q,e){
+    const C=q.A?.f?.C||turn(basis([q.x,q.y+.73*q.k,q.z]),q.yaw,.4);
+    const n=[C.x,C.y,C.z].map(a=>dot(e.n,a)),at=local(C,[e.x,e.y,e.z]).map(v=>v/q.k),m=[C.x,C.y,C.z].map(a=>dot(e.m,a));
+    (q.haavat||(q.haavat=[])).push({n,at,m});if(q.haavat.length>4)q.haavat.shift();
   }
   function movePieces(dt,eye){
     let n=0;
@@ -82,6 +123,23 @@
       else if(e.k==='alastulo'){const s=surface(e.x,e.z);puff([e.x,e.y+.05,e.z],.15+.7*e.power,vel,s.tar>.6?pale:dust,1.2);shakeUp(.75*e.power)}
       else if(e.k==='kolahti'){shakeUp(.55*e.power);for(let i=0;i<4+16*e.power;i++)mote([e.x,e.y+.1,e.z],[vel[0]*.3+rand(-4,4),rand(.5,4.5),vel[2]*.3+rand(-4,4)],rand(.02,.055),rand(.2,.6),i%3?yolk:white,9,.7,2.6,ember)}
       else if(e.k==='mailaosuma'){
+        if(e.laji==='tera'){
+          const s=g.boy.strike,o=[e.x,e.y,e.z],l=s&&s.w.laji==='tera'?Karku.viivat(g.boy,s.t)[e.osa]:null;
+          shakeUp(e.kill?.62:.36);punch=e.kill?.7:.4;shove=[e.dx*.06,e.dz*.06];
+          if(!e.kill)haava(e.q,e);
+          if(l&&vanat.length<9)vanat.push({s,osa:e.osa,t:max(l.on,s.t-.012),t0:s.t-.012,off:l.off+.05,osuma:clamp(e.part,.25,.9),low:e.q.y,pts:[],s0:0,siemen:random()*9});
+          // Osumakohdan roiske: tiheä viuhka terän suuntaan leikkaustasossa, muutama iso pisara ja hieno sumu.
+          const d=cross(e.n,e.m);
+          for(let i=0;i<(e.kill?44:22);i++){const u=random(),k=lerp(1.0,8.5,u*u),w=rand(-1,1)*(1.2+.16*k);drip(around3(o,.07),e.m.map((n,j)=>n*k+d[j]*w+e.n[j]*rand(-.45,.45)+(j===1?rand(.1,1.9):0)),pisara(i<4?1.35:1),rand(.6,1.3),e.q.y)}
+          for(let i=0;i<(e.kill?9:4);i++)mote(around3(o,.06),e.m.map((n,j)=>n*rand(.5,3.4)+d[j]*rand(-1,1)+(j===1?rand(0,.8):0)),rand(.03,.07),rand(.14,.30),random()<.5?red:wine,2,5,1.5);
+          continue;
+        }
+        if(e.laji){
+          // Nyrkki ja jalka: iskun pöllähdys ja vähän verta, ei irtopaloja.
+          const o=[e.x,e.y,e.z],k=e.laji==='potku'?1:.7;shakeUp(e.kill?.62*k:e.good?.45*k:.2);punch=(e.kill?.8:.5)*k;shove=[e.dx*.10*k,e.dz*.10*k];
+          bleed(o,[e.dx,0,e.dz],e.kill?9:e.good?5:2,.7,e.q.y);for(let i=0;i<8;i++)mote(o.slice(),[e.dx*rand(1,5)*k+rand(-2.4,2.4),rand(-.5,3),e.dz*rand(1,5)*k+rand(-2.4,2.4)],rand(.03,.075),rand(.18,.38),i%2?dust:pale,3,3,1.4);
+          continue;
+        }
         const ride=e.why==='pyora',way=[e.dx,0,e.dz],o=[e.x,e.y,e.z],low=e.q.y,hard=ride?sat(e.speed/28):0;
         shakeUp(ride?.45+.35*hard:e.kill?.95:e.good?.72:.26);if(!ride){punch=e.kill?1:e.good?.8:.2;const k=e.good?.16:.05;shove=[e.dx*k,e.dz*k]}
         bleed(o,way,ride?12+18*hard:e.kill?34:e.good?20:6,ride?.8+.7*hard:e.good?1.15:.6,low);
@@ -153,7 +211,7 @@
     for(let i=1;i<trail.length;i++){
       const A=trail[i-1],B=trail[i];if(A.cut||hypot(A.x-B.x,A.z-B.z)>3)continue;
       const f=sat(i/40),[a,p]=A.row,[q,d]=B.row;
-      for(const [v,e,o] of [[a,-1,A],[p,1,A],[d,1,B],[a,-1,A],[d,1,B],[q,-1,B]]){trailArray[n++]=v[0];trailArray[n++]=v[1];trailArray[n++]=v[2];trailArray[n++]=e;trailArray[n++]=o.k*f;trailArray[n++]=o.t}
+      for(const [v,e,o] of [[a,-1,A],[p,1,A],[d,1,B],[a,-1,A],[d,1,B],[q,-1,B]]){trailArray[n++]=v[0]-ox;trailArray[n++]=v[1];trailArray[n++]=v[2]-oz;trailArray[n++]=e;trailArray[n++]=o.k*f;trailArray[n++]=o.t}
     }
     trailCount=n/6;gl.bindBuffer(gl.ARRAY_BUFFER,trailBuffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,trailArray.subarray(0,n));
   }

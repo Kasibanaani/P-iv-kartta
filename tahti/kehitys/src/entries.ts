@@ -1,3 +1,4 @@
+import type {LogLine} from './rows.ts'
 import type {Spread} from './spread.ts'
 import {type Day,localKey} from './model.ts'
 import {type Node,type Data,markKey} from './tree.ts'
@@ -9,6 +10,7 @@ export type Observation={spread?:Spread,at:number,value:number,picks?:string[],s
 // One event can have several local-day segments. Only the first counts as a visit.
 export type Span={start:number,end?:number,event?:string,part?:boolean,until?:number,manual?:boolean,savedAt?:number}
 export type Records={
+  rows?:Record<string,LogLine[]>,
   samples?:Record<string,Observation[]>,spans?:Record<string,Span[]>,intents?:Record<string,boolean>,
   timeMark?:Record<string,'none'|'plan'|'skip'>,skipped?:Record<string,boolean>,tags?:string[]
 }

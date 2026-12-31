@@ -124,7 +124,7 @@ export function TreeEditor({store,date,t,n,parent,save}:Props){
     {n&&(n.parent||children(t).length>1)&&<div className="archive"><button className="textbtn" onClick={()=>warn(!confirm)}><Archive size={16}/>Arkistoi</button>
       {confirm&&<><p className="sub">Kortti ja sen alla olevat kohteet poistuvat näkymistä ja pisteistä. Voit palauttaa ne arkistosta.</p>
         <button className="secondary" onClick={()=>save(replace(t,{...n,archived:true}),{...n,archived:true})}>Siirrä arkistoon</button></>}</div>}
-    <div className="quick-bottom">{error&&<p role="alert">{error}</p>}<button className="primary full" onClick={submit}>{isNew?root?'Lisää osa-alue':'Lisää kortti':'Tallenna tavoite'}</button></div>
+    <div className="quick-bottom">{error&&<p role="alert">{error}</p>}<button className="primary full" onClick={submit}>{isNew?'Lisää kortti':'Tallenna tavoite'}</button></div>
   </div>
 }
 
@@ -142,7 +142,7 @@ export function Selections({t,save,initial}:{t:Tree,save:(t:Tree)=>void,initial:
   const visible=draft.nodes.filter(n=>!isBlank(n)&&!list.includes(n.id)&&active(draft,n)&&path(t,n).toLowerCase().includes(find.toLowerCase()))
   return <div className="selections">
     <div className="chips">{(['am','day','home'] as Place[]).map(k=><button key={k} aria-pressed={tab===k} onClick={()=>setTab(k)}>{places[k]}</button>)}</div>
-    <p className="sub">{tab==='home'?'Valitut näkyvät etusivulla ja kerryttävät viikkohaasteen pisteitä.':'Valitse näkyvät kortit ja järjestä ne nuolilla. Ryhmä ei valitse sen lapsia.'}</p>
+    <p className="sub">{tab==='home'?'Valitut kortit näkyvät Päivän tavoitteet -listalla ja kerryttävät viikkohaasteen pisteitä.':'Valitse näkyvät kortit ja järjestä ne nuolilla. Ryhmä ei valitse sen lapsia.'}</p>
     {draft.nodes.some(isBlank)&&<p className="sub">Tyhjät kortit tulevat valittaviksi, kun olet valinnut niille kirjaustavan tai laskennan.</p>}
     {list.map((id,i)=>{
       const n=treeNode(draft,id)
@@ -160,7 +160,7 @@ export function Selections({t,save,initial}:{t:Tree,save:(t:Tree)=>void,initial:
 }
 
 import {moveNode,panels,reorder,type Panel} from './tree.ts'
-const sectionNames:Record<Panel,string>={hero:'Päivän tilanne',overview:'Keskiarvot ja tavoitteet',tracking:'Omat keskiarvot',areas:'Osa-alueet'}
+const sectionNames:Record<Panel,string>={hero:'Päivän tilanne',overview:'Keskiarvot ja tavoitteet',tracking:'Omat keskiarvot',areas:'Kortit'}
 export function OrderEditor({t,folder,save}:{t:Tree,folder?:string,save:(next:Tree)=>void}){
   const [draft,set]=useState(t)
   const list=children(draft,folder)
@@ -170,10 +170,10 @@ export function OrderEditor({t,folder,save}:{t:Tree,folder?:string,save:(next:Tr
       <button aria-label={'Alas '+name} className="plain" disabled={index===total-1} onClick={()=>move(1)}><ArrowDown size={17}/></button></span>
   }
   return <div className="order-list">
-    {!folder&&<><h3>Etusivun osiot</h3>
+    {!folder&&!draft.board&&<><h3>Etusivun osiot</h3>
       {layout.map((k,i)=><div className="line order" key={k}><strong>{sectionNames[k]}</strong>{buttons(sectionNames[k],i,layout.length,d=>set({...draft,layout:reorder(layout,i,d)}))}</div>)}
     </>}
-    <h3>{folder?treeNode(draft,folder)?.label:'Osa-alueet'}</h3>
+    <h3>{folder?treeNode(draft,folder)?.label:'Kortit'}</h3>
     {list.map((n,i)=><div className="line order" key={n.id}><span className="badge" style={{color:colors[rootOf(draft,n)]}}><SymbolIcon n={n} t={draft} size={17}/></span>
       <strong>{n.label}</strong>{buttons(n.label,i,list.length,d=>set(moveNode(draft,n,d)))}</div>)}
     <div className="quick-bottom"><button className="primary full" onClick={()=>save(draft)}>Tallenna järjestys</button></div>

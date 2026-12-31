@@ -1,6 +1,6 @@
 # Karku
 
-Vaihe: kokeilu · Versio: 8 (tasainen lento-ohjaus ja lentokamera, omat säädöt). Pohja kahdelle ajalle ja kahdelle hahmolle valmis, Tuhkatuuli-koekenttä julkaistu; oletusnäkymä ja nykyajan tuntuma ennallaan · Päivitetty: 29.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
+Vaihe: kokeilu · Versio: 8 (tasainen lento-ohjaus ja lentokamera, omat säädöt). Pohja kahdelle ajalle ja kahdelle hahmolle valmis, Tuhkatuuli-koekenttä julkaistu; oletusnäkymä ja nykyajan tuntuma ennallaan · Päivitetty: 31.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
 
 Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä laaksossa, ennen kuin yö tulee. Oma pelinsä: Lautturi on ennallaan. Paikat ovat keksittyjä.
 
@@ -8,9 +8,27 @@ Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä l
 
 **Maailman jatkaminen:** [MAAILMA.md](MAAILMA.md) (kylät, tiet, värit, mitat, kuorma) ja mallikuvat kansiossa [mallit](mallit). Kuvat omasta työstä: `node tyokalut/kuvaa.cjs karku maisema`.
 
+## Sarjakatselut
+
+Valitse aikakausi haluamasi sarjan riviltä. Katselu alkaa ensimmäisen mallin edestä. Rakennusrivin lopussa on tuttu vertailutalo. Katselu ei muuta pelitallennusta. Päävalikon Koetilat näyttää edelleen kahdeksan aiempaa valintaa.
+
+| Sarja | Mallipareja | Nykyaika | Tuhkatuuli | Julkaisu |
+|---|---:|---|---|---|
+| Erämaa | 8 | [Avaa nykyajassa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=eramaa) | [Avaa Tuhkatuulessa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=eramaa&aika=tuleva) | [0e432aa8](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52942730928) |
+| Järvenrannat | 8 | [Avaa nykyajassa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=jarvenrannat) | [Avaa Tuhkatuulessa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=jarvenrannat&aika=tuleva) | [1e8803de](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52948037033) |
+| Maatilat | 7 | [Avaa nykyajassa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=maatilat) | [Avaa Tuhkatuulessa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=maatilat&aika=tuleva) | [67a3c5a1](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52954429559) |
+
+Emil hyväksyi kahdeksan ensimmäistä malliparia 31.12.2026 ja toivoi erivärisiä taloja. Näissä sarjoissa on yhteensä 23 malliparia. Ne näkyvät vain katselussa. Laakson paikat pysyivät ennallaan.
+
+Kaikki 12 vakiotestiosiota menivät läpi jokaisessa liitoksessa alkuperäisillä rajoilla. Erämaan ikkunatesti ja kahden muun sarjan kuormatesti vaativat erillisajoja. Jaetun koneen käynnistysajat vaihtelivat myös lähtöversioissa. Nykyajan kahdeksan maiseman kooste säilyi tavulleen samana. WebKitin kuudessa kuvaparissa liitosta kohti oli 0 pikselieroa.
+
+Chromiumissa ja WebKitissä mallit syntyivät vasta katselussa ja vapautuivat etäännyttäessä sekä pysty- että vaakaruudulla. Mallien koodi ja mitat tulevat sivun mukana. Pääpelin alussa käytössä oli 0 sarjamallia. WebKitin koekenttätestin suurimmat lukemat olivat tiellä 293 piirtokutsua ja 533 747 kolmiota, metsäpolulla 280 ja 554 880. Kaikki kolme pelijulkaisua läpäisivät Pagesin kolme vaihetta.
+
+Fyysinen iPhone on vielä kokeilematta. Tarkista sillä avautuminen, liikkuminen, värit ja vaihtuminen kaukomalliin. Sarjojen lisääminen Koetilat-valikkoon edellyttää erillistä muutosta tiedostoon `osat/ydin/ohjaus.js`.
+
 ## Tuhkatuuli · julkaistu koekenttä 29.12.2026
 
-[Kokeile tulevaisuutta tutulla hahmolla](https://kasibanaani.github.io/P-iv-kartta/karku/?aika=tuleva). Tekninen toisen hahmon kokeilu: `?aika=tuleva&hahmo=toka` (ei valmis hahmomalli). Yhdeksän rakennustyypin ja viiden rakennelman raunioreseptit, hiiltyneet puut, kelot, paljaat koivut, sänkipellot, tuhkaiset pinnat ja romut, ilta/hämärä/yö ja tuulenpuuskiin perustuva äänimaisema. Sama esimerkkilaakson maantiede ja rakennusten sijainnit; ei uusia paikkoja tai tarinaa. Kokeilu ei muuta tavallisen pelin tallennusta. Työjako [TYONJAKO.md](TYONJAKO.md).
+[Kokeile Tuhkatuulta tutulla hahmolla](https://kasibanaani.github.io/P-iv-kartta/karku/?aika=tuleva) tai valitse päävalikosta **Koetilat → Tuhkatuuli**. Metsä elää molemmissa ajoissa. Kuparisen taivaan alla kasvavat samat puut ja heinät kuin nykyajassa. Sammal täyttää asfaltin halkeamia. Köynnökset kiertyvät pylväisiin ja romuihin sekä nousevat joidenkin raunioiden seinille. Yhdeksän rakennustyypin ja viiden rakennelman rauniot, sänkipellot, ilta, hämärä, yö ja tuulen äänet säilyvät. Kartta ja rakennusten paikat ovat samat. [Toisen hahmon kokeilussa](https://kasibanaani.github.io/P-iv-kartta/karku/?aika=tuleva&hahmo=toka) kasvot ovat vielä tilapäiset. Kokeilut eivät muuta tavallisen pelin tallennusta. [Työnjako](TYONJAKO.md).
 
 T/V/R/L liitetty yksi kerrallaan, julkaistu pelin commit `f756e3309373f9a757416916b879eb0df63b2d45`, Pages [52584888885](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52584888885) onnistui. Muuttamaton pohja ja kaikki integraatiot läpäisivät vanhan testisarjan peräkkäisillä ajoilla. Kuormarajoja ei muutettu. Uusi [koekenttatesti](testit/koekentta.cjs) ja [lähtöraportti](loydokset/koekentta.md), [WebKit](loydokset/webkit.md). Nykyajan 20 kuvaparissa 0 pikselieroa. Tulevaisuus: tie 290 kutsua/505 589 kolmiota, metsäpolku 277/454 547; rajat 310/560 000 ja 310/580 000. Chromium ja WebKit: pako, lento, molemmat näyttösuunnat, kokeiluosoitteet ja tallenteen säilyminen. Julkinen Chromium-testi tarvitsi eristetyn varmennepoikkeuksen; WebKit ja HTTPS-tavuvertailu onnistuivat ilman. Oikeaa iPhonea tai ääniä korvalla ei testattu.
 
@@ -44,7 +62,7 @@ T/V/R/L liitetty yksi kerrallaan, julkaistu pelin commit `f756e3309373f9a7574169
 - **Tarkkuus elää etäisyyden ja korkeuden mukaan:** puut muuttavat muotoaan ja ääriviivaansa liukuen (täysin tarkka noin 10 metrissä), ruoho häviää alta noustessa ja palaa laskeutuessa, puut ja zombit kevenevät ylhäältä katsottuna, ja usva ohenee korkealla. Vuorten taakse piiloon jääviä maastolaattoja ei piirretä.
 - **Säädöt** kuten Kuurassa: ohjausherkkyys, kameran herkkyys, suunnan seuranta, kameran etäisyys. Lentämiselle omat kolme. Tauolla kartta.
 - **Ei tankkausta** (Emilin päätös 28.12.2026).
-- **Kaksi aikaa ja kaksi hahmoa, vasta pohja:** laakso on yhteinen, ja vain ulkoasu vaihtuu. Avautuu osoitteella `?aika=tuleva&hahmo=toka`, valikossa ei näy mitään. Tulevaisuudessa on toistaiseksi vain raunioitunut omakotitalo, ja toisella hahmolla on samat vaatteet eri väreissä. Molemmat ovat teknisiä esimerkkejä, eivät hyväksyttyä ilmettä. Kokeilu ei muuta tallennettuja aikoja eikä säätöjä.
+- **Koetilat.** Peli avautuu edelleen nykyiseen laaksoon tutulla hahmolla. Päävalikon Koetilat-painike avaa kahdeksan valintaa. Ensimmäinen on pääpeli ja muut seitsemän ovat kokeiluja. Myös suorat osoitteet toimivat. Kokeilut eivät muuta pääpelin tallennusta. Naishahmolla on haalistunut takki ja kuluneet kengät. Kasvot ovat vielä tilapäiset.
 
 Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 
@@ -112,3 +130,52 @@ M1b (Ultra Fast), L1:n kuori (Max Fast) ja kahdeksan ensimmäisen sarjan mallipa
 - L1 `add201f2`: 30 huoneen kuori, 24 840 kamerakulmaa sekä 256 peruutuskoetta ilman osumia, 11/11 vanhaa testiä, odottaa julkaisua. Ei vielä kalusteita tai muita sisältöjä.
 - Erämaa `622e1a00` ja rautatie `ca0c112` malliparit valmiit haaroissa, kuusi muuta käynnissä. Ensin yhteinen kuvavalinta, ei laajennusta.
 - P1 ja N1 odottavat liitosta. Yöksi ei uusia raskaita integraatioita; 5 % vanhaa käyttövaraa jäljellä klo 01.40.
+
+
+### 30.12.2026 klo 02.51 – ensimmäinen sarjaerä valmis
+
+Kaikkien kahdeksan sarjan ensimmäinen tavallinen mallipari (nykyaika ja Tuhkatuuli) on valmis omassa haarassaan: keskusta `571bf673`, teollisuus `19d2c3d5`, maatilat `d01b4c74`, mökit `8135587`, huoltoasemat `3507ebe8`, rautatie `ca0c112`, järvenrannat `63cbcfe9`, erämaa `622e1a00`. Jokainen läpäisi 11 alkuperäistä testiosiota, vertailukuvat, kuormarajat ja tallennuseristyksen. Ei uusia laaksosijoituksia eikä puoliavoimia rakenteita. Odottaa Emilin kuvavalintaa ja sen jälkeistä liitosta. Kaikki tämän aallon rakennusistunnot päättivät vuoronsa turvalliseen kohtaan. M1b, L1, P1 ja N1 odottavat erillistä integraatiota; M2 julkaistu puhelinkokeeseen.
+
+### 30.12.2026 klo 04.34 – M1b julkaistu
+
+M1b `36f18a8f89a5c782668ff542078ba9f6a7e632d2` ja T:n raportti `2b1622b6c656462020d69b126340e4e2cc44fc6f`, Pages 52662791980 ja 52663783032: build, deploy ja report-build-status onnistuneet. [49,64 km koetie](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=iso) ja 3,84 km sivuhaara, vakaus 10–1 000 km, vanhan pelin 64 kuvaparia identtisiä, M2 24/24 läpikulkua ja 12/12 kamera, 0 seinäylitystä, kuormarajat läpi. Julkinen reitti toimi molemmissa selaimissa ja ruutusuunnissa, 0 tallennuskirjoitusta; fyysistä iPhonea ei testattu. Koetie ei lukitse lopullista karttaa. L1, P1 ja N1 odottavat erillisiä liitoksia ja käyttäjän kokeita.
+
+### 30.12.2026 klo 04.56 – L1 julkaistu
+
+L1 Kahdeksikko-kuori julkaistu main `cec21e435511369455db070fa764453e07c66188`, [Pages 52666425473](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52666425473), kaikki kolme jobia onnistuneet. [Laitos](https://kasibanaani.github.io/P-iv-kartta/karku/?paikka=laitos): 30/30 huonetta, molemmat lenkit, 24 840 kamerakulmaa ja 256 peruutusta ilman osumia, enintään 84 kutsua ja 143 754 kolmiota. Vanha peli, M1b ja M2: 78 identtistä kuvaparia, alkuperäinen testisarja läpi, molemmat selaimet/ruutusuunnat, 0 tallennuskirjoitusta. Odottaa Emilin fyysisen iPhonen koetta, mittasuhteita ja kameratuntumaa ennen sisustusta. Ei tarinaa tai sijoitusta maailmaan. P1 ja N1 odottavat liitosta.
+
+### 30.12.2026 klo 05.20 – P1 julkaistu
+
+P1 `088d76c42e775a891b11459027f5ee87ac86dffc`, [Pages 52669761120](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52669761120), kaikki kolme jobia onnistuneet. [Tupakoe](https://kasibanaani.github.io/P-iv-kartta/karku/?kohtaus=tupa): kävele talolle ja avaa ovi. Kuva (257 062 tavua) latautuu vasta ovesta, 2/2 löydöt toimivat, paluu samaan sijaintiin, suuntaan ja peliaikaan, 0 tallennuskirjoitusta. Vanha peli ja M1b, M2, L1 ennallaan, 98 kuvaparia identtisiä, testit ja kuormarajat läpi, Chromium/WebKit molemmat ruutusuunnat. Latausvirhe ja Esc-sulkeminen testattu. Odottaa Emilin fyysisen iPhonen koetta ennen uusia kohtauksia. N1 odottaa liitosta.
+
+### 30.12.2026 klo 05.55 – N1 julkaistu, sovitut integraatiot valmiit
+
+N1 `0090b70a46df1ce255e97d588e63d72c83ac973e`, [Pages 52674315385](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52674315385), kaikki kolme jobia onnistuneet. [Toisen hahmon asu](https://kasibanaani.github.io/P-iv-kartta/karku/?aika=tuleva&hahmo=toka), Vapaa ajo → Pois kyydistä. A–Haalistunut ja kuluneet kengät; housut, mittasuhteet ja tilapäiset kasvot säilyneet. 114 identtistä vertailukuvaa, M1b, M2, L1 ja P1 ennallaan, alkuperäinen testisarja läpi, kuormarajat läpi, molemmat selaimet/ruutusuunnat, 0 tallennuskirjoitusta. Fyysistä iPhonea ei testattu. Kaikki tämän aallon hyväksytyt erillisliitokset julkaistu. Kahdeksan ensimmäistä sarjamalliparia odottaa kuvavalintaa omissa haaroissaan. Uudet sisustukset, sarjat ja kohtaukset vasta sovittujen käyttäjäkokeiden ja päätösten jälkeen. Kaikki työvuorot päättyneet turvallisesti.
+
+### 30.12.2026 – M1c julkaistu
+
+[Päävalikko](https://kasibanaani.github.io/P-iv-kartta/karku/) → Koetilat → [Koetie](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=iso). Peliversio `6d3711b23c250949835e15c3cce91767622ed6aa`, [Pages 52720403565](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52720403565). Kaikki kolme julkaisuvaihetta onnistuivat.
+
+Koetiellä fysiikka päivittää pyörän sijainnin 120 kertaa sekunnissa. Kun ruudun kesto vaihteli, kamera tulkitsi askelmäärän vaihtelun kiihdytykseksi ja jarrutukseksi. Ajokamera käyttää nyt pyörän liikkeeseen kulunutta fysiikka-aikaa. Kun nopeus oli 180 km/h ja ruututahti vaihteli, pään suurin siirtymä ruutujen välillä pieneni 8,66 pikselistä 0,67 pikseliin. Ajourat säilyivät kaikissa 32 vertailussa. Laaksosta poistumisen pieni hyppy ja tarkoitetut tärähdykset säilyivät.
+
+Alkuperäiset 11 testiä, koekenttä ja kuormarajat läpäistiin. Laakson 52 kuvaparissa ei ollut pikselieroja. Chromiumissa ja WebKitissä kaikki kahdeksan valintaa ja suorat osoitteet toimivat pysty- ja vaakasuunnassa. Kokeilut eivät kirjoittaneet tallennukseen. Tupakuva latautui vasta ovea avattaessa. Julkisesta päävalikosta pääsi Koetielle ja takaisin. Fyysisellä iPhonella on vielä tarkistettava valikon käytettävyys ja ajon tasaisuus molemmissa ruutusuunnissa.
+
+### 30.12.2026 – L2 julkaistu
+
+Tuhkatuulen elävät metsät julkaistiin versiossa `2b65ad59f4cc1c844ed4335ce42088d966caabeb` haarasta `karku/l2` (`af226ce8`). [Pages 52745971355](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52745971355) onnistui kaikissa kolmessa vaiheessa. Metsäpolulla ja kaukorinteellä näkyvät puut, vihreä maa ja varjot. Kylässä pylvään kasvusto jättää oven ja kulkureitin näkyviin.
+
+Viimeisessä koko sarjan ajossa 10/11 osiota läpäisi testit. Kuormakoe ylitti aikarajat, mutta läpäisi kaksi erillisajoa. Viimeisessä erillisajossa laskenta vei 0,434 ms askelta kohti ja suurin mitattu ruutuajan mediaani oli 6,7 ms. Myös muuttamaton lähtöversio ylitti välillä laskentarajan. Uusinnassa sivun lataus ja eleet toimivat. Testirajoja ei muutettu.
+
+Chromiumin ja WebKitin koekentällä nykyajan 12 kuvaparissa oli 0 pikselieroa. Maisematyökalulla erikseen kuvatut nykyajan kahdeksan näkymän koosteet olivat tavulleen samat. Tuhkatuulessa mitattiin enintään 290 piirtokutsua, tiellä noin 526 000 ja metsäpolulla noin 557 000 kolmiota. Koetien kamera ja ajolinja täsmäsivät 3 008 ruudussa.
+
+Kaikki kahdeksan valintaa ja suorat linkit toimivat pysty- ja vaakaruudulla. Julkisesta valikosta pääsi ajamaan Tuhkatuuleen ja takaisin pääpeliin. Chromiumin vaakakoe uusittiin kuvakaappauksen aikakatkaisun vuoksi. Kokeilut eivät kirjoittaneet tallennukseen. Tupakuva latautui vasta ovea avattaessa. Fyysisen iPhonen koe on vielä tekemättä.
+
+### 30.12.2026 – R2 julkaistu
+
+[Tuhkatuulessa](https://kasibanaani.github.io/P-iv-kartta/karku/?aika=tuleva) köynnöksiä kasvaa nyt myös talojen, kerrostalojen, kauppojen ja latojen seinillä. Versioon `b586989ee3f72827acff0439c1e0c7c2eda756e4` liitettiin `karku/r2` (`4d1763c7`). [Pages 52758909292](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52758909292) onnistui kaikissa kolmessa vaiheessa. Julkinen koonti vastasi testattua tavulleen.
+
+Tarkistetuista 26 lähi- ja kaukomallista 14 sai köynnöksiä. Kasvusto jäi seinien rajojen sisälle ja ovien kohdat vapaiksi. Kaikkien 69 rakennuksen törmäysrajat, 915 mittausta ovien lähellä ja 366 kameran asentoa täsmäsivät lähtöversioon. L2:n metsäpolun ja kaukorinteen kuvat säilyivät pikselilleen. Koetien kamera ja ajolinja täsmäsivät 3 008 ruudussa.
+
+Chromiumissa ja WebKitissä nykyajan 12 kuvaparissa oli 0 pikselieroa. Kaikki kahdeksan valintaa ja suorat osoitteet toimivat pysty- ja vaakaruudulla. Kokeilut eivät kirjoittaneet tallennukseen. Tupakuva latautui vasta ovea avattaessa. Koekentällä tie vaati enintään 290 piirtokutsua ja 523 327 kolmiota, metsäpolku 277 kutsua ja 544 460 kolmiota.
+
+Alkuperäisessä sarjassa läpäistiin 9/11 osiota. Ikkuna- ja kuormakokeet ylittivät aikarajat ja läpäisivät erillisajot samoilla rajoilla. Myös muuttamattoman L2:n sivun lataus ylitti 20 sekuntia. R2:n ensimmäisessä erillisajossa laskenta vei 0,595 ms askelta kohti. Viimeisessä se vei 0,333 ms ja suurin ruutuajan mediaani oli 5,3 ms. Maisematyökalun rinnakkaiskuvaus aikakatkaistiin. Peräkkäin kuvatut kahdeksan maiseman koosteet olivat tavulleen samat. Fyysisellä iPhonella on vielä tarkistettava ajon sujuvuus ja julkisivujen erottuminen.

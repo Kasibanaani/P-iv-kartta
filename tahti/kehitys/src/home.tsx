@@ -1,24 +1,22 @@
 import {useState} from 'react'
+import logo from './tahti.svg?raw'
 import {RingStrip} from './ring-ui.tsx'
 import {Report,details} from './tracking.tsx'
 import {ringRows,isOriginal} from './rings.ts'
-import {type Slot,makeReader,headline,descriptor} from './meters.ts'
+import {type Reader,type Slot,makeReader,headline,descriptor} from './meters.ts'
 import {SymbolIcon} from './history.tsx'
-import {Sparkles,ClipboardList,ChartSpline,ArrowUpRight,Check,ChevronRight,Flag,Sunrise,Trophy} from 'lucide-react'
+import {Sparkles,ChartSpline,ArrowUpRight,Check,ChevronRight,Flag,Sunrise,Trophy} from 'lucide-react'
 import {type Area,clamp,dateLabel} from './model.ts'
 import {colors,Sheet} from './ui.tsx'
 import {mint,peach} from './chart.tsx'
 import {answerNames,type Data,type Node,type Place,placed,rootOf,buttonLike,markKey,evaluate,week,amountText,round} from './tree.ts'
 
 export function Logo(){
-  return <svg viewBox="0 0 46 42" width="44" height="41" fill="none" aria-hidden="true">
-    <path d="M5 22a18 18 0 0 1 36 0c-6 2-12 1-17-1-8-3-13-3-19 1" fill="#ff9966"/>
-    <path d="M2 28Q10 21 22 26T44 26 M6 35Q12 30 22 34T40 34" stroke="currentColor" strokeWidth="4.3" strokeLinecap="round"/>
-  </svg>
+  // Only the bundled vector is inlined so theme styles can reach its gradients.
+  return <span aria-hidden="true" dangerouslySetInnerHTML={{__html:logo}}/>
 }
 
-export function Hero({store,date,explain,challenge,open,guide}:{guide:()=>void,store:Data,date:string,explain:(slot?:Slot)=>void,challenge:()=>void,open:(a:Area)=>void}){
-  const read=makeReader(store)
+export function Hero({store,date,reader:read,explain,challenge,open,guide}:{reader:Reader,guide:()=>void,store:Data,date:string,explain:(slot?:Slot)=>void,challenge:()=>void,open:(a:Area)=>void}){
   const [title,subtitle]=headline(store,date,read)
   const [shown,pick]=useState<string>()
   const rows=ringRows(store.tree)
@@ -41,9 +39,8 @@ export function Hero({store,date,explain,challenge,open,guide}:{guide:()=>void,s
   </div>
 }
 
-export function Goals({store,date,browse,log,quick}:{store:Data,date:string,log:(n?:Node,mode?:Place)=>void,quick?:()=>void,browse:(id?:string)=>void}){
-  const {days}=store,read=makeReader(store)
-  const plans=store.tree.nodes.filter(n=>n.plan&&!n.source&&!n.archived&&days[date]?.actions?.[n.id]==='plan').length
+export function Goals({store,date,browse,log,title,reader:read=makeReader(store)}:{reader?:Reader,title?:string,store:Data,date:string,log:(n?:Node,mode?:Place)=>void,browse:(id?:string)=>void}){
+  const {days}=store
   const list=placed(store.tree,'home').map(n=>{
     const area=rootOf(store.tree,n)
     const result=evaluate(store,n,date,read.sample)
@@ -54,7 +51,7 @@ export function Goals({store,date,browse,log,quick}:{store:Data,date:string,log:
     return {n,area,met:result.full,ratio:result.ratio,text}
   })
   return <section className="card goals">
-    <div className="line"><h2>Päivän tavoitteet {!!list.length&&<span className="counter">{list.filter(r=>r.met).length}/{list.length}</span>}</h2>
+    <div className="line"><h2>{title??"Päivän tavoitteet"} {!!list.length&&<span className="counter">{list.filter(r=>r.met).length}/{list.length}</span>}</h2>
       <button className="plain" aria-label="Tavoitteiden kehitys" onClick={()=>browse()}><ArrowUpRight size={20}/></button></div>
     <div className="goal-rows">
       {!list.length&&<button className="secondary" onClick={()=>browse()}>{store.tree.nodes.length?'Valitse seurattavat kortit':'Lisää ensimmäinen kortti'}</button>}
@@ -72,8 +69,6 @@ export function Goals({store,date,browse,log,quick}:{store:Data,date:string,log:
         </button><button className="plain chart-link" aria-label={'Kehitys · '+n.label} onClick={()=>browse(n.id)}><ChartSpline size={17}/></button></div>
       })}
     </div>
-    {quick&&<div className="home-log"><button className="daily-open" onClick={()=>log(undefined,'am')}><Sunrise size={18}/>Aamu</button>
-      <button className="daily-open" onClick={quick}><ClipboardList size={17}/>Päivä{plans>0&&<small>{plans} auki</small>}<ChevronRight size={16}/></button></div>}
   </section>
 }
 

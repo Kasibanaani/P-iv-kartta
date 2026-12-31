@@ -6,32 +6,25 @@ import {type Area,type Day,dateLabel,offset,rest} from './model.ts'
 import {Sheet} from './ui.tsx'
 import {type Data,type Tree,type Node,treeNode,children,markKey,lineage,active,buttonLike,evaluate,amountText,round} from './tree.ts'
 import {HistoryView} from './history.tsx'
-import {type ViewRow,rankedForms,recordable,planned,canMark,viewList,tagsFor,resolve,viewsFor} from './views.ts'
+import {type ViewRow,rankedForms,recordable,planned,canMark,viewList,tagsFor,resolve} from './views.ts'
 import {ViewEditor,ViewIcon,ScheduleEdit} from './view-editor.tsx'
 import {ContextStat,useClock} from './controls.tsx'
 import {LogRow} from './log-row.tsx'
 import {NowButton,TimeSheet,type TimeEditor,type Change} from './duration-ui.tsx'
-import {timed,required,linkedForm,history} from './duration.ts'
+import {timed,required,linkedForms,history} from './duration.ts'
 import {status,hhmm,running} from './entries.ts'
 import {ringIds} from './rings.ts'
 import {headline,makeReader,meterText} from './meters.ts'
 
-export function Shortcuts({s,date,open}:{s:Data,date:string,open:(id:string)=>void}){
-  const time=useClock(true,30000)
-  const choices=viewsFor({store:s,date,time:hhmm(time)})
-  if(!choices.length)return null
-  return <div className="today-views">
-    {choices.map(v=><button key={v.id} onClick={()=>open(v.id)}><ViewIcon name={v.icon}/>{v.label}<ChevronRight size={14}/></button>)}
-  </div>
-}
 export function QuickMenu({store,open}:{store:Data,open:(tab:string,id?:string,timer?:string)=>void}){
   const t=store.tree
   return <div className="quick-menu">
     {running(store).map(({id})=>{
       const n=treeNode(t,id)
       if(!n)return null
-      const form=viewList(t).find(v=>v.id===linkedForm(t,n))
-      return <button key={id} onClick={()=>open(form?.id??'all',form?undefined:n.id,n.id)}><Timer size={19}/>Nyt: {n.label}<ChevronRight size={16}/></button>
+      const ids=linkedForms(t,n),links=viewList(t).filter(v=>ids.includes(v.id))
+      const form=links[0]
+      return <button key={id} onClick={()=>open(links.length>1?'forms':form?.id??'all',form?undefined:n.id,n.id)}><Timer size={19}/>Nyt: {n.label}<ChevronRight size={16}/></button>
     })}
     <button onClick={()=>open('all')}><LayoutGrid size={18}/>Kaikki kirjattavat<ChevronRight size={16}/></button>
     <button onClick={()=>open('plans')}><Flag size={18}/>Suunnitellut tänään<ChevronRight size={16}/></button>
@@ -39,18 +32,23 @@ export function QuickMenu({store,open}:{store:Data,open:(tab:string,id?:string,t
   </div>
 }
 
-function SessionLine({s,n,save,edit}:{s:Data,n:Node,save:Change,edit:()=>void}){
+export function SessionLine({s,n,save,edit,heading}:{heading?:React.ReactNode,s:Data,n:Node,save:Change,edit:()=>void}){
   const live=running(s).find(item=>item.id===n.id)?.item
   const recent=history(s,n).filter(row=>row.item.savedAt&&Date.now()-row.item.savedAt<60000).sort((a,b)=>b.item.savedAt!-a.item.savedAt!)[0]?.item
   const now=useClock(!!live,1000,(recent?.savedAt??0)+60000)
-  return <div className="session-line line"><strong>{live?'Käynnissä':'Ajanotto'} · {n.label}</strong><NowButton {...{s,n,save,edit,live,now,recent}}/></div>
+  return <div className="session-line line">{heading??<strong>{live?'Käynnissä':'Ajanotto'} · {n.label}</strong>}<NowButton {...{s,n,save,edit,live,now,recent}}/></div>
 }
 type Props={activity?:string,save:Change,today:string,setDate:(v:string)=>void,transfer:(n:Node,to:string)=>void,date:string,store:Data,update:(d:Day)=>void,edit:(a:Area)=>void,
   pick:()=>void,close:()=>void,failed:boolean,initial:string,focus?:string,configure:(t:Tree)=>void}
 export function Daily({activity,save,date,today,setDate,transfer,store,update,edit,pick,close,failed,initial,focus,configure}:Props){
   const day=store.days[date]??{},t=store.tree
   const [tab,setTab]=useState(initial)
+  const [filtered,filterForms]=useState(!!activity)
+  const sourceTimer=filtered?treeNode(t,activity):undefined
+  const filterIds=sourceTimer&&linkedForms(t,sourceTimer)
+  const timer=filterIds?.length?sourceTimer:undefined
   const [trail,move]=useState<string[]>(focus?[focus]:[])
+  const [period,choosePeriod]=useState(1)
   const [calendar,pickDate]=useState(false)
   const [destination,setDestination]=useState<string>()
   const [detail,details]=useState<Node>()
@@ -68,7 +66,7 @@ export function Daily({activity,save,date,today,setDate,transfer,store,update,ed
     focusOn(undefined);show(false)
   },[tab,here?.id,editing])
   const go=(n:Node)=>{details(undefined);move([...trail,n.id])}
-  const switchTab=(id:string)=>{filter('');move([]);setTab(id);build(undefined)}
+  const switchTab=(id:string)=>{choosePeriod(1);filter('');move([]);setTab(id);build(undefined)}
   const chart=(n:Node)=><button className="inspect" aria-label={'Kehitys · '+n.label} onClick={()=>details(n)}><ChartSpline size={17}/></button>
   const ctx={store,date,time:hhmm(time)}
   const forms=!here&&tab==='forms'
@@ -77,9 +75,10 @@ export function Daily({activity,save,date,today,setDate,transfer,store,update,ed
   const list=()=>t.nodes.filter(n=>active(t,n)&&recordable(n))
   const rows:ViewRow[]=here?[here,...children(t,here.id)].map(n=>({n})):v?resolve(reveal?{...v,hideDone:false}:v,ctx,views):forms?[]:
     list().filter(n=>(!future||n.plan||planned(day,markKey(n)))&&(tab==='plans'?planned(day,markKey(n)):n.label.toLocaleLowerCase('fi').includes(query.trim().toLocaleLowerCase('fi')))).map(n=>({n}))
+  const showPeriod=!future&&rows.some(r=>(r.n?.control==='rows'||r.n?.repeat)&&!r.onlyCheck)
   const pending=rows.flatMap(({n})=>n&&canMark(n)&&!n.field&&!required(n)&&day.actions?.[markKey(n)]==='plan'?[n]:[])
-  const linked=date===today?(here?timed(t,here)?[here]:[]:v?t.nodes.filter(n=>active(t,n)&&timed(t,n)&&linkedForm(t,n)===v.id):[]):[]
-  const sessions=activity&&tab===initial&&!here?linked.filter(n=>n.id===activity):linked
+  const linked=date===today?(here?timed(t,here)?[here]:[]:v?t.nodes.filter(n=>active(t,n)&&timed(t,n)&&linkedForms(t,n).includes(v.id)):[]):[]
+  const sessions=timer&&v&&!here&&filterIds?.includes(v.id)?linked.filter(n=>n.id===timer.id):linked
   const session=sessions.length?running(store).find(o=>sessions.some(n=>n.id===o.id))?.item.start:undefined
   const selected=treeNode(t,current)??rows.find(row=>!!row.n?.field&&!row.n.calc)?.n
   if(editing)return <div className="log-scroll" ref={top}>
@@ -96,16 +95,17 @@ export function Daily({activity,save,date,today,setDate,transfer,store,update,ed
       <h3>{title}</h3>
       {!here&&v&&<><button className="plain" aria-label={'Muokkaa lomaketta · '+v.label} onClick={()=>build('edit')}><Pencil size={17}/></button>
         <button className="textbtn" onClick={()=>switchTab('forms')}><ClipboardList size={15}/>Lomakkeet</button></>}
-      {forms&&<button className="secondary" onClick={()=>build('new')}><Plus size={16}/> Uusi lomake</button>}
+      {forms&&!timer&&<button className="secondary" onClick={()=>build('new')}><Plus size={16}/> Uusi lomake</button>}
       {!here&&<button className="plain" aria-label="Päivän ominaisuudet" title={tagsFor(t,date,day).join(' · ')} onClick={()=>build('calendar')}><TagIcon size={17}/></button>}
     </div>
     {all&&<input className="log-search" type="search" aria-label="Hae kirjattavaa" placeholder="Hae kirjattavaa" value={query} onChange={e=>filter(e.target.value)}/>}
     {future&&<p className="sub">Tulevalle päivälle voit merkitä aikomuksia.</p>}
     {forms?<div className="form-list">
-      {rankedForms(ctx).map(({view,score})=><button key={view.id} aria-label={view.label} onClick={()=>switchTab(view.id)}>
+      {timer&&<div className="line filter-forms"><Timer size={16}/><strong>{timer.label}</strong><button className="textbtn" onClick={()=>filterForms(false)}>Kaikki lomakkeet</button></div>}
+      {rankedForms(ctx).filter(({view})=>!timer||filterIds?.includes(view.id)).map(({view,score})=><button key={view.id} aria-label={view.label} onClick={()=>switchTab(view.id)}>
         <ViewIcon name={view.icon}/><strong>{view.label}</strong>{score>0&&<small>{score}/{view.rules?.length} {view.rules?.length===1?'ehto':'ehtoa'}</small>}<ChevronRight size={17}/>
       </button>)}
-      <p className="sub">Eniten ehtoja täyttävät lomakkeet ovat ensin. Tasatilanteessa oma järjestyksesi ratkaisee.</p>
+      {!timer&&<p className="sub">Eniten ehtoja täyttävät lomakkeet ovat ensin. Tasatilanteessa oma järjestyksesi ratkaisee.</p>}
     </div>:<>
     {here&&trail.length>1&&<button className="log-path" onClick={()=>move(trail.slice(0,-1))}><ArrowLeft size={18}/>{lineage(t,here).map(n=>n.label).join(' › ')}</button>}
     {v?.hideDone&&!here&&<button className="textbtn" onClick={()=>show(!reveal)}>{reveal?'Piilota täytetyt':'Näytä myös täytetyt'}</button>}
@@ -121,7 +121,7 @@ export function Daily({activity,save,date,today,setDate,transfer,store,update,ed
         return <Fragment key={n.id}>
           {output&&!future&&(!input||here)&&<div className="line output-row"><strong>{n.label}</strong><b>{n.calc?amountText(n,read.sample('value:'+n.id,date)):round(evaluate(store,n,date,read.sample).score)+' p'}</b>{!input&&extra}</div>}
           {input&&(!future&&n.field?.area==='sport'&&day.sport?.type===rest&&['min','rpe'].includes(n.field.key)?<button className="listrow" onClick={()=>edit('sport')}>{n.label} · Lepopäivä<ChevronRight size={17}/></button>:
-            <LogRow {...{n,date,session,save,onlyCheck,extra}} s={store} focus={()=>focusOn(n.id)}/>)}
+            <LogRow period={showPeriod?period:1} {...{n,date,session,save,onlyCheck,extra}} s={store} focus={()=>focusOn(n.id)}/>)}
         </Fragment>
       })}
     </div>
@@ -136,7 +136,10 @@ export function Daily({activity,save,date,today,setDate,transfer,store,update,ed
     </>}
     </div>
     {failed&&<span role="alert">Tallennus ei onnistunut</span>}
-    <nav className="record-bar" aria-label="Kirjauspäivä">
+    <nav className="record-bar" aria-label="Kirjauspäivä" data-periods={showPeriod}>
+      {showPeriod&&<div className="row-periods" role="group" aria-label="Rivikirjausten aikaväli">
+        {[1,7,30].map(days=><button key={days} aria-pressed={period===days} onClick={()=>choosePeriod(days)}>{days===1?date===today?'Tänään':'1 päivä':days+' päivää'}</button>)}
+      </div>}
       <button onClick={back}><ArrowLeft size={17}/>Takaisin</button>
       <button aria-label="Edellinen kirjauspäivä" onClick={()=>setDate(offset(date,-1))}><ChevronLeft size={21}/></button>
       <button className="bar-date" aria-label="Vaihda kirjauspäivää" onClick={()=>pickDate(true)}>

@@ -1,19 +1,21 @@
+import {instrument,supplement} from './instruments.ts'
+import {Dock} from './dock.tsx'
 import {TableButton} from './goal-workspace.tsx'
 import {MetricEdit,sentence,fresh} from './metric-edit.tsx'
 import {useState,useEffect,useMemo,useLayoutEffect,useRef} from 'react'
 import {ChevronRight,ChevronUp,Pencil,Plus,Flag,Lightbulb} from 'lucide-react'
 import {isBlank,type Data,type Tree,type Node,type Place,treeNode,rootOf,path,lineage,historyValues,amountText,periodDays,periodName,children,evaluate,round,scoreEnabled,share} from './tree.ts'
-import {colors,Sheet} from './ui.tsx'
+import {colors,PageCards,Sheet} from './ui.tsx'
 import {HistoryView,SymbolIcon} from './history.tsx'
 import {Spark} from './chart.tsx'
 import {reviews} from './patterns.ts'
 import {avg,range} from './model.ts'
-import {type Slot,meterKeys,makeReader,meterText,slotIcons,slotColor} from './meters.ts'
+import {type Reader,type Slot,meterKeys,makeReader,meterText,slotIcons,slotColor} from './meters.ts'
 import {MeterEditor} from './meter-editor.tsx'
 import {MeterReport} from './meter-report.tsx'
 import {symbolByName} from './symbols.tsx'
 
-export function Library({store:s,date,initial,log,challenge,snooze,save,studio=false,editingChanged,table}:{table?:(id?:string)=>void,editingChanged?:(v:boolean)=>void,studio?:boolean,save:(t:Tree)=>void,store:Data,date:string,initial?:string,log:(n?:Node,mode?:Place)=>void,challenge:()=>void,snooze:(n:Node)=>void}){
+export function Library({store:s,date,reader,initial,log,challenge,snooze,save,studio=false,editingChanged,table}:{reader?:Reader,table?:(id?:string)=>void,editingChanged?:(v:boolean)=>void,studio?:boolean,save:(t:Tree)=>void,store:Data,date:string,initial?:string,log:(n?:Node,mode?:Place)=>void,challenge:()=>void,snooze:(n:Node)=>void}){
   const t=s.tree
   const legacy=meterKeys(s).filter(k=>s.sampleSections||t.meters?.[k])
   const trail=(id?:string)=>{
@@ -26,7 +28,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
   const [pickFirst,setPickFirst]=useState(false)
   const [slot,openMeter]=useState<Slot>()
   const [customizing,customize]=useState<Slot>()
-  const read=useMemo(()=>makeReader(s),[s])
+  const read=useMemo(()=>reader??makeReader(s),[reader,s])
   useEffect(()=>{
     if(!editing&&!customizing)return
     editingChanged?.(true)
@@ -97,13 +99,14 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
     }):children(t,parent)
     if(!list.length)return query&&!parent&&!meters.length?<p>Ei osumia</p>:null
     return <div className="node-grid read-only">
-      {list.map(n=>{
+      <PageCards items={list} columns={window.innerWidth<=830?2:4} immediate={!!(initial||parent||query||focus||studio)}>{n=>{
         const color=colors[rootOf(t,n)]
         const track=scoreEnabled(t,n)
         const result=evaluate(s,n,date,read.sample)
         const vals=historyValues(s,n,date,7,read),valid=vals.filter((x):x is number=>x!=null)
         const label=isBlank(n)?'Tyhjä kortti':track?round(result.score)+' p':n.field?amountText(n,result.value):valid.filter(v=>v>0).length+' / 7 pv'
-        const caption=isBlank(n)?'Valitse kirjaustapa tai laskenta kynästä':track?'7 pv ka. '+round(avg(valid))+' p':n.field?'7 pv ka. '+amountText(n,avg(valid)):'Tehty 7 päivän aikana'
+        const extra=supplement(t,n,date,read)
+        const caption=extra|| (isBlank(n)?'Valitse kirjaustapa tai laskenta kynästä':track?'7 pv ka. '+round(avg(valid))+' p':n.field?'7 pv ka. '+amountText(n,avg(valid)):'Tehty 7 päivän aikana')
         const style={'--accent':color} as React.CSSProperties
         const hasKids=children(t,n.id).length>0
         const pencil=<button className="plain goal-pencil" aria-label={'Muokkaa korttia · '+n.label} aria-haspopup="dialog" onClick={()=>start(n)}><Pencil size={16}/></button>
@@ -120,6 +123,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
             </div>
             {n.goal!=null&&<p className="explain-goal">{sentence(n)}</p>}
             {!isBlank(n)&&<HistoryView store={s} date={date} n={n} inline/>}
+            {!isBlank(n)&&<button className="textbtn add-child" onClick={()=>start(instrument(s,n,fresh()))}><Plus size={15}/> Luo mittari tästä</button>}
             <button className="textbtn add-child" aria-label={'Lisää alakortti · '+n.label} onClick={()=>start(fresh(n.id))}><Plus size={15}/> Lisää alakortti</button>
           </div>
           {hasKids&&cards(n.id)}
@@ -129,14 +133,15 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
           <small>{n.goal?periodName(n)+' · '+amountText(n,n.goal):caption}</small>
           {valid.length>1?<Spark values={vals} color={color}/>:<span className="placeholder-line"/>}
         </button></div>
-      })}
+      }}</PageCards>
     </div>
   }
-  return <>
-    {!studio&&<div className="page-title"><h1>Tavoitteet</h1>{s.prefs.story&&<button className="secondary" onClick={challenge}><Flag size={16}/>Viikkohaaste</button>}</div>}
-    <div className="line library-tools"><input type="search" aria-label="Hae korttia" placeholder="Hae korttia" value={query} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onChange={e=>{search(e.target.value);show([])}}/>
+  const tools=<div className="line library-tools"><input type="search" aria-label="Hae korttia" placeholder="Hae korttia" value={query} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onChange={e=>{search(e.target.value);show([])}}/>
+      {!studio&&s.prefs.story&&<button className="page-link" aria-label="Viikkohaaste" title="Viikkohaaste" onClick={challenge}><Flag size={16}/><span>Viikkohaaste</span></button>}
       <TableButton open={table?()=>table(visible.at(-1)):undefined}/>
-      <button className="secondary" onClick={()=>start(fresh())}><Plus size={17}/> Uusi kortti</button></div>
+      <button className="secondary" aria-label="Uusi kortti" onClick={()=>start(fresh())}><Plus size={17}/><span>Uusi kortti</span></button></div>
+  return <>
+    {studio?tools:<><div className="page-title"><h1>Tavoitteet</h1></div><Dock>{tools}</Dock></>}
     {!studio&&!query&&!!suggestions.length&&<button className="thought" onClick={()=>setThought(true)}><Lightbulb size={20}/><span><b>Pohdittavaa</b><small>{suggestions[0].n.label} jäi alle tavoitteen kolmena jaksona.</small></span><ChevronRight size={17}/></button>}
     {!s.tree.nodes.some(n=>!n.archived)&&<p className="card">Ei vielä tavoitteita. Lisää ensimmäinen kortti ja valitse, kirjaatko arvon itse vai lasketko sen muista korteista.</p>}
     {cards()}
@@ -161,7 +166,7 @@ export function Library({store:s,date,initial,log,challenge,snooze,save,studio=f
             <Spark values={vals} color={tone}/>
           </button></div>
       })}</div></>}
-    {editing&&<MetricEdit key={editing.id} store={s} date={date} original={editing} pickFirst={pickFirst} cancel={()=>edit(undefined)} save={finish}/>}
+    {editing&&<MetricEdit key={editing.id} store={s} date={date} original={editing} derive={n=>{setPickFirst(false);edit(n)}} pickFirst={pickFirst} cancel={()=>edit(undefined)} save={finish}/>}
     {customizing&&<MeterEditor initialSlot={customizing} date={date} store={s} cancel={()=>customize(undefined)} save={t=>{save(t);customize(undefined)}}/>}
     {thought&&<Sheet title="Pohdittavaa" close={()=>setThought(false)}>
       <div className="prose">

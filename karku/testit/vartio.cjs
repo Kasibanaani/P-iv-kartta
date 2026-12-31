@@ -31,9 +31,9 @@ const hyvaksytty={
   'kolmen iskun sarja, s':[1.3,0.03],
   'mailan kärki eteen, m':[1.625,0.03],
   'mailan kärki ylös, m':[0.977,0.02],
-  'lento 100 kallistus, °':[24.347,0.5],
-  'lento 100 kaarto 2 s, °':[43.436,0.9],
-  'lento 100 nokka, °':[28.742,0.6],
+  'lento 150 kallistus, °':[24.347,0.5],
+  'lento 150 kaarto 2 s, °':[43.436,0.9],
+  'lento 150 nokka, °':[28.742,0.6],
   'lento 275 kallistus, °':[20.556,0.4],
   'lento 275 kaarto 2 s, °':[30.295,0.6],
   'lento 275 nokka, °':[24.278,0.5],
@@ -70,7 +70,7 @@ function mittaa(alku){
   // Lennon käyrät: sama ote kolmessa vauhdissa
   if(!alku||Karku.hahmot[alku.hahmo||'eka'].taidot.liidin){
     const sky=(up,v)=>{const g=empty(),b=g.bike;Object.assign(b,{x:208,z:-264,y:Maa.ground(208,-264),yaw:4.42,v,set:v});Object.assign(g.boy,{x:b.x,y:b.y,z:b.z,yaw:b.yaw});Karku.glide(g);run(g,1.5,{...quiet,set:v});Object.assign(b,{x:208,z:-264,y:Maa.ground(208,-264)+up,v});return g};
-    for(const kmh of [100,275,500]){const v=kmh/3.6,c={...quiet,set:v};
+    for(const kmh of [150,275,500]){const v=kmh/3.6,c={...quiet,set:v};
       let k=sky(60,v),from=k.bike.yaw;run(k,1,{...c,steer:.6});m['lento '+kmh+' kallistus, °']=k.bike.roll*deg;run(k,1,{...c,steer:.6});m['lento '+kmh+' kaarto 2 s, °']=abs(wrap(k.bike.yaw-from))*deg;
       k=sky(60,v);run(k,1,{...c,pull:.6});m['lento '+kmh+' nokka, °']=k.bike.pitch*deg}
     const k=sky(45,42);run(k,1.6,{...quiet,set:42,steer:1});let t=0;run(k,6,{...quiet,set:42},x=>{t+=h;return abs(x.bike.roll)*deg>5});m['lento suoristuu, s']=t;
