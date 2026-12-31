@@ -1,3 +1,5 @@
+import {TimerForms} from './timer-forms.tsx'
+import {splitTarget} from './instruments.ts'
 import {useState} from 'react'
 import {Check,Clock3,Flag,Plus,Trash2} from 'lucide-react'
 import {type Tree,type Node,type Data,treeNode,scoreEnabled,active,evaluate} from './tree.ts'
@@ -5,21 +7,22 @@ import {type Meter,makeReader,meterText} from './meters.ts'
 import {applyPicks,calculated,combined,methods,modeOf,pickOptions,removeInput,type Mode} from './composition.ts'
 import {type CardDraft,cardSteps,draftCard,initialSplit,sameName,visibleCards} from './guide.ts'
 import {Frame,LinkRow,Name,Suggestions,type Base} from './guide-ui.tsx'
-import {Calculation,controlFields,controlOf,controls,NumberBox,sentence,ValueFields} from './metric-edit.tsx'
+import {fresh,Calculation,controlFields,controlOf,controls,NumberBox,sentence,ValueFields} from './metric-edit.tsx'
 import {CardPicker} from './card-picker.tsx'
 import {GoalFields,GoalCurve} from './goal-controls.tsx'
 import {changeTarget,quickGoal} from './goal-table.ts'
 import {SymbolPicker} from './symbols.tsx'
 import {SymbolIcon} from './history.tsx'
-import {viewList} from './views.ts'
-import {timed,required,linkedForm} from './duration.ts'
+import {required,timed} from './duration.ts'
 import {summaries} from './entries.ts'
 
 const how={
+  rows:'Lisää yksi kirjaus kerrallaan. Valitse riville yksi tai useita lukuja, kuten määrä ja hinta.',
   button:'Kuittaa päivän suoritus yhdellä napautuksella. Sopii esimerkiksi salitreeniin.',
   amount:'Lisää tai vähennä määrää painamalla. Sopii vaikkapa vesilaseihin.',
+  spread:'Valitse päivän alin ja ylin arvo sekä piste niiden väliltä. Nosta sitä kohtaa, joka kuvasi päivääsi parhaiten.',
   slider:'Vedä arvo asteikolle. Voit arvioida esimerkiksi vireystilaa.',
-  number:'Kirjoita tarkka lukema, kuten paino kiloina.',
+  number:'Kirjoita tarkka lukema tai säädä sitä liu’uttamalla sormea luvun päällä.',
   choice:'Valitse yksi nimeämistäsi vaihtoehdoista.',
   multi:'Valitse monta vaihtoehtoa. Niiden arvot lasketaan yhteen.',
   timer:'Ajanotto on samalla kirjaus. Päivän arvoksi tulee kesto minuutteina.'
@@ -27,9 +30,10 @@ const how={
 const why:Record<Mode,string>={
   weighted:'Yhdistä erilaisia asioita yhdeksi luvuksi välille 0–100. Päätät itse, kuinka paljon kukin vaikuttaa.',
   SUMMA:'Laske yhteen esimerkiksi usean liikuntalajin minuutit.',KA:'Saat valittujen lukemien keskiarvon.',
+  score:'Muunna yksi lukema tai jakson tulos pisteiksi. Valitse ensin lähde ja muotoile käyrä.',
   raw:'Seuraa yhtä tietoa, kuten viimeisen viikon treeniminuutteja.',MIN:'Näytä pienin valituista arvoista.',
   MAX:'Näytä suurin valituista arvoista.',difference:'Vähennä ensimmäisestä arvosta muut arvot.',
-  ratio:'Jaa ensimmäinen arvo seuraavalla.',formula:'Kirjoita oma lasku. Valitut lähteet saavat kirjaimet A, B, C…'
+  ratio:'Jaa ensimmäinen arvo seuraavalla.',formula:'Poimi lähteet ja kirjoita lasku niiden nimillä.'
 }
 export function TimeChoice({t,n,patch}:{t:Tree,n:Node,patch:(p:Partial<Node>)=>void}){
   const has=timed(t,n)
@@ -38,9 +42,7 @@ export function TimeChoice({t,n,patch}:{t:Tree,n:Node,patch:(p:Partial<Node>)=>v
       <div className="guide-list">{['Ei käytössä','Valinnainen','Pakollinen'].map((label,i)=><LinkRow key={label} label={label}
         note={['Kirjaa ilman ajanottoa.','Voit kuitata myös ilman kestoa. Puuttuva aika jää pois keskiarvosta.','Kirjauksen voi vahvistaa vasta, kun kesto on tiedossa.'][i]}
         selected={i===(!has?0:required(n)?2:1)} click={()=>patch({timer:i>0,durationRequired:i===2})}/>)}</div>}
-    {has&&<><label className="edit-line">Nyt-lomake<select value={linkedForm(t,n)??''} onChange={e=>patch({timerForm:e.target.value})}>
-      <option value="">Ei liitettyä lomaketta</option>{viewList(t).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
-    </select></label><p className="guide-note">Kun ajanotto on päällä, voit avata tämän lomakkeen plussasta. Voit myös liittää lomakkeen myöhemmin.</p></>}
+    {has&&<TimerForms {...{t,n,patch}}/>}
   </>
 }
 function Sources({s,n,recent,put}:{s:Data,n:Node,recent:string[],put:(m:Meter)=>void}){
@@ -49,7 +51,7 @@ function Sources({s,n,recent,put}:{s:Data,n:Node,recent:string[],put:(m:Meter)=>
   const shortcuts=visibleCards(s.tree).filter(v=>v.id!==n.id).sort((a,b)=>
     (recent.indexOf(a.id)<0?100:recent.indexOf(a.id))-(recent.indexOf(b.id)<0?100:recent.indexOf(b.id)))
     .map(v=>{
-      const key=mode==='weighted'&&scoreEnabled(s.tree,v)?'score:'+v.id:v.calc?'value:'+v.id:v.id
+      const key=mode==='weighted'&&scoreEnabled(s.tree,v)&&!v.calc?.scale?'score:'+v.id:v.calc?'value:'+v.id:v.id
       return opts.find(o=>o.source===key&&!o.blocked)
     }).filter(o=>!!o).slice(0,5)
   function remove(i:number){
@@ -96,7 +98,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
     name:m?['Mitä haluat laskea?','Laskettava mittari kokoaa tietoa muista korteista. Anna sille nimi, jonka tunnistat etusivulla.']:
       ['Mitä haluat seurata?','Yksi kortti seuraa yhtä asiaa. Voit asettaa sille tavoitteen tai kerätä pelkkiä kirjauksia.'],
     type:['Miten haluat kirjata sen?','Valitse tapa, joka tuntuu arjessa helpoimmalta. Kestoa voit seurata myös muiden kirjaustapojen rinnalla.'],
-    values:['Millaisia arvoja kirjaat?',n.kind==='choice'?'Nimeä vaihtoehdot ja anna niille arvot. Voit käyttää niitä myöhemmin laskuissa.':
+    values:['Millaisia arvoja kirjaat?',type==='rows'?'Nimeä rivi ja valitse tiedot. Napauta tietoa vaihtaaksesi sen nimen tai kirjaamistavan.':n.kind==='choice'?'Nimeä vaihtoehdot ja anna niille arvot. Voit käyttää niitä myöhemmin laskuissa.':
       'Valitse yksikkö ja sopiva asteikko. Päivän arvo ratkaisee, korvaako uusi kirjaus aiemman vai yhdistetäänkö useita havaintoja.'],
     time:['Haluatko seurata kestoa?', 'Ajanoton voi aloittaa Nyt-osiosta tai keston voi lisätä jälkikäteen. Minuutit ja suorituskerrat saa myös erikseen laskuihin.'],
     intent:['Haluatko suunnitella etukäteen?', 'Aion merkitsee suunnitelman. Toteutuminen kirjautuu vasta, kun kuittaat suorituksen tai annat arvon.'],
@@ -115,7 +117,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
   else if(page==='sources'&&m&&['ratio','difference'].includes(method)&&m.inputs.length<2)problem='Valitse vähintään kaksi lähdettä.'
   else if(['values','combine','amount','check'].includes(page)&&issue&&!(missingGoal&&!last&&issue.startsWith('Tarkista tavoite')))problem=issue
   if(last&&failed)problem='Tarkista tallennustila ennen jatkamista.'
-  const submit=()=>{if(!problem){if(last)save(tree,n.id);else move(i+1)}}
+  const submit=()=>{if(!problem){if(last)save(!m&&n.goal&&!d.before?.goal?splitTarget({...s,tree},treeNode(tree,n.id)!,fresh()):tree,n.id);else move(i+1)}}
   const title=captions[page]
   const duplicate=page==='name'&&name&&t.nodes.some(o=>o.id!==n.id&&active(t,o)&&sameName(o.label,name))
   const options=page==='method'&&m?pickOptions(current,n.id):[]
@@ -130,7 +132,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
       {duplicate&&<p className="guide-note">Sinulla on jo samanniminen kortti. Eri nimet helpottavat tunnistamista.</p>}
     </>}
     {page==='type'&&<div className="guide-list">{(Object.keys(how) as (keyof typeof how)[]).map(k=>
-      <LinkRow key={k} label={controls[k]} note={how[k]} selected={type===k} disabled={frozen&&!['slider','amount','number'].includes(k)}
+      <LinkRow key={k} label={controls[k]} note={how[k]} selected={type===k} disabled={frozen&&!['slider','amount','number','spread'].includes(k)}
         click={()=>{
           if(k===type)return
           const next={...n,...controlFields(n,k,d.before,n)}
@@ -140,14 +142,14 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
           }
           set(next)
         }}/>)}</div>}
-    {page==='values'&&<div className="metric-section"><ValueFields n={n} frozen={frozen} patch={patch} reset={()=>{}}/></div>}
+    {page==='values'&&<div className="metric-section"><ValueFields s={s} n={n} frozen={frozen} patch={patch} existingRows={!!d.before?.rowSpec} reset={()=>{}}/></div>}
     {page==='time'&&<TimeChoice t={t} n={n} patch={patch}/>}
     {page==='intent'&&<div className="guide-list">
       <LinkRow icon={<Flag size={19}/>} selected={!!n.plan} label="Aion" note="Näytä aikomus omana painikkeenaan kirjauksissa." click={()=>patch({plan:!n.plan})}/>
       {n.field&&type!=='timer'&&<LinkRow icon={<Check size={19}/>} selected={!!n.check} label="Erillinen kuittaus" note="Voit merkitä tehdyksi myös antamatta lukemaa." click={()=>patch({check:!n.check})}/>}
     </div>}
     {page==='target'&&<div className="guide-list">
-      <LinkRow label="Aseta tavoite" selected={!!n.goal} note="Valitse seuraavaksi määrä ja jakso." click={()=>{
+      <LinkRow label="Aseta tavoite" selected={!!n.goal} note={!m&&!d.before?.goal?'Luo kirjauksen rinnalle erillinen tavoitemittari.':'Valitse seuraavaksi määrä ja jakso.'} click={()=>{
         if(!n.goal)set(type==='timer'?{...n,method:'sum',period:7,goal:60}:quickGoal(n))
       }}/>
       <LinkRow label={d.before?.goal?'Poista tavoite':'Ei vielä'} selected={!n.goal} note={m?'Seuraa laskun tulosta sellaisenaan.':'Voit asettaa tavoitteen myöhemmin.'}
@@ -163,7 +165,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
         <GoalCurve store={current} n={n} change={set} result={evaluate({...current,scoreRules:undefined},n,date)}/></details>}
     </div>}
     {page==='method'&&m&&<div className="guide-list">{(Object.keys(why) as Mode[]).map(k=>
-      <LinkRow key={k} label={methods[k]} note={why[k]} selected={method===k} disabled={k==='raw'&&m.inputs.length>1}
+      <LinkRow key={k} label={methods[k]} note={why[k]} selected={method===k} disabled={(k==='raw'||k==='score')&&m.inputs.length>1}
         click={()=>{if(k!==method)put(combined(m,m.inputs,options,k))}}/>)}</div>}
     {page==='sources'&&m&&<Sources s={current} n={n} recent={recent} put={v=>put(initialSplit(m,v,!!d.before))}/>}
     {page==='combine'&&m&&<Calculation s={current} date={date} n={n} guided update={put} issue={issue}/>}
@@ -173,6 +175,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
         <p>{sample?.value!=null?'Tänään '+meterText(m,sample.value):'Tulos näkyy, kun tarvittavat tiedot on kirjattu.'}</p></>:
         <><p>{controls[type]}{n.repeat?' · '+summaries[n.repeat]:''}{n.plan?' · Aion':''}</p>
           {duration&&<p><Clock3 size={15}/> Kesto {required(n)?'vaaditaan':'on valinnainen'}</p>}</>}
+      {!m&&n.goal&&!d.before?.goal&&<p>Tallennetaan havainto ja erillinen mittari sen pisteille.</p>}
       <p>{sentence(n)||'Ei erillistä tavoitetta'}</p>
     </div>}
   </Frame>

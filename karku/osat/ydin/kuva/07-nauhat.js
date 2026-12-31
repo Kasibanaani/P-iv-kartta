@@ -1,12 +1,12 @@
   /* ---- Kiinteät nauhat: tiet ja vesi ---- */
   function strip(data,index,layout,stride){
-    const v=gl.createVertexArray(),big=data.length/(stride/4)>65535;
+    const v=gl.createVertexArray(),vertices=gl.createBuffer(),indices=gl.createBuffer(),big=data.length/(stride/4)>65535;
     gl.bindVertexArray(v);
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER,vertices);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
     layout.forEach(([n,at],i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride,at)});
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,big?new Uint32Array(index):new Uint16Array(index),gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,indices);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,big?new Uint32Array(index):new Uint16Array(index),gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return {v,n:index.length,type:big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT};
+    return {v,vertices,indices,n:index.length,type:big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT};
   }
   const roadParts=Maa.koe?[]:(()=>{
     const out=[],joints=Maa.roads.slice(1).filter(r=>r.kind!==2).flatMap(r=>[r.line[0],r.line[r.line.length-1]]);

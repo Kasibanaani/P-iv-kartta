@@ -281,6 +281,8 @@ async function maisemat(b,tiedosto,nimi,query) {
   const p = await vapaaAjo(b,tiedosto,query);
   const kuvat=[];
   await p.evaluate(()=>{karkuTila().g.zombies=[]});
+  // Vertailu koskee maisemaa. Pyörän ja liitimen nappi siirtyivät Emilin pyynnöstä 30.12.2026, joten ne piilotetaan molemmista versioista.
+  await p.addStyleTag({content:'#deed,#sail{visibility:hidden!important}'});
   for (const piste of otokset) {
     const paikka = await p.evaluate(sijoita,piste);
     const id = nimi+'-'+piste.join('-');
@@ -366,6 +368,8 @@ async function kierros(b,koko) {
   await avaa(p,'',true);
   assert.match(await p.textContent('#escapeInfo'),/Paras aika/);
   await napauta(p,'#free');
+  // Liidin aukeaa vasta 150:ssä. Avoin niitty, sama kuin selain.cjs:n lentotestissä.
+  await p.evaluate(()=>{const {g}=karkuTila(),b=g.bike;Object.assign(b,{x:208,z:-264,y:Maa.ground(208,-264),yaw:4.42,v:43,set:43});Object.assign(g.boy,{x:b.x,y:b.y,z:b.z});askeleet(1)});
   await napauta(p,'#sail');
   await p.evaluate(()=>{askeleet(98);askeleet(2,true)});
   assert.equal(await p.getAttribute('#sail','aria-pressed'),'true');
@@ -376,7 +380,7 @@ async function kierros(b,koko) {
     const alku=b.y-Maa.ground(b.x,b.z);
     let i=0;
     try {
-      Karku.advance=(g,h,c)=>askel(g,h,{...c,set:100/3.6,pull:-.32,brake:i<2 ? 1 : 0});
+      Karku.advance=(g,h,c)=>askel(g,h,{...c,set:150/3.6,pull:-.32,brake:i<2 ? 1 : 0});
       for (;i<600 && b.wing;i++) askeleet(1);
     } finally { Karku.advance=askel }
     askeleet(30);

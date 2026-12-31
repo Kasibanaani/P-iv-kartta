@@ -1,13 +1,13 @@
 #!/bin/sh
 # Kaikki testit rinnakkain, noin minuutti. Peli kootaan ensin osista väliaikaiseen tiedostoon, joten index.html:ää ei tarvitse viedä haarassa.
-# Yksi osa: sh aja.sh ajo | lento | jalan | ikkunat | tietokone | kamera | ajat | vartio | pako | muu | kuorma. Julkaistu versio: PELI=../index.html sh aja.sh
+# Yksi osa: sh aja.sh ajo | lento | jalan | taistelu | ikkunat | tietokone | kamera | ajat | vartio | pako | muu | kuorma. Julkaistu versio: PELI=../index.html sh aja.sh
 set -eu
 cd "$(dirname "$0")"
 loki=$(mktemp -d)
 trap 'rm -rf "$loki"' EXIT
 if [ -z "${PELI:-}" ]; then PELI="$loki/index.html"; python3 ../kokoa.py "$PELI"; else PELI=$(realpath "$PELI"); fi
 export PELI
-osat="${*:-pako muu vartio ajo lento jalan ikkunat tietokone kamera ajat}"
+osat="${*:-pako muu vartio ajo lento jalan taistelu ikkunat tietokone kamera ajat}"
 n=0;tyot="";tulos=0;kuorma=""
 [ $# = 0 ] && kuorma=1
 for o in $osat; do

@@ -102,11 +102,11 @@ def exercise(browser,w):
             return button.closest('dialog').scrollTop===0&&button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))
         }""")
         c('Jatka');c('Tallenna kortti');c('Sulje opas')
-        node=tree()['nodes'][0]
+        node=tree()['nodes'][1]
         assert node['curveX']==[x for x,y in pos]
         assert [node['curve'][x] for x,y in pos]==[y for x,y in pos]
         assert len(node['curve'])==101 and node['curve']==sorted(node['curve'])
-        p.reload();c('Tavoitteet');c('Muokkaa korttia · Salitreeni')
+        p.reload();c('Tavoitteet');c('Muokkaa korttia · Salitreeni · pisteet')
         plot=p.locator('.metric-form .score-plot')
         center(plot)
         assert positions(plot)==pos
@@ -115,7 +115,7 @@ def exercise(browser,w):
         updated=positions(plot)
         assert updated[0][0]<pos[0][0] and updated[0][1]>pos[0][1]
         c('Tallenna kortti')
-        assert tree()['nodes'][0]['curveX']==[x for x,y in updated]
+        assert tree()['nodes'][1]['curveX']==[x for x,y in updated]
         if w>=960:
             c('Muokkaa taulukkona')
             p.locator('.grid-curve').first.click()
@@ -125,7 +125,7 @@ def exercise(browser,w):
             plot.locator('.curve-knot').last.press('ArrowLeft')
             mark('curve-grid')
             c('Tallenna muutokset')
-            assert tree()['nodes'][0]['curveX'][2]==updated[2][0]-1
+            assert tree()['nodes'][1]['curveX'][2]==updated[2][0]-1
         assert not errors,errors
         print(browser.browser_type.name,w,h,'Pistekäyrä OK',box['width'],box['height'],pos,flush=True)
     except Exception:

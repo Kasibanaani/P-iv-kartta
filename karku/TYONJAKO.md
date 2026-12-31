@@ -1,6 +1,6 @@
 # Karku · työnjako usealle istunnolle
 
-Päivitetty 29.12.2026. Tekijä Claude, Emilin pyynnöstä. Lukijat: **Dot** (käynnistää, tarkistaa ja liittää muiden työn), **istunnot** (koodaavat) ja **Claude** (ydin, Emil käynnistää itse).
+Päivitetty 30.12.2026. Tekijä Claude, Emilin pyynnöstä. Lukijat: **Dot** (käynnistää, tarkistaa ja liittää muiden työn), **istunnot** (koodaavat) ja **Claude** (ydin, Emil käynnistää itse).
 
 **Tavoite:** sama laakso kahdessa ajassa (nykyaika ja tulevaisuus) ja kahdella hahmolla, niin että tuntuma ja ilme pysyvät samoina tekijästä riippumatta. Ensin yksi paikka kuntoon, vasta sitten lisää paikkoja. Emil tekee luovat päätökset.
 
@@ -124,7 +124,9 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 | S3 | tekstiehdotukset toimitettu (29.12.) | suunnittelu, ei koodia | | Emilin valinnat; olemassa oleva kuvitus säilyy |
 | S4 | **valmis** – WebKit-pako ja lento testattu | `karku/t` | `e0a46898` | fyysinen iPhone |
 | R | **julkaistu** – 14 rakennus- ja rakennelmamallia | `karku/r` | `37504661` | |
+| R2 | **julkaistu 30.12.** – köynnökset raunioiden seinillä | `karku/r2` | `4d1763c7` → `b586989e`, [Pages 52758909292](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52758909292) | fyysinen iPhone |
 | L | **julkaistu** – luontomallit | `karku/l` | `f756e330` | |
+| L2 | **julkaistu 30.12.** – elävät metsät, sammal ja köynnökset | `karku/l2` | `af226ce8` → `2b65ad59`, [Pages 52745971355](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52745971355) | fyysinen iPhone |
 | V | **julkaistu** – kolme vuorokaudenaikaa ja äänimaisema | `karku/v` | `075d66ec` | |
 | H | odottaa | | | hahmon valinta (S3) |
 | T | **julkaistu** – vertailutesti ja raportit | `karku/t` | `e0a46898` | |
@@ -137,32 +139,33 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 
 ## 7b. Uusi ympäristö- ja moottoriaalto (29.12.2026 klo 22.30)
 
-Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, ydintiedostojen omistajuutta ja rinnakkaisten istuntojen määrää koskevan rajauksen **vain näissä tehtävissä**. Muut säännöt, erityisesti nykyisen pelin säilyttäminen, yhden tiedoston omistajuus, erilliset haarat ja testit, jäävät voimaan. Ei uusia lopullisia paikkoja ennen Emilin valintaa. Nykyinen kartta siirrettävissä; ei ennalta päätettyä maailmankokorajaa. Kokeilut omien osoitteiden taakse.
+Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, ydintiedostojen omistajuutta ja rinnakkaisten istuntojen määrää koskevan rajauksen **vain näissä tehtävissä**. Muut säännöt, erityisesti nykyisen pelin säilyttäminen, yhden tiedoston omistajuus, erilliset haarat ja testit, jäävät voimaan. Ei uusia lopullisia paikkoja ennen Emilin valintaa. Nykyinen kartta siirrettävissä; ei ennalta päätettyä maailmankokorajaa. Kokeiluilla on omat osoitteensa. M1c:n Koetilat-valikko näyttää pääpelin ja seitsemän julkaistua kokeilua. Keskeneräiset työt pysyvät piilossa.
 
 | Tunnus | Tehtävä | Haara | Omat tiedostot | Tila / odottaa |
 |---|---|---|---|---|
-| M1 | Yhteiset liitoskohdat (a), sitten suuri maailma (b) | `karku/m1a`, myöhemmin `karku/m1b` | `osat/ydin/`, `kokoa.py` | M1a hyväksytty ja julkaistu `1225f23d` (Pages 52626968923); M1b käynnistetään |
-| M2 | Puoliavoin lato ja saman rakennuksen raunio | `karku/m2` | `osat/sarjat/malli/`, myöhemmin mitat PERUSOHJE.md:hen Dotin kautta | mallipari etähaarassa `9a94b160`; korjattu kamera ja 158+26 tarkistusta läpi, odottaa liitosta |
-| P1 | Yksi kuvitettu kohtauskokeilu | `karku/p1` | `osat/kohtaukset/`, `kuvat/` (vain optimoitu kuva), alkuperäinen yksityiseen repoon | kohtaus `b92fb88` etähaarassa; ovikoe ja paluu läpi, odottaa liitosta |
-| L1 | Suuren laitoksen pohjapiirrosvaihtoehdot, sitten kuori | `karku/l1` | `osat/laitos/` | pohja B valittu; kuori käynnistetään hyväksytystä M1a:sta, oma sisäkamerakorjaus |
-| N1 | Toisen hahmon asun kolme kulumisastetta pelin mallissa | `karku/n1` | `osat/hahmot/toka/` | A valittu, kengät kuluneet; valmis `b94be2d`, testit läpi, odottaa liitosta |
+| M1 | Yhteiset liitoskohdat (a), sitten suuri maailma (b) | `karku/m1a`, myöhemmin `karku/m1b` | `osat/ydin/`, `kokoa.py` | M1a julkaistu `1225f23d`; M1b `22dde72f` hyväksytty ja julkaistu `36f18a8f`, Pages 52662791980, puhelinkoe `?maailma=iso` |
+| M1c | Koetien ajokameran tahdistus ja Koetilat päävalikkoon | `karku/m1c` | `osat/sivu.html`, `osat/ydin/ohjaus.js` | `9020dc15` julkaistu 30.12.2026 versiossa `6d3711b2`, [Pages 52720403565](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52720403565). [Päävalikko](https://kasibanaani.github.io/P-iv-kartta/karku/) → Koetilat → Koetie. Odottaa iPhonen uusintakoetta. |
+| M2 | Puoliavoin lato ja saman rakennuksen raunio | `karku/m2` | `osat/sarjat/malli/`, myöhemmin mitat PERUSOHJE.md:hen Dotin kautta | mallipari julkaistu `b42e1fb9`, Pages 52638739270; 24/24 läpikulut, 12/12 kamera, odottaa Emilin puhelinkoetta |
+| P1 | Yksi kuvitettu kohtauskokeilu | `karku/p1` | `osat/kohtaukset/`, `kuvat/` (vain optimoitu kuva), alkuperäinen yksityiseen repoon | kohtaus `b92fb88` julkaistu `088d76c4`, Pages 52669761120; odottaa puhelinkoetta `?kohtaus=tupa` |
+| L1 | Suuren laitoksen pohjapiirrosvaihtoehdot, sitten kuori | `karku/l1` | `osat/laitos/` | kuori `add201f2` julkaistu `cec21e43`, Pages 52666425473, odottaa puhelinkoetta `?paikka=laitos` |
+| N1 | Toisen hahmon asun kolme kulumisastetta pelin mallissa | `karku/n1` | `osat/hahmot/toka/` | A valittu, kengät kuluneet; `b94be2d` julkaistu `0090b70a`, Pages 52674315385, kasvot tilapäiset, odottaa puhelinkoetta |
 | K1 | Kolme karttaehdotusta | yksityinen repo, main | `master-tiedot/karku/kartta-ehdotukset.md` | maantieteellinen luonnos valittu; tarkat paikat ja välimatkat auki, ei koodia |
-| T | Riippumaton testaus | `karku/t1` | uudet `testit/` ja `loydokset/` | lähtötestit valmiit `918f2917`; korjattu M1a hyväksytty `64a21597`: 80 kuvaparia identtisiä; raportti odottaa liitosta |
+| T | Riippumaton testaus | `karku/t1` | uudet `testit/` ja `loydokset/` | lähtötestit valmiit `918f2917`; M1a-raportti liitetty `c5f96c61`; M1b hyväksytty `8196413f`, raportti julkaistu `2b1622b6`, Pages 52663783032 |
 
 M1 on ainoa ydintiedostojen omistaja tässä aallossa, myös Clauden aiemmin omistaman ytimen osalta. M1a:n rajapinnat: automaattinen sarjojen mukaanotto, molempien aikojen mallit ja mitat, tarpeen mukaan valmistelu ja vapautus, seinäkohtaiset törmäykset, kohtausten avaaminen ja paluu, erillinen tila ja katseluosoite. Katselu-, kohtaus- ja laitoskokeet eivät muuta oletuspeliä tai `karku:v1`:tä. M1b aloitetaan vasta testatun a:n julkaisun jälkeen; siemenpohjaiset palat, tieverkko ja koetie, 10/100/250/500/1 000 km numeeriset vakauskokeet (1 000 km on tekninen testiraja, ei maailman koko); ei kartan kokopäätöstä.
 
-**Sarjat:** M1a julkaistu 30.12. klo 00.25; käynnistetään ensimmäiset malliparit. M1a:n liittämisen jälkeen enintään noin kahdeksan yhtäaikaista sarjaistuntoa. Oma `karku/sarja-<nimi>` ja `osat/sarjat/<nimi>/`. Ensierä keskusta, teollisuus, maatilat, mökit, huoltoasemat, rautatie, järvenrannat, suo/erämaa. Kukin tekee ensin yhden mallin kummassakin ajassa, kuvavalinta ennen 6–10 mallin laajennusta. Puoliavoimet rakenteet vasta M2:n hyväksynnän jälkeen. Toisen erän aiheita ovat kerrostaloalue, satama, koulu/urheilu, sairaala/pelastusasema, tunturi ja vartioitu alue. Dot kokoaa kuvat ja hallitsee liittämisen.
+**Sarjat:** M1a julkaistu 30.12. klo 00.25; kaikki kahdeksan ensimmäistä malliparia valmistuivat klo 02.51 mennessä. M1a:n liittämisen jälkeen enintään noin kahdeksan yhtäaikaista sarjaistuntoa. Oma `karku/sarja-<nimi>` ja `osat/sarjat/<nimi>/`. Ensierä keskusta, teollisuus, maatilat, mökit, huoltoasemat, rautatie, järvenrannat, suo/erämaa. Kukin tekee ensin yhden mallin kummassakin ajassa, kuvavalinta ennen 6–10 mallin laajennusta. Puoliavoimet rakenteet vasta M2:n hyväksynnän jälkeen. Toisen erän aiheita ovat kerrostaloalue, satama, koulu/urheilu, sairaala/pelastusasema, tunturi ja vartioitu alue. Dot kokoaa kuvat ja hallitsee liittämisen.
 
 | Sarja | Haara | Omat tiedostot | Tila |
 |---|---|---|---|
-| keskusta | `karku/sarja-keskusta` | `osat/sarjat/keskusta/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| teollisuus | `karku/sarja-teollisuus` | `osat/sarjat/teollisuus/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| maatilat | `karku/sarja-maatilat` | `osat/sarjat/maatilat/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| mokit | `karku/sarja-mokit` | `osat/sarjat/mokit/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| huoltoasemat | `karku/sarja-huoltoasemat` | `osat/sarjat/huoltoasemat/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| rautatie | `karku/sarja-rautatie` | `osat/sarjat/rautatie/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| jarvenrannat | `karku/sarja-jarvenrannat` | `osat/sarjat/jarvenrannat/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
-| eramaa | `karku/sarja-eramaa` | `osat/sarjat/eramaa/` | käynnistetään yksi mallipari, molemmat ajat; ei puoliavoimia |
+| keskusta | `karku/sarja-keskusta` | `osat/sarjat/keskusta/` | mallipari `571bf673` testattu, odottaa kuvavalintaa |
+| teollisuus | `karku/sarja-teollisuus` | `osat/sarjat/teollisuus/` | mallipari `19d2c3d5` testattu, odottaa kuvavalintaa |
+| maatilat | `karku/sarja-maatilat` | `osat/sarjat/maatilat/` | mallipari `d01b4c74` testattu, odottaa kuvavalintaa |
+| mokit | `karku/sarja-mokit` | `osat/sarjat/mokit/` | mallipari `8135587` testattu, odottaa kuvavalintaa |
+| huoltoasemat | `karku/sarja-huoltoasemat` | `osat/sarjat/huoltoasemat/` | mallipari `3507ebe8` testattu, odottaa kuvavalintaa |
+| rautatie | `karku/sarja-rautatie` | `osat/sarjat/rautatie/` | mallipari `ca0c112` testattu, odottaa kuvavalintaa |
+| jarvenrannat | `karku/sarja-jarvenrannat` | `osat/sarjat/jarvenrannat/` | mallipari `63cbcfe9` testattu, odottaa kuvavalintaa |
+| eramaa | `karku/sarja-eramaa` | `osat/sarjat/eramaa/` | mallipari `622e1a00` testattu, odottaa kuvavalintaa |
 
 Kuormarajat ja nykyisen pelin kuvavertailu samat kuin ennen. Uutta kuvaa saa ladata vain P1:n avautuvassa erillisessä näkymässä (WebP, tavoite alle 300 kt); ei uusia kirjastoja. Laitoksen sisäkameran poikkeus on mahdollinen vain siellä, ei ulkona. Tässä aallossa ei käsitellä juonta julkisessa repossa.
 

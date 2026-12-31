@@ -416,11 +416,28 @@ const Maa=(()=>{
     }
     return far;
   }
-  return {clamp,sat,lerp,smooth,follow,wrap,noise,fbm,ridge,land,height,ground,slope,surface,water,grid,roadNear,roads,river,bridge,lineY,nearest,town,station,start,tunnel,goal,place,
+  const laakso={clamp,sat,lerp,smooth,follow,wrap,noise,fbm,ridge,land,height,ground,slope,surface,water,grid,roadNear,roads,river,bridge,lineY,nearest,town,station,start,tunnel,goal,place,
     get builds(){return nyt.builds},get props(){return nyt.props},get lamps(){return nyt.lamps},get fires(){return nyt.fires},get rails(){return nyt.rails},get posts(){return nyt.posts},get poles(){return nyt.poles},
     get trees(){return nyt.trees},get blocks(){return nyt.blocks},get round(){return nyt.round},get ramps(){return nyt.ramps},get aika(){return nyt.nimi},vaihda,erot:Erot,get korkeudet(){return Mitat[nyt.nimi]?.korkeus},
     sizes,hamlets,around,gap,clear,onBridge,field,axis,width,sarjat,koe,
     ...(koe?{ground:()=>0,height:()=>0,slope:()=>[0,0],surface:()=>({tar:1,dirt:0,grip:1}),water:()=>-99,roadNear:()=>null,onBridge:()=>false}:{}),
     maps:{H,tar,dirt,crop,woods,wet,level,roadD,NX,NZ,X0,Z0,X1,Z1,cell},PI,TAU,random,rand,main};
+  if(koe||!globalThis.location?.search||new URLSearchParams(location.search).get('maailma')!=='iso')return laakso;
+
+  /*ISOMAA*/
+  // Sijainnit ovat aina metrejä. Ainoastaan piirto vähentää liikkuvan nollakohdan.
+  const verkko=teeVerkko(laakso),alueet=teePalat(laakso,verkko);
+  const iso={verkko,palat:alueet.palat,paivita:alueet.paivita};
+  const metsikko=new WeakMap();
+  return Object.setPrototypeOf({
+    iso,land:verkko.height,height:verkko.height,ground:verkko.ground,slope:verkko.slope,
+    surface:verkko.surface,water:verkko.water,roadNear:verkko.roadNear,
+    around:alueet.around,clear:alueet.clear,
+    get trees(){
+      const t=laakso.trees;
+      if(!metsikko.has(t))metsikko.set(t,t.filter(alueet.puut));
+      return metsikko.get(t);
+    }
+  },laakso);
 })();
 if(typeof module!=="undefined")module.exports=Maa;

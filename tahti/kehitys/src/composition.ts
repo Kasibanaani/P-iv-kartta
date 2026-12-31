@@ -1,3 +1,5 @@
+import {defaultScale} from './scoring.ts'
+import {spreadNames} from './spread.ts'
 import {isBlank,type Tree,type Node,type Data,treeNode,lineage,buttonLike,active,rootOf} from './tree.ts'
 import {type SourceOption,type Meter,type Input,type Slot,newInput,letter,descriptor,sources,independent,meterKeys} from './meters.ts'
 import {distribute,redistribute,level} from './distribution.ts'
@@ -5,10 +7,12 @@ import {ringIds} from './rings.ts'
 import {tableRows} from './goal-table.ts'
 import {parseFormula} from './formula.ts'
 
-export const methods={weighted:'Painotus',raw:'Yksi arvo',KA:'Keskiarvo',SUMMA:'Summa',MIN:'Pienin',MAX:'Suurin',difference:'Erotus',ratio:'Suhde',formula:'Oma kaava'}
+export const methods={weighted:'Painotus',raw:'Yksi arvo',KA:'Keskiarvo',SUMMA:'Summa',MIN:'Pienin',MAX:'Suurin',difference:'Erotus',ratio:'Suhde',score:'Pisteytys',formula:'Oma kaava'}
 export type Mode=keyof typeof methods
-export const modeOf=(m:Meter)=>m.shortcut as Mode??(m.method==='default'?'weighted':m.method)
+export const modeOf=(m:Meter):Mode=>m.scale?'score':m.shortcut as Mode??(m.method==='default'?'weighted':m.method)
 export function calculation(m:Meter,method:Mode,inputs:Input[]){
+  if(method==='score')return {...m,method:'raw' as const,scale:m.scale??defaultScale(),inputs:inputs.slice(0,1),format:'points' as const,min:0,max:100,unit:'',formula:inputs[0]?.name??'A'}
+  if(m.scale)m={...m,scale:undefined}
   const names=inputs.map(i=>i.name)
   const formula=method==='difference'?names.join(' - '):method==='ratio'?names.join(' / '):method==='formula'?m.formula:method+'('+names.join('; ')+')'
   if(method==='raw')return {...m,method,inputs:inputs.slice(0,1),formula:names[0]??'A'}
@@ -17,7 +21,7 @@ export function calculation(m:Meter,method:Mode,inputs:Input[]){
 }
 export const emptyMeter=(label:string):Meter=>({label,method:'weighted',inputs:[],formula:'A',format:'points',min:0,max:100,unit:''})
 export function calculated(n:Node,m:Meter):Node{
-  return {...n,kind:'group',calc:m,control:undefined,repeat:undefined,
+  return {...n,...(m.scale?{goal:undefined,curve:undefined,curveX:undefined,upper:undefined,ceiling:undefined,precise:undefined}:{}),kind:'group',calc:m,control:undefined,repeat:undefined,
     field:{key:'virtual-'+n.id,unit:m.format==='minutes'?'min':m.format==='points'?'p':m.unit,max:m.max,min:m.min,label:n.label}}
 }
 
@@ -77,18 +81,24 @@ export function setWeight(inputs:Input[],i:number,v:number){
 export function combined(m:Meter,inputs:Input[],opts:SourceOption[],mode:Mode=modeOf(m)){
   const next={...calculation(m,mode,inputs),shortcut:mode}
   const item=inputs[0],source=opts.find(o=>o.source===item?.source)
+  if(mode==='score'){
+    if(!m.scale||m.inputs[0]?.source!==item?.source)next.scale=defaultScale(source)
+    return next
+  }
   const unit=item?.method==='count'?'kpl':source?.unit
   const same=inputs.every(i=>(i.method==='count'?'kpl':opts.find(o=>o.source===i.source)?.unit)===unit)
   if(source&&(mode==='raw'||same&&['KA','MIN','MAX'].includes(mode))){
     next.format=unit==='min'?'minutes':unit==='p'&&item.method!=='sum'?'points':'number'
     next.unit=unit??'';next.min=source.low;next.max=source.high
+  }else if(!same&&['KA','MAX','MIN','SUMMA','difference'].includes(mode)){
+    next.format='number';next.unit=''
   }else if(mode!==modeOf(m)&&['SUMMA','difference','ratio'].includes(mode)){
     next.format='number';next.unit=mode==='ratio'?'':unit??''
   }
   return next
 }
 
-export type Pick=SourceOption&{title:string,kind:string,owner?:string,blocked?:boolean}
+export type Pick=SourceOption&{title:string,kind:string,owner?:string,blocked?:boolean,primaryScore?:boolean,rowField?:boolean,alias?:boolean}
 const used=(m:Meter)=>{
   if(m.method==='formula')try{
     const vars=parseFormula(m.formula,m.inputs.map(i=>i.name)).used
@@ -110,9 +120,14 @@ function depends(s:Data,source:string,id:string,seen=new Set<string>()):boolean{
   return !!m&&used(m).some(i=>depends(s,i.source,id,seen))
 }
 export function sourceName(n:Node,source:string){
+  if(n.calc?.scale&&source==='value:'+n.id)return 'Pisteet'
+  if(n.control==='rows'&&n.rowSpec){
+    if(source===n.id)return n.rowSpec.countLabel
+    if(source.startsWith('row:'))return n.rowSpec.fields.find(f=>f.id===source.split(':')[2])?.label??'Tieto'
+  }
   const type=source.split(':')[0]
-  const labels:Record<string,string>={value:'Arvo',time:'Kesto',avgtime:'Keskikesto',runs:'Suorituskerrat',done:'Tehty',intent:'Aion',visits:'Havainnot',score:'Pisteet',total:'Toteuma',target:'Tavoite',rate:'Täyttö %'}
-  if(source===n.id||source===n.source)return buttonLike(n)?'Tehty':n.field?.unit==='sarjaa'?'Sarjat':n.field?.unit==='min'?'Aika':n.field?.unit?.startsWith('/')?'Arvo '+n.field.unit:n.field?.unit||'Arvo'
+  const labels:Record<string,string>={...spreadNames,value:'Arvo',time:'Kesto',avgtime:'Keskikesto',runs:'Suorituskerrat',done:'Tehty',intent:'Aion',visits:'Havainnot',score:'Pisteet',total:'Toteuma',target:'Tavoite',rate:'Täyttö %'}
+  if(source===n.id||source===n.source)return n.control==='spread'?'Painotettu keskiarvo':buttonLike(n)?'Tehty':n.field?.unit==='sarjaa'?'Sarjat':n.field?.unit==='min'?'Aika':n.field?.unit?.startsWith('/')?'Arvo '+n.field.unit:n.field?.unit||'Arvo'
   return labels[type]??'Arvo'
 }
 export function pickOptions(s:Data,target?:string):Pick[]{
@@ -120,11 +135,11 @@ export function pickOptions(s:Data,target?:string):Pick[]{
   return sources(s,'user-draft').map(opt=>{
     const owner=nodes.get(opt.source.split(':')[1]??opt.source)
     const blocked=!!target&&(owner?.id===target||depends(s,opt.source,target))
-    return {...opt,owner:owner?.id,kind:owner?sourceName(owner,opt.source):opt.unit||'Arvo',title:owner?owner.label:opt.label,blocked}
+    return {...opt,owner:owner?.id,rowField:owner?.control==='rows'&&(opt.source===owner.id||opt.source.startsWith('row:')),primaryScore:!!(owner?.formerId&&owner.goal),alias:!!owner?.calc?.scale&&opt.source==='score:'+owner.id,kind:owner?sourceName(owner,opt.source):opt.unit||'Arvo',title:owner?owner.label:opt.label,blocked}
   })
 }
 export function rowPicks(n:Node,opts:Pick[]){
-  const options=opts.filter(v=>v.owner===n.id)
+  const options=opts.filter(v=>v.owner===n.id&&!v.alias)
   const linked=n.source&&opts.find(v=>v.source===n.source)
   if(linked)options.unshift({...linked,kind:'Tehty',title:n.label})
   return options
@@ -138,7 +153,7 @@ export function applyPicks(m:Meter,selected:string[],opts:Pick[]):Meter{
   for(const key of selected){
     const opt=available.get(key)
     if(!opt||inputs.some(i=>i.source===key))continue
-    if(mode==='raw'){
+    if(mode==='raw'||mode==='score'){
       const current=inputs[0]
       const item=current?{...current,source:key,low:opt.low,high:opt.high}:addInput([],opt)[0]
       return combined(m,[item],opts)

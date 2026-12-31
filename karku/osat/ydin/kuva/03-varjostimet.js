@@ -8,7 +8,18 @@
 precision highp float;precision highp int;precision highp sampler2D;precision highp sampler2DShadow;
 uniform vec3 eye;uniform mat3 view;uniform vec2 lens;uniform float clock;
 uniform float air;uniform vec4 mood;uniform vec3 MIST,GLOW,KEY,lampP,lampD;uniform vec4 spot[4];
-const vec3 SUN=${glsl(sun)},LAMP=${glsl(lamp)};
+${iso?`#define ISO
+uniform vec2 origo,sijainti;
+uniform sampler2D pohja,laaksoraja;
+bool vanha(vec2 uv){
+  return all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))&&textureLod(laaksoraja,uv,0.).r>.999;
+}
+// 8 × 8 vaihtuvaa palaa. Pinta toistuu vain tekstuurimuistissa.
+// Kuosin vaihe pidetään pienenä myös hyvin kaukana laaksosta.
+vec2 kuvio(vec2 p){return p+mod(origo,10000.);}
+vec2 ruutu(vec2 p){return (p+mod(origo,2048.))/2048.;}
+float vaihtuu(vec2 p){return 1.-smoothstep(480.,650.,distance(p,eye.xz));}
+`:''}const vec3 SUN=${glsl(sun)},LAMP=${glsl(lamp)};
 vec3 rim(vec2 d){float s=max(dot(normalize(d),normalize(SUN.xz)),0.);return mix(MIST,GLOW,.92*s*s*s*s+.10*s);}
 `;
   const place=`
@@ -104,21 +115,45 @@ uniform sampler2D grain,ground,cover;uniform sampler2DShadow veil;uniform vec4 u
 const vec3 A=${glsl(sideways)},B=${glsl(upward)};
 void main(){
   vec3 n=normalize(N);vec2 q=P.xz;
+#ifdef ISO
+  q=kuvio(q);
+#endif
   float d=gl_FragCoord.w>0.?1./gl_FragCoord.w:1.,near=1./(1.+d*.022);
   vec4 broad=texture(grain,q*.0031),wide=texture(grain,q*vec2(.021,.0165)),fine=texture(grain,vec2(q.x*.17+q.y*.03,q.y*.13-q.x*.02)),tiny=texture(grain,vec2(q.x*.71+q.y*.08,q.y*.55));
   vec2 uv=(q-${mapFrom})*${mapScale};
+#ifdef ISO
+  uv=(P.xz+origo-${mapFrom})*${mapScale};
+#endif
+
   bool inside=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y))>.004;
+#ifdef ISO
+  inside=inside&&vanha(uv);
+  // Kaukaiset harjut rikkovat lähikuvion toiston myös tunturilta katsottaessa.
+  vec4 harju=texture(grain,mat2(.0004,.0003,-.0003,.0004)*q);
+  broad=mix(broad,harju,smoothstep(300.,1050.,d));
+#endif
   vec4 g=inside?texture(ground,uv):vec4(1.,0.,0.,1.),k=inside?texture(cover,uv):vec4(0.);
   float steep=n.y+(fine.z-.5)*.16+(wide.z-.5)*.20;
   // Kartan ulkopuolella metsä on maalattu rinteisiin.
   float far=smoothstep(.46,.52,broad.z*.55+wide.z*.45+.10*(n.y-.6))*(1.-smoothstep(200.,265.,P.y+60.*(broad.z-.5)))*smoothstep(.40,.62,n.y);
+#ifdef ISO
+  far=smoothstep(.36,.64,broad.z*.85+wide.z*.15)*(1.-smoothstep(180.,260.,P.y));
+#endif
   if(!inside)k.b=far;
+#ifdef ISO
+  vec4 paikka=texture(pohja,ruutu(P.xz));
+  float osuus=paikka.r>0.?vaihtuu(P.xz):0.,suo=paikka.a*osuus;
+  if(!inside){
+    k.gb=mix(vec2(0.,far),paikka.gb,osuus);
+    g.r=mix(1.,paikka.r,osuus);
+  }else suo=0.;
+#endif
   // Muodot liioitellaan: poikkeama tasaisesta ratkaisee sävyn. Sivellinvedot rikkovat rajan.
   vec3 m=normalize(n+(n-vec3(0.,1.,0.))*vec3(1.15,.2,1.15));
   float lit=smoothstep(.46,.60,g.r);
   vec3 r=P-center;vec2 s=vec2(dot(r,A),dot(r,B));
   if(max(abs(s.x),abs(s.y))<2.9)lit*=texture(veil,vec3(s/5.8+.5,clamp(.5-dot(r,LAMP)/9.-.004,0.,.999)));
-  vec2 e=q-under.xy;lit*=1.-under.w*exp(-dot(e,e)*under.z);
+  vec2 e=${iso?'P.xz':'q'}-under.xy;lit*=1.-under.w*exp(-dot(e,e)*under.z);
   float l=dot(m,LAMP)+dot((wide.xy-.5)*.26+(fine.xy-.5)*(.10+.42*near)+(tiny.xy-.5)*.34*near*near,vec2(-.55,.62))-smoothstep(.54,.72,fine.z*.6+wide.z*.4)*(.05+.09*near);
   float soft=.050+d*.00016;
   float hi=smoothstep(.50-soft,.50+soft,l)*lit,mid=smoothstep(.23-soft,.23+soft,l)*mix(.62,1.,lit);
@@ -128,7 +163,11 @@ void main(){
   float edge=(fine.z-.5)*.55+(tiny.z-.5)*.35*near;
   float w=smoothstep(.42,.54,k.b+edge*.6);
   L=mix(L,${c(m.metsa.valo)},w);M=mix(M,${c(m.metsa.puoli)},w);D=mix(D,${c(m.metsa.varjo)},w);
-  if(!inside||d>330.){float t=w*smoothstep(250.,420.,d);float c=step(.5,texture(grain,q*vec2(.046,.032)).z);L=mix(L,mix(${c(m.kaukometsa.valo[0])},${c(m.kaukometsa.valo[1])},c),t);M=mix(M,mix(${c(m.kaukometsa.puoli[0])},${c(m.kaukometsa.puoli[1])},c),t);D=mix(D,${c(m.kaukometsa.varjo)},t);}
+  if(!inside||d>330.){float t=w*smoothstep(250.,420.,d);float c=step(.5,texture(grain,q*vec2(.046,.032)).z);
+#ifdef ISO
+    c=mix(c,harju.z,smoothstep(330.,720.,d));
+#endif
+    L=mix(L,mix(${c(m.kaukometsa.valo[0])},${c(m.kaukometsa.valo[1])},c),t);M=mix(M,mix(${c(m.kaukometsa.puoli[0])},${c(m.kaukometsa.puoli[1])},c),t);D=mix(D,${c(m.kaukometsa.varjo)},t);}
   float c=smoothstep(.45,.55,k.g+edge*.5),row=smoothstep(-.25,.25,sin(q.x*2.05+q.y*.35+wide.z*2.)+(tiny.z-.5)*.9);
   float rows=mix(.55,row,near);
   L=mix(L,mix(${c(m.pelto.valo[0])},${c(m.pelto.valo[1])},rows),c);M=mix(M,mix(${c(m.pelto.puoli[0])},${c(m.pelto.puoli[1])},rows),c);D=mix(D,${c(m.pelto.varjo)},c);
@@ -136,6 +175,10 @@ void main(){
   L=mix(L,${c(m.sora.valo)},a);M=mix(M,${c(m.sora.puoli)},a);D=mix(D,${c(m.sora.varjo)},a);
   float t=smoothstep(.40,.56,k.r+edge*.62);
   L=mix(L,${c(m.tienpohja.valo)},t);M=mix(M,${c(m.tienpohja.puoli)},t);D=mix(D,${c(m.tienpohja.varjo)},t);
+#ifdef ISO
+  float rahka=smoothstep(.38,.80,suo+edge*.6);
+  L=mix(L,vec3(.81,.54,.28),rahka);M=mix(M,vec3(.55,.39,.29),rahka);D=mix(D,vec3(.25,.29,.32),rahka);
+#endif
   // Kallio lohkeaa jyrkänteessä, laella on lunta.
   float bare=smoothstep(.70,.655,steep);
   if(bare>0.){
@@ -146,9 +189,14 @@ void main(){
     float face=smoothstep(.55,.62,crag+.30*(l-.25));
     L=mix(L,mix(${c(m.kallio.valo[0])},${c(m.kallio.valo[1])},face),bare);M=mix(M,mix(${c(m.kallio.puoli[0])},${c(m.kallio.puoli[1])},face),bare);D=mix(D,mix(${c(m.kallio.varjo[0])},${c(m.kallio.varjo[1])},face),bare);
   }
+#ifndef ISO
   float snow=smoothstep(372.,390.,P.y+70.*(broad.z-.5)+34.*(wide.z-.5))*smoothstep(.45,.60,steep);
   L=mix(L,${c(m.lumi.valo)},snow);M=mix(M,${c(m.lumi.puoli)},snow);D=mix(D,${c(m.lumi.varjo)},snow);
+#endif
   vec3 u=mix(mix(D,M,mid),L,hi);
+#ifdef ISO
+  u=mix(u,mix(vec3(.40,.34,.36),vec3(.75,.53,.35),harju.z),smoothstep(600.,1800.,d)*.33);
+#endif
   // Lyhyet ruohonvedot antavat vauhdille vastinpinnan.
   float dash=smoothstep(.63,.69,tiny.z)*near*(1.-bare)*(1.-t*.6);
   u=mix(u,mix(D,L,hi*.7+.15),dash*.42);
@@ -160,24 +208,51 @@ void main(){
   /* ---- Tie: oma terävä nauha maan päällä ---- */
   const roadProgram=program(place+`
 layout(location=0) in vec3 at;layout(location=1) in vec4 b;out vec3 P;out vec4 T,F;
-void main(){P=at;T=b;F=mist(at);gl_Position=place(at);gl_Position.z-=.24*(.03/max(gl_Position.w,1.)+.0125)*(1.+.12*b.w);}`,tone+`
+void main(){P=at;
+#ifdef ISO
+  P.xz+=sijainti;
+#endif
+  T=b;F=mist(P);gl_Position=place(P);gl_Position.z-=.24*(.03/max(gl_Position.w,1.)+.0125)*(1.+.12*b.w);}`,tone+`
 in vec3 P;in vec4 T,F;out vec4 o;uniform sampler2D grain,ground;uniform sampler2DShadow veil;uniform vec4 under;uniform vec3 center;
 const vec3 A=${glsl(sideways)},B=${glsl(upward)};
 float line(float x,float w){float f=fwidth(x)*.75+.004;return smoothstep(w+f,w-f,abs(x))*min(1.,w/f*.9+.25);}
 void main(){
   float a=T.x,s=T.y,w=T.z,kind=T.w,u=abs(a);vec2 q=P.xz;
+#ifdef ISO
+  q=kuvio(q);
+#endif
   float d=1./gl_FragCoord.w,near=1./(1.+d*.03);
   vec4 wide=texture(grain,q*.017),fine=texture(grain,q*.13),tiny=texture(grain,q*.63);
   float rag=(fine.z-.5)*.62+(tiny.z-.5)*.30;
   bool walk=u>w;
   if(kind<.5&&u>w-.12+rag*.55)discard;
   if(kind>.5&&u>w+2.05+rag*.25)discard;
-  vec2 uv=(q-${mapFrom})*${mapScale};float lit=smoothstep(.42,.58,texture(ground,uv).r);
+#ifdef ISO
+  if(kind>2.5){if(u<w-.18+rag*.55)kind=0.;else if(u>w+.95+rag*.75)discard;}
+  else if(kind>1.5&&u>w+.48+rag*.75)discard;
+#endif
+  vec2 uv=(q-${mapFrom})*${mapScale};
+#ifdef ISO
+  uv=(P.xz+origo-${mapFrom})*${mapScale};
+#endif
+  float lit=smoothstep(.42,.58,texture(ground,uv).r);
+#ifdef ISO
+  if(!vanha(uv))
+    lit=mix(1.,smoothstep(.40,.63,texture(pohja,ruutu(P.xz)).r),vaihtuu(P.xz));
+#endif
   vec3 r=P-center;vec2 e=vec2(dot(r,A),dot(r,B));
   if(max(abs(e.x),abs(e.y))<2.9)lit*=texture(veil,vec3(e/5.8+.5,clamp(.5-dot(r,LAMP)/9.-.004,0.,.999)));
-  vec2 g=q-under.xy;lit*=1.-under.w*exp(-dot(g,g)*under.z);
+  vec2 g=${iso?'P.xz':'q'}-under.xy;lit*=1.-under.w*exp(-dot(g,g)*under.z);
   float worn=wide.z*.6+fine.z*.4;
   vec3 L=mix(${c(t.asfaltti.valo[0])},${c(t.asfaltti.valo[1])},smoothstep(.47,.53,worn)),D=mix(${c(t.asfaltti.varjo[0])},${c(t.asfaltti.varjo[1])},smoothstep(.47,.53,worn));
+#ifdef ISO
+  if(kind>1.5){
+    // Sorapiennar ja metsätien kaksi painunutta ajouraa.
+    float track=smoothstep(.48,.10,abs(u-.82)+rag*.15);
+    L=${c(m.sora.valo)}*(.96+.35*rag-.16*track);D=${c(m.sora.varjo)}*(1.+rag*.25-.11*track);
+    if(kind<2.5)L=mix(L,${c(m.niitty.valo[0])},.54*smoothstep(.38,.09,u+rag*.52));
+  }else
+#endif
   if(walk){L=${c(t.kaytava.valo)};D=${c(t.kaytava.varjo)};float seam=max(line(fract(s/1.1)-.5,.025),line(fract((u-w)/1.03)-.5,.03));L*=1.-.25*seam*near*1.6;D*=1.-.2*seam*near;}
   else{
     // Renkaiden kiillottamat urat, paikat ja halkeamat.
@@ -207,10 +282,19 @@ void main(){
   /* ---- Vesi ---- */
   const waterProgram=program(place+`
 layout(location=0) in vec4 at;out vec3 P;out vec4 F;out float W;
-void main(){P=at.xyz;W=at.w;F=mist(P);gl_Position=place(P);}`,tone+`
+void main(){P=at.xyz;
+#ifdef ISO
+  P.xz+=sijainti;
+#endif
+  W=at.w;F=mist(P);gl_Position=place(P);}`,tone+`
 in vec3 P;in vec4 F;in float W;out vec4 o;uniform sampler2D grain;
 void main(){
   vec3 d=P-eye;float l=length(d);d/=l;vec2 q=P.xz;
+#ifdef ISO
+  q=kuvio(q);
+  vec2 uv=(P.xz+origo-${mapFrom})*${mapScale};
+  if(vanha(uv)==(W < -90.))discard;
+#endif
   vec4 a=texture(grain,q*vec2(.052,.090)+clock*vec2(.006,.011)),b=texture(grain,q*vec2(.013,.021)-clock*vec2(.0021,.003));
   vec3 n=normalize(vec3((a.x-.5)*.34+(b.x-.5)*.20,1.,(a.y-.5)*.34+(b.y-.5)*.20)),r=reflect(d,n);
   float up=clamp(r.y,0.,1.),face=pow(1.-max(-d.y,0.),3.);
@@ -231,7 +315,7 @@ void main(){
   /* ---- Kappaleet: puut, talot, ajoneuvot ja hahmot samalla ohjelmalla ---- */
   const D=dyes(L.varit.autot,T.varit),dyeText='const vec3 DA['+D.A.length+']=vec3[]('+D.A.map(hex).join(',')+');const vec3 DB[8]=vec3[]('+D.B.map(hex).join(',')+');const vec3 DC[8]=vec3[]('+D.C.map(hex).join(',')+');\n';
   const shape=dyeText+`
-vec3 P,N;vec4 hue;float gloss,soft;
+vec3 P,N;vec4 hue;float gloss,soft;uniform vec4 leike[24];
 void form(){
   vec3 q=at,face=dir.xyz;hue=paint;gloss=dir.w;soft=0.;
   if(toAt.w>1.){
@@ -245,9 +329,20 @@ void form(){
   vec4 h=vec4(q,1.);
   P=vec3(dot(m0,h),dot(m1,h),dot(m2,h));
   // Tuuli taivuttaa latvaa ja ruohoa.
+#ifdef ISO
+  if(mark.x<0.){
+    float b=at.y*at.y*-mark.x;
+    vec3 vaihe=mod(vec3(origo.y*.07+origo.x*.05,origo.x*.7,origo.x*.09),6.283185);
+    P.x+=b*(sin(clock*1.3+P.z*.07+P.x*.05+vaihe.x)+.5*sin(clock*3.1+P.x*.7+vaihe.y));
+    P.z+=b*.6*sin(clock*1.7+P.x*.09+vaihe.z);
+  }
+#else
   if(mark.x<0.){float b=at.y*at.y*-mark.x;P.x+=b*(sin(clock*1.3+P.z*.07+P.x*.05)+.5*sin(clock*3.1+P.x*.7));P.z+=b*.6*sin(clock*1.7+P.x*.09);}
+#endif
   vec3 k=vec3(dot(vec3(m0.x,m1.x,m2.x),vec3(m0.x,m1.x,m2.x)),dot(vec3(m0.y,m1.y,m2.y),vec3(m0.y,m1.y,m2.y)),dot(vec3(m0.z,m1.z,m2.z),vec3(m0.z,m1.z,m2.z)));
   vec3 n=face/k;N=normalize(vec3(dot(m0.xyz,n),dot(m1.xyz,n),dot(m2.xyz,n)));
+  // Leikattu kappale: tason väärällä puolella olevat kärjet painuvat tasoon, joten leikkauspinta sulkeutuu itsestään.
+  if(mark.w<-.5){vec4 c=leike[int(-mark.w-.5)];float e=dot(c.xyz,P)+c.w;if(e<0.){P-=c.xyz*e;N=-c.xyz;hue.rgb=vec3(.47,.035,.055);gloss=.5;}}
 }
 `;
   const solid=program(place+attributes+shape+`
@@ -256,7 +351,14 @@ out vec3 n,v,Q,W;out vec4 C,F;out vec3 E;
 void main(){
   form();
   vec2 uv=(P.xz-${mapFrom})*${mapScale};
+#ifdef ISO
+  uv=(P.xz+origo-${mapFrom})*${mapScale};
+#endif
   float lit=mix(smoothstep(.36,.66,textureLod(ground,uv,1.).r),1.,min(mark.z,1.));
+#ifdef ISO
+  if(!vanha(uv))
+    lit=mix(1.,textureLod(pohja,ruutu(P.xz),0.).r,vaihtuu(P.xz)*(1.-min(mark.z,1.)));
+#endif
   n=N;v=normalize(eye-P);Q=at;W=P;C=hue;E=vec3(gloss,lit,mark.x<-.06?0.:1.);if(E.z<.5)C.rgb*=.86;F=mist(P);
   gl_Position=place(P);
 }`,tone+`
@@ -269,7 +371,12 @@ void main(){
     float on=E.x<-.8?1.:mix(.80,1.25,mood.x);
     o=vec4(mix(a*on,F.rgb,F.a*.55),1.);return;
   }
+#ifdef ISO
+  vec2 kuv=kuvio(W.xz);
+  float gloss=E.x,brush=texture(grain,kuv*.21+W.y*vec2(.17,.31)).z*.6+texture(grain,vec2(kuv.x-kuv.y,W.y)*.9).z*.4;
+#else
   float gloss=E.x,brush=texture(grain,W.xz*.21+W.y*vec2(.17,.31)).z*.6+texture(grain,vec2(W.x-W.z,W.y)*.9).z*.4;
+#endif
   a*=.955+.09*smoothstep(.46,.54,brush);
   float d=dot(m,KEY)+(C.a-.86)*.9+(brush-.5)*.10;
   float light=smoothstep(.20,.30,d)*E.y,half_=smoothstep(-.30,-.18,d);
@@ -390,6 +497,9 @@ layout(location=0) in vec2 at;layout(location=1) in vec4 a;uniform vec3 wind;uni
 out float K;out vec2 T;out vec3 U;
 void main(){
   vec3 size=vec3(26.,13.,34.),q=a.xyz*size+vec3(.7,-.35,.25)*clock+vec3(sin(clock*.9+a.w*40.),sin(clock*1.3+a.x*30.),0.)*.5;
+#ifdef ISO
+  q.xz-=mod(origo,size.xz);
+#endif
   q=eye+mod(q-eye+size*.5,size)-size*.5;
   vec3 e=q-wind*(at.y*.5+.5);
   vec4 g=place(e),h=place(q-wind),k=place(q);
@@ -410,8 +520,28 @@ in vec2 T;in vec4 F;out vec4 o;void main(){float a=T.y*smoothstep(1.,.75,abs(T.x
 layout(location=0) in vec4 at;layout(location=1) in float s;out vec2 T;out vec3 U;
 void main(){T=vec2(at.w,s);U=grade(vec3(1.02,.95,.80))+.10;gl_Position=place(at.xyz);}`,`
 in vec2 T;in vec3 U;out vec4 o;void main(){float a=smoothstep(0.,.05,T.y-(1.-T.x)*.92)*(.50+.36*step(.42,fract(T.y*4.6+.1)))*smoothstep(0.,.25,T.x);o=vec4(U*a,a);}`);
+  // Veriroiske: nestekalvo, joka repeää ensin reunoista, sitten säikeiksi terän suuntaan ja lopulta pisaroiksi. b on [matka radalla, ikä 0–1, paksuus, siemen].
+  const roiske=program(place+tone+`
+layout(location=0) in vec4 at;layout(location=1) in vec4 b;out vec4 T;out vec3 U;out float X,M;
+void main(){X=at.w;T=b;vec4 f=mist(at.xyz);U=grade(vec3(.56,.030,.055));M=f.a;gl_Position=place(at.xyz);}`,`
+in vec4 T;in vec3 U;in float X,M;out vec4 o;
+float h(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.3);return fract((p.x+p.y)*p.x*97.);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  float s=T.x,a=T.y,e=abs(X);vec2 q=vec2(s,X*.5)+T.w*vec2(7.3,3.1);
+  // Isot aukot ja lieverreunat ensin, sitten pitkät säikeet radan suuntaan, lopuksi helmeily katkoo säikeet pisaroiksi.
+  q.y+=(n(q*vec2(3.,2.))-.5)*.22;
+  float aukko=n(q*vec2(3.2,5.)+9.),saie=n(q*vec2(2.6,17.)),helmi=n(q*vec2(21.,15.)+5.);
+  float c=T.z*(1.08-e*e*.80)-aukko*(.62+.50*a)-saie*(.52+.50*a)-helmi*(.16+smoothstep(.06,.60,a)*.85)+.20*(1.-a);
+  if(c<=0.)discard;
+  float reuna=smoothstep(0.,.04,c);
+  // Ohut reuna on kirkkaampi, paksu kohta tumma, ja kiilto on harva pitkä viiru vain paksussa kohdassa.
+  vec3 k=mix(U*1.45+vec3(.05,.0,.0),U*.78,smoothstep(.05,.30,c));
+  k+=vec3(.46,.20,.19)*smoothstep(.80,.86,n(q*vec2(3.5,23.)+31.))*smoothstep(.12,.26,c)*(1.-a);
+  float v=reuna*(1.-M)*.97;o=vec4(k*v,v);
+}`);
   const beam=program(place+`
 layout(location=0) in vec3 at;uniform mat3 aim;out float K;
 void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Position=place(q);}`,'in float K;out vec4 o;void main(){o=vec4(vec3(1.,.86,.58)*K*.16,0.);}');
-    return {landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,beam};
+    return {landProgram,roadProgram,waterProgram,solid,inkProgram,shadow,blot,panorama,dome,sky,streak,trackProgram,smear,roiske,beam};
   }

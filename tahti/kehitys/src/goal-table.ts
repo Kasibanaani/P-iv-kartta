@@ -1,3 +1,4 @@
+import {specIssue} from './rows.ts'
 import {isBlank,type Data,type Tree,type Node,active,children,lineage,treeNode,replace,periodDays,scoreEnabled,append} from './tree.ts'
 import {checkMeter} from './meters.ts'
 import {localKey} from './model.ts'
@@ -46,6 +47,8 @@ export function changeTarget(n:Node,value?:number):Node{
 
 export function rowIssue(s:Data,n:Node){
   if(!n.label.trim())return 'Anna riville nimi.'
+  const problem=specIssue(n)
+  if(problem)return problem
   if(n.calc){
     const problem=checkMeter(s,'user-draft',n.id)
     if(problem)return problem
@@ -133,7 +136,7 @@ export function duplicateRow(n:Node,id:string):Node{
   // Duplicate the settings only. Manual values and check-ins need new storage keys.
   const key=n.calc?'virtual-'+id:id
   const label=n.label.slice(0,62)+' (kopio)'
-  return {...n,id,label,source:undefined,locked:false,changed:localKey(),options:n.options?.map(o=>({...o})),
+  return {...n,id,label,formerId:undefined,source:undefined,locked:false,changed:localKey(),options:n.options?.map(o=>({...o})),
     field:n.field&&{...n.field,label,key,area:undefined},calc:n.calc&&{...n.calc,label}}
 }
 export const allowedParents=(t:Tree,n:Node)=>t.nodes.filter(v=>active(t,v)&&!lineage(t,v).includes(n))

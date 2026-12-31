@@ -1,10 +1,13 @@
+import {fieldSource,fieldValue} from './rows.ts'
+import {part,spreadItem,spreadNames} from './spread.ts'
 import {dayTime,timed} from './duration.ts'
 import {ringIds} from './rings.ts'
 import {type Interval,validMix,rolling} from './windows.ts'
 import {clamp,duration,num,offset,scores} from './model.ts'
-import {isBlank,type Data, type Tree,allocation,markKey,active,buttonLike,path,rawValue,evaluate,scoreEnabled,periodDays} from './tree.ts'
+import {isBlank,type Data, type Tree,allocation,markKey,active,buttonLike,path,rawValue,dailyRules,evaluate,scoreEnabled,periodDays} from './tree.ts'
 import {advice,morning} from './insights.ts'
-import {parseFormula} from './formula.ts'
+import {type Scale,validScale,pointsAt} from './scoring.ts'
+import {parseFormula,type RowColumn} from './formula.ts'
 
 export const slots=['power','load','third'] as const
 export type Slot=typeof slots[number]|`user-${string}`
@@ -15,6 +18,7 @@ export type Input={
   low:number,high:number,invert:boolean,weight:number
 }
 export type Meter={
+  scale?:Scale
   shortcut?:string,missingZero?:boolean,label:string,icon?:string,method:'default'|'raw'|'weighted'|'formula',inputs:Input[],formula:string,
   format:'points'|'number'|'minutes',unit:string,min:number,max:number
 }
@@ -39,12 +43,23 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
     const field=n.field
 
     const unit=field?.unit??'pv'
-    const high=field?.key==='sleep'?480:n.kind==='amount'?Math.max(n.amount??1,1):
+    const high=n.control==='rows'?10:field?.key==='sleep'?480:n.kind==='amount'?Math.max(n.amount??1,1):
       n.kind==='choice'?Math.max(1,n.multi?n.options!.reduce((sum,o)=>sum+o.value,0):Math.max(...n.options!.map(o=>o.value))):field?.max??1
     const label=path(s.tree,n)
     const srcGroup=archived?'Arkisto':buttonLike(n)?'Tehty-merkinnät':group
-    if(!n.source&&(!n.calc||n.plan||n.check))options.push({source:n.id,label:n.calc?label+' · tehty':label,unit:n.calc?'pv':unit,low:n.calc?0:field?.min??0,high:n.calc?1:high,group:srcGroup})
-    if(n.calc)options.push({source:'value:'+n.id,label:label+' · arvo',unit:meterUnit(n.calc),low:n.calc.min,high:n.calc.max,group:'Lasketut arvot'})
+    if(!n.source&&(!n.calc||n.plan||n.check))options.push({source:n.id,label:n.calc?label+' · tehty':n.control==='spread'?label+' · Painotettu keskiarvo':label,unit:n.calc?'pv':unit,low:n.calc?0:field?.min??0,high:n.calc?1:high,group:srcGroup})
+    if(n.control==='rows'&&n.rowSpec){
+      for(const f of n.rowSpec.fields)options.push({source:fieldSource(n.id,f),label:label+' · '+f.label,unit:f.unit,
+        low:f.min,high:f.max,group:archived?'Arkisto':'Rivikirjaukset'})
+    }
+    if(n.control==='spread'&&field&&!n.calc){
+      for(const [key,name] of Object.entries(spreadNames)){
+        const weight=key.startsWith('weight'),width=key==='rangeWidth',low=field.min??0
+        options.push({source:key+':'+n.id,label:label+' · '+name,unit:weight?'%':unit,
+          low:weight||width?0:low,high:weight?100:width?field.max-low:field.max,group:archived?'Arkisto':'Painotettu vaihteluväli'})
+      }
+    }
+    if(n.calc)options.push({source:'value:'+n.id,label:label+(n.calc.scale?' · pisteet':' · arvo'),unit:meterUnit(n.calc),low:n.calc.min,high:n.calc.max,group:'Lasketut arvot'})
     if(n.goal){
       const scoredUnit=n.kind==='button'&&(n.method==='mean'||n.method==='blend')?'%':unit
       options.push({source:'total:'+n.id,label:label+' · toteuma',unit:scoredUnit,low:0,high:n.goal,group:'Tavoitejakson toteumat'},
@@ -86,7 +101,7 @@ export const meterUnit=(m:Meter)=>m.format==='minutes'?'min':m.format==='points'
 export function meterText(m:Meter,value?:number){
   if(value==null)return '–'
   if(m.format==='minutes')return (value<0?'−':'')+duration(Math.round(Math.abs(value)))
-  return m.format==='points'?num(Math.round(value))+' / 100':(num(value)+' '+m.unit).trim()
+  return m.format==='points'?num(Math.round(value*10)/10)+' / 100':(num(value)+' '+m.unit).trim()
 }
 export function prepare(s:Data,key:Slot,method:Meter['method'],old:Meter):Meter{
   if(method==='default')return {...descriptor({...s,tree:{...s.tree,meters:undefined}},key),label:old.label,icon:old.icon}
@@ -160,6 +175,7 @@ export function checkMeter(s:Data,slot:Slot,calcId?:string){
   if(!calcId&&meterKeys(s).some(k=>k!==slot&&descriptor(s,k).label.trim().toLocaleLowerCase('fi')===m.label.trim().toLocaleLowerCase('fi')))return 'Valitse eri nimi kuin toisella mittarilla.'
   if(m.method==='default')return
   if(!Number.isFinite(m.min)||!Number.isFinite(m.max)||m.min>=m.max)return 'Tarkista renkaan ala- ja yläraja.'
+  if(m.scale&&(!validScale(m.scale)||m.method!=='raw'||m.format!=='points'||m.inputs.length!==1))return 'Pisteytys tarvitsee yhden lähteen ja vähintään kaksi eri kohtaa käyrälle.'
   if(!m.inputs.length)return 'Lisää ainakin yksi arvo.'
   for(const i of m.inputs){
     if(i.source.startsWith('card:')&&!s.tree.tracking?.some(c=>c.id===i.source.slice(5)))return 'Vaihda puuttuva kortti muuttujalle '+i.name+'.'
@@ -182,6 +198,7 @@ function result(meter:Meter,value?:number,components:Component[]=[],error?:strin
   return {meter,value,components,gauge,error}
 }
 // A scoped reader memoizes shared inputs when a chart contains many overlapping windows.
+export type Reader=ReturnType<typeof makeReader>
 export function makeReader(s:Data){
   const cache=new Map<string,Reading>()
   const values=new Map<string,number|undefined>()
@@ -193,8 +210,21 @@ export function makeReader(s:Data){
     const key=date+'|'+id
     if(values.has(key))return values.get(key)
     let v:number|undefined
-    if(id.startsWith('value:'))v=read(('node:'+id.slice(6)) as Slot,date,trail).value
-    else if(id.startsWith('time:')){
+    if(id.startsWith('value:')){
+      const n=index.get(id.slice(6))
+      const previous=n?.calc?.scale&&dailyRules(s,n,date)
+      v=previous&&previous.tree!==s.tree?evaluate(s,n!,date).score:read(('node:'+id.slice(6)) as Slot,date,trail).value
+    }
+    else if(id.startsWith('row:')){
+      const [,owner,field]=id.split(':'),n=index.get(owner)
+      const f=n?.control==='rows'&&n.rowSpec?.fields.find(o=>o.id===field)
+      if(f)v=fieldValue(s.days[date]?.rows?.[owner],f)
+    }
+    else if(id.includes(':')&&Object.hasOwn(spreadNames,id.split(':')[0])){
+      const [type,key]=id.split(':'),n=index.get(key)
+      const spread=n?.field&&spreadItem(s.days[date],n.field.key)
+      if(spread)v=part(spread,type)
+    }else if(id.startsWith('time:')){
       const ended=s.days[date]?.spans?.[id.slice(5)]?.filter(s=>s.end!=null)
       if(ended?.length)v=ended.reduce((sum,row)=>sum+row.end!-row.start,0)/60000
     }else if(/^(runs|avgtime|done):/.test(id)){
@@ -257,14 +287,20 @@ export function makeReader(s:Data){
   function component(input:Input,date:string,trail:Slot[]=[]){
     const day=input.lag?offset(date,-input.lag):date
     const raw=index.get(input.source)
+    const countField=input.method==='count'&&input.source.startsWith('row:')
     const occurrences=input.method==='count'&&raw
     const {value,count}=rolling(day,k=>{
+      if(countField){
+        const [,owner,field]=input.source.split(':')
+        return s.days[k]?.rows?.[owner]?.filter(r=>r.values[field]!=null).length
+      }
       if(!occurrences)return sample(input.source,k,trail)
       const d=s.days[k]
       if(!d)return
+      if(raw.control==='rows')return d.rows?.[raw.id]?.length
       const samples=raw.field&&d.samples?.[raw.field.key]
       return samples?.length??(rawValue(raw,d)!=null?1:0)
-    },{...input,method:occurrences?'sum':input.method,period:periodDays(input)})
+    },{...input,method:occurrences||countField?'sum':input.method,period:periodDays(input)})
     const ratio=clamp(((value??0)-input.low)/(input.high-input.low))
     const scaled=value==null?undefined:100*(input.invert?1-ratio:ratio)
     return {input,value,count,scaled}
@@ -279,10 +315,20 @@ export function makeReader(s:Data){
       if(m.method==='formula'&&!formulas.has(m))formulas.set(m,parseFormula(m.formula,m.inputs.map(i=>i.name)))
       const parsed=formulas.get(m)
       components=m.inputs.filter(i=>!parsed||parsed.used.has(i.name)).map(input=>component(input,date,trail))
-      if(m.method==='raw')return result(m,components[0]?.value,components)
+      if(m.method==='raw'){
+        const v=components[0]?.value
+        return result(m,m.scale?pointsAt(m.scale,v):v,components)
+      }
       if(parsed){
         const refs=Object.fromEntries(components.map(c=>[c.input.name,c.value]))
-        return result(m,parsed.evaluate(refs),components)
+        const columns:Record<string,RowColumn>={}
+        for(const {input:i} of components){
+          if(!i.source.startsWith('row:')||i.period!==1||i.method!=='mean')continue
+          const [,owner,field]=i.source.split(':'),day=i.lag?offset(date,-i.lag):date
+          const lines=s.days[day]?.rows?.[owner]??[]
+          columns[i.name]={group:owner+'|'+day,values:lines.map(row=>row.values[field])}
+        }
+        return result(m,parsed.evaluate(refs,columns),components)
       }
       const valid=components.filter(c=>c.scaled!=null)
       const total=(m.missingZero?components:valid).reduce((sum,c)=>sum+c.input.weight,0)

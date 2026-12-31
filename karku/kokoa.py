@@ -31,6 +31,8 @@ def lohkot():
     mitat,mallit=sarjat()
     ulkoasu=[n for n in kansio('ajat','*/*.js') if n.split('/')[-1] in ('talot.js','luonto.js','valo.js')]
     return {'MAAILMA':lue('ydin/maa.js'),'PELI':lue('ydin/peli.js'),'KUVA':lue(*kansio('ydin/kuva')),'AANI':lue('ydin/aani.js'),'OHJAUS':lue('ydin/ohjaus.js'),
+        'ISOMAA':lue('ydin/iso-luettelo.js','ydin/iso-verkko.js','ydin/iso-palat.js'),
+        'ISOKARTTA':lue('ydin/iso-kartta.js'),
         'SARJAT':lue('ydin/sarjat.js'),'SARJAMITAT':mitat,'SARJAMALLIT':mallit,
         'LAITOS':'\n'.join(lue(n) for n in kansio('laitos') if n!='laitos/kamera.js'),
         'SISAKAMERA':lue(*kansio('laitos','kamera.js')),

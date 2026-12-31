@@ -22,7 +22,7 @@ const Choice=memo(function Choice({item,selected,existing,toggle}:{item:Pick,sel
 })
 
 export function CardPicker({s,n,close,accept}:{s:Data,n:Node,close:()=>void,accept:(m:Meter)=>void}){
-  const m=n.calc!,mode=modeOf(m),single=mode==='raw'
+  const m=n.calc!,mode=modeOf(m),single=mode==='raw'||mode==='score'
   const locked=mode==='weighted'&&m.inputs.length>0&&m.inputs.every(i=>i.locked)
   const [selected,choose]=useState<string[]>([])
   const [tag,filter]=useState(''),[query,search]=useState('')

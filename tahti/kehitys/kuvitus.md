@@ -2,9 +2,17 @@
 
 Kuvat ovat kansiossa [public/teemat](public/teemat). Julkaisukomento kopioi ne sellaisinaan kansioon [tahti/teemat](../teemat). Alkuperäisen kuvan lähde on [morning.png](src/morning.png). Sen WebP-versio on häviötön.
 
-Kolmen uuden kuvituksen teossa käytettiin ChatGPT:n sisäänrakennettua kuvageneraattoria (ImageGen). Kullekin annettiin alla oleva yhteinen ohje ja kuvan oma kuvaus. Julkaisussa käytetään pienennettyjä WebP-kuvia.
+## Lehtilogo
 
-## Yhteinen ohje
+[Lehtimerkki](src/tahti.svg) perustuu Emilin piirrokseen ja viimeisen luonnossarjan vaihtoehtoon 2. Yläpalkissa kuvakkeen tumma tausta piilotetaan ja sävyt vaihtuvat teeman mukana. Kotinäytön kuvakkeessa on yhtenäinen tausta ja merkin ympärillä tilaa iOS:n pyöristyksille. Luo se tarvittaessa uudelleen Inkscapella kansiossa `tahti/kehitys` ennen komentoa `npm run julkaisu`.
+
+```sh
+inkscape src/tahti.svg --export-area=-5:-5:49:49 --export-background=#061c26 --export-background-opacity=1 --export-width=180 --export-filename=public/teemat/tahti-lehti-180.png
+```
+
+## Maisemakuvien yhteinen ohje
+
+Kolmen uuden kuvituksen teossa käytettiin ChatGPT:n sisäänrakennettua kuvageneraattoria (ImageGen). Kullekin annettiin alla oleva yhteinen ohje ja kuvan oma kuvaus. Julkaisussa käytetään pienennettyjä WebP-kuvia.
 
 Use case: stylized-concept. A single full-bleed ultra-wide panoramic 3:1 Finnish landscape illustration, 2112 by 704 pixels. Original high-end Nordic travel poster in layered gouache and delicate screen print texture, lush, quiet, atmospheric, strongly designed silhouettes with fine evocative details. For a panoramic mobile app background. Bare illustration, absolutely no lettering, signage, watermarks, borders, people, frames or UI. Compose for a very wide horizontal crop. The principal motif sits at x=75%, y=48%, fully visible within the middle 56% of the height. The left 42% shows equally beautiful but darker, lower contrast scenery with depth and foreground framing. Both the left and right sides must have visual interest even cropped.
 

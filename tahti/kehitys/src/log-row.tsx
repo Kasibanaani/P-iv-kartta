@@ -1,3 +1,5 @@
+import {RowCard} from './row-card.tsx'
+import {previousSpread} from './spread.ts'
 import {useState} from 'react'
 import {Check,Clock3,Flag,Minus} from 'lucide-react'
 import {type Data,type Node,markKey,rawValue,rootOf} from './tree.ts'
@@ -11,8 +13,8 @@ import {RecordControl} from './controls.tsx'
 import {colors} from './ui.tsx'
 import {SymbolIcon} from './history.tsx'
 
-type Props={s:Data,date:string,n:Node,save:Change,onlyCheck?:boolean,session?:number,extra?:React.ReactNode,focus?:()=>void}
-export function LogRow({s,date,n,save,onlyCheck,session,extra,focus}:Props){
+type Props={period?:number,s:Data,date:string,n:Node,save:Change,onlyCheck?:boolean,session?:number,extra?:React.ReactNode,focus?:()=>void}
+export function LogRow({s,date,n,save,period=1,onlyCheck,session,extra,focus}:Props){
   const t=s.tree,d=s.days[date]??{},id=markKey(n)
   const plan=planned(d,id),done=d.actions?.[id]==='done',skip=!!d.skipped?.[id]
   const future=date>localKey()
@@ -62,7 +64,10 @@ export function LogRow({s,date,n,save,onlyCheck,session,extra,focus}:Props){
   const inline=hasValue&&!canCheck&&!hasTime&&!n.repeat&&(n.control??n.kind)==='slider'&&(n.plan||plan)
   if(future&&!n.plan&&!plan)return null
   return <section className="record-row" style={{'--tone':tone} as React.CSSProperties} data-state={done?'done':plan&&!skip?'plan':skip?'skip':''}>
-    {hasValue&&<RecordControl key={reset} {...{t,n,d,date,session,focus}} update={record} skip={skipValue}
+    {hasValue&&n.control==='rows'&&n.rowSpec&&<RowCard key={date+reset} {...{s,n,date,focus,period}} update={record}
+      extra={!canCheck&&!hasTime&&!n.plan&&!plan?extra:undefined}/>}
+    {hasValue&&n.control!=='rows'&&<RecordControl key={reset} {...{t,n,d,date,session,focus}} update={record} skip={skipValue}
+      prior={n.control==='spread'&&n.field&&!isLogged?previousSpread(s.days,date,n.field.key):undefined}
       extra={inline?<span className="inline-plan">{done&&<Check size={16} aria-label="Tehty"/>}{controls}</span>:!canCheck&&!hasTime&&!n.plan&&!plan?extra:undefined}/>}
     {!inline&&(!hasValue||canCheck||hasTime||n.plan||plan)&&<div className="record-line">
       {canCheck?<HoldButton className="punch" aria-pressed={done} aria-label={'Tehty · '+n.label}

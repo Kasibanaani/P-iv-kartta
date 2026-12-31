@@ -1,6 +1,8 @@
   /* ---- Ympäristö ruudulle ---- */
-  function stamp(m,a){if((m.count+1)*16>m.data.length){const d=new Float32Array(m.data.length*2);d.set(m.data);m.data=d}m.data.set(a,m.count++*16)}
-  const matrix=(b,s,sway,f,lit)=>Float32Array.of(b.x[0]*s,b.y[0]*s,b.z[0]*s,b.o[0],b.x[1]*s,b.y[1]*s,b.z[1]*s,b.o[1],b.x[2]*s,b.y[2]*s,b.z[2]*s,b.o[2],sway,f,lit,0);
+  function stamp(m,a){if((m.count+1)*16>m.data.length){const d=new Float32Array(m.data.length*2);d.set(m.data);m.data=d}const n=m.count++*16;m.data.set(a,n);
+    if(iso){m.data[n+3]=a[3]-ox;m.data[n+11]=a[11]-oz}
+  }
+  const matrix=(b,s,sway,f,lit)=>Matriisi.of(b.x[0]*s,b.y[0]*s,b.z[0]*s,b.o[0],b.x[1]*s,b.y[1]*s,b.z[1]*s,b.o[1],b.x[2]*s,b.y[2]*s,b.z[2]*s,b.o[2],sway,f,lit,0);
   const treeMatrix=t=>t.m||(t.m=matrix(turn(basis([t.x,t.y-t.h*(t.k===3?0:.012),t.z]),t.a,.05*sin(t.a*7),.05*sin(t.a*5)),t.h*(t.k===3?1.35:1),t.k<2?-.012*t.h/12:0,0,0));
   const whole=basis([0,0,0]),wholeMatrix=matrix(whole,1,0,0,0);
   // Laituri siihen kohtaan, missä rantatie on lähimpänä järveä.
@@ -50,7 +52,8 @@
   function tuft(i,j){
     const h=n=>{const s=sin(i*127.1+j*311.7+n*74.7)*43758.5453;return s-floor(s)},x=(i+h(1))*tuftCell,z=(j+h(2))*tuftCell,s=surface(x,z);
     if(s.tar>.05||s.dirt>.35||height(x,z)>240||water(x,z)>height(x,z)-.15)return null;
-    const crop=Maa.grid(maps.crop,x,z)/255,wood=Maa.grid(maps.woods,x,z)/255,road=Maa.grid(maps.roadD,x,z,99);
+    const alue=iso&&iso.verkko.laakso(x,z)<1?iso.verkko.alue(x,z):null;
+    const crop=alue?alue.pelto:Maa.grid(maps.crop,x,z)/255,wood=alue?alue.metsa:Maa.grid(maps.woods,x,z)/255,road=alue?99:Maa.grid(maps.roadD,x,z,99);
     if(crop<.4&&h(3)>(road<3.5?.80:.62-.3*wood)||road<.35)return null;
     const [gx,gz]=slope(x,z);if(hypot(gx,gz)>.9)return null;
     if(around0(x,z))return null;
@@ -58,7 +61,7 @@
     return {x,z,m:tufts[crop>.4?1:h(6)<.10&&wood<.4?2:0],k:matrix(basis(b.o,mul(b.x,crop>.4?1.9:1.15),b.y,mul(b.z,crop>.4?1.9:1.15)),k,-.075,0,0)};
   }
   const around0=(x,z)=>Maa.around(x,z).some(o=>o.hw&&Maa.gap(o,x,z)[0]<.35);
-  const scratch=new Float32Array(16);
+  const scratch=new Matriisi(16);
   function grass(cam,at){
     const lift=cam.eye[1]-at[1],R=(20+16*detail)*(1-smooth((lift-12)/22)),v=cam.view,cx=at[0],cz=at[2],i0=floor((cx-R)/tuftCell),i1=floor((cx+R)/tuftCell),j0=floor((cz-R)/tuftCell),j1=floor((cz+R)/tuftCell);
     if(R<2)return;
@@ -66,7 +69,7 @@
       const mx=(i+.5)*tuftCell-cx,mz=(j+.5)*tuftCell-cz,d=hypot(mx,mz);if(d>R)continue;
       const ex=(i+.5)*tuftCell-cam.eye[0],ez=(j+.5)*tuftCell-cam.eye[2],f=v[2]*ex-v[5]*lift+v[8]*ez;
       if(f<.6||abs(v[0]*ex-v[3]*lift+v[6]*ez)*cam.lens[0]>f*1.1+2.5)continue;
-      const key=(i+4096)*8192+j+4096;let t=meadow.get(key);if(t===undefined){t=tuft(i,j);meadow.set(key,t)}
+      const key=iso?i+','+j:(i+4096)*8192+j+4096;let t=meadow.get(key);if(t===undefined){t=tuft(i,j);meadow.set(key,t)}
       if(!t)continue;
       const s=smooth((R-d)/(R*.34));if(s<.05)continue;
       if(s>.98)stamp(t.m,t.k);
@@ -109,7 +112,7 @@
   gl.bindVertexArray(blotVao);gl.bindBuffer(gl.ARRAY_BUFFER,quadBuffer);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
   gl.bindBuffer(gl.ARRAY_BUFFER,blotBuffer);gl.bufferData(gl.ARRAY_BUFFER,blotArray.byteLength,gl.DYNAMIC_DRAW);
   for(let k=1;k<3;k++){gl.enableVertexAttribArray(k);gl.vertexAttribPointer(k,4,gl.FLOAT,false,32,(k-1)*16);gl.vertexAttribDivisor(k,1)}gl.bindVertexArray(null);
-  function shade(x,y,z,r,k,form=0){if(blots>=blotLimit)return;const s=slope(x,z,y+1);blotArray.set([x,y,z,r,-s[0],form,-s[1],k],blots++*8)}
+  function shade(x,y,z,r,k,form=0){if(blots>=blotLimit)return;const s=slope(x,z,y+1);blotArray.set([x-ox,y,z-oz,r,-s[0],form,-s[1],k],blots++*8)}
   function horde(g,cam,dt){
     const {eye}=cam,p=g.boy,list=[];blots=0;
     for(const q of g.zombies){const d=hypot(q.x-eye[0],q.z-eye[2],max(0,eye[1]-q.y-4));if(d<190*(.55+.45*detail)&&!(q.gone>40)&&sees(cam,q.x,q.y+.9,q.z,1.6))list.push([d,q]);else q.A=null}
@@ -130,12 +133,18 @@
           by(f.H.o);by(f.C.o);by(f.N.o);for(const a of f.arms){by(a.a);by(a.b);by(a.c)}for(const a of f.legs){by(a.a);by(a.b);by(a.c);if(a.foot.o!==a.c)by(a.foot.o)}
         }else{f=undeadFigure(q,clock,dt+(A?.owed||0));const B=q.A;B.owed=0;B.f=f;B.at=[q.x,q.y,q.z];B.skip=2;B.mode=q.state}
         if(sink)for(const a of [f.H,f.C,f.N])a.o=add(a.o,[0,-sink,0]);
-        drawUndead(q,f,full<3&&d<12?0:full<9&&d<17?1:2);full++;
+        const tarkkuus=full<3&&d<12?0:full<9&&d<17?1:2;drawUndead(q,f,tarkkuus);full++;
+        if(q.osa){
+          const o=puolikas(q.osa,q.k,q.A,dt);if(sink)for(const a of [o.H,o.C,o.N])a.o=add(a.o,[0,-sink,0]);drawUndead(q,o,tarkkuus);full++;
+          // Kumpikin leikkauspinta tihkuu hetken ja jättää oman lammikkonsa.
+          const A=q.A;if((A.gush||0)<.7&&random()<dt*46)for(const [t,s] of [[f.taso,1],[o.taso,1]]){const e=mul(t.n,-s);drip(around3(add(t.p,mul(t.n,.03)),.07),[e[0]*rand(.5,2)+rand(-.4,.4),e[1]*rand(.5,2)+rand(-.2,.9),e[2]*rand(.5,2)+rand(-.4,.4)],rand(.020,.045),1,q.y)}
+          if(q.osa.still>.3&&!A.pool2){A.pool2=true;pools.push({x:o.taso.p[0],z:o.taso.p[2],y:q.y+.4,r:rand(.40,.62),t:0,n:0})}
+        }
         if(q.limp&&!q.alive){
           // Kaula tai olkapää suihkuaa hetken, sitten alle leviää lammikko.
           const A=q.A;A.gush=(A.gush||0)+dt;
           if(A.gush<.9&&(A.next=(A.next||0)-dt)<0){A.next=.03;const n=q.lost.head?pt(f.C,0,.24*q.k,0):q.lost.arm0?f.arms[0].a:q.lost.arm1?f.arms[1].a:null;if(n){const e=q.lost.head?f.C.y:f.C.x;drip(n.slice(),[e[0]*2.6+rand(-.6,.6),e[1]*2.6+rand(.2,1.4),e[2]*2.6+rand(-.6,.6)],rand(.024,.05),1,q.y)}}
-          if(q.limp.still>.3&&!A.pool){A.pool=true;pools.push({x:f.C.o[0],z:f.C.o[2],y:q.y+.4,r:rand(.55,.85),t:0,n:0})}
+          if(q.limp.still>.3&&!A.pool){A.pool=true;const c=f.taso?f.taso.p:f.C.o;pools.push({x:c[0],z:c[2],y:q.y+.4,r:rand(.55,.85),t:0,n:0})}
         }
       }else if(!q.limp){
         q.A=null;const s=sin(q.walk*(q.run?3.2:5.2)+q.q*9),o=turn(basis([q.x,q.y,q.z]),q.yaw+.10*s,q.run?.22:.04,.10*s);
@@ -146,6 +155,7 @@
   function scenery(g,cam,dt){
     // Puu jätetään pois vasta, kun sen ympärille piirretty pallo on kokonaan kuvan ulkopuolella.
     const {eye,view:v,lens}=cam,brim=hypot(1,lens[0]);
+    if(iso)maisema(eye,cam);
     const near=[];
     for(const u of tracts.values()){
       if(!sees(cam,u.x,u.y,u.z,u.r))continue;
@@ -182,7 +192,7 @@
     for(let i=0;i<later.length;i+=2){const m=later[i];if(m.near<0)m.near=m.count;stamp(m,later[i+1].k)}
     if(valmiit.size)vapautaSarjat();
     if(Maa.koe)return;
-    stamp(wires,wholeMatrix);
+    if(!iso||hypot(ox,oz)<2400)stamp(wires,wholeMatrix);
     for(const o of Maa.posts){
       const d=hypot(o.x-eye[0],o.z-eye[2]);if(d>170||!sees(cam,o.x,o.y+.5,o.z,1.2)&&o.t<0)continue;
       if(o.t<0){if(!o.m)o.m=matrix(turn(basis([o.x,o.y,o.z]),o.a),1,0,0,.3);stamp(post,o.m)}

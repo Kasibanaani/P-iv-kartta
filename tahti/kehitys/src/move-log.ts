@@ -22,7 +22,7 @@ export function moveLog(s:Data,n:Node,from:string,to:string):Data{
     at.setDate(at.getDate()+Math.round((Date.parse(to)-Date.parse(from))/86400000))
     return at.getTime()
   }
-  function move<K extends 'samples'|'spans'|'timeMark'|'skipped'|'intents'|'actions'|'answers'>(name:K,key:string){
+  function move<K extends 'rows'|'samples'|'spans'|'timeMark'|'skipped'|'intents'|'actions'|'answers'>(name:K,key:string){
     const map=source[name]
     if(!map||map[key]==null)return
     dest[name]={...dest[name],[key]:map[key]} as Day[K]
@@ -37,11 +37,12 @@ export function moveLog(s:Data,n:Node,from:string,to:string):Data{
     const start=shift(span.start)
     return {...span,start,end:start+(span.end!-span.start)}
   })
-  if(n.field&&!n.calc){
+  if(n.control==='rows')move('rows',n.id)
+  else if(n.field&&!n.calc){
     const key=n.field.key
     dest=setValue(dest,n.field,rawValue(n,source))
-    source=setValue(source,n.field)
     move('samples',key)
+    source=setValue(source,n.field)
     if(dest.samples?.[key])dest.samples[key]=dest.samples[key].map(v=>({...v,at:shift(v.at),session:v.session&&shift(v.session)}))
   }
   if(Object.keys(source).length)days[from]=source

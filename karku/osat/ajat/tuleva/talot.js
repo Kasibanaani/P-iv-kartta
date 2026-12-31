@@ -61,6 +61,33 @@
       panel(s,f,x,y,w,h,.075,dark);
     }
 
+    // Köynnös nousee sokkelilta tai valuu aukon reunalta. Lehdet taittuvat
+    // valoon seinän 12 cm syvennyksessä. Kaukomalliin jää vain tumma hahmo.
+    function ivy(s,far,f,x,y,dx,h,r,n){
+      const moss=0x174b40,leaf=0x309a42,bud=0x8bc641;
+      const p=(u,v,z=.101)=>pt(f,x+u,y+v,z);
+      if(far){
+        if(abs(h)>2)s.tri(p(-r,0),p(r,0),p(dx,h),moss,f.z);
+        return;
+      }
+      let a=p(-r*.85,0),b=p(r*.85,0);
+      for(let i=1;i<=n;i++){
+        const t=i/n,q=h/n,k=sin(x+3.8*i),w=r*(1-.57*t);
+        const u=t*dx+.42*w*k,v=t*h,c=p(u-.5*w,v),d=p(u+.5*w,v);
+        s.quad(a,b,d,c,tint(moss,leaf,.32+.21*k),f.z);
+        for(const e of [-1,1]){
+          const j=sin(x+i*2.3+e*1.16),l=e*w*(1+.33*j);
+          const o=v-q*(.64+.24*e*k),rise=q*(.31+.89*j);
+          const root=p(u,o,.105),tip=p(u+l,o+rise,.116);
+          const edge=p(u+.42*l,o+.42*rise+.38*w,.119);
+          const shade=p(u+.54*l,o+.54*rise-.33*w,.112);
+          s.tri(root,edge,tip,tint(leaf,bud,.56+.4*k*e),unit(vec(f,e*.63,1,1)));
+          s.tri(root,shade,tip,tint(moss,leaf,.7+.29*j),f.z);
+        }
+        a=c;b=d;
+      }
+    }
+
     // Repaleinen peltivaippa. Myös harvemmassa kehässä on sama korkein kärki.
     function tornTank(s,far,r,bottom,top,drops,paint){
       const step=far?2:1,angle=i=>TAU*i/drops.length;
@@ -93,6 +120,11 @@
             opening(s,far,f,x,2.19,k%2?1.26:1.46,1.52);
         }
         opening(s,far,faces[0],-.2,1.61,1.28,2.32);
+        ivy(s,far,faces[0],3.64*dir,.44,v?1.81:-.72,v?2.84:3.24,1.01,6);
+        ivy(s,far,faces[0],-2.37*dir,.44,-1.46*dir,v?1.48:.85,1.17,3);
+        ivy(s,far,end,.51*dir,4.27,.31*dir,-1.9,.76,3);
+        ivy(s,far,faces[v?1:3],-2.81*dir,.44,.94*dir,2.51,1.01,4);
+        ivy(s,far,faces[2],1.8*dir,y,.46*dir,-1.39,.7,2);
         for(const x of [w-.15,.68,-3.9])for(const e of [-1,1]){
           const a=[x*dir,y-.05,e*(d-.11)],b=[x*dir,peak,0];
           beam(s,far,a,mix(a,b,x<0?(e>0?.46:.23):1),.32,coal,X);
@@ -150,6 +182,14 @@
           }
         }
         s.quad([-w,y,d],[w,y,d],[w,y,-d],[-w,y,-d],coal,Y);
+        for(const e of [-1,1]){
+          const f=faces[e>0?0:2],u=e*dir;
+          ivy(s,far,f,8.3*u,.44,-1.74*u,6.42,1.58,9);
+          ivy(s,far,f,7.38*u,.44,-3.2*u,1.73,1.61,4);
+          ivy(s,far,f,-4.03*u,y,-1.27*u,-3.93,1.26,6);
+          ivy(s,far,f,-5.08*u,y,-1.92*u,-1.75,1.04,3);
+          ivy(s,far,faces[e>0?1:3],-3.77*u,.44,2.85*u,4.3,1.38,6);
+        }
         // Yhtenäinen murtoreuna jatkuu päädyn ympäri.
         const end=faces[v?3:1];
         for(const e of [-1,1]){
@@ -186,6 +226,9 @@
       kauppa:sheet=>[0,1].map(v=>{
         const y=3.33,{s,far,w,d,faces,top}=shell(sheet,'kauppa',y),dir=v?-1:1;
         const [f,right,back,left]=faces;
+        ivy(s,far,f,5.78*dir,.44,-1.58*dir,2.82,1.24,5);
+        ivy(s,far,f,-4.32*dir,y,-.72*dir,-1.89,1.02,4);
+        ivy(s,far,v?left:right,-2.81,.44,1.92,1.75,1.14,3);
         for(const [x,q] of [[-4.7,4.2],[4.4,4.6],[-.3,1.38]]){
           opening(s,far,f,x,1.75,q,2.38,soot);
           if(!far&&q>2){
@@ -254,6 +297,8 @@
         s.quad(p(-w,y),p(w,y),p(3.82,6.53),p(-3.82,6.53),brick,Z);
         s.tri(p(-3.82,6.53),p(3.82,6.53),p(0,top),soot,Z);
         opening(s,far,f,0,5.51,1.52,1.25);
+        ivy(s,far,f,-4.78,.44,1.33,3.14,1.14,5);
+        ivy(s,far,faces[1],-4.42,.44,-1.67,1.83,1.38,3);
         for(const k of [1,3])for(const x of [-5,0,5])opening(s,far,faces[k],x,2.38,1.18,1.15,soot);
         panel(s,f,0,2.23,4.59,3.54,.035,dark);
         for(const e of [-1,1]){
