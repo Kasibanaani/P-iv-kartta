@@ -113,8 +113,8 @@ export function Guide(props:Props){
         </>}
         {list.length>0&&toolRow('timer','Muuta ajanottoa tai liitä lomake')}
         {items.length>0&&toolRow('card','Kortin kaikki asetukset','Lisävalinnat, järjestys ja arkistointi.')}
-        {action('tree','Avaa Tavoitteet','Selaa kaikkia kortteja, tee kirjauksia tai muokkaa kynästä.')}
-        <div className="open-grid">{action('table','Tavoitetaulukko','Muokkaa monta korttia kerralla. Palaa oppaaseen Kortit-painikkeesta.')}</div>
+        {action('tree','Avaa kortit','Selaa kaikkia kortteja, tee kirjauksia tai muokkaa kynästä.')}
+        <div className="open-grid">{action('table','Seurattavat taulukkona','Muokkaa monta korttia kerralla. Muutokset tallentuvat automaattisesti.')}</div>
       </div>
       {list.length>0&&<><h3>{calc?'Laskettavat mittarisi':'Seurattavat asiasi'}</h3>
         <p className="guide-note">{waiting?'Viimeistele luonnos ensin. Sen jälkeen voit muokata näitä vaiheittain.':'Valitse kortti, niin käydään sen valinnat läpi yhdessä.'}</p>

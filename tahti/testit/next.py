@@ -22,7 +22,7 @@ with sync_playwright() as p:
             assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),name
             if page.locator('dialog').count():assert page.evaluate('document.querySelector(".sheet-body").scrollWidth <= document.querySelector(".sheet-body").clientWidth+1'),name
         def tab(name):
-            if not page.locator('.form-list').count():c('Lomakkeet')
+            if not page.locator('.form-list').count():c('Takaisin' if page.locator('.log-heading').count() else 'Lomakkeet')
             page.locator('.form-list').get_by_role('button',name=name,exact=True).click()
         def fld(name):return page.get_by_label(name,exact=True).last
         def start(el):page.locator(el).first.evaluate("e=>e.scrollIntoView({block:'start'})")
@@ -61,7 +61,8 @@ with sync_playwright() as p:
             s('nnightbuild')
             assert fld('Alkaen').first.bounding_box()['width']>89
             c('Peruuta muokkaus')
-            c('Lomakkeet');c('Uusi lomake')
+            assert not page.locator('.log-heading').get_by_role('button',name='Lomakkeet').count()
+            c('Takaisin');c('Uusi lomake')
             fld('Lomakkeen nimi').fill('Pikakirjaus')
             c('Vain plusvalikossa')
             fld('Etsi mittaria').fill('Rinta')
@@ -72,10 +73,11 @@ with sync_playwright() as p:
             c('Tallenna lomake')
             assert page.locator('.amount-face').filter(has_text='Rinta').count()==1
             c('Sulje')
-            c('Tavoitteet')
+            c('Seurattavat');c('Kortit')
             s('nlist')
             c('Muokkaa mittaria · Voimavarat')
-            c('Painotus')
+            c('Keskiarvo')
+            assert fld('Muunna pisteiksi').is_checked()
             s('nresources')
             c('Peruuta')
             assert not b('Sulje mittari · Voimavarat').count()

@@ -17,11 +17,17 @@ export type Input={
   locked?:boolean,name:string,source:string,period:number,lag:number,mix?:number[],method:Interval,
   low:number,high:number,invert:boolean,weight:number
 }
+export type MeterPart={id:string,label:string,calc:Meter}
 export type Meter={
+  parts?:MeterPart[]
+  // Older KA formulas have dormant weights. Only an explicit edit enables raw weights.
+  weightedMean?:boolean
   scale?:Scale
   shortcut?:string,missingZero?:boolean,label:string,icon?:string,method:'default'|'raw'|'weighted'|'formula',inputs:Input[],formula:string,
   format:'points'|'number'|'minutes'|'hours',unit:string,min:number,max:number
 }
+export const allInputs=(m:Meter)=>m.parts?.length?[...m.inputs,...m.parts.flatMap(p=>p.calc.inputs)]:m.inputs
+export const localPart=(source:string)=>/^localp?:/.test(source)?source.slice(source.indexOf(':')+1):undefined
 export type Meters=Partial<Record<Slot,Meter>>
 export type SourceOption={time?:boolean,source:string,label:string,unit:string,low:number,high:number,group:string}
 export const slotNames:Record<Slot,string>={power:'Voimavarat',load:'Kuormitus',third:'Yöuni'}
@@ -43,7 +49,7 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
     const field=n.field
 
     const unit=n.repeat==='count'&&field?.time?'kpl':field?.unit??'pv'
-    const time=n.repeat!=='count'&&field?.time
+    const time=n.repeat!=='count'&&(field?.time||n.control==='timer'||field?.key==='sleep'||undefined)
     const high=n.control==='rows'?10:field?.key==='sleep'?480:n.kind==='amount'?Math.max(n.amount??1,1):
       n.kind==='choice'?Math.max(1,n.multi?n.options!.reduce((sum,o)=>sum+o.value,0):Math.max(...n.options!.map(o=>o.value))):field?.max??1
     const label=path(s.tree,n)
@@ -68,9 +74,9 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
         {source:'target:'+n.id,label:label+' · tavoite',unit:scoredUnit,time,low:0,high:n.goal,group:'Tavoitemäärät'})
     }
     if(!n.source&&timed(s.tree,n)){
-      options.push({source:'time:'+n.id,label:label+' · kesto',unit:'min',low:0,high:60,group:'Ajanotto'},
+      options.push({source:'time:'+n.id,label:label+' · kesto',unit:'min',time:true,low:0,high:60,group:'Ajanotto'},
         {source:'runs:'+n.id,label:label+' · suorituskerrat',unit:'kpl',low:0,high:5,group:'Ajanotto'},
-        {source:'avgtime:'+n.id,label:label+' · keskikesto',unit:'min',low:0,high:60,group:'Ajanotto'})
+        {source:'avgtime:'+n.id,label:label+' · keskikesto',unit:'min',time:true,low:0,high:60,group:'Ajanotto'})
     }
     if(!n.source&&(!buttonLike(n)&&(n.plan||n.check||timed(s.tree,n))||n.calc&&!n.plan&&!n.check&&timed(s.tree,n)))
       options.push({source:'done:'+n.id,label:label+' · tehty',unit:'pv',low:0,high:1,group:'Tehty-merkinnät'})
@@ -83,7 +89,7 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
     options.push({source:'meter:'+key,label:metric.label,unit:meterUnit(metric),time:isTime(metric),low:metric.min,high:metric.max,group:isExtra(key)?'Omat mittarit':'Muut renkaat'})
   }
   if(current)for(const card of s.tree.tracking??[]){
-    if(card.id.startsWith('quick-')&&!s.tree.nodes.some(n=>n.calc?.inputs.some(i=>i.source==='card:'+card.id))&&!meterKeys(s).some(k=>s.tree.meters?.[k]?.inputs.some(i=>i.source==='card:'+card.id)))continue
+    if(card.id.startsWith('quick-')&&!s.tree.nodes.some(n=>n.calc&&allInputs(n.calc).some(i=>i.source==='card:'+card.id))&&!meterKeys(s).some(k=>allInputs(descriptor(s,k)).some(i=>i.source==='card:'+card.id)))continue
     const o=options.find(v=>v.source===card.source)
     if(!o)continue
     const rate=o.group==='Tehty-merkinnät'
@@ -138,7 +144,7 @@ export function createMeter(s:Data):Meter{
     inputs:[{...newInput('A',first),weight:40},{...newInput('B',second),weight:60}],format:'points',min:0,max:100,unit:''}
 }
 function validInputs(m:Meter){
-  if(m.method==='default')return []
+  if(m.method==='default'||!m.inputs.length)return []
   if(m.method==='formula'){
     const {used}=parseFormula(m.formula,m.inputs.map(i=>i.name))
     return m.inputs.filter(i=>used.has(i.name))
@@ -165,18 +171,53 @@ function ensureAcyclic(s:Data,slot:string,trail:string[]=[],seen=new Set<string>
   const n=slot.startsWith('value:')?s.tree.nodes.find(n=>n.id===slot.slice(6)):undefined
   const m=slot.startsWith('value:')?n?.calc:descriptor(s,slot as Slot)
   if(!m&&n?.kind==='group'&&!n.independent)for(const ch of allocation(s.tree,n.id))ensureAcyclic(s,'value:'+ch.node.id,[...trail,slot],seen)
-  for(const input of m?validInputs(m):[]){
+  for(const input of m?[...validInputs(m),...(m.parts??[]).flatMap(p=>validInputs(p.calc))]:[]){
     const edge=input.source.startsWith('card:')?s.tree.tracking?.find(c=>c.id===input.source.slice(5))?.source:input.source
     if(edge&&/^(value|score|total|rate):/.test(edge))ensureAcyclic(s,'value:'+edge.split(':')[1],[...trail,slot],seen)
     if(edge?.startsWith('meter:'))ensureAcyclic(s,edge.slice(6) as Slot,[...trail,slot],seen)
   }
   seen.add(slot)
 }
-export function checkMeter(s:Data,slot:Slot,calcId?:string){
-  const m=calcId?s.tree.nodes.find(n=>n.id===calcId)!.calc!:descriptor(s,slot)
-  if(!m.label.trim())return 'Anna mittarille nimi.'
+// Part identifiers are local to the card. The order makes the local graph acyclic by construction.
+export function partIssue(m:Meter){
+  if(m.parts!=null&&!Array.isArray(m.parts))return 'Tarkista välilaskut.'
+  const ids=new Set<string>(),names=new Set<string>()
+  const invalidRef=(i:Input)=>{
+    const id=localPart(i.source)
+    return id!=null&&!ids.has(id)
+  }
+  for(const p of m.parts??[]){
+    if(!p||typeof p.id!=='string'||!p.id||p.id.includes(':')||ids.has(p.id)||!p.calc||p.calc.parts!=null||
+      typeof p.calc.label!=='string'||!Array.isArray(p.calc.inputs)||!['raw','weighted','formula'].includes(p.calc.method))return 'Tarkista välilaskun tiedot.'
+    const name=typeof p.label==='string'&&p.label.trim().toLocaleLowerCase('fi')
+    if(!name||names.has(name))return 'Anna jokaiselle välilaskulle oma nimi.'
+    if(p.calc.inputs.some(invalidRef))return 'Välilasku voi käyttää vain sitä edeltäviä välilaskuja.'
+    ids.add(p.id);names.add(name)
+  }
+  if(m.inputs.some(invalidRef))return 'Vaihda puuttuva välilasku.'
+}
+export function checkMeter(s:Data,slot:Slot,calcId?:string,partId?:string){
+  const m=calcId?s.tree.nodes.find(n=>n.id===calcId)?.calc:descriptor(s,slot)
+  if(!m?.label.trim())return 'Anna mittarille nimi.'
   if(!calcId&&meterKeys(s).some(k=>k!==slot&&descriptor(s,k).label.trim().toLocaleLowerCase('fi')===m.label.trim().toLocaleLowerCase('fi')))return 'Valitse eri nimi kuin toisella mittarilla.'
+  const local=partIssue(m)
+  if(local)return local
+  if(partId&&!m.parts?.some(p=>p.id===partId))return 'Välilasku puuttuu.'
+  for(const p of m.parts??[]){
+    if(partId&&p.id!==partId)continue
+    const issue=checkStep(s,p.calc)
+    if(issue)return p.label+' – '+issue
+  }
+  if(!partId){
+    const issue=checkStep(s,m)
+    if(issue)return issue
+  }
+  try{ensureAcyclic(s,calcId?'value:'+calcId:slot)}
+  catch(e){return (e as Error).message}
+}
+function checkStep(s:Data,m:Meter){
   if(m.method==='default')return
+  if(m.weightedMean!=null&&(typeof m.weightedMean!=='boolean'||m.weightedMean&&(m.method!=='formula'||m.shortcut!=='KA')))return 'Tarkista keskiarvon laskutapa.'
   if(!Number.isFinite(m.min)||!Number.isFinite(m.max)||m.min>=m.max)return 'Tarkista renkaan ala- ja yläraja.'
   if(m.scale&&(!validScale(m.scale)||m.method!=='raw'||m.format!=='points'||m.inputs.length!==1))return 'Pisteytys tarvitsee yhden lähteen ja vähintään kaksi eri kohtaa käyrälle.'
   if(!m.inputs.length)return 'Lisää ainakin yksi arvo.'
@@ -184,11 +225,11 @@ export function checkMeter(s:Data,slot:Slot,calcId?:string){
     if(i.source.startsWith('card:')&&!s.tree.tracking?.some(c=>c.id===i.source.slice(5)))return 'Vaihda puuttuva kortti muuttujalle '+i.name+'.'
     if(i.method==='blend'&&!validMix(i.mix))return 'Anna vähintään yhdelle jaksolle paino.'
     if(!Number.isInteger(i.period)||i.period<1||i.period>365||!Number.isInteger(i.lag)||i.lag<0||i.lag>365)return 'Valitse 1–365 päivää ja 0–365 päivää siirtymää.'
-    if(m.method==='weighted'&&(![i.low,i.high,i.weight].every(Number.isFinite)||i.low>=i.high||i.weight<0||i.weight>100))return 'Tarkista muuttujan '+i.name+' asteikko ja valitse paino väliltä 0–100.'
+    if((m.method==='weighted'&&(![i.low,i.high].every(Number.isFinite)||i.low>=i.high))||
+      (m.method==='weighted'||m.weightedMean)&&(!Number.isFinite(i.weight)||i.weight<0||i.weight>100))return 'Tarkista muuttujan '+i.name+' asteikko ja valitse paino väliltä 0–100.'
   }
-  if(m.method==='weighted'&&!m.inputs.some(i=>i.weight>0))return 'Anna vähintään yhdelle muuttujalle paino.'
+  if((m.method==='weighted'||m.weightedMean)&&!m.inputs.some(i=>i.weight>0))return 'Anna vähintään yhdelle muuttujalle paino.'
   try{
-    ensureAcyclic(s,calcId?'value:'+calcId:slot)
     if(!validInputs(m).length)return 'Käytä kaavassa vähintään yhtä muuttujaa.'
   }catch(e){return (e as Error).message}
 }
@@ -207,16 +248,39 @@ export function makeReader(s:Data){
   const values=new Map<string,number|undefined>()
   const formulas=new Map<Meter,ReturnType<typeof parseFormula>>()
   const measures=new Map(meterKeys(s).map(k=>[k,descriptor(s,k)]))
-  for(const n of s.tree.nodes)if(n.calc)measures.set(('node:'+n.id) as Slot,n.calc)
+  const owners=new Map<Slot,string>()
+  const localKey=(owner:string,id:string)=>('part:'+owner+':'+id) as Slot
+  for(const n of s.tree.nodes)if(n.calc){
+    const slot=('node:'+n.id) as Slot
+    measures.set(slot,n.calc)
+    if(!n.calc.parts?.length)continue
+    owners.set(slot,n.id)
+    for(const p of n.calc.parts){
+      const key=localKey(n.id,p.id)
+      measures.set(key,p.calc)
+      owners.set(key,n.id)
+    }
+  }
   const index=new Map(s.tree.nodes.map(n=>[n.id,n]))
-  function sample(id:string,date:string,trail:Slot[]){
+  function partValue(owner:string,id:string,date:string,points=false,trail:Slot[]=[]){
+    const r=read(localKey(owner,id),date,trail)
+    if(points)return r.meter.format==='points'?r.value:r.gauge
+    return r.meter.scale?r.components[0]?.value:r.value
+  }
+  function sample(id:string,date:string,trail:Slot[],owner?:string){
+    const local=localPart(id)
+    // Keep local aliases out of the global cache. read() caches each owner and part separately.
+    if(local!=null)return owner?partValue(owner,local,date,id.startsWith('localp:'),trail):undefined
     const key=date+'|'+id
     if(values.has(key))return values.get(key)
     let v:number|undefined
     if(id.startsWith('value:')){
       const n=index.get(id.slice(6))
-      const previous=n?.calc?.scale&&dailyRules(s,n,date)
-      v=previous&&previous.tree!==s.tree?evaluate(s,n!,date).score:read(('node:'+id.slice(6)) as Slot,date,trail).value
+      // A scoring curve may have moved inside a part. Its older value references
+      // still mean the points earned under that day's original curve.
+      const previous=n&&(n.calc?.scale||n.calc?.parts?.length)&&dailyRules(s,n,date)
+      v=previous&&previous.tree!==s.tree&&(n?.calc?.scale||previous.n.calc?.scale)
+        ?evaluate(s,n!,date).score:read(('node:'+id.slice(6)) as Slot,date,trail).value
     }
     else if(id.startsWith('row:')){
       const [,owner,field]=id.split(':'),n=index.get(owner)
@@ -287,7 +351,7 @@ export function makeReader(s:Data){
     cache.set(key,r)
     return r
   }
-  function component(input:Input,date:string,trail:Slot[]=[]){
+  function component(input:Input,date:string,trail:Slot[]=[],owner?:string){
     const day=input.lag?offset(date,-input.lag):date
     const raw=index.get(input.source)
     const countField=input.method==='count'&&input.source.startsWith('row:')
@@ -297,7 +361,7 @@ export function makeReader(s:Data){
         const [,owner,field]=input.source.split(':')
         return s.days[k]?.rows?.[owner]?.filter(r=>r.values[field]!=null).length
       }
-      if(!occurrences)return sample(input.source,k,trail)
+      if(!occurrences)return sample(input.source,k,trail,owner)
       const d=s.days[k]
       if(!d)return
       if(raw.control==='rows')return d.rows?.[raw.id]?.length
@@ -317,10 +381,16 @@ export function makeReader(s:Data){
     try{
       if(m.method==='formula'&&!formulas.has(m))formulas.set(m,parseFormula(m.formula,m.inputs.map(i=>i.name)))
       const parsed=formulas.get(m)
-      components=m.inputs.filter(i=>!parsed||parsed.used.has(i.name)).map(input=>component(input,date,trail))
+      components=m.inputs.filter(i=>!parsed||parsed.used.has(i.name)).map(input=>component(input,date,trail,owners.get(slot)))
       if(m.method==='raw'){
         const v=components[0]?.value
         return result(m,m.scale?pointsAt(m.scale,v):v,components)
+      }
+      if(m.weightedMean&&m.method==='formula'&&m.shortcut==='KA'){
+        const total=components.reduce((sum,c)=>sum+c.input.weight,0)
+        if(!total||components.some(c=>c.input.weight>0&&c.value==null))return result(m,undefined,components)
+        for(const c of components)c.share=c.input.weight/total
+        return result(m,components.reduce((sum,c)=>sum+(c.value??0)*c.share!,0),components)
       }
       if(parsed){
         const refs=Object.fromEntries(components.map(c=>[c.input.name,c.value]))
@@ -344,7 +414,10 @@ export function makeReader(s:Data){
     options??=new Map(sources(s).map(o=>[o.source,o]))
     return options.get(id)
   }
-  return Object.assign(read,{component,option,node:(id:string,date:string)=>read(('node:'+id) as Slot,date),sample:(id:string,date:string)=>sample(id,date,[])})
+  return Object.assign(read,{component,option,partValue,
+    part:(owner:string,id:string,date:string)=>read(localKey(owner,id),date),
+    node:(id:string,date:string)=>read(('node:'+id) as Slot,date),
+    sample:(id:string,date:string,owner?:string)=>sample(id,date,[],owner)})
 }
 export function headline(s:Data,date:string,read=makeReader(s)){
   if(!wellnessRoles(s))return [s.tree.headline||'Oma päivä',s.tree.caption||'Pienetkin askeleet näkyvät ajan mittaan.']

@@ -5,7 +5,7 @@ import {useState} from 'react'
 import {ArrowDown,ArrowUp,ChartSpline,Plus,Pencil,Trash2} from 'lucide-react'
 import {type Data,type Tree,reorder,treeNode,buttonLike,rootOf} from './tree.ts'
 import {type TrackingCard,windows,rolling,validMix} from './windows.ts'
-import {type Reader,type Slot,meterKeys,checkMeter,makeReader,sources,slotColor,descriptor,slotIcons} from './meters.ts'
+import {allInputs,type Reader,type Slot,meterKeys,checkMeter,makeReader,sources,slotColor,descriptor,slotIcons} from './meters.ts'
 import {range,duration,num} from './model.ts'
 import {SymbolPicker,symbolByName} from './symbols.tsx'
 import {SymbolIcon} from './history.tsx'
@@ -82,7 +82,7 @@ export function TrackingEditor({store:s,date,save}:{store:Data,date:string,save:
   const options=sources(s)
   const groups=[...new Set(options.map(o=>o.group))]
   const uses=(key:string)=>[...meterKeys(s).map(k=>descriptor(s,k)),...s.tree.nodes.flatMap(n=>n.calc?[n.calc]:[])]
-    .filter(m=>m.inputs.some(i=>i.source==='card:'+key)).map(m=>m.label)
+    .filter(m=>allInputs(m).some(i=>i.source==='card:'+key)).map(m=>m.label)
   function apply(){
     const tracking=[...pinned,...list]
     const ringOrder=ringIds({...s.tree,tracking,ringOrder:order})

@@ -20,7 +20,7 @@ def run(browser,w):
         assert not errors,errors
     try:
         p.goto(os.environ['TAHTI_URL'])
-        c('Tavoitteet');c('Uusi kortti')
+        c('Seurattavat');c('Kortit');c('Uusi kortti')
         f('Kortin nimi').fill('Unimäärä')
         c('Numero');f('Yksikkö').fill('h')
         assert not b('＋ Aseta tavoite').count()
@@ -73,10 +73,9 @@ def run(browser,w):
         field.evaluate("el=>el.scrollIntoView({block:'center'})")
         check('fx-sheet')
         c('Käytä kaavaa');c('Tallenna kortti')
-        p.reload();c('Tavoitteet')
+        p.reload();c('Seurattavat')
         assert nodes()[2]['calc']['inputs'][0]['period']==7
         if w>=960:
-            c('Muokkaa taulukkona')
             c('Avaa kortti · Unen kehitys')
             p.keyboard.press('f')
             field.fill('=MAX(; [Unipisteet])')
@@ -88,17 +87,17 @@ def run(browser,w):
             c('Paikanna Unimäärä')
             p.wait_for_function("()=>document.activeElement?.getAttribute('aria-label')==='Poimi Unimäärä · h'")
             check('fx-desktop')
-            c('Käytä kaavaa')
+            c('Sulje kaavatila')
             assert b('Suurin').get_attribute('aria-pressed')=='true'
-            c('Kaavatila')
+            c('Oma kaava')
             field.wait_for()
             p.wait_for_function("()=>document.activeElement?.tagName==='TEXTAREA'&&document.activeElement.selectionStart===1")
             assert field.input_value()=='=MAX([Unimäärä]; [Unipisteet])'
             field.press('Control+Enter')
-            c('Tallenna muutokset')
+            c('Kortit')
             p.locator('.library-tools').wait_for()
             assert nodes()[2]['calc']['shortcut']=='MAX'
-            c('Muokkaa taulukkona');c('Avaa kortti · Unipisteet')
+            c('Seurattavat');c('Avaa kortti · Unipisteet')
             plot.evaluate("el=>el.scrollIntoView({block:'center'})")
             check('fx-desk-curve')
         # Simulate loading an older combined card. Splitting it is an explicit action.
@@ -111,15 +110,16 @@ def run(browser,w):
             localStorage.setItem(k,JSON.stringify(s))
             return s.days
         }""")
-        p.reload();c('Tavoitteet')
+        p.reload();c('Seurattavat')
         assert len(nodes())==3 and nodes()[0]['goal']==8
         if w<960:
+            c('Kortit')
             c('Muokkaa korttia · Unimäärä')
             c('Erota pisteytys ja tallenna')
         else:
-            c('Muokkaa taulukkona');c('Avaa kortti · Unimäärä')
+            c('Avaa kortti · Unimäärä')
             c('Erota pisteytys')
-            c('Tallenna muutokset')
+            c('Kortit')
         p.locator('.library-tools').wait_for()
         data=p.evaluate("JSON.parse(localStorage.getItem('seuranta-v1-mode-personal'))")
         first,score,formula,legacy=data['tree']['nodes']

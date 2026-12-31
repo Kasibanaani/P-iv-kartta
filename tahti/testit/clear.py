@@ -11,7 +11,7 @@ with sync_playwright() as pw:
         def click(text):p.get_by_role('button',name=text,exact=True).last.click()
         def screen(name):
             assert not errors,errors
-            assert p.evaluate("""['html','.table-window','.detail-scroll','.grid-toolbar','.grid-top'].every(s=>{
+            assert p.evaluate("""['html','.detail-scroll','.grid-top','.grid-split'].every(s=>{
                 const el=document.querySelector(s)
                 return !el||el.clientWidth>=el.scrollWidth-1
             })"""),name
@@ -19,23 +19,23 @@ with sync_playwright() as pw:
                 p.screenshot(path=os.environ['TAHTI_SHOTS']+'/'+name+str(w)+'.png')
         def stored():return p.evaluate('JSON.parse(localStorage.getItem("seuranta-v1-mode-personal"))')
         def goals():
-            p.locator('nav').get_by_role('button',name='Tavoitteet',exact=True).click()
-            p.locator('.library-tools').wait_for()
-        def table():
-            click('Muokkaa taulukkona')
+            p.locator('nav').get_by_role('button',name='Seurattavat',exact=True).click()
             p.locator('.goal-workspace').wait_for()
+            assert not p.get_by_role('button',name='Tallenna muutokset',exact=True).count()
+        def cards():
+            click('Kortit')
+            p.locator('.library-tools').wait_for()
         try:
             p.goto(os.environ['TAHTI_URL'])
             goals()
             assert stored()['tree']['nodes']==[]
             screen('clean')
             if w>=960:
-                table()
                 click('Lisää ensimmäinen rivi')
                 p.locator('input[data-col=label]').first.fill('Testi')
-                click('Tallenna muutokset')
-                p.locator('.library-tools').wait_for()
-                table()
+                cards()
+                assert stored()['tree']['nodes'][0]['label']=='Testi'
+                goals()
                 click('Poista')
                 screen('confirm')
                 click('Peruuta')
@@ -45,8 +45,6 @@ with sync_playwright() as pw:
                 click('Kumoa')
                 assert p.locator('tr[data-id]').count()==1
                 click('Tee uudelleen')
-                click('Tallenna muutokset')
-                p.locator('.library-tools').wait_for()
                 p.reload()
                 goals()
                 assert stored()['tree']['nodes']==[]
@@ -61,6 +59,8 @@ with sync_playwright() as pw:
             }""")
             p.reload()
             goals()
+            assert p.locator('tr[data-id]').count()==7
+            cards()
             assert p.locator('.tile-wrap').count()>=7
             assert not stored()['form']['actions']
             screen('blanks')
@@ -71,7 +71,7 @@ with sync_playwright() as pw:
                 p.locator('.library-tools').wait_for()
                 assert stored()['tree']['nodes'][2]['kind']=='slider'
             else:
-                table()
+                goals()
                 screen('blank-table')
                 p.locator('tr[data-id=work] .empty-choices button').first.click()
                 assert p.locator('tr[data-id=work]').get_by_text('Luo mittari tästä').count()
@@ -83,19 +83,14 @@ with sync_playwright() as pw:
                 screen('multiple')
                 click('Poista')
                 click('Vahvista poisto')
-                click('Tallenna muutokset')
-                p.locator('.library-tools').wait_for()
                 p.reload()
                 goals()
                 s=stored()
                 assert [n['id'] for n in s['tree']['nodes']]==['sport','food','social','work','mind']
                 assert s['days']=={'2026-03-20':{'extra':{'test':3},'actions':{'sport':'done'}}}
-                table()
                 p.get_by_label('Valitse näkyvät rivit').check()
                 click('Poista')
                 click('Vahvista poisto')
-                click('Tallenna muutokset')
-                p.locator('.library-tools').wait_for()
                 p.reload()
                 goals()
                 assert stored()['tree']['nodes']==[] and stored()['days']==s['days']

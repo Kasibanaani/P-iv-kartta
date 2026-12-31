@@ -118,7 +118,7 @@ export function PreferencesForm({initial,save,total}:{total:number,initial:Prefe
     e.preventDefault()
     save({...p,pace:clamp(p.pace,1,Math.max(total,1)),companion:p.companion.trim()||'Aava'})
   }}>
-    <p className="sub">Päivän tavoitteisiin valitut kortit kerryttävät haastepisteitä. Muuta valintaa Tavoitteet-näkymässä.</p>
+    <p className="sub">Päivän tavoitteisiin valitut kortit kerryttävät haastepisteitä. Muuta valintaa Seurattavat-näkymässä.</p>
     <div className="line challenge-settings"><h3>Viikkohaaste</h3>
       <label className="switch"><input type="checkbox" aria-label="Viikkohaaste" checked={p.story} onChange={()=>update({story:!p.story})}/><span/></label></div>
     {p.story&&<>

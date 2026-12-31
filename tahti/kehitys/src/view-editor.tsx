@@ -5,7 +5,8 @@ import {isBlank,type Data,type Tree,type Node,treeNode,path,active,reorder,child
 import {type View,type When,type Block,type Condition,type Schedule,conditionLabels,blockIds,canMark,defaults,tagsFor,viewList,resolve,saveView,matches,recursiveView} from './views.ts'
 import {SymbolIcon} from './history.tsx'
 import {SymbolPicker,symbolByName} from './symbols.tsx'
-import {type Day,localKey} from './model.ts'
+import {type Day,localKey,timeUnitFor} from './model.ts'
+import {TimeInput} from './time-unit.tsx'
 import {timed,unlinkForm,linkedForms,timerLinks} from './duration.ts'
 import {hhmm,status} from './entries.ts'
 import {LogRow} from './log-row.tsx'
@@ -59,7 +60,7 @@ export function Rules({t,when,set}:{t:Tree,when:When,set:(p:When)=>void}){
       <button aria-pressed={!!when.any} onClick={()=>set({any:true})}>Jokin ehto</button></div>}
     {rules.map((r,i)=>{
       const put=(p:Partial<Condition>)=>set({rules:rules.map((o,j)=>j===i?{...o,...p}:o)})
-      const field=treeNode(t,r.id)?.field
+      const node=treeNode(t,r.id),field=node?.field,time=node&&timeUnitFor(node)
       return <div className="condition-row" key={i}>
         <div className="line"><select aria-label={'Ehto '+(i+1)} value={r.kind} onChange={e=>put(initial(e.target.value as Condition['kind']))}>
           {Object.entries(conditionLabels).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select>
@@ -78,7 +79,9 @@ export function Rules({t,when,set}:{t:Tree,when:When,set:(p:When)=>void}){
           <select aria-label="Ehdon mittari" value={r.id??''} onChange={e=>put({id:e.target.value})}>
             <option value="" disabled>Valitse mittari</option>
             {t.nodes.filter(n=>active(t,n)&&!isBlank(n)).map(n=><option value={n.id} key={n.id}>{path(t,n)}</option>)}</select>
-          {['below','above'].includes(r.kind)&&<label className="edit-line">Raja {field?.unit}<input aria-label="Ehdon raja" type="number" step="any" value={r.value??''} onChange={e=>put({value:e.target.value===''?undefined:+e.target.value})}/></label>}
+          {['below','above'].includes(r.kind)&&<label className="edit-line">Raja {field?.unit}{time?
+            <TimeInput aria-label="Ehdon raja" field={time} value={r.value??NaN} clear={()=>put({value:undefined})} change={value=>put({value})}/>:
+            <input aria-label="Ehdon raja" type="number" step="any" value={r.value??''} onChange={e=>put({value:e.target.value===''?undefined:+e.target.value})}/>}</label>}
         </>}
       </div>
     })}

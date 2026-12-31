@@ -1,4 +1,4 @@
-import {TimeUnitChoice,TimeBounds} from './time-unit.tsx'
+import {TimeUnitChoice,TimeBounds,TimeInput} from './time-unit.tsx'
 import {minuteFactor} from './model.ts'
 import {useRef,useState} from 'react'
 import {ArrowDown,ArrowUp,ChevronRight,Plus,Trash2} from 'lucide-react'
@@ -35,7 +35,7 @@ export function RowSettings({s,n,patch,reset,existing}:{s:Data,n:Node,patch:(p:P
       <label className="edit-line">Lukumäärä kaavassa<input type="text" maxLength={28} value={spec.countLabel} onChange={e=>set({countLabel:e.target.value})}/></label>
     </div>
     <label className="edit-line">Lukumäärän yksikkö<input type="text" maxLength={16} value={n.field!.unit} onChange={e=>patch({field:{...n.field!,unit:e.target.value}})}/></label>
-    {fields.length>2&&<small>Rivillä näkyy kaksi ensimmäistä tietoa. Muut löydät rivin kolmesta pisteestä.</small>}
+    {fields.length>2&&<small>Rivillä näkyvät kaksi ensimmäistä tietoa ja kaikki pakolliset tiedot. Muut löydät kolmesta pisteestä.</small>}
     {fields.map((f,i)=>{
       const change=(p:Partial<RowField>)=>set({fields:fields.map(o=>o===f?{...f,...p}:o)})
       const used=fieldInUse(s,n,f),factor=minuteFactor(f)
@@ -58,8 +58,9 @@ export function RowSettings({s,n,patch,reset,existing}:{s:Data,n:Node,patch:(p:P
             unit.time?{step:Math.max(1,Math.round(f.step*minuteFactor(unit)))/minuteFactor(unit)}:{})})}/>
           <div className="row-bounds">
             {(['min','max','step'] as const).map((k,j)=><label key={k} className="edit-line">{['Alaraja','Yläraja','Askel'][j]}{f.time?' (min)':''}
-              <input type="number" inputMode="decimal" step="any" value={Number.isFinite(f[k])?(f.time?Math.round(f[k]*factor):f[k]):''}
-                onChange={e=>change({[k]:f.time?Math.round(e.target.valueAsNumber)/factor:e.target.valueAsNumber})}/></label>)}
+              {f.time?<TimeInput field={f} value={f[k]} min={k==='step'?1/factor:undefined} change={v=>change({[k]:v})}/>:
+                <input type="number" inputMode="decimal" step="any" value={Number.isFinite(f[k])?f[k]:''}
+                  onChange={e=>change({[k]:e.target.valueAsNumber})}/>}</label>)}
           </div>
           {f.time&&<TimeBounds field={f} min={f.min} max={f.max} step={f.step}/>}
           <label className="row-suggest"><input type="checkbox" checked={!!f.suggest} onChange={e=>change({suggest:e.target.checked})}/>Ehdota edellistä arvoa</label>

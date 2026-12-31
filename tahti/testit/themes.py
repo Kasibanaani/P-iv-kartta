@@ -59,7 +59,7 @@ def card_colors():
     return result,[color for color,_ in surfaces]
 
 def verify_contrast():
-    click('Tavoitteet')
+    click('Seurattavat');click('Kortit')
     p.mouse.move(0,0)
     for selector,level in [
         ('.page-title h1',255),('.goal-read>strong',255),('.goal-read>small',208),

@@ -4,7 +4,7 @@ import {type View,viewList,saveView} from './views.ts'
 import {ringIds} from './rings.ts'
 import {timed,linkedForms,timerLinks} from './duration.ts'
 import {setQuickRing,updateNode,rowIssue} from './goal-table.ts'
-import {independent,sources} from './meters.ts'
+import {independent,sources,allInputs,localPart,partIssue} from './meters.ts'
 import {validMix} from './windows.ts'
 import {type Mode} from './storage.ts'
 import {same} from './vault.ts'
@@ -38,7 +38,7 @@ export function readGuide(raw:string|null):Progress{
         case 'goal':case 'calc':
           if(!d.n?.id||typeof d.n.id!=='string'||typeof d.n.label!=='string'||d.n.source||d.n.archived)return initialGuide()
           if(d.kind==='calc'){
-            if(d.n.kind!=='group'||!Array.isArray(d.n.calc?.inputs)||d.n.calc.inputs.some(i=>typeof i.source!=='string'||typeof i.name!=='string'))return initialGuide()
+            if(d.n.kind!=='group'||!Array.isArray(d.n.calc?.inputs)||d.n.calc.parts&&partIssue(d.n.calc)||allInputs(d.n.calc).some(i=>typeof i.source!=='string'||typeof i.name!=='string'))return initialGuide()
           }else if(!['slider','button','amount','choice'].includes(d.n.kind)||d.n.kind!=='button'&&!d.n.field||
             d.n.kind==='choice'&&!Array.isArray(d.n.options)||d.n.calc)return initialGuide()
           if(d.before&&d.before.id!==d.n.id)return initialGuide()
@@ -93,7 +93,7 @@ export function draftCard(s:Data,d:CardDraft,date:string){
   if(!issue&&timed(tree,card)&&linkedForms(tree,card).some(id=>!viewList(tree).some(v=>v.id===id)))issue='Valittu lomake puuttuu. Valitse lomake uudelleen.'
   if(!issue&&card.calc){
     const available=new Set(sources(data,'user-draft').map(v=>v.source))
-    if(card.calc.inputs.some(i=>!available.has(i.source)))issue='Yksi lähteistä puuttuu. Tarkista lähteet ennen tallennusta.'
+    if(allInputs(card.calc).some(i=>localPart(i.source)==null&&!available.has(i.source)))issue='Yksi lähteistä puuttuu. Tarkista lähteet ennen tallennusta.'
   }
   return {tree,stale,issue}
 }

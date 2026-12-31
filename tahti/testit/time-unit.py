@@ -21,7 +21,7 @@ def run(browser,w):
     def dock(name):
         nav=p.locator('.shell>nav')
         nav.get_by_role('button',name=name,exact=True).click()
-        if name=='Tavoitteet':b('Uusi kortti').wait_for()
+        if name=='Seurattavat':c('Kortit');b('Uusi kortti').wait_for()
         p.wait_for_timeout(80)
         rect=nav.bounding_box()
         points=nav.locator(':scope > button').evaluate_all("bs=>bs.map(b=>{let r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})")
@@ -41,7 +41,7 @@ def run(browser,w):
         p.locator('.daily-hero').wait_for()
         p.evaluate("""()=>{const key='seuranta-v1-mode-personal';let s=JSON.parse(localStorage[key]);s.prefs.story=true;localStorage[key]=JSON.stringify(s)}""")
         p.reload()
-        positions=[dock(name) for name in ('Tänään','Nyt','Tilastot','Tavoitteet')]
+        positions=[dock(name) for name in ('Tänään','Nyt','Tilastot','Seurattavat')]
         if os.environ.get('OLD_DOCK'):return
         if w>=960:
             # Browser grid tracks round to fractions of a CSS pixel.
@@ -54,10 +54,15 @@ def run(browser,w):
         c('Sulje')
         c('Muokkaa korttia · Unimäärä')
         p.get_by_label('Aika (h/min)').last.check()
-        f('Askel (min)').fill('15')
+        f('Askel (min)').fill('0,25 h');f('Askel (min)').blur()
+        assert f('Askel (min)').input_value()=='15 min'
+        f('Enintään (min)').fill('12 h');f('Enintään (min)').blur()
+        assert f('Enintään (min)').input_value()=='12 h'
         f('Näytä täyttöaste').check()
         check('units')
         c('Tallenna kortti')
+        node=next(n for n in nodes() if n['label']=='Unimäärä')
+        assert node['field']['max']==12 and node['stepSize']==.25
         c('Uusi kirjaus');c('Kaikki kirjattavat')
         reading=f('Lukema · Unimäärä')
         assert reading.input_value()=='7 h',reading.input_value()
@@ -69,12 +74,19 @@ def run(browser,w):
         check('time')
         reading.click();reading.fill('0');reading.press('Escape')
         assert reading.input_value()=='6 h 30 min'
+        for text in ['8h30','8 h 30 min','8,5H','8:30','510min','510']:
+            reading.click();reading.fill(text);reading.press('Enter')
+            assert reading.input_value()=='8 h 30 min',reading.input_value()
+        reading.click();reading.fill('1h75');reading.press('Enter')
+        assert reading.input_value()=='8 h 30 min' and reading.get_attribute('aria-invalid')=='true'
         reading.click();reading.fill('405');reading.press('Enter')
         assert reading.input_value()=='6 h 45 min',reading.input_value()
         c('Takaisin');p.reload()
         c('Uusi kirjaus');c('Kaikki kirjattavat')
         assert reading.input_value()=='6 h 45 min'
-        c('Takaisin');c('Tavoitteet');c('Uusi kortti')
+        c('Takaisin');c('Seurattavat')
+        if b('Kortit').is_visible():c('Kortit')
+        c('Uusi kortti')
         f('Kortin nimi').fill('Kävely')
         c('Liukusäädin');f('Aika (h/min)').check();f('Askel (min)').fill('15')
         c('Tallenna kortti')
@@ -88,6 +100,13 @@ def run(browser,w):
         assert not p.locator('.now-item').count()
         p.evaluate("""()=>{const key='seuranta-v1-mode-personal';let s=JSON.parse(localStorage[key])
         s.tree.nodes.find(n=>n.label==='Kävely').repeat='sum'
+        const field={unit:'',min:0,max:12,step:1,method:'number',summary:'sum'}
+        s.tree.nodes.push({id:'matka',label:'Matka',kind:'slider',independent:true,control:'rows',
+          field:{key:'matka',label:'Matka',max:100,unit:'kirjausta'},
+          rowSpec:{name:'Matka',countLabel:'Matkat',fields:[
+            {...field,id:'a',label:'Matka'},{...field,id:'b',label:'Maksu'},
+            {...field,id:'c',label:'Aika',unit:'h',time:true,step:.25,required:true},
+            {...field,id:'d',label:'Tauot'}]}})
         localStorage[key]=JSON.stringify(s)}""")
         p.reload()
         c('Uusi kirjaus');c('Kaikki kirjattavat')
@@ -98,6 +117,17 @@ def run(browser,w):
             assert bar.evaluate("""e=>[...e.querySelectorAll('button')].every(b=>{
                 const r=b.getBoundingClientRect(),box=e.getBoundingClientRect()
                 return Math.abs((r.top+r.bottom-box.top-box.bottom)/2)<1&&b.scrollWidth<=b.clientWidth+1})""")
+        assert b('Matka · Aika · Tyhjä').is_visible()
+        assert not b('Matka · Tauot · Tyhjä').count()
+        assert b('Lisää rivi · Matka').is_disabled()
+        c('Matka · Aika · Tyhjä')
+        p.locator('.row-stepper input').fill('1h15');c('Valmis')
+        assert b('Matka · Aika · 1 h 15 min').is_visible()
+        c('Lisätiedot · Matka')
+        assert b('Matka · Tauot · Tyhjä').is_visible()
+        c('Lisää rivi · Matka')
+        p.wait_for_function("""()=>Object.values(JSON.parse(localStorage['seuranta-v1-mode-personal']).days)
+                      .some(d=>d.rows?.matka?.[0]?.values?.c===1.25)""")
         c('7 päivää');c('Edellinen kirjauspäivä')
         check('periods')
         print(browser.browser_type.name,w,'Aikayksikkö, veto, täyttöaste, uudelleenlataus, alapalkki OK',flush=True)

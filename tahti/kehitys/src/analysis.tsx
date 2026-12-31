@@ -80,7 +80,7 @@ export function ScoreDetails({store,date,edit,slot}:{store:Data,date:string,edit
   if(!slot&&!store.sampleSections&&!ringIds(store.tree).some(isOriginal)){
     const read=makeReader(store)
     return <div className="prose"><h3>Päivän mittarit</h3>
-      <p>Valitse kortin arvo tai pisteet tavoitetaulukon Näkyvyys-välilehdeltä tai kortin kynästä. Arvo on päivän kirjaus tai laskun tulos. Pisteet huomioivat oman tavoitejakson ja pistekäyrän.</p>
+      <p>Valitse kortin arvo tai pisteet Seurattavat-taulukon Näkyvyys-välilehdeltä tai kortin kynästä. Arvo on päivän kirjaus tai laskun tulos. Pisteet huomioivat oman tavoitejakson ja pistekäyrän.</p>
       {ringIds(store.tree).map((id,i)=>{
         const m=ringMetric(store,id,read,i)
         const c=store.tree.tracking?.find(c=>c.id===id)

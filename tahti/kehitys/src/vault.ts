@@ -8,7 +8,7 @@ import {areas,defaults,goalKeys} from './model.ts'
 import {newStore} from './demo.ts'
 import {validMix} from './windows.ts'
 import {recursiveView,conditionLabels} from './views.ts'
-import {checkMeter,meterKeys} from './meters.ts'
+import {checkMeter,meterKeys,partIssue} from './meters.ts'
 
 const repository='https://api.github.com/repos/Kasibanaani/vault123'
 export const path='data/tahti.json'
@@ -29,6 +29,7 @@ function verifyNodes(nodes:Node[]){
   for(const n of nodes){
     if(typeof n.id!=='string'||typeof n.label!=='string'||!Object.hasOwn(kinds,n.kind))throw Error()
     if(n.field?.time!=null&&typeof n.field.time!=='boolean')throw Error()
+    if(n.calc?.parts!=null&&partIssue(n.calc))throw Error()
     if(n.calc?.scale&&(!validScale(n.calc.scale)||n.calc.method!=='raw'||n.calc.format!=='points'||n.calc.inputs?.length!==1))throw Error()
     if(n.secondary!=null&&typeof n.secondary!=='string'||n.formerId!=null&&typeof n.formerId!=='string')throw Error()
     if(n.control==='rows'&&(!n.field||n.calc||n.repeat||n.kind!=='amount'||specIssue(n)))throw Error()

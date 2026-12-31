@@ -1,7 +1,7 @@
 import {commitBoard} from './board.ts'
 import {spreadNames} from './spread.ts'
 import {type Data,type Tree,rootOf,treeNode} from './tree.ts'
-import {type Input,descriptor,meterKeys} from './meters.ts'
+import {allInputs,type Input,descriptor,meterKeys} from './meters.ts'
 
 // Removing a row never removes a record in days or silently changes a formula.
 export function planRemoval(s:Data,selected:string[]){
@@ -15,9 +15,9 @@ export function planRemoval(s:Data,selected:string[]){
   const tracks=new Set(t.tracking?.filter(c=>direct(c.source)||removed.some(n=>c.id==='quick-'+n.id)).map(c=>c.id))
   const uses=({source}:Input)=>direct(source)||source.startsWith('card:')&&tracks.has(source.slice(5))
   const rest=t.nodes.filter(n=>keep(n.id))
-  const dependent=rest.filter(n=>n.calc?.inputs.some(uses))
+  const dependent=rest.filter(n=>n.calc&&allInputs(n.calc).some(uses))
   if(dependent.length)throw Error('Poista lähde ensin näistä laskuista tai valitse myös niiden rivit mukaan poistoon. '+dependent.map(n=>n.label).join(', '))
-  const meter=meterKeys(s).map(k=>descriptor(s,k)).find(m=>m.inputs.some(uses))
+  const meter=meterKeys(s).map(k=>descriptor(s,k)).find(m=>allInputs(m).some(uses))
   if(meter)throw Error('Vaihda ensin lähde mittarissa '+meter.label+'.')
   const views=t.views?.map(v=>{
     if([v,...v.blocks].some(b=>b.rules?.some(r=>r.id&&ids.has(r.id))))throw Error('Vaihda ensin korttiin viittaava sääntö kirjausnäkymässä '+v.label+'.')

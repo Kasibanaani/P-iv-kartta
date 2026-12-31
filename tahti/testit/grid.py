@@ -5,7 +5,7 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM','/usr/bin/chromium'))
     url=os.environ['TAHTI_URL']
     for w in map(int,sys.argv[1:]):
-        p=browser.new_page(viewport={'width':w,'height':845},locale='fi-FI',timezone_id='Europe/Helsinki',reduced_motion='reduce')
+        p=browser.new_page(viewport={'width':w,'height':568 if w==320 else 845},has_touch=w<960,is_mobile=w<960,locale='fi-FI',timezone_id='Europe/Helsinki',reduced_motion='reduce')
         p.add_init_script("if (!localStorage.getItem('seuranta-v1-mode')) localStorage.setItem('seuranta-v1-mode','sample')")
         errors=[]
         p.on('pageerror',lambda e: errors.append(str(e)))
@@ -23,23 +23,57 @@ with sync_playwright() as pw:
         def check(name):
             assert not errors,errors
             assert not p.locator('dialog[open]').count()
-            assert p.evaluate("""['html','.table-window','.detail-scroll','.grid-toolbar','.grid-top'].every(s=>{
+            assert p.evaluate("""['html','.detail-scroll','.grid-top','.grid-split'].every(s=>{
                 const el=document.querySelector(s)
                 return !el||el.clientWidth>=el.scrollWidth-1
             })"""),name
             if os.environ.get('TAHTI_SHOTS'):
                 p.screenshot(path=os.environ['TAHTI_SHOTS']+'/grid-'+name+str(w)+'.png')
         try:
-            p.goto(url+('?nakyma=taulukko' if w<960 else ''))
-            c('Tavoitteet')
+            p.goto(url)
+            c('Seurattavat')
+            pos=p.locator('.table-window')
+            pos.wait_for()
+            assert not button('Tallenna muutokset').count()
+            # Vertical and horizontal overflow belong to the table, never to the page.
+            overflow=pos.evaluate('e=>[e.scrollWidth-e.clientWidth,e.scrollHeight-e.clientHeight]')
+            assert overflow[1]>0,overflow
+            pos.evaluate('e=>e.scrollTo(e.scrollWidth,e.scrollHeight)')
+            assert pos.evaluate('e=>[e.scrollLeft,e.scrollTop]')==overflow
+            pos.evaluate('e=>e.scrollTo(0,0)')
+            assert pos.evaluate('e=>[e.scrollLeft,e.scrollTop]')==[0,0]
             if w<960:
-                p.locator('.library-tools').wait_for()
-                assert not button('Muokkaa taulukkona').is_visible()
-                assert not p.locator('.goal-workspace').count()
                 check('mobile')
-                print(w,'Korttinäkymä säilyi puhelimessa')
+                c('Avaa kortti · Salitreeni')
+                assert f('Kortin nimi').input_value()=='Salitreeni'
+                p.locator('.fx-top .pick-mode:not(.fx-mode)').click()
+                p.locator('.pick-table').wait_for()
+                assert 'Salitreeni' in p.locator('.pick-path').inner_text()
+                for label in ('Rinta','Selkä','Olkapäät','Selkä'):
+                    chip=button('Poimi '+label+' · Sarjat')
+                    before=chip.get_attribute('aria-pressed')
+                    chip.tap()
+                    assert chip.get_attribute('aria-pressed')!=before
+                y=pos.evaluate('e=>e.scrollTop')
+                c('Korttiin →')
+                assert f('Kortin nimi').input_value()=='Salitreeni'
+                # Keeping input slot IDs stable leaves a gap for the removed H.
+                assert f('Paino G').is_visible() and f('Paino I').is_visible() and not f('Paino H').count()
+                check('picked')
+                p.locator('.fx-top .pick-mode:not(.fx-mode)').click()
+                p.wait_for_function('(y)=>Math.abs(document.querySelector(".table-window").scrollTop-y)<=1',arg=y)
+                c('Korttiin →')
+                c('Lista')
+                pos.wait_for()
+                c('Tänään')
+                p.reload()
+                c('Seurattavat')
+                inputs=next(n for n in stored()['nodes'] if n['label']=='Salitreeni')['calc']['inputs']
+                assert [i['source'] for i in inputs[-2:]]==['counter-gym0','counter-gym3']
+                c('Kortit')
+                p.locator('.library-tools').wait_for()
+                print(w,'Puhelimen taulukko, poiminta ja paluu kortille OK')
                 continue
-            c('Muokkaa taulukkona')
             r=f('Tavoite · Rinta')
             s=f('Tavoite · Selkä')
             assert r.input_value()=='8'
@@ -79,8 +113,7 @@ with sync_playwright() as pw:
             f('Tarkka paino B').press('Enter')
             assert f('Paino A').is_disabled() and f('Paino A').get_attribute('aria-valuenow')=='20'
             assert f('Paino B').get_attribute('aria-valuenow')=='32.7'
-            pos=p.locator('.table-window')
-            y=pos.evaluate('e=>e.scrollTop=370')
+            y=pos.evaluate('e=>{e.scrollTop=370;return e.scrollTop}')
             c('Kirjaus')
             assert pos.evaluate('e=>e.scrollTop')==y
             c('Numero · Rinta')
@@ -91,7 +124,7 @@ with sync_playwright() as pw:
             c('Näkyvyys')
             for name in ('Rinta','Selkä'):f('Valitse · '+name).check()
             c('Käytä valituille')
-            assert button('Aamu · Selkä').get_attribute('aria-pressed')=='true'
+            assert button('Päivän tavoitteet · Selkä').get_attribute('aria-pressed')=='true'
             c('Pisterengas · Rinta')
             check('visibility')
             c('Pisteytys')
@@ -112,29 +145,27 @@ with sync_playwright() as pw:
             assert f('Paino G').is_visible()
             assert f('Paino A').get_attribute('aria-valuenow')=='20'
             p.keyboard.press('Escape')
-            assert 'counter-gym0' not in stored()['am']
-            c('Tallenna muutokset')
-            p.locator('.library-tools').wait_for()
+            assert 'counter-gym0' in stored()['home']
+            c('Tänään')
             p.reload()
-            c('Tavoitteet')
-            c('Muokkaa taulukkona')
+            c('Seurattavat')
             assert f('Päiviä · Alaselkä').input_value()=='14'
             data=stored()
             rows={v['label']:v for v in data['nodes']}
             assert rows['Rinta']['control']=='number' and rows['Rinta']['repeat']=='mean'
-            assert rows['Yläselkä']['timer'] and rows['Yläselkä']['id'] in data['am']
+            assert rows['Yläselkä']['timer'] and rows['Yläselkä']['id'] in data['home']
             assert 'quick-counter-gym0' in data['ringOrder']
             assert rows['Yläselkä']['field']['key']!=rows['Alaselkä']['field']['key']
             assert abs(sum(i['weight'] for i in rows['Salitreeni']['calc']['inputs'])-100)<.001
             r.fill('24')
             c('Kortit')
-            c('Hylkää muutokset')
+            p.locator('.library-tools').wait_for()
             p.goto(url+'?nakyma=taulukko')
-            assert r.input_value()=='10'
+            assert r.input_value()=='24'
             r.press('Control+Enter')
             new=p.locator('tr[data-active=true] input[data-col=label]')
             new.fill('Uusi tavoite')
-            c('Tallenna muutokset')
+            c('Kortit')
             p.locator('.library-tools').wait_for()
             assert any(n['label']=='Uusi tavoite' for n in stored()['nodes'])
             c('Muokkaa taulukkona')
@@ -154,7 +185,7 @@ with sync_playwright() as pw:
             f('Jakso B').fill('30')
             f('Laskentatapa B').select_option('max')
             p.locator('.grid-filter').get_by_text('Uni',exact=True).click()
-            assert p.locator('.detail-title h2').inner_text()=='Kokeilu'
+            assert f('Kortin nimi').input_value()=='Kokeilu'
             assert not p.get_by_role('button',name='Poimi Olkapäät · Pisteet').count()
             p.locator('.pick-chip').first.click()
             assert f('Paino C').is_visible()
@@ -167,15 +198,26 @@ with sync_playwright() as pw:
             p.mouse.move(box['x']+8,y);p.mouse.down()
             p.mouse.move(box['x']+box['width']*.75,y,steps=6);p.mouse.up()
             assert 73<float(f('Paino A').get_attribute('aria-valuenow'))<77
-            c('Näkyvyys ja tunnisteet')
-            f('Uusi tunniste').fill('Voima')
-            f('Uusi tunniste').press('Enter')
-            p.locator('.grid-filter').get_by_text('Voima',exact=True).click()
+            c('Tunnisteet · Kokeilu')
+            f('Luo tunniste').fill('Voima')
+            f('Luo tunniste').press('Enter')
+            f('Luo tunniste').fill('Aamupäivä')
+            f('Luo tunniste').press('Enter')
+            c('Valmis')
+            tags=p.locator('.grid-filter')
+            tags.get_by_text('Voima',exact=True).click()
+            assert p.locator('tbody tr').count()==1
+            tags.get_by_text('Uni',exact=True).click()
+            assert p.locator('tbody tr').count()>1
+            c('Vaadi kaikki tunnisteet')
+            assert not p.locator('tbody tr').count()
+            tags.get_by_text('Uni',exact=True).click()
+            tags.get_by_text('Aamupäivä',exact=True).click()
             assert p.locator('tbody tr').count()==1
             separator=p.get_by_role('separator',name='Palstojen leveys')
             separator.press('ArrowRight')
             width=separator.get_attribute('aria-valuenow')
-            c('Tallenna muutokset')
+            c('Kortit')
             p.locator('.library-tools').wait_for()
             p.goto(url+'?nakyma=taulukko')
             assert separator.get_attribute('aria-valuenow')==width

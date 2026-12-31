@@ -1,7 +1,8 @@
 import {useRef,useState} from 'react'
 import {ChevronDown,LockKeyhole,LockKeyholeOpen} from 'lucide-react'
 import {type Data,type Tree,type Node,type Result,allocation,amountText,assignWeights,toggleLock,goalValue,periodDays,round,share} from './tree.ts'
-import {num,localKey} from './model.ts'
+import {TimeInput} from './time-unit.tsx'
+import {num,localKey,minuteFactor,timeUnitFor} from './model.ts'
 import {redistribute,level} from './distribution.ts'
 import {ScoreCurve} from './draw.tsx'
 import {WindowCurve} from './window-curve.tsx'
@@ -69,6 +70,7 @@ export function WeightRows({t,n,save}:{t:Tree,n:Node,save:(t:Tree)=>void}){
 export {maximumGoal,quickGoal} from './goal-table.ts'
 export function GoalFields({store,date,n,change}:GoalEdit){
   const rate=n.kind==='button'&&(n.method==='mean'||n.method==='blend')
+  const time=timeUnitFor(n)
   const unit=n.field?.unit??(rate?'%':'pv')
   const [mix,expand]=useState(true)
   const [temp,set]=useState<number[]>()
@@ -91,8 +93,9 @@ export function GoalFields({store,date,n,change}:GoalEdit){
     <div className="goal-parameters">
       <div className="edit-amount">
         {n.kind!=='button'&&<button aria-label={'Raja · '+n.label} title={n.upper?'Enintään':'Vähintään'} onClick={()=>update({upper:!n.upper,precise:false,ceiling:undefined})}>{n.upper?'≤':'≥'}</button>}
-        <NumberEdit label={'Tavoite · '+n.label} min={whole?1:.000001} max={max} step={whole?1:'any'} value={n.goal!} change={goal=>update({goal})}/>
-        <span>{unit}</span>
+        {time?<TimeInput aria-label={'Tavoite · '+n.label} min={1/minuteFactor(time)} max={max} field={time} value={n.goal!} change={goal=>update({goal})}/>:
+        <><NumberEdit label={'Tavoite · '+n.label} min={whole?1:.000001} max={max} step={whole?1:'any'} value={n.goal!} change={goal=>update({goal})}/>
+        <span>{unit}</span></>}
       </div>
       <select aria-label={'Laskutapa · '+n.label} value={n.method??'sum'} onChange={e=>method(e.target.value as Node['method'])}>
         <option value="sum">Summa</option><option value="mean">Keskiarvo</option><option value="blend">Painotettu</option><option value="today">Päivä</option>

@@ -136,7 +136,7 @@ function AddTile({p,items,frame,create,close,add}:{create?:boolean,p:TodayProps,
           onClick={()=>add({...old??x,frame})}>{icon}<strong>{label}</strong><small className="push">{old?same?'Lisätty':'Siirrä':note}</small>
           {same?<Check size={17}/>:old?<ChevronRight size={17}/>:<Plus size={17}/>}</button>
       })}</div>
-      {!list.length&&<p className="sub">{search?'Ei hakutuloksia.':tab==='card'?'Luo ensin kortti Tavoitteet-sivulla. Voit lisätä myös lomakkeen tai tyhjän kehyksen.':'Ei lisättävää.'}</p>}
+      {!list.length&&<p className="sub">{search?'Ei hakutuloksia.':tab==='card'?'Luo ensin kortti Seurattavat-sivulla. Voit lisätä myös lomakkeen tai tyhjän kehyksen.':'Ei lisättävää.'}</p>}
     </>}
   </Sheet>
 }

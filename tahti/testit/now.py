@@ -69,7 +69,7 @@ def exercise(browser,w):
         assert 0<gap<=12
         check_dock(nav,22)
         if w==390:
-            c('Tavoitteet');c('Muokkaa korttia · Sali')
+            c('Seurattavat');c('Kortit');c('Muokkaa korttia · Sali')
             c('Pakollinen')
             p.get_by_label('Nyt-lomake').select_option('later')
             c('Tallenna kortti')
@@ -163,7 +163,7 @@ def exercise(browser,w):
         c('Päiväkirja')
         assert '1 h 1 min' in p.locator('.journal').first.inner_text()
         if w==390:
-            c('Tavoitteet');c('Uusi kortti')
+            c('Seurattavat');c('Kortit');c('Uusi kortti')
             p.get_by_label('Kortin nimi').fill('Minuutit')
             c('Lasketaan');c('Poimi')
             for label in ('Kesto','Keskikesto','Suorituskerrat'):

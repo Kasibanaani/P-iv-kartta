@@ -106,7 +106,7 @@ def exercise(browser,w):
         assert node['curveX']==[x for x,y in pos]
         assert [node['curve'][x] for x,y in pos]==[y for x,y in pos]
         assert len(node['curve'])==101 and node['curve']==sorted(node['curve'])
-        p.reload();c('Tavoitteet');c('Muokkaa korttia · Salitreeni · pisteet')
+        p.reload();c('Seurattavat');c('Kortit');c('Muokkaa korttia · Salitreeni · pisteet')
         plot=p.locator('.metric-form .score-plot')
         center(plot)
         assert positions(plot)==pos
@@ -124,7 +124,7 @@ def exercise(browser,w):
             assert positions(plot)==updated
             plot.locator('.curve-knot').last.press('ArrowLeft')
             mark('curve-grid')
-            c('Tallenna muutokset')
+            c('Kortit')
             assert tree()['nodes'][1]['curveX'][2]==updated[2][0]-1
         assert not errors,errors
         print(browser.browser_type.name,w,h,'Pistekäyrä OK',box['width'],box['height'],pos,flush=True)

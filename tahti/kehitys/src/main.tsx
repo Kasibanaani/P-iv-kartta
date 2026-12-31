@@ -48,6 +48,7 @@ import './board.css'
 import './instruments.css'
 import './rows.css'
 import './desktop-dock.css'
+import './workspace.css'
 import {Today,BoardEditor} from './today.tsx'
 import type {TodayProps} from './board-content.tsx'
 import {Dock} from './dock.tsx'
@@ -55,7 +56,7 @@ import {Dock} from './dock.tsx'
 type Page='now'|'tree'|'home'|'stats'|'journal'|'challenge'
 type Modal='quick'|'vault'|'transfer'|'daily'|'pick'|'entry'|'detail'|'score'|'settings'|'calendar'|'data'
 const labels:Record<Modal,string>={quick:'Uusi kirjaus',vault:'Holvi ja avain',transfer:'Varmuuskopiot',daily:'Kirjaa',pick:'Mitä haluat kirjata?',entry:'',detail:'',score:'Näin pisteet lasketaan',settings:'Asetukset',data:'Seurantatila',calendar:'Valitse päivä'}
-function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,date:string,store:Data,edit:(a:Area,d?:string)=>void,add:()=>void}){
+function Journal({date,store,edit,quick}:{quick:(key:string,n?:Node)=>void,date:string,store:Data,edit:(a:Area,d?:string)=>void}){
   const [filter,setFilter]=useState<string>()
   const [more,setMore]=useState(7)
   const t=store.tree
@@ -97,7 +98,7 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
     <div className="page-title"><h1>Päiväkirja</h1></div>
     <Dock><div className="dock-end"><select aria-label="Päiväkirjan kortit" value={filter??''} onChange={e=>setFilter(e.target.value||undefined)}>
       <option value="">Kaikki</option>{roots.map(n=><option key={n.id} value={n.id}>{n.label}</option>)}
-    </select><button className="plain" aria-label="Kirjaa" onClick={add}><Plus size={18}/></button></div></Dock>
+    </select></div></Dock>
     <DayTimeline s={store} date={date} open={n=>quick(date,n)}/>
     {days.slice(0,more).map(({key,entries})=><section className="card journal" key={key}>
       <h2 className="capital">{dateLabel(key,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2>
@@ -129,7 +130,7 @@ function App(){
   const [mode,setMode]=useState<Mode>(currentMode)
   const drafts=useMemo(()=>draftStore(),[mode])
   const [store,setStore]=useState<Data>(()=>withTree(read(mode,today)))
-  const [page,setPage]=useState<Page>('home')
+  const [page,setPage]=useState<Page>(()=>new URLSearchParams(location.search).get('nakyma')==='taulukko'?'tree':'home')
   const [nowPeriod,setNowPeriod]=useState<TimeSelection>({days:1,average:false})
   const [guide,setGuide]=useState<'open'|'back'>()
   const [stack,setStack]=useState<Modal[]>([])
@@ -166,7 +167,13 @@ function App(){
   },[today,date,modal])
   function show(m:Modal){setStack(old=>[...old,m])}
   function close(){setStack([])}
-  function go(p:Page){setPage(p);close();window.scrollTo(0,0)}
+  function go(p:Page){
+    if(table){
+      showTable(undefined)
+      const url=new URL(location.href)
+      if(url.searchParams.get('nakyma')==='taulukko'){url.searchParams.delete('nakyma');window.history.replaceState(null,'',url)}
+    }
+    setPage(p);close();window.scrollTo(0,0)}
   function select(key:string){setDate(key);close()}
   function edit(a:Area,key=modal==='daily'?entryDate:date){setArea(a);setEntryDate(key);show('entry')}
   function open(a:Area){setArea(a);show('detail')}
@@ -174,8 +181,8 @@ function App(){
   const log=(n?:Node,mode:Place='day')=>daily(date,n,mode)
   const [visit,setVisit]=useState(0)
   const [ring,selectRing]=useState<Slot>()
-  const [table,showTable]=useState<{id?:string}|undefined>(()=>window.innerWidth>=960&&new URLSearchParams(location.search).get('nakyma')==='taulukko'?{}:undefined)
-  function editTable(id?:string){close();showTable({id});window.scrollTo(0,0)}
+  const [table,showTable]=useState<{id?:string}|undefined>(()=>new URLSearchParams(location.search).get('nakyma')==='taulukko'?{}:undefined)
+  function editTable(id?:string){if(guide==='open')setGuide('back');close();setPage('tree');showTable({id});window.scrollTo(0,0)}
   const [layout,design]=useState(false)
   const [editing,setEditing]=useState(false)
   const [writing,write]=useState(false)
@@ -197,18 +204,11 @@ function App(){
     if(action==='tree')return library(id)
     go(action)
   }
-  const vault=useVault({store,mode,blocked:layout||guide==='open'||!!table||editing||writing||!!modal,replace:setStore,notify:setToast,open:()=>show('vault'),close})
+  const vault=useVault({store,mode,blocked:layout||guide==='open'||editing||writing||!!modal,replace:setStore,notify:setToast,open:()=>show('vault'),close})
   const failed=vault.failed||vault.stale
   // One bounded set of readings for the same data and date across tab changes.
   const reader=useMemo(()=>makeReader(store),[store,date])
   const live=useMemo(()=>running(store).length,[store.days])
-  if(table)return <GoalTable store={store} date={today} initial={table.id} exit={t=>{
-    if(t){setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Tavoitteet tallennettu')}
-    if(new URLSearchParams(location.search).get('nakyma')==='taulukko'){
-      const url=new URL(location.href);url.searchParams.delete('nakyma');window.history.replaceState(null,'',url)
-    }
-    showTable(undefined);if(guide!=='open')library()
-  }}/>
   if(editing)return <Studio store={store} date={today} exit={data=>{
     if(data){setStore(data);setToast('Muutokset tallennettu')}
     setEditing(false);go('home')
@@ -235,7 +235,7 @@ function App(){
     const link=document.createElement('a');link.download='tahti-'+mode+'-'+today+'.json';link.href=url;link.click()
     setTimeout(()=>URL.revokeObjectURL(url),2000)
   }
-  const props={date,store,reader},explain=()=>{selectRing(undefined);show('score')},add=()=>daily()
+  const props={date,store,reader},explain=()=>{selectRing(undefined);show('score')}
   const board:TodayProps={...props,today,open,guide:openGuide,save:setStore,challenge:()=>go('challenge'),
     explain:k=>{selectRing(k);show('score')},log,form:id=>daily(date,undefined,id),browse:library}
   if(layout)return <BoardEditor p={board} exit={tree=>{
@@ -243,14 +243,14 @@ function App(){
     design(false)
   }}/>
   const tabs=[{key:'now',name:'Nyt',Icon:Timer},{key:'home',name:'Tänään',Icon:House},
-    {key:'stats',name:'Tilastot',Icon:ChartSpline},{key:'tree',name:'Tavoitteet',Icon:Target}] as const
+    {key:'stats',name:'Tilastot',Icon:ChartSpline},{key:'tree',name:'Seurattavat',Icon:Target}] as const
   const tab=({key,name,Icon}:typeof tabs[number])=>
     <button key={key} aria-current={page===key?'page':undefined} onClick={()=>{
-      if(key==='tree')return library()
+      if(key==='tree')return editTable()
       if(key==='home')setDate(today)
       go(key)
     }}><Icon size={21}/>{name}{key==='now'&&live>0&&<b className="live-count" aria-hidden="true">{live}</b>}</button>
-  return <DraftContext.Provider value={drafts}><div className={'shell docked '+page+'-page'} onClickCapture={e=>{
+  return <DraftContext.Provider value={drafts}><div className={'shell docked '+page+'-page'+(table?' table-page':'')} onClickCapture={e=>{
     if(writing&&e.target instanceof Element&&e.target.closest('nav:not(.record-bar) button,header.top button,.guide-return button')){
       e.stopPropagation()
       setToast('Tallenna tai peruuta kortin muokkaus ensin.')
@@ -270,7 +270,18 @@ function App(){
       <button className="plain" aria-label="Piilota paluu oppaaseen" onClick={()=>setGuide(undefined)}><X size={16}/></button>
     </div>}
     {failed&&<p role="alert">{vault.stale?'Toinen välilehti muuttui. Lataa tiedot talteen ja avaa Tahti uudelleen.':'Selain ei salli tallennusta. Kirjaukset säilyvät vain tässä näkymässä.'} <button className="textbtn" onClick={backup}>Lataa tiedot</button></p>}
-    <PageBody page={page} nowPeriod={nowPeriod} visit={visit} store={store} date={date} today={today} mode={mode} covered={!!modal||guide==='open'}>
+    {table?<main><GoalTable key={mode+(table.id??'')} store={store} date={date} initial={table.id} storageKey={mode} failed={failed} challenge={()=>go('challenge')}
+      publish={(t,origin,restore)=>setStore(old=>{
+        if(old.tree!==origin)return old
+        const next=withTree(old,t)
+        if(restore){
+          next.prefs={...next.prefs,active:restore.active}
+          next.comparison=restore.comparison
+          next.snooze=restore.snooze
+        }
+        return preserveScores(old,next,today)
+      })}
+      exit={()=>library()}/></main>:<PageBody page={page} nowPeriod={nowPeriod} visit={visit} store={store} date={date} today={today} mode={mode} covered={!!modal||guide==='open'}>
       {page==='now'&&<Now s={store} today={today} selection={nowPeriod} save={setStore} writing={write} open={(id,n)=>daily(today,undefined,id,n.id)}/>}
       {page==='home'&&<Today p={board}/>}
       {page==='stats'&&<>
@@ -289,9 +300,9 @@ function App(){
       </>}
       {page==='tree'&&<Library key={visit+mode} {...props} initial={start} log={log} table={editTable} editingChanged={write} save={t=>{setStore(old=>preserveScores(old,withTree(old,t),today));setToast('Kortti tallennettu')}}
         challenge={()=>go('challenge')} snooze={n=>setStore({...store,snooze:{...store.snooze,[n.id]:offset(date,14)}})}/>}
-      {page==='journal'&&<Journal {...props} quick={daily} add={add} edit={edit}/>}
+      {page==='journal'&&<Journal {...props} quick={daily} edit={edit}/>}
       {page==='challenge'&&<Challenge {...props} log={log} browse={library} select={select}/>}
-    </PageBody>
+    </PageBody>}
     <nav aria-label="Päävalikko">
       {page==='now'?<NowPeriod selection={nowPeriod} change={days=>{
         refreshDay()
@@ -337,7 +348,7 @@ function App(){
       {modal==='settings'&&<div className="list">
         <button className="listrow" onClick={openGuide}><Sparkles size={19}/> Opas <ChevronRight className="push" size={18}/></button>
         <ThemePicker/>
-        <button className="listrow open-grid" onClick={()=>editTable()}><SlidersHorizontal size={19}/> Tavoitetaulukko <ChevronRight className="push" size={18}/></button>
+        <button className="listrow open-grid" onClick={()=>editTable()}><SlidersHorizontal size={19}/> Seurattavat <ChevronRight className="push" size={18}/></button>
         <button className="listrow" onClick={()=>{close();setEditing(true);window.scrollTo(0,0)}}><SlidersHorizontal size={19}/> Muokkaustila <ChevronRight className="push" size={18}/></button>
         {store.prefs.story&&<button className="listrow" onClick={()=>go('challenge')}><Flag size={19}/> Viikkohaaste <ChevronRight className="push" size={18}/></button>}
         <button className="listrow" onClick={explain}><Info size={19}/> Näin pisteet lasketaan <ChevronRight className="push" size={18}/></button>

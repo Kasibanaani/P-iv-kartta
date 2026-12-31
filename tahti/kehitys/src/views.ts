@@ -80,6 +80,45 @@ export function viewList(t:Tree):View[]{
   return [am,day,...(treeNode(t,'gym')?[gym]:[]),night]
 }
 export const blockIds=(t:Tree,b:Block)=>b.base?t[b.base]:b.ids??[]
+// Explicit membership is independent of today's conditions, plans and linked forms.
+// Keep the original backing lists for legacy forms, even after they are renamed.
+export function formSections(t:Tree){
+  return viewList(t).flatMap(view=>{
+    const sets=view.blocks.flatMap((b,i)=>b.type==='set'?[i]:[])
+    // A plans-only form can receive its first explicit row.
+    return (sets.length?sets:[undefined]).map((index,j)=>{
+      const block=index==null?undefined:view.blocks[index]
+      const section=sets.length>1?' · '+(block?.label||'Osio '+(j+1)):''
+      return {id:view.id+':'+j,view,index,label:view.label+section,ids:block?blockIds(t,block):[]}
+    })
+  })
+}
+export function formNames(t:Tree,id:string,sections=formSections(t)){
+  return [...new Set(sections.filter(item=>item.ids.includes(id)).map(item=>item.view))].map(view=>view.label)
+}
+export function setMembership(t:Tree,ids:string[],viewId:string,on:boolean,blockIndex?:number):Tree{
+  const views=viewList(t),v=views.find(view=>view.id===viewId)
+  if(!v||!ids.length||blockIndex!=null&&v.blocks[blockIndex]?.type!=='set')return t
+  const chosen=new Set(ids)
+  const first=v.blocks.findIndex(b=>b.type==='set')
+  if(on&&blockIndex==null){
+    for(const block of v.blocks)if(block.type==='set')for(const id of blockIds(t,block))chosen.delete(id)
+    if(!chosen.size)return t
+    if(first<0)return saveView(t,{...v,blocks:[...v.blocks,{type:'set',ids:[...chosen]}]},views)
+  }
+  let changed=false
+  const blocks=v.blocks.map((block,i)=>{
+    if(block.type!=='set'||(blockIndex!=null?i!==blockIndex:on&&i!==first))return block
+    const old=blockIds(t,block)
+    const next=on?[...old,...[...chosen].filter(id=>!old.includes(id))]:old.filter(id=>!chosen.has(id))
+    if(old.length===next.length)return block
+    changed=true
+    return {...block,ids:next}
+  })
+  if(!changed)return t
+  if(!t.views&&blocks.every((b,i)=>b===v.blocks[i]||b.base))return {...t,[blocks[first].base!]:blocks[first].ids}
+  return saveView(t,{...v,blocks},views)
+}
 export type ViewRow={n?:Node,title?:string,onlyCheck?:boolean,plan?:boolean}
 export function resolve(view:View,ctx:Context,views=viewList(ctx.store.tree)){
   const {store:s,date}=ctx,t=s.tree,d=s.days[date]??{}

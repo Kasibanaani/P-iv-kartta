@@ -73,10 +73,10 @@ function TimeReading({n,value,bounds,save}:ReadingProps){
   const [error,warn]=useState(false)
   const {preview,grip}=useScrub({...bounds,value,save})
   const shown=preview??value,editing=draft!=null&&preview==null
-  const digits=value==null?'':String(Math.round(value*factor))
+  const digits=value==null?'':timeText(value,f)
   return <span className="time-reading">
-    <input {...grip} aria-label={'Lukema · '+n.label} aria-invalid={error} type="text" inputMode="numeric"
-      autoComplete="off" placeholder="–" title="Vedä lukemaa tai kirjoita minuutit"
+    <input {...grip} aria-label={'Lukema · '+n.label} aria-invalid={error} type="text" inputMode="text" spellCheck={false} enterKeyHint="done"
+      autoComplete="off" placeholder="–" title="Vedä lukemaa tai kirjoita aika, esim. 8 h 30 min tai 510"
       data-level={!!n.fill&&shown!=null} style={fillStyle(n.fill,shown,bounds)}
       value={editing?draft:shown==null?'':timeText(shown,f)}
       onFocus={e=>{
@@ -87,7 +87,7 @@ function TimeReading({n,value,bounds,save}:ReadingProps){
       onChange={e=>set(e.target.value)}
       onKeyDown={e=>{
         if(e.key==='Escape'){e.preventDefault();e.stopPropagation();e.currentTarget.value=digits;e.currentTarget.blur()}
-        if(e.key==='Enter')e.currentTarget.blur()
+        if(e.key==='Enter'){e.preventDefault();e.currentTarget.blur()}
       }}
       onBlur={e=>{
         const text=e.currentTarget.value.trim()
@@ -98,8 +98,7 @@ function TimeReading({n,value,bounds,save}:ReadingProps){
         if(!Number.isFinite(v)||v<bounds.min||v>bounds.max)warn(true)
         else save(v)
       }}/>
-    {editing&&<small>min</small>}
-    {error&&<em role="alert">Anna {Math.round(bounds.min*factor)}–{Math.round(bounds.max*factor)} min</em>}
+    {error&&<em role="alert">Anna {timeText(bounds.min,f)} – {timeText(bounds.max,f)}</em>}
   </span>
 }
 function NumberReading({n,value,bounds,save}:ReadingProps){

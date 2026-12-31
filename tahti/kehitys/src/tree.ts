@@ -200,15 +200,33 @@ export function share(t:Tree,n:Node){
   return (allocation(t,n.parent).find(row=>row.node.id===n.id)?.ticks??0)/10
 }
 export type Result={value?:number,score?:number,ratio:number,full:boolean,observations:number}
-function rules(nodes:Node[]){
-  return JSON.stringify(nodes.filter(n=>n.goal||n.kind==='group').map(n=>[
-    n.id,n.parent,!!n.archived,n.goal,n.weight??10,!!n.locked,n.method,n.period,n.mix,n.curve,!!n.upper,n.precise,n.ceiling,n.calc
-  ]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))))
+// A scored card can read a field from an unscored source, including through a
+// local intermediate calculation. Keep the source's interpretation with the score.
+function rules(n:Node){
+  const fields=n.rowSpec?.fields.map(f=>[f.id,f.summary,f.unit,!!f.time]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))
+  return JSON.stringify([
+    n.parent,!!n.archived,n.goal,n.weight??10,!!n.locked,n.method,n.period,n.mix,n.curve,!!n.upper,n.precise,n.ceiling,n.calc,
+    n.kind,n.control,n.repeat,n.source,n.formerId,n.field?.key,n.field?.area,n.field?.unit,!!n.field?.time,fields
+  ],(key,value)=>key==='label'||key==='icon'?undefined:value)
+}
+function rulesChanged(before:Node[],after:Node[]){
+  if(before===after)return false
+  const old=new Map(before.map(n=>[n.id,n]))
+  for(const n of after){
+    const previous=old.get(n.id)
+    old.delete(n.id)
+    if(previous===n)continue
+    // A brand new observation has no earlier score or dependants.
+    if(!previous){
+      if(n.goal||n.calc?.format==='points')return true
+    }else if(rules(previous)!==rules(n))return true
+  }
+  return old.size>0
 }
 // One snapshot per change day, so a later correction to an old log uses that day's scoring rules.
 export function preserveScores(before:Data,after:Data,today:string):Data{
   const log=before.scoreRules??[]
-  if(log.some(v=>v.until===today)||!Object.keys(before.days).some(d=>d<today)||rules(before.tree.nodes)===rules(after.tree.nodes))return after
+  if(log.some(v=>v.until===today)||!Object.keys(before.days).some(d=>d<today)||!rulesChanged(before.tree.nodes,after.tree.nodes))return after
   return {...after,scoreRules:[...log,{until:today,nodes:before.tree.nodes}].sort((a,b)=>a.until.localeCompare(b.until))}
 }
 export function dailyRules(store:Data,n:Node,date:string){

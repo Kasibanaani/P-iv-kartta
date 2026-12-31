@@ -1,6 +1,7 @@
 import {useRef,useState} from 'react'
 import {Plus,Trash2,Undo2} from 'lucide-react'
-import {clamp,num} from './model.ts'
+import {TimeInput} from './time-unit.tsx'
+import {clamp,num,timeText,type TimeUnit} from './model.ts'
 import {clean,pointsAt,scoreModels,scoreScale,validScale,type Scale,type Point,type ScoreModel} from './scoring.ts'
 
 const fmt=(x:number)=>num(clean(x))
@@ -14,7 +15,7 @@ function Coordinate({title,value,put}:{title:string,value:number,put:(v:number)=
     onBlur={()=>{if(text?.trim()&&v!==value)put(v);set(undefined)}}/></label>
 }
 
-export function ScaleEditor({scale,unit,measured,change}:{scale:Scale,unit:string,measured?:number,change:(s:Scale)=>void}){
+export function ScaleEditor({scale,unit,field,measured,change}:{scale:Scale,unit:string,field?:TimeUnit,measured?:number,change:(s:Scale)=>void}){
   const [undo,setUndo]=useState<Scale[]>([]),[index,select]=useState(0),[message,warn]=useState('')
   const [preview,show]=useState<Point[]>()
   const plot=useRef<HTMLDivElement>(null)
@@ -23,7 +24,8 @@ export function ScaleEditor({scale,unit,measured,change}:{scale:Scale,unit:strin
   const lo=base[0].x,hi=base.at(-1)!.x,span=hi-lo
   const xPct=(x:number)=>(x-lo)/span*100
   const step=Math.pow(10,Math.floor(Math.log10(span/40)))
-  const axis=unit?' '+unit:''
+  const time=unit!=='kpl'&&field?.time?field:undefined
+  const label=(x:number)=>time?timeText(x,time):fmt(x)+(unit?' '+unit:'')
   const line=points.map(p=>xPct(p.x)+','+(100-p.y)).join(' ')
   function apply(next:Scale,at=i){
     if(!validScale(next)){warn('Arvojen pitää kasvaa vasemmalta oikealle. Pisteitä voi antaa 0–100.');return false}
@@ -65,7 +67,7 @@ export function ScaleEditor({scale,unit,measured,change}:{scale:Scale,unit:strin
       }}><Undo2 size={15}/> Kumoa</button></div>
     <div className="chips">{(Object.keys(scoreModels) as ScoreModel[]).map(k=>
       <button key={k} aria-pressed={scale.model===k} onClick={()=>apply(k==='custom'?{...scale,model:k}:scoreScale(k,lo,hi),0)}>{scoreModels[k]}</button>)}</div>
-    <div className="scale-axes"><span>100 p</span><span>{example==null?'Ei havaintoa':fmt(measured!)+axis+' → '+fmt(example)+' p'}</span></div>
+    <div className="scale-axes"><span>100 p</span><span>{example==null?'Ei havaintoa':label(measured!)+' → '+fmt(example)+' p'}</span></div>
     <div className="scale-plot" ref={plot} onClick={e=>{
       if(e.target!==e.currentTarget)return
       const r=e.currentTarget.getBoundingClientRect()
@@ -76,7 +78,7 @@ export function ScaleEditor({scale,unit,measured,change}:{scale:Scale,unit:strin
         <polyline points={line} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
       </svg>
       {example!=null&&<i className="scale-now" style={{left:clamp(xPct(measured!),0,100)+'%',bottom:example+'%'}}/>}
-      {points.map((p,j)=><button type="button" className="scale-point" key={j} aria-label={'Piste '+(j+1)+' · '+fmt(p.x)+axis+' → '+fmt(p.y)+' p'}
+      {points.map((p,j)=><button type="button" className="scale-point" key={j} aria-label={'Piste '+(j+1)+' · '+label(p.x)+' → '+fmt(p.y)+' p'}
         aria-pressed={i===j} style={{left:xPct(p.x)+'%',bottom:p.y+'%'}}
         onPointerDown={e=>{
           if(!e.isPrimary||e.button!==0||drag.current)return
@@ -97,11 +99,12 @@ export function ScaleEditor({scale,unit,measured,change}:{scale:Scale,unit:strin
           apply({model:'custom',points:base.map((q,k)=>k===j?next:q)},j)
         }}/>)}
     </div>
-    <div className="scale-axes"><span>0 p · {fmt(lo)}{axis}</span><span>{fmt(hi)}{axis}</span></div>
+    <div className="scale-axes"><span>0 p · {label(lo)}</span><span>{label(hi)}</span></div>
     <div className="scale-fields">
       <label>Piste<select aria-label="Muokattava piste" value={i} onChange={e=>select(+e.target.value)}>
-        {base.map((p,j)=><option value={j} key={j}>{j+1} · {fmt(p.x)}{axis}</option>)}</select></label>
-      <Coordinate title={'Arvo'+(unit?' ('+unit+')':'')} value={selected.x} put={x=>put({...selected,x})}/>
+        {base.map((p,j)=><option value={j} key={j}>{j+1} · {label(p.x)}</option>)}</select></label>
+      {time?<label>Arvo ({unit})<TimeInput field={time} value={selected.x} change={x=>put({...selected,x})}/></label>:
+        <Coordinate title={'Arvo'+(unit?' ('+unit+')':'')} value={selected.x} put={x=>put({...selected,x})}/>}
       <Coordinate title="Pisteet" value={selected.y} put={y=>put({...selected,y})}/>
     </div>
     <div className="line"><button className="textbtn" disabled={base.length>=32} onClick={()=>add()}><Plus size={16}/> Lisää piste</button>

@@ -37,7 +37,7 @@ def check(browser,w):
     fourth='Poimi Rinta · Tavoite'
     try:
         p.goto(os.environ['TAHTI_URL'])
-        click('Tavoitteet')
+        click('Seurattavat');click('Kortit')
         click('Avaa Liikunta')
         before=saved()
         screen('opened')
@@ -107,7 +107,7 @@ def check(browser,w):
         click('Tallenna kortti')
         p.locator('.library-tools').wait_for()
         p.reload()
-        click('Tavoitteet')
+        click('Seurattavat');click('Kortit')
         after=saved()
         inputs=card(after,'sport')['calc']['inputs']
         assert [i['source'] for i in inputs]==expected
@@ -142,7 +142,7 @@ def check(browser,w):
                 localStorage.setItem(key,JSON.stringify(data))
             }""")
             p.reload()
-            click('Tavoitteet')
+            click('Seurattavat');click('Kortit')
             field('Hae korttia').fill('harjoitus')
             tile=p.locator('#goal-test18')
             tile.evaluate("e=>e.scrollIntoView({block:'center'})")

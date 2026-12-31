@@ -1,5 +1,5 @@
 import {type Data,type Node,type Tree,treeNode,rootOf,active,scoreEnabled,round,amountText,replace,append} from './tree.ts'
-import {type Meter,type Reader,newInput} from './meters.ts'
+import {allInputs,type Meter,type Reader,newInput} from './meters.ts'
 import {combined,calculated,pickOptions,emptyMeter} from './composition.ts'
 import {boardOf} from './board.ts'
 
@@ -19,7 +19,7 @@ export function instrument(s:Data,n:Node,seed:Node,legacy=false){
 
 export function linkedMeters(t:Tree,n:Node){
   const id=n.source??n.id
-  return t.nodes.filter(m=>m.id!==n.id&&m.calc&&active(t,m)&&m.calc.inputs.some(i=>
+  return t.nodes.filter(m=>m.id!==n.id&&m.calc&&active(t,m)&&allInputs(m.calc).some(i=>
     i.source===id||i.source.split(':')[1]===n.id))
 }
 export function supplement(t:Tree,n:Node,date:string,read:Reader){
@@ -43,7 +43,11 @@ export function splitTarget(s:Data,n:Node,seed:Node):Tree{
   const moveRing=!!old&&refs.has(old.source)
   if(moveRing)refs.set('card:'+a,'card:'+b)
   const ring=(id:string)=>id===a&&moveRing?b:id
-  const remap=(m:Meter)=>m.inputs.some(i=>refs.has(i.source))?{...m,inputs:m.inputs.map(i=>({...i,source:refs.get(i.source)??i.source}))}:m
+  function remap(m:Meter):Meter{
+    if(!allInputs(m).some(i=>refs.has(i.source)))return m
+    const inputs=m.inputs.map(i=>({...i,source:refs.get(i.source)??i.source}))
+    return {...m,inputs,...(m.parts?{parts:m.parts.map(p=>({...p,calc:remap(p.calc)}))}:{})}
+  }
   const t=append(replace(s.tree,{...input,secondary:n.secondary??card.id}),card)
   const order=t.gridOrder?.flatMap(id=>id===n.id?[id,card.id]:[id])
   return {...t,gridOrder:order,board:boardOf(s.tree),nodes:t.nodes.map(o=>o.calc?{...o,calc:remap(o.calc)}:o),

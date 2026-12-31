@@ -102,7 +102,7 @@ def exercise(browser,w):
         c('Takaisin');p.reload()
         c('Uusi kirjaus');c('Kaikki kirjattavat')
         assert positions(plot)==pos
-        c('Takaisin');c('Tavoitteet');c('Uusi kortti')
+        c('Takaisin');c('Seurattavat');c('Kortit');c('Uusi kortti')
         p.get_by_label('Kortin nimi').fill('Lasku')
         c('Lasketaan');c('Poimi')
         for label in ('Painotettu keskiarvo','Alin arvo','Välipisteen arvo','Ylin arvo','Vaihteluvälin leveys','Alimman paino','Välipisteen paino','Ylimmän paino'):

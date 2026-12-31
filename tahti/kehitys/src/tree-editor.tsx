@@ -2,15 +2,16 @@ import {SymbolPicker} from './symbols.tsx'
 import {WindowCurve} from './window-curve.tsx'
 import {validMix} from './windows.ts'
 import {useState} from 'react'
-import {ListChecks,Archive,ArrowDown,ArrowUp,CalendarDays,Check,ChevronRight,FolderPlus,House,Minus,Plus,SlidersHorizontal,Sunrise,ToggleLeft} from 'lucide-react'
-import {isBlank,type Tree,type Node,type Kind,type Place,type Data,amountText,goalValue,periodDays,kinds,places,placed,place,replace,append,lineage,active,children,buttonLike,path,treeNode,scoreEnabled,share,round,rootOf} from './tree.ts'
-import {areas,duration,localKey} from './model.ts'
+import {ListChecks,Archive,ArrowDown,ArrowUp,Check,ChevronRight,FolderPlus,Minus,Plus,SlidersHorizontal,ToggleLeft} from 'lucide-react'
+import {isBlank,type Tree,type Node,type Kind,type Data,amountText,goalValue,periodDays,kinds,place,replace,append,lineage,active,children,buttonLike,path,treeNode,scoreEnabled,share,round,rootOf} from './tree.ts'
+import {areas,duration,localKey,timeUnitFor,minuteFactor} from './model.ts'
+import {formSections,saveView,setMembership} from './views.ts'
+import {FormMembership} from './form-membership.tsx'
+import {TimeInput} from './time-unit.tsx'
 import {Drawing} from './draw.tsx'
 import {SymbolIcon} from './history.tsx'
 import {colors} from './ui.tsx'
 
-export const placementIcons={am:Sunrise,day:CalendarDays,home:House}
-export const placeLabels={am:'Aamukysely',day:'Päiväkirjaus',home:'Etusivun tavoitteet'}
 const choices:Kind[]=['group','button','amount','slider','choice']
 const typeIcons={group:FolderPlus,button:ToggleLeft,amount:Plus,slider:SlidersHorizontal,choice:ListChecks}
 function make(kind:Kind,id:string,parent:string,label:string):Node{
@@ -24,8 +25,11 @@ function make(kind:Kind,id:string,parent:string,label:string):Node{
 type Props={store:Data,date:string,t:Tree,n?:Node,parent?:string,save:(t:Tree,node:Node)=>void}
 export function TreeEditor({store,date,t,n,parent,save}:Props){
   const [d,set]=useState<Node>(()=>n??make('group','own-'+Date.now().toString(36),parent!,''))
-  const [changes,change]=useState<Place[]>([])
-  const temp=changes.reduce((tree,k)=>place(tree,k,d.id),t)
+  const [temp,change]=useState(t)
+  const time=timeUnitFor(d)
+  const unit=d.field?.time?d.field:undefined
+  const factor=unit?minuteFactor(unit):1
+  const validUnit=(v:number)=>Number.isFinite(v)&&v*factor>=1&&Math.abs(v*factor-Math.round(v*factor))<1e-8
   const [error,setError]=useState('')
   const [confirm,warn]=useState(false)
   const [wantGoal,enable]=useState(!!d.goal)
@@ -57,8 +61,8 @@ export function TreeEditor({store,date,t,n,parent,save}:Props){
   function submit(){
     if(!newLabel||children(copy,d.parent).some(x=>x.id!==d.id&&x.label.toLowerCase()===newLabel.toLowerCase()))return setError('Valitse nimi, joka erottuu tämän ryhmän muista korteista.')
     if(ownChoice&&(opt.length<2||opt.some(o=>!o.label.trim()||!Number.isFinite(o.value)||o.value<0)||new Set(opt.map(o=>o.label.trim().toLowerCase())).size!==opt.length))return setError('Nimeä vähintään kaksi eri vaihtoehtoa ja anna niille arvot.')
-    if(ownMetric&&(!Number.isInteger(+maximum)||+maximum<1||+maximum>1000000))return setError('Anna asteikon ylärajaksi positiivinen kokonaisluku.')
-    if(d.kind==='amount'&&(!Number.isInteger(+preset)||+preset<1||+preset>+maximum))return setError('Tarkista vakiomäärä.')
+    if(ownMetric&&(!validUnit(+maximum)||+maximum>1000000))return setError('Anna asteikon ylärajaksi positiivinen kokonaisluku.')
+    if(d.kind==='amount'&&(!validUnit(+preset)||+preset>+maximum))return setError('Tarkista vakiomäärä.')
     if(scored&&!group){
       if(d.method==='blend'&&!validMix(d.mix))return setError('Anna vähintään yhdelle jaksolle paino.')
       if(d.method!=='today'&&d.method!=='blend'&&(!Number.isInteger(+days)||+days<1||+days>365))return setError('Valitse jakson pituudeksi 1–365 päivää.')
@@ -92,17 +96,17 @@ export function TreeEditor({store,date,t,n,parent,save}:Props){
       </div>)}
       <button className="textbtn" onClick={()=>patch({options:[...opt,{label:'',id:String(Date.now()),value:1}]})}><Plus size={16}/> Lisää vaihtoehto</button>
     </section>}
-    {ownMetric&&<div className="line"><label className="edit-line">Yksikkö<input type="text" maxLength={12} value={d.field!.unit} placeholder="esim. sarjaa" onChange={e=>patch({field:{...d.field!,unit:e.target.value}})}/></label>
-      {d.kind==='amount'?<label className="edit-line">Vakio kerralla<input type="number" min={1} value={preset} onChange={e=>quantity(e.target.value)}/></label>:
+    {ownMetric&&<div className="line">{!unit&&<label className="edit-line">Yksikkö<input type="text" maxLength={12} value={d.field!.unit} placeholder="esim. sarjaa" onChange={e=>patch({field:{...d.field!,unit:e.target.value}})}/></label>}
+      {unit?<label className="edit-line">{d.kind==='amount'?'Vakio kerralla':'Asteikon yläraja'}
+        <TimeInput field={unit} min={1/factor} value={d.kind==='amount'?+preset:+maximum} change={v=>(d.kind==='amount'?quantity:max)(String(v))}/></label>:
+      d.kind==='amount'?<label className="edit-line">Vakio kerralla<input type="number" min={1} value={preset} onChange={e=>quantity(e.target.value)}/></label>:
       <label className="edit-line">Asteikon yläraja<input type="number" min={1} value={maximum} onChange={e=>max(e.target.value)}/></label>}
     </div>}
     {buttonLike(d)&&<div className="line switch-kind"><span>Napautus</span><div className="chips"><button aria-pressed={!!d.plan} onClick={()=>patch({plan:true})}>Aion → Tehty</button><button aria-pressed={!d.plan} onClick={()=>patch({plan:false})}>Heti tehty</button></div></div>}
     {group&&<p className="sub">Ryhmän kuittaus koskee vain tätä korttia. Pisteet tulevat sen alla olevista tavoitteista.</p>}
-    <h4>Näytä kortti</h4>
-    <div className="chips placements">{(['am','day','home'] as Place[]).map(k=>{
-      const Icon=placementIcons[k]
-      return <button key={k} aria-pressed={temp[k].includes(d.id)} onClick={()=>change(changes.includes(k)?changes.filter(x=>x!==k):[...changes,k])}><Icon size={15}/>{places[k]}</button>
-    })}</div>
+    <h4>Lomakkeet</h4>
+    <FormMembership t={temp} ids={[d.id]} commit={change}/>
+    <label className="tile-check"><input type="checkbox" checked={temp.home.includes(d.id)} onChange={()=>change(place(temp,'home',d.id))}/>Päivän tavoitteet</label>
     {!group&&<div className="line switch-kind"><span>Seuranta</span><div className="chips"><button aria-pressed={!wantGoal} onClick={()=>enable(false)}>Kirjaus</button><button aria-pressed={wantGoal} onClick={()=>enable(true)}>Tavoite</button></div></div>}
     {!group&&scored&&<>
       <label className="edit-line">Laskutapa<select aria-label="Laskutapa" value={d.method??'sum'} onChange={e=>patch({method:e.target.value as Node['method']})}>
@@ -115,7 +119,9 @@ export function TreeEditor({store,date,t,n,parent,save}:Props){
         <small>1–365 päivää valittuun päivään asti. {d.method==='mean'?'Keskiarvoon lasketaan kirjatut päivät, myös nollat.':'Vain kirjatut määrät lasketaan mukaan.'}</small>
       </div>}
       {d.kind!=='button'&&<div className="line switch-kind"><span>Raja</span><div className="chips"><button aria-pressed={!d.upper} onClick={()=>patch({upper:false})}>Vähintään</button><button aria-pressed={!!d.upper} onClick={()=>patch({upper:true})}>Enintään</button></div></div>}
-      <label className="edit-line">Tavoite ({d.field?.unit|| (rate?'%':d.kind==='button'?'pv':'arvo')})<input type="number" min={0} step="any" value={goal} onChange={e=>amount(e.target.value)}/></label>
+      <label className="edit-line">Tavoite ({d.field?.unit|| (rate?'%':d.kind==='button'?'pv':'arvo')}){time?
+        <TimeInput field={time} min={1/minuteFactor(time)} value={goal?+goal:NaN} change={v=>amount(String(v))}/>:
+        <input type="number" min={0} step="any" value={goal} onChange={e=>amount(e.target.value)}/>}</label>
       {sleep&&<small>Palautumisen unitavoite on {duration((+goal||0)/(d.method==='sum'?periodDays(draft):1) | 0)} yössä.</small>}
     </>}
     {scored&&d.parent&&scoreEnabled(copy,draft)&&<p className="sub">Osuus {round(percent)} %. Voit säätää osuuksia suoraan ryhmän kortissa.</p>}
@@ -128,32 +134,49 @@ export function TreeEditor({store,date,t,n,parent,save}:Props){
   </div>
 }
 
-export function Selections({t,save,initial}:{t:Tree,save:(t:Tree)=>void,initial:Place}){
-  const [tab,setTab]=useState(initial)
+export function Selections({t,save,initial}:{t:Tree,save:(t:Tree)=>void,initial:'forms'|'home'}){
   const [draft,set]=useState(t)
+  const sections=formSections(draft)
+  const [tab,setTab]=useState(initial==='home'?'home':sections[0]?.id??'home')
   const [find,search]=useState('')
-  const list=placed(draft,tab).map(n=>n.id)
-  const order=(id:string,delta:number)=>{
-    const next=[...list],i=next.indexOf(id)
-    next.splice(i,1);next.splice(i+delta,0,id)
-    let index=0
-    set({...draft,[tab]:draft[tab].map(key=>list.includes(key)?next[index++]:key)})
+  const section=sections.find(o=>o.id===tab)
+  const ids=section?.ids??draft.home
+  const list=ids.filter(id=>{
+    const n=treeNode(draft,id)
+    return n&&!isBlank(n)&&active(draft,n)
+  })
+  function toggle(id:string){
+    set(section?setMembership(draft,[id],section.view.id,!ids.includes(id),section.index):place(draft,'home',id))
+  }
+  function order(id:string,delta:number){
+    const from=list.indexOf(id),a=ids.indexOf(id),b=ids.indexOf(list[from+delta])
+    if(a<0||b<0)return
+    const next=[...ids]
+    next[a]=ids[b];next[b]=ids[a]
+    if(!section){set({...draft,home:next});return}
+    const {view,index}=section
+    if(index==null)return
+    const block=view.blocks[index]
+    if(block.base)set({...draft,[block.base]:next})
+    else set(saveView(draft,{...view,blocks:view.blocks.map(b=>b===block?{...b,ids:next}:b)}))
   }
   const visible=draft.nodes.filter(n=>!isBlank(n)&&!list.includes(n.id)&&active(draft,n)&&path(t,n).toLowerCase().includes(find.toLowerCase()))
   return <div className="selections">
-    <div className="chips">{(['am','day','home'] as Place[]).map(k=><button key={k} aria-pressed={tab===k} onClick={()=>setTab(k)}>{places[k]}</button>)}</div>
-    <p className="sub">{tab==='home'?'Valitut kortit näkyvät Päivän tavoitteet -listalla ja kerryttävät viikkohaasteen pisteitä.':'Valitse näkyvät kortit ja järjestä ne nuolilla. Ryhmä ei valitse sen lapsia.'}</p>
+    <div className="chips form-membership">{sections.map(o=><button key={o.id} aria-pressed={tab===o.id} onClick={()=>setTab(o.id)}>{o.label}</button>)}
+      <button aria-pressed={tab==='home'} onClick={()=>setTab('home')}>Päivän tavoitteet</button>
+    </div>
+    <p className="sub">{tab==='home'?'Valitut kortit näkyvät Päivän tavoitteet -listalla ja kerryttävät viikkohaasteen pisteitä.':'Valitse lomakkeen kortit ja järjestä ne nuolilla. Lomakkeen omat ehdot säilyvät.'}</p>
     {draft.nodes.some(isBlank)&&<p className="sub">Tyhjät kortit tulevat valittaviksi, kun olet valinnut niille kirjaustavan tai laskennan.</p>}
     {list.map((id,i)=>{
       const n=treeNode(draft,id)
       if(!n||!active(t,n))return null
-      return <div className="line order" key={id}><button className="pick-node" onClick={()=>set(place(draft,tab,id))}>
+      return <div className="line order" key={id}><button className="pick-node" onClick={()=>toggle(id)}>
         <Check size={17} color="var(--mint)"/><span>{n.label}<small>{lineage(t,n).slice(0,-1).map(p=>p.label).join(' › ')}</small></span></button>
         <div><button className="plain" aria-label={'Ylös '+n.label} disabled={!i} onClick={()=>order(id,-1)}><ArrowUp size={16}/></button>
         <button className="plain" aria-label={'Alas '+n.label} disabled={i===list.length-1} onClick={()=>order(id,1)}><ArrowDown size={16}/></button></div></div>
     })}
     <input type="text" placeholder="Etsi lisättäviä kortteja" aria-label="Etsi lisättäviä kortteja" value={find} onChange={e=>search(e.target.value)}/>
-    <div className="other-nodes">{visible.map(n=><button key={n.id} className="pick-node" onClick={()=>set(place(draft,tab,n.id))}>
+    <div className="other-nodes">{visible.map(n=><button key={n.id} className="pick-node" onClick={()=>toggle(n.id)}>
       <Plus size={16} color={colors[rootOf(t,n)]}/><span>{n.label}<small>{lineage(t,n).slice(0,-1).map(p=>p.label).join(' › ')}</small></span></button>)}</div>
     <div className="quick-bottom"><button className="primary full" onClick={()=>save(draft)}>Tallenna valinnat</button></div>
   </div>

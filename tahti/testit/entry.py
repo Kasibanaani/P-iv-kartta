@@ -152,7 +152,7 @@ def run(browser,w):
         assert day()['actions']['gym']=='plan'
         expect(b('Kesto · Sali - treeni')).to_have_text('Kesto')
         check('entry-after')
-        c('Sulje');c('Tavoitteet');c('Muokkaa korttia · Jalkaprässi')
+        c('Sulje');c('Seurattavat');c('Kortit');c('Muokkaa korttia · Jalkaprässi')
         p.locator('.row-field summary').nth(1).click()
         setting=p.locator('.row-field').nth(1)
         expect(setting.get_by_label('Pakollinen tieto')).to_be_checked()

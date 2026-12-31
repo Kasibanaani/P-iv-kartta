@@ -114,7 +114,7 @@ with sync_playwright() as p:
                 mark(other,1);other.locator('.sync-button.ok').wait_for(timeout=7000)
                 assert vault['generation']==gen+1
                 before=local(other)
-                click(other,'Tavoitteet')
+                click(other,'Seurattavat');click(other,'Kortit')
                 click(other,'Uusi kortti')
                 other.get_by_label('Kortin nimi').fill('Yhdistelmä')
                 click(other,'Lasketaan')
@@ -151,12 +151,11 @@ with sync_playwright() as p:
                 b.reload()
                 sync(b);ok(b)
                 before=local(b)['days']
-                b.locator('nav').get_by_role('button',name='Tavoitteet',exact=True).click()
-                click(b,'Muokkaa taulukkona')
+                b.locator('nav').get_by_role('button',name='Seurattavat',exact=True).click()
                 b.get_by_label('Valitse näkyvät rivit').check()
                 click(b,'Poista')
                 click(b,'Vahvista poisto')
-                click(b,'Tallenna muutokset')
+                click(b,'Kortit')
                 b.locator('.sync-button.pending').wait_for()
                 sync(b);ok(b)
                 assert json.loads(base64.b64decode(vault['body']))['data']['tree']['nodes']==[]

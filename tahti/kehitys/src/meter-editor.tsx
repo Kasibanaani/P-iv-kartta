@@ -2,23 +2,27 @@ import {intervalNames,type Interval} from './windows.ts'
 import {DisplayChoice} from './display-choice.tsx'
 import {ringIds,toggleRing,track} from './rings.ts'
 import {WindowCurve,WeightPlot,formatAverage} from './window-curve.tsx'
-import {offset} from './model.ts'
+import {offset,timeText} from './model.ts'
+import {TimeInput} from './time-unit.tsx'
+import {combined,equalize} from './composition.ts'
 import {useRef,useState} from 'react'
 import {ChevronDown,Plus,X,Activity} from 'lucide-react'
 import {type Data,type Tree,round} from './tree.ts'
-import {timeFormat,type Slot,type Input,type Meter,type SourceOption,descriptor,createMeter,meterKeys,isExtra,slots,slotIcons,slotNames,slotColor,sources,checkMeter,prepare,newInput,makeReader,meterText} from './meters.ts'
+import {allInputs,timeFormat,type Slot,type Input,type Meter,type SourceOption,descriptor,createMeter,meterKeys,isExtra,slots,slotIcons,slotNames,slotColor,sources,checkMeter,prepare,newInput,makeReader,meterText} from './meters.ts'
 import {SymbolPicker,symbolByName} from './symbols.tsx'
 import {EditPanel,Gauge} from './ui.tsx'
 import {dateLabel} from './model.ts'
 
-const operations:Record<Meter['method'],string>={default:'Oletus',raw:'Yksi arvo',weighted:'Painotus',formula:'Kaava'}
+const operations:Record<Meter['method'],string>={default:'Oletus',raw:'Yksi arvo',weighted:'Keskiarvo',formula:'Kaava'}
 const notes:Record<Slot,string>={power:'Aamun palautuminen sekä kolmen edellisen päivän palautuminen ja kuormitus.',load:'Treenikuorma, työn kuormitus ja koettu stressi.',third:'Kirjattu yöuni verrattuna omaan unitavoitteeseen.'}
 const numberValue=(v:number)=>Number.isFinite(v)?v:''
-export function Factor({inline,compact=inline,date,read,item,options,edit,remove,mode,total,measured}:{compact?:boolean,inline?:boolean,date:string,read:(k:string)=>number|undefined,item:Input,options:SourceOption[],mode:Meter['method'],total:number,measured?:number,edit:(v:Input)=>void,remove?:()=>void}){
+export function Factor({inline,scaled=true,compact=inline,date,read,item,options,edit,remove,mode,total,measured}:{scaled?:boolean,compact?:boolean,inline?:boolean,date:string,read:(k:string)=>number|undefined,item:Input,options:SourceOption[],mode:Meter['method'],total:number,measured?:number,edit:(v:Input)=>void,remove?:()=>void}){
   const [detail,expand]=useState(false)
   const patch=(p:Partial<Input>)=>edit({...item,...p})
   const picked=options.find(o=>o.source===item.source)
   const weight=mode==='weighted'
+  const time=picked?.time&&item.method!=='count'?picked:undefined
+  const result=time&&measured!=null?timeText(measured,time):round(measured)+' '+(item.method==='count'?'kpl':picked?.unit??'')
   const groups=[...new Set(options.map(o=>o.group))]
   const id=item.name
   return <section className="factor">
@@ -39,7 +43,7 @@ export function Factor({inline,compact=inline,date,read,item,options,edit,remove
         {item.method==='blend'?'Painotettu ka.':item.period===1?(item.lag?'Aiempi päivä':'Päivä'):item.period+' pv '+intervalNames[item.method].toLowerCase()}
         {item.lag>0?' · −'+item.lag+' pv':''}<ChevronDown size={14}/>
       </button>
-      <small>{round(measured)} {picked?.unit}</small>
+      <small>{result}</small>
     </div>}
     {picked?.group==='Tavoitepisteet'&&measured==null&&<small>Ei vielä pisteitä. Tarkista ryhmän tavoitteet ja kirjaukset.</small>}
     {(compact||detail)&&<><div className="line inputs">
@@ -49,17 +53,22 @@ export function Factor({inline,compact=inline,date,read,item,options,edit,remove
       }}>{Object.entries(intervalNames).map(([method,name])=><option key={method} value={method}>{name}</option>)}</select></label>}
       {item.method!=='blend'&&<label className="edit-line">Päiviä<input aria-label={'Päiviä '+id} type="number" min={1} max={365} value={numberValue(item.period)} onChange={e=>patch({period:e.target.valueAsNumber})}/></label>}
       <label className="edit-line">{compact?'Siirto (pv)':'Siirrä taakse (pv)'}<input type="number" aria-label={'Siirrä taakse '+id} min={0} max={365} value={numberValue(item.lag)} onChange={e=>patch({lag:e.target.valueAsNumber})}/></label>
-    </div>{compact?<small className="factor-value">Tulos · {round(measured)} {picked?.unit}</small>:<div className="chips"><button aria-pressed={item.method==='mean'} onClick={()=>patch({method:'mean'})}>Keskiarvo</button>
+    </div>{compact?<small className="factor-value">Tulos · {result}</small>:<div className="chips"><button aria-pressed={item.method==='mean'} onClick={()=>patch({method:'mean'})}>Keskiarvo</button>
       <button aria-pressed={item.method==='sum'} onClick={()=>patch({method:'sum'})}>Summa</button><button aria-pressed={item.method==='blend'} onClick={()=>patch({method:'blend',period:1})}>Painotettu</button>
       {(['min','max','last','median','count'] as Interval[]).map(k=><button key={k} aria-pressed={item.method===k} onClick={()=>patch({method:k})}>{intervalNames[k]}</button>)}</div>}
-      {item.method==='blend'&&<WindowCurve date={Number.isInteger(item.lag)&&item.lag>=0&&item.lag<=365?offset(date,-item.lag):date} read={read} mix={item.mix} change={mix=>patch({mix})} format={formatAverage(picked?.unit??'')}/>}
+      {item.method==='blend'&&<WindowCurve date={Number.isInteger(item.lag)&&item.lag>=0&&item.lag<=365?offset(date,-item.lag):date} read={read} mix={item.mix} change={mix=>patch({mix})} format={time?v=>v==null?'–':timeText(v,time):formatAverage(picked?.unit??'')}/>}
       {!inline&&<small>1–365 päivää. Siirto 1 päättää jakson eiliseen. Tehty-merkintöjen määrän saat summalla. Muut kirjauspäivät tuovat nollan.</small>}</>}
     {weight&&!inline&&<><div className="line inputs">
       <label className="edit-line">Paino <small>{round(total?item.weight*100/total:0)} %</small><input type="number" aria-label={'Paino '+id} step="any" min={0} max={100} value={numberValue(item.weight)} onChange={e=>patch({weight:e.target.valueAsNumber})}/></label>
-      <label className="edit-line">Alaraja<input type="number" aria-label={'Alaraja '+id} step="any" value={numberValue(item.low)} onChange={e=>patch({low:e.target.valueAsNumber})}/></label>
-      <label className="edit-line">Yläraja<input type="number" aria-label={'Yläraja '+id} step="any" value={numberValue(item.high)} onChange={e=>patch({high:e.target.valueAsNumber})}/></label>
-    </div><div className="chips"><button aria-pressed={!item.invert} onClick={()=>patch({invert:false})}>Suurempi nostaa</button>
-      <button aria-pressed={item.invert} onClick={()=>patch({invert:true})}>Suurempi laskee</button></div></>}
+      {scaled&&(['low','high'] as const).map(key=>{
+        const label=key==='low'?'Alaraja':'Yläraja'
+        const change=(v:number)=>patch({[key]:v})
+        return <label key={key} className="edit-line">{label}{time?
+          <TimeInput aria-label={label+' '+id} field={time} value={item[key]} change={change}/>:
+          <input type="number" aria-label={label+' '+id} step="any" value={numberValue(item[key])} onChange={e=>change(e.target.valueAsNumber)}/>}</label>
+      })}
+    </div>{scaled&&<div className="chips"><button aria-pressed={!item.invert} onClick={()=>patch({invert:false})}>Suurempi nostaa</button>
+      <button aria-pressed={item.invert} onClick={()=>patch({invert:true})}>Suurempi laskee</button></div>}</>}
   </section>
 }
 
@@ -91,16 +100,23 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot,ca
   const options=sources(s,slot)
   const keys=meterKeys(s),extra=isExtra(slot)
   const pinned=tree.tracking?.some(c=>c.source==='meter:'+slot&&c.id==='auto-'+slot)
-  const usesCard=(id:string)=>tree.nodes.some(n=>n.calc?.inputs.some(i=>i.source==='card:'+id))||keys.some(k=>descriptor(s,k).inputs.some(i=>i.source==='card:'+id))
-  const usedBy=keys.filter(k=>k!==slot&&descriptor(s,k).inputs.some(i=>i.source==='meter:'+slot||(i.source.startsWith('card:')&&tree.tracking?.find(c=>c.id===i.source.slice(5))?.source==='meter:'+slot)))
-  const dependencies=tree.nodes.filter(n=>n.calc?.inputs.some(i=>i.source==='meter:'+slot||i.source.startsWith('card:')&&tree.tracking?.find(c=>c.id===i.source.slice(5))?.source==='meter:'+slot))
+  const usesCard=(id:string)=>tree.nodes.some(n=>n.calc&&allInputs(n.calc).some(i=>i.source==='card:'+id))||keys.some(k=>allInputs(descriptor(s,k)).some(i=>i.source==='card:'+id))
+  const usedBy=keys.filter(k=>k!==slot&&allInputs(descriptor(s,k)).some(i=>i.source==='meter:'+slot||(i.source.startsWith('card:')&&tree.tracking?.find(c=>c.id===i.source.slice(5))?.source==='meter:'+slot)))
+  const dependencies=tree.nodes.filter(n=>n.calc&&allInputs(n.calc).some(i=>i.source==='meter:'+slot||i.source.startsWith('card:')&&tree.tracking?.find(c=>c.id===i.source.slice(5))?.source==='meter:'+slot))
   const [picked,setPicked]=useState(0)
   const [confirm,ask]=useState(false)
   const issues=keys.map(k=>({slot:k,error:checkMeter(s,k)}))
   const error=issues.find(o=>o.slot===slot&&o.error)??issues.find(o=>o.error)
   const read=makeReader(s)
-  const setMeter=(p:Partial<Meter>)=>set({...tree,meters:{...tree.meters,[slot]:{...m,...p}}})
-  const mode=m.method
+  const rawMean=m.method==='formula'&&m.shortcut==='KA'
+  const mode=rawMean?'weighted':m.method
+  const time=m.format==='hours'||m.format==='minutes'?{time:true,unit:m.format==='hours'?'h':'min'}:undefined
+  function put(next:Meter){
+    set({...tree,meters:{...tree.meters,[slot]:next}})
+  }
+  function setMeter(p:Partial<Meter>){
+    put(rawMean&&p.inputs?combined(m,p.inputs,options,'KA'):{...m,...p})
+  }
   const total=m.inputs.reduce((sum,i)=>sum+i.weight,0)
   const letter='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(n=>!m.inputs.some(i=>i.name===n))
   const row=error?undefined:read(slot,date)
@@ -163,9 +179,11 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot,ca
       {extra&&!formula&&<div className="line switch-kind"><span>Oma kortti</span><div className="chips"><button aria-pressed={!!pinned} disabled={pinned&&usesCard('auto-'+slot)} onClick={()=>set({...tree,tracking:pinned?tree.tracking?.filter(c=>c.id!=='auto-'+slot):[...tree.tracking??[],autoCard(slot)]})}>{pinned?'Etusivulla':'Näytä etusivulla'}</button></div></div>}
       {extra&&pinned&&<DisplayChoice ring={ringIds(tree).includes('auto-'+slot)} change={v=>set(toggleRing(tree,'auto-'+slot,v))}/>}
       <h4>Laskutapa</h4>
-      <div className="chips meter-mode">{(Object.keys(operations) as Meter['method'][]).filter(k=>!extra||k!=='default').map(k=><button key={k} aria-pressed={mode===k} onClick={()=>{if(k!==mode)setMeter(prepare(s,slot,k,m))}}>{operations[k]}</button>)}</div>
+      <div className="chips meter-mode">{(Object.keys(operations) as Meter['method'][]).filter(k=>!extra||k!=='default').map(k=><button key={k} aria-pressed={mode===k} onClick={()=>{if(k!==mode)put(prepare(s,slot,k,{...m,shortcut:undefined,weightedMean:undefined}))}}>{operations[k]}</button>)}</div>
       {mode==='default'?<p className="sub">{notes[slot]}</p>:<>
-        <p className="sub">{mode==='weighted'?'Kukin arvo muunnetaan asteikolle 0–100. Puuttuvat arvot jäävät pois, ja painot jaetaan muiden kesken.':
+        {mode==='weighted'&&<label className="tile-check"><input type="checkbox" checked={!rawMean}
+          onChange={e=>put(combined(m,m.inputs,options,e.target.checked?'weighted':'KA'))}/>Muunna pisteiksi</label>}
+        <p className="sub">{rawMean?'Keskiarvo käyttää lähteiden omia arvoja. Painot määrittävät niiden osuudet.':mode==='weighted'?'Kukin arvo muunnetaan asteikolle 0–100. Puuttuvat arvot jäävät pois, ja painot jaetaan muiden kesken.':
           mode==='formula'?'Valitse muuttujille lähteet. Käytä kaavassa niiden kirjaimia.':'Näytä yhden kirjauksen, tavoitteen tai toisen renkaan arvo.'}</p>
         {mode==='formula'&&<>
           <label className="edit-line formula-label">Kaava<textarea aria-label="Laskukaava" maxLength={500} spellCheck={false} ref={text} value={m.formula} onChange={e=>setMeter({formula:e.target.value})}/></label>
@@ -183,7 +201,7 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot,ca
           </details>
         </>}
         {mode==='weighted'&&m.inputs.length>1&&<div className="factor-curve">
-          <h4>Arvojen painot</h4>
+          <div className="line"><h4>Arvojen painot</h4><button className="textbtn" onClick={()=>setMeter({inputs:equalize(m.inputs)})}>Jaa tasan</button></div>
           <div className="weight-scroll">
             <div style={{minWidth:m.inputs.length*38+'px'}}>
               <WeightPlot labels={m.inputs.map(i=>i.name)} mix={m.inputs.map(i=>Number.isFinite(i.weight)?Math.min(100,i.weight):0)} prefix="Käyräpaino "
@@ -193,7 +211,7 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot,ca
           <div className="weight-key">{m.inputs.map(i=><div key={i.name} className="line"><strong>{i.name}</strong><span>{options.find(o=>o.source===i.source)?.label.split(' › ').at(-1)??'–'}</span><b>{round(total?100*i.weight/total:0)} %</b></div>)}</div>
         </div>}
         {mode!=='raw'&&<h4>Muuttujat</h4>}
-        {m.inputs.map(i=><Factor key={i.name} compact={!!cancel} date={date} read={k=>read.sample(i.source,k)} item={i} mode={mode} options={options} total={total}
+        {m.inputs.map(i=><Factor key={i.name} compact={!!cancel} date={date} read={k=>read.sample(i.source,k)} item={i} mode={mode} scaled={!rawMean} options={options} total={total}
           measured={row?.components.find(c=>c.input===i)?.value}
           edit={v=>{
             const opt=options.find(o=>o.source===v.source)
@@ -202,13 +220,17 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot,ca
           }}
           remove={mode==='raw'||m.inputs.length<2?undefined:()=>setMeter({inputs:m.inputs.filter(v=>v!==i)})}/>)}
         {mode!=='raw'&&letter&&<button className="textbtn add-variable" onClick={()=>setMeter({inputs:[...m.inputs,newInput(letter,options.find(o=>o.group==='Kirjaukset'&&!m.inputs.some(i=>i.source===o.source))??options[0])]})}><Plus size={16}/> Lisää muuttuja</button>}
-        {mode!=='weighted'&&<>
+        {(mode!=='weighted'||rawMean)&&<>
           <h4>Tuloksen esitys</h4>
           <div className="chips">{(['points','number','minutes','hours'] as const).map((format,i)=><button key={format} aria-pressed={m.format===format} onClick={()=>setMeter({format,min:0,max:format==='hours'?8:format==='minutes'?480:100})}>{['Pisteet','Luku','Aika · min','Aika · h'][i]}</button>)}</div>
           {m.format!=='points'&&<div className="line inputs">
             {m.format==='number'&&<label className="edit-line">Yksikkö<input type="text" maxLength={10} value={m.unit} onChange={e=>setMeter({unit:e.target.value})}/></label>}
-            <label className="edit-line">Tyhjä rengas<input type="number" step="any" value={numberValue(m.min)} onChange={e=>setMeter({min:e.target.valueAsNumber})}/></label>
-            <label className="edit-line">Täysi rengas<input type="number" step="any" value={numberValue(m.max)} onChange={e=>setMeter({max:e.target.valueAsNumber})}/></label>
+            {(['min','max'] as const).map(k=>{
+              const change=(v:number)=>setMeter({[k]:v})
+              return <label key={k} className="edit-line">{k==='min'?'Tyhjä rengas':'Täysi rengas'}
+                {time?<TimeInput field={time} value={m[k]} change={change}/>:
+                <input type="number" step="any" value={numberValue(m[k])} onChange={e=>change(e.target.valueAsNumber)}/>}</label>
+            })}
           </div>}
           {m.format==='points'&&<small>Pistemäärä rajataan välille 0–100. Valitse Luku, jos haluat näyttää tuloksen ilman tätä rajausta.</small>}
         </>}

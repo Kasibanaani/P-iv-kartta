@@ -125,10 +125,26 @@ export const timeText=(v:number,f:TimeUnit)=>{
   const minutes=Math.round(v*minuteFactor(f))
   return (minutes<0?'−':'')+duration(Math.abs(minutes))
 }
+export function timeUnitFor(n:import('./tree.ts').Node):TimeUnit|undefined {
+  if(n.calc)return n.calc.format==='hours'?{time:true,unit:'h'}:n.calc.format==='minutes'?{time:true,unit:'min'}:undefined
+  if(n.repeat==='count')return
+  if(n.field?.time)return n.field
+  if(n.control==='timer'||n.field?.key==='sleep')return {time:true,unit:'min'}
+}
+// Bare numbers are minutes even if the underlying unit of an older card is hours.
+// Parse the complete input, never a partial number in front of a mistyped unit.
 export function readMinutes(input:string){
-  const text=input.trim()
-  const clock=/^(\d+)\s*(?::|h)\s*([0-5]?\d)(?:\s*min)?$/i.exec(text)
-  return clock?Number(clock[1])*60+Number(clock[2]):/^-?\d+$/.test(text)?Number(text):NaN
+  const text=input.trim().replace(/^−/,'-').toLowerCase()
+  const clock=/^(\d+)\s*:\s*([0-5]?\d)(?:\s*min)?$/.exec(text)
+  const hours=/^(-?)(\d+(?:[.,]\d+)?)\s*h(?:\s*([0-5]?\d)(?:\s*min)?)?$/.exec(text)
+  const mins=/^(-?\d+)(?:\s*min)?$/.exec(text)
+  let result=NaN
+  if(clock)result=Number(clock[1])*60+Number(clock[2])
+  else if(hours&&!(hours[3]&&/[.,]/.test(hours[2]))){
+    const value=Number(hours[2].replace(',','.'))
+    result=(hours[1]?-1:1)*(Math.round(value*60)+Number(hours[3]??0))
+  }else if(mins)result=Number(mins[1])
+  return Number.isSafeInteger(result)?result:NaN
 }
 export const num=(n:number)=>numbers.format(n)
 export function format(value:number|undefined,f:Field){

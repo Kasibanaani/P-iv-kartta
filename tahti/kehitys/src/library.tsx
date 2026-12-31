@@ -44,6 +44,7 @@ export function Library({store:s,date,reader,initial,log,challenge,snooze,save,s
   const newCard=editing&&!treeNode(t,editing.id)
   function start(n:Node,pick=false){
     if(editing||customizing)return
+    if(!studio&&n.calc?.parts?.length&&table){table(n.id);return}
     setPickFirst(pick);edit(n)
   }
   function finish(tree:Tree,n:Node){
@@ -111,7 +112,7 @@ export function Library({store:s,date,reader,initial,log,challenge,snooze,save,s
         const hasKids=children(t,n.id).length>0
         const pencil=<button className="plain goal-pencil" aria-label={'Muokkaa korttia · '+n.label} aria-haspopup="dialog" onClick={()=>start(n)}><Pencil size={16}/></button>
         const open=visible.includes(n.id)
-        const picker=(n.calc||n.kind==='group'&&!n.independent&&track)&&<button className="tile-pick" aria-label={'Poimi · '+n.label} aria-haspopup="dialog" onClick={()=>start(n,true)}>Poimi</button>
+        const picker=!n.calc?.parts?.length&&(n.calc||n.kind==='group'&&!n.independent&&track)&&<button className="tile-pick" aria-label={'Poimi · '+n.label} aria-haspopup="dialog" onClick={()=>start(n,true)}>Poimi</button>
         return open?<section id={'goal-'+n.id} className="library-open" key={n.id} style={style}>
           <div className="goal-surface">
             <div className="branch-main">
@@ -124,7 +125,6 @@ export function Library({store:s,date,reader,initial,log,challenge,snooze,save,s
             {n.goal!=null&&<p className="explain-goal">{sentence(n)}</p>}
             {!isBlank(n)&&<HistoryView store={s} date={date} n={n} inline/>}
             {!isBlank(n)&&<button className="textbtn add-child" onClick={()=>start(instrument(s,n,fresh()))}><Plus size={15}/> Luo mittari tästä</button>}
-            <button className="textbtn add-child" aria-label={'Lisää alakortti · '+n.label} onClick={()=>start(fresh(n.id))}><Plus size={15}/> Lisää alakortti</button>
           </div>
           {hasKids&&cards(n.id)}
         </section>:<div key={n.id} id={'goal-'+n.id} style={style} className="tile-wrap">{picker}{pencil}<button className="card goal-read" aria-expanded="false" aria-label={'Avaa '+n.label} onClick={()=>toggle(n.id)}>
@@ -141,9 +141,9 @@ export function Library({store:s,date,reader,initial,log,challenge,snooze,save,s
       <TableButton open={table?()=>table(visible.at(-1)):undefined}/>
       <button className="secondary" aria-label="Uusi kortti" onClick={()=>start(fresh())}><Plus size={17}/><span>Uusi kortti</span></button></div></div>
   return <>
-    {studio?tools:<><div className="page-title"><h1>Tavoitteet</h1></div><Dock>{tools}</Dock></>}
+    {studio?tools:<><div className="page-title"><h1>Seurattavat</h1></div><Dock>{tools}</Dock></>}
     {!studio&&!query&&!!suggestions.length&&<button className="thought" onClick={()=>setThought(true)}><Lightbulb size={20}/><span><b>Pohdittavaa</b><small>{suggestions[0].n.label} jäi alle tavoitteen kolmena jaksona.</small></span><ChevronRight size={17}/></button>}
-    {!s.tree.nodes.some(n=>!n.archived)&&<p className="card">Ei vielä tavoitteita. Lisää ensimmäinen kortti ja valitse, kirjaatko arvon itse vai lasketko sen muista korteista.</p>}
+    {!s.tree.nodes.some(n=>!n.archived)&&<p className="card">Ei vielä kortteja. Lisää ensimmäinen kortti ja valitse, kirjaatko arvon itse vai lasketko sen muista korteista.</p>}
     {cards()}
     {!studio&&meters.length>0&&<><h2 className="daily-heading">{s.sampleSections?'Päivän mittarit':'Aiemmat mittarit'}</h2><div className="node-grid read-only daily-meters">
       {meters.map(k=>{

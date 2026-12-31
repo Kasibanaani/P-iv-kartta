@@ -1,10 +1,11 @@
+import {timeUnitFor} from './model.ts'
 import {TimerForms} from './timer-forms.tsx'
 import {splitTarget} from './instruments.ts'
 import {useState} from 'react'
 import {Check,Clock3,Flag,Plus,Trash2} from 'lucide-react'
 import {type Tree,type Node,type Data,treeNode,scoreEnabled,active,evaluate} from './tree.ts'
 import {type Meter,makeReader,meterText} from './meters.ts'
-import {applyPicks,calculated,combined,methods,modeOf,pickOptions,removeInput,type Mode} from './composition.ts'
+import {applyPicks,calculated,combined,editableInputs,methods,modeOf,pickOptions,removeInput,type Mode} from './composition.ts'
 import {type CardDraft,cardSteps,draftCard,initialSplit,sameName,visibleCards} from './guide.ts'
 import {Frame,LinkRow,Name,Suggestions,type Base} from './guide-ui.tsx'
 import {fresh,Calculation,controlFields,controlOf,controls,NumberBox,sentence,ValueFields} from './metric-edit.tsx'
@@ -28,8 +29,8 @@ const how={
   timer:'Ajanotto on samalla kirjaus. Päivän arvoksi tulee kesto minuutteina.'
 }
 const why:Record<Mode,string>={
-  weighted:'Yhdistä erilaisia asioita yhdeksi luvuksi välille 0–100. Päätät itse, kuinka paljon kukin vaikuttaa.',
-  SUMMA:'Laske yhteen esimerkiksi usean liikuntalajin minuutit.',KA:'Saat valittujen lukemien keskiarvon.',
+  weighted:'Muunna eri asteikot pisteiksi ennen keskiarvon laskemista.',
+  SUMMA:'Laske yhteen esimerkiksi usean liikuntalajin minuutit.',KA:'Voit painottaa lähteitä eri tavoin tai jakaa niiden osuudet tasan.',
   score:'Muunna yksi lukema tai jakson tulos pisteiksi. Valitse ensin lähde ja muotoile käyrä.',
   raw:'Seuraa yhtä tietoa, kuten viimeisen viikon treeniminuutteja.',MIN:'Näytä pienin valituista arvoista.',
   MAX:'Näytä suurin valituista arvoista.',difference:'Vähennä ensimmäisestä arvosta muut arvot.',
@@ -55,7 +56,7 @@ function Sources({s,n,recent,put}:{s:Data,n:Node,recent:string[],put:(m:Meter)=>
       return opts.find(o=>o.source===key&&!o.blocked)
     }).filter(o=>!!o).slice(0,5)
   function remove(i:number){
-    try{put(combined(m,removeInput(m.inputs,i),opts));alert('')}catch(e){alert((e as Error).message)}
+    try{put(combined(m,removeInput(editableInputs(m),i),opts));alert('')}catch(e){alert((e as Error).message)}
   }
   return <>
     <button className="secondary full" onClick={()=>open(true)} aria-label="Poimi"><Plus size={18}/>Poimi lähteitä</button>
@@ -92,6 +93,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
   const duration=timed(t,n)
   const move=(step:number)=>edit({...d,step})
   const method=m?modeOf(m):'weighted'
+  const mean=method==='weighted'||method==='KA'
   const name=n.label.trim()
   const missingGoal=!!n.goal&&issue&&page!=='amount'
   const captions:Record<string,[string,string]>={
@@ -105,11 +107,11 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
     target:['Haluatko asettaa tavoitteen?', 'Tavoite kertoo, mihin pyrit. Se voi olla esimerkiksi kolme treenipäivää viimeisten seitsemän päivän aikana.'],
     amount:['Mikä on sopiva tavoite?',n.kind==='button'?'Summa laskee toteutuneet päivät. Keskiarvo kertoo niiden osuuden prosentteina.':
       'Valitse, tarkastellaanko yhtä päivää, usean päivän summaa vai keskiarvoa. Jakso päättyy aina valittuun päivään.'],
-    method:['Miten tiedot yhdistetään?', 'Painotus sopii eri yksiköille. Summa ja keskiarvo sopivat parhaiten keskenään vertailtaville luvuille.'],
+    method:['Miten tiedot yhdistetään?', 'Jos lähteillä on eri yksiköt, voit muuntaa ne pisteiksi ennen keskiarvon laskemista.'],
     sources:['Mistä tiedot tulevat?', 'Poimi kortilta arvo, tavoitepisteet, kesto tai muu tieto. Pikavalinnoista saat tutut kortit suoraan mukaan.'],
-    combine:[method==='weighted'?'Kuinka paljon kukin vaikuttaa?':'Miltä lasku näyttää?',method==='weighted'?'Osuudet ovat yhteensä 100 %. Voit säätää ja lukita niitä. Nollan prosentin lähde ei vaikuta tulokseen.':
+    combine:[mean?'Kuinka paljon kukin vaikuttaa?':'Miltä lasku näyttää?',mean?'Osuudet ovat yhteensä 100 %. Voit säätää ja lukita niitä. Nollan prosentin lähde ei vaikuta tulokseen.':
       'Tarkista lähteet ja tuloksen yksikkö. Voit vaihtaa kunkin lähteen laskutapaa ja tarkastelujaksoa erikseen.'],
-    check:[d.before?'Sopivatko muutokset?':'Tarkistetaan vielä yhdessä','Tallennettu kortti löytyy Tavoitteista. Voit muokata sitä myöhemmin kynästä.']
+    check:[d.before?'Sopivatko muutokset?':'Tarkistetaan vielä yhdessä','Tallennettu kortti löytyy Seurattavat-osiosta. Voit muokata sitä siellä.']
   }
   let problem:string|undefined
   if(!name)problem='Anna kortille nimi.'
@@ -159,19 +161,22 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
       <div className="chips">{['Vähintään','Enintään','Tasan','Välillä'].map((v,j)=><button key={v} aria-pressed={j===(n.ceiling!=null?3:n.precise?2:n.upper?1:0)}
         onClick={()=>patch({upper:j===1,precise:j===2,ceiling:j===3?n.goal:undefined})}>{v}</button>)}</div>
       <GoalFields store={current} date={date} n={n} change={set}/>
-      {n.ceiling!=null&&<NumberBox label="Tavoitealueen yläraja" value={n.ceiling} change={ceiling=>patch({ceiling})}/>}
+      {n.ceiling!=null&&<NumberBox label="Tavoitealueen yläraja" field={timeUnitFor(n)} value={n.ceiling} change={ceiling=>patch({ceiling})}/>}
       <p className="guide-note">{sentence(n)}</p>
       {!issue&&<details><summary>Pistekäyrä</summary><p>Vaaka-akseli näyttää tuloksen ja korkeus kertoo pisteet. Valitse valmis käyrä tai muotoile oma.</p>
         <GoalCurve store={current} n={n} change={set} result={evaluate({...current,scoreRules:undefined},n,date)}/></details>}
     </div>}
-    {page==='method'&&m&&<div className="guide-list">{(Object.keys(why) as Mode[]).map(k=>
-      <LinkRow key={k} label={methods[k]} note={why[k]} selected={method===k} disabled={(k==='raw'||k==='score')&&m.inputs.length>1}
-        click={()=>{if(k!==method)put(combined(m,m.inputs,options,k))}}/>)}</div>}
+    {page==='method'&&m&&<div className="guide-list">{(Object.keys(why) as Mode[]).filter(k=>k!=='weighted').map(k=>
+      <LinkRow key={k} label={methods[k]} note={why[k]} selected={k==='KA'?mean:method===k} disabled={(k==='raw'||k==='score')&&m.inputs.length>1}
+        click={()=>{if(k!==method&&!(k==='KA'&&mean))put(combined(m,editableInputs(m),options,k))}}/>)}
+      {mean&&<label className="tile-check"><input type="checkbox" checked={method==='weighted'}
+        onChange={e=>put(combined(m,editableInputs(m),options,e.target.checked?'weighted':'KA'))}/>Muunna pisteiksi</label>}
+    </div>}
     {page==='sources'&&m&&<Sources s={current} n={n} recent={recent} put={v=>put(initialSplit(m,v,!!d.before))}/>}
     {page==='combine'&&m&&<Calculation s={current} date={date} n={n} guided update={put} issue={issue}/>}
     {last&&<div className="guide-review">
       <div><SymbolIcon t={tree} n={n}/><strong>{name}</strong></div>
-      {m?<><p>{methods[method]} · {m.inputs.length} {m.inputs.length===1?'lähde':'lähdettä'}</p>
+      {m?<><p>{method==='weighted'?'Keskiarvo · pisteet':methods[method]} · {m.inputs.length} {m.inputs.length===1?'lähde':'lähdettä'}</p>
         <p>{sample?.value!=null?'Tänään '+meterText(m,sample.value):'Tulos näkyy, kun tarvittavat tiedot on kirjattu.'}</p></>:
         <><p>{controls[type]}{n.repeat?' · '+summaries[n.repeat]:''}{n.plan?' · Aion':''}</p>
           {duration&&<p><Clock3 size={15}/> Kesto {required(n)?'vaaditaan':'on valinnainen'}</p>}</>}

@@ -1,9 +1,11 @@
 import {Library} from './library.tsx'
 import {useState,useRef} from 'react'
-import {ArrowUpDown,ArrowUp,ArrowDown,X,Archive,ChartSpline,ChevronDown,ChevronUp,Sunrise,Plus,Flag,Settings2,ArrowUpRight,CalendarDays,House,Gauge,CircleGauge,ChartNoAxesCombined,FunctionSquare,Target,ChartLine,Check} from 'lucide-react'
-import {type Data,type Tree,type Node,type Place,treeNode,children,share,rootOf,path,lineage,active,placed,evaluate,historyValues,amountText,scoreEnabled,place,moveNode,replace,round,kinds} from './tree.ts'
+import {ArrowUpDown,ArrowUp,ArrowDown,X,Archive,ChartSpline,ChevronDown,ChevronUp,ClipboardList,Plus,Flag,Settings2,ArrowUpRight,House,Gauge,CircleGauge,ChartNoAxesCombined,FunctionSquare,Target,ChartLine,Check} from 'lucide-react'
+import {type Data,type Tree,type Node,treeNode,children,share,rootOf,path,lineage,active,evaluate,historyValues,amountText,scoreEnabled,place,moveNode,replace,round,kinds} from './tree.ts'
 import {avg} from './model.ts'
-import {OrderEditor,TreeEditor,Selections,placementIcons} from './tree-editor.tsx'
+import {OrderEditor,TreeEditor,Selections} from './tree-editor.tsx'
+import {FormMembership} from './form-membership.tsx'
+import {viewList} from './views.ts'
 import {SymbolIcon,HistoryView} from './history.tsx'
 import {colors,PageCards,Sheet} from './ui.tsx'
 import {Spark} from './chart.tsx'
@@ -13,10 +15,10 @@ import {SymbolPicker} from './symbols.tsx'
 import {WeightRows,GoalFields,GoalCurve,quickGoal} from './goal-controls.tsx'
 import {RingsEditor,QuickTracker} from './ring-ui.tsx'
 import {fromGoal,track,ringIds,isDaily,toggleRing} from './rings.ts'
-import {meterKeys,descriptor,type Reader} from './meters.ts'
+import {allInputs,meterKeys,descriptor,type Reader} from './meters.ts'
 
 type Props={store:Data,date:string,save:(t:Tree)=>void}
-type Focus={id?:string,mode?:'edit'|'history'|'new'|'place'|'tracking'|'meters'|'formula'|'archive'|'order',tab?:Place}
+type Focus={id?:string,mode?:'edit'|'history'|'new'|'place'|'tracking'|'meters'|'formula'|'archive'|'order',tab?:'forms'|'home'}
 type BranchProps=Props&{n:Node,added:(t:Tree,n:Node)=>void,opened:Set<string>,toggle:(id:string)=>void,searchTerm:string}
 
 function EditorBranch({n,store:s,date,save,added,opened,toggle,searchTerm}:BranchProps){
@@ -38,7 +40,8 @@ function EditorBranch({n,store:s,date,save,added,opened,toggle,searchTerm}:Branc
     if(!linked){
       const c=fromGoal(n,scored)
       save(track(t,{...c,id:'direct-'+activeSource,label:''},true))
-    }else if(inRing&&linked.id==='direct-'+activeSource&&!meterKeys(s).some(k=>descriptor(s,k).inputs.some(i=>i.source==='card:'+linked.id))){
+    }else if(inRing&&linked.id==='direct-'+activeSource&&!meterKeys(s).some(k=>allInputs(descriptor(s,k)).some(i=>i.source==='card:'+linked.id))&&
+      !t.nodes.some(node=>node.calc&&allInputs(node.calc).some(i=>i.source==='card:'+linked.id))){
       save({...toggleRing(t,linked.id,false),tracking:t.tracking?.filter(c=>c.id!==linked.id)})
     }else save(toggleRing(t,linked.id,!inRing))
   }
@@ -82,10 +85,8 @@ function EditorBranch({n,store:s,date,save,added,opened,toggle,searchTerm}:Branc
           else edit()
         }}><Target size={15}/>Aseta tavoite</button>}
         <div className="branch-actions">
-          {(['am','day','home'] as Place[]).map((k,i)=>{
-            const Icon=placementIcons[k],title=['Aamu','Päivä','Etusivu'][i]
-            return <button key={k} aria-label={title+' · '+n.label} aria-pressed={t[k].includes(n.id)} onClick={()=>save(place(t,k,n.id))}><Icon size={15}/>{title}</button>
-          })}
+          <FormMembership t={t} ids={[n.id]} commit={save} compact/>
+          <button aria-label={'Päivän tavoitteet · '+n.label} aria-pressed={t.home.includes(n.id)} onClick={()=>save(place(t,'home',n.id))}><House size={15}/>Päivän tavoitteet</button>
           <button className="ring-shortcut" aria-label={'Rengas · '+n.label} aria-pressed={inRing} onClick={pin}><CircleGauge size={15}/>Rengas</button>
         </div>
         <div className="branch-links">
@@ -163,12 +164,11 @@ export function Creator({store:s,date,initial,save,challenge,table}:Props&{table
   }
   const labels={tracking:'Etusivun kortit',meters:'Päivän mittarit',formula:'Oma kaavakortti',edit:selected?.label??'Muokkaa',history:selected?.label??'Kehitys',new:'Lisää kortti',place:'Näkyvät kortit',archive:'Arkisto',order:'Järjestys'}
   return <>
-    <div className="page-title"><h1>Tavoitteet</h1><button className="secondary" onClick={()=>arrange(!rings)} aria-expanded={rings}><CircleGauge size={18}/>Renkaat</button></div>
+    <div className="page-title"><h1>Seurattavat</h1><button className="secondary" onClick={()=>arrange(!rings)} aria-expanded={rings}><CircleGauge size={18}/>Renkaat</button></div>
     {rings&&<section className="editor-rings card"><RingsEditor store={s} date={date} save={save}/><button className="textbtn" onClick={()=>arrange(false)}><Check size={16}/>Sulje renkaat</button></section>}
     <div className="creator-actions">
-      <button onClick={()=>show({mode:'place',tab:'am'})}><Sunrise size={18} color="var(--peach)"/>Aamukysely <small>{placed(t,'am').length}</small></button>
-      <button onClick={()=>show({mode:'place',tab:'day'})}><CalendarDays size={17} color="var(--mint)"/>Päivä <small>{placed(t,'day').length}</small></button>
-      <button onClick={()=>show({mode:'place',tab:'home'})}><House size={17}/>Etusivu</button>
+      {!!viewList(t).length&&<button aria-label="Lomakkeet" onClick={()=>show({mode:'place',tab:'forms'})}><ClipboardList size={18} color="var(--mint)"/>Lomakkeet <small>{viewList(t).length}</small></button>}
+      <button onClick={()=>show({mode:'place',tab:'home'})}><House size={17}/>Päivän tavoitteet</button>
       <button onClick={()=>show({mode:'order'})}><ArrowUpDown size={16}/>Järjestys</button>
       {(s.sampleSections||t.meters)&&<button onClick={()=>show({mode:'meters'})}><Gauge size={17} color="var(--mint)"/>{s.sampleSections?'Mittarit':'Aiemmat mittarit'}</button>}
       <button onClick={()=>show({mode:'tracking'})}><ChartNoAxesCombined size={17}/>Keskiarvokortit</button>
@@ -188,14 +188,14 @@ export function Creator({store:s,date,initial,save,challenge,table}:Props&{table
       {dialog.mode==='history'&&selected&&<HistoryView store={s} date={date} n={selected} setup={()=>show({mode:'edit',id:selected.id})}/>}
       {dialog.mode==='tracking'&&<TrackingEditor store={s} date={date} save={saveClose}/>}
       {(dialog.mode==='meters'||dialog.mode==='formula')&&<MeterEditor store={s} date={date} save={saveClose} formula={dialog.mode==='formula'} source={selected?(scoreEnabled(t,selected)?'score:'+selected.id:selected.id):undefined}/>}
-      {dialog.mode==='place'&&<Selections t={t} save={saveClose} initial={dialog.tab??'am'}/>}
+      {dialog.mode==='place'&&<Selections t={t} save={saveClose} initial={dialog.tab??'forms'}/>}
       {dialog.mode==='archive'&&arch.map(n=><div className="line option" key={n.id}><span>{path(t,n)}</span><button className="secondary" onClick={()=>saveClose(replace(t,{...n,archived:false}))}>Palauta</button></div>)}
       {dialog.mode==='order'&&<OrderEditor t={t} save={saveClose}/>}
     </Sheet>}
   </>
 }
 export function AreaScores({store:s,date,reader,open}:{reader:Reader,store:Data,date:string,open:(id?:string)=>void}){
-  return <section className="card score-summary"><div className="line"><h2>Tavoitepisteet</h2><button className="textbtn" onClick={()=>open()}>Tavoitteet <ArrowUpRight size={15}/></button></div>
+  return <section className="card score-summary"><div className="line"><h2>Tavoitepisteet</h2><button className="textbtn" onClick={()=>open()}>Seurattavat <ArrowUpRight size={15}/></button></div>
     <div className="range-summary"><PageCards items={children(s.tree)} columns={window.innerWidth<=680?2:7}>{n=>{
       const v=historyValues(s,n,date,7,reader)
       const valid=v.filter((x):x is number=>x!=null)

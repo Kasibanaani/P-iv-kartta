@@ -1,3 +1,4 @@
+import {TimeInput} from './time-unit.tsx'
 import {DisplayChoice} from './display-choice.tsx'
 import {useState} from 'react'
 import {Activity,ArrowDown,ArrowUp,ChartSpline,Check,ChevronDown,CornerDownLeft,EyeOff,Plus} from 'lucide-react'
@@ -95,7 +96,7 @@ export function RingsEditor({store:s,date,save}:EditProps){
     </details>}
     <div className="line"><h3>Renkaita rivillä</h3><div className="chips">{[1,2,3].map(count=><button key={count}
       aria-label={count+' rinnakkain'} aria-pressed={(t.ringColumns??3)===count} onClick={()=>save({...t,ringColumns:count})}>{count}</button>)}</div></div>
-    {!s.sampleSections&&<p className="sub">Valitse kortin arvo tai pisteet täältä tai tavoitetaulukon Näkyvyys-välilehdeltä. Tyhjä kortti tulee valittavaksi, kun olet määrittänyt sen.</p>}
+    {!s.sampleSections&&<p className="sub">Valitse kortin arvo tai pisteet täältä tai Seurattavat-taulukon Näkyvyys-välilehdeltä. Tyhjä kortti tulee valittavaksi, kun olet määrittänyt sen.</p>}
     <p className="sub">Napauta rengasta vaihtaaksesi sen symbolia. Nuolilla vaihdat järjestystä ja rivinvaihdolla aloitat uuden rivin.</p>
     {rows.length>0&&<div className="ring-sample">{rows.map(row=><RingStrip key={row[0]} store={s} date={date} ids={row} read={read} open={id=>pick(id===picked?undefined:id)}/>)}</div>}
     {ids.map((id,i)=>{
@@ -103,6 +104,7 @@ export function RingsEditor({store:s,date,save}:EditProps){
       const c=t.tracking?.find(v=>v.id===id)
       const quick=id.startsWith('quick-')&&treeNode(t,id.slice(6))
       const v=c&&details(s,c,read)
+      const time=v?.minutes&&!v.rate&&!v.points?{unit:v.unit,time:true}:undefined
       const scale=(low:number,high:number)=>{
         if(c&&Number.isFinite(low)&&Number.isFinite(high)&&low<high)save(track(t,{...c,min:low,max:high},true))
       }
@@ -124,10 +126,14 @@ export function RingsEditor({store:s,date,save}:EditProps){
           {c&&!quick&&<label className="edit-line">Kortin nimi<input type="text" maxLength={45} value={c.label} placeholder={r.label} onChange={e=>save(track(t,{...c,label:e.target.value},true))}/></label>}
           <SymbolPicker initialOpen value={r.symbol} choose={icon=>updateIcon(id,icon)} preview={r.icon}/>
           {v&&<div className="line" key={id}>
-            <label className="edit-line">Tyhjä rengas<input type="number" step="any" key={v.low} defaultValue={v.low}
-              onBlur={e=>{scale(e.target.valueAsNumber,v.high);e.target.value=String(v.low)}}/></label>
-            <label className="edit-line">Täysi rengas<input type="number" step="any" key={v.high} defaultValue={v.high}
-              onBlur={e=>{scale(v.low,e.target.valueAsNumber);e.target.value=String(v.high)}}/></label></div>}
+            <label className="edit-line">Tyhjä rengas{time?
+              <TimeInput field={time} value={v.low} change={low=>scale(low,v.high)}/>:
+              <input type="number" step="any" key={v.low} defaultValue={v.low}
+              onBlur={e=>{scale(e.target.valueAsNumber,v.high);e.target.value=String(v.low)}}/>}</label>
+            <label className="edit-line">Täysi rengas{time?
+              <TimeInput field={time} value={v.high} change={high=>scale(v.low,high)}/>:
+              <input type="number" step="any" key={v.high} defaultValue={v.high}
+              onBlur={e=>{scale(v.low,e.target.valueAsNumber);e.target.value=String(v.high)}}/>}</label></div>}
           {v&&<small>{v.option?.label} · {v.subtitle}</small>}
         </div>}
       </div>

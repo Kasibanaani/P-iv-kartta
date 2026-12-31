@@ -8,6 +8,7 @@ const aliases:Record<string,string>={KA:'KESKIARVO',AVG:'KESKIARVO',SUM:'SUMMA',
 export function variables(opts:Pick[]){
   const values=new Set(opts.map(o=>o.source))
   const labels=opts.map(o=>{
+    if(o.part)return (o.title.trim()+(o.kind==='Pisteet'?' · pisteet':'')).replaceAll('[','(').replaceAll(']',')')
     if(o.rowField)return (o.title.trim()+'.'+o.kind.trim()).replaceAll('[','(').replaceAll(']',')')
     const main=o.primaryScore?o.source==='score:'+o.owner:o.source==='value:'+o.owner||o.source===o.owner&&!values.has('value:'+o.owner)
     return ((o.title.trim()||'Nimetön')+(!o.owner||main?'':' · '+(o.source===o.owner?'Tehty':o.kind))).replaceAll('[','(').replaceAll(']',')')
@@ -33,6 +34,11 @@ export function toNamed(m:Meter,v:Variables){
   if(!m.inputs.length)return '='
   const refs=new Map(m.inputs.map(i=>[i.name.toUpperCase(),term(i,v)]))
   if(m.scale)return '=PISTEYTÄ('+term(m.inputs[0],v)+')'
+  if(m.weightedMean){
+    const terms=m.inputs.map(i=>term(i,v)+' * '+String(i.weight).replace('.',','))
+    const sum=Number(m.inputs.reduce((v,i)=>v+i.weight,0).toFixed(8))
+    return '=(' + terms.join(' + ')+') / '+String(sum).replace('.',',')
+  }
   if(m.method==='weighted')return '=PAINOTUS('+m.inputs.map(i=>term(i,v)).join('; ')+')'
   if(m.method==='raw')return '='+term(m.inputs[0],v)
   return '='+m.formula.trim().replace(/^=/,'').replace(/[a-zåäö_][a-zåäö_0-9]*/gi,key=>refs.get(fold(key))??key)
@@ -84,7 +90,8 @@ export function fromNamed(text:string,m:Meter,opts:Pick[],v=variables(opts)):Met
     const f=short.split('(')[0]
     if((aliases[f]??f)===k&&short===f+tuple)mode=k==='KESKIARVO'?'KA':k
   }
-  const next=combined({...m,formula},inputs,opts,mode)
+  // Writing KESKIARVO explicitly always means the arithmetic mean, including after a weighted edit.
+  const next=combined({...m,formula},mode==='KA'?inputs.map(i=>({...i,weight:1})):inputs,opts,mode)
   if(mode==='formula'&&modeOf(m)!=='formula')return {...next,format:'number',unit:'',min:0,max:100}
   return next
 }

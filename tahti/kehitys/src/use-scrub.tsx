@@ -100,10 +100,10 @@ export function fillStyle(enabled:boolean|undefined,value:number|undefined,{min,
 }
 
 type InputProps=Omit<ComponentProps<'input'>,'value'|'defaultValue'>&{
-  value:number|string,bounds:Bounds,apply:(v:number)=>void,comma?:boolean,fillLevel?:boolean
+  value:number|string,bounds:Bounds,apply:(v:number)=>void,parse?:(text:string)=>number,comma?:boolean,fillLevel?:boolean
 }
-export function ScrubInput({value,bounds,apply,comma,fillLevel,...props}:InputProps){
-  const n=Number(String(value).replace(',','.'))
+export function ScrubInput({value,bounds,apply,parse,comma,fillLevel,...props}:InputProps){
+  const n=parse?parse(String(value)):Number(String(value).replace(',','.'))
   const {preview,grip}=useScrub({...bounds,value:value!==''&&Number.isFinite(n)?n:undefined,save:apply})
   const fill=fillStyle(fillLevel,preview??(value!==''&&Number.isFinite(n)?n:undefined),bounds)
   return <input {...props} {...grip} style={fill??props.style} data-level={!!fill} value={preview==null?value:comma?String(preview).replace('.',','):preview}/>

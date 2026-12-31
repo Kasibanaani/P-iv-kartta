@@ -18,8 +18,11 @@ with sync_playwright() as pw:
             click('Tänään')
             p.locator('.daily-hero').wait_for()
         def goals():
-            p.locator('nav').get_by_role('button',name='Tavoitteet',exact=True).click()
-            p.locator('.library-tools').wait_for()
+            p.locator('nav').get_by_role('button',name='Seurattavat',exact=True).click()
+            p.locator('.goal-workspace').wait_for()
+            if w<960:
+                click('Kortit')
+                p.locator('.library-tools').wait_for()
         def stored():return p.evaluate('JSON.parse(localStorage.getItem("seuranta-v1-mode-personal"))')
         try:
             p.goto(os.environ['TAHTI_URL'])
@@ -46,14 +49,12 @@ with sync_playwright() as pw:
             p.reload()
             goals()
             if w>=960:
-                click('Muokkaa taulukkona')
                 click('Näkyvyys')
                 for which in ['Arvorengas · Vire','Pisterengas · Liike','Arvorengas · Rauha','Arvorengas · Mieli ja kuormitus']:click(which)
                 click('Aiemmaksi')
                 click('Myöhemmäksi')
                 screen('pin-editor')
-                click('Tallenna muutokset')
-                p.locator('.library-tools').wait_for()
+                assert not p.get_by_role('button',name='Tallenna muutokset').count()
             else:
                 for name,kind in [('Vire','Arvo'),('Liike','Pisteet'),('Rauha','Arvo'),('Mieli ja kuormitus','Arvo')]:
                     click('Muokkaa korttia · '+name)
@@ -126,10 +127,8 @@ with sync_playwright() as pw:
             assert p.locator('.means strong').all_inner_texts()==['4','75','40']
             if w>=960:
                 goals()
-                click('Muokkaa taulukkona')
                 click('Näkyvyys')
                 click('Ei rengasta · Vire')
-                click('Tallenna muutokset')
                 home()
                 assert rings.count()==3
                 assert not p.locator('.tracking').count()

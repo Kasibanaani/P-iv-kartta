@@ -30,10 +30,7 @@ def exercise(browser,w):
         assert not tree()['nodes']
         c('Opas');mark('guide')
         c('Haluan luoda tavoitteita')
-        if w>=960:
-            c('Tavoitetaulukko');c('Kortit')
-        else:
-            assert not b('Tavoitetaulukko').is_visible()
+        c('Seurattavat taulukkona');c('Palaa oppaaseen')
         c('Luo seurattava asia')
         c('Salitreeni');mark('g-name')
         c('Jatka');mark('g-type')
@@ -58,7 +55,9 @@ def exercise(browser,w):
         second=tree()['nodes'][2]
         assert second['label']=='Vireys' and second['kind']=='slider'
         c('Aiheet');c('Haluan laskea mittarin');c('Luo laskettava mittari')
-        c('Liikunta');c('Jatka');c('Painotus');c('Jatka');c('Poimi');mark('g-pick')
+        c('Liikunta');c('Jatka');c('Keskiarvo')
+        p.get_by_label('Muunna pisteiksi',exact=True).check()
+        c('Jatka');c('Poimi');mark('g-pick')
         c('Poimi Salitreeni · pisteet · Pisteet');c('Poimi Vireys · Arvo');c('OK')
         c('Jatka');mark('g-combine')
         p.locator('.share-row input[type=number]').first.fill('65')
@@ -120,7 +119,8 @@ def exercise(browser,w):
             assert next(v for v in tree()['views'] if v['id']==form['id'])['label']=='Salikerta'
             c('Aiheet');c('Haluan luoda tavoitteita');c('Vireys')
             p.locator('.guide .edit-name input').fill('Katkennut muokkaus')
-            c('Sulje opas');c('Tavoitteet');c('Muokkaa korttia · Vireys')
+            c('Sulje opas');c('Seurattavat');c('Kortit');c('Muokkaa korttia · Vireys')
+            assert p.locator('.metric-form').get_by_role('button',name='Salikerta',exact=True).get_attribute('aria-pressed')=='true'
             p.locator('.metric-form .edit-name input').fill('Vireys nyt');c('Tallenna kortti')
             c('Tänään');c('Opas')
             assert p.locator('.guide-body h2').inner_text()=='Kortti on muuttunut'

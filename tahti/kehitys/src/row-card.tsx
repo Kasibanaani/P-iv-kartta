@@ -117,14 +117,17 @@ export function RowCard({s,n,date,period,focus,update,extra,session,preview}:Pro
     return <RowCell key={f.id} f={f} name={name} value={value} prior={()=>prior(f,line)}
       free={!multiField} open={open} save={save}/>
   }
+  const extraFields=fields.slice(2)
+  const hasOptional=extraFields.some(f=>!f.required)
+  const visible=extraFields.filter(f=>f.required||more)
   function otherFields(line?:EntryLine){
-    return fields.slice(2).map(f=><div key={f.id} className="row-pair"><small>{f.label}</small>{cell(f,line)}</div>)
+    return (line?extraFields:visible).map(f=><div key={f.id} className="row-pair"><small>{f.label}</small>{cell(f,line)}</div>)
   }
   const total=rawValue(n,day)
   const current=(row??head).values
   const clearable=!row||multiField&&!field?.required&&Object.keys(current).length>1
   return <div className="row-card" role="group" aria-label={n.label} data-open={expanded}>
-    <div className="row-head" data-fields={Math.min(2,fields.length)} data-many={fields.length>2}>
+    <div className="row-head" data-fields={Math.min(2,fields.length)} data-many={hasOptional}>
       <button type="button" className="row-fold" aria-expanded={expanded}
         aria-label={(expanded?'Sulje rivit · ':'Avaa rivit · ')+n.label} onClick={()=>{fold(!expanded);ask(undefined)}}>
         <span className="row-card-symbol"><SymbolIcon n={n} t={s.tree} size={19}/></span>
@@ -133,13 +136,13 @@ export function RowCard({s,n,date,period,focus,update,extra,session,preview}:Pro
         <ChevronDown size={16}/>
       </button>
       {fields.slice(0,2).map(f=>cell(f))}
-      {fields.length>2&&<button type="button" className="row-more" aria-label={'Lisätiedot · '+n.label}
-        aria-expanded={more} data-needed={fields.slice(2).some(f=>f.required&&head.values[f.id]==null)}
+      {hasOptional&&<button type="button" className="row-more" aria-label={'Lisätiedot · '+n.label}
+        aria-expanded={more}
         onClick={()=>expand(!more)}><Ellipsis size={18}/></button>}
       {!single&&<button type="button" className="row-plus" aria-label={'Lisää rivi · '+n.label}
         disabled={!!issue||!valid} onClick={add}><Plus size={22}/></button>}
     </div>
-    {more&&fields.length>2&&<div className="row-detail">{otherFields()}</div>}
+    {visible.length>0&&<div className="row-detail">{otherFields()}</div>}
     <div className="row-reveal" inert={!expanded} aria-hidden={!expanded}>
       <div>
         {expanded&&<>

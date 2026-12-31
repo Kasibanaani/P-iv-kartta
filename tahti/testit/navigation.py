@@ -47,14 +47,15 @@ def exercise(browser, width):
             if(!document.querySelector('.'+className+'-page main'))throw Error(className)
             // Check the initial update without a machine-specific time limit.
             if(className==='tree'||className==='stats'){
-              const rows=document.querySelectorAll(className==='tree'?'.goal-read':'.range-summary button')
+              const rows=document.querySelectorAll(className==='tree'?'.table-window tbody tr':'.range-summary button')
               if(!rows.length||rows.length>=80)throw Error('Ensimmäiset rivit: '+className+' '+rows.length)
             }
           }
         }""")
         expect(page.locator('main h1')).to_have_text('Nyt')
         expect(page.locator('.correlations,.tile-grid,.library-tools')).to_have_count(0)
-        tab('Tavoitteet')
+        tab('Seurattavat')
+        page.get_by_role('button',name='Kortit',exact=True).click()
         expect(page.locator('#goal-q79')).to_be_visible()
         expect(page.locator('#goal-q0 .goal-read>b')).to_have_text('20 p')
         tab('Tilastot')

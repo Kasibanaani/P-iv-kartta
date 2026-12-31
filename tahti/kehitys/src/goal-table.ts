@@ -1,7 +1,7 @@
 import {specIssue} from './rows.ts'
 import {isBlank,type Data,type Tree,type Node,active,children,lineage,treeNode,replace,periodDays,scoreEnabled,append} from './tree.ts'
 import {checkMeter} from './meters.ts'
-import {localKey} from './model.ts'
+import {localKey,minuteFactor,timeUnitFor,readMinutes} from './model.ts'
 import {validMix} from './windows.ts'
 import {ringIds,toggleRing,track,fromGoal} from './rings.ts'
 
@@ -100,9 +100,10 @@ export function putValue(t:Tree,id:string,col:DataColumn,text:string):Tree{
     return updateNode(t,{...n,label:text})
   }
   if(isBlank(n))throw Error('Valitse ensin kirjaustapa tai laskenta.')
-  const v=decimal(text)
+  const unit=col==='goal'?timeUnitFor(n):undefined
+  const v=unit?readMinutes(text)/minuteFactor(unit):decimal(text)
   if(col==='goal'&&!text.trim())return updateNode(t,changeTarget(n))
-  if(v==null)throw Error('Syötä numero.')
+  if(v==null||!Number.isFinite(v))throw Error(unit?'Anna kesto, esimerkiksi 8 h 30 min.':'Syötä numero.')
   if(col==='period'&&(!Number.isInteger(v)||v<1||v>365))throw Error('Jakso on 1–365 päivää.')
   if(col==='goal'&&v<=0)throw Error('Tavoitteen on oltava suurempi kuin nolla.')
   return updateNode(t,col==='period'?changePeriod(n,v):changeTarget(n,v))
@@ -137,6 +138,6 @@ export function duplicateRow(n:Node,id:string):Node{
   const key=n.calc?'virtual-'+id:id
   const label=n.label.slice(0,62)+' (kopio)'
   return {...n,id,label,formerId:undefined,source:undefined,locked:false,changed:localKey(),options:n.options?.map(o=>({...o})),
-    field:n.field&&{...n.field,label,key,area:undefined},calc:n.calc&&{...n.calc,label}}
+    field:n.field&&{...n.field,label,key,area:undefined},calc:n.calc&&{...structuredClone(n.calc),label}}
 }
 export const allowedParents=(t:Tree,n:Node)=>t.nodes.filter(v=>active(t,v)&&!lineage(t,v).includes(n))

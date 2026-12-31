@@ -146,7 +146,7 @@ def run(browser,w):
         click('Tallenna')
         assert day()['sleep']['values']['sleep']==61
         page.reload()
-        click('Tavoitteet');click('Uusi kortti')
+        click('Seurattavat');click('Kortit');click('Uusi kortti')
         page.get_by_label('Kortin nimi',exact=True).last.fill('Ostokset')
         click('Rivikirjaus')
         page.locator('.row-settings').first.evaluate("e=>e.scrollIntoView({block:'center',behavior:'instant'})")

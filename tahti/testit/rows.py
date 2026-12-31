@@ -20,7 +20,7 @@ def run(browser,w):
         assert not errors,errors
     try:
         p.goto(os.environ['TAHTI_URL'])
-        c('Tavoitteet');c('Uusi kortti')
+        c('Seurattavat');c('Kortit');c('Uusi kortti')
         f('Kortin nimi').fill('Jalkaprässi')
         c('Rivikirjaus')
         expect(f('Rivin nimi')).to_have_value('Kirjaus')
@@ -68,7 +68,7 @@ def run(browser,w):
         c('Avaa lomake · Salitreeni')
         assert b('Käynnistä Salitreeni').is_visible()
         assert 'spans' not in data()['days'][today]
-        c('Sulje');c('Tavoitteet');c('Muokkaa korttia · Salitreeni')
+        c('Sulje');c('Seurattavat');c('Kortit');c('Muokkaa korttia · Salitreeni')
         f('Liitä toinen lomake').select_option('am')
         c('Tallenna kortti');c('Nyt')
         c('Avaa lomakkeet · Salitreeni')
@@ -158,7 +158,7 @@ def run(browser,w):
         c('Avaa lomakkeet · Salitreeni');c('Salitreeni')
         assert len(lines())==3
         c('Pysäytä Salitreeni');c('Sulje');b('Pysäytä Juoksu').wait_for()
-        c('Tavoitteet');c('Uusi kortti')
+        c('Seurattavat');c('Kortit');c('Uusi kortti')
         f('Kortin nimi').fill('Volyymi');c('Lasketaan');c('Oma kaava')
         f('Laskukaava').fill('=SUMMA(Jalkaprässi.Paino * Jalkaprässi.Toistot)')
         assert p.locator('.formula-field pre span').count()==2
@@ -168,7 +168,7 @@ def run(browser,w):
         c('Käytä kaavaa');c('Tallenna kortti')
         assert data()['tree']['nodes'][-1]['calc']['formula'].replace(' ','')=='SUMMA(A*B)'
         if w>=960:
-            c('Muokkaa taulukkona');c('Avaa kortti · Volyymi');p.keyboard.press('f')
+            c('Seurattavat');c('Avaa kortti · Volyymi');p.keyboard.press('f')
             field=f('Laskukaava')
             field.fill('=SUMMA()')
             field.evaluate("e=>e.setSelectionRange(7,7)")
@@ -179,7 +179,8 @@ def run(browser,w):
             expect(field).to_have_value('=SUMMA([Jalkaprässi.Paino]*[Jalkaprässi.Toistot])')
             assert '2660' in ''.join(p.locator('.fx-status').inner_text().split())
             check('row-desktop')
-            c('Käytä kaavaa');c('Tallenna muutokset')
+            field.press('Control+Enter');c('Kortit')
+            assert data()['tree']['nodes'][-1]['calc']['formula'].replace(' ','')=='SUMMA(A*B)'
         assert not errors,errors
         print(browser.browser_type.name,w,'Ajastin, lomakkeet, rivit, historia ja kaava OK',flush=True)
     except Exception:

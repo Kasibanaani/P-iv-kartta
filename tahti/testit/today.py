@@ -110,7 +110,7 @@ def exercise(browser, w):
         assert not frame.count()
         c('Peruuta muokkaus')
         assert frame.count()
-        c('Tavoitteet');c('Muokkaa korttia · Vire')
+        c('Seurattavat');c('Kortit');c('Muokkaa korttia · Vire')
         check=p.get_by_label('Näytä Tänään-sivulla',exact=True)
         assert check.is_checked()
         check.uncheck();c('Tallenna kortti')
@@ -118,8 +118,8 @@ def exercise(browser, w):
         assert not tile('c:mood').count()
         assert data()['days'][yesterday]['extra']['mood0']==2
         if w>=960:
-            c('Tavoitteet');c('Muokkaa taulukkona');c('Näkyvyys')
-            c('Näytä Tänään-sivulla · Vire');c('Tallenna muutokset')
+            c('Seurattavat');c('Näkyvyys')
+            c('Näytä Tänään-sivulla · Vire');c('Kortit')
             c('Tänään');tile('c:mood').wait_for()
         assert not errors,errors
         print(browser.browser_type.name,'Tänään OK',w,flush=True)

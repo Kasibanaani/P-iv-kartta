@@ -94,7 +94,7 @@ export function Daily({activity,save,date,today,setDate,transfer,store,update,ed
     <div className="line log-heading">
       <h3>{title}</h3>
       {!here&&v&&<><button className="plain" aria-label={'Muokkaa lomaketta · '+v.label} onClick={()=>build('edit')}><Pencil size={17}/></button>
-        <button className="textbtn" onClick={()=>switchTab('forms')}><ClipboardList size={15}/>Lomakkeet</button></>}
+        {initial!=='forms'&&<button className="textbtn" onClick={()=>switchTab('forms')}><ClipboardList size={15}/>Lomakkeet</button>}</>}
       {forms&&!timer&&<button className="secondary" onClick={()=>build('new')}><Plus size={16}/> Uusi lomake</button>}
       {!here&&<button className="plain" aria-label="Päivän ominaisuudet" title={tagsFor(t,date,day).join(' · ')} onClick={()=>build('calendar')}><TagIcon size={17}/></button>}
     </div>
@@ -125,7 +125,7 @@ export function Daily({activity,save,date,today,setDate,transfer,store,update,ed
         </Fragment>
       })}
     </div>
-    {!rows.some(r=>r.n&&(!future||r.n.plan||planned(day,markKey(r.n))))&&<p className="empty-log">{tab==='plans'?'Ei aikomuksia tälle päivälle. Merkitse Aion kirjattavan asian kohdalla.':query?'Ei hakutuloksia.':all&&!t.nodes.length?'Luo ensin kirjattava kortti Tavoitteet-välilehdellä.':'Ei kirjattavaa tälle päivälle.'}</p>}
+    {!rows.some(r=>r.n&&(!future||r.n.plan||planned(day,markKey(r.n))))&&<p className="empty-log">{tab==='plans'?'Ei aikomuksia tälle päivälle. Merkitse Aion kirjattavan asian kohdalla.':query?'Ei hakutuloksia.':all&&!t.nodes.length?'Luo ensin kirjattava kortti Seurattavat-välilehdellä.':'Ei kirjattavaa tälle päivälle.'}</p>}
     {tab==='plans'&&!here&&<button className="textbtn" onClick={()=>switchTab('all')}>Kaikki kirjattavat <ChevronRight size={16}/></button>}
     {!future&&pending.length>1&&!here&&<button className="secondary full" onClick={()=>{
       update(pending.reduce((value,n)=>status(value,n,'done'),day))

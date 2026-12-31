@@ -1,3 +1,4 @@
+import {allInputs} from './meters.ts'
 import type {Data,Node} from './tree.ts'
 import type {Day} from './model.ts'
 
@@ -64,8 +65,8 @@ export function readyToAdd(fields:RowField[],values:Record<string,number>){
 }
 export function fieldInUse(s:Data,n:Node,f:RowField){
   const key=fieldSource(n.id,f)
-  return s.tree.nodes.some(o=>o.calc?.inputs.some(i=>i.source===key))||s.tree.tracking?.some(c=>c.source===key)||
-    Object.values(s.tree.meters??{}).some(m=>m?.inputs.some(i=>i.source===key))||
+  return s.tree.nodes.some(o=>o.calc&&allInputs(o.calc).some(i=>i.source===key))||s.tree.tracking?.some(c=>c.source===key)||
+    Object.values(s.tree.meters??{}).some(m=>m&&allInputs(m).some(i=>i.source===key))||
     Object.values(s.days).some(d=>d.rows?.[n.id]?.some(row=>row.values[f.id]!=null))
 }
 export function writeLines(day:Day,id:string,lines:LogLine[]):Day{
