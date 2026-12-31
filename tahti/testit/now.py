@@ -85,6 +85,8 @@ def exercise(browser,w):
         check_dock(p.locator('.record-bar'),18)
         assert p.locator('.record-row').count()==5
         assert 'Tänään ' in b('Vaihda kirjauspäivää').inner_text() and '.' in b('Vaihda kirjauspäivää').inner_text()
+        assert not b('Tehty · Juoksu').count() and not b('Ei · Juoksu').count()
+        c('Lisävalinnat · Juoksu')
         c('Ei · Juoksu')
         assert 'run' not in day().get('intents',{})
         c('Ei · Juoksu')
@@ -148,9 +150,9 @@ def exercise(browser,w):
         c('1 h');p.get_by_role('spinbutton',name='Minuuttia').press('ArrowUp');c('OK')
         span=day()['spans']['training'][0]
         assert span['manual'] and span['end']-span['start']==61*60000
-        c('Tehty · Juoksu');c('Peruuta')
+        c('Kesto · Juoksu');c('Peruuta')
         assert 'run' not in day()['actions']
-        c('Tehty · Juoksu');c('30 min');c('OK')
+        c('Kesto · Juoksu');c('30 min');c('OK')
         assert day()['actions']['run']=='done'
         p.locator('.glow').last.press('End');c('Peruuta')
         assert 'rpe' not in day()['extra']

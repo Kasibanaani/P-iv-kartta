@@ -195,7 +195,7 @@ export function ViewEditor({s,date,original,save,close}:{s:Data,date:string,orig
       const st=demo.actions?.[n.id];test(status(demo,n,st==='plan'?'done':st?undefined:'plan'))
     }}>{n.label} · {demo.actions?.[n.id]==='plan'?'Aion':demo.actions?.[n.id]?'Tehty':'–'}</button>)}</div>
     <div className="log-buttons simulated">
-      {rows.map(({title,n,onlyCheck},i)=>!n?<h4 key={i}>{title}</h4>:<LogRow key={n.id} s={draft} date={date} n={n} onlyCheck={onlyCheck} save={data=>test(data.days[date]??{})}/>)}
+      {rows.map(({title,n,onlyCheck},i)=>!n?<h4 key={i}>{title}</h4>:<LogRow preview key={n.id} s={draft} date={date} n={n} onlyCheck={onlyCheck} save={data=>test(data.days[date]??{})}/>)}
       {!rows.length&&<p>Ei kysymyksiä näillä valinnoilla.</p>}
     </div>
     {original&&!['am','day'].includes(v.id)&&<button className="textbtn" disabled={views.some(o=>o.blocks.some(b=>b.link===v.id))} onClick={()=>del?save({...setShortcut(t,v,false),nodes:t.nodes.map(n=>unlinkForm(t,n,v.id)),views:views.filter(o=>o.id!==v.id)},'forms'):confirm(true)}><Trash2 size={15}/>{del?'Vahvista poisto · kirjaukset säilyvät':'Poista lomake'}</button>}

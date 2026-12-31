@@ -31,6 +31,7 @@ function verifyNodes(nodes:Node[]){
     if(n.calc?.scale&&(!validScale(n.calc.scale)||n.calc.method!=='raw'||n.calc.format!=='points'||n.calc.inputs?.length!==1))throw Error()
     if(n.secondary!=null&&typeof n.secondary!=='string'||n.formerId!=null&&typeof n.formerId!=='string')throw Error()
     if(n.control==='rows'&&(!n.field||n.calc||n.repeat||n.kind!=='amount'||specIssue(n)))throw Error()
+    if([n.fill,n.showTime].some(v=>v!=null&&typeof v!=='boolean'))throw Error()
     if(n.moreTimerForms!=null&&(!n.timerForm||!Array.isArray(n.moreTimerForms)||n.moreTimerForms.some(id=>typeof id!=='string'||!id)))throw Error()
     if(n.timerForm!=null&&typeof n.timerForm!=='string'||n.durationRequired!=null&&typeof n.durationRequired!=='boolean')throw Error()
     if(n.tags!=null&&(!Array.isArray(n.tags)||n.tags.some(tag=>typeof tag!=='string')))throw Error()

@@ -97,7 +97,7 @@ export function removeTime(s:Data,n:Node,item:Span){
     const keep=list.filter(v=>!sameSpan(v,item))
     let out=setSpans(d,n,keep)
     const previous=d.timeMark?.[n.id]
-    if(previous&&!keep.some(v=>v.end!=null&&!v.part)){
+    if((previous||required(n)&&!item.part)&&!keep.some(v=>v.end!=null&&!v.part)){
       if(out.actions?.[n.id]==='done'){
         const state=previous==='skip'?'skip':out.intents?.[n.id]?'plan':undefined
         out=status(out,n,state)

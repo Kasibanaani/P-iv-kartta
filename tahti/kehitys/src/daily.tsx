@@ -75,7 +75,7 @@ export function Daily({activity,save,date,today,setDate,transfer,store,update,ed
   const list=()=>t.nodes.filter(n=>active(t,n)&&recordable(n))
   const rows:ViewRow[]=here?[here,...children(t,here.id)].map(n=>({n})):v?resolve(reveal?{...v,hideDone:false}:v,ctx,views):forms?[]:
     list().filter(n=>(!future||n.plan||planned(day,markKey(n)))&&(tab==='plans'?planned(day,markKey(n)):n.label.toLocaleLowerCase('fi').includes(query.trim().toLocaleLowerCase('fi')))).map(n=>({n}))
-  const showPeriod=!future&&rows.some(r=>r.n?.control==='rows'&&!r.onlyCheck)
+  const showPeriod=!future&&rows.some(r=>(r.n?.control==='rows'||r.n?.repeat)&&!r.onlyCheck)
   const pending=rows.flatMap(({n})=>n&&canMark(n)&&!n.field&&!required(n)&&day.actions?.[markKey(n)]==='plan'?[n]:[])
   const linked=date===today?(here?timed(t,here)?[here]:[]:v?t.nodes.filter(n=>active(t,n)&&timed(t,n)&&linkedForms(t,n).includes(v.id)):[]):[]
   const sessions=timer&&v&&!here&&filterIds?.includes(v.id)?linked.filter(n=>n.id===timer.id):linked

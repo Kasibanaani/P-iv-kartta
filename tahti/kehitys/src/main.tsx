@@ -1,3 +1,4 @@
+import {DraftContext,draftStore} from './entry-drafts.ts'
 import {Guide,type Action} from './guide-hub.tsx'
 import {GoalTable} from './goal-workspace.tsx'
 import {ThemePicker} from './theme.tsx'
@@ -125,6 +126,7 @@ function App(){
   const [today,setToday]=useState(()=>localKey())
   const [date,setDate]=useState(today)
   const [mode,setMode]=useState<Mode>(currentMode)
+  const drafts=useMemo(()=>draftStore(),[mode])
   const [store,setStore]=useState<Data>(()=>withTree(read(mode,today)))
   const [page,setPage]=useState<Page>('home')
   const [nowPeriod,setNowPeriod]=useState<TimeSelection>({days:1,average:false})
@@ -247,7 +249,7 @@ function App(){
       if(key==='home')setDate(today)
       go(key)
     }}><Icon size={21}/>{name}{key==='now'&&live>0&&<b className="live-count" aria-hidden="true">{live}</b>}</button>
-  return <div className={'shell docked '+page+'-page'} onClickCapture={e=>{
+  return <DraftContext.Provider value={drafts}><div className={'shell docked '+page+'-page'} onClickCapture={e=>{
     if(writing&&e.target instanceof Element&&e.target.closest('nav:not(.record-bar) button,header.top button,.guide-return button')){
       e.stopPropagation()
       setToast('Tallenna tai peruuta kortin muokkaus ensin.')
@@ -349,6 +351,6 @@ function App(){
       </div>}
     </Sheet>}
     {toast&&<div role="status" className="toast"><Check size={17}/>{toast}</div>}
-  </div>
+  </div></DraftContext.Provider>
 }
 createRoot(document.getElementById('root')!).render(<App/>)

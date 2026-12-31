@@ -57,7 +57,8 @@ def run(browser,w):
           localStorage.setItem(key,JSON.stringify(s));return today
         }""")
         page.reload();click('Uusi kirjaus');click('Kaikki kirjattavat')
-        cells=page.locator('.row-values').nth(1).locator('.row-cell')
+        click('Avaa rivit · Kirjaukset')
+        cells=page.locator('.row-values').first.locator('.row-cell')
         a,b=cells.nth(0),cells.nth(1)
         def preview():
             expect(a).to_contain_text('132,5')
@@ -111,16 +112,20 @@ def run(browser,w):
         drag(page.locator('.glow b'),16,0);assert day()['extra']['slider']==35
         assert not page.get_by_label('Lukema · Arvio',exact=True).count()
         page.locator('.glow b').click()
-        drag(page.get_by_label('Lukema · Arvio',exact=True),-16,0)
+        drag(picker,-16,0)
+        click('Valmis')
         assert day()['extra']['slider']==30
         drag(page.locator('.spread-legend button').nth(1),16,0)
         assert day()['samples']['curve'][0]['spread'][1]['x']==51
-        drag(page.locator('.observation .textbtn').first,0,-16)
+        click('Avaa rivit · Mittaukset')
+        drag(page.get_by_role('group',name='Mittaukset',exact=True).locator('.row-values .row-cell').first,0,-16)
         assert day()['samples']['times']==[{'at':1,'value':4}]
-        drag(page.locator('.log-amount .steps b').last,16,0)
+        click('Avaa rivit · Kpl')
+        drag(page.get_by_role('group',name='Kpl',exact=True).locator('.row-values .row-cell').first,16,0)
         assert day()['samples']['sum']==[{'at':2,'value':2},{'at':3,'value':6}]
         check('scrub-controls')
         page.reload();click('Uusi kirjaus');click('Kaikki kirjattavat')
+        click('Avaa rivit · Kirjaukset')
         expect(a).to_contain_text('132,5')
         assert day()['extra']['level']==14.5
         if touch:
@@ -148,7 +153,6 @@ def run(browser,w):
         check('scrub-general')
         click('Tallenna kortti')
         click('Uusi kirjaus');click('Kaikki kirjattavat')
-        click('Lisää rivi · Ostokset')
         page.wait_for_timeout(450)
         cell=page.get_by_role('group',name='Ostokset',exact=True).locator('.row-cell')
         expect(cell).to_have_text('Arvo')
@@ -157,6 +161,10 @@ def run(browser,w):
         drag(cell,16,0)
         expect(cell).to_have_text('2')
         check('scrub-unitless')
+        click('Lisää rivi · Ostokset')
+        expect(cell).to_have_text('Arvo')
+        click('Avaa rivit · Ostokset')
+        expect(page.get_by_role('group',name='Ostokset',exact=True).locator('.row-values .row-cell')).to_have_text('2')
         click('Sulje')
         click('Muokkaa korttia · Ostokset')
         assert page.get_by_role('group',name='Rivikirjauksen pohja').count()==0

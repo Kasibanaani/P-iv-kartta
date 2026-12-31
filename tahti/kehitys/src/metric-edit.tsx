@@ -191,7 +191,10 @@ export function ValueFields({s,n,frozen,patch,reset,existingRows}:{s:Data,n:Node
             <option value="">Yksi kirjaus · korvaa edellisen</option>
             {Object.entries(summaries).map(([v,label])=><option key={v} value={v}>Monta havaintoa · {label.toLowerCase()}</option>)}
           </select></label>}
-          {n.repeat&&<small>Havainnoille tallennetaan kellonaika. Muutos koskee uusia kirjauksia.</small>}
+          {(type==='number'||type==='amount')&&<label className="row-suggest"><input type="checkbox" checked={!!n.fill} onChange={e=>patch({fill:e.target.checked})}/>Näytä täyttöaste</label>}
+          {n.repeat&&<><label className="row-suggest"><input type="checkbox" checked={n.showTime!==false} onChange={e=>patch({showTime:e.target.checked})}/>Näytä kellonaika</label>
+            <small>Täytä havainto ja tallenna plussasta. Väkäsestä näet päivän havainnot.</small></>}
+          {type==='slider'&&<small>Aloita veto sivulle. Tarkenna siirtämällä sormea ylemmäs tai alemmas. Voit myös napauttaa lukua.</small>}
         </>}
   </>
 }
@@ -254,7 +257,7 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
       </>}
       {(!m||canMark(n)||hasTime||n.plan)&&<div className="metric-preview"><small>Kokeile kirjausta · ei tallennu</small>
         <div className="log-buttons" key={type+n.repeat}>
-          <LogRow s={{...s,days:{[date]:trial}}} n={{...n,label:title||'Uusi mittari'}} date={date} save={data=>tryIt(data.days[date]??{})}/>
+          <LogRow preview s={{...s,days:{[date]:trial}}} n={{...n,label:title||'Uusi mittari'}} date={date} save={data=>tryIt(data.days[date]??{})}/>
         </div></div>}
       </>}
   </>

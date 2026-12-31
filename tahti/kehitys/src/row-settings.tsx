@@ -23,7 +23,11 @@ export function RowSettings({s,n,patch,reset,existing}:{s:Data,n:Node,patch:(p:P
         patch({rowSpec:draft?.spec??defaultRows(k),field:{...n.field!,unit:draft?.unit??rowTemplates[k].unit}})
       }}>{rowTemplates[k].label}</button>)}
     </div>}
-    <small>Plussa lisää rivin. Ylös tai oikealle vetäminen kasvattaa lukua, alas tai vasemmalle pienentää sitä. Napauta lukua, kun haluat syöttää tarkan arvon.</small>
+    <label className="edit-line">Kirjauksia päivässä<select value={spec.single?'one':'many'} onChange={e=>{reset();set({single:e.target.value==='one'})}}>
+      <option value="one">Yksi kirjaus</option><option value="many">Useita kirjauksia</option>
+    </select></label>
+    <small>{spec.single?'Arvot tallentuvat suoraan. Aiemmat usean rivin päivät säilyvät listana.':'Täytä luvut ja tallenna rivi plussasta. Väkäsestä näet aiemmat rivit.'} Säädä lukua vetämällä tai napauta sitä.</small>
+    {!spec.single&&<label className="row-suggest"><input type="checkbox" checked={!!n.showTime} onChange={e=>patch({showTime:e.target.checked})}/>Lisää ja näytä kellonaika</label>}
     <div className="row-pair">
       <label className="edit-line">Rivin nimi<input type="text" maxLength={24} value={spec.name} onChange={e=>set({name:e.target.value})}/></label>
       <label className="edit-line">Lukumäärä kaavassa<input type="text" maxLength={28} value={spec.countLabel} onChange={e=>set({countLabel:e.target.value})}/></label>
@@ -54,6 +58,8 @@ export function RowSettings({s,n,patch,reset,existing}:{s:Data,n:Node,patch:(p:P
                 onChange={e=>change({[k]:e.target.valueAsNumber})}/></label>)}
           </div>
           <label className="row-suggest"><input type="checkbox" checked={!!f.suggest} onChange={e=>change({suggest:e.target.checked})}/>Ehdota edellistä arvoa</label>
+          <label className="row-suggest"><input type="checkbox" checked={!!f.fill} onChange={e=>change({fill:e.target.checked})}/>Näytä täyttöaste</label>
+          {!spec.single&&<label className="row-suggest"><input type="checkbox" checked={!!f.required} onChange={e=>change({required:e.target.checked})}/>Pakollinen tieto</label>}
           <div className="line">
             <button type="button" className="plain" aria-label="Siirrä ylemmäs" disabled={!i} onClick={()=>set({fields:reorder(fields,i,-1)})}><ArrowUp size={17}/></button>
             <button type="button" className="plain" aria-label="Siirrä alemmas" disabled={i===fields.length-1} onClick={()=>set({fields:reorder(fields,i,1)})}><ArrowDown size={17}/></button>

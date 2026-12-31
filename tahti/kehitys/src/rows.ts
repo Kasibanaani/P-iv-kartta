@@ -5,11 +5,11 @@ export const entryMethods={slider:'Liukusäädin',wheel:'Numerorulla',number:'Nu
 export const fieldSummaries={sum:'Summa',mean:'Keskiarvo',min:'Pienin',max:'Suurin',last:'Viimeisin'}
 export type RowField={
   id:string,label:string,unit:string,method:keyof typeof entryMethods,
-  min:number,max:number,step:number,summary:keyof typeof fieldSummaries,suggest?:boolean
+  min:number,max:number,step:number,summary:keyof typeof fieldSummaries,suggest?:boolean,fill?:boolean,required?:boolean
 }
-export type RowSpec={name:string,countLabel:string,fields:RowField[]}
-// The order in the day's list is the order of entry. Never infer a time of performance.
-export type LogLine={id:string,values:Record<string,number>}
+export type RowSpec={name:string,countLabel:string,fields:RowField[],single?:boolean}
+// Optional local clock labels do not change the order of lines or the day they belong to.
+export type LogLine={id:string,values:Record<string,number>,time?:string}
 export const lineKey=()=>crypto.randomUUID?.()??crypto.getRandomValues(new Uint32Array(4)).join('-')
 export const blankField={label:'',unit:'',min:0,max:100,step:1,method:'number',summary:'sum'} as const
 export const rowTemplates={
@@ -36,6 +36,7 @@ export function specIssue(n:Node){
   if(n.control!=='rows')return
   const spec=n.rowSpec
   if(!spec||!named(spec.name)||!named(spec.countLabel))return 'Nimeä rivi ja lukumäärä.'
+  if(spec.single!=null&&typeof spec.single!=='boolean')return 'Valitse kirjauskerrat.'
   if(!Array.isArray(spec.fields)||!spec.fields.length)return 'Lisää riville ainakin yksi tieto.'
   const ids=new Set<string>(),names=new Set([spec.countLabel.trim().toLocaleUpperCase('fi')])
   for(const f of spec.fields){
@@ -44,7 +45,7 @@ export function specIssue(n:Node){
     const name=f.label.trim().toLocaleUpperCase('fi')
     if(names.has(name))return 'Anna tiedoille ja lukumäärälle eri nimet.'
     names.add(name)
-    if(!Object.hasOwn(entryMethods,f.method)||!Object.hasOwn(fieldSummaries,f.summary)||f.suggest!=null&&typeof f.suggest!=='boolean')return 'Valitse kirjaamistapa ja päivän arvo.'
+    if(!Object.hasOwn(entryMethods,f.method)||!Object.hasOwn(fieldSummaries,f.summary)||[f.suggest,f.fill,f.required].some(v=>v!=null&&typeof v!=='boolean'))return 'Valitse kirjaamistapa ja päivän arvo.'
     if(![f.min,f.max,f.step].every(Number.isFinite)||f.step<1e-8||steps(f)<1||!Number.isSafeInteger(steps(f)))return f.label+' – tarkista rajat ja askel.'
     if(f.method==='wheel'&&steps(f)>499)return f.label+' – rullaan mahtuu 500 arvoa. Suurenna askelta tai valitse Numero.'
   }
@@ -53,9 +54,13 @@ export function lineIssue(lines:LogLine[]){
   const ids=new Set<string>()
   return !Array.isArray(lines)||lines.some(row=>{
     if(!row||!named(row.id)||ids.has(row.id)||!row.values||typeof row.values!=='object'||Array.isArray(row.values))return true
+    if(row.time!=null&&(typeof row.time!=='string'||!/^([01]\d|2[0-3]):[0-5]\d$/.test(row.time)))return true
     ids.add(row.id)
     return !Object.values(row.values).every(Number.isFinite)
   })
+}
+export function readyToAdd(fields:RowField[],values:Record<string,number>){
+  return fields.some(f=>values[f.id]!=null)&&fields.every(f=>values[f.id]==null?!f.required:fits(f,values[f.id]))
 }
 export function fieldInUse(s:Data,n:Node,f:RowField){
   const key=fieldSource(n.id,f)

@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState} from 'react'
 import {clamp} from './model.ts'
-import {snap,stepFrom} from './slider.ts'
+import {slideFraction,snap,stepFrom} from './slider.ts'
 
-type Drag={id:number,x:number,y:number,left:number,width:number,dragging:boolean}
+type Drag={id:number,x:number,y:number,ratio:number,width:number,dragging:boolean,marker:boolean}
 type Props={value?:number,min:number,max:number,step:number,save:(v:number)=>void,focus?:()=>void}
 export function useSlide({value,min,max,step,save,focus}:Props){
   const [fraction,preview]=useState<number>()
@@ -18,7 +18,11 @@ export function useSlide({value,min,max,step,save,focus}:Props){
     pointer.current=undefined
     preview(undefined)
   }
-  const position=(p:Drag,x:number)=>clamp((x-p.left)/p.width)
+  function move(p:Drag,x:number,y:number){
+    p.ratio=slideFraction(p.ratio,x-p.x,p.width,y-p.y)
+    p.x=x
+    return p.ratio
+  }
   const at=(ratio:number)=>snap(min+ratio*(max-min),min,max,step)
   const visible=fraction==null?value:at(fraction)
   const ratio=fraction??clamp(((value??min)-min)/(max-min||1))
@@ -33,10 +37,12 @@ export function useSlide({value,min,max,step,save,focus}:Props){
     onPointerDown(e){
       if(e.button!==0||pointer.current||!e.isPrimary)return
       const box=e.currentTarget.getBoundingClientRect()
-      const p={id:e.pointerId,x:e.clientX,y:e.clientY,left:box.left,width:Math.max(1,box.width),dragging:e.pointerType==='mouse'}
+      const marker=(e.target as HTMLElement).hasAttribute('data-marker')
+      const p={id:e.pointerId,x:e.clientX,y:e.clientY,width:box.width,marker,
+        ratio:marker?ratio:clamp((e.clientX-box.left)/Math.max(1,box.width)),dragging:e.pointerType==='mouse'}
       e.currentTarget.setPointerCapture(p.id)
       pointer.current=p
-      if(p.dragging){preview(position(p,p.x));focus?.()}
+      if(p.dragging){preview(p.ratio);focus?.()}
     },
     onPointerMove(e){
       const p=pointer.current
@@ -44,13 +50,13 @@ export function useSlide({value,min,max,step,save,focus}:Props){
       if(!p.dragging){
         const dx=Math.abs(e.clientX-p.x),dy=Math.abs(e.clientY-p.y)
         if(Math.max(dx,dy)<5)return
-        if(dy>dx){cancel();return}
+        if(dy>dx&&!p.marker){cancel();return}
         p.dragging=true;focus?.()
       }
-      p.x=e.clientX
+      move(p,e.clientX,e.clientY)
       if(frame.current==null)frame.current=requestAnimationFrame(()=>{
         frame.current=undefined
-        if(pointer.current===p)preview(position(p,p.x))
+        if(pointer.current===p)preview(p.ratio)
       })
     },
     onPointerUp(e){
@@ -58,7 +64,7 @@ export function useSlide({value,min,max,step,save,focus}:Props){
       if(!p||e.pointerId!==p.id)return
       cancel()
       focus?.()
-      save(at(position(p,e.clientX)))
+      save(at(move(p,e.clientX,e.clientY)))
     },
     onPointerCancel(e){if(pointer.current?.id===e.pointerId)cancel()},
     onLostPointerCapture(e){if(pointer.current?.id===e.pointerId)cancel()},

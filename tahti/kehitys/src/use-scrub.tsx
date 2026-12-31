@@ -6,6 +6,23 @@ type Options=Bounds&{value?:number,initial?:()=>number|undefined,save:(v:number)
   tap?:()=>void,handle?:(target:HTMLElement)=>boolean}
 type Held={id:number,drag:Scrub,original?:number,cleanup:()=>void}
 
+// WebKit can aim the synthetic click at the sheet that pointerup just opened.
+// Ignore that click only, never the next separate tap or keyboard activation.
+function ignoreTapClick(x:number,y:number){
+  const timer=window.setTimeout(stop,500)
+  function stop(){
+    window.clearTimeout(timer)
+    window.removeEventListener('pointerdown',stop,true)
+    window.removeEventListener('click',click,true)
+  }
+  function click(e:MouseEvent){
+    stop()
+    if(e.detail&&Math.hypot(e.clientX-x,e.clientY-y)<12){e.preventDefault();e.stopPropagation()}
+  }
+  window.addEventListener('pointerdown',stop,true)
+  window.addEventListener('click',click,true)
+}
+
 // Preview locally. No diary writes, recalculation, focus or opening the picker during the gesture.
 export function useScrub({value,initial,save,min,max,step,tap,handle}:Options){
   const [preview,show]=useState<number>()
@@ -58,7 +75,7 @@ export function useScrub({value,initial,save,min,max,step,tap,handle}:Options){
     // WebKit can suppress the follow-up click when pointerdown prevented native focus.
     if(v==null&&e.currentTarget instanceof HTMLInputElement)e.currentTarget.focus()
     // A rapid touch after a swipe can omit click. Open once, even if click follows.
-    if(v==null&&tap&&e.pointerType==='touch'){blockClick.current=true;tap()}
+    if(v==null&&tap&&e.pointerType==='touch'){ignoreTapClick(e.clientX,e.clientY);tap()}
     if(v!=null&&v!==value&&p.original===value)save(v)
   }
   const lost=(e:PointerEvent<HTMLElement>)=>{if(held.current?.id===e.pointerId)cancel()}
@@ -77,11 +94,17 @@ export function useScrub({value,initial,save,min,max,step,tap,handle}:Options){
   return {preview,grip}
 }
 
-type InputProps=Omit<ComponentProps<'input'>,'value'|'defaultValue'>&{
-  value:number|string,bounds:Bounds,apply:(v:number)=>void,comma?:boolean
+export function fillStyle(enabled:boolean|undefined,value:number|undefined,{min,max}:Bounds){
+  if(!enabled||value==null||max<=min)return
+  return {'--level':Math.max(0,Math.min(1,(value-min)/(max-min)))*100+'%'} as React.CSSProperties
 }
-export function ScrubInput({value,bounds,apply,comma,...props}:InputProps){
+
+type InputProps=Omit<ComponentProps<'input'>,'value'|'defaultValue'>&{
+  value:number|string,bounds:Bounds,apply:(v:number)=>void,comma?:boolean,fillLevel?:boolean
+}
+export function ScrubInput({value,bounds,apply,comma,fillLevel,...props}:InputProps){
   const n=Number(String(value).replace(',','.'))
   const {preview,grip}=useScrub({...bounds,value:value!==''&&Number.isFinite(n)?n:undefined,save:apply})
-  return <input {...props} {...grip} value={preview==null?value:comma?String(preview).replace('.',','):preview}/>
+  const fill=fillStyle(fillLevel,preview??(value!==''&&Number.isFinite(n)?n:undefined),bounds)
+  return <input {...props} {...grip} style={fill??props.style} data-level={!!fill} value={preview==null?value:comma?String(preview).replace('.',','):preview}/>
 }
