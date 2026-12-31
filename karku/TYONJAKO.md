@@ -164,8 +164,8 @@ M1 on ainoa ydintiedostojen omistaja tässä aallossa, myös Clauden aiemmin omi
 | teollisuus | `karku/sarja-teollisuus` | `osat/sarjat/teollisuus/` | mallipari `19d2c3d5` hyväksytty, laajennus omassa haarassa |
 | maatilat | `karku/sarja-maatilat` | `osat/sarjat/maatilat/` | 7 paria julkaistu, lähde `13dc7818`, main `67a3c5a1`, Pages 52954429559 |
 | mokit | `karku/sarja-mokit` | `osat/sarjat/mokit/` | mallipari `8135587` hyväksytty, laajennus omassa haarassa |
-| huoltoasemat | `karku/sarja-huoltoasemat` | `osat/sarjat/huoltoasemat/` | mallipari `3507ebe8` hyväksytty, laajennus omassa haarassa |
-| rautatie | `karku/sarja-rautatie` | `osat/sarjat/rautatie/` | mallipari `ca0c112` hyväksytty, laajennus omassa haarassa |
+| huoltoasemat | `karku/sarja-huoltoasemat` | `osat/sarjat/huoltoasemat/` | 8 paria julkaistu, lähde `89cc052d`, main `7f0ae305`, Pages 52974373941 |
+| rautatie | `karku/sarja-rautatie` | `osat/sarjat/rautatie/` | 8 paria julkaistu, lähde `6fd90de7`, main `2abf8fe8`, Pages 52970079101 |
 | jarvenrannat | `karku/sarja-jarvenrannat` | `osat/sarjat/jarvenrannat/` | 8 paria julkaistu, lähde `20e2023e`, main `1e8803de`, Pages 52948037033 |
 | eramaa | `karku/sarja-eramaa` | `osat/sarjat/eramaa/` | 8 paria julkaistu, lähde `8f3cb325`, main `0e432aa8`, Pages 52942730928 |
 
