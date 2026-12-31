@@ -154,16 +154,16 @@ Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, y
 
 M1 on ainoa ydintiedostojen omistaja tässä aallossa, myös Clauden aiemmin omistaman ytimen osalta. M1a:n rajapinnat: automaattinen sarjojen mukaanotto, molempien aikojen mallit ja mitat, tarpeen mukaan valmistelu ja vapautus, seinäkohtaiset törmäykset, kohtausten avaaminen ja paluu, erillinen tila ja katseluosoite. Katselu-, kohtaus- ja laitoskokeet eivät muuta oletuspeliä tai `karku:v1`:tä. M1b aloitetaan vasta testatun a:n julkaisun jälkeen; siemenpohjaiset palat, tieverkko ja koetie, 10/100/250/500/1 000 km numeeriset vakauskokeet (1 000 km on tekninen testiraja, ei maailman koko); ei kartan kokopäätöstä.
 
-**Sarjat 31.12.2026.** Emil hyväksyi kaikki kahdeksan ensimmäistä malliparia ja pyysi erivärisiä taloja. [Avaa julkaistut sarjat kummassakin ajassa](TILA.md#sarjakatselut).
+**Sarjat 31.12.2026.** Emil hyväksyi kaikki kahdeksan ensimmäistä malliparia ja pyysi erivärisiä taloja. Kaikki kahdeksan sarjaa on julkaistu. [Avaa 63 malliparia kummassakin ajassa](TILA.md#sarjakatselut).
 
 **Sarjat:** M1a julkaistu 30.12. klo 00.25; kaikki kahdeksan ensimmäistä malliparia valmistuivat klo 02.51 mennessä. M1a:n liittämisen jälkeen enintään noin kahdeksan yhtäaikaista sarjaistuntoa. Oma `karku/sarja-<nimi>` ja `osat/sarjat/<nimi>/`. Ensierä keskusta, teollisuus, maatilat, mökit, huoltoasemat, rautatie, järvenrannat, suo/erämaa. Kukin tekee ensin yhden mallin kummassakin ajassa, kuvavalinta ennen 6–10 mallin laajennusta. Puoliavoimet rakenteet vasta M2:n hyväksynnän jälkeen. Toisen erän aiheita ovat kerrostaloalue, satama, koulu/urheilu, sairaala/pelastusasema, tunturi ja vartioitu alue. Dot kokoaa kuvat ja hallitsee liittämisen.
 
 | Sarja | Haara | Omat tiedostot | Tila |
 |---|---|---|---|
-| keskusta | `karku/sarja-keskusta` | `osat/sarjat/keskusta/` | mallipari `571bf673` hyväksytty, laajennus omassa haarassa |
-| teollisuus | `karku/sarja-teollisuus` | `osat/sarjat/teollisuus/` | mallipari `19d2c3d5` hyväksytty, laajennus omassa haarassa |
+| keskusta | `karku/sarja-keskusta` | `osat/sarjat/keskusta/` | 8 paria julkaistu, lähde `98b23730`, main `677be1df`, Pages 52984034661 |
+| teollisuus | `karku/sarja-teollisuus` | `osat/sarjat/teollisuus/` | 8 paria julkaistu, lähde `6414da32`, main `310a4b97`, Pages 52988015294 |
 | maatilat | `karku/sarja-maatilat` | `osat/sarjat/maatilat/` | 7 paria julkaistu, lähde `13dc7818`, main `67a3c5a1`, Pages 52954429559 |
-| mokit | `karku/sarja-mokit` | `osat/sarjat/mokit/` | mallipari `8135587` hyväksytty, laajennus omassa haarassa |
+| mokit | `karku/sarja-mokit` | `osat/sarjat/mokit/` | 8 paria julkaistu, lähde `1a1aa4cd`, main `7f0d9c66`, Pages 52979485214 |
 | huoltoasemat | `karku/sarja-huoltoasemat` | `osat/sarjat/huoltoasemat/` | 8 paria julkaistu, lähde `89cc052d`, main `7f0ae305`, Pages 52974373941 |
 | rautatie | `karku/sarja-rautatie` | `osat/sarjat/rautatie/` | 8 paria julkaistu, lähde `6fd90de7`, main `2abf8fe8`, Pages 52970079101 |
 | jarvenrannat | `karku/sarja-jarvenrannat` | `osat/sarjat/jarvenrannat/` | 8 paria julkaistu, lähde `20e2023e`, main `1e8803de`, Pages 52948037033 |
