@@ -11,4 +11,5 @@ if [ -z "${URL:-}" ]; then
   kill -0 "$server"
   export URL="http://127.0.0.1:$port/"
 fi
+node geometry.test.mjs
 npm test

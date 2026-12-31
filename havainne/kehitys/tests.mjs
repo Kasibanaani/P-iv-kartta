@@ -38,6 +38,72 @@ try {
     const btn = (name) => pg.getByRole('button', { name, exact: true }).first()
     const item = (name) => pg.locator('[data-item="' + name + '"]').first()
 
+    const menu = pg.locator('.floatButton')
+    const tools = pg.locator('.floatingMenu')
+    const openMenu = async () => {
+      if (mobile && !(await tools.isVisible())) await click(menu)
+    }
+    const command = async (name) => {
+      await openMenu()
+      await click(btn(name))
+    }
+    if (mobile) {
+      const size = await pg.locator('.screen').boundingBox()
+      assert(
+        Math.abs(size.width - width) < 0.1 &&
+          Math.abs(size.height - height) < 0.1,
+      )
+      assert.equal(
+        await pg.locator('header,.dock,.deviceRow,.status').count(),
+        0,
+      )
+      await click(menu)
+      assert(await tools.isVisible())
+      await click(menu)
+      assert(!(await tools.isVisible()))
+      await click(menu)
+      await pg.touchscreen.tap(26, 104)
+      assert(!(await tools.isVisible()))
+      assert.equal(await pg.locator('.selected').count(), 0)
+      const c = await pg.context().newCDPSession(pg)
+      const box = await menu.boundingBox()
+      for (const [type, points] of [
+        ['touchStart', [{ x: box.x + 25, y: box.y + 25 }]],
+        ['touchMove', [{ x: 48, y: 138 }]],
+        ['touchEnd', []],
+      ]) {
+        await pg.waitForTimeout(100)
+        await c.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+      }
+      await c.detach()
+      await pg.waitForTimeout(250)
+      assert(!(await tools.isVisible()), 'drag must not open the menu')
+      assert(Math.abs((await menu.boundingBox()).x - 23) < 1)
+      await pg.reload()
+      await pg.waitForSelector('.element')
+      await pg.waitForTimeout(230)
+      assert(
+        Math.abs((await menu.boundingBox()).x - 23) < 1,
+        'restores the menu position',
+      )
+      await pg.setViewportSize({ width: 932, height: width })
+      await pg.waitForTimeout(220)
+      const rotated = await menu.boundingBox()
+      assert(
+        rotated.x >= 0 &&
+          rotated.y >= 0 &&
+          rotated.x + 50 <= 932 &&
+          rotated.y + 50 <= width,
+      )
+      await pg.setViewportSize({ width, height })
+      await pg.waitForTimeout(220)
+      await click(menu)
+      await click(btn('Apuviivat'))
+      assert.equal(await btn('Apuviivat').getAttribute('aria-pressed'), 'false')
+      await click(btn('Apuviivat'))
+      await click(menu)
+    }
+
     const close = () => click(btn('Sulje'))
     const focus = () => pg.locator('.selected')
     await click(item('Reinebringen'))
@@ -47,15 +113,76 @@ try {
     await item('Lofootit').waitFor()
     await pg.keyboard.press('Control+z')
     await item('Reinebringen').waitFor()
-    await click(btn('Esikatsele'))
+    await command('Esikatsele')
     await click(item('Näytä reitti'))
     await item('Takaisin').waitFor()
     await click(item('Takaisin'))
     await item('Näytä reitti').waitFor()
     await click(btn('Lopeta esikatselu'))
+    await openMenu()
     await click(pg.locator('.project'))
     await click(btn('Uusi tyhjä projekti'))
-    await click(btn('Lisää alapalkki'))
+    if (mobile) {
+      // Check the actual overlay, not just the coordinates returned by the solver.
+      await command('Lisää elementti (A)')
+      await click(btn('Muoto'))
+      await click(btn('Soikio'))
+      const ellipse = await focus().boundingBox()
+      const grip = await pg.locator('.handles .e').boundingBox()
+      await pg.mouse.move(grip.x + 5, grip.y + 5)
+      await pg.mouse.down()
+      await pg.mouse.move(
+        grip.x + 5 - ellipse.width + ellipse.height + 2,
+        grip.y + 5,
+        { steps: 7 },
+      )
+      await pg.locator('.ratio.round').waitFor()
+      assert(
+        (await pg.locator('.measure.dimensions').textContent()).includes(
+          'Ympyrä',
+        ),
+      )
+      if (process.env.CAPTURE)
+        await pg.screenshot({ path: '../scratch/round.png' })
+      await pg.mouse.up()
+      const circle = await focus().boundingBox()
+      assert(Math.abs(circle.width - circle.height) < 0.1)
+      await pg.keyboard.press('Delete')
+      await pg.keyboard.press('b')
+      const button = await focus().boundingBox()
+      await pg.mouse.move(
+        button.x + button.width / 2,
+        button.y + button.height / 2,
+      )
+      await pg.mouse.down()
+      await pg.mouse.move(width / 2, height * 0.25 + 2, { steps: 6 })
+      await pg.getByText('¼', { exact: true }).first().waitFor()
+      await pg.mouse.up()
+      const top = await focus().boundingBox()
+      assert(Math.abs(top.y + top.height / 2 - height * 0.25) < 1)
+      await pg.keyboard.press('Control+d')
+      const second = await focus().boundingBox()
+      await pg.mouse.move(
+        second.x + second.width / 2,
+        second.y + second.height / 2,
+      )
+      await pg.mouse.down()
+      await pg.mouse.move(width / 2, height * 0.75, { steps: 7 })
+      await pg.locator('.equalWidth.equalHeight').first().waitFor()
+      assert(
+        (await pg.locator('.dimensions').textContent()).includes('Sama koko'),
+      )
+      assert((await pg.locator('.axis.vx').count()) >= 3)
+      if (process.env.CAPTURE)
+        await pg.screenshot({ path: '../scratch/equal.png' })
+      await pg.mouse.up()
+      assert.equal(await pg.locator('.guides').count(), 0)
+      await pg.keyboard.press('Delete')
+      await click(item('Painike'))
+      await close()
+      await pg.keyboard.press('Delete')
+    }
+    await command('Lisää alapalkki')
     await click(item('Haku'))
     if (mobile) {
       await pg.waitForTimeout(400)
@@ -67,7 +194,7 @@ try {
     }
     await click(btn('Luo ja avaa uusi sivu'))
     await pg.waitForTimeout(500)
-    await click(btn('Lisää teksti (T)'))
+    await command('Lisää teksti (T)')
     await pg.waitForTimeout(200)
     const from = await focus().boundingBox()
     const x = from.x + from.width / 2,
@@ -114,10 +241,10 @@ try {
     }
     await pg.waitForTimeout(150)
     assert((await focus().boundingBox()).width > from.width + 30, 'resize')
-    if (mobile) await click(btn('Muotoilu'))
+    if (mobile) await command('Muotoilu')
     await pg.locator('textarea').fill('Hakusivu')
     if (mobile) await close()
-    await click(btn('Esikatsele'))
+    await command('Esikatsele')
     await click(item('Koti'))
     assert.equal(await item('Hakusivu').count(), 0)
     await click(item('Haku'))
@@ -125,7 +252,7 @@ try {
     await click(btn('Lopeta esikatselu'))
     await pg.reload()
     await item('Haku').waitFor()
-    await click(btn('Esikatsele'))
+    await command('Esikatsele')
     await click(item('Haku'))
     await item('Hakusivu').waitFor()
     await click(btn('Lopeta esikatselu'))
@@ -133,7 +260,7 @@ try {
     await pg.keyboard.press('l')
     await click(btn('Sivu 2'))
     await pg.waitForTimeout(300)
-    await click(btn('Lisää elementti (A)'))
+    await command('Lisää elementti (A)')
     await click(btn('Muoto'))
     await click(btn('Tähti'))
     await pg.keyboard.press('s')
@@ -148,6 +275,7 @@ try {
     await pg.keyboard.press('Control+Shift+z')
     await pg.locator('[data-item="Tähti"] [data-item="Teksti"]').waitFor()
     await pg.keyboard.press('Escape')
+    await openMenu()
     await click(pg.locator('.project'))
     await click(
       pg.locator('.dialog .choice').filter({ hasText: 'Vie projekti' }),
@@ -156,6 +284,7 @@ try {
     await click(btn('Lataa projekti (.json)'))
     const file = await pending
     await pg.locator('input[type=file]').setInputFiles([])
+    await openMenu()
     await click(pg.locator('.project'))
     const chooser = pg.waitForEvent('filechooser')
     await click(btn('Tuo projekti'))
@@ -163,8 +292,7 @@ try {
     await pg.locator('.dialog').waitFor({ state: 'hidden' })
     await item('Painike').waitFor()
     await pg.keyboard.press('Escape')
-    if (mobile) await click(pg.locator('.deviceRow button').first())
-    else await click(btn('Sivun asetukset'))
+    await command('Sivun asetukset')
     await pg.getByLabel('Vierityssuunta').selectOption('y')
     if (mobile) await close()
     const scrolled = await pg.locator('.scroll').evaluate((el) => {
@@ -194,14 +322,23 @@ try {
     assert.equal(await pg.locator('.swatches').count(), 32)
     await click(pg.locator('.swatches button').first())
     await close()
-    await click(pg.locator('.deviceRow').getByText('iPhone 15 Pro'))
+    if (mobile) await command('Laitteen koko')
+    else await click(pg.locator('.deviceRow').getByText('iPhone 15 Pro'))
     await click(pg.locator('.choice').filter({ hasText: 'Pixel 9' }))
-    assert.deepEqual(
-      await pg
-        .locator('.frame')
-        .evaluate((el) => [el.offsetWidth, el.offsetHeight]),
-      mobile ? [412, 923] : [434, 945],
-    )
+    if (mobile) {
+      const after = await pg.locator('.screen').boundingBox()
+      assert(
+        Math.abs(after.width - width) < 0.1 &&
+          Math.abs(after.height - height) < 0.1,
+      )
+    } else {
+      assert.deepEqual(
+        await pg
+          .locator('.frame')
+          .evaluate((el) => [el.offsetWidth, el.offsetHeight]),
+        [434, 945],
+      )
+    }
     await pg.keyboard.press('n')
     await click(
       pg.locator('.dialog .nodeName').filter({ hasText: 'Alapalkki' }).first(),

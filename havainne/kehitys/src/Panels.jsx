@@ -293,7 +293,7 @@ function PageSettings() {
           onChange={setSnap}
         />
         <Toggle
-          label="Näytä laitteen tilapalkki"
+          label="Näytä tilapalkki tietokoneella"
           value={p.status !== false}
           onChange={(status) => commit({ ...p, status })}
         />

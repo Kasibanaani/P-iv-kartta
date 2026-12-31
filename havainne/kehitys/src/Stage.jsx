@@ -12,16 +12,15 @@ import {
   ChevronDown,
   Wifi,
   Signal,
-  Link2,
   Settings2,
-  Maximize2,
-  Scan,
   X,
   Check,
-  Copy,
 } from 'lucide-react'
 import { useEditor, Btn } from './ui'
 import { glyph } from './icons'
+import { displayLayers, fitLayer, layerSpace } from './layout'
+import { adjust } from './guides'
+import Guides from './Guides'
 import { devices, shapes, clamp, geometry } from './model'
 function Status({ device }) {
   const style = device[4]
@@ -176,26 +175,7 @@ function Element({ n, env }) {
     </div>
   )
 }
-function align(start, length, targets, threshold, edge) {
-  let best = threshold,
-    delta = 0,
-    line = null
-  for (const t of targets)
-    for (const d of edge === 'min'
-      ? [0]
-      : edge === 'max'
-        ? [length]
-        : [0, length / 2, length]) {
-      const diff = t - start - d
-      if (Math.abs(diff) < best) {
-        best = Math.abs(diff)
-        delta = diff
-        line = t
-      }
-    }
-  return { delta, line }
-}
-function Screen({ scale }) {
+function Screen({ scale, viewport }) {
   const ctx = useEditor(),
     {
       p,
@@ -203,7 +183,7 @@ function Screen({ scale }) {
       preview,
       scroll,
       tool,
-      list,
+      list: source,
       pick,
       W,
       H,
@@ -213,6 +193,11 @@ function Screen({ scale }) {
       snap,
       motion,
     } = ctx
+  const base = { w: W, h: H }
+  const sx = cw > W,
+    sy = ch > H
+  const scrolling = { x: sx, y: sy }
+  const list = displayLayers(source, base, viewport, scrolling)
   const [offset, setOffset] = useState({ x: 0, y: 0 }),
     [gesture, setGesture] = useState(null),
     drag = useRef()
@@ -233,38 +218,45 @@ function Screen({ scale }) {
     }
     ev.currentTarget.setPointerCapture(ev.pointerId)
     const parent = list.find((n) => n.id === item.parent)
-    const { root } = geometry(list, item)
-    const w = parent?.w ?? (root.fixed ? W : cw),
-      h = parent?.h ?? (root.fixed ? H : ch)
-    const siblings = list.filter(
-      (n) => n.parent === item.parent && n.id !== item.id && !n.hidden,
-    )
-    const xs = [
-      0,
-      W / 2,
-      W,
-      w / 2,
-      w,
-      ...siblings.flatMap((v) => [v.x, v.x + v.w / 2, v.x + v.w]),
-    ]
-    const ys = [
-      0,
-      H / 2,
-      H,
-      h / 2,
-      h,
-      ...siblings.flatMap((v) => [v.y, v.y + v.h / 2, v.y + v.h]),
-    ]
+    const location = geometry(list, item)
+    const shift = (n) => {
+      const speed = n.fixed ? 0 : (n.speed ?? 1)
+      return { x: -offset.x * speed, y: -offset.y * speed }
+    }
+    const rootShift = shift(location.root)
+    const origin = {
+      x: location.x - item.x + rootShift.x,
+      y: location.y - item.y + rootShift.y,
+    }
+    const bounds = parent || {
+      w: item.fixed || !sx ? viewport.w : cw,
+      h: item.fixed || !sy ? viewport.h : ch,
+    }
+    const peers = list
+      .filter((v) => v.parent === item.parent && v.id !== item.id && !v.hidden)
+      .map((v) => {
+        if (parent) return v
+        const adj = shift(v)
+        return { ...v, x: v.x + adj.x - origin.x, y: v.y + adj.y - origin.y }
+      })
+      .filter(
+        (v) =>
+          v.x + origin.x < viewport.w &&
+          v.x + v.w + origin.x > 0 &&
+          v.y + origin.y < viewport.h &&
+          v.y + v.h + origin.y > 0,
+      )
     drag.current = {
       id: ev.pointerId,
       item,
       dir,
       x: ev.clientX,
       y: ev.clientY,
-      w,
-      h,
-      xs,
-      ys,
+      bounds,
+      viewport,
+      origin,
+      peers,
+      space: layerSpace(item, source, list, base, viewport, scrolling),
     }
     if (dir || ctx.sel !== item.id) pick(item)
   }
@@ -278,57 +270,22 @@ function Screen({ scale }) {
       return
     }
     if (!d.update && Math.abs(dx) + Math.abs(dy) < 4) return
-    const { dir = '', item } = d
-    let { x, y, w, h } = item
-    const left = dir.includes('w'),
-      top = dir.includes('n'),
-      right = dir.includes('e'),
-      bottom = dir.includes('s')
-    if (!dir || left) x += dx
-    if (!dir || top) y += dy
-    if (left) w -= dx
-    if (right) w += dx
-    if (top) h -= dy
-    if (bottom) h += dy
-    const threshold = snap && !ev.altKey ? Math.min(10, 5 / scale) : 0
-    const a = align(
-      x,
-      w,
-      d.xs,
-      !dir || left || right ? threshold : 0,
-      left ? 'min' : right ? 'max' : '',
-    )
-    const b = align(
-      y,
-      h,
-      d.ys,
-      !dir || top || bottom ? threshold : 0,
-      top ? 'min' : bottom ? 'max' : '',
-    )
-    if (!dir || left) x += a.delta
-    if (!dir || top) y += b.delta
-    if (left) w -= a.delta
-    if (right) w += a.delta
-    if (top) h -= b.delta
-    if (bottom) h += b.delta
-    w = clamp(Math.round(w), 4, 9999)
-    h = clamp(Math.round(h), 4, 9999)
-    x = clamp(Math.round(x), -w + 4, d.w - 4)
-    y = clamp(Math.round(y), -h + 4, d.h - 4)
-    d.update = { x, y, w, h }
-    setGesture({
-      id: item.id,
-      update: d.update,
-      gx: item.parent ? null : a.line,
-      gy: item.parent ? null : b.line,
-      fixed: item.fixed,
-    })
+    const distance = ev.pointerType === 'touch' ? 7 : 5
+    const threshold = snap && !ev.altKey ? Math.min(14, distance / scale) : 0
+    const next = adjust(d, dx, dy, threshold)
+    d.update = next.update
+    setGesture(next)
   }
   function end(ev) {
     const d = drag.current
     if (!d || d.id !== ev.pointerId) return
-    if (d.update) patch(d.update, d.item, false)
-    else if (
+    if (d.update) {
+      const [original, display] = d.space
+      const coords = fitLayer(d.update, display, original)
+      for (const key of Object.keys(coords))
+        coords[key] = Math.round(coords[key] * 1000) / 1000
+      patch(coords, d.item, false)
+    } else if (
       !d.pan &&
       !d.dir &&
       d.item.type === 'text' &&
@@ -347,23 +304,11 @@ function Screen({ scale }) {
     drag.current = null
     setGesture(null)
   }
-  const env = { ...ctx, offset, gesture, begin }
+  const env = { ...ctx, list, offset, gesture, begin }
   const render = (fixed) =>
     list
       .filter((n) => !n.parent && !!n.fixed === fixed)
       .map((n) => <Element n={n} key={n.id} env={env} />)
-  const guides = gesture && (
-    <>
-      {gesture.gx != null && (
-        <div className="guide vx" style={{ left: gesture.gx }} />
-      )}
-      {gesture.gy != null && (
-        <div className="guide hy" style={{ top: gesture.gy }} />
-      )}
-    </>
-  )
-  const sx = cw > W,
-    sy = ch > H
   return (
     <div
       className={'screen ' + (pan ? 'pan' : '')}
@@ -387,6 +332,12 @@ function Screen({ scale }) {
       }}
       onPointerMove={move}
       onPointerUp={end}
+      onLostPointerCapture={(ev) => {
+        if (drag.current?.id === ev.pointerId) {
+          drag.current = null
+          setGesture(null)
+        }
+      }}
       onPointerCancel={() => {
         setGesture(null)
         drag.current = null
@@ -411,96 +362,25 @@ function Screen({ scale }) {
         <div
           className={'sheet ' + motion}
           key={g.id}
-          style={{ width: cw, height: ch, background: g.bg }}
+          style={{
+            width: sx ? cw : viewport.w,
+            height: sy ? ch : viewport.h,
+            background: g.bg,
+          }}
         >
           {render(false)}
-          {!gesture?.fixed && guides}
         </div>
       </div>
       {render(true)}
-      {gesture?.fixed && guides}
-      {p.status !== false && <Status device={devices[p.device]} />}
-    </div>
-  )
-}
-function MobileDock() {
-  const { e, tool, setTool, show, add, pick, insert, openTab, duplicate } =
-    useEditor()
-  const selected = tool === 'select' && e
-  return (
-    <div className="dock mobileDock">
-      {selected ? (
-        <>
-          <Btn i={Settings2} label="Muotoilu" onClick={() => openTab('design')}>
-            Tyyli
-          </Btn>
-          {e.text != null ? (
-            <Btn
-              label="Muokkaa tekstiä"
-              i={Type}
-              onClick={() => show('inline')}
-            >
-              Teksti
-            </Btn>
-          ) : (
-            <Btn label="Monista" i={Copy} onClick={duplicate}>
-              Monista
-            </Btn>
-          )}
-        </>
-      ) : (
-        <>
-          <Btn
-            i={MousePointer2}
-            className={tool === 'select' ? 'on' : ''}
-            label="Valitse ja siirrä (V)"
-            onClick={() => setTool('select')}
-          >
-            Valitse
-          </Btn>
-          <Btn
-            i={Hand}
-            className={tool === 'pan' ? 'on' : ''}
-            label="Vieritä (H)"
-            onClick={() => setTool('pan')}
-          >
-            Vieritä
-          </Btn>
-        </>
+      {gesture && (
+        <Guides gesture={gesture} viewport={viewport} scale={scale} />
       )}
-      <Btn
-        className="primary"
-        label="Lisää elementti (A)"
-        i={Plus}
-        onClick={() => add()}
-      />
-      {selected ? (
-        <>
-          <Btn label="Toiminta" i={Link2} onClick={() => openTab('action')}>
-            Toiminta
-          </Btn>
-          <Btn i={Check} label="Poista valinta" onClick={() => pick(null)}>
-            Valmis
-          </Btn>
-        </>
-      ) : (
-        <>
-          <Btn i={Type} label="Lisää teksti (T)" onClick={() => insert('text')}>
-            Teksti
-          </Btn>
-          <Btn
-            i={PanelBottom}
-            label="Lisää alapalkki"
-            onClick={() => insert('bar')}
-          >
-            Alapalkki
-          </Btn>
-        </>
+      {!ctx.mobile && p.status !== false && (
+        <Status device={devices[p.device]} />
       )}
     </div>
   )
 }
-
 function QuickText() {
   const { e, patch, show, openTab, scale } = useEditor()
   const input = useRef(),
@@ -510,6 +390,7 @@ function QuickText() {
     const target = document.querySelector('.element.selected')
     const vv = window.visualViewport
     function place() {
+      if (!target) return
       const rect = target.getBoundingClientRect(),
         width = Math.min(window.innerWidth - 24, Math.max(235, rect.width + 14))
       const top = vv?.offsetTop || 0
@@ -629,8 +510,7 @@ function Dock() {
 }
 export default function Stage() {
   const ctx = useEditor(),
-    { p, g, W, H, mobile, preview, zoom, setZoom, setScale, show, e, openTab } =
-      ctx
+    { p, W, H, mobile, preview, zoom, setScale, show, e } = ctx
   const ref = useRef(),
     [rect, set] = useState({ width: 0, height: 0 })
   useLayoutEffect(() => {
@@ -643,7 +523,15 @@ export default function Stage() {
     (rect.width - (mobile ? 0 : 40)) / (W + rim * 2),
     rect.height / (H + rim * 2),
   )
-  const scale = Math.max(0.1, preview ? fit : zoom || fit)
+  const full = mobile && rect.width > 0 && rect.height > 0
+  const scale = full
+    ? Math.min(rect.width / W, (1.3 * rect.height) / H)
+    : Math.max(0.1, preview ? fit : zoom || fit)
+  const viewport = full
+    ? { w: rect.width / scale, h: rect.height / scale }
+    : { w: W, h: H }
+  if (Math.abs(viewport.w - W) < 0.001) viewport.w = W
+  if (Math.abs(viewport.h - H) < 0.001) viewport.h = H
   useLayoutEffect(() => {
     setScale(scale)
   }, [scale])
@@ -681,58 +569,38 @@ export default function Stage() {
   const device = devices[p.device]
   return (
     <div className="workspace">
-      {!preview && (
+      {!preview && !mobile && (
         <div className="deviceRow">
-          {mobile && (
-            <button
-              onClick={() => {
-                ctx.select(null)
-                show('page')
-              }}
-            >
-              <Settings2 size={15} />
-              {g.name}
-            </button>
-          )}
           <button onClick={() => show('device')}>
             <Smartphone size={16} />
             {device[0]}
             <ChevronDown size={14} />
           </button>
-          {mobile && (
-            <Btn
-              label={zoom ? 'Sovita ruutuun' : 'Todellinen koko'}
-              i={zoom ? Scan : Maximize2}
-              size={16}
-              onClick={() => setZoom(zoom ? 0 : 1)}
-            />
-          )}
         </div>
       )}
       <div className="frameArea" ref={ref}>
         <div
           className="frameSpace"
           style={{
-            width: (W + 2 * rim) * scale,
-            height: (H + 2 * rim) * scale,
+            width: (viewport.w + 2 * rim) * scale,
+            height: (viewport.h + 2 * rim) * scale,
           }}
         >
           <div
             className="frame"
             style={{
-              width: W + 2 * rim,
-              height: H + 2 * rim,
+              width: viewport.w + 2 * rim,
+              height: viewport.h + 2 * rim,
               transform: 'scale(' + scale + ')',
               padding: rim,
-              borderRadius:
-                (mobile ? Math.min(device[3], 28) : device[3]) + rim,
+              borderRadius: mobile ? 0 : device[3] + rim,
             }}
           >
-            <Screen scale={scale} />
+            <Screen scale={scale} viewport={viewport} />
           </div>
         </div>
       </div>
-      {!preview && (mobile ? <MobileDock /> : <Dock />)}
+      {!preview && !mobile && <Dock />}
       {ctx.panel === 'inline' && e && <QuickText />}
     </div>
   )

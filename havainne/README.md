@@ -4,7 +4,9 @@
 
 Havainne on puhelimella ja tietokoneella toimiva sovellusten ulkoasun ja siirtymien muokkain. Tämä versio on erillinen kokoelman aiemmasta `appiappi/`-sovelluksesta. Kohdista muutospyynnöt kansioon `havainne/`.
 
-Aloita valitsemalla **Polku → Uusi tyhjä projekti**. Lisää alapalkki, napauta Haku-painiketta ja valitse **Luo ja avaa uusi sivu**. Kokeile siirtymiä esikatselussa.
+Puhelimessa muokattava pinta täyttää selainikkunan. Raahaa pyöreä **•••**-painike sopivaan kohtaan. Napautus avaa ja sulkee valikon. Myös napautus sen ulkopuolelle sulkee valikon. Saat iPhonessa lisää tilaa lisäämällä Havainteen Koti-valikkoon Safarin jakovalikosta ja avaamalla sen kuvakkeesta.
+
+Aloita valitsemalla **Polku → Uusi tyhjä projekti**. Puhelimessa projektin nimi löytyy **•••**-valikon yläreunasta. Lisää alapalkki, napauta Haku-painiketta ja valitse **Luo ja avaa uusi sivu**. Kokeile siirtymiä esikatselussa.
 
 Projektit tallentuvat selaimeesi. Voit siirtää projektin aiemmasta esikatselusta, toisesta selaimesta tai toiselta laitteelta valitsemalla ensin **Vie projekti** ja avaamalla ladatun JSON-tiedoston täällä toiminnolla **Tuo projekti**.
 

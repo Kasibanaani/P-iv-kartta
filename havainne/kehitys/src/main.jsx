@@ -10,7 +10,6 @@ import {
   Play,
   Square,
   Plus,
-  Layers,
   Scan,
   Minus,
 } from 'lucide-react'
@@ -33,16 +32,19 @@ import {
 } from './model'
 import { read, save, download, dataUrl, deserialize } from './storage'
 import Stage from './Stage'
+import FloatingMenu from './FloatingMenu'
 import { Navigator, Inspector, Dialog } from './Panels'
 import './style.css'
 
+const mobileQuery =
+  '(max-width: 899px), (pointer: coarse) and (max-height: 540px)'
 function App({ initial, failed }) {
   const [library, setLibrary] = useState(() => initial || [demo()])
   const p = library[0]
   const [pageId, setPage] = useState(p.pages[0].id),
     g = p.pages.find((g) => g.id === pageId) || p.pages[0]
   const [sel, select] = useState(() =>
-    matchMedia('(max-width: 899px)').matches
+    matchMedia(mobileQuery).matches
       ? null
       : p.pages[0].items.find((e) => e.id === 'cta')?.id,
   )
@@ -66,7 +68,7 @@ function App({ initial, failed }) {
     fileMode = useRef(),
     startPage = useRef(),
     trail = useRef([])
-  const mobile = useMedia('(max-width: 899px)')
+  const mobile = useMedia(mobileQuery)
   const [, W, H] = devices[p.device],
     cw = ['x', 'both'].includes(g.scroll) ? Math.max(W, g.width || W * 2) : W,
     ch = ['y', 'both'].includes(g.scroll) ? Math.max(H, g.height || H * 2) : H
@@ -93,6 +95,9 @@ function App({ initial, failed }) {
       live = false
     }
   }, [library])
+  useEffect(() => {
+    if (!mobile && panel === 'menu') show('')
+  }, [mobile, panel])
   function switchProject(next, remove = false) {
     setLibrary([
       next,
@@ -606,19 +611,21 @@ function App({ initial, failed }) {
     exportFile,
     toast,
     saveState,
+    undo,
+    canUndo: !!history.current.past.length,
+    canRedo: !!history.current.future.length,
   }
   return (
     <Editor.Provider value={ctx}>
       <input type="file" hidden ref={upload} onChange={load} />
       <main className={preview ? 'preview' : ''}>
-        {!preview && (
+        {!mobile && !preview && (
           <header>
             <div className="cluster brand">
               <img src="/mark.svg" width="31" />
               <b>Appi-appi</b>
               <i />
               <button className="project" onClick={() => show('projects')}>
-                {mobile && <img src="/mark.svg" width="24" />}
                 <span>{p.name || 'Nimetön'}</span>
                 <ChevronDown size={15} />
               </button>
@@ -645,60 +652,47 @@ function App({ initial, failed }) {
                 disabled={!history.current.future.length}
                 onClick={() => undo(true)}
               />
-              {!mobile && (
-                <>
-                  <i />
-                  <Btn
-                    label="Loitonna"
-                    i={Minus}
-                    size={16}
-                    onClick={() => zoomBy(-1)}
-                  />
-                  <button
-                    className="percent"
-                    title="Sovita"
-                    onClick={() => setZoom(0)}
-                  >
-                    {Math.round(scale * 100)} %
-                  </button>
-                  <Btn
-                    label="Lähennä"
-                    size={16}
-                    i={Plus}
-                    onClick={() => zoomBy(1)}
-                  />
-                  <Btn
-                    label="Sovita ruutuun"
-                    size={16}
-                    i={Scan}
-                    onClick={() => setZoom(0)}
-                  />
-                </>
-              )}
+
+              <i />
+              <Btn
+                label="Loitonna"
+                i={Minus}
+                size={16}
+                onClick={() => zoomBy(-1)}
+              />
+              <button
+                className="percent"
+                title="Sovita"
+                onClick={() => setZoom(0)}
+              >
+                {Math.round(scale * 100)} %
+              </button>
+              <Btn
+                label="Lähennä"
+                size={16}
+                i={Plus}
+                onClick={() => zoomBy(1)}
+              />
+              <Btn
+                label="Sovita ruutuun"
+                size={16}
+                i={Scan}
+                onClick={() => setZoom(0)}
+              />
             </div>
             <div className="cluster end">
-              {mobile ? (
-                <Btn
-                  i={Layers}
-                  label="Sivut ja tasot"
-                  onClick={() => show('nav')}
-                />
-              ) : (
-                <>
-                  <Btn
-                    i={Keyboard}
-                    size={20}
-                    label="Pikanäppäimet"
-                    onClick={() => show('keys')}
-                  />
-                  <Btn
-                    i={Download}
-                    label="Vie projekti"
-                    onClick={() => show('export')}
-                  />
-                  <i />
-                </>
-              )}
+              <Btn
+                i={Keyboard}
+                size={20}
+                label="Pikanäppäimet"
+                onClick={() => show('keys')}
+              />
+              <Btn
+                i={Download}
+                label="Vie projekti"
+                onClick={() => show('export')}
+              />
+              <i />
               <Btn
                 className="primary"
                 i={Play}
@@ -706,7 +700,7 @@ function App({ initial, failed }) {
                 label="Esikatsele"
                 onClick={togglePreview}
               >
-                {!mobile && 'Esikatsele'}
+                Esikatsele
               </Btn>
             </div>
           </header>
@@ -722,17 +716,18 @@ function App({ initial, failed }) {
             <Inspector />
           </aside>
         )}
-        {preview && (
+        {mobile && <FloatingMenu />}
+        {preview && !mobile && (
           <Btn
             label="Lopeta esikatselu"
             i={Square}
             className="stop"
             onClick={togglePreview}
           >
-            {!mobile && 'Lopeta esikatselu'}
+            Lopeta esikatselu
           </Btn>
         )}
-        {panel && panel !== 'inline' && <Dialog />}
+        {panel && !['inline', 'menu'].includes(panel) && <Dialog />}
         {message && !panel && (
           <div role="status" className="toast">
             {message}
