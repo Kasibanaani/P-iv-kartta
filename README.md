@@ -19,6 +19,7 @@ Henkilökohtaiseen käyttöön tehtyjä selainappeja. Jokainen appi on yksi HTML
 | `master/` | Master (tietokoneelle) | https://kasibanaani.github.io/P-iv-kartta/master/ |
 | `kytkoskartta/` | Kytköskartta (tietokoneelle) | https://kasibanaani.github.io/P-iv-kartta/kytkoskartta/ |
 | `appiappi/` | Appi-appi (entinen Pajakone; tietokoneelle ja puhelimelle, Kytköskartan pohjalta, Masterin ominaisuuksia) | https://kasibanaani.github.io/P-iv-kartta/appiappi/ |
+| `havainne/` | Appi-appi · Havainne · puhelimella ja tietokoneella käytettävä visuaalinen prototyyppieditori ([tila](havainne/TILA.md)) | https://kasibanaani.github.io/P-iv-kartta/havainne/ |
 | `pajakone/` | Vanha osoite: ohjaa Appi-appiin | https://kasibanaani.github.io/P-iv-kartta/pajakone/ |
 | `rytmikone/` | Rytmikone (ääni → MIDI-rumpunuotit, esikuuntelu ja rumpuäänet; vaiheet 1–2, suunnitelma `rytmikone/SUUNNITELMA.md`) | https://kasibanaani.github.io/P-iv-kartta/rytmikone/ |
 | `rumpusyntikka/` | Rumpusyntikka (tietokoneelle, DFAMin mallinen 2 oskillaattorin rumpusyntikka, 8 askeleen sekvensseri ja patch bay; tila `rumpusyntikka/TILA.md`) | https://kasibanaani.github.io/P-iv-kartta/rumpusyntikka/ |
