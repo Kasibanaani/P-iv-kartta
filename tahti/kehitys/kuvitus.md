@@ -10,6 +10,22 @@ Kuvat ovat kansiossa [public/teemat](public/teemat). Julkaisukomento kopioi ne s
 inkscape src/tahti.svg --export-area=-5:-5:49:49 --export-background=#061c26 --export-background-opacity=1 --export-width=180 --export-filename=public/teemat/tahti-lehti-180.png
 ```
 
+## Väritön
+
+Tänään-sivun viisi mustavalkoista taustakuvaa on luotu ImageGenillä. Sävymallina olivat Emilin kuvat märästä havunoksasta. Alkuperäisiä valokuvia ei tallenneta tähän projektiin.
+
+Kaikissa kuvissa on syvät varjot, toisistaan erottuvat hiilenharmaat pinnat, pieni syväterävyys ja muutama hopeanvalkoinen valokohta. Kuvasuhde on 3:1. Vasen puolisko jää tummaksi otsikkoa varten. Aihe sijoittuu oikealle, jotta se säilyy myös puhelimen rajauksessa. Pienessä näytössä Opas on kuvan vasemmalla puolella.
+
+| Valinta | Tiedosto | Aihe |
+|---|---|---|
+| Kaste | `kaste.webp` | Pisarat kaarevan havunoksan kärjissä |
+| Saniainen | `saniainen.webp` | Avautuvan lehden hopeinen reunavalo |
+| Seitti | `seitti.webp` | Pienet pisarat kaarevilla seittilangoilla |
+| Lumme | `lumme.webp` | Puoliavoin kukka ja sen heijastus metsälammen pinnassa |
+| Aamusumu | `sumu.webp` | Joutsen ja sen vana usvaisella järvellä |
+
+Täysikokoiset WebP-kuvat ovat 2172 × 724 px. Kuvanvalitsin käyttää kunkin kuvan 336 × 112 px versiota, jonka nimessä on pääte `-pieni.webp`. Jos lisäät kuvan, tallenna molemmat versiot kansioon `public/teemat` ja lisää nimi sekä tunniste tiedoston `src/theme.tsx` luetteloon `scenes`. Tarkista rajaus myös 320 px leveydellä.
+
 ## Maisemakuvien yhteinen ohje
 
 Kolmen uuden kuvituksen teossa käytettiin ChatGPT:n sisäänrakennettua kuvageneraattoria (ImageGen). Kullekin annettiin alla oleva yhteinen ohje ja kuvan oma kuvaus. Julkaisussa käytetään pienennettyjä WebP-kuvia.

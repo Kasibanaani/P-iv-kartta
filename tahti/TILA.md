@@ -2,6 +2,17 @@
 
 [Avaa Tahti](https://kasibanaani.github.io/P-iv-kartta/tahti/)
 
+## Tahdin filosofia ja suunnitteluperiaatteet
+
+Tahti auttaa kokoamaan arjen havaintoja ja suunnitelmia yhteen. Käyttäjä valitsee, mikä on hänelle tärkeää, ja näkee ajan mittaan, vievätkö pienet teot elämää omien arvojen mukaiseen suuntaan.
+
+- **Oma tapa jäsentää arkea.** Minkä tahansa asian voi ottaa seurantaan ilman valmista jakoa elämän osa-alueisiin. Käyttäjä päättää, mitkä kortit, lomakkeet ja mittarit kuuluvat Tänään-sivulle ja miten ne ryhmitellään.
+- **Havainto säilyy omana tietonaan.** Seitsemän tuntia unta on havainto. Samasta tiedosta voi tehdä viikkokeskiarvon ja halutessaan erillisen mittarin, joka pisteyttää unen suhteessa omaan tavoitteeseen.
+- **Kirjaaminen on helppoa yhdellä kädellä.** Usein tarvittavat toiminnot ovat peukalon ulottuvilla. Tarkemmat tiedot avautuvat pyynnöstä. Sivun asettelua voi vaihtaa vain muokkaustilassa. Liike auttaa seuraamaan, mihin kortti asettuu.
+- **Ulkoasu auttaa tunnistamaan asiat.** Kortin oma väri ja symboli kulkevat mukana näkymästä toiseen. Tausta jättää tilaa sisällölle. Painikkeet, kortit ja säätimet käyttävät kokoonsa sopivaa pyöristystä.
+
+Lehtimerkki kuvaa kasvua ja ajatusten kiteytymistä. Keskilehti levenee, kun mahdollisuuksia avautuu, ja kapenee kohti kärkeä, kun ideoita karsitaan ja yhdistetään. Kulmikas lehtisuoni piirtää kehityskäyrän.
+
 ## Tilanne 31.12.2026
 
 [Avaa tietokoneen tavoitetaulukko](https://kasibanaani.github.io/P-iv-kartta/tahti/?nakyma=taulukko). Uudessa selaimessa avautuu Oma seuranta ilman tavoitekortteja tai kirjauksia. Erillinen esimerkkitila sisältää 90 kuvitteellista päivää. Aiempi tilavalinta ja tallennukset säilyvät.
@@ -65,7 +76,8 @@
 - Poimi-ikkunassa hae nimellä tai rajaa tunnisteella. Valitse tietoja usealta kortilta tai samalta kortilta. Mintunväri ja merkki osoittavat valinnan. Toinen napautus poistaa sen. Jo mukana olevaa tietoa tai kehäviittausta ei voi poimia. Peruuta, Esc ja napautus ikkunan ulkopuolelle hylkäävät poiminnan.
 - OK siirtää valitut tiedot kortin luonnokseen. Tallenna kortti hyväksyy luonnoksen. Asetusten muokkaustilassa hyväksy myös Valmis. Yksi arvo ja Pisteytys vaihtavat yhden lähteen.
 - Tyhjä painotettu lasku jakaa painot tasan. Jos lähteitä on jo, vanhat painot säilyvät ja uusien paino on aluksi 0 %. Valitse Painot ja vedä osuudet tai paina Jaa tasan, jotta uudet lähteet vaikuttavat tulokseen. Lukitut osuudet säilyvät.
-- Asetukset → Ulkoasu. Alkuperäinen on oletus. Havu tuo metsän ja ketun, Iltarusko saariston ja majakan, Revontulet tunturit ja poron. Uusien teemojen maisema häipyy taustaväriin myös korttien takana. Mittarit ja hohtavat viivat säilyvät.
+- **Asetukset → Ulkoasu**. Alkuperäinen on oletus. Havu tuo metsän ja ketun, Iltarusko saariston ja majakan, Revontulet tunturit ja poron.
+- **Väritön** säilyttää alkuperäisen tummuuden sekä korttien ja kuvaajien omat värit. Valitse **Tänään-sivun taustakuva** pienoiskuvista. Kaste on ensimmäinen valinta. Vaihtoehtoina ovat myös Saniainen, Seitti, Lumme ja Aamusumu. Sama kuva häipyy taustaan korttien takana. Valinta säilyy myös muiden teemojen kokeilun ajan.
 - Valinta tallentuu tähän selaimeen erilleen kirjauksista, varmuuskopioista ja Holvista. Jos tallennus epäonnistuu, valinta toimii sivun aukiolon ajan. Esimerkkitilasta palatessa luetaan uusimmat tallennetut tiedot, jotta toisessa välilehdessä tehty kirjaus säilyy. Jos selaimen tallennustila on täyttynyt ja tallennettu versio on muuttunut, ota muistissa oleva versio talteen painamalla Lataa tiedot ennen uudelleenavausta.
 
 - Nimetylle tyhjälle kortille voi valita kirjaustavan tai laskennan. Se ei tuota kuittauksia, pisteitä tai lähteitä ennen valintaa. Tyhjä kortti tulee valittavaksi päivän mittariksi, kun sille on määritetty kirjaus tai laskenta.
@@ -93,12 +105,12 @@
 
 ## Kehitys
 
-Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin ja tyylit. Selain hakee vain valitun kuvan. Lisenssit ovat tiedostossa `LISENSSIT.txt`. Muokkaa lähteitä kansiossa `kehitys/src`. Käytä Node 24:ää ja lukittuja riippuvuuksia. Aja kansiossa `tahti/kehitys` ensin `npm ci`, sitten `npm run julkaisu`. Komento rakentaa ja kopioi HTML:n ja kuvat. Repon juuresta `sh tahti/testit/aja.sh` testaa julkaisun. Selaintestit käyttävät Pythonin Playwrightia ja Chromiumia, jonka polun voi antaa muuttujassa `CHROMIUM`.
+Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin ja tyylit. Etusivu hakee vain valitun taustakuvan. Värittömän kuvanvalitsin hakee lisäksi viisi pienoiskuvaa. Lisenssit ovat tiedostossa `LISENSSIT.txt`. Muokkaa lähteitä kansiossa `kehitys/src`. Käytä Node 24:ää ja lukittuja riippuvuuksia. Aja kansiossa `tahti/kehitys` ensin `npm ci`, sitten `npm run julkaisu`. Komento rakentaa ja kopioi HTML:n ja kuvat. Repon juuresta `sh tahti/testit/aja.sh` testaa julkaisun. Selaintestit käyttävät Pythonin Playwrightia ja Chromiumia, jonka polun voi antaa muuttujassa `CHROMIUM`.
 
 - `main.tsx` jakaa mittarilaskennan tuloksia sivujen välillä, kunnes tiedot tai valittu päivä vaihtuvat. `PageCards` (`ui.tsx`) ja `MoreStats` keventävät ensimmäistä päivitystä Reactin `useDeferredValue`-toiminnolla. Tallennus ja synkronointi eivät muuttuneet. Selainohjeena Modern Web Guidance, identify-inp-causes.
 - `today.tsx`, `board-content.tsx` ja `board.css` näyttävät sivun ja erillisen muokkaimen. `board.ts` sovittaa koot, lukee vanhan asettelun ja tallentaa valinnaisen `tree.board`-tiedon osana tavoitepuuta. `items` sisältää ruudut, `phone` puhelimen vaihtoehtoiset paikat ja koot. `board-drag.ts` käsittelee vedon, esikatselun, vierityksen ja animaation. `dock.tsx` ja `finish.css` tukevat yhteistä alapalkkia ja ulkoasua. Selainohjeena Modern Web Guidance, vetäminen.
 - `guide-hub.tsx`, `guide-card.tsx`, `guide-setup.tsx`, `guide-ui.tsx`, `guide-tools.tsx` ja `guide.css` sisältävät opastuksen. `guide.ts` käsittelee luonnokset, suositukset ja tarkistukset. Selaimen avain on `tahti:v1:opas:<tila>`. Aiemmin tallennettua korttia verrataan nykyiseen ennen muutosta. Tallennusmuoto ja Holvi-yhteys säilyvät ennallaan. Selainohjeena Modern Web Guidance, lomakkeet.
-- `theme.tsx` lukee selaimen avaimen `tahti:v1:theme` ja vaihtaa juurielementin teeman. `theme.css` rajaa ja häivyttää saman kuvan kahdessa paikassa. [Kuvitusten lähteet ja kuvaukset](kehitys/kuvitus.md). Vanha `morning.png` on muunnettu häviöttömästi muotoon `aamu.webp`.
+- `theme.tsx` lukee teeman avaimesta `tahti:v1:theme` ja Värittömän kuvan avaimesta `tahti:v1:variton:scene`. `theme.css` rajaa ja häivyttää saman kuvan kahdessa paikassa. `vite.config.ts` tekee muiden tyylitiedostojen kiinteistä värikoodeista harmaasävyiset vastineet Värittömään. Korttien ja kuvaajien värit tulevat sovelluksesta. [Kuvitusten lähteet ja kuvaukset](kehitys/kuvitus.md).
 - `kehitys/src/tahti.svg` on yläpalkin ja selaimen kuvakkeen yhteinen lähde. Jos muoto vaihtuu, tee myös [kotinäytön PNG-kuvake](kehitys/kuvitus.md#lehtilogo) uudelleen ennen julkaisua. Selainohjeena Modern Web Guidance, icons.
 
 - `rings.ts` ja `ring-ui.tsx` yhdistävät päivän mittarit kortteihin. `goal-table.ts` ylläpitää valintaa, `analysis.tsx` käyttää samaa mittaria käyriin. `use-slide.ts` ja `slider.ts` käsittelevät vedon ja askelvälin.
@@ -117,9 +129,11 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 
 ## Tarkistukset ja jatko
 
-31.12.2026 · `logging.css` ja `daily.tsx` käyttävät kirjauskortin omaa tai perittyä sävyä. `testit/entry.py` tarkistaa pohjan, kuvakkeen, rivivälin, jakoviivan sekä reunan muutokset listaa avattaessa ja kestoa kirjattaessa. Chromiumissa vertailtiin neljää teemaa ja kokeiltiin sävyn vaihtoa kortin kynästä 320 ja 390 px leveydessä. Muutos säilyi uudelleenavauksessa ja päivän tiedot pysyivät ennallaan. Selainohjeena Modern Web Guidance, color.
+31.12.2026 · Väritön ja viisi taustakuvaa. Tyhjän Tänään-sivun kuvarajausta ja Opas-painikkeen paikkaa kokeiltiin WebKitissä 320–1920 px leveydessä. Tuntematon kuvavalinta palautui Kasteeseen, nuolinäppäin vaihtoi kuvaa ja selaimen täysi tallennustila jätti valinnan käyttöön istunnon ajaksi. Selainohjeena Modern Web Guidance, dark-mode.
 
-Node 24, `npm run julkaisu`, 116/116 testiä. Chromiumin 320 px kokeessa otsikon nuoli ylitti kortin reunan kesken käännöksen. `rows.css` varaa nuolelle 4 px lisätilaa kapeissa otsikoissa ja `testit/rows.py` tarkistaa leveyden liikkeen aikana. Korjaus läpi Chromiumissa ja WebKitissä. Chromiumin keskeytynyt ajo jatkettiin rivikokeesta. Kaikki selaintestit läpi 320, 390, 1280 ja 1440 px leveydessä. Käytössä kuvitteellinen seuranta ja Holvi-jäljitelmä.
+`logging.css` ja `daily.tsx` käyttävät kirjauskortin omaa tai perittyä sävyä. `testit/entry.py` tarkistaa pohjan, kuvakkeen, rivivälin, jakoviivan sekä reunan muutokset listaa avattaessa ja kestoa kirjattaessa. Kortin kynästä vaihdettu sävy säilyi uudelleenavauksessa ja päivän tiedot pysyivät ennallaan.
+
+Node 24, `npm run julkaisu`, 116/116 testiä. Koko selaintestisarja läpi Chromiumissa 320, 390, 1280 ja 1440 px leveydessä. Kuvan rajauksen viimeistelyn jälkeen teematesti läpi myös 1920 px leveydessä. Käytössä kuvitteellinen seuranta ja Holvi-jäljitelmä. `rows.css` varaa nuolelle 4 px lisätilaa kapeissa otsikoissa ja `testit/rows.py` tarkistaa leveyden liikkeen aikana.
 
 `kehitys/tests/entry.test.mjs` tarkistaa syötön ehdot, kellonajat, varmuuskopion, tarkennuksen ja keston poiston. `testit/entry.py` läpi myös WebKitissä kaikilla neljällä leveydellä. Mukana olivat luonnoksen palautus, plussan jälkeinen tyhjennys, suljettu ja avoin lista, pakolliset kentät, yhden rivin päivitys, täyttöaste ja asetusten säilyminen. WebKitissä sama napautus sulki aluksi vasta avatun valitsimen. Korjauksen jälkeen `testit/scrub.py` meni läpi. Chromiumin puhelinkoossa testattiin myös pystysuunnasta alkava tarkennus kosketuksella.
 
@@ -129,7 +143,7 @@ Node 24, `npm run julkaisu`, 116/116 testiä. Chromiumin 320 px kokeessa otsikon
 
 `kehitys/tests/instruments.test.mjs` tarkistaa mittarien ketjutuksen, kaavat, erilliset jaksot, pisteet, historian, varmuuskopion ja vanhat viittaukset. `testit/instruments.py` tarkistaa lukeman kirjaamisen, vedon ja kumoamisen, tarkat pisteet, lisälukeman, luonnoksen, kaavan täydentämisen, lähteen paikannuksen ja yhdistelmäkortin erottamisen. Uusi polku läpäisi Chromium- ja WebKit-kokeet kaikilla neljällä leveydellä. Viimeistelyn jälkeen ajettiin myös laskentatestit ja Chromiumin grid-, next- ja clear-kokeet uudelleen. Modern Web Guidance -ohjeesta käytettiin lomakeohjeita.
 
-`testit/themes.py` tarkisti Chromiumissa ja WebKitissä samoilla leveyksillä yläpalkin tilan, logon sävyn neljässä teemassa sekä selainkuvakkeen ja 180 × 180 px kotinäyttökuvan latautumisen. Havu ja Alkuperäinen tarkistettiin myös uudelleenlatauksen jälkeen. Ulkoasua verrattiin kuvakaappauksista.
+`testit/themes.py` tarkistaa yläpalkin tilan, logon viisi sävyä, selainkuvakkeen ja 180 × 180 px kotinäyttökuvan. Värittömässä tarkistetaan lisäksi kaikkien taustakuvien ja pienoiskuvien latautuminen, korttien värien ja sävyerojen säilyminen, kuvan muistaminen sekä paluu alkuperäiseen teemaan. `testit/guide.py` tarkistaa valinnat oppaan puolella. Värittömän teematesti läpi WebKitissä 320, 390, 1280 ja 1440 px leveydessä. Kuvakaappausten perusteella Opas siirrettiin puhelimessa vasemmalle, jotta se ei peitä kuvan aihetta.
 
 Nyt-näkymän nopeuskoe tietokoneella 390 × 844 px. Jakson vaihto 7 ja 30 päivän välillä käänsi koko järjestyksen. Kahden lämmittelynapautuksen jälkeen 12 mittausta. Chromiumin Event Timing -mediaani klikkauksesta ruudun päivitykseen muuttui versioon `4197d37` verrattuna 17 ajastimella 36 → 40 ms ja 80 ajastimella 64 → 72 ms. WebKitissä liike valmistui napautuksesta mitattuna mediaanissa 302 ja 382 ms, hitaimmillaan 738 ms. Eri mittaustavat, ei laitevertailu.
 
@@ -151,6 +165,6 @@ Erillinen nopeusvertailu versioon `98664ed` tietokoneen Chromiumissa 390 × 844 
 
 Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista iPhonella liukusäätimen tarkennus, napautus heti vedon jälkeen, vieritys luvun vierestä ja peräkkäisten kirjausten tuntuma. Avoinna on, riittävätkö kaksi suoraan muokattavaa tietoa eri kirjaustilanteissa. Kokeile pisteen siirtoa sormella ja kaavatilan käyttöä iPhonen näppäimistön kanssa. Avoinna on, tuntuuko kaavojen ja pistekäyrien muokkaus riittävän helpolta omilla mittareilla. Tarkista myös päävalikon ja kirjauspäivän palkkien etäisyys näytön alakulmista ja kotieleestä sekä aiemmin lisätyn kotinäyttökuvakkeen päivittyminen. Kokeile myös rivien liikettä omilla ajastimilla, paluuta kotinäytön kautta yön jälkeen ja kulmakahvaa.
 
-Kokeile iPhonella, erottuvatko samanväriset peräkkäiset kirjauskortit ja niiden syöttökentät riittävästi myös pienellä näytön kirkkaudella.
+Kokeile iPhonella Väritöntä myös pienellä näytön kirkkaudella. Erottuvatko taustakuvan tummat yksityiskohdat, peräkkäiset samanväriset kirjauskortit ja syöttökentät riittävästi?
 
 ## Emilin kommentit

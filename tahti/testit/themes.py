@@ -21,12 +21,18 @@ def verify_icons():
         return true
     }""")
 
-def verify(theme):
+def shot(name):
+    if shots:=os.environ.get('TAHTI_SHOTS'):
+        p.screenshot(path=f'{shots}/{name}{width}.png')
+
+def verify(theme,scene=None):
+    image=scene or theme
     p.wait_for_function("""id=>getComputedStyle(document.querySelector('.hero-art'))
-        .backgroundImage.includes('/teemat/'+id+'.webp')""",arg=theme)
+        .backgroundImage.includes('/teemat/'+id+'.webp')""",arg=image)
+    assert (p.locator('html').get_attribute('data-theme') or 'aamu')==theme
     assert p.evaluate("""id=>id==='aamu'
         ?!document.documentElement.dataset.theme
-        :getComputedStyle(document.querySelector('#root'),'::before').backgroundImage.includes(id+'.webp')""",theme)
+        :getComputedStyle(document.querySelector('#root'),'::before').backgroundImage.includes(id+'.webp')""",image)
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
     mark=p.locator('.brand svg')
     assert mark.is_visible()
@@ -37,6 +43,66 @@ def verify(theme):
     assert color==colors.setdefault(theme,color)
     assert len(set(colors.values()))==len(colors)
     assert not errors,errors
+
+def card_colors():
+    surfaces=p.locator('main .area.card').evaluate_all("""cards=>cards.map(e=>[
+        getComputedStyle(e).getPropertyValue('--accent'),getComputedStyle(e).backgroundImage
+    ])""")
+    assert len({bg for _,bg in surfaces})>1,surfaces
+    click('Uusi kirjaus');click('Kaikki kirjattavat')
+    cards=p.locator('dialog .record-row')
+    cards.first.wait_for()
+    result=cards.evaluate_all("""rows=>rows.map(e=>getComputedStyle(e).getPropertyValue('--tone'))""")
+    assert len(set(result))>1
+    shot('cards-'+str(p.locator('html').get_attribute('data-theme')))
+    click('Sulje')
+    return result,[color for color,_ in surfaces]
+
+def monochrome():
+    original=card_colors()
+    click('Asetukset')
+    choose('Väritön')
+    verify('variton','kaste')
+    assert p.locator('meta[name=theme-color]').get_attribute('content')=='#151515'
+    assert p.evaluate("""async()=>{
+        const thumbs=[...document.querySelectorAll('.scene-options img')]
+        await Promise.all(thumbs.map(img=>img.decode()))
+        return thumbs.length===5 && thumbs.every(img=>img.naturalWidth<=400)
+    }""")
+    shot('variton')
+    for i,scene in enumerate(['kaste','saniainen','seitti','lumme','sumu']):
+        if i:click('Asetukset')
+        label=p.locator('.scene-options label').nth(i)
+        label.click()
+        assert label.locator('input').is_checked()
+        assert p.evaluate("""()=>['.sheet-body','.scene-options','.scene-options span'].every(
+            sel=>[...document.querySelectorAll(sel)].every(e=>e.scrollWidth<=e.clientWidth+1))""")
+        click('Sulje')
+        verify('variton',scene)
+        p.evaluate("""async id=>{
+            const image=new Image()
+            image.src='./teemat/'+id+'.webp'
+            await image.decode()
+        }""",scene)
+        shot(scene)
+    p.reload()
+    verify('variton','sumu')
+    assert p.evaluate("""()=>performance.getEntriesByType('resource')
+        .filter(e=>e.name.endsWith('.webp')).every(e=>e.name.endsWith('sumu.webp'))""")
+    assert p.evaluate("""()=>['body','.brand','.hero h1','nav','nav .add'].every(selector=>{
+        const s=getComputedStyle(document.querySelector(selector))
+        return [s.color,s.backgroundColor,s.backgroundImage].every(value=>
+            [...value.matchAll(/rgba?\\((\\d+), (\\d+), (\\d+)/g)].every(([,r,g,b])=>r===g&&g===b))
+    })""")
+    assert card_colors()==original
+    click('Asetukset')
+    choose('Iltarusko')
+    assert not p.locator('.scene-picker').count()
+    choose('Väritön')
+    assert p.get_by_role('radio',name='Aamusumu').is_checked()
+    verify('variton','sumu')
+    choose('Alkuperäinen')
+    click('Sulje')
 
 with sync_playwright() as pw:
     browser=(pw.webkit.launch(executable_path=os.environ['WEBKIT']) if os.environ.get('WEBKIT')
@@ -57,6 +123,7 @@ with sync_playwright() as pw:
         sample="localStorage.getItem('seuranta-v1-mode-sample')"
         p.wait_for_function('()=>'+sample)
         data=p.evaluate(sample)
+        monochrome()
         click('Asetukset')
         assert p.get_by_role('radio',name='Alkuperäinen').is_checked()
         for name,id in [('Iltarusko','rusko'),('Revontulet','revontulet'),('Havu','havu')]:

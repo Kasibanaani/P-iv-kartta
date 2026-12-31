@@ -96,14 +96,15 @@ def exercise(browser,w):
         c('Aiheet');c('Tilastot ja kehitys');c('Tutki yhden kortin historiaa');c('Salitreeni')
         p.locator('.history-card').last.wait_for();p.keyboard.press('Escape')
         c('Aiheet');c('Ulkoasu ja asetukset');mark('g-theme')
-        assert p.locator('.guide .theme-options input').count()==4
+        assert p.locator('.guide .theme-options input').count()==5
         p.keyboard.press('Escape');p.locator('.guide').wait_for(state='detached')
         if w==390:
             # Exercise the other entry point, advanced tools, real edits, and separate modes.
             c('Asetukset');c('Opas')
-            for i in [1,2,3,0]:
+            for i in [1,2,3,4,0]:
                 p.locator('.guide .theme-options span').nth(i).tap()
                 assert p.locator('.guide .theme-options input').nth(i).is_checked()
+                assert p.locator('.guide .scene-options input').count()==(5 if i==4 else 0)
             c('Muokkaa viikkohaastetta')
             p.locator('.challenge-settings .switch').tap();c('Tallenna haaste')
             assert stored()['prefs']['story']
