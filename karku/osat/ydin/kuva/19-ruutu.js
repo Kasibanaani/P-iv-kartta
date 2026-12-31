@@ -45,7 +45,7 @@
       // Lennossa varjo kulkee edellä, jotta se mahtuu kuvaan, ja liukuu pyörän alle, kun maa lähestyy.
       if(far>.7){const e=b.wing?far*1.6:0,X=p.x+sin(cam.yaw)*e,Z=p.z+cos(cam.yaw)*e;shade(X,max(floorAt(X,Z,p.y+1),water(X,Z)),Z,b.wing?2.7+.03*far:.8+.02*far,(.62-.14*sat(far/90))*smooth((far-.7)/2),b.wing?10+wrap(atan2(bikeAt.R.z[0],bikeAt.R.z[2])):0)}
     }
-    movePieces(dt,eye);if(!Maa.koe){crows(g,dt);flames(eye)}moveMotes(dt,eye);lampsNear(at);
+    movePieces(dt,eye);if(!Maa.koe&&!iso?.c){crows(g,dt);flames(eye)}moveMotes(dt,eye);lampsNear(at);
     pack();
     const F=p.fall?.o,center=F?[F[0],F[1]-.1,F[2]]:p.on?[p.x,p.y+.8,p.z]:[p.x,p.y+.75,p.z];
     gl.bindFramebuffer(gl.FRAMEBUFFER,depthFrame);gl.viewport(0,0,mapSize,mapSize);
@@ -76,10 +76,10 @@
       u=use(landProgram);gl.uniform3fv(u.center,paikallinen(center));gl.uniform4fv(u.under,under);
       const speed=p.on?b.v:0;terrain(shot,[p.x+sin(b.yaw)*speed*1.2,eye[1],p.z+cos(b.yaw)*speed*1.2]);
       u=use(roadProgram);gl.uniform3fv(u.center,paikallinen(center));gl.uniform4fv(u.under,under);
-      if(!iso||hypot(ox,oz)<3000)for(const q of roadParts)if(sees(shot,q.x,q.y,q.z,q.r)){gl.bindVertexArray(q.v);gl.drawElements(gl.TRIANGLES,q.n,q.type,0);shown.calls++;shown.tris+=q.n/3}
+      if(!iso||!iso.c&&hypot(ox,oz)<3000)for(const q of roadParts)if(sees(shot,q.x,q.y,q.z,q.r)){gl.bindVertexArray(q.v);gl.drawElements(gl.TRIANGLES,q.n,q.type,0);shown.calls++;shown.tris+=q.n/3}
       if(iso)piirraTiet(u,shot);
       u=use(waterProgram);
-      if(!iso||hypot(ox,oz)<3000){gl.bindVertexArray(lakePart.v);gl.drawElements(gl.TRIANGLES,lakePart.n,lakePart.type,0);shown.calls++}
+      if(!iso||!iso.c&&hypot(ox,oz)<3000){gl.bindVertexArray(lakePart.v);gl.drawElements(gl.TRIANGLES,lakePart.n,lakePart.type,0);shown.calls++}
       if(iso)piirraJarvet(u);
     }
     // Maisema saa auringon valon, hahmot osin kameran suunnasta: ne erottuvat vastavalossa.

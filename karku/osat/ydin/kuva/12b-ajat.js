@@ -24,7 +24,9 @@
     const flora=[plant(L.kuusi,0),plant(L.koivu,1),plant(L.kelo,2),plant(L.kivi,3)],tufts=three.map(v=>kerran(L.heina,v));
     const houses={},housesFar={};for(const k in Maa.sizes)if(T[k])houses[k]=kerran(T[k],sheet);for(const k in houses)housesFar[k]=kerran(T[k],plainSheet);
     const cars={auto:[0,1].map(i=>kerran(L.auto,i)),bussi:[kerran(L.bussi)],rekka:[kerran(L.rekka)]},lampPost=[0,1].map(on=>kerran(L.lamppu,on));
-    const things={};for(const k of ['pylvas','tynnyri','paali','reunapaalu','kaide','ramppi'])things[k]=kerran(L[k]);for(const k of ['asema','silta','tunneli','vartio','laituri'])things[k]=kerran(T[k]);
+    const things={};for(const k of ['pylvas','tynnyri','paali','reunapaalu','kaide','ramppi'])things[k]=kerran(L[k]);
+    // Laakson tunnelin sortuma ja muut kiinteät maamerkit eivät kuulu C-kokeeseen.
+    if(!iso?.c)for(const k of ['asema','silta','tunneli','vartio','laituri'])things[k]=kerran(T[k]);
     const programs=ohjelmat(V,L,T),hours=V.hetket,woods=kerran(woodsOf,Maa.trees,L.kaukopuu,L.kaukometsa);
     const a={nimi,...programs,hours,haze:V.usva,flora,tufts,houses,housesFar,cars,lampPost,things,groves:woods.groves,tracts:woods.tracts,wires:kerran(wiresOf,Maa.poles,L.johto),post:things.reunapaalu,meadow:new Map(),
       skies:kerran(skiesOf,programs.panorama,hours),roofs:kerran(roofsOf,programs.dome,hours),

@@ -8,7 +8,7 @@
     gl.bindVertexArray(null);
     return {v,vertices,indices,n:index.length,type:big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT};
   }
-  const roadParts=Maa.koe?[]:(()=>{
+  const roadParts=Maa.koe||iso?.c?[]:(()=>{
     const out=[],joints=Maa.roads.slice(1).filter(r=>r.kind!==2).flatMap(r=>[r.line[0],r.line[r.line.length-1]]);
     for(const r of Maa.roads){
       if(r.kind===2)continue;
@@ -29,7 +29,7 @@
     }
     return out;
   })();
-  const lakePart=Maa.koe?null:(()=>{
+  const lakePart=Maa.koe||iso?.c?null:(()=>{
     const {wet,level,NX,NZ,cell}=maps,data=[],index=[],id=new Map();
     const at=(i,j)=>{const o=j*NX+i;let k=id.get(o);if(k===undefined){id.set(o,k=data.length/4);data.push(X0+i*cell,level[o]>-90?level[o]:0,Z0+j*cell,min(wet[o],4))}return k};
     const quad=(i,j,s)=>{const a=at(i,j),b=at(i+s,j),c=at(i+s,j+s),d=at(i,j+s);index.push(a,b,c,a,c,d)};

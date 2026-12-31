@@ -1146,7 +1146,11 @@ Laitos.kamera=({back,pitch,g})=>{
     sizes,hamlets,around,gap,clear,onBridge,field,axis,width,sarjat,koe,
     ...(koe?{ground:()=>0,height:()=>0,slope:()=>[0,0],surface:()=>({tar:1,dirt:0,grip:1}),water:()=>-99,roadNear:()=>null,onBridge:()=>false}:{}),
     maps:{H,tar,dirt,crop,woods,wet,level,roadD,NX,NZ,X0,Z0,X1,Z1,cell},PI,TAU,random,rand,main};
-  if(koe||!globalThis.location?.search||new URLSearchParams(location.search).get('maailma')!=='iso')return laakso;
+  laakso.maailmakoe=true;
+  if(koe||!globalThis.location?.search)return laakso;
+  const valinta=new URLSearchParams(location.search),maailma=valinta.get('maailma');
+  const c=maailma==='c'&&laakso.maailmakoe;
+  if(maailma!=='iso'&&!c)return laakso;
 
     // Koetien luonnos. Paikat ja teiden taitepisteet metreinä laakson omasta nollasta.
   // Tien varren paikat viittaavat taitepisteisiin, joten risteykseen ei jää rakoa.
@@ -1185,8 +1189,200 @@ Laitos.kamera=({back,pitch,g})=>{
       ]
     };
   }
-  function teeVerkko(L){
-    const {paikat,polut,siemen}=koeluettelo(),koti=paikat.find(p=>p.laji==='laakso'),origo={x:koti.x,z:koti.z};
+  // Luettelo ja paikkakohtaiset korttelit pakataan HTML:ään. Ne luetaan
+  // vasta maailmakokeessa. Reitin muokkaus ei muuta muiden paikkojen avaimia.
+  function cLuettelo(){
+    const {siemen,paikat,tiet,jarvet=[],kohteet=[],maisemat=[]}={"siemen":394117,"paikat":[{"id":"tahkarivi","nimi":"Tähkärivi","x":0,"z":0},{"id":"mutkaposti","nimi":"Mutkaposti","x":25400,"z":17500},{"id":"mittarinne","nimi":"Mittarinne","x":9100,"z":52400},{"id":"turvelaituri","nimi":"Turvelaituri","x":29500,"z":83100},{"id":"laboratorio","nimi":"Laitos","x":23500,"z":655000},{"id":"viuluketo","nimi":"Viuluketo","x":-12000,"z":13600},{"id":"kelloharju","nimi":"Kelloharju","x":-1000,"z":27400},{"id":"ruuhinotko","nimi":"Ruuhinotko","x":-10500,"z":50300},{"id":"savikello","nimi":"Savikello","x":300,"z":72400},{"id":"riekkoaita","nimi":"Riekkoaita","x":-12100,"z":90100},{"id":"yhtyma","nimi":"Yhtymä","x":6800,"z":97200},{"id":"vaijerikentta","nimi":"Vaijerikenttä","x":57500,"z":346000},{"id":"kaikukuru","nimi":"Kaikukuru","x":1000,"z":641000}],"tiet":[{"id":"t1","alku":"tahkarivi","loppu":"mutkaposti","pisteet":[[0,1000],[2305,3164],[7179,5671],[11683,5475],[13131,3944],[18364,4300],[24332,7081],[29065,9353],[30613,12693],[28021,13733],[24946,14543],[25400,16500]]},{"id":"t2","alku":"mutkaposti","loppu":"mittarinne","pisteet":[[25400,19000],[26919,21558],[27716,26955],[25062,30528],[21829,32713],[23241,36717],[25769,40629],[23503,44745],[16573,41485],[13945,37774],[10125,39815],[7693,43849],[9342,48122],[9100,51400]]},{"id":"t3","alku":"mittarinne","loppu":"turvelaituri","pisteet":[[9100,53700],[8080,56310],[8623,59691],[12793,61745],[14855,57865],[18755,56758],[22239,60313],[22415,63371],[19756,66448],[21830,69167],[26346,68420],[30391,67781],[33599,72275],[32252,75460],[28765,76630],[29500,82000]]},{"id":"t4","alku":"turvelaituri","loppu":"yhtyma","pisteet":[[29500,84100],[32704,88425],[35042,97029],[30805,100860],[25121,101185],[21645,94910],[15756,92317],[10695,92990],[6800,95000]]},{"id":"t5","alku":"yhtyma","loppu":"vaijerikentta","pisteet":[[6800,99200],[13144,114969],[33922,136804],[30468,164901],[8047,198202],[14071,224197],[48380,257919],[61835,276823],[46758,311051],[57500,338000]]},{"id":"t6","alku":"vaijerikentta","loppu":"kaikukuru","pisteet":[[57500,355000],[70321,390664],[59614,426722],[28069,468114],[23914,498083],[35719,539743],[3775,577155],[-6824,606236],[1000,637000]]},{"id":"t7","alku":"kaikukuru","loppu":"laboratorio","pisteet":[[1000,642000],[5412,646349],[12145,644358],[16804,646250],[19600,651999],[23635,652749],[23500,654100]]},{"id":"t8","alku":"tahkarivi","loppu":"viuluketo","pisteet":[[-1200,0],[-5616,749],[-8271,4387],[-8778,9219],[-12091,11923],[-12000,12800]]},{"id":"t9","alku":"viuluketo","loppu":"kelloharju","pisteet":[[-12000,14500],[-12605,16744],[-10420,19058],[-6257,20451],[-3507,22387],[-1160,25344],[-1000,26700]]},{"id":"t10","alku":"kelloharju","loppu":"ruuhinotko","pisteet":[[-1000,28700],[-3019,31291],[-3479,35910],[-7544,38679],[-11087,42359],[-12488,45259],[-10500,49100]]},{"id":"t11","alku":"ruuhinotko","loppu":"savikello","pisteet":[[-10500,51600],[-11106,56003],[-9306,60204],[-5151,62301],[-3703,66501],[301,70400],[300,71200]]},{"id":"t12","alku":"savikello","loppu":"riekkoaita","pisteet":[[300,73500],[-2546,77863],[-7509,79754],[-10566,82788],[-12800,86161],[-12100,88900]]},{"id":"t13","alku":"riekkoaita","loppu":"yhtyma","pisteet":[[-12100,90800],[-10673,93304],[-6003,95786],[-924,95466],[4076,97267],[5700,97200]]},{"id":"t14","alku":"kelloharju","loppu":"mutkaposti","pisteet":[[200,27400],[4201,27047],[7275,21650],[11020,19415],[16322,19808],[19037,16358],[22317,17297],[24400,17500]]},{"id":"t15","alku":"ruuhinotko","loppu":"mittarinne","pisteet":[[-9900,50300],[-9500,50300],[-9102,50199],[-7912,49501],[-6331,47968],[-3671,44716],[719,44397],[3840,46616],[5482,50459],[7501,52393],[8200,52400]]},{"id":"t16","alku":"savikello","loppu":"turvelaituri","pisteet":[[1500,72400],[6075,72710],[9120,77002],[13788,79484],[17572,77319],[21737,77652],[25776,82460],[27679,83153],[28600,83100]]}],"jarvet":[{"id":"a1","x":-9400,"z":13600,"r":2340},{"id":"a2","x":-5700,"z":12500,"r":2300},{"id":"a3","x":-2100,"z":12100,"r":1980},{"id":"a4","x":1200,"z":11600,"r":1840},{"id":"a5","x":4000,"z":11300,"r":1460},{"id":"a6","x":6500,"z":11200,"r":1390},{"id":"b1","x":28300,"z":17700,"r":2620},{"id":"b2","x":32500,"z":18700,"r":3000},{"id":"b3","x":36300,"z":21000,"r":2600},{"id":"c1","x":3500,"z":36100,"r":3300},{"id":"c2","x":8450,"z":35300,"r":2350},{"id":"c3","x":12400,"z":34500,"r":1960},{"id":"d0","x":-10000,"z":50800,"r":255},{"id":"d1","x":-9500,"z":51300,"r":750},{"id":"d2","x":-7650,"z":52900,"r":2000},{"id":"d2b","x":-4350,"z":55700,"r":2770},{"id":"d3","x":-750,"z":57800,"r":2600},{"id":"d4","x":3430,"z":60150,"r":2520},{"id":"e1","x":12600,"z":50000,"r":2660},{"id":"e2","x":16800,"z":48200,"r":2300},{"id":"f1","x":28100,"z":49800,"r":3360},{"id":"f2","x":30000,"z":55400,"r":3590},{"id":"f3","x":33400,"z":61000,"r":3530},{"id":"g1","x":32400,"z":82500,"r":2650},{"id":"g2","x":34700,"z":79500,"r":1890},{"id":"h1","x":11700,"z":86800,"r":3150},{"id":"h2","x":27800,"z":93500,"r":3350},{"id":"i1","x":-23500,"z":28700,"r":6500},{"id":"i2","x":-23900,"z":73900,"r":7200},{"id":"j1","x":19000,"z":147000,"r":9400},{"id":"j2","x":30200,"z":209000,"r":13500},{"id":"j3","x":41000,"z":283000,"r":10900},{"id":"j4","x":61200,"z":322000,"r":6100},{"id":"j5","x":29600,"z":412000,"r":16000},{"id":"j6","x":42000,"z":489000,"r":12500},{"id":"j7","x":-9200,"z":558000,"r":10200},{"id":"j8","x":11400,"z":602000,"r":11100},{"id":"j9","x":11100,"z":637000,"r":5400},{"id":"j10","x":29600,"z":664000,"r":5600}],"kohteet":[{"id":"kaksoisharja","tie":"t1","osuus":0.14462,"puoli":-1,"laji":"sivutie","nimi":"Kaksi lasiharjaa","talot":[{"id":"kasvihuone","malli":"maatilat/kasvihuone","x":-46,"z":0,"a":1.570796},{"id":"aitta","malli":"maatilat/aitta","x":-39,"z":23,"a":1.570796}],"tiet":[{"id":"haara","pisteet":[[0,-66],[-14,-45],[-25,-23],[-28,2],[-24,28],[-11,47],[0,71]],"leveys":4,"sora":true}],"puut":[{"id":"koivu1","x":-55,"z":-17,"laji":1,"h":7},{"id":"koivu2","x":-64,"z":28,"laji":1,"h":9},{"id":"kuusi1","x":-41,"z":37,"laji":0,"h":9}]},{"id":"kuppipysakki","tie":"t1","osuus":0.51965,"puoli":1,"laji":"levike","nimi":"Kuppipysäkki","talot":[{"id":"kahvila","malli":"huoltoasemat/kahvila","x":26,"z":0,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":32,"z":-19,"laji":1,"h":8},{"id":"koivu2","x":35,"z":27,"laji":1,"h":10}]},{"id":"jarvikaari","tie":"t1","osuus":0.98465,"puoli":-1,"laji":"nakyma","nimi":"Järvikaari","jarvi":"b1","talot":[{"id":"paatalo","malli":"maatilat/paatalo","x":-29,"z":-21,"a":1.570796},{"id":"aitta","malli":"maatilat/aitta","x":-23,"z":13,"a":1.570796},{"id":"talo","malli":"talo","x":-33,"z":46,"a":1.720796,"i":1}],"puut":[{"id":"koivu1","x":-18,"z":-47,"laji":1,"h":10},{"id":"koivu2","x":-34,"z":-42,"laji":1,"h":8},{"id":"kivi1","x":46,"z":-12,"laji":3,"h":2},{"id":"kivi2","x":49,"z":1,"laji":3,"h":1.4},{"id":"kivi3","x":44,"z":11,"laji":3,"h":1.1},{"id":"puu1","x":45,"z":-7,"laji":2,"h":9},{"id":"puu2","x":49,"z":6,"laji":2,"h":11},{"id":"puu3","x":42,"z":15,"laji":2,"h":8},{"id":"koivu3","x":-25,"z":32,"laji":1,"h":7}]},{"id":"ylaikkunat","tie":"t2","osuus":0.0113,"puoli":1,"laji":"nakyma","nimi":"Keltainen pääty","jarvi":"b1","talot":[{"id":"pulpettimokki","malli":"mokit/pulpettimokki","x":31,"z":0,"a":-1.570796}],"puut":[{"id":"koivu1","x":22,"z":-14,"laji":1,"h":6},{"id":"kuusi1","x":44,"z":23,"laji":0,"h":13}]},{"id":"viimeinenpiha","tie":"t2","osuus":0.355,"puoli":-1,"laji":"huoltopiste","nimi":"Viimeinen piha","talot":[{"id":"rengasliike","malli":"huoltoasemat/rengasliike","x":-29,"z":0,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-64],[-8,-33],[-10,-12],[-10,14],[-8,32],[0,62]],"leveys":6,"sora":true}],"puut":[{"id":"koivu1","x":-47,"z":-44,"laji":1,"h":8},{"id":"puu1","x":-30,"z":25,"laji":2,"h":10}]},{"id":"pressunkaari","tie":"t2","osuus":0.72818,"puoli":1,"laji":"levike","nimi":"Pressun alla","talot":[{"id":"halkopino","malli":"eramaa/halkopino","x":20,"z":5,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-33],[8,-12],[8,12],[0,33]],"leveys":5,"sora":true}],"puut":[{"id":"kuusi1","x":30,"z":-11,"laji":0,"h":12},{"id":"kuusi2","x":26,"z":18,"laji":0,"h":14},{"id":"kivi1","x":22,"z":27,"laji":3,"h":1.5}]},{"id":"kaaripelti","tie":"t3","osuus":0.238,"puoli":-1,"laji":"sivutie","nimi":"Halli mäntykankaalla","talot":[{"id":"konehalli","malli":"eramaa/konehalli","x":-52,"z":0,"a":1.570796}],"tiet":[{"id":"haara","pisteet":[[0,-38],[-16,-26],[-31,-14],[-37,1],[-32,19]],"leveys":4,"sora":true}],"puut":[{"id":"kuusi1","x":-45,"z":-15,"laji":0,"h":9},{"id":"kuusi2","x":-67,"z":20,"laji":0,"h":13},{"id":"kivi1","x":-20,"z":31,"laji":3,"h":2}]},{"id":"luhtaniitty","tie":"t3","osuus":0.60592,"puoli":-1,"laji":"levike","nimi":"Lato suosaarekkeessa","talot":[{"id":"suolato","malli":"eramaa/suolato","x":-34,"z":12,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":-27,"z":-24,"laji":1,"h":7},{"id":"koivu2","x":-36,"z":-33,"laji":1,"h":9},{"id":"puu1","x":-49,"z":8,"laji":2,"h":7}]},{"id":"vaakapenger","tie":"t3","osuus":0.814,"puoli":1,"laji":"levike","nimi":"Vanha kuormavaaka","talot":[{"id":"vaakakoppi","malli":"rautatie/vaakakoppi","x":22,"z":9,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"puu1","x":29,"z":-5,"laji":2,"h":8},{"id":"koivu1","x":38,"z":23,"laji":1,"h":6}]},{"id":"koivuverho","tie":"t3","osuus":0.98865,"puoli":1,"laji":"levike","nimi":"Koivuverho","jarvi":"g1","tiet":[{"id":"levike","pisteet":[[0,-53],[8,-27],[10,0],[9,18],[0,44]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":26,"z":-15,"laji":1,"h":8},{"id":"koivu2","x":27,"z":-9,"laji":1,"h":9},{"id":"koivu3","x":50,"z":12,"laji":1,"h":10},{"id":"koivu4","x":51,"z":16,"laji":1,"h":7},{"id":"kivi1","x":22,"z":-2,"laji":3,"h":1.1},{"id":"kivi2","x":22,"z":3,"laji":3,"h":0.85}]},{"id":"tiilipumppu","tie":"t4","osuus":0.021,"puoli":1,"laji":"sivutie","nimi":"Pumppuhuoneen putket","jarvi":"g1","talot":[{"id":"pumppaamo","malli":"jarvenrannat/pumppaamo","x":58,"z":0,"a":-1.570796}],"tiet":[{"id":"haara","pisteet":[[0,36],[16,25],[31,17],[43,2],[44,-16]],"leveys":4,"sora":true}],"puut":[{"id":"koivu1","x":61,"z":-15,"laji":1,"h":10},{"id":"kuusi1","x":63,"z":16,"laji":0,"h":13},{"id":"kivi1","x":70,"z":28,"laji":3,"h":1.6}]},{"id":"pajulato","tie":"t4","osuus":0.32702,"puoli":-1,"laji":"nakyma","nimi":"Pajukon lato","talot":[{"id":"suolato","malli":"eramaa/suolato","x":-35,"z":0,"a":1.570796}],"puut":[{"id":"koivu1","x":-25,"z":-18,"laji":1,"h":7},{"id":"koivu2","x":-31,"z":12,"laji":1,"h":8}]},{"id":"kotasuora","tie":"t4","osuus":0.48822,"puoli":-1,"laji":"levike","nimi":"Kota pitkällä suoralla","talot":[{"id":"kota","malli":"eramaa/kota","x":-23,"z":-9,"a":1.570796},{"id":"halkopino","malli":"eramaa/halkopino","x":-24,"z":7,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kuusi1","x":-35,"z":-2,"laji":0,"h":11},{"id":"kuusi2","x":-39,"z":16,"laji":0,"h":13},{"id":"kivi1","x":-35,"z":28,"laji":3,"h":1.3}]},{"id":"kahdenselanmutka","tie":"t4","osuus":0.832,"puoli":-1,"laji":"levike","nimi":"Kahden selän mutka","jarvi":"h1","tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":-25,"z":-16,"laji":1,"h":8},{"id":"koivu2","x":-37,"z":25,"laji":1,"h":9},{"id":"kivi1","x":-19,"z":27,"laji":3,"h":1.2}]},{"id":"punavalkoinen","tie":"t5","osuus":0.039,"puoli":1,"laji":"huoltopiste","nimi":"Taittuva räystäs","talot":[{"id":"tienvarsi","malli":"huoltoasemat/tienvarsi","x":27,"z":0,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-64],[8,-33],[10,-12],[10,14],[8,32],[0,62]],"leveys":6,"sora":true}],"puut":[{"id":"kuusi1","x":47,"z":-43,"laji":0,"h":13},{"id":"koivu1","x":34,"z":23,"laji":1,"h":8}]},{"id":"sarkapumppu","tie":"t5","osuus":0.10772,"puoli":-1,"laji":"sivutie","nimi":"Tiilet rappauksen alla","talot":[{"id":"pumppaamo","malli":"eramaa/pumppaamo","x":-45,"z":6,"a":1.570796}],"tiet":[{"id":"haara","pisteet":[[0,-47],[-18,-29],[-31,-11],[-32,6]],"leveys":4,"sora":true}],"puut":[{"id":"koivu1","x":-33,"z":21,"laji":1,"h":6},{"id":"koivu2","x":-49,"z":25,"laji":1,"h":8},{"id":"koivu3","x":-58,"z":8,"laji":1,"h":7}]},{"id":"siniselka","tie":"t5","osuus":0.211,"puoli":-1,"laji":"levike","nimi":"Kolme sinistä viivaa","jarvi":"j1","tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kuusi1","x":-25,"z":-24,"laji":0,"h":13},{"id":"kivi1","x":-19,"z":20,"laji":3,"h":1},{"id":"kuusi2","x":-33,"z":31,"laji":0,"h":10}]},{"id":"kaksipaatya","tie":"t5","osuus":0.2841,"puoli":1,"laji":"nakyma","nimi":"Kämppäparin harjat","talot":[{"id":"kamppa","malli":"eramaa/kamppa","x":23,"z":-19,"a":-1.570796},{"id":"kamppa2","malli":"eramaa/kamppa","x":46,"z":18,"a":-1.570796}],"puut":[{"id":"kuusi1","x":19,"z":4,"laji":0,"h":14},{"id":"koivu1","x":39,"z":-27,"laji":1,"h":8}]},{"id":"suistonpesula","tie":"t5","osuus":0.3494,"puoli":-1,"laji":"sivutie","nimi":"Metsäpesula","talot":[{"id":"pesutupa","malli":"mokit/pesutupa","x":-44,"z":-8,"a":1.570796},{"id":"pariaitta","malli":"mokit/pariaitta","x":-57,"z":19,"a":1.570796}],"tiet":[{"id":"haara","pisteet":[[0,-44],[-19,-27],[-29,-10],[-34,10],[-40,26]],"leveys":4,"sora":true}],"puut":[{"id":"koivu1","x":-55,"z":-27,"laji":1,"h":7},{"id":"koivu2","x":-50,"z":5,"laji":1,"h":8},{"id":"koivu3","x":-70,"z":13,"laji":1,"h":9}]},{"id":"selanmutka","tie":"t5","osuus":0.459,"puoli":1,"laji":"levike","nimi":"Kaukoranta","jarvi":"j2","tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kivi1","x":19,"z":-28,"laji":3,"h":1.4},{"id":"puu1","x":32,"z":-21,"laji":2,"h":8},{"id":"koivu1","x":41,"z":19,"laji":1,"h":6}]},{"id":"varaluukku","tie":"t5","osuus":0.532,"puoli":-1,"laji":"huoltopiste","nimi":"Markiisin alla","talot":[{"id":"grilli","malli":"huoltoasemat/grilli","x":-23,"z":-4,"a":1.570796},{"id":"kaymala","malli":"eramaa/kaymala","x":-29,"z":12,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-64],[-8,-33],[-10,-12],[-10,14],[-8,32],[0,62]],"leveys":6,"sora":true}],"puut":[{"id":"kuusi1","x":-46,"z":45,"laji":0,"h":10},{"id":"koivu1","x":-34,"z":-14,"laji":1,"h":7}]},{"id":"pinosaari","tie":"t5","osuus":0.61151,"puoli":1,"laji":"kuriositeetti","nimi":"Halkoportaat","talot":[{"id":"halkopino","malli":"eramaa/halkopino","x":20,"z":-12,"a":-1.570796},{"id":"halkopino2","malli":"eramaa/halkopino","x":35,"z":0,"a":-1.570796},{"id":"halkopino3","malli":"eramaa/halkopino","x":50,"z":12,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-53],[8,-23],[9,0],[8,26],[0,49]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":20,"z":16,"laji":1,"h":6},{"id":"puu1","x":66,"z":20,"laji":2,"h":8},{"id":"kivi1","x":61,"z":-9,"laji":3,"h":1.1}]},{"id":"vaaranpaja","tie":"t5","osuus":0.64277,"puoli":-1,"laji":"sivutie","nimi":"Kolmihampainen katto","talot":[{"id":"konepaja","malli":"teollisuus/konepaja","x":-57,"z":5,"a":1.570796}],"tiet":[{"id":"haara","pisteet":[[0,42],[-15,26],[-28,15],[-36,1],[-36,-14]],"leveys":4,"sora":true}],"puut":[{"id":"kuusi1","x":-46,"z":-22,"laji":0,"h":10},{"id":"kuusi2","x":-56,"z":28,"laji":0,"h":13},{"id":"kivi1","x":-49,"z":32,"laji":3,"h":1.5}]},{"id":"varikkokaari","tie":"t5","osuus":0.702,"puoli":1,"laji":"huoltopiste","nimi":"Keltainen kaari","talot":[{"id":"kaarihalli","malli":"teollisuus/kaarihalli","x":29,"z":-17,"a":-1.570796},{"id":"vaakakoppi","malli":"rautatie/vaakakoppi","x":23,"z":13,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-64],[8,-33],[10,-12],[10,14],[8,32],[0,62]],"leveys":6,"sora":true}],"puut":[{"id":"koivu1","x":39,"z":17,"laji":1,"h":9},{"id":"kivi1","x":52,"z":-42,"laji":3,"h":1.3}]},{"id":"kivipalje","tie":"t5","osuus":0.795,"puoli":-1,"laji":"levike","nimi":"Kivipenger","jarvi":"j3","tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kivi1","x":-21,"z":-15,"laji":3,"h":0.9},{"id":"kivi2","x":-24,"z":-9,"laji":3,"h":1.1},{"id":"kivi3","x":-27,"z":-4,"laji":3,"h":1.4},{"id":"kivi4","x":-34,"z":13,"laji":3,"h":1.8},{"id":"kuusi1","x":-39,"z":24,"laji":0,"h":10}]},{"id":"venevarasto","tie":"t5","osuus":0.919,"puoli":1,"laji":"sivutie","nimi":"Veneet kankaalla","jarvi":"j4","talot":[{"id":"varasto","malli":"teollisuus/varasto","x":55,"z":-8,"a":-1.570796},{"id":"soutuvene","malli":"jarvenrannat/soutuvene","x":65,"z":13,"a":-0.28},{"id":"soutuvene2","malli":"jarvenrannat/soutuvene","x":70,"z":25,"a":-1.54}],"tiet":[{"id":"haara","pisteet":[[0,-59],[18,-44],[29,-24],[35,-4],[42,14],[47,34]],"leveys":4,"sora":true}],"puut":[{"id":"kuusi1","x":63,"z":-24,"laji":0,"h":9},{"id":"koivu1","x":84,"z":9,"laji":1,"h":7},{"id":"puu1","x":61,"z":37,"laji":2,"h":11}]},{"id":"linjankulma","tie":"t5","osuus":0.98717,"puoli":1,"laji":"levike","nimi":"Eristinrivi","talot":[{"id":"sahkokeskus","malli":"rautatie/sahkokeskus","x":26,"z":11,"a":-1.570796},{"id":"vaakakoppi","malli":"rautatie/vaakakoppi","x":21,"z":-10,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":36,"z":-7,"laji":1,"h":8},{"id":"koivu2","x":46,"z":-19,"laji":1,"h":6}]},{"id":"linjapari","tie":"t6","osuus":0.02581,"puoli":1,"laji":"nakyma","nimi":"Aukkojen päät","talot":[{"id":"asetinlaite","malli":"rautatie/asetinlaite","x":36,"z":13,"a":-1.570796},{"id":"sahkokeskus","malli":"rautatie/sahkokeskus","x":23,"z":-15,"a":-1.570796}],"puut":[{"id":"koivu1","x":49,"z":-13,"laji":1,"h":6},{"id":"koivu2","x":57,"z":-19,"laji":1,"h":9},{"id":"kivi1","x":47,"z":23,"laji":3,"h":1.7}]},{"id":"tyoleiri","tie":"t6","osuus":0.104,"puoli":-1,"laji":"sivutie","nimi":"Työmaan viimeinen rivi","talot":[{"id":"pariaitta","malli":"mokit/pariaitta","x":-45,"z":-23,"a":1.570796},{"id":"pariaitta2","malli":"mokit/pariaitta","x":-49,"z":-6,"a":1.570796},{"id":"sauna","malli":"mokit/sauna","x":-58,"z":18,"a":1.810796}],"tiet":[{"id":"haara","pisteet":[[0,-54],[-15,-37],[-27,-19],[-33,2],[-38,20],[-45,34]],"leveys":4,"sora":true}],"puut":[{"id":"kuusi1","x":-55,"z":-38,"laji":0,"h":11},{"id":"koivu1","x":-72,"z":-19,"laji":1,"h":8},{"id":"puu1","x":-69,"z":10,"laji":2,"h":8},{"id":"kuusi2","x":-27,"z":32,"laji":0,"h":12}]},{"id":"ojanpaa","tie":"t6","osuus":0.19245,"puoli":1,"laji":"levike","nimi":"Penkereen pää","tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kivi1","x":21,"z":-11,"laji":3,"h":1.3},{"id":"kivi2","x":27,"z":-6,"laji":3,"h":1.6},{"id":"koivu1","x":41,"z":20,"laji":1,"h":7}]},{"id":"kaksihammasta","tie":"t6","osuus":0.261,"puoli":-1,"laji":"huoltopiste","nimi":"Kaksi porrasta","talot":[{"id":"ratapaja","malli":"rautatie/ratapaja","x":-30,"z":0,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-64],[-8,-33],[-10,-12],[-10,14],[-8,32],[0,62]],"leveys":6,"sora":true}],"puut":[{"id":"kuusi1","x":-48,"z":-43,"laji":0,"h":12},{"id":"koivu1","x":-44,"z":23,"laji":1,"h":8}]},{"id":"tuulensuoja","tie":"t6","osuus":0.347,"puoli":1,"laji":"sivutie","nimi":"Kuistin varjo","talot":[{"id":"kesamokki","malli":"mokit/kesamokki","x":44,"z":-6,"a":-1.570796}],"tiet":[{"id":"haara","pisteet":[[0,-37],[16,-24],[29,-8],[30,10]],"leveys":4,"sora":true}],"puut":[{"id":"koivu1","x":50,"z":-19,"laji":1,"h":8},{"id":"kuusi1","x":33,"z":22,"laji":0,"h":14}]},{"id":"selanraja","tie":"t6","osuus":0.475,"puoli":1,"laji":"levike","nimi":"Kallion ikkuna","jarvi":"j6","tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kivi1","x":24,"z":-6,"laji":3,"h":2.4},{"id":"kivi2","x":25,"z":5,"laji":3,"h":2.7},{"id":"kuusi1","x":37,"z":25,"laji":0,"h":10}]},{"id":"viimeinenpaja","tie":"t6","osuus":0.525,"puoli":-1,"laji":"huoltopiste","nimi":"Harjanteen korjaamo","talot":[{"id":"korjaamo","malli":"huoltoasemat/korjaamo","x":-30,"z":0,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-64],[-8,-33],[-10,-12],[-10,14],[-8,32],[0,62]],"leveys":6,"sora":true}],"puut":[{"id":"puu1","x":-39,"z":-17,"laji":2,"h":8},{"id":"koivu1","x":-42,"z":48,"laji":1,"h":7}]},{"id":"kallioaukko","tie":"t6","osuus":0.594,"puoli":1,"laji":"nakyma","nimi":"Uoman vastapäät","puut":[{"id":"puu1","x":22,"z":-14,"laji":2,"h":10},{"id":"puu2","x":37,"z":-3,"laji":2,"h":9},{"id":"kivi1","x":41,"z":10,"laji":3,"h":1.3}]},{"id":"koivukota","tie":"t6","osuus":0.679,"puoli":-1,"laji":"levike","nimi":"Koivujen katve","talot":[{"id":"kota","malli":"eramaa/kota","x":-26,"z":9,"a":1.570796},{"id":"halkopino","malli":"eramaa/halkopino","x":-21,"z":-8,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":-40,"z":0,"laji":1,"h":6},{"id":"koivu2","x":-43,"z":9,"laji":1,"h":7},{"id":"koivu3","x":-38,"z":20,"laji":1,"h":6},{"id":"kivi1","x":-32,"z":-25,"laji":3,"h":1.4}]},{"id":"puuraja","tie":"t6","osuus":0.769,"puoli":1,"laji":"levike","nimi":"Matalien puiden raja","tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kivi1","x":23,"z":-17,"laji":3,"h":1.4},{"id":"kivi2","x":29,"z":-13,"laji":3,"h":1.1},{"id":"kivi3","x":31,"z":14,"laji":3,"h":1.5},{"id":"koivu1","x":-25,"z":-25,"laji":1,"h":5},{"id":"koivu2","x":-41,"z":-19,"laji":1,"h":6}]},{"id":"kivikeha","tie":"t6","osuus":0.83788,"puoli":-1,"laji":"kuriositeetti","nimi":"Avoin kivikierre","tiet":[{"id":"haara","pisteet":[[0,-42],[-19,-31],[-32,-14],[-37,3],[-35,22]],"leveys":4,"sora":true}],"puut":[{"id":"kivi1","x":-49,"z":-12,"laji":3,"h":1.3},{"id":"kivi2","x":-54,"z":-17,"laji":3,"h":1.1},{"id":"kivi3","x":-62,"z":-20,"laji":3,"h":0.8},{"id":"kivi4","x":-71,"z":-18,"laji":3,"h":1.3},{"id":"kivi5","x":-77,"z":-14,"laji":3,"h":1.2},{"id":"kivi6","x":-82,"z":-8,"laji":3,"h":1.4},{"id":"kivi7","x":-84,"z":-1,"laji":3,"h":1.1},{"id":"kivi8","x":-82,"z":7,"laji":3,"h":1},{"id":"kivi9","x":-77,"z":13,"laji":3,"h":1.3},{"id":"kivi10","x":-70,"z":16,"laji":3,"h":1},{"id":"kivi11","x":-62,"z":15,"laji":3,"h":0.9},{"id":"kivi12","x":-56,"z":11,"laji":3,"h":1.1},{"id":"kivi13","x":-53,"z":5,"laji":3,"h":1.3},{"id":"kivi14","x":-55,"z":-2,"laji":3,"h":1.4},{"id":"kivi15","x":-61,"z":-7,"laji":3,"h":1.1},{"id":"kivi16","x":-68,"z":-8,"laji":3,"h":1.3},{"id":"kivi17","x":-73,"z":-3,"laji":3,"h":1.1},{"id":"kivi18","x":-72,"z":4,"laji":3,"h":1.2},{"id":"kivi19","x":-67,"z":7,"laji":3,"h":0.9},{"id":"kivi20","x":-63,"z":3,"laji":3,"h":0.8}]},{"id":"tunturitupa","tie":"t6","osuus":0.912,"puoli":1,"laji":"sivutie","nimi":"Matalan solan tupa","talot":[{"id":"kamppa","malli":"eramaa/kamppa","x":41,"z":8,"a":-1.570796},{"id":"halkopino","malli":"eramaa/halkopino","x":55,"z":-9,"a":-1.570796}],"tiet":[{"id":"haara","pisteet":[[0,38],[15,24],[25,10],[32,-9],[38,-27]],"leveys":4,"sora":true}],"puut":[{"id":"kivi1","x":64,"z":5,"laji":3,"h":1.5},{"id":"kivi2","x":58,"z":16,"laji":3,"h":1.6},{"id":"kivi3","x":33,"z":22,"laji":3,"h":1}]},{"id":"kuruikkuna","tie":"t6","osuus":0.975,"puoli":-1,"laji":"levike","nimi":"Kurun suu","tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kivi1","x":-28,"z":-21,"laji":3,"h":1.3},{"id":"kivi2","x":-28,"z":-15,"laji":3,"h":1},{"id":"kivi3","x":-29,"z":-9,"laji":3,"h":1.6},{"id":"kivi4","x":-29,"z":7,"laji":3,"h":1.4},{"id":"kivi5","x":-31,"z":31,"laji":3,"h":1.7}]},{"id":"kallioportti","tie":"t7","osuus":0.146,"puoli":-1,"laji":"levike","nimi":"Kahden reunan väli","tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kivi1","x":-36,"z":-27,"laji":3,"h":2.2},{"id":"kivi2","x":-32,"z":16,"laji":3,"h":1.9}]},{"id":"korkeaselkama","tie":"t7","osuus":0.476,"puoli":1,"laji":"nakyma","nimi":"Kahden harjan järvi","jarvi":"j9","puut":[{"id":"kivi1","x":29,"z":-13,"laji":3,"h":2.3},{"id":"kivi2","x":35,"z":-14,"laji":3,"h":1.6},{"id":"kivi3","x":23,"z":14,"laji":3,"h":1.5}]},{"id":"tunturivarikko","tie":"t7","osuus":0.7048,"puoli":-1,"laji":"sivutie","nimi":"Viimeinen varikkotasku","talot":[{"id":"varasto","malli":"teollisuus/varasto","x":-48,"z":5,"a":1.570796}],"tiet":[{"id":"haara","pisteet":[[0,-46],[-16,-27],[-28,-9],[-29,11],[-21,25]],"leveys":4,"sora":true}],"puut":[{"id":"kivi1","x":-53,"z":-13,"laji":3,"h":1.3},{"id":"kivi2","x":-66,"z":10,"laji":3,"h":1.8},{"id":"kivi3","x":-53,"z":25,"laji":3,"h":2.1}]},{"id":"hormipari","tie":"t8","osuus":0.19796,"puoli":1,"laji":"nakyma","nimi":"Kaksi hormia","talot":[{"id":"navetta","malli":"maatilat/navetta","x":36,"z":0,"a":-1.570796}],"puut":[{"id":"koivu1","x":18,"z":-25,"laji":1,"h":7},{"id":"koivu2","x":24,"z":-34,"laji":1,"h":10},{"id":"koivu3","x":52,"z":17,"laji":1,"h":8}]},{"id":"yhteisranta","tie":"t8","osuus":0.9684,"puoli":1,"laji":"sivutie","nimi":"Kolmen oven ranta","jarvi":"a1","talot":[{"id":"pukukopit","malli":"jarvenrannat/pukukopit","x":126,"z":-8,"a":-1.570796},{"id":"soutuvene","malli":"jarvenrannat/soutuvene","x":147,"z":14,"a":-0.28}],"tiet":[{"id":"haara","pisteet":[[0,-26],[19,-14],[38,2],[57,8],[77,5],[92,-2],[105,2],[114,12],[117,30]],"leveys":4,"sora":true}],"puut":[{"id":"koivu1","x":38,"z":-15,"laji":1,"h":8},{"id":"koivu2","x":62,"z":29,"laji":1,"h":10},{"id":"koivu3","x":103,"z":-26,"laji":1,"h":8},{"id":"koivu4","x":131,"z":32,"laji":1,"h":7},{"id":"kivi1","x":151,"z":-23,"laji":3,"h":1.3}]},{"id":"holvikaari","tie":"t9","osuus":0.38138,"puoli":-1,"laji":"levike","nimi":"Kaaren alla","talot":[{"id":"paja","malli":"maatilat/paja","x":-24,"z":0,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":-34,"z":-31,"laji":1,"h":8},{"id":"kivi1","x":-25,"z":18,"laji":3,"h":1.6},{"id":"kivi2","x":-32,"z":24,"laji":3,"h":1.3}]},{"id":"kahdenkellonmaki","tie":"t9","osuus":0.75784,"puoli":1,"laji":"kuriositeetti","nimi":"Kahden kellon mäki","talot":[{"id":"funkis","malli":"huoltoasemat/funkis","x":41,"z":12,"a":-1.570796},{"id":"vastaanotto","malli":"mokit/vastaanotto","x":30,"z":-13,"a":-1.570796}],"tiet":[{"id":"haara","pisteet":[[0,-60],[12,-37],[15,-12],[21,13],[15,39],[0,63]],"leveys":4,"sora":true}],"puut":[{"id":"koivu1","x":54,"z":-6,"laji":1,"h":8},{"id":"koivu2","x":62,"z":27,"laji":1,"h":10},{"id":"kivi1","x":40,"z":-36,"laji":3,"h":1.3}]},{"id":"kausipaikka","tie":"t10","osuus":0.426,"puoli":-1,"laji":"sivutie","nimi":"Yhden vaunun kenttä","talot":[{"id":"kausivaunu","malli":"mokit/kausivaunu","x":-38,"z":-12,"a":1.820796},{"id":"pesutupa","malli":"mokit/pesutupa","x":-57,"z":10,"a":1.570796}],"tiet":[{"id":"haara","pisteet":[[0,-46],[-13,-32],[-22,-14],[-29,3],[-34,20]],"leveys":4,"sora":true}],"puut":[{"id":"kuusi1","x":-51,"z":-27,"laji":0,"h":12},{"id":"kuusi2","x":-60,"z":-12,"laji":0,"h":10},{"id":"kuusi3","x":-41,"z":29,"laji":0,"h":13}]},{"id":"vinoruutu","tie":"t10","osuus":0.75857,"puoli":1,"laji":"levike","nimi":"Huvilan vinoruutu","talot":[{"id":"huvila","malli":"mokit/huvila","x":30,"z":0,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kuusi1","x":20,"z":-15,"laji":0,"h":13},{"id":"kuusi2","x":23,"z":14,"laji":0,"h":11},{"id":"kivi1","x":37,"z":25,"laji":3,"h":1.5}]},{"id":"kohorivi","tie":"t11","osuus":0.0469,"puoli":1,"laji":"sivutie","nimi":"Verkkoaitan koukut","jarvi":"d1","talot":[{"id":"verkkoaitta","malli":"jarvenrannat/verkkoaitta","x":136,"z":0,"a":-1.570796},{"id":"soutuvene","malli":"jarvenrannat/soutuvene","x":162,"z":14,"a":-0.28}],"tiet":[{"id":"haara","pisteet":[[0,-22],[18,-11],[39,3],[56,7],[73,6],[91,-3],[107,-8],[121,-2],[130,18],[132,31]],"leveys":4,"sora":true}],"puut":[{"id":"kuusi1","x":47,"z":27,"laji":0,"h":13},{"id":"koivu1","x":98,"z":-23,"laji":1,"h":9},{"id":"koivu2","x":138,"z":-17,"laji":1,"h":8},{"id":"kivi1","x":151,"z":30,"laji":3,"h":1.5}]},{"id":"latoluukku","tie":"t11","osuus":0.80646,"puoli":1,"laji":"levike","nimi":"Pariladot","talot":[{"id":"suolato","malli":"eramaa/suolato","x":22,"z":-11,"a":-1.570796},{"id":"suolato2","malli":"eramaa/suolato","x":36,"z":13,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":33,"z":-22,"laji":1,"h":7},{"id":"koivu2","x":30,"z":33,"laji":1,"h":6}]},{"id":"vartijanpiha","tie":"t12","osuus":0.40968,"puoli":-1,"laji":"levike","nimi":"Kahden piipun piha","talot":[{"id":"metsanvartija","malli":"eramaa/metsanvartija","x":-27,"z":-9,"a":1.570796},{"id":"halkopino","malli":"eramaa/halkopino","x":-33,"z":10,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kuusi1","x":-38,"z":-28,"laji":0,"h":13},{"id":"koivu1","x":-47,"z":14,"laji":1,"h":8},{"id":"puu1","x":-35,"z":26,"laji":2,"h":9}]},{"id":"vinokatto","tie":"t12","osuus":0.827,"puoli":1,"laji":"nakyma","nimi":"Salmiakkiaukko","talot":[{"id":"kaymala","malli":"eramaa/kaymala","x":15,"z":4,"a":-1.570796}],"puut":[{"id":"kuusi1","x":27,"z":-9,"laji":0,"h":10},{"id":"kivi1","x":23,"z":16,"laji":3,"h":1.2},{"id":"puu1","x":29,"z":21,"laji":2,"h":8}]},{"id":"puutavarakaari","tie":"t13","osuus":0.3409,"puoli":1,"laji":"levike","nimi":"Pellin kaari","talot":[{"id":"konehalli","malli":"eramaa/konehalli","x":26,"z":5,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"puu1","x":41,"z":-19,"laji":2,"h":11},{"id":"kivi1","x":37,"z":19,"laji":3,"h":2.2},{"id":"kuusi1","x":30,"z":32,"laji":0,"h":12}]},{"id":"piippumutka","tie":"t13","osuus":0.782,"puoli":-1,"laji":"huoltopiste","nimi":"Vihreä taukotupa","talot":[{"id":"taukotupa","malli":"huoltoasemat/taukotupa","x":-28,"z":0,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-64],[-8,-33],[-10,-12],[-10,14],[-8,32],[0,62]],"leveys":6,"sora":true}],"puut":[{"id":"koivu1","x":-35,"z":-16,"laji":1,"h":6},{"id":"kuusi1","x":-43,"z":47,"laji":0,"h":11}]},{"id":"kahdenluukunmutka","tie":"t14","osuus":0.318,"puoli":-1,"laji":"levike","nimi":"Kaksi luukkua","talot":[{"id":"kioski","malli":"keskusta/kioski","x":-21,"z":-14,"a":1.570796},{"id":"grilli","malli":"huoltoasemat/grilli","x":-22,"z":13,"a":1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[-8,-16],[-8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":-33,"z":-15,"laji":1,"h":9},{"id":"koivu2","x":-38,"z":8,"laji":1,"h":7},{"id":"koivu3","x":-35,"z":28,"laji":1,"h":8}]},{"id":"kuivurinvarjo","tie":"t14","osuus":0.65,"puoli":1,"laji":"nakyma","nimi":"Kuivurin varjo","talot":[{"id":"kuivuri","malli":"maatilat/kuivuri","x":44,"z":0,"a":-1.570796}],"puut":[{"id":"koivu1","x":57,"z":15,"laji":1,"h":7},{"id":"koivu2","x":53,"z":26,"laji":1,"h":10}]},{"id":"venetela","tie":"t15","osuus":0.03935,"puoli":-1,"laji":"sivutie","nimi":"Veneenvetopaikka","jarvi":"d1","talot":[{"id":"verkkoaitta","malli":"jarvenrannat/verkkoaitta","x":-114,"z":-8,"a":1.570796},{"id":"soutuvene","malli":"jarvenrannat/soutuvene","x":-144,"z":12,"a":0.28},{"id":"soutuvene2","malli":"jarvenrannat/soutuvene","x":-164,"z":3,"a":1.54}],"tiet":[{"id":"haara","pisteet":[[0,33],[-14,20],[-31,2],[-47,-8],[-69,-11],[-88,0],[-104,12],[-118,20],[-128,30]],"leveys":4,"sora":true}],"puut":[{"id":"koivu1","x":-44,"z":16,"laji":1,"h":8},{"id":"kuusi1","x":-86,"z":-32,"laji":0,"h":10},{"id":"koivu2","x":-131,"z":-27,"laji":1,"h":8},{"id":"kivi1","x":-152,"z":24,"laji":3,"h":1.2}]},{"id":"ylavintti","tie":"t15","osuus":0.26084,"puoli":-1,"laji":"sivutie","nimi":"Vintin luukku","talot":[{"id":"puuverstas","malli":"teollisuus/puuverstas","x":-50,"z":8,"a":1.570796}],"tiet":[{"id":"haara","pisteet":[[0,-43],[-14,-28],[-28,-12],[-31,9],[-26,22]],"leveys":4,"sora":true}],"puut":[{"id":"koivu1","x":-57,"z":-10,"laji":1,"h":9},{"id":"kuusi1","x":-64,"z":23,"laji":0,"h":13},{"id":"koivu2","x":-37,"z":25,"laji":1,"h":7}]},{"id":"harjunsatula","tie":"t15","osuus":0.59365,"puoli":1,"laji":"levike","nimi":"Satulan aitta","talot":[{"id":"aitta","malli":"maatilat/aitta","x":21,"z":-6,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"kuusi1","x":29,"z":-18,"laji":0,"h":11},{"id":"kuusi2","x":27,"z":14,"laji":0,"h":10},{"id":"kivi1","x":41,"z":23,"laji":3,"h":1.8}]},{"id":"muuntajanmutka","tie":"t16","osuus":0.207,"puoli":-1,"laji":"nakyma","nimi":"Kapea torni","talot":[{"id":"muuntamo","malli":"teollisuus/muuntamo","x":-23,"z":0,"a":1.570796}],"puut":[{"id":"kuusi1","x":-34,"z":-18,"laji":0,"h":14},{"id":"kuusi2","x":-29,"z":13,"laji":0,"h":9}]},{"id":"kaideaukko","tie":"t16","osuus":0.69982,"puoli":1,"laji":"levike","nimi":"Näkymä suon yli","talot":[{"id":"vahtitupa","malli":"rautatie/vahtitupa","x":25,"z":-14,"a":-1.570796}],"tiet":[{"id":"levike","pisteet":[[0,-45],[8,-16],[8,14],[0,43]],"leveys":5,"sora":true}],"puut":[{"id":"koivu1","x":38,"z":-26,"laji":1,"h":6},{"id":"puu1","x":42,"z":-4,"laji":2,"h":8},{"id":"kivi1","x":28,"z":19,"laji":3,"h":1.3}]}],"maisemat":[{"tie":"t1","alku":0,"loppu":0.195,"laji":"pelto","puoli":0},{"tie":"t1","alku":0.195,"loppu":0.36,"laji":"harju","puoli":-1},{"tie":"t1","alku":0.36,"loppu":0.596,"laji":"pelto","puoli":1},{"tie":"t1","alku":0.596,"loppu":0.868,"laji":"metsa","puoli":0},{"tie":"t1","alku":0.868,"loppu":1,"laji":"ranta","puoli":1},{"tie":"t2","alku":0,"loppu":0.118,"laji":"ranta","puoli":1},{"tie":"t2","alku":0.118,"loppu":0.398,"laji":"harju","puoli":-1},{"tie":"t2","alku":0.398,"loppu":0.698,"laji":"metsa","puoli":0},{"tie":"t2","alku":0.698,"loppu":0.903,"laji":"harju","puoli":-1},{"tie":"t2","alku":0.903,"loppu":1,"laji":"metsatie","puoli":0},{"tie":"t3","alku":0,"loppu":0.094,"laji":"metsatie","puoli":0},{"tie":"t3","alku":0.094,"loppu":0.312,"laji":"harju","puoli":-1},{"tie":"t3","alku":0.312,"loppu":0.515,"laji":"metsa","puoli":1},{"tie":"t3","alku":0.515,"loppu":0.69,"laji":"suo","puoli":-1},{"tie":"t3","alku":0.69,"loppu":0.86,"laji":"metsa","puoli":1},{"tie":"t3","alku":0.86,"loppu":0.968,"laji":"suo","puoli":1},{"tie":"t3","alku":0.968,"loppu":1,"laji":"ranta","puoli":1},{"tie":"t4","alku":0,"loppu":0.087,"laji":"ranta","puoli":1},{"tie":"t4","alku":0.087,"loppu":0.166,"laji":"suo","puoli":0},{"tie":"t4","alku":0.166,"loppu":0.422,"laji":"vaara","puoli":-1},{"tie":"t4","alku":0.422,"loppu":0.585,"laji":"metsa","puoli":0},{"tie":"t4","alku":0.585,"loppu":0.782,"laji":"harju","puoli":-1},{"tie":"t4","alku":0.782,"loppu":1,"laji":"vaara","puoli":-1},{"tie":"t5","alku":0,"loppu":0.075,"laji":"metsa","puoli":0},{"tie":"t5","alku":0.075,"loppu":0.164,"laji":"suo","puoli":1},{"tie":"t5","alku":0.164,"loppu":0.247,"laji":"vaara","puoli":-1},{"tie":"t5","alku":0.247,"loppu":0.325,"laji":"metsa","puoli":0},{"tie":"t5","alku":0.325,"loppu":0.411,"laji":"suo","puoli":-1},{"tie":"t5","alku":0.411,"loppu":0.5,"laji":"harju","puoli":1},{"tie":"t5","alku":0.5,"loppu":0.594,"laji":"metsa","puoli":0},{"tie":"t5","alku":0.594,"loppu":0.683,"laji":"suo","puoli":0},{"tie":"t5","alku":0.683,"loppu":0.772,"laji":"vaara","puoli":1},{"tie":"t5","alku":0.772,"loppu":0.856,"laji":"harju","puoli":-1},{"tie":"t5","alku":0.856,"loppu":0.924,"laji":"metsa","puoli":-1},{"tie":"t5","alku":0.924,"loppu":1,"laji":"vaara","puoli":1},{"tie":"t6","alku":0,"loppu":0.065,"laji":"vaara","puoli":1},{"tie":"t6","alku":0.065,"loppu":0.146,"laji":"metsa","puoli":0},{"tie":"t6","alku":0.146,"loppu":0.233,"laji":"suo","puoli":-1},{"tie":"t6","alku":0.233,"loppu":0.315,"laji":"vaara","puoli":-1},{"tie":"t6","alku":0.315,"loppu":0.393,"laji":"metsa","puoli":0},{"tie":"t6","alku":0.393,"loppu":0.477,"laji":"harju","puoli":1},{"tie":"t6","alku":0.477,"loppu":0.564,"laji":"suo","puoli":1},{"tie":"t6","alku":0.564,"loppu":0.644,"laji":"vaara","puoli":0},{"tie":"t6","alku":0.644,"loppu":0.744,"laji":"metsa","puoli":0},{"tie":"t6","alku":0.744,"loppu":0.807,"laji":"tunturi","puoli":-1},{"tie":"t6","alku":0.807,"loppu":0.892,"laji":"rakka","puoli":1},{"tie":"t6","alku":0.892,"loppu":0.957,"laji":"tunturi","puoli":0},{"tie":"t6","alku":0.957,"loppu":1,"laji":"kuru","puoli":1},{"tie":"t7","alku":0,"loppu":0.245,"laji":"kuru","puoli":1},{"tie":"t7","alku":0.245,"loppu":0.54,"laji":"tunturi","puoli":1},{"tie":"t7","alku":0.54,"loppu":0.817,"laji":"rakka","puoli":-1},{"tie":"t7","alku":0.817,"loppu":1,"laji":"tunturi","puoli":0},{"tie":"t8","alku":0,"loppu":0.32,"laji":"pelto","puoli":0},{"tie":"t8","alku":0.32,"loppu":0.796,"laji":"niitty","puoli":-1},{"tie":"t8","alku":0.796,"loppu":1,"laji":"ranta","puoli":1},{"tie":"t9","alku":0,"loppu":0.29,"laji":"niitty","puoli":1},{"tie":"t9","alku":0.29,"loppu":0.63,"laji":"pelto","puoli":-1},{"tie":"t9","alku":0.63,"loppu":1,"laji":"harju","puoli":0},{"tie":"t10","alku":0,"loppu":0.25,"laji":"harju","puoli":-1},{"tie":"t10","alku":0.25,"loppu":0.68,"laji":"metsa","puoli":0},{"tie":"t10","alku":0.68,"loppu":1,"laji":"ranta","puoli":1},{"tie":"t11","alku":0,"loppu":0.193,"laji":"ranta","puoli":1},{"tie":"t11","alku":0.193,"loppu":0.73,"laji":"metsa","puoli":-1},{"tie":"t11","alku":0.73,"loppu":1,"laji":"suo","puoli":1},{"tie":"t12","alku":0,"loppu":0.25,"laji":"suo","puoli":-1},{"tie":"t12","alku":0.25,"loppu":0.58,"laji":"metsa","puoli":0},{"tie":"t12","alku":0.58,"loppu":0.75,"laji":"vaara","puoli":1},{"tie":"t12","alku":0.75,"loppu":1,"laji":"metsatie","puoli":0},{"tie":"t13","alku":0,"loppu":0.273,"laji":"metsatie","puoli":0},{"tie":"t13","alku":0.273,"loppu":0.64,"laji":"vaara","puoli":-1},{"tie":"t13","alku":0.64,"loppu":1,"laji":"metsa","puoli":1},{"tie":"t14","alku":0,"loppu":0.23,"laji":"harju","puoli":-1},{"tie":"t14","alku":0.23,"loppu":0.54,"laji":"metsa","puoli":0},{"tie":"t14","alku":0.54,"loppu":0.82,"laji":"pelto","puoli":1},{"tie":"t14","alku":0.82,"loppu":1,"laji":"niitty","puoli":-1},{"tie":"t15","alku":0,"loppu":0.14,"laji":"ranta","puoli":-1},{"tie":"t15","alku":0.14,"loppu":0.45,"laji":"metsa","puoli":-1},{"tie":"t15","alku":0.45,"loppu":0.769,"laji":"harju","puoli":1},{"tie":"t15","alku":0.769,"loppu":1,"laji":"metsatie","puoli":0},{"tie":"t16","alku":0,"loppu":0.25,"laji":"metsa","puoli":0},{"tie":"t16","alku":0.25,"loppu":0.57,"laji":"suo","puoli":-1},{"tie":"t16","alku":0.57,"loppu":0.83,"laji":"harju","puoli":1},{"tie":"t16","alku":0.83,"loppu":1,"laji":"suo","puoli":1}]};
+    const korttelit={"kelloharju":{"id":"kelloharju","talot":[{"id":"pajamaen-tupa","malli":"talo","x":22,"z":-145,"a":-1.151917,"i":1},{"id":"kellohuolto","malli":"huoltoasemat/funkis","x":-18,"z":-114,"a":2.216568},{"id":"paja","malli":"huoltoasemat/korjaamo","x":-54,"z":-109,"a":-1.605703},{"id":"rinnetalo","malli":"talo","x":-89,"z":-83,"a":1.937315,"i":0},{"id":"rinnetalon-vaja","malli":"vaja","x":-103,"z":-95,"a":1.169371,"i":1},{"id":"etelapaaty","malli":"kerros","x":21,"z":-93,"a":-1.43117,"i":0},{"id":"alarivi","malli":"keskusta/liikerivi","x":-17,"z":-55,"a":1.570796},{"id":"alakauppa","malli":"kauppa","x":17,"z":-56,"a":-1.640609,"i":1},{"id":"kulma","malli":"keskusta/kulmatalo","x":16,"z":-22,"a":-1.27409},{"id":"kelloseppa","malli":"keskusta/liiketalo","x":-18,"z":18,"a":2.303835},{"id":"torikioski","malli":"keskusta/kioski","x":-40,"z":-10,"a":0.488692},{"id":"konttori","malli":"keskusta/tiilikonttori","x":-59,"z":-15,"a":0.383972},{"id":"puoti","malli":"keskusta/puoti","x":-37,"z":17,"a":2.75762},{"id":"toripaaty","malli":"kerros","x":-17,"z":-18.7,"a":1.570796,"i":0},{"id":"teatteri","malli":"keskusta/elokuvateatteri","x":18,"z":19,"a":-2.268928},{"id":"takapiha","malli":"mokit/vastaanotto","x":-58,"z":25,"a":2.722714},{"id":"puistotalo","malli":"kerros","x":-92,"z":6,"a":1.623156,"i":1},{"id":"kivipiha","malli":"talo","x":-68,"z":55,"a":2.740167,"i":1},{"id":"puistotupa","malli":"talo","x":-37,"z":65,"a":2.80998,"i":0},{"id":"kahvila","malli":"huoltoasemat/kahvila","x":51,"z":-16,"a":0.191986},{"id":"koivula","malli":"kerros","x":91,"z":36,"a":-1.780236,"i":0},{"id":"ylapuoti","malli":"keskusta/puutalo","x":29,"z":50,"a":-1.850049},{"id":"metsala","malli":"talo","x":68,"z":82,"a":-2.478368,"i":0},{"id":"harjuntalo","malli":"kerros","x":-21,"z":92,"a":1.780236,"i":1},{"id":"kellopaaty","malli":"rautatie/asema","x":23,"z":117,"a":-2.460914},{"id":"piharakennus","malli":"vaja","x":47,"z":128,"a":1.047198,"i":0},{"id":"harjula","malli":"talo","x":-21,"z":137,"a":1.239184,"i":1},{"id":"ylatupa","malli":"talo","x":36,"z":164,"a":-3.01942,"i":0}],"tiet":[{"id":"pajalenkki","leveys":5,"sora":true,"pisteet":[[0,-146],[-34,-149],[-64,-136],[-76,-111],[-69,-86],[-43,-74],[0,-72]]},{"id":"lehmuskaari","leveys":5.5,"pisteet":[[0,-38],[-31,-38],[-61,-35],[-79,-12],[-77,16],[-59,41],[-31,49],[0,44]]},{"id":"torikatu","leveys":7,"pisteet":[[0,0],[-21,0],[-49,5],[-77,16]]},{"id":"parvekekatu","leveys":5.5,"pisteet":[[46,0],[69,22],[74,48],[58,70],[29,82],[0,84]]},{"id":"ylapiha","leveys":4.5,"sora":true,"pisteet":[[0,98],[31,93],[58,103],[68,124],[56,145],[29,152],[0,148]]}],"puut":[{"id":"pajakaari","x":-26,"z":-132,"laji":1,"h":7.8},{"id":"pajakaari-kivi","x":-24,"z":-136,"laji":3,"h":1.3},{"id":"korjaamon-kuusi","x":-36,"z":-99,"laji":0,"h":12.1},{"id":"pajakallio","x":-30,"z":-101,"laji":3,"h":2.4},{"id":"pajapuu","x":-11,"z":-106,"laji":1,"h":7.7},{"id":"alikulma","x":-9.5,"z":-66.4,"laji":1,"h":6.4},{"id":"kaupan-pihlaja","x":10,"z":-66,"laji":1,"h":7},{"id":"liikepiha","x":-9.5,"z":-45,"laji":0,"h":6.5},{"id":"torinreuna","x":-10,"z":30,"laji":1,"h":8},{"id":"kellopuun-pari","x":-20,"z":33,"laji":1,"h":10.6},{"id":"takapihankuusi","x":-26,"z":30,"laji":0,"h":12.9},{"id":"toriaukion-koivu","x":-25,"z":9,"laji":1,"h":7.6},{"id":"ylapihan-koivu","x":38,"z":132,"laji":1,"h":9.3},{"id":"saattokuusi","x":55,"z":83,"laji":0,"h":12.7},{"id":"notkon-kuusi","x":64,"z":-37,"laji":0,"h":13.2},{"id":"notkon-kivi","x":60,"z":-32,"laji":3,"h":2.2},{"id":"koivulan-puu","x":105,"z":46,"laji":1,"h":8.5},{"id":"mutkan-kuusi","x":107,"z":55,"laji":0,"h":13.7},{"id":"saareke","x":113,"z":45,"laji":0,"h":11.3},{"id":"pajatien-koivu","x":12,"z":-125,"laji":1,"h":7.8},{"id":"pihakuusi","x":34,"z":-152,"laji":0,"h":13},{"id":"pieni-kuusi","x":40,"z":-148,"laji":0,"h":8.5},{"id":"pajan-pihlaja","x":-36,"z":-124,"laji":1,"h":8.5},{"id":"pellin-kivi","x":-39,"z":-117,"laji":3,"h":1.8},{"id":"kuistin-koivu","x":-76,"z":-67,"laji":1,"h":9.3},{"id":"kapeikko","x":-62,"z":-97,"laji":0,"h":8},{"id":"tupakuusi","x":-102,"z":-73,"laji":0,"h":14.4},{"id":"pihlajapari","x":-39,"z":-86,"laji":1,"h":7.8},{"id":"etelakuusi","x":29,"z":-77,"laji":0,"h":11.4},{"id":"kaupan-koivu","x":28,"z":-62,"laji":1,"h":8.3},{"id":"kulmakoivu","x":13,"z":-39,"laji":1,"h":7.4},{"id":"markiisi","x":-31,"z":-24,"laji":1,"h":6.6},{"id":"toriaukion-puu","x":-28,"z":-8.2,"laji":1,"h":6.6},{"id":"kaivopuu","x":-30,"z":8,"laji":1,"h":6.5},{"id":"konttorikoivu","x":-47,"z":-26,"laji":1,"h":9.7},{"id":"teatterikoivu","x":32,"z":13,"laji":1,"h":9},{"id":"tiilipiha","x":14,"z":36,"laji":0,"h":8.4},{"id":"kioskikoivu","x":-51,"z":-4,"laji":1,"h":7.1},{"id":"kellopiha","x":-49,"z":18,"laji":1,"h":7.5},{"id":"mutka","x":-64,"z":1,"laji":0,"h":8.7},{"id":"lohkare","x":-39,"z":30,"laji":3,"h":1.9},{"id":"pihakallio","x":-43,"z":32,"laji":3,"h":2.4},{"id":"kalliokuusi","x":-46,"z":27,"laji":0,"h":10.6},{"id":"lehmus","x":-87,"z":-31,"laji":1,"h":10.3},{"id":"puistotie","x":-82,"z":32,"laji":1,"h":9.2},{"id":"puistokuusi","x":-100,"z":24,"laji":0,"h":13.3},{"id":"puistometsikko","x":-108,"z":16,"laji":0,"h":9.5},{"id":"puistonkoivu","x":-92,"z":-16,"laji":1,"h":10.5},{"id":"puistopari","x":-102,"z":-21,"laji":1,"h":8.7},{"id":"ylakoivu","x":-25,"z":57,"laji":1,"h":8.2},{"id":"harjukuusi","x":-53,"z":77,"laji":0,"h":14.1},{"id":"harjunpari","x":-60,"z":80,"laji":0,"h":9.3},{"id":"harjukivi","x":-52,"z":68,"laji":3,"h":2.1},{"id":"mutkakoivu","x":56,"z":29,"laji":1,"h":8.5},{"id":"kujanpaaty","x":42,"z":65,"laji":1,"h":10.1},{"id":"parvekekoivu","x":84,"z":58,"laji":1,"h":8.7},{"id":"kahvipuu","x":65,"z":-18,"laji":1,"h":7.7},{"id":"kahvikuusi","x":68,"z":-29,"laji":0,"h":10.4},{"id":"naapurikoivu","x":16,"z":62,"laji":1,"h":6.4},{"id":"rinnekoivu","x":-13,"z":71,"laji":1,"h":8.6},{"id":"maenkuusi","x":-38,"z":104,"laji":0,"h":12.5},{"id":"vanhakoivu","x":-19,"z":118,"laji":1,"h":9.2},{"id":"kirjekivi","x":-33,"z":125,"laji":3,"h":2.2},{"id":"harjanteen-reuna","x":41,"z":111,"laji":1,"h":8.6},{"id":"saattokoivu","x":10,"z":116,"laji":1,"h":7.8},{"id":"pihakoivu","x":26,"z":104,"laji":1,"h":7.6},{"id":"ylapihan-kivi","x":31,"z":105,"laji":3,"h":2},{"id":"pihapuu","x":26,"z":134,"laji":1,"h":9.6},{"id":"ylakuusi","x":76,"z":144,"laji":0,"h":13.5},{"id":"kivikko","x":79,"z":139,"laji":3,"h":2.3},{"id":"ylametsa","x":82,"z":132,"laji":0,"h":11.1},{"id":"ylamaa","x":-31,"z":150,"laji":0,"h":14.2},{"id":"ylatien-puu","x":21,"z":162,"laji":1,"h":8.4}]},"laboratorio":{"id":"laboratorio","talot":[{"id":"alarinne","malli":"kerros","x":-47,"z":-96,"a":2.77,"i":0},{"id":"ylakaari","malli":"kerros","x":-111,"z":-110,"a":0.12,"i":1},{"id":"huoltovaja","malli":"vaja","x":-146,"z":-116,"a":0.36,"i":0},{"id":"vastaanotto","malli":"teollisuus/konttori","x":-26,"z":-21,"a":3.141593},{"id":"pajahalli","malli":"teollisuus/konepaja","x":-54,"z":-15,"a":-2.962},{"id":"huoltokaari","malli":"teollisuus/kaarihalli","x":-78,"z":4,"a":-2.16},{"id":"lampokeskus","malli":"teollisuus/lampokeskus","x":-80,"z":27,"a":-1.45},{"id":"lastaus","malli":"teollisuus/lahettamo","x":-52,"z":42,"a":-0.1},{"id":"muuntaja","malli":"teollisuus/muuntamo","x":-23,"z":46,"a":-0.13},{"id":"varasto","malli":"teollisuus/varasto","x":-118,"z":-17,"a":1.04},{"id":"sahkohalli","malli":"teollisuus/konepaja","x":37,"z":-2,"a":3.141593},{"id":"syotto","malli":"teollisuus/muuntamo","x":54,"z":-32,"a":-0.22},{"id":"taukopaikka","malli":"eramaa/kota","x":-120,"z":110,"a":-2.35},{"id":"laitehalli","malli":"teollisuus/konepaja","x":42,"z":132,"a":2.78},{"id":"ylavarasto","malli":"teollisuus/varasto","x":82,"z":151,"a":3.02},{"id":"kaarihalli","malli":"teollisuus/kaarihalli","x":107,"z":154,"a":3.141593},{"id":"porttirakennus","malli":"teollisuus/konttori","x":124,"z":117,"a":0.13},{"id":"kaari-ita","malli":"teollisuus/kaarihalli","x":146,"z":119,"a":0.25}],"tiet":[{"id":"asuntotie","pisteet":[[0,-123],[-31,-123],[-55,-115],[-75,-94],[-97,-87],[-122,-90],[-141,-101]],"leveys":5.2},{"id":"huoltokeha","pisteet":[[0,-37],[-32,-37],[-70,-29],[-91,-12],[-103,11],[-100,31],[-85,49],[-58,58],[-28,61],[0,61]],"leveys":7},{"id":"sahkopiha","pisteet":[[0,-16],[18,-16],[33,-19],[52,-19]],"leveys":5},{"id":"louhikkopolku","pisteet":[[-103,11],[-131,17],[-147,32],[-156,54],[-151,80],[-132,97]],"leveys":4,"sora":true},{"id":"kahdeksikon-etuajo","pisteet":[[0,110],[20,110],[43,114],[66,128],[87,135],[117,135],[135,143],[149,151],[162,149],[167,134]],"leveys":6.4}],"puut":[{"id":"kurunreuna-1","x":-18,"z":-161,"laji":3,"h":3.8},{"id":"kurunreuna-2","x":-22,"z":-164,"laji":3,"h":2.3},{"id":"kurunreuna-3","x":-25,"z":-159,"laji":1,"h":6},{"id":"kurunreuna-4","x":-15,"z":-155,"laji":3,"h":2},{"id":"kurunreuna-5","x":-29,"z":-153,"laji":0,"h":8.2},{"id":"kurunreuna-6","x":15,"z":-156,"laji":3,"h":2.9},{"id":"kurunreuna-7","x":19,"z":-156,"laji":3,"h":1.5},{"id":"kurunreuna-8","x":21,"z":-161,"laji":1,"h":5.3},{"id":"asuntopiha-1","x":-28,"z":-107,"laji":1,"h":6.6},{"id":"asuntopiha-2","x":-37,"z":-108,"laji":1,"h":5.1},{"id":"asuntopiha-3","x":-45,"z":-135,"laji":0,"h":8.5},{"id":"asuntopiha-4","x":-59,"z":-130,"laji":1,"h":5.7},{"id":"asuntopiha-5","x":-88,"z":-111,"laji":1,"h":6.3},{"id":"asuntopiha-6","x":-92,"z":-116,"laji":1,"h":5},{"id":"asuntopiha-7","x":-131,"z":-107,"laji":3,"h":2.6},{"id":"asuntopiha-8","x":-135,"z":-115,"laji":0,"h":7.8},{"id":"asuntopiha-9","x":-149,"z":-91,"laji":3,"h":3.2},{"id":"asuntopiha-10","x":-154,"z":-89,"laji":3,"h":1.7},{"id":"leikkaus-1","x":-67,"z":-65,"laji":3,"h":2.4},{"id":"leikkaus-2","x":-62,"z":-67,"laji":3,"h":1.8},{"id":"leikkaus-3","x":-70,"z":-69,"laji":0,"h":7.9},{"id":"leikkaus-4","x":-75,"z":-65,"laji":3,"h":3.6},{"id":"leikkaus-5","x":-81,"z":-61,"laji":3,"h":3},{"id":"leikkaus-6","x":-81,"z":-55,"laji":1,"h":5.5},{"id":"leikkaus-7","x":-88,"z":-57,"laji":3,"h":2.2},{"id":"leikkaus-8","x":-18,"z":-51,"laji":1,"h":6.2},{"id":"leikkaus-9","x":-25,"z":-54,"laji":1,"h":5.4},{"id":"huoltopiha-1","x":-14,"z":-11,"laji":1,"h":5.8},{"id":"huoltopiha-2","x":-34,"z":-7,"laji":1,"h":5.3},{"id":"huoltopiha-3","x":-46,"z":12,"laji":3,"h":2.8},{"id":"huoltopiha-4","x":-51,"z":9,"laji":3,"h":2.3},{"id":"huoltopiha-5","x":-56,"z":6,"laji":1,"h":5.9},{"id":"huoltopiha-6","x":-52,"z":15,"laji":3,"h":1.7},{"id":"huoltopiha-7","x":-114,"z":33,"laji":1,"h":6},{"id":"huoltopiha-8","x":-121,"z":37,"laji":3,"h":3.8},{"id":"huoltopiha-9","x":-123,"z":42,"laji":3,"h":2.4},{"id":"satula-1","x":-141,"z":58,"laji":3,"h":3.1},{"id":"satula-2","x":-135,"z":62,"laji":3,"h":2.2},{"id":"satula-3","x":-132,"z":68,"laji":1,"h":4.7},{"id":"satula-4","x":-141,"z":74,"laji":3,"h":2.8},{"id":"satula-5","x":-161,"z":85,"laji":3,"h":3.6},{"id":"satula-6","x":-156,"z":92,"laji":3,"h":2.3},{"id":"satula-7","x":-135,"z":117,"laji":3,"h":3.1},{"id":"satula-8","x":-131,"z":121,"laji":3,"h":1.7},{"id":"satula-9","x":-110,"z":114,"laji":1,"h":5.1},{"id":"satula-10","x":-102,"z":109,"laji":3,"h":2.9},{"id":"satula-11","x":-105,"z":104,"laji":3,"h":1.8},{"id":"kaannos-1","x":-25,"z":89,"laji":1,"h":5.5},{"id":"kaannos-2","x":-33,"z":90,"laji":3,"h":2.1},{"id":"kaannos-3","x":-34,"z":94,"laji":3,"h":3.5},{"id":"kaannos-4","x":15,"z":122,"laji":3,"h":3.2},{"id":"kaannos-5","x":20,"z":125,"laji":1,"h":6.3},{"id":"kaannos-6","x":19,"z":130,"laji":3,"h":1.8},{"id":"kaannos-7","x":24,"z":131,"laji":3,"h":2.4},{"id":"kaannos-8","x":55,"z":107,"laji":3,"h":3.8},{"id":"kaannos-9","x":61,"z":110,"laji":3,"h":2.8},{"id":"kaannos-10","x":62,"z":114,"laji":1,"h":5.7},{"id":"kaannos-11","x":68,"z":113,"laji":3,"h":3.1},{"id":"ylapiha-1","x":91,"z":119,"laji":3,"h":2.1},{"id":"ylapiha-2","x":95,"z":122,"laji":1,"h":5.2},{"id":"ylapiha-3","x":99,"z":120,"laji":3,"h":3.4},{"id":"ylapiha-4","x":126,"z":151,"laji":3,"h":2.7},{"id":"ylapiha-5","x":131,"z":156,"laji":3,"h":3.5},{"id":"ylapiha-6","x":136,"z":155,"laji":1,"h":5.8},{"id":"ylapiha-7","x":140,"z":163,"laji":3,"h":1.8},{"id":"ylapiha-8","x":147,"z":166,"laji":3,"h":2.6},{"id":"ylapiha-9","x":156,"z":166,"laji":1,"h":4.6},{"id":"kynnys-1","x":20,"z":-33,"laji":3,"h":3.8},{"id":"kynnys-2","x":26,"z":-34,"laji":3,"h":2.7},{"id":"kynnys-3","x":29,"z":-38,"laji":3,"h":2},{"id":"kynnys-4","x":34,"z":-32,"laji":1,"h":6.1},{"id":"kynnys-5","x":41,"z":-36,"laji":3,"h":3.3},{"id":"kynnys-6","x":57,"z":1,"laji":3,"h":2.9},{"id":"kynnys-7","x":54,"z":6,"laji":3,"h":1.9},{"id":"kynnys-8","x":52,"z":2,"laji":1,"h":5.6},{"id":"niska-1","x":16,"z":24,"laji":1,"h":5.4},{"id":"niska-2","x":15,"z":31,"laji":3,"h":3.2},{"id":"niska-3","x":19,"z":36,"laji":3,"h":2.3},{"id":"niska-4","x":14,"z":79,"laji":3,"h":3.6},{"id":"niska-5","x":18,"z":82,"laji":3,"h":2.5},{"id":"niska-6","x":21,"z":86,"laji":1,"h":5.3},{"id":"sisapiha-1","x":96,"z":-88,"laji":3,"h":3.6},{"id":"sisapiha-2","x":100,"z":-94,"laji":3,"h":2.8},{"id":"sisapiha-3","x":104,"z":-96,"laji":1,"h":5.3},{"id":"sisapiha-4","x":115,"z":-102,"laji":3,"h":3.5},{"id":"sisapiha-5","x":120,"z":-101,"laji":3,"h":1.8},{"id":"sisapiha-6","x":108,"z":39,"laji":3,"h":3.4},{"id":"sisapiha-7","x":114,"z":38,"laji":1,"h":6.3},{"id":"sisapiha-8","x":132,"z":48,"laji":1,"h":5.7},{"id":"alavalli-1","x":61,"z":-152,"laji":1,"h":6.6},{"id":"alavalli-2","x":67,"z":-151,"laji":3,"h":3.3},{"id":"alavalli-3","x":72,"z":-155,"laji":3,"h":2.8},{"id":"alavalli-4","x":77,"z":-155,"laji":3,"h":1.7},{"id":"alavalli-5","x":84,"z":-158,"laji":1,"h":4.7}]},"mittarinne":{"id":"mittarinne","talot":[{"id":"tutkimusasema","malli":"eramaa/metsanvartija","x":-42,"z":49,"a":2.95},{"id":"saakoju","malli":"rautatie/vaakakoppi","x":26,"z":47,"a":-2.29},{"id":"taimihuone","malli":"maatilat/kasvihuone","x":-63,"z":75,"a":-0.36},{"id":"koekota","malli":"eramaa/kota","x":127,"z":-32,"a":-2.42},{"id":"kotapuut","malli":"eramaa/halkopino","x":135,"z":-44,"a":-1.37},{"id":"asuntola","malli":"kerros","x":-114,"z":-83,"a":1.19,"i":1},{"id":"majoitus","malli":"mokit/pariaitta","x":52,"z":91,"a":2.73},{"id":"tutkijan-talo","malli":"talo","x":33,"z":118,"a":-1.19,"i":1},{"id":"huoltohalli","malli":"eramaa/konehalli","x":-81,"z":-33,"a":1.12},{"id":"verstas","malli":"teollisuus/puuverstas","x":-42,"z":-55,"a":-0.34},{"id":"kalustovaja","malli":"vaja","x":-25,"z":49,"a":3.38}],"tiet":[{"id":"asematie","leveys":4.4,"sora":true,"pisteet":[[0,31],[-23,35],[-50,31],[-73,39],[-85,63],[-77,90],[-55,104],[-30,103],[0,89]]},{"id":"kotapolku","leveys":4,"sora":true,"pisteet":[[0,-103],[23,-105],[47,-93],[68,-71],[96,-63],[116,-44]]},{"id":"asuntolantie","leveys":4.3,"sora":true,"pisteet":[[-117,0],[-114,-25],[-97,-50],[-94,-77],[-80,-101],[-53,-116],[-26,-111],[0,-126]]},{"id":"huoltotie","leveys":4.4,"sora":true,"pisteet":[[-59,0],[-64,-19],[-52,-35],[-28,-36],[0,-52]]},{"id":"majoitustie","leveys":4,"sora":true,"pisteet":[[0,66],[21,66],[49,72],[69,89],[66,111],[47,128],[23,137],[0,134]]}],"puut":[{"id":"mittakuusi-1","x":19,"z":23,"laji":0,"h":5.5},{"id":"mittakuusi-2","x":27,"z":17,"laji":0,"h":6.2},{"id":"mittakuusi-3","x":35,"z":11,"laji":0,"h":7.3},{"id":"mittakuusi-4","x":43,"z":5,"laji":0,"h":8.5},{"id":"mittakuusi-5","x":51,"z":-1,"laji":0,"h":9.3},{"id":"mittakuusi-6","x":59,"z":-7,"laji":0,"h":10.4},{"id":"mittakuusi-7","x":67,"z":-13,"laji":0,"h":11.3},{"id":"mittakuusi-8","x":75,"z":-19,"laji":0,"h":12.4},{"id":"mittakuusi-9","x":83,"z":-25,"laji":0,"h":13.4},{"id":"mittakuusi-10","x":91,"z":-31,"laji":0,"h":14},{"id":"mittakuusi-11","x":99,"z":-37,"laji":0,"h":15.2},{"id":"mittakoivu-1","x":39,"z":33,"laji":1,"h":4.9},{"id":"mittakoivu-2","x":47,"z":27,"laji":1,"h":5.6},{"id":"mittakoivu-3","x":55,"z":21,"laji":1,"h":6.4},{"id":"mittakoivu-4","x":63,"z":15,"laji":1,"h":7.1},{"id":"mittakoivu-5","x":71,"z":9,"laji":1,"h":7.7},{"id":"mittakoivu-6","x":79,"z":3,"laji":1,"h":8.1},{"id":"mittakoivu-7","x":87,"z":-3,"laji":1,"h":8.7},{"id":"mittakoivu-8","x":95,"z":-9,"laji":1,"h":9.8},{"id":"mittakoivu-9","x":103,"z":-15,"laji":1,"h":10.4},{"id":"mittakoivu-10","x":111,"z":-21,"laji":1,"h":10.8},{"id":"ylakivi-a","x":15,"z":26,"laji":3,"h":1.5},{"id":"ylakivi-b","x":35,"z":36,"laji":3,"h":1.5},{"id":"alakivi-a","x":103,"z":-40,"laji":3,"h":1.7},{"id":"alakivi-b","x":115,"z":-24,"laji":3,"h":1.7},{"id":"aseman-koivu","x":-54,"z":48,"laji":1,"h":10.3},{"id":"aseman-kuusi","x":-61,"z":54,"laji":0,"h":15.2},{"id":"aseman-tausta","x":-47,"z":64,"laji":0,"h":12.6},{"id":"parikoivu","x":-40,"z":68,"laji":1,"h":8.7},{"id":"taimiston-suoja","x":-71,"z":56,"laji":0,"h":13.9},{"id":"taimiston-suoja-b","x":-73,"z":65,"laji":0,"h":9.3},{"id":"ahdekivi","x":-31,"z":15,"laji":3,"h":2.4},{"id":"ahde-a","x":-36,"z":12,"laji":0,"h":14.2},{"id":"ahde-b","x":-26,"z":17,"laji":1,"h":8.8},{"id":"ahde-c","x":-19,"z":67,"laji":0,"h":12.2},{"id":"ahde-d","x":-23,"z":75,"laji":0,"h":15.3},{"id":"ahde-e","x":-32,"z":74,"laji":0,"h":9.7},{"id":"kaarron-vartija","x":51,"z":-40,"laji":0,"h":13.8},{"id":"kaarron-koivu","x":59,"z":-48,"laji":1,"h":7.8},{"id":"kaarron-kivi","x":54,"z":-44,"laji":3,"h":1.3},{"id":"kota-kuusi","x":124,"z":-15,"laji":0,"h":16.3},{"id":"kota-taimi","x":138,"z":-21,"laji":1,"h":5.8},{"id":"kota-lohkare","x":142,"z":-27,"laji":3,"h":2.3},{"id":"kannas-a","x":37,"z":-72,"laji":0,"h":14.1},{"id":"kannas-b","x":29,"z":-85,"laji":1,"h":9.2},{"id":"kannas-c","x":19,"z":-76,"laji":0,"h":11.6},{"id":"kannas-d","x":39,"z":-58,"laji":0,"h":14.3},{"id":"kannas-e","x":46,"z":-64,"laji":3,"h":1.9},{"id":"alakuusi","x":104,"z":-82,"laji":0,"h":12.7},{"id":"alanko","x":111,"z":-99,"laji":0,"h":9.3},{"id":"kummun-koivu","x":93,"z":-95,"laji":1,"h":7.1},{"id":"pihakoivu","x":-65,"z":-88,"laji":1,"h":9.2},{"id":"rajakuusi","x":-82,"z":-64,"laji":0,"h":13.4},{"id":"majoituskoivu","x":39,"z":95,"laji":1,"h":8},{"id":"majoituskuusi","x":22,"z":94,"laji":0,"h":11.7},{"id":"suojapuusto-a","x":19,"z":107,"laji":0,"h":15.6},{"id":"suojapuusto-b","x":26,"z":80,"laji":0,"h":12.2},{"id":"suojapuusto-c","x":39,"z":53,"laji":1,"h":9.9},{"id":"suojapuusto-d","x":56,"z":52,"laji":0,"h":15.8},{"id":"asuntola-koivu","x":-109,"z":-64,"laji":1,"h":10.1},{"id":"asuntola-lohkare","x":-118,"z":-66,"laji":3,"h":2.4},{"id":"asuntola-taimi","x":-125,"z":-71,"laji":0,"h":7.5},{"id":"metsurin-kuusi","x":-48,"z":-93,"laji":0,"h":14.9},{"id":"metsurin-koivu","x":-54,"z":-103,"laji":1,"h":9.4},{"id":"tutkijan-kuusi","x":46,"z":111,"laji":0,"h":15.2},{"id":"tyopiha-a","x":-85,"z":-15,"laji":0,"h":10.8},{"id":"tyopiha-b","x":-91,"z":-20,"laji":1,"h":7.7},{"id":"tyopiha-c","x":-67,"z":-44,"laji":0,"h":14.8},{"id":"tyopiha-d","x":-57,"z":-50,"laji":0,"h":13.1},{"id":"tyopiha-e","x":-61,"z":-57,"laji":3,"h":2.1},{"id":"tyopiha-f","x":-27,"z":-26,"laji":1,"h":9},{"id":"tyopiha-g","x":-18,"z":-17,"laji":0,"h":13.6},{"id":"tyopiha-h","x":-23,"z":-12,"laji":0,"h":12.7},{"id":"verstas-koivu","x":-32,"z":-66,"laji":1,"h":9.3},{"id":"verstas-kuusi","x":-44,"z":-73,"laji":0,"h":13.7},{"id":"huoltokivi","x":-88,"z":-43,"laji":3,"h":2.3},{"id":"huoltopuu","x":-78,"z":-49,"laji":0,"h":11.5},{"id":"etelarunko-1","x":-23,"z":-78,"laji":0,"h":8.1},{"id":"etelarunko-2","x":-15,"z":-73,"laji":0,"h":16.5},{"id":"etelarunko-3","x":-21,"z":-84,"laji":0,"h":7.7},{"id":"etelarunko-4","x":-19,"z":-93,"laji":1,"h":8.8},{"id":"etelarunko-5","x":-12,"z":-81,"laji":1,"h":6.3},{"id":"tuulensuoja-1","x":16,"z":-33,"laji":0,"h":13.2},{"id":"tuulensuoja-2","x":16,"z":-88,"laji":0,"h":7.3},{"id":"tuulensuoja-3","x":18,"z":-58,"laji":1,"h":5.9},{"id":"tuulensuoja-4","x":19,"z":-44,"laji":0,"h":13.1},{"id":"tuulensuoja-5","x":13,"z":-65,"laji":0,"h":10.9},{"id":"tuulensuoja-6","x":19,"z":-64,"laji":0,"h":7.6},{"id":"tuulensuoja-7","x":11,"z":-48,"laji":1,"h":6.7},{"id":"tuulensuoja-8","x":11,"z":-72,"laji":0,"h":8.5},{"id":"kuusenreuna-1","x":-13,"z":-26,"laji":1,"h":6.6},{"id":"kuusenreuna-2","x":-17,"z":-30,"laji":0,"h":7.9},{"id":"kuusenreuna-3","x":-12,"z":-20,"laji":0,"h":7.8},{"id":"kaakkoisreuna-1","x":17,"z":-18,"laji":1,"h":5.5},{"id":"kaakkoisreuna-2","x":26,"z":-25,"laji":1,"h":8.7},{"id":"kaakkoisreuna-3","x":24,"z":-14,"laji":1,"h":8.5},{"id":"kaakkoisreuna-4","x":32,"z":-40,"laji":0,"h":14.9},{"id":"kaakkoisreuna-5","x":25,"z":-4,"laji":0,"h":10.7},{"id":"kaakkoisreuna-6","x":18,"z":-7,"laji":0,"h":11.7},{"id":"kaakkoisreuna-7","x":36,"z":-17,"laji":0,"h":8.6},{"id":"kaakkoisreuna-8","x":31,"z":-13,"laji":0,"h":10},{"id":"kaakkoisreuna-9","x":35,"z":-7,"laji":0,"h":12},{"id":"pohjoispuut-1","x":-12,"z":120,"laji":0,"h":14.7},{"id":"pohjoispuut-2","x":-14,"z":111,"laji":0,"h":15.6},{"id":"pohjoispuut-3","x":-20,"z":118,"laji":0,"h":10.6},{"id":"lansitorma-1","x":-166,"z":12,"laji":1,"h":6.6},{"id":"lansitorma-2","x":-143,"z":23,"laji":0,"h":8.6},{"id":"lansitorma-3","x":-165,"z":20,"laji":1,"h":10.1},{"id":"lansitorma-4","x":-123,"z":14,"laji":0,"h":7.7},{"id":"lansitorma-5","x":-156,"z":17,"laji":1,"h":6.9},{"id":"lansitorma-6","x":-174,"z":16,"laji":0,"h":9.6},{"id":"lansitorma-7","x":-130,"z":20,"laji":0,"h":14},{"id":"lansivarjo-1","x":-145,"z":-20,"laji":0,"h":10.7},{"id":"lansivarjo-2","x":-166,"z":-15,"laji":0,"h":14.7},{"id":"lansivarjo-3","x":-135,"z":-14,"laji":0,"h":7.2},{"id":"lansivarjo-4","x":-156,"z":-13,"laji":0,"h":13},{"id":"lansivarjo-5","x":-136,"z":-21,"laji":1,"h":10.1},{"id":"lansivarjo-6","x":-152,"z":-21,"laji":0,"h":11.2},{"id":"paakallio-1","x":-61,"z":-71,"laji":0,"h":12.5},{"id":"paakallio-2","x":-47,"z":-81,"laji":1,"h":5.4},{"id":"paakallio-3","x":-58,"z":-79,"laji":0,"h":8.5},{"id":"paakallio-4","x":-52,"z":-68,"laji":1,"h":5.2},{"id":"paakallio-5","x":-34,"z":-74,"laji":0,"h":7.6},{"id":"paakallio-6","x":-54,"z":-62,"laji":1,"h":9},{"id":"paakallio-7","x":-65,"z":-65,"laji":0,"h":9.1},{"id":"rantakaari-1","x":139,"z":18,"laji":0,"h":11.4},{"id":"rantakaari-2","x":164,"z":3,"laji":1,"h":8.5},{"id":"rantakaari-3","x":158,"z":8,"laji":0,"h":14.6},{"id":"rantakaari-4","x":149,"z":6,"laji":1,"h":10.2},{"id":"rantakaari-5","x":135,"z":9,"laji":1,"h":9.1},{"id":"rantakaari-6","x":144,"z":-6,"laji":0,"h":11.4},{"id":"rantakaari-7","x":167,"z":-6,"laji":0,"h":14},{"id":"rantakaari-8","x":170,"z":14,"laji":1,"h":6.9},{"id":"etelansuu-1","x":-17,"z":-150,"laji":0,"h":15.1},{"id":"etelansuu-2","x":-41,"z":-137,"laji":1,"h":8.7},{"id":"etelansuu-3","x":-31,"z":-136,"laji":0,"h":8.3},{"id":"etelansuu-4","x":-15,"z":-158,"laji":0,"h":8.3},{"id":"etelansuu-5","x":-28,"z":-152,"laji":0,"h":7.1},{"id":"etelansuu-6","x":-35,"z":-130,"laji":1,"h":8.3},{"id":"etelansuu-7","x":-44,"z":-151,"laji":0,"h":7.2},{"id":"etelansuu-8","x":-35,"z":-164,"laji":0,"h":11.3},{"id":"etelaportti-1","x":21,"z":-172,"laji":0,"h":15.7},{"id":"etelaportti-2","x":36,"z":-156,"laji":0,"h":12.2},{"id":"etelaportti-3","x":21,"z":-151,"laji":0,"h":9.3},{"id":"etelaportti-4","x":27,"z":-153,"laji":0,"h":7.5},{"id":"etelaportti-5","x":15,"z":-156,"laji":0,"h":8.7},{"id":"etelaportti-6","x":25,"z":-164,"laji":1,"h":7},{"id":"etelaportti-7","x":27,"z":-146,"laji":1,"h":8.4},{"id":"mutka-1","x":89,"z":-120,"laji":0,"h":9.9},{"id":"mutka-2","x":82,"z":-120,"laji":1,"h":7.8},{"id":"mutka-3","x":91,"z":-144,"laji":0,"h":13.4},{"id":"mutka-4","x":52,"z":-136,"laji":1,"h":5.3},{"id":"mutka-5","x":63,"z":-145,"laji":0,"h":7.2},{"id":"mutka-6","x":84,"z":-144,"laji":1,"h":5.9},{"id":"mutka-7","x":61,"z":-130,"laji":1,"h":8.6},{"id":"mutka-8","x":85,"z":-138,"laji":0,"h":9.5},{"id":"alarinne-1","x":-120,"z":-140,"laji":0,"h":13.8},{"id":"alarinne-2","x":-74,"z":-121,"laji":0,"h":9.9},{"id":"alarinne-3","x":-93,"z":-130,"laji":0,"h":12},{"id":"alarinne-4","x":-108,"z":-129,"laji":0,"h":12.3},{"id":"alarinne-5","x":-109,"z":-144,"laji":0,"h":11.9},{"id":"alarinne-6","x":-106,"z":-108,"laji":1,"h":10.4},{"id":"alarinne-7","x":-122,"z":-127,"laji":0,"h":16},{"id":"alarinne-8","x":-88,"z":-144,"laji":0,"h":7.8},{"id":"alarinne-9","x":-95,"z":-113,"laji":0,"h":8.3},{"id":"kangas-1","x":-144,"z":-123,"laji":0,"h":11.3},{"id":"kangas-2","x":-136,"z":-86,"laji":0,"h":9.3},{"id":"kangas-3","x":-133,"z":-108,"laji":0,"h":9.8},{"id":"kangas-4","x":-162,"z":-78,"laji":0,"h":13},{"id":"kangas-5","x":-146,"z":-59,"laji":0,"h":8.2},{"id":"kangas-6","x":-148,"z":-80,"laji":1,"h":8.4},{"id":"kangas-7","x":-149,"z":-103,"laji":0,"h":12.9},{"id":"kangas-8","x":-135,"z":-58,"laji":0,"h":12.4},{"id":"kangas-9","x":-147,"z":-69,"laji":0,"h":9.9},{"id":"kangas-10","x":-143,"z":-53,"laji":0,"h":13.4},{"id":"lansipenger-1","x":-160,"z":-23,"laji":1,"h":9.6},{"id":"lansipenger-2","x":-136,"z":-31,"laji":0,"h":16.5},{"id":"lansipenger-3","x":-173,"z":-40,"laji":1,"h":10},{"id":"lansipenger-4","x":-158,"z":-33,"laji":0,"h":14.9},{"id":"lansipenger-5","x":-158,"z":-46,"laji":1,"h":5.9},{"id":"lansipenger-6","x":-173,"z":-24,"laji":0,"h":16.2},{"id":"lansipenger-7","x":-151,"z":-31,"laji":0,"h":7.5},{"id":"lansipenger-8","x":-144,"z":-27,"laji":0,"h":8.2},{"id":"lansikumpu-1","x":-161,"z":38,"laji":1,"h":8.7},{"id":"lansikumpu-2","x":-168,"z":50,"laji":0,"h":12},{"id":"lansikumpu-3","x":-139,"z":37,"laji":0,"h":16.2},{"id":"lansikumpu-4","x":-129,"z":35,"laji":1,"h":10.7},{"id":"lansikumpu-5","x":-136,"z":48,"laji":0,"h":14.9},{"id":"lansikumpu-6","x":-150,"z":41,"laji":0,"h":10.6},{"id":"lansikumpu-7","x":-173,"z":31,"laji":0,"h":7.9},{"id":"lansikumpu-8","x":-145,"z":17,"laji":0,"h":10.4},{"id":"lansikumpu-9","x":-153,"z":24,"laji":0,"h":13},{"id":"lansikumpu-10","x":-147,"z":47,"laji":1,"h":6.1},{"id":"asuntolansuoja-1","x":-109,"z":38,"laji":1,"h":6.1},{"id":"asuntolansuoja-2","x":-116,"z":33,"laji":0,"h":13.1},{"id":"asuntolansuoja-3","x":-108,"z":30,"laji":0,"h":7.5},{"id":"asuntolansuoja-4","x":-107,"z":45,"laji":0,"h":11.8},{"id":"asuntolansuoja-5","x":-116,"z":26,"laji":1,"h":7.5},{"id":"kuusikko-1","x":-158,"z":87,"laji":0,"h":12.6},{"id":"kuusikko-2","x":-143,"z":105,"laji":0,"h":13.8},{"id":"kuusikko-3","x":-120,"z":126,"laji":0,"h":8.2},{"id":"kuusikko-4","x":-164,"z":90,"laji":0,"h":7.1},{"id":"kuusikko-5","x":-169,"z":104,"laji":0,"h":8.9},{"id":"kuusikko-6","x":-123,"z":102,"laji":0,"h":10.1},{"id":"kuusikko-7","x":-164,"z":119,"laji":0,"h":15.1},{"id":"kuusikko-8","x":-130,"z":122,"laji":0,"h":15.7},{"id":"kuusikko-9","x":-155,"z":131,"laji":1,"h":6.8},{"id":"kuusikko-10","x":-127,"z":113,"laji":0,"h":15.8},{"id":"ylamaa-1","x":-107,"z":155,"laji":0,"h":13.1},{"id":"ylamaa-2","x":-84,"z":140,"laji":0,"h":14.2},{"id":"ylamaa-3","x":-68,"z":147,"laji":0,"h":10.7},{"id":"ylamaa-4","x":-74,"z":161,"laji":1,"h":5.1},{"id":"ylamaa-5","x":-58,"z":147,"laji":0,"h":12.1},{"id":"ylamaa-6","x":-112,"z":143,"laji":0,"h":14.2},{"id":"ylamaa-7","x":-85,"z":128,"laji":1,"h":8},{"id":"ylamaa-8","x":-104,"z":146,"laji":1,"h":5.9},{"id":"pohjoisreuna-1","x":-24,"z":128,"laji":0,"h":10.8},{"id":"pohjoisreuna-2","x":-31,"z":152,"laji":1,"h":5.8},{"id":"pohjoisreuna-3","x":-30,"z":131,"laji":0,"h":10.7},{"id":"pohjoisreuna-4","x":-25,"z":170,"laji":0,"h":10.3},{"id":"pohjoisreuna-5","x":-38,"z":132,"laji":1,"h":10.9},{"id":"pohjoisreuna-6","x":-23,"z":161,"laji":0,"h":10.1},{"id":"pohjoisreuna-7","x":-22,"z":153,"laji":1,"h":10.6},{"id":"pohjoisreuna-8","x":-40,"z":145,"laji":0,"h":11.4},{"id":"pohjoislahto-1","x":33,"z":159,"laji":0,"h":11.8},{"id":"pohjoislahto-2","x":24,"z":166,"laji":0,"h":9.3},{"id":"pohjoislahto-3","x":18,"z":150,"laji":0,"h":7.7},{"id":"pohjoislahto-4","x":15,"z":126,"laji":1,"h":9.1},{"id":"pohjoislahto-5","x":22,"z":173,"laji":0,"h":14.4},{"id":"pohjoislahto-6","x":12,"z":152,"laji":0,"h":10.5},{"id":"pohjoislahto-7","x":22,"z":157,"laji":0,"h":7.6},{"id":"selanne-1","x":71,"z":128,"laji":1,"h":5.1},{"id":"selanne-2","x":75,"z":154,"laji":0,"h":10.3},{"id":"selanne-3","x":92,"z":145,"laji":0,"h":11.1},{"id":"selanne-4","x":92,"z":119,"laji":0,"h":12.9},{"id":"selanne-5","x":60,"z":133,"laji":0,"h":15.1},{"id":"selanne-6","x":84,"z":116,"laji":0,"h":13.3},{"id":"selanne-7","x":65,"z":155,"laji":0,"h":10.3},{"id":"selanne-8","x":84,"z":133,"laji":0,"h":11.1},{"id":"selanne-9","x":47,"z":139,"laji":1,"h":6.5},{"id":"selanne-10","x":55,"z":143,"laji":0,"h":10.7},{"id":"selanne-11","x":63,"z":145,"laji":1,"h":9},{"id":"koemetsa-1","x":151,"z":101,"laji":0,"h":12.7},{"id":"koemetsa-2","x":143,"z":97,"laji":0,"h":14},{"id":"koemetsa-3","x":116,"z":108,"laji":0,"h":12.4},{"id":"koemetsa-4","x":127,"z":95,"laji":0,"h":10.2},{"id":"koemetsa-5","x":109,"z":94,"laji":0,"h":11.9},{"id":"koemetsa-6","x":142,"z":87,"laji":0,"h":16.3},{"id":"koemetsa-7","x":130,"z":65,"laji":0,"h":8.8},{"id":"koemetsa-8","x":130,"z":107,"laji":0,"h":9.1},{"id":"koemetsa-9","x":143,"z":122,"laji":0,"h":16.7},{"id":"koemetsa-10","x":105,"z":100,"laji":1,"h":5.6},{"id":"itarinne-1","x":154,"z":49,"laji":1,"h":10.6},{"id":"itarinne-2","x":156,"z":38,"laji":0,"h":9.9},{"id":"itarinne-3","x":128,"z":46,"laji":0,"h":12},{"id":"itarinne-4","x":124,"z":59,"laji":0,"h":14.4},{"id":"itarinne-5","x":117,"z":50,"laji":0,"h":14.3},{"id":"itarinne-6","x":150,"z":69,"laji":1,"h":10.5},{"id":"itarinne-7","x":141,"z":32,"laji":1,"h":9.3},{"id":"itarinne-8","x":142,"z":53,"laji":0,"h":16.5},{"id":"itarinne-9","x":148,"z":18,"laji":0,"h":12.4},{"id":"metsankaari-1","x":-94,"z":26,"laji":1,"h":9},{"id":"metsankaari-2","x":-77,"z":27,"laji":0,"h":9.8},{"id":"metsankaari-3","x":-91,"z":20,"laji":0,"h":8.2},{"id":"metsankaari-4","x":-84,"z":21,"laji":0,"h":10.3},{"id":"metsankaari-5","x":-92,"z":33,"laji":0,"h":7.8},{"id":"metsankaari-6","x":-86,"z":30,"laji":0,"h":9.5},{"id":"tulopolku-1","x":-32,"z":-86,"laji":0,"h":16.2},{"id":"tulopolku-2","x":-38,"z":-92,"laji":0,"h":9.3},{"id":"tulopolku-3","x":-38,"z":-100,"laji":0,"h":10.5},{"id":"tulopolku-4","x":-30,"z":-98,"laji":0,"h":13.4},{"id":"tulopolku-5","x":-42,"z":-85,"laji":1,"h":5.7},{"id":"tulopolku-6","x":-15,"z":-98,"laji":1,"h":5.1},{"id":"harjanne-1","x":81,"z":-42,"laji":0,"h":15.2},{"id":"harjanne-2","x":80,"z":-55,"laji":0,"h":15.8},{"id":"harjanne-3","x":76,"z":-34,"laji":1,"h":6.4},{"id":"harjanne-4","x":75,"z":-47,"laji":1,"h":6.4},{"id":"maenreuna-1","x":114,"z":-130,"laji":0,"h":14.9},{"id":"maenreuna-2","x":119,"z":-98,"laji":1,"h":6.2},{"id":"maenreuna-3","x":154,"z":-118,"laji":1,"h":8.1},{"id":"maenreuna-4","x":134,"z":-119,"laji":0,"h":9.7},{"id":"maenreuna-5","x":137,"z":-112,"laji":0,"h":8.3},{"id":"maenreuna-6","x":141,"z":-134,"laji":1,"h":9.9},{"id":"maenreuna-7","x":150,"z":-135,"laji":0,"h":8.9},{"id":"maenreuna-8","x":122,"z":-138,"laji":1,"h":9},{"id":"asemanreuna-1","x":89,"z":28,"laji":0,"h":8.6},{"id":"asemanreuna-2","x":110,"z":25,"laji":0,"h":12.1},{"id":"asemanreuna-3","x":100,"z":42,"laji":1,"h":8.8},{"id":"asemanreuna-4","x":86,"z":40,"laji":0,"h":16.4},{"id":"asemanreuna-5","x":102,"z":32,"laji":1,"h":10.9},{"id":"asemansuu-1","x":-114,"z":76,"laji":0,"h":10.7},{"id":"asemansuu-2","x":-107,"z":74,"laji":0,"h":12.5},{"id":"asemansuu-3","x":-115,"z":61,"laji":0,"h":15.7},{"id":"asemansuu-4","x":-110,"z":81,"laji":0,"h":8},{"id":"asemansuu-5","x":-129,"z":86,"laji":0,"h":7.7},{"id":"asemansuu-6","x":-126,"z":76,"laji":0,"h":14.5},{"id":"kaakko-1","x":160,"z":-75,"laji":1,"h":7.5},{"id":"kaakko-2","x":163,"z":-61,"laji":0,"h":9},{"id":"kaakko-3","x":135,"z":-67,"laji":1,"h":10.5},{"id":"kaakko-4","x":151,"z":-91,"laji":0,"h":12.7},{"id":"kaakko-5","x":149,"z":-64,"laji":0,"h":12.5},{"id":"kaakko-6","x":154,"z":-76,"laji":0,"h":8.8},{"id":"kaakko-7","x":156,"z":-53,"laji":0,"h":8.5},{"id":"kaakko-8","x":143,"z":-86,"laji":1,"h":9.7},{"id":"majoitussuoja-1","x":95,"z":104,"laji":1,"h":9.4},{"id":"majoitussuoja-2","x":97,"z":91,"laji":0,"h":12},{"id":"majoitussuoja-3","x":108,"z":109,"laji":0,"h":9.6},{"id":"majoitussuoja-4","x":99,"z":125,"laji":0,"h":15.9},{"id":"majoitussuoja-5","x":84,"z":86,"laji":1,"h":6.8},{"id":"majoitussuoja-6","x":103,"z":114,"laji":0,"h":13},{"id":"asemakuusikko-1","x":-45,"z":59,"laji":0,"h":10.8},{"id":"asemakuusikko-2","x":-31,"z":61,"laji":0,"h":16.8},{"id":"asemakuusikko-3","x":-21,"z":58,"laji":0,"h":10.2},{"id":"asemakuusikko-4","x":-25,"z":66,"laji":0,"h":14.4},{"id":"asemakuusikko-5","x":-38,"z":62,"laji":1,"h":6.7},{"id":"asemakuusikko-6","x":-16,"z":61,"laji":0,"h":12.6},{"id":"asemakuusikko-7","x":-34,"z":67,"laji":0,"h":10.3},{"id":"taimistonreuna-1","x":-49,"z":75,"laji":0,"h":11.9},{"id":"taimistonreuna-2","x":-48,"z":90,"laji":0,"h":16.1},{"id":"taimistonreuna-3","x":-53,"z":82,"laji":0,"h":12},{"id":"taimistonreuna-4","x":-41,"z":86,"laji":0,"h":11.4},{"id":"taimistonreuna-5","x":-31,"z":88,"laji":0,"h":11.5},{"id":"taimistonreuna-6","x":-39,"z":79,"laji":0,"h":11.3},{"id":"taimistonreuna-7","x":-31,"z":81,"laji":0,"h":14.8},{"id":"taimistonreuna-8","x":-37,"z":91,"laji":0,"h":15.8},{"id":"asemanmetsikko-1","x":-76,"z":17,"laji":1,"h":10},{"id":"asemanmetsikko-2","x":-97,"z":37,"laji":0,"h":16.8},{"id":"asemanmetsikko-3","x":-102,"z":27,"laji":0,"h":14.2},{"id":"asemanmetsikko-4","x":-83,"z":14,"laji":1,"h":5.3},{"id":"asemanmetsikko-5","x":-88,"z":12,"laji":0,"h":14.7},{"id":"asemanmetsikko-6","x":-69,"z":21,"laji":0,"h":10.2},{"id":"asemanmetsikko-7","x":-106,"z":14,"laji":0,"h":12.3},{"id":"asemanmetsikko-8","x":-97,"z":20,"laji":0,"h":12.2},{"id":"kujanpuut-1","x":-118,"z":91,"laji":0,"h":10.6},{"id":"kujanpuut-2","x":-93,"z":85,"laji":1,"h":10},{"id":"kujanpuut-3","x":-96,"z":69,"laji":0,"h":15.4},{"id":"kujanpuut-4","x":-102,"z":83,"laji":0,"h":13.5},{"id":"kujanpuut-5","x":-118,"z":83,"laji":0,"h":13.3},{"id":"kujanpuut-6","x":-97,"z":53,"laji":0,"h":16.6},{"id":"kujanpuut-7","x":-109,"z":69,"laji":0,"h":10.7},{"id":"kujanpuut-8","x":-102,"z":62,"laji":1,"h":10.4},{"id":"kujanpuut-9","x":-108,"z":94,"laji":0,"h":11.4},{"id":"kujanpuut-10","x":-98,"z":77,"laji":1,"h":10.7},{"id":"kotalehto-1","x":141,"z":-17,"laji":0,"h":12.7},{"id":"kotalehto-2","x":154,"z":-12,"laji":0,"h":12.5},{"id":"kotalehto-3","x":135,"z":-15,"laji":0,"h":14.7},{"id":"kotalehto-4","x":150,"z":-15,"laji":1,"h":7.9},{"id":"kotalehto-5","x":145,"z":-12,"laji":0,"h":14.4},{"id":"kotalehto-6","x":131,"z":-6,"laji":0,"h":14},{"id":"kotalehto-7","x":158,"z":-17,"laji":1,"h":8.3},{"id":"kotalehto-8","x":118,"z":-12,"laji":0,"h":10.7},{"id":"kotalehto-9","x":148,"z":-22,"laji":0,"h":14.7},{"id":"kotakorpi-1","x":151,"z":-39,"laji":0,"h":12.2},{"id":"kotakorpi-2","x":157,"z":-43,"laji":0,"h":13.3},{"id":"kotakorpi-3","x":145,"z":-33,"laji":0,"h":15},{"id":"kotakorpi-4","x":146,"z":-51,"laji":0,"h":16.4},{"id":"kotakorpi-5","x":160,"z":-27,"laji":1,"h":10.6},{"id":"kotakorpi-6","x":162,"z":-33,"laji":0,"h":11.8},{"id":"kotakorpi-7","x":153,"z":-26,"laji":1,"h":5.7},{"id":"kotakorpi-8","x":164,"z":-40,"laji":1,"h":7.5},{"id":"kotakorpi-9","x":144,"z":-39,"laji":0,"h":11.8},{"id":"kotakorpi-10","x":164,"z":-22,"laji":0,"h":11.5},{"id":"kotakangas-1","x":156,"z":-63,"laji":0,"h":16.4},{"id":"kotakangas-2","x":150,"z":-57,"laji":0,"h":10.4},{"id":"kotakangas-3","x":161,"z":-49,"laji":0,"h":12.4},{"id":"kotakangas-4","x":140,"z":-61,"laji":0,"h":14.2},{"id":"kotakangas-5","x":160,"z":-56,"laji":1,"h":9.4},{"id":"kotakangas-6","x":136,"z":-53,"laji":0,"h":14.9},{"id":"kotakangas-7","x":153,"z":-46,"laji":1,"h":7.6},{"id":"kotaselka-1","x":116,"z":-4,"laji":1,"h":8.7},{"id":"kotaselka-2","x":123,"z":3,"laji":1,"h":10.8},{"id":"kotaselka-3","x":104,"z":-1,"laji":0,"h":13.1},{"id":"kotaselka-4","x":112,"z":2,"laji":0,"h":16.7},{"id":"kotaselka-5","x":108,"z":-6,"laji":1,"h":6.9},{"id":"kotaselka-6","x":120,"z":12,"laji":0,"h":12.6},{"id":"kotaselka-7","x":124,"z":-8,"laji":0,"h":14},{"id":"kotaselka-8","x":101,"z":10,"laji":0,"h":10.5},{"id":"kotaselka-9","x":112,"z":12,"laji":0,"h":12.7},{"id":"kotaselka-10","x":100,"z":5,"laji":0,"h":11.4},{"id":"alakuusikko-1","x":118,"z":-84,"laji":0,"h":16.8},{"id":"alakuusikko-2","x":90,"z":-99,"laji":1,"h":5.4},{"id":"alakuusikko-3","x":82,"z":-92,"laji":0,"h":12},{"id":"alakuusikko-4","x":101,"z":-93,"laji":0,"h":15.6},{"id":"alakuusikko-5","x":75,"z":-88,"laji":1,"h":10},{"id":"alakuusikko-6","x":121,"z":-93,"laji":0,"h":14.9},{"id":"alakuusikko-7","x":98,"z":-82,"laji":0,"h":10.7},{"id":"alakuusikko-8","x":89,"z":-81,"laji":0,"h":10.9},{"id":"alakuusikko-9","x":79,"z":-83,"laji":1,"h":6.4},{"id":"alakoivikko-1","x":61,"z":-117,"laji":0,"h":13},{"id":"alakoivikko-2","x":63,"z":-109,"laji":0,"h":12.9},{"id":"alakoivikko-3","x":71,"z":-112,"laji":0,"h":11.2},{"id":"alakoivikko-4","x":57,"z":-112,"laji":1,"h":10.5},{"id":"alakoivikko-5","x":75,"z":-97,"laji":0,"h":11.8},{"id":"alakoivikko-6","x":78,"z":-110,"laji":1,"h":9},{"id":"alakoivikko-7","x":87,"z":-111,"laji":0,"h":10.5},{"id":"alakoivikko-8","x":55,"z":-102,"laji":0,"h":10.7},{"id":"tienvarsi-1","x":-25,"z":-90,"laji":0,"h":13.8},{"id":"tienvarsi-2","x":-15,"z":-86,"laji":0,"h":12.5},{"id":"tienvarsi-3","x":-22,"z":-68,"laji":0,"h":12.4},{"id":"tienvarsi-4","x":-25,"z":-62,"laji":0,"h":12.8},{"id":"tienvarsi-5","x":-19,"z":-81,"laji":1,"h":6.3},{"id":"tienvarsi-6","x":-28,"z":-79,"laji":1,"h":10.1},{"id":"tienvarsi-7","x":-24,"z":-73,"laji":1,"h":7.5},{"id":"piennar-1","x":14,"z":-26,"laji":0,"h":12.9},{"id":"piennar-2","x":23,"z":-40,"laji":0,"h":10.6},{"id":"piennar-3","x":20,"z":-70,"laji":0,"h":15.7},{"id":"piennar-4","x":20,"z":-25,"laji":0,"h":12},{"id":"piennar-5","x":23,"z":-32,"laji":0,"h":14.3},{"id":"majanrinne-1","x":163,"z":22,"laji":0,"h":10.9},{"id":"majanrinne-2","x":163,"z":12,"laji":1,"h":5.3},{"id":"majanrinne-3","x":167,"z":10,"laji":1,"h":10.9},{"id":"majanrinne-4","x":156,"z":29,"laji":0,"h":11.6},{"id":"majanrinne-5","x":157,"z":0,"laji":1,"h":7.5},{"id":"majanrinne-6","x":145,"z":25,"laji":0,"h":10.8},{"id":"majanrinne-7","x":144,"z":12,"laji":0,"h":15.5},{"id":"taimimaki-1","x":-48,"z":122,"laji":0,"h":12.6},{"id":"taimimaki-2","x":-56,"z":130,"laji":0,"h":10.6},{"id":"taimimaki-3","x":-28,"z":122,"laji":0,"h":16.3},{"id":"taimimaki-4","x":-38,"z":120,"laji":0,"h":12},{"id":"taimimaki-5","x":-19,"z":131,"laji":0,"h":10.6},{"id":"taimimaki-6","x":-30,"z":137,"laji":0,"h":16.7},{"id":"taimimaki-7","x":-47,"z":129,"laji":1,"h":5.5},{"id":"saa-asemanreuna-1","x":64,"z":37,"laji":0,"h":16.2},{"id":"saa-asemanreuna-2","x":66,"z":45,"laji":1,"h":8.7},{"id":"saa-asemanreuna-3","x":55,"z":44,"laji":0,"h":12.9},{"id":"saa-asemanreuna-4","x":75,"z":40,"laji":0,"h":15.6},{"id":"saa-asemanreuna-5","x":65,"z":53,"laji":0,"h":12.6},{"id":"saa-asemanreuna-6","x":80,"z":48,"laji":0,"h":11.2},{"id":"saa-asemanreuna-7","x":73,"z":50,"laji":0,"h":12.2},{"id":"ylakuusikko-1","x":99,"z":22,"laji":0,"h":13.6},{"id":"ylakuusikko-2","x":91,"z":18,"laji":0,"h":15.5},{"id":"ylakuusikko-3","x":72,"z":15,"laji":0,"h":13.5},{"id":"ylakuusikko-4","x":85,"z":7,"laji":0,"h":16.1},{"id":"ylakuusikko-5","x":79,"z":21,"laji":0,"h":16.7},{"id":"ylakuusikko-6","x":95,"z":11,"laji":0,"h":14.6},{"id":"ylakuusikko-7","x":78,"z":13,"laji":1,"h":10.1}]},"mutkaposti":{"id":"mutkaposti","tiet":[{"id":"linja-autolaituri","pisteet":[[0,-69],[16,-57],[27,-42],[31,-24],[31,-6],[27,13],[16,28],[0,42]],"leveys":8},{"id":"paritalonkaari","pisteet":[[0,111],[28,102],[52,88],[66,68],[66,45],[50,25],[27,13]],"leveys":5},{"id":"rinnelenkki","pisteet":[[-99,0],[-96,26],[-83,54],[-64,73],[-42,88],[-21,94],[0,95]],"leveys":5.5},{"id":"jakelukuja","pisteet":[[-114,0],[-103,-24],[-79,-43],[-58,-50],[-30,-56],[0,-69]],"leveys":5,"sora":true}],"talot":[{"id":"laiturin-kello","malli":"mokit/vastaanotto","x":14,"z":-8,"a":-1.64},{"id":"odotussali","malli":"kioski","x":16,"z":-25,"a":-1.84},{"id":"laiturikahvila","malli":"huoltoasemat/kahvila","x":45,"z":-26,"a":-1.59},{"id":"posti","malli":"keskusta/liiketalo","x":-18,"z":-19,"a":1.21},{"id":"jakeluhalli","malli":"teollisuus/lahettamo","x":-54,"z":-17,"a":0.065},{"id":"lasikulma","malli":"keskusta/kulmatalo","x":-17,"z":18,"a":2.01},{"id":"palvelurivi","malli":"keskusta/liikerivi","x":-47,"z":15.5,"a":3.18},{"id":"punapuoti","malli":"keskusta/puoti","x":-68,"z":15.5,"a":3.05},{"id":"kauppa","malli":"kauppa","x":-18,"z":69,"a":1.44,"i":1},{"id":"konttori","malli":"keskusta/tiilikonttori","x":-16,"z":43,"a":1.55},{"id":"alatalo","malli":"kerros","x":-63,"z":37,"a":-0.63,"i":0},{"id":"makitalo","malli":"kerros","x":-99,"z":66,"a":2.39,"i":1},{"id":"pesutupa","malli":"mokit/pesutupa","x":-44,"z":61,"a":-0.75},{"id":"paarinne","malli":"kerros","x":-96,"z":-57,"a":0.7,"i":0},{"id":"paritalo-etela","malli":"keskusta/puutalo","x":80,"z":36,"a":-1.17},{"id":"paritalo-keski","malli":"keskusta/puutalo","x":83,"z":66,"a":-1.72},{"id":"paritalo-pohjoinen","malli":"keskusta/puutalo","x":61,"z":103,"a":-2.53},{"id":"pihavaja","malli":"vaja","x":99,"z":55,"a":-1.95},{"id":"koivupiha","malli":"talo","x":49,"z":61,"a":1.63,"i":1},{"id":"vanha-piha","malli":"talo","x":-85,"z":-18,"a":-2.29,"i":0},{"id":"kuusipiha","malli":"kerros","x":-61,"z":-68,"a":0.26,"i":1},{"id":"puuvaja","malli":"vaja","x":-70,"z":-29,"a":-2.46},{"id":"etelan-portti","malli":"talo","x":-25,"z":-78,"a":0.42,"i":0}],"puut":[{"id":"laiturikoivu","x":12,"z":-37,"laji":1,"h":10.5},{"id":"saareke","x":17,"z":6,"laji":1,"h":8.5},{"id":"kahvipuu","x":44,"z":-40,"laji":1,"h":9},{"id":"kahvilanpaaty","x":53,"z":-38,"laji":1,"h":7.5},{"id":"postikoivu","x":-34,"z":-12,"laji":1,"h":10},{"id":"jakelupuu","x":-71,"z":-19,"laji":1,"h":8},{"id":"kaivopiha","x":-49,"z":-35,"laji":1,"h":9},{"id":"porttipuu","x":-20,"z":-43,"laji":1,"h":8},{"id":"kauppakoivu","x":-12,"z":57,"laji":1,"h":9.5},{"id":"kaupanpaaty","x":-29,"z":77,"laji":1,"h":7.5},{"id":"lasipuu","x":-31,"z":17,"laji":1,"h":11},{"id":"pyykkikoivu","x":-40,"z":40,"laji":1,"h":10},{"id":"pyykkikivi","x":-38,"z":44,"laji":3,"h":1.8},{"id":"pesulanpaaty","x":-53,"z":55,"laji":1,"h":7},{"id":"rinnemanty","x":-79,"z":14,"laji":0,"h":13},{"id":"rinnelohkare","x":-85,"z":20,"laji":3,"h":2.1},{"id":"ylapihan-koivu","x":-111,"z":48,"laji":1,"h":9.8},{"id":"ylapihan-kuusi","x":-112,"z":73,"laji":0,"h":15},{"id":"harjanne","x":-106,"z":85,"laji":0,"h":12.5},{"id":"harjannekivi","x":-97,"z":87,"laji":3,"h":2.4},{"id":"rinnekuusi","x":-65,"z":97,"laji":0,"h":15.5},{"id":"alakumpu","x":-56,"z":105,"laji":0,"h":11.5},{"id":"kallio","x":-61,"z":101,"laji":3,"h":1.7},{"id":"puutalonpaaty","x":93,"z":23,"laji":0,"h":12.5},{"id":"tienhaara","x":68,"z":13,"laji":1,"h":9},{"id":"valipuu","x":83,"z":51,"laji":1,"h":10},{"id":"mutkakoivu","x":74,"z":81,"laji":1,"h":7.3},{"id":"paatykoivu","x":43,"z":113,"laji":1,"h":9.5},{"id":"metsanreuna","x":91,"z":91,"laji":0,"h":14.4},{"id":"metsankivi","x":94,"z":86,"laji":3,"h":2.3},{"id":"metsakuusi","x":104,"z":82,"laji":0,"h":13},{"id":"pihapuu","x":46,"z":75,"laji":1,"h":9},{"id":"pihapari","x":37,"z":71,"laji":1,"h":7},{"id":"kivikko","x":33,"z":62,"laji":3,"h":2.4},{"id":"sisakaarre","x":27,"z":54,"laji":0,"h":12},{"id":"kuusi-lansi","x":-114,"z":-44,"laji":0,"h":13},{"id":"kivi-lansi","x":-112,"z":-53,"laji":3,"h":2.3},{"id":"kuusi-etela","x":-87,"z":-81,"laji":0,"h":14},{"id":"pihakuusi","x":-67,"z":-86,"laji":0,"h":12},{"id":"porttikoivu","x":-40,"z":-78,"laji":1,"h":9.6},{"id":"etela-havupuu","x":-32,"z":-96,"laji":0,"h":14.5},{"id":"portinkivi","x":-26,"z":-102,"laji":3,"h":1.9},{"id":"kahvilakuusi","x":61,"z":-48,"laji":0,"h":12},{"id":"alarinne","x":52,"z":-64,"laji":0,"h":14},{"id":"alakoivu","x":38,"z":-76,"laji":1,"h":9},{"id":"alakuusi","x":29,"z":-89,"laji":0,"h":11},{"id":"etelapenger-1","x":16,"z":-118,"laji":0,"h":14},{"id":"etelapenger-2","x":30,"z":-112,"laji":0,"h":10},{"id":"etelapenger-3","x":22,"z":-125,"laji":0,"h":16},{"id":"etelapenger-4","x":19,"z":-104,"laji":1,"h":8.5},{"id":"etelapenger-5","x":39,"z":-93,"laji":0,"h":15},{"id":"etelapenger-6","x":36,"z":-102,"laji":3,"h":2.4},{"id":"etelapenger-7","x":45,"z":-100,"laji":0,"h":12.5},{"id":"porttikuuset-1","x":-17,"z":-124,"laji":0,"h":16},{"id":"porttikuuset-2","x":-26,"z":-132,"laji":0,"h":11},{"id":"porttikuuset-3","x":-33,"z":-117,"laji":0,"h":15},{"id":"porttikuuset-4","x":-47,"z":-105,"laji":0,"h":10.5},{"id":"porttikuuset-5","x":-40,"z":-110,"laji":1,"h":8},{"id":"porttikuuset-6","x":-51,"z":-97,"laji":0,"h":14},{"id":"postimetsa-1","x":-132,"z":-23,"laji":0,"h":13},{"id":"postimetsa-2","x":-145,"z":-24,"laji":0,"h":15.5},{"id":"postimetsa-3","x":-134,"z":-37,"laji":0,"h":10},{"id":"postimetsa-4","x":-121,"z":-58,"laji":0,"h":14},{"id":"postimetsa-5","x":-111,"z":-63,"laji":1,"h":7},{"id":"postimetsa-6","x":-138,"z":-29,"laji":3,"h":2.2},{"id":"harjukuuset-1","x":-135,"z":26,"laji":0,"h":11},{"id":"harjukuuset-2","x":-129,"z":35,"laji":0,"h":15},{"id":"harjukuuset-3","x":-122,"z":56,"laji":0,"h":13},{"id":"harjukuuset-4","x":-117,"z":85,"laji":0,"h":16},{"id":"harjukuuset-5","x":-95,"z":101,"laji":0,"h":15.5},{"id":"harjukuuset-6","x":-88,"z":112,"laji":0,"h":13},{"id":"harjukuuset-7","x":-73,"z":103,"laji":0,"h":10.5},{"id":"harjukuuset-8","x":-74,"z":115,"laji":0,"h":16},{"id":"pohjoisreuna-1","x":-38,"z":124,"laji":0,"h":13},{"id":"pohjoisreuna-2","x":-27,"z":125,"laji":1,"h":8.5},{"id":"pohjoisreuna-3","x":-19,"z":139,"laji":0,"h":15},{"id":"pohjoisreuna-4","x":-35,"z":139,"laji":0,"h":11},{"id":"pohjoisreuna-5","x":17,"z":132,"laji":0,"h":13},{"id":"pohjoisreuna-6","x":26,"z":142,"laji":0,"h":16},{"id":"pohjoisreuna-7","x":38,"z":126,"laji":0,"h":12},{"id":"pohjoisreuna-8","x":50,"z":132,"laji":1,"h":9},{"id":"paritalometsa-1","x":73,"z":125,"laji":0,"h":14},{"id":"paritalometsa-2","x":93,"z":113,"laji":0,"h":13},{"id":"paritalometsa-3","x":82,"z":119,"laji":1,"h":8},{"id":"paritalometsa-4","x":110,"z":105,"laji":0,"h":15},{"id":"paritalometsa-5","x":104,"z":94,"laji":0,"h":10},{"id":"paritalometsa-6","x":119,"z":87,"laji":0,"h":13}]},"riekkoaita":{"id":"riekkoaita","talot":[{"id":"rinnekoti","malli":"talo","x":-30,"z":-104,"a":-0.33,"i":1},{"id":"puuvaja","malli":"vaja","x":-47,"z":-104,"a":0.23,"i":0},{"id":"metsavahti","malli":"eramaa/metsanvartija","x":-68,"z":-101,"a":0.48},{"id":"koivikko","malli":"talo","x":-40,"z":-71,"a":2.95,"i":0},{"id":"saunatupa","malli":"mokit/sauna","x":-61,"z":-44,"a":-1.23},{"id":"kuusikko","malli":"talo","x":-71,"z":-9,"a":2.33,"i":1},{"id":"harjupiha","malli":"eramaa/kamppa","x":-43,"z":10,"a":-3.04},{"id":"itapiha","malli":"talo","x":19,"z":-75,"a":-1.72,"i":0},{"id":"laavupaikka","malli":"eramaa/kota","x":70,"z":17,"a":-1.88},{"id":"laavupuut","malli":"eramaa/halkopino","x":75,"z":9,"a":-1.4},{"id":"polunpaa","malli":"eramaa/kaymala","x":75,"z":-3,"a":-1.15},{"id":"ylavaja","malli":"malli/lato","x":31,"z":65,"a":2.94},{"id":"sivuvaja","malli":"malli/lato","x":62,"z":55,"a":-2.62},{"id":"pohjoistupa","malli":"eramaa/kamppa","x":-22,"z":75,"a":1.76},{"id":"pohjoisvaja","malli":"vaja","x":-33,"z":89,"a":2.18,"i":1},{"id":"vaaramokki","malli":"mokit/kesamokki","x":22,"z":96,"a":-1.85},{"id":"aita-1","malli":"eramaa/halkopino","x":29.29,"z":1.82,"a":-3.00197},{"id":"aita-2","malli":"eramaa/halkopino","x":23.95,"z":3.92,"a":-2.53073},{"id":"aita-3","malli":"eramaa/halkopino","x":20.14,"z":8.23,"a":-2.05949},{"id":"aita-4","malli":"eramaa/halkopino","x":19.94,"z":19.39,"a":-1.11701},{"id":"aita-5","malli":"eramaa/halkopino","x":23.6,"z":23.82,"a":-0.64577},{"id":"aita-6","malli":"eramaa/halkopino","x":28.86,"z":26.11,"a":-0.17453},{"id":"aita-7","malli":"eramaa/halkopino","x":35,"z":2.37,"a":2.80998},{"id":"aita-8","malli":"eramaa/halkopino","x":34.6,"z":25.76,"a":0.29671}],"tiet":[{"id":"metsarinne","pisteet":[[0,-103],[-30,-90],[-56,-84],[-74,-68],[-76,-41],[-68,-24],[-41,-8],[-19,-7],[0,-13]],"leveys":4.6,"sora":true},{"id":"aitakierros","pisteet":[[0,-41],[25,-32],[45,-20],[54,-3],[55,17],[48,34],[28,44],[0,48]],"leveys":4,"sora":true}],"puut":[{"id":"etelakuusi-1","x":17,"z":-158,"laji":0,"h":13},{"id":"etelakuusi-2","x":-24,"z":-144,"laji":0,"h":11},{"id":"etelakuusi-3","x":-20,"z":-149,"laji":0,"h":14},{"id":"etelakuusi-4","x":-14,"z":-141,"laji":1,"h":7},{"id":"etelakuusi-5","x":37,"z":-135,"laji":0,"h":12},{"id":"etelakuusi-6","x":30,"z":-131,"laji":0,"h":10},{"id":"etelakuusi-7","x":34,"z":-127,"laji":1,"h":8},{"id":"etelakuusi-8","x":-14,"z":-121,"laji":0,"h":12},{"id":"etelakuusi-9","x":-59,"z":-129,"laji":0,"h":11},{"id":"etelakuusi-10","x":-66,"z":-132,"laji":0,"h":14},{"id":"etelakuusi-11","x":-65,"z":-123,"laji":1,"h":9},{"id":"notko-1","x":21,"z":-93,"laji":0,"h":12},{"id":"notko-2","x":27,"z":-89,"laji":0,"h":10},{"id":"notko-3","x":32,"z":-82,"laji":1,"h":7},{"id":"notko-4","x":18,"z":-63,"laji":1,"h":8},{"id":"notko-5","x":28,"z":-56,"laji":0,"h":13},{"id":"notko-6","x":25,"z":-50,"laji":0,"h":10},{"id":"notko-7","x":34,"z":-50,"laji":1,"h":7},{"id":"notko-8","x":-13,"z":-89,"laji":1,"h":9},{"id":"notko-9","x":-27,"z":-83,"laji":1,"h":8},{"id":"notko-10","x":-47,"z":-95,"laji":1,"h":8},{"id":"notko-11","x":-82,"z":-96,"laji":0,"h":11},{"id":"notko-12","x":-87,"z":-88,"laji":0,"h":13},{"id":"notko-13","x":-93,"z":-85,"laji":1,"h":9},{"id":"selanne-1","x":-109,"z":-77,"laji":0,"h":11},{"id":"selanne-2","x":-119,"z":-66,"laji":0,"h":12},{"id":"selanne-3","x":-117,"z":-54,"laji":0,"h":14},{"id":"selanne-4","x":-113,"z":-49,"laji":1,"h":8},{"id":"selanne-5","x":-104,"z":-34,"laji":1,"h":7},{"id":"selanne-6","x":-98,"z":-31,"laji":0,"h":10},{"id":"selanne-7","x":-102,"z":-26,"laji":0,"h":13},{"id":"selanne-8","x":-94,"z":-19,"laji":0,"h":11},{"id":"selanne-9","x":-94,"z":-8,"laji":0,"h":12},{"id":"selanne-10","x":-81,"z":1,"laji":1,"h":9},{"id":"selanne-11","x":-74,"z":6,"laji":0,"h":11},{"id":"selanne-12","x":-66,"z":7,"laji":0,"h":13},{"id":"selanne-13","x":-58,"z":3,"laji":1,"h":8},{"id":"selanne-14","x":-91,"z":-64,"laji":0,"h":13},{"id":"selanne-15","x":-90,"z":-56,"laji":0,"h":11},{"id":"selanne-16","x":-87,"z":-50,"laji":1,"h":7},{"id":"selanne-17","x":-96,"z":-58,"laji":0,"h":13},{"id":"selanne-18","x":-102,"z":-65,"laji":0,"h":10},{"id":"selanne-19","x":-99,"z":-48,"laji":1,"h":7},{"id":"selanne-20","x":-95,"z":-41,"laji":0,"h":10},{"id":"saunamaki-1","x":-57,"z":-70,"laji":1,"h":9},{"id":"saunamaki-2","x":-57,"z":-62,"laji":0,"h":12},{"id":"saunamaki-3","x":-61,"z":-57,"laji":0,"h":10},{"id":"saunamaki-4","x":-67,"z":-52,"laji":1,"h":8},{"id":"saunamaki-5","x":-48,"z":-44,"laji":0,"h":13},{"id":"saunamaki-6","x":-45,"z":-52,"laji":1,"h":8},{"id":"saunamaki-7","x":-36,"z":-37,"laji":0,"h":10},{"id":"saunamaki-8","x":-41,"z":-33,"laji":0,"h":12},{"id":"saunamaki-9","x":-20,"z":-47,"laji":0,"h":11},{"id":"saunamaki-10","x":-15,"z":-54,"laji":1,"h":8},{"id":"saunamaki-11","x":-22,"z":-57,"laji":0,"h":12},{"id":"saunamaki-12","x":-18,"z":-31,"laji":1,"h":7},{"id":"saunamaki-13","x":-60,"z":-9,"laji":1,"h":8},{"id":"veraja-1","x":15,"z":-14,"laji":1,"h":7},{"id":"veraja-2","x":22,"z":-17,"laji":0,"h":9},{"id":"veraja-3","x":26,"z":-12,"laji":1,"h":8},{"id":"veraja-4","x":38,"z":-4,"laji":3,"h":1.8},{"id":"veraja-5","x":36,"z":-2,"laji":3,"h":1},{"id":"veraja-6","x":12,"z":27,"laji":1,"h":7},{"id":"veraja-7","x":16,"z":34,"laji":0,"h":9},{"id":"veraja-8","x":36,"z":31,"laji":1,"h":6},{"id":"veraja-9","x":-14,"z":20,"laji":0,"h":12},{"id":"veraja-10","x":-25,"z":12,"laji":1,"h":8},{"id":"veraja-11","x":-32,"z":30,"laji":0,"h":12},{"id":"veraja-12","x":-27,"z":36,"laji":0,"h":9},{"id":"veraja-13","x":-14,"z":46,"laji":1,"h":7},{"id":"levahdys-1","x":64,"z":-19,"laji":0,"h":11},{"id":"levahdys-2","x":71,"z":-26,"laji":0,"h":13},{"id":"levahdys-3","x":78,"z":-23,"laji":1,"h":7},{"id":"levahdys-4","x":87,"z":-17,"laji":0,"h":10},{"id":"levahdys-5","x":96,"z":-9,"laji":0,"h":11},{"id":"levahdys-6","x":96,"z":3,"laji":1,"h":7},{"id":"levahdys-7","x":84,"z":11,"laji":0,"h":10},{"id":"levahdys-8","x":78,"z":22,"laji":1,"h":8},{"id":"levahdys-9","x":75,"z":28,"laji":0,"h":10},{"id":"levahdys-10","x":64,"z":27,"laji":3,"h":1.8},{"id":"levahdys-11","x":67,"z":29,"laji":3,"h":1.2},{"id":"levahdys-12","x":71,"z":33,"laji":3,"h":2.1},{"id":"levahdys-13","x":82,"z":39,"laji":1,"h":6},{"id":"levahdys-14","x":91,"z":35,"laji":0,"h":10},{"id":"polku-1","x":14,"z":61,"laji":1,"h":7},{"id":"polku-2","x":15,"z":75,"laji":0,"h":10},{"id":"polku-3","x":47,"z":67,"laji":1,"h":7},{"id":"polku-4","x":52,"z":77,"laji":0,"h":9},{"id":"polku-5","x":79,"z":66,"laji":0,"h":8},{"id":"polku-6","x":89,"z":60,"laji":1,"h":6},{"id":"polku-7","x":91,"z":67,"laji":0,"h":10},{"id":"polku-8","x":-30,"z":60,"laji":0,"h":10},{"id":"polku-9","x":-39,"z":63,"laji":0,"h":9},{"id":"polku-10","x":-45,"z":70,"laji":1,"h":7},{"id":"polku-11","x":-19,"z":94,"laji":1,"h":7},{"id":"lakikivi-1","x":13,"z":92,"laji":3,"h":2.1},{"id":"lakikivi-2","x":16,"z":93,"laji":3,"h":1.2},{"id":"lakikivi-3","x":32,"z":99,"laji":1,"h":7},{"id":"lakikivi-4","x":41,"z":102,"laji":0,"h":9},{"id":"lakikivi-5","x":36,"z":111,"laji":0,"h":8},{"id":"lakikivi-6","x":-21,"z":117,"laji":0,"h":9},{"id":"lakikivi-7","x":-25,"z":124,"laji":0,"h":7},{"id":"lakikivi-8","x":-14,"z":128,"laji":1,"h":6},{"id":"lakikivi-9","x":18,"z":129,"laji":1,"h":6},{"id":"lakikivi-10","x":26,"z":135,"laji":0,"h":8},{"id":"lakikivi-11","x":31,"z":134,"laji":3,"h":1.5},{"id":"lakikivi-12","x":-29,"z":148,"laji":1,"h":6},{"id":"lakikivi-13","x":-17,"z":160,"laji":0,"h":8},{"id":"lakikivi-14","x":27,"z":162,"laji":0,"h":7},{"id":"lakikivi-15","x":19,"z":158,"laji":3,"h":2.3},{"id":"lakikivi-16","x":15,"z":156,"laji":3,"h":1.2},{"id":"etelametsa-1","x":-34,"z":-160,"laji":0,"h":10},{"id":"etelametsa-2","x":-42,"z":-157,"laji":0,"h":14},{"id":"etelametsa-3","x":-36,"z":-150,"laji":1,"h":7},{"id":"etelametsa-4","x":-48,"z":-143,"laji":0,"h":12},{"id":"etelametsa-5","x":-45,"z":-136,"laji":0,"h":10},{"id":"etelametsa-6","x":-59,"z":-149,"laji":1,"h":8},{"id":"etelametsa-7","x":-75,"z":-133,"laji":0,"h":14},{"id":"etelametsa-8","x":-77,"z":-121,"laji":0,"h":12},{"id":"etelametsa-9","x":-86,"z":-116,"laji":1,"h":8},{"id":"etelametsa-10","x":-94,"z":-123,"laji":0,"h":12},{"id":"etelametsa-11","x":-104,"z":-112,"laji":0,"h":10},{"id":"etelametsa-12","x":-112,"z":-104,"laji":0,"h":12},{"id":"etelametsa-13","x":-105,"z":-97,"laji":1,"h":9},{"id":"etelametsa-14","x":-118,"z":-88,"laji":0,"h":11},{"id":"etelametsa-15","x":-128,"z":-91,"laji":0,"h":13},{"id":"etelametsa-16","x":25,"z":-165,"laji":0,"h":14},{"id":"etelametsa-17","x":32,"z":-163,"laji":0,"h":11},{"id":"etelametsa-18","x":19,"z":-145,"laji":1,"h":7},{"id":"etelametsa-19","x":43,"z":-150,"laji":0,"h":11},{"id":"etelametsa-20","x":49,"z":-138,"laji":1,"h":9},{"id":"etelametsa-21","x":56,"z":-137,"laji":0,"h":11},{"id":"etelametsa-22","x":46,"z":-124,"laji":0,"h":10},{"id":"etelametsa-23","x":47,"z":-116,"laji":0,"h":13},{"id":"etelametsa-24","x":37,"z":-102,"laji":0,"h":11},{"id":"etelametsa-25","x":44,"z":-98,"laji":1,"h":7},{"id":"etelametsa-26","x":29,"z":-111,"laji":0,"h":12},{"id":"etelametsa-27","x":23,"z":-118,"laji":0,"h":9},{"id":"etelametsa-28","x":25,"z":-104,"laji":0,"h":14},{"id":"etelametsa-29","x":15,"z":-100,"laji":1,"h":8},{"id":"metsanreuna-1","x":-136,"z":-69,"laji":0,"h":11},{"id":"metsanreuna-2","x":-126,"z":-73,"laji":0,"h":13},{"id":"metsanreuna-3","x":-129,"z":-55,"laji":0,"h":10},{"id":"metsanreuna-4","x":-134,"z":-48,"laji":1,"h":7},{"id":"metsanreuna-5","x":-136,"z":-41,"laji":0,"h":12},{"id":"metsanreuna-6","x":-117,"z":-38,"laji":0,"h":14},{"id":"metsanreuna-7","x":-112,"z":-33,"laji":1,"h":9},{"id":"metsanreuna-8","x":-120,"z":-24,"laji":0,"h":10},{"id":"metsanreuna-9","x":-128,"z":-14,"laji":0,"h":12},{"id":"metsanreuna-10","x":-110,"z":-8,"laji":0,"h":12},{"id":"metsanreuna-11","x":-107,"z":2,"laji":1,"h":7},{"id":"metsanreuna-12","x":-115,"z":8,"laji":0,"h":10},{"id":"metsanreuna-13","x":-97,"z":14,"laji":0,"h":10},{"id":"metsanreuna-14","x":-88,"z":20,"laji":0,"h":13},{"id":"metsanreuna-15","x":-82,"z":18,"laji":0,"h":10},{"id":"metsanreuna-16","x":-75,"z":25,"laji":0,"h":9},{"id":"metsanreuna-17","x":-91,"z":30,"laji":1,"h":8},{"id":"metsanreuna-18","x":-61,"z":19,"laji":0,"h":12},{"id":"metsanreuna-19","x":-55,"z":27,"laji":0,"h":10},{"id":"metsanreuna-20","x":-63,"z":33,"laji":1,"h":7},{"id":"metsanreuna-21","x":-45,"z":42,"laji":0,"h":12},{"id":"metsanreuna-22","x":-41,"z":33,"laji":0,"h":11},{"id":"metsanreuna-23","x":-33,"z":50,"laji":1,"h":7},{"id":"lakimetsa-1","x":-63,"z":49,"laji":0,"h":9},{"id":"lakimetsa-2","x":-71,"z":41,"laji":0,"h":13},{"id":"lakimetsa-3","x":-74,"z":51,"laji":1,"h":7},{"id":"lakimetsa-4","x":-61,"z":62,"laji":0,"h":12},{"id":"lakimetsa-5","x":-59,"z":68,"laji":0,"h":10},{"id":"lakimetsa-6","x":-65,"z":77,"laji":1,"h":8},{"id":"lakimetsa-7","x":-52,"z":83,"laji":0,"h":12},{"id":"lakimetsa-8","x":-44,"z":90,"laji":0,"h":10},{"id":"lakimetsa-9","x":-49,"z":98,"laji":1,"h":7},{"id":"lakimetsa-10","x":-38,"z":103,"laji":0,"h":11},{"id":"lakimetsa-11","x":-31,"z":112,"laji":0,"h":8},{"id":"lakimetsa-12","x":-41,"z":124,"laji":0,"h":10},{"id":"lakimetsa-13","x":-55,"z":117,"laji":1,"h":8},{"id":"lakimetsa-14","x":-53,"z":134,"laji":0,"h":10},{"id":"lakimetsa-15","x":-37,"z":142,"laji":0,"h":8},{"id":"lakimetsa-16","x":-33,"z":160,"laji":1,"h":7},{"id":"lakimetsa-17","x":-26,"z":169,"laji":0,"h":9},{"id":"lakimetsa-18","x":-35,"z":175,"laji":0,"h":7},{"id":"lakimetsa-19","x":-44,"z":166,"laji":0,"h":10},{"id":"itareuna-1","x":56,"z":-108,"laji":0,"h":11},{"id":"itareuna-2","x":67,"z":-91,"laji":0,"h":12},{"id":"itareuna-3","x":60,"z":-88,"laji":0,"h":10},{"id":"itareuna-4","x":58,"z":-73,"laji":0,"h":13},{"id":"itareuna-5","x":48,"z":-67,"laji":1,"h":9},{"id":"itareuna-6","x":46,"z":-59,"laji":0,"h":11},{"id":"itareuna-7","x":54,"z":-56,"laji":0,"h":12},{"id":"itareuna-8","x":70,"z":-62,"laji":0,"h":9},{"id":"itareuna-9","x":77,"z":-52,"laji":1,"h":7},{"id":"itareuna-10","x":78,"z":-40,"laji":0,"h":10},{"id":"itareuna-11","x":88,"z":-35,"laji":0,"h":12},{"id":"itareuna-12","x":95,"z":-39,"laji":1,"h":7},{"id":"itareuna-13","x":102,"z":-26,"laji":0,"h":10},{"id":"itareuna-14","x":111,"z":-17,"laji":0,"h":9},{"id":"itareuna-15","x":115,"z":-9,"laji":0,"h":11},{"id":"itareuna-16","x":116,"z":1,"laji":1,"h":7},{"id":"itareuna-17","x":103,"z":10,"laji":0,"h":10},{"id":"itareuna-18","x":111,"z":16,"laji":0,"h":11},{"id":"itareuna-19","x":105,"z":23,"laji":1,"h":8},{"id":"itareuna-20","x":110,"z":37,"laji":0,"h":10},{"id":"itareuna-21","x":100,"z":39,"laji":0,"h":9},{"id":"itareuna-22","x":101,"z":52,"laji":1,"h":7},{"id":"itareuna-23","x":109,"z":61,"laji":0,"h":9},{"id":"itareuna-24","x":96,"z":74,"laji":0,"h":10},{"id":"itareuna-25","x":86,"z":85,"laji":0,"h":8},{"id":"itareuna-26","x":73,"z":81,"laji":1,"h":6},{"id":"itareuna-27","x":62,"z":84,"laji":0,"h":10},{"id":"itareuna-28","x":52,"z":93,"laji":0,"h":9},{"id":"itareuna-29","x":50,"z":101,"laji":1,"h":7},{"id":"itareuna-30","x":49,"z":121,"laji":0,"h":7},{"id":"itareuna-31","x":32,"z":122,"laji":1,"h":6},{"id":"itareuna-32","x":58,"z":127,"laji":0,"h":8},{"id":"itareuna-33","x":61,"z":143,"laji":1,"h":6},{"id":"itareuna-34","x":52,"z":149,"laji":0,"h":7},{"id":"itareuna-35","x":43,"z":157,"laji":0,"h":9},{"id":"itareuna-36","x":37,"z":164,"laji":1,"h":7},{"id":"itareuna-37","x":39,"z":173,"laji":0,"h":8},{"id":"tulokuja-1","x":-13,"z":-172,"laji":0,"h":9},{"id":"tulokuja-2","x":-18,"z":-170,"laji":0,"h":12},{"id":"tulokuja-3","x":-15,"z":-157,"laji":0,"h":13},{"id":"tulokuja-4","x":-25,"z":-159,"laji":0,"h":9},{"id":"tulokuja-5","x":13,"z":-151,"laji":0,"h":10},{"id":"tulokuja-6","x":14,"z":-128,"laji":0,"h":11},{"id":"tulokuja-7","x":19,"z":-126,"laji":1,"h":7},{"id":"tulokuja-8","x":-19,"z":-122,"laji":0,"h":9},{"id":"tulokuja-9","x":-18,"z":-113,"laji":1,"h":7},{"id":"tulokuja-10","x":-19,"z":-84,"laji":0,"h":11},{"id":"tulokuja-11","x":-12,"z":-80,"laji":0,"h":12},{"id":"tulokuja-12","x":-23,"z":-73,"laji":0,"h":13},{"id":"tulokuja-13","x":-16,"z":-70,"laji":0,"h":9},{"id":"tulokuja-14","x":-11,"z":-65,"laji":0,"h":10},{"id":"tulokuja-15","x":-29,"z":-57,"laji":0,"h":12},{"id":"tulokuja-16","x":-19,"z":-64,"laji":0,"h":12},{"id":"tulokuja-17","x":12,"z":-58,"laji":0,"h":11},{"id":"tulokuja-18","x":17,"z":-54,"laji":0,"h":10},{"id":"tulokuja-19","x":13,"z":-50,"laji":0,"h":8},{"id":"tulokuja-20","x":22,"z":-57,"laji":0,"h":9},{"id":"tulokuja-21","x":-12,"z":-45,"laji":0,"h":10},{"id":"tulokuja-22","x":-28,"z":-39,"laji":0,"h":14},{"id":"tulokuja-23","x":-20,"z":-37,"laji":0,"h":9},{"id":"tulokuja-24","x":-13,"z":-27,"laji":0,"h":11},{"id":"tulokuja-25","x":16,"z":-26,"laji":0,"h":9},{"id":"tulokuja-26","x":23,"z":-23,"laji":0,"h":11},{"id":"tulokuja-27","x":29,"z":-18,"laji":0,"h":9},{"id":"tulokuja-28","x":40,"z":-44,"laji":0,"h":13},{"id":"tulokuja-29","x":37,"z":-37,"laji":0,"h":10},{"id":"aitapolku-1","x":-20,"z":4,"laji":0,"h":12},{"id":"aitapolku-2","x":-26,"z":4,"laji":0,"h":10},{"id":"aitapolku-3","x":-17,"z":11,"laji":0,"h":9},{"id":"aitapolku-4","x":-22,"z":25,"laji":0,"h":9},{"id":"aitapolku-5","x":-12,"z":36,"laji":0,"h":11},{"id":"aitapolku-6","x":-13,"z":56,"laji":0,"h":9},{"id":"aitapolku-7","x":17,"z":53,"laji":0,"h":8},{"id":"aitapolku-8","x":19,"z":66,"laji":1,"h":6},{"id":"aitapolku-9","x":-19,"z":61,"laji":1,"h":7},{"id":"aitapolku-10","x":-16,"z":84,"laji":0,"h":10},{"id":"aitapolku-11","x":-23,"z":86,"laji":0,"h":8},{"id":"aitapolku-12","x":23,"z":83,"laji":0,"h":9},{"id":"aitapolku-13","x":12,"z":81,"laji":1,"h":6},{"id":"aitapolku-14","x":12,"z":103,"laji":0,"h":9},{"id":"aitapolku-15","x":-15,"z":102,"laji":0,"h":10},{"id":"aitapolku-16","x":-20,"z":109,"laji":0,"h":9},{"id":"aitapolku-17","x":-12,"z":113,"laji":1,"h":6},{"id":"aitapolku-18","x":16,"z":121,"laji":0,"h":8},{"id":"aitapolku-19","x":21,"z":120,"laji":0,"h":7},{"id":"aitapolku-20","x":-19,"z":137,"laji":0,"h":7},{"id":"aitapolku-21","x":-13,"z":146,"laji":0,"h":8},{"id":"aitapolku-22","x":13,"z":142,"laji":0,"h":8},{"id":"aitapolku-23","x":17,"z":169,"laji":0,"h":7},{"id":"vajantausta-1","x":21,"z":79,"laji":1,"h":7},{"id":"vajantausta-2","x":28,"z":83,"laji":0,"h":9},{"id":"vajantausta-3","x":36,"z":85,"laji":0,"h":10},{"id":"vajantausta-4","x":42,"z":87,"laji":0,"h":9},{"id":"vajantausta-5","x":41,"z":75,"laji":0,"h":8},{"id":"vajantausta-6","x":49,"z":85,"laji":0,"h":12},{"id":"vajantausta-7","x":60,"z":79,"laji":1,"h":7},{"id":"vajantausta-8","x":66,"z":76,"laji":0,"h":11},{"id":"vajantausta-9","x":77,"z":78,"laji":0,"h":9},{"id":"vajantausta-10","x":80,"z":55,"laji":0,"h":10},{"id":"vajantausta-11","x":85,"z":51,"laji":0,"h":9},{"id":"vajantausta-12","x":88,"z":57,"laji":1,"h":7},{"id":"vajantausta-13","x":80,"z":44,"laji":0,"h":11},{"id":"vajantausta-14","x":94,"z":48,"laji":0,"h":10},{"id":"vajantausta-15","x":99,"z":45,"laji":0,"h":12},{"id":"vajantausta-16","x":98,"z":22,"laji":0,"h":11},{"id":"vajantausta-17","x":90,"z":24,"laji":0,"h":9},{"id":"vajantausta-18","x":85,"z":20,"laji":1,"h":7},{"id":"vajantausta-19","x":90,"z":12,"laji":0,"h":11},{"id":"vajantausta-20","x":103,"z":3,"laji":0,"h":13},{"id":"vajantausta-21","x":104,"z":-7,"laji":0,"h":10},{"id":"vajantausta-22","x":94,"z":-14,"laji":0,"h":9},{"id":"vajantausta-23","x":88,"z":-7,"laji":0,"h":12},{"id":"vajantausta-24","x":85,"z":1,"laji":0,"h":10},{"id":"vajantausta-25","x":79,"z":-12,"laji":1,"h":7},{"id":"vajantausta-26","x":72,"z":-16,"laji":0,"h":9},{"id":"vajantausta-27","x":59,"z":-27,"laji":0,"h":11},{"id":"vajantausta-28","x":57,"z":-37,"laji":0,"h":10},{"id":"vajantausta-29","x":64,"z":-33,"laji":1,"h":8},{"id":"vajantausta-30","x":53,"z":-42,"laji":0,"h":12}]},"ruuhinotko":{"id":"ruuhinotko","talot":[{"id":"veistamo","malli":"teollisuus/puuverstas","x":146,"z":146,"a":0.767945},{"id":"soutuvene","malli":"jarvenrannat/soutuvene","x":147,"z":160,"a":-0.994838},{"id":"aihio","malli":"jarvenrannat/soutuvene","x":159,"z":143,"a":-0.575959},{"id":"verkkovaja","malli":"jarvenrannat/verkkoaitta","x":139,"z":165,"a":4.34587},{"id":"rantasauna","malli":"jarvenrannat/rantasauna","x":173,"z":120,"a":0.541052},{"id":"saunavene","malli":"jarvenrannat/soutuvene","x":172,"z":110,"a":1.762783},{"id":"kahvila","malli":"jarvenrannat/rantakahvila","x":114,"z":159,"a":2.268928},{"id":"loisto","malli":"jarvenrannat/sektoriloisto","x":165,"z":170,"a":0.890118},{"id":"lahdenpohja","malli":"mokit/huvila","x":35,"z":142,"a":-0.506145},{"id":"kaisla","malli":"mokit/kesamokki","x":56,"z":153,"a":-0.244346},{"id":"ranta","malli":"mokit/pulpettimokki","x":78,"z":164,"a":-0.10472},{"id":"niemi","malli":"mokit/kesamokki","x":99,"z":168,"a":0.20944},{"id":"kallio","malli":"mokit/huvila","x":161,"z":94,"a":1.012291},{"id":"pihlaja","malli":"mokit/kesamokki","x":163,"z":74,"a":1.658063},{"id":"kataja","malli":"mokit/pulpettimokki","x":154,"z":52,"a":1.902409},{"id":"leppa","malli":"mokit/kesamokki","x":145,"z":31,"a":2.024582},{"id":"koivu","malli":"mokit/huvila","x":52,"z":115,"a":-0.453786},{"id":"paju","malli":"mokit/kesamokki","x":73,"z":125,"a":-0.244346},{"id":"kuusi","malli":"mokit/pulpettimokki","x":97,"z":128,"a":0.20944},{"id":"selka","malli":"mokit/kesamokki","x":129,"z":80,"a":1.291544},{"id":"notko","malli":"mokit/huvila","x":118,"z":57,"a":1.815142},{"id":"puoti","malli":"keskusta/puoti","x":18,"z":16,"a":-2.059489},{"id":"kuusipiha","malli":"talo","x":23,"z":55,"a":-1.500983,"i":0},{"id":"harjula","malli":"talo","x":72,"z":43,"a":-0.959931,"i":1},{"id":"makitupa","malli":"talo","x":53,"z":77,"a":2.181662,"i":0},{"id":"maja","malli":"talo","x":81,"z":17,"a":3.054326,"i":0},{"id":"pihavaja","malli":"vaja","x":90,"z":29,"a":3.769911},{"id":"ylapiha","malli":"talo","x":17,"z":92,"a":-1.640609,"i":1},{"id":"raitintalo","malli":"keskusta/puutalo","x":-22,"z":16,"a":3.106686},{"id":"koivula","malli":"talo","x":-43,"z":32,"a":-1.448623,"i":1},{"id":"pihasauna","malli":"mokit/sauna","x":-27,"z":41,"a":3.961897},{"id":"rinne","malli":"talo","x":-19,"z":59,"a":-0.244346,"i":0}],"tiet":[{"id":"rantakaari","pisteet":[[0,116],[25,117],[58,136],[90,147],[113,143],[128,128],[143,101],[146,78],[136,49],[119,25],[115,0]],"leveys":5,"sora":true},{"id":"veistamontie","pisteet":[[45,0],[45,25],[57,53],[77,74],[100,91],[115,109],[128,128],[129,150],[125,165]],"leveys":5.5,"sora":true},{"id":"saunakuja","pisteet":[[143,101],[159,115],[166,137]],"leveys":4,"sora":true},{"id":"koivukuja","pisteet":[[0,0],[-27,0],[-49,9],[-60,32],[-54,56],[-31,73],[0,78]],"leveys":4.6,"sora":true}],"puut":[{"id":"paatykoivu","x":138,"z":134,"laji":1,"h":10},{"id":"verkkokivi","x":140,"z":173,"laji":3,"h":1.3},{"id":"rannan-koivu","x":174,"z":145,"laji":1,"h":9},{"id":"loistokivi","x":161,"z":173,"laji":3,"h":1.9},{"id":"kahvilan-koivu","x":108,"z":171,"laji":1,"h":11},{"id":"pihakuusi","x":102,"z":156,"laji":0,"h":12},{"id":"pajukko","x":106,"z":151,"laji":1,"h":7},{"id":"niemikoivu","x":88,"z":169,"laji":1,"h":10},{"id":"loistokuusi","x":67,"z":169,"laji":0,"h":15},{"id":"lahden-kuusi","x":46,"z":159,"laji":0,"h":14},{"id":"lahden-koivu","x":45,"z":147,"laji":1,"h":8},{"id":"notkon-kivi","x":26,"z":134,"laji":3,"h":1.6},{"id":"notkon-kuusi","x":32,"z":155,"laji":0,"h":14},{"id":"notkon-koivu","x":18,"z":162,"laji":1,"h":9},{"id":"savukoivu","x":169,"z":101,"laji":1,"h":8},{"id":"saunakivi","x":174,"z":129,"laji":3,"h":1.7},{"id":"lehtikuja","x":155,"z":85,"laji":1,"h":9},{"id":"pihapuu","x":165,"z":63,"laji":1,"h":9},{"id":"ylakuusi","x":158,"z":42,"laji":0,"h":13},{"id":"makikoivu","x":140,"z":20,"laji":1,"h":8},{"id":"kallion-kuusi","x":168,"z":49,"laji":0,"h":16},{"id":"kallion-koivu","x":171,"z":81,"laji":1,"h":8},{"id":"kuistin-koivu","x":121,"z":94,"laji":1,"h":8},{"id":"katajakuusi","x":105,"z":60,"laji":0,"h":12},{"id":"pihakoivu","x":121,"z":70,"laji":1,"h":9},{"id":"kaupan-koivu","x":29,"z":11,"laji":1,"h":8},{"id":"raitin-koivu","x":-37,"z":22,"laji":1,"h":9},{"id":"kuusipari-a","x":-74,"z":12,"laji":0,"h":11},{"id":"kuusipari-b","x":-80,"z":24,"laji":0,"h":15},{"id":"vajan-kuusi","x":99,"z":41,"laji":0,"h":12},{"id":"kulmakoivu","x":-39,"z":52,"laji":1,"h":9},{"id":"kulmakuusi","x":-48,"z":79,"laji":0,"h":12},{"id":"pihan-koivu","x":-16,"z":40,"laji":1,"h":8},{"id":"pihan-kuusi","x":-30,"z":91,"laji":0,"h":14},{"id":"pihan-kivi","x":-39,"z":89,"laji":3,"h":1.6},{"id":"rinnekoivu","x":17,"z":34,"laji":1,"h":10},{"id":"harjukuusi","x":69,"z":24,"laji":0,"h":16},{"id":"harjunkoivu","x":82,"z":54,"laji":1,"h":9},{"id":"hirsikoivu","x":63,"z":115,"laji":1,"h":8},{"id":"raitin-kuusi","x":85,"z":127,"laji":0,"h":13},{"id":"leppakivi","x":92,"z":118,"laji":3,"h":2},{"id":"lehtikuusi","x":91,"z":107,"laji":0,"h":12},{"id":"havut","x":44,"z":94,"laji":0,"h":13},{"id":"saareke","x":34,"z":86,"laji":1,"h":10},{"id":"suurikuusi","x":72,"z":95,"laji":0,"h":15},{"id":"kaksikko","x":80,"z":101,"laji":1,"h":8},{"id":"sorakoivu","x":39,"z":54,"laji":1,"h":8},{"id":"kaarrekoivu","x":59,"z":66,"laji":1,"h":9},{"id":"kaksikko-puu","x":73,"z":107,"laji":0,"h":11},{"id":"maen-kuusi","x":17,"z":75,"laji":0,"h":15},{"id":"rajakuusi","x":-73,"z":-14,"laji":0,"h":13},{"id":"rajakoivu","x":-17,"z":-12,"laji":1,"h":8},{"id":"kaarteenkivi","x":-30,"z":-17,"laji":3,"h":2},{"id":"kaarteelle","x":-37,"z":-20,"laji":0,"h":13},{"id":"etelahavu","x":-25,"z":-65,"laji":0,"h":15},{"id":"etelakoivu","x":-20,"z":-59,"laji":1,"h":10},{"id":"paahavu","x":27,"z":-28,"laji":0,"h":14},{"id":"paakoivu","x":34,"z":-36,"laji":1,"h":9},{"id":"alakoivu","x":42,"z":-30,"laji":1,"h":10},{"id":"alakivi","x":56,"z":-24,"laji":3,"h":1.3},{"id":"ylakuja","x":-69,"z":71,"laji":0,"h":14},{"id":"lehdonkuusi","x":-83,"z":65,"laji":0,"h":16},{"id":"lehdonkoivu","x":-89,"z":50,"laji":1,"h":10},{"id":"porttipuu","x":16,"z":-91,"laji":1,"h":9},{"id":"porttihavu","x":25,"z":-102,"laji":0,"h":15},{"id":"porttikivi","x":19,"z":-108,"laji":3,"h":2.1},{"id":"porttikuusi","x":36,"z":-104,"laji":0,"h":13},{"id":"rantametsikko","x":15,"z":141,"laji":1,"h":9},{"id":"koivunotko","x":-24,"z":130,"laji":0,"h":14},{"id":"metsikko","x":-29,"z":120,"laji":1,"h":9},{"id":"notkonkuusi","x":-41,"z":123,"laji":0,"h":16}]},"savikello":{"id":"savikello","talot":[{"id":"savipaja","malli":"maatilat/paja","x":99,"z":-49,"a":-2.36},{"id":"uunipuut","malli":"eramaa/halkopino","x":109,"z":-55,"a":-2.48},{"id":"saviaitta","malli":"maatilat/aitta","x":113,"z":-39,"a":-1.92},{"id":"kellopuoti","malli":"keskusta/puoti","x":77,"z":-42,"a":2.77},{"id":"suolato","malli":"eramaa/suolato","x":84,"z":-119,"a":-1.22},{"id":"kylakauppa","malli":"kauppa","x":-20,"z":6,"a":1.66,"i":0},{"id":"kahvila","malli":"huoltoasemat/kahvila","x":29,"z":15,"a":-3.04},{"id":"raitti","malli":"keskusta/puutalo","x":62,"z":17,"a":3.04},{"id":"pajatalo","malli":"talo","x":32,"z":-15,"a":2.94,"i":1},{"id":"kivimaenpuoli","malli":"talo","x":23,"z":-54,"a":0.12,"i":0},{"id":"latotalo","malli":"talo","x":24,"z":-108,"a":-0.27,"i":1},{"id":"pohjoistalo","malli":"talo","x":17,"z":71,"a":-1.43,"i":0},{"id":"pohjoisvaja","malli":"vaja","x":31,"z":82,"a":-1.95},{"id":"verstas","malli":"teollisuus/puuverstas","x":-92,"z":-23,"a":1.42},{"id":"lauta-aitta","malli":"maatilat/aitta","x":-93,"z":-4,"a":2.12},{"id":"ylatalo","malli":"keskusta/puutalo","x":-84,"z":33,"a":1.97},{"id":"koivula","malli":"talo","x":-43,"z":60,"a":2.88,"i":1},{"id":"sauna","malli":"mokit/sauna","x":-60,"z":73,"a":2.25},{"id":"kaarretalo","malli":"talo","x":-48,"z":18,"a":-1.12,"i":0},{"id":"alatalo","malli":"keskusta/puutalo","x":-56,"z":-58,"a":0.43},{"id":"mutkankoti","malli":"talo","x":-25,"z":-68,"a":0.04,"i":1},{"id":"liiteri","malli":"vaja","x":-35,"z":-81,"a":0.66,"i":1},{"id":"keltatalo","malli":"talo","x":-33,"z":-25,"a":-2.82,"i":0}],"tiet":[{"id":"pajanmaki","pisteet":[[0,-30],[20,-31],[41,-38],[61,-50],[76,-56],[91,-60]],"leveys":5,"sora":true},{"id":"latopolku","pisteet":[[0,-94],[18,-92],[40,-94],[60,-103],[73,-116]],"leveys":4,"sora":true},{"id":"savilenkki","pisteet":[[41,-38],[48,-57],[47,-76],[40,-94]],"leveys":4.6,"sora":true},{"id":"uunitie","pisteet":[[0,-50],[-22,-49],[-46,-42],[-68,-24],[-74,-3],[-68,20],[-49,39],[-26,48],[0,49]],"leveys":5.2}],"puut":[{"id":"pajakoivu","x":89,"z":-39,"laji":1,"h":9.6},{"id":"porttikoivu","x":67,"z":-60,"laji":1,"h":8.2},{"id":"kellokivi","x":71,"z":-68,"laji":3,"h":1.4},{"id":"pajakuusi","x":109,"z":-30,"laji":0,"h":12.5},{"id":"pajanpaaty","x":119,"z":-47,"laji":2,"h":7},{"id":"pihakivi","x":116,"z":-57,"laji":3,"h":1.7},{"id":"puodinpaaty","x":69,"z":-34,"laji":1,"h":7.9},{"id":"lehtipolku","x":61,"z":-81,"laji":2,"h":6.8},{"id":"nevanreuna","x":87,"z":-92,"laji":2,"h":5.3},{"id":"latokivi","x":77,"z":-126,"laji":3,"h":1.65},{"id":"suonkoivu","x":95,"z":-115,"laji":1,"h":6},{"id":"ladonkuusi","x":68,"z":-136,"laji":0,"h":10.2},{"id":"suopuu","x":59,"z":-128,"laji":2,"h":5.7},{"id":"saareke","x":58,"z":-141,"laji":0,"h":8.5},{"id":"kaupankulma","x":-14,"z":23,"laji":1,"h":8.1},{"id":"kahvilakoivu","x":41,"z":13,"laji":1,"h":8.4},{"id":"pohjoiskoivu","x":15,"z":54,"laji":1,"h":7.2},{"id":"pohjoiskuusi","x":36,"z":69,"laji":0,"h":12.7},{"id":"pohjoisreuna","x":40,"z":62,"laji":2,"h":8.6},{"id":"pohjoiskivi","x":32,"z":62,"laji":3,"h":1.3},{"id":"raittikoivu","x":76,"z":17,"laji":1,"h":8.6},{"id":"itakuusi","x":92,"z":34,"laji":0,"h":12.1},{"id":"itapuu","x":98,"z":29,"laji":0,"h":9.1},{"id":"itakivi","x":101,"z":22,"laji":3,"h":2.1},{"id":"pajatie","x":17,"z":-16,"laji":1,"h":8},{"id":"savikuusi","x":32,"z":-68,"laji":0,"h":10.5},{"id":"latokoivu","x":16,"z":-119,"laji":1,"h":7.3},{"id":"tyokoivu","x":-81,"z":-36,"laji":1,"h":10.1},{"id":"verstaanpaaty","x":-107,"z":-29,"laji":0,"h":13},{"id":"verstaanreuna","x":-113,"z":-21,"laji":0,"h":11.4},{"id":"ylakoivu","x":-72,"z":44,"laji":1,"h":9.7},{"id":"saunakoivu","x":-48,"z":79,"laji":1,"h":8.1},{"id":"saunakuusi","x":-67,"z":86,"laji":0,"h":12.3},{"id":"kaarrekoivu","x":-52,"z":3,"laji":1,"h":8.7},{"id":"kivikumpu","x":-57,"z":-4,"laji":3,"h":1.8},{"id":"kuistinpuu","x":-32,"z":30,"laji":2,"h":8.2},{"id":"alakivi","x":-72,"z":-65,"laji":3,"h":1.5},{"id":"alakuusi","x":-75,"z":-74,"laji":0,"h":12.5},{"id":"kuusirinne","x":-81,"z":-69,"laji":0,"h":15},{"id":"alakoivu","x":-42,"z":-65,"laji":1,"h":7.6},{"id":"tulokoivu","x":-18,"z":-86,"laji":1,"h":9},{"id":"tulokuusi","x":-24,"z":-104,"laji":0,"h":11.1},{"id":"tulosaareke","x":-31,"z":-111,"laji":0,"h":13.3},{"id":"tulokivi","x":-27,"z":-114,"laji":3,"h":1.9}]},"tahkarivi":{"id":"tahkarivi","talot":[{"id":"mutkankoti","malli":"talo","x":-22,"z":-134,"a":1.31,"i":1},{"id":"kaarteenvaja","malli":"vaja","x":-41,"z":-130,"a":0.42},{"id":"ala-talo","malli":"kerros","x":-35,"z":-85,"a":2.95,"i":0},{"id":"yla-talo","malli":"kerros","x":-69,"z":-60,"a":3.8,"i":1},{"id":"pihasauna","malli":"mokit/sauna","x":-53,"z":-37,"a":2.67},{"id":"kauppa","malli":"keskusta/liiketalo","x":-17,"z":-47,"a":1.5},{"id":"kulma","malli":"keskusta/kulmatalo","x":-19,"z":-17,"a":1.2},{"id":"pihakioski","malli":"keskusta/kioski","x":21,"z":-24,"a":5.25},{"id":"puoti","malli":"keskusta/puoti","x":17,"z":8,"a":4.73},{"id":"raitti","malli":"keskusta/puutalo","x":-20,"z":21,"a":1.65},{"id":"verstas","malli":"maatilat/paja","x":-48,"z":15,"a":3.26},{"id":"lehtola","malli":"talo","x":-52,"z":45,"a":5.15,"i":0},{"id":"kallio","malli":"talo","x":-95,"z":39,"a":1.82,"i":1},{"id":"rinne","malli":"talo","x":-68,"z":87,"a":2.54,"i":0},{"id":"rinneaitta","malli":"maatilat/aitta","x":-84,"z":79,"a":2.18},{"id":"pohjola","malli":"talo","x":-24,"z":97,"a":3.26,"i":1},{"id":"ylapiha","malli":"maatilat/paatalo","x":62,"z":89,"a":2.55},{"id":"ylapiha-aitta","malli":"maatilat/aitta","x":44,"z":86,"a":1.84},{"id":"navetta","malli":"maatilat/navetta","x":92,"z":114,"a":2.78},{"id":"kuivaamo","malli":"maatilat/kuivuri","x":117,"z":121,"a":3.01},{"id":"siilo-lansi","malli":"siilo","x":130,"z":123,"a":3.01},{"id":"siilo-ita","malli":"siilo","x":139,"z":124,"a":3.01},{"id":"peltolato","malli":"lato","x":157,"z":85,"a":5.81},{"id":"puutarha","malli":"talo","x":87,"z":-125,"a":0.51,"i":0},{"id":"lasihuone","malli":"maatilat/kasvihuone","x":116,"z":-141,"a":0.09},{"id":"venevaja","malli":"vaja","x":144,"z":-103,"a":3.68},{"id":"vene","malli":"jarvenrannat/soutuvene","x":154,"z":-106,"a":0.46}],"tiet":[{"id":"pihakaari","leveys":5.5,"pisteet":[[0,-105],[-27,-110],[-56,-100],[-78,-83],[-98,-58],[-109,-29],[-112,0]]},{"id":"verstaankuja","leveys":4.8,"sora":true,"pisteet":[[-71,0],[-75,24],[-69,50],[-53,65],[-29,76],[0,78]]},{"id":"kuivurinmaki","leveys":5.4,"sora":true,"pisteet":[[0,30],[22,34],[45,46],[66,66],[85,85],[105,97],[126,103],[147,105]]},{"id":"tarhatie","leveys":4.3,"sora":true,"pisteet":[[0,-65],[31,-73],[58,-86],[84,-100],[104,-115],[121,-119],[137,-116]]}],"puut":[{"id":"pientare","x":-18,"z":-168,"laji":1,"h":8.5},{"id":"pientare-kuusi","x":-24,"z":-172,"laji":0,"h":13},{"id":"pientare-kivi","x":-25,"z":-161,"laji":3,"h":1.65},{"id":"mutka","x":-39,"z":-144,"laji":1,"h":9.5},{"id":"mutka-pieni","x":-45,"z":-149,"laji":2,"h":6.1},{"id":"ala-piha","x":-14,"z":-93,"laji":1,"h":8.3},{"id":"ala-piha-lansi","x":-57,"z":-80,"laji":1,"h":7.4},{"id":"sauna","x":-40,"z":-49,"laji":1,"h":9.2},{"id":"sauna-pieni","x":-44,"z":-55,"laji":2,"h":6.4},{"id":"yla-piha","x":-87,"z":-39,"laji":0,"h":12.4},{"id":"yla-piha-koivu","x":-92,"z":-32,"laji":1,"h":9.1},{"id":"yla-piha-kivi","x":-85,"z":-33,"laji":3,"h":1.8},{"id":"kaupankulma","x":-33,"z":-31,"laji":1,"h":7.1},{"id":"kioskipuu","x":26,"z":-34,"laji":1,"h":9.5},{"id":"kioskikivi","x":31,"z":-32,"laji":3,"h":1.4},{"id":"raittikoivu","x":-30,"z":35,"laji":1,"h":9.8},{"id":"pajanpaa","x":-61,"z":22,"laji":2,"h":8.5},{"id":"kalliokuusi","x":-110,"z":54,"laji":0,"h":13.2},{"id":"kalliomanty","x":-116,"z":47,"laji":0,"h":10.8},{"id":"kalliokivi","x":-107,"z":46,"laji":3,"h":2.1},{"id":"rinnekuusi","x":-89,"z":96,"laji":0,"h":15.2},{"id":"rinnekoivu","x":-93,"z":90,"laji":1,"h":8.9},{"id":"rinnekivi","x":-77,"z":100,"laji":3,"h":1.6},{"id":"pohjoinen","x":-36,"z":108,"laji":1,"h":9.4},{"id":"pohjoinen-pari","x":-42,"z":114,"laji":0,"h":12.2},{"id":"koivukuja-ala","x":20,"z":42,"laji":1,"h":9.7},{"id":"koivukuja-tie","x":27,"z":28,"laji":1,"h":8.4},{"id":"koivukuja-keski","x":33,"z":49,"laji":1,"h":8.8},{"id":"koivukuja-pelto","x":41,"z":35,"laji":1,"h":10.3},{"id":"koivukuja-yla","x":45,"z":58,"laji":1,"h":10.7},{"id":"aittakoivu","x":38,"z":96,"laji":1,"h":8.7},{"id":"pihakoivu","x":54,"z":102,"laji":1,"h":10.1},{"id":"pihapuu","x":69,"z":105,"laji":2,"h":7.5},{"id":"ladonkivi","x":170,"z":82,"laji":3,"h":2.1},{"id":"ladonkoivu","x":169,"z":74,"laji":1,"h":8.6},{"id":"tarha-alas","x":72,"z":-118,"laji":1,"h":8.9},{"id":"tarha-kapea","x":66,"z":-116,"laji":2,"h":6.3},{"id":"tarha-ylos","x":102,"z":-144,"laji":1,"h":8.1},{"id":"venepuu","x":136,"z":-94,"laji":1,"h":9.3},{"id":"venepuu-kapea","x":144,"z":-92,"laji":2,"h":6.7},{"id":"venekivi","x":163,"z":-103,"laji":3,"h":1.3}]},"turvelaituri":{"id":"turvelaituri","talot":[{"id":"vaakakoppi","malli":"rautatie/vaakakoppi","x":35,"z":-97,"a":2.82},{"id":"kuormauslaituri","malli":"teollisuus/lahettamo","x":76,"z":-68,"a":2.945},{"id":"turvehalli","malli":"teollisuus/kaarihalli","x":34,"z":-59,"a":1.66},{"id":"paloasema","malli":"teollisuus/varasto","x":23,"z":-8,"a":3.015},{"id":"kalustohalli","malli":"huoltoasemat/korjaamo","x":44,"z":-5,"a":3.08},{"id":"vesitorni","malli":"torni","x":51,"z":12,"a":2.99},{"id":"tornipiha","malli":"kerros","x":26,"z":45,"a":3.117,"i":0},{"id":"rantapiha","malli":"kerros","x":75,"z":54,"a":2.78,"i":1},{"id":"puoti","malli":"keskusta/puoti","x":-17,"z":21,"a":1.55},{"id":"puutalo","malli":"keskusta/puutalo","x":-19,"z":49,"a":1.45},{"id":"kaupparivi","malli":"keskusta/liikerivi","x":-28,"z":-18,"a":-0.06},{"id":"kulmatalo","malli":"talo","x":-68,"z":16,"a":-0.12,"i":1},{"id":"kulmavaja","malli":"vaja","x":-80,"z":29,"a":2.79,"i":0},{"id":"koivutalo","malli":"talo","x":-112,"z":53,"a":1.98,"i":0},{"id":"koivuvaja","malli":"vaja","x":-108,"z":70,"a":2.61,"i":1},{"id":"pientalo","malli":"talo","x":-69,"z":85,"a":2.88,"i":1},{"id":"pohjoistalo","malli":"talo","x":-22,"z":95,"a":1.93,"i":0},{"id":"suolato","malli":"eramaa/suolato","x":-150,"z":115,"a":1.955},{"id":"ojapumppu","malli":"eramaa/pumppaamo","x":-149,"z":165,"a":-2.26},{"id":"verkkoaitta","malli":"jarvenrannat/verkkoaitta","x":136,"z":-99,"a":0.34},{"id":"vene","malli":"jarvenrannat/soutuvene","x":151,"z":-101,"a":1.04},{"id":"rannansauna","malli":"jarvenrannat/rantasauna","x":130,"z":25,"a":1.15}],"tiet":[{"id":"vaakatie","leveys":7.5,"pisteet":[[0,-112],[26,-110],[53,-101],[83,-95],[105,-81],[112,-60],[105,-39],[88,-27],[64,-23],[35,-24],[0,-32]]},{"id":"lastauspiha","leveys":7,"pisteet":[[53,-101],[55,-79],[57,-53],[64,-23]],"sora":true},{"id":"torninranta","leveys":5,"pisteet":[[0,24],[26,24],[54,29],[81,36],[102,47],[123,48],[141,33],[147,10],[151,-9],[147,-31],[132,-52],[112,-60]],"sora":true},{"id":"koivukuja","leveys":5,"pisteet":[[0,72],[-37,76],[-73,69],[-95,53],[-102,30],[-98,0]]},{"id":"suoura","leveys":4,"pisteet":[[-162,0],[-158,31],[-146,59],[-133,83],[-130,106],[-141,132],[-162,153],[-173,173]],"sora":true},{"id":"venetie","leveys":4.5,"pisteet":[[105,-81],[128,-84],[151,-90],[173,-95]],"sora":true}],"puut":[{"id":"suo-1","x":-161,"z":111,"laji":0,"h":6},{"id":"suo-2","x":-166,"z":117,"laji":1,"h":5},{"id":"suo-3","x":-121,"z":130,"laji":0,"h":8},{"id":"suo-4","x":-117,"z":125,"laji":1,"h":6},{"id":"suo-5","x":-172,"z":139,"laji":0,"h":7},{"id":"suo-6","x":-102,"z":-104,"laji":1,"h":6},{"id":"suo-7","x":-90,"z":-124,"laji":3,"h":1.6},{"id":"suo-8","x":-96,"z":-128,"laji":0,"h":5},{"id":"suo-9","x":-59,"z":-103,"laji":1,"h":6},{"id":"suo-10","x":-55,"z":-109,"laji":0,"h":5},{"id":"lansi-1","x":-145,"z":17,"laji":0,"h":11},{"id":"lansi-2","x":-139,"z":21,"laji":0,"h":15},{"id":"lansi-3","x":-132,"z":18,"laji":1,"h":9},{"id":"lansi-4","x":-91,"z":-18,"laji":1,"h":9},{"id":"lansi-5","x":-80,"z":-14,"laji":1,"h":7},{"id":"lansi-6","x":-63,"z":-24,"laji":0,"h":13},{"id":"lansi-7","x":-57,"z":-21,"laji":0,"h":10},{"id":"lansi-8","x":-49,"z":-34,"laji":1,"h":9},{"id":"kuja-1","x":-91,"z":25,"laji":1,"h":8},{"id":"kuja-2","x":-82,"z":45,"laji":1,"h":9},{"id":"kuja-3","x":-65,"z":32,"laji":1,"h":8},{"id":"kuja-4","x":-57,"z":35,"laji":0,"h":12},{"id":"kuja-5","x":-59,"z":54,"laji":0,"h":15},{"id":"kuja-6","x":-52,"z":51,"laji":0,"h":10},{"id":"kuja-7","x":-46,"z":57,"laji":1,"h":8},{"id":"kuja-8","x":-83,"z":86,"laji":1,"h":10},{"id":"kuja-9","x":-88,"z":91,"laji":0,"h":13},{"id":"kuja-10","x":-43,"z":89,"laji":1,"h":7},{"id":"kuja-11","x":-39,"z":96,"laji":0,"h":10},{"id":"kuja-12","x":-32,"z":110,"laji":1,"h":11},{"id":"raitti-1","x":-32,"z":30,"laji":1,"h":9},{"id":"raitti-2","x":-33,"z":39,"laji":1,"h":7},{"id":"raitti-3","x":-15,"z":36,"laji":1,"h":9},{"id":"raitti-4","x":-13,"z":-34,"laji":1,"h":9},{"id":"raitti-5","x":-31,"z":-36,"laji":1,"h":8},{"id":"raitti-6","x":-34,"z":-53,"laji":0,"h":14},{"id":"raitti-7","x":-27,"z":-57,"laji":0,"h":11},{"id":"raitti-8","x":-39,"z":-61,"laji":1,"h":8},{"id":"raitti-9","x":-23,"z":-84,"laji":1,"h":7},{"id":"torni-1","x":15,"z":12,"laji":1,"h":10},{"id":"torni-2","x":24,"z":9,"laji":1,"h":8},{"id":"torni-3","x":37,"z":12,"laji":0,"h":12},{"id":"torni-4","x":66,"z":8,"laji":1,"h":9},{"id":"torni-5","x":71,"z":4,"laji":0,"h":13},{"id":"torni-6","x":77,"z":0,"laji":0,"h":10},{"id":"torni-7","x":45,"z":44,"laji":1,"h":10},{"id":"torni-8","x":51,"z":51,"laji":1,"h":8},{"id":"torni-9","x":17,"z":63,"laji":0,"h":10},{"id":"torni-10","x":21,"z":68,"laji":0,"h":13},{"id":"torni-11","x":49,"z":72,"laji":0,"h":14},{"id":"torni-12","x":55,"z":70,"laji":1,"h":10},{"id":"torni-13","x":62,"z":76,"laji":0,"h":12},{"id":"torni-14","x":96,"z":60,"laji":1,"h":8},{"id":"torni-15","x":102,"z":68,"laji":0,"h":14},{"id":"vaaka-1","x":21,"z":-84,"laji":1,"h":9},{"id":"vaaka-2","x":16,"z":-78,"laji":0,"h":10},{"id":"vaaka-3","x":14,"z":-52,"laji":1,"h":8},{"id":"vaaka-4","x":41,"z":-38,"laji":1,"h":7},{"id":"vaaka-5","x":79,"z":-44,"laji":1,"h":9},{"id":"vaaka-6","x":89,"z":-51,"laji":1,"h":7},{"id":"vaaka-7","x":115,"z":-101,"laji":0,"h":9},{"id":"vaaka-8","x":110,"z":-107,"laji":0,"h":13},{"id":"vaaka-9","x":73,"z":-117,"laji":1,"h":7},{"id":"vaaka-10","x":67,"z":-114,"laji":0,"h":6},{"id":"ranta-1","x":126,"z":-73,"laji":1,"h":8},{"id":"ranta-2","x":134,"z":-66,"laji":0,"h":7},{"id":"ranta-3","x":154,"z":-47,"laji":3,"h":1.7},{"id":"ranta-4","x":158,"z":-41,"laji":1,"h":9},{"id":"ranta-5","x":132,"z":-32,"laji":1,"h":7},{"id":"ranta-6","x":122,"z":-23,"laji":0,"h":12},{"id":"ranta-7","x":120,"z":-9,"laji":0,"h":14},{"id":"ranta-8","x":111,"z":-6,"laji":1,"h":9},{"id":"ranta-9","x":105,"z":-11,"laji":0,"h":10},{"id":"ranta-10","x":134,"z":4,"laji":1,"h":8},{"id":"ranta-11","x":159,"z":13,"laji":3,"h":1.3},{"id":"ranta-12","x":155,"z":24,"laji":1,"h":10},{"id":"ranta-13","x":109,"z":26,"laji":0,"h":13},{"id":"ranta-14","x":104,"z":21,"laji":0,"h":10},{"id":"ranta-15","x":98,"z":23,"laji":1,"h":9},{"id":"tulo-1","x":13,"z":83,"laji":1,"h":10},{"id":"tulo-2","x":19,"z":92,"laji":0,"h":14},{"id":"tulo-3","x":24,"z":88,"laji":0,"h":11},{"id":"tulo-4","x":29,"z":99,"laji":1,"h":8},{"id":"tulo-5","x":-18,"z":133,"laji":0,"h":13},{"id":"tulo-6","x":-24,"z":139,"laji":0,"h":16},{"id":"tulo-7","x":-13,"z":142,"laji":1,"h":10},{"id":"tulo-8","x":15,"z":-139,"laji":1,"h":9},{"id":"tulo-9","x":26,"z":-149,"laji":0,"h":12},{"id":"tulo-10","x":32,"z":-142,"laji":0,"h":10},{"id":"tulo-11","x":-18,"z":-119,"laji":1,"h":8},{"id":"tulo-12","x":-13,"z":-127,"laji":1,"h":7},{"id":"valkama-1","x":141,"z":-113,"laji":1,"h":7},{"id":"valkama-2","x":135,"z":-118,"laji":0,"h":10},{"id":"valkama-3","x":124,"z":-114,"laji":0,"h":13},{"id":"valkama-4","x":164,"z":-106,"laji":3,"h":1.2},{"id":"valkama-5","x":165,"z":-79,"laji":1,"h":8},{"id":"valkama-6","x":159,"z":-76,"laji":1,"h":6},{"id":"valkama-7","x":110,"z":7,"laji":1,"h":7},{"id":"valkama-8","x":119,"z":13,"laji":0,"h":11},{"id":"valkama-9","x":138,"z":-14,"laji":1,"h":9}]},"viuluketo":{"id":"viuluketo","talot":[{"id":"seurantalo","malli":"keskusta/puoti","x":64,"z":45,"a":2.234},{"id":"soittokota","malli":"eramaa/kota","x":146,"z":-19,"a":-0.923},{"id":"venevalkama","malli":"jarvenrannat/soutuvene","x":164,"z":-5,"a":-0.31},{"id":"verkkoaitta","malli":"jarvenrannat/verkkoaitta","x":152,"z":20,"a":-1.77},{"id":"saunaniemi","malli":"jarvenrannat/rantasauna","x":150,"z":46,"a":-2.16},{"id":"rantala","malli":"talo","x":113,"z":46,"a":0.37,"i":0},{"id":"huvila","malli":"mokit/huvila","x":101,"z":78,"a":-2.89},{"id":"koivutupa","malli":"talo","x":61,"z":83,"a":-3.11,"i":1},{"id":"puutalo","malli":"keskusta/puutalo","x":28,"z":55,"a":0.05},{"id":"raitinpiha","malli":"talo","x":18,"z":-3,"a":-1.64,"i":0},{"id":"ketorinne","malli":"talo","x":32,"z":-87,"a":0.08,"i":1},{"id":"pellonpaa","malli":"talo","x":70,"z":-80,"a":-0.31,"i":0},{"id":"ketopaantalo","malli":"maatilat/paatalo","x":117,"z":-65,"a":-0.88},{"id":"ketoaitta","malli":"maatilat/aitta","x":135,"z":-54,"a":-1.26},{"id":"kylakauppa","malli":"kauppa","x":-19,"z":15,"a":1.58},{"id":"koivuhovi","malli":"keskusta/kulmatalo","x":-44,"z":39,"a":-0.16},{"id":"lehtotalo","malli":"keskusta/puutalo","x":-31,"z":77,"a":3.1},{"id":"kuusipiha","malli":"talo","x":-85,"z":55,"a":2.17,"i":0},{"id":"leppapiha","malli":"talo","x":-95,"z":24,"a":1.72,"i":1},{"id":"rinnepiha","malli":"talo","x":-47,"z":-6,"a":-2.61,"i":0},{"id":"pellonreuna","malli":"talo","x":-40,"z":-39,"a":0.34,"i":1}],"tiet":[{"id":"kedonkaari","pisteet":[[0,-67],[32,-71],[68,-64],[101,-51],[123,-33],[128,-10],[115,10],[91,27],[62,32],[31,31],[0,28]],"leveys":4.6,"sora":true},{"id":"saunatie","pisteet":[[0,69],[37,69],[65,71],[89,69],[115,64],[135,52],[140,32],[133,19],[115,10]],"leveys":4,"sora":true},{"id":"lehtolenkki","pisteet":[[0,-31],[-30,-28],[-54,-19],[-72,0],[-78,20],[-74,36],[-59,52],[-33,59],[0,59]],"leveys":5.4}],"puut":[{"id":"kuisti","x":48,"z":42,"laji":1,"h":7.8},{"id":"sali","x":52,"z":51,"laji":1,"h":9.3},{"id":"pihlaja","x":78,"z":47,"laji":1,"h":7.4},{"id":"takapiha","x":75,"z":55,"laji":1,"h":6.6},{"id":"kota-etela","x":141,"z":-27,"laji":1,"h":10.6},{"id":"kota-koivu","x":149,"z":-28,"laji":1,"h":8.5},{"id":"kota-paju","x":155,"z":-20,"laji":1,"h":6.3},{"id":"rantakivi","x":163,"z":-13,"laji":3,"h":1.3},{"id":"venekivi","x":171,"z":0,"laji":3,"h":0.9},{"id":"rannan-reuna","x":156,"z":8,"laji":1,"h":7.5},{"id":"saunakivi","x":164,"z":44,"laji":3,"h":1.8},{"id":"saunakoivu","x":161,"z":53,"laji":1,"h":9.4},{"id":"saunapuu","x":153,"z":56,"laji":0,"h":6.7},{"id":"huvilakoivu","x":111,"z":79,"laji":1,"h":9.6},{"id":"huvilakuusi","x":118,"z":83,"laji":0,"h":13.3},{"id":"huvilakivi","x":124,"z":84,"laji":3,"h":1.1},{"id":"kujanpaa","x":85,"z":61,"laji":1,"h":8.4},{"id":"pihakoivu","x":47,"z":78,"laji":1,"h":10.4},{"id":"pihapuu","x":38,"z":85,"laji":0,"h":7.5},{"id":"raittikoivu","x":19,"z":42,"laji":1,"h":8.9},{"id":"raittilehti","x":14,"z":49,"laji":1,"h":6.8},{"id":"kotipihlaja","x":29,"z":5,"laji":1,"h":6.8},{"id":"kotikoivu","x":23,"z":-17,"laji":1,"h":8.2},{"id":"kedon-alku","x":19,"z":-52,"laji":1,"h":7.5},{"id":"niittykivi","x":28,"z":-55,"laji":3,"h":1.4},{"id":"niittykoivu","x":32,"z":-51,"laji":1,"h":9.7},{"id":"kedonpaaty","x":53,"z":-82,"laji":1,"h":8.3},{"id":"peltohaapa","x":86,"z":-70,"laji":1,"h":9.2},{"id":"pellonkuusi","x":133,"z":-70,"laji":0,"h":13.8},{"id":"aittakuusi","x":145,"z":-67,"laji":0,"h":10.2},{"id":"kaupankoivu","x":-18,"z":-2,"laji":1,"h":8.4},{"id":"pihalehti","x":-34,"z":15,"laji":1,"h":7.2},{"id":"hovinkoivu","x":-26,"z":37,"laji":1,"h":10.8},{"id":"hovinpiha","x":-24,"z":29,"laji":1,"h":8.9},{"id":"lehtokuusi","x":-51,"z":69,"laji":0,"h":11.9},{"id":"lehtohaapa","x":-59,"z":71,"laji":1,"h":8.7},{"id":"lehtokivi","x":-66,"z":67,"laji":3,"h":1.7},{"id":"lahikuusi","x":-99,"z":54,"laji":0,"h":12.7},{"id":"kuusenpari","x":-103,"z":49,"laji":0,"h":10.8},{"id":"leppakoivu","x":-90,"z":39,"laji":1,"h":7.8},{"id":"rinnekuusi","x":-56,"z":6,"laji":0,"h":10.7},{"id":"kiviaita","x":-66,"z":-28,"laji":3,"h":1.9},{"id":"lehtokoivu","x":-58,"z":-33,"laji":1,"h":8.7},{"id":"pellonkoivu","x":-25,"z":-46,"laji":1,"h":10.2},{"id":"kallio","x":-151,"z":-35,"laji":3,"h":2.3},{"id":"kalliokuusi","x":-157,"z":-32,"laji":0,"h":14.6},{"id":"metsanreuna","x":-161,"z":-26,"laji":0,"h":11.5},{"id":"etelakoivu","x":-14,"z":-58,"laji":1,"h":9.5},{"id":"etelanpari","x":-18,"z":-66,"laji":1,"h":11.3},{"id":"etelanhaapa","x":-25,"z":-64,"laji":1,"h":7.8},{"id":"etelapelto","x":-54,"z":-59,"laji":1,"h":8.5},{"id":"peltosaareke","x":-59,"z":-65,"laji":0,"h":13.2},{"id":"pienikuusi","x":-68,"z":-62,"laji":0,"h":10.4},{"id":"ketopuu","x":14,"z":-91,"laji":1,"h":10.8},{"id":"kedonpari","x":21,"z":-96,"laji":1,"h":9.1},{"id":"lehtohaka","x":-20,"z":90,"laji":1,"h":10.3},{"id":"pohjoiskoivu","x":-13,"z":95,"laji":1,"h":8.1},{"id":"pohjoispuu","x":-24,"z":98,"laji":0,"h":7.9},{"id":"metsakuusi","x":24,"z":107,"laji":0,"h":13.4},{"id":"metsahaka","x":32,"z":117,"laji":0,"h":12.1},{"id":"metsakoivu","x":19,"z":116,"laji":1,"h":8.2},{"id":"metsakivi","x":25,"z":115,"laji":3,"h":1.8},{"id":"lansipuu","x":-88,"z":4,"laji":0,"h":11.7},{"id":"lansikuusi","x":-94,"z":-4,"laji":0,"h":14.4},{"id":"lansikoivu","x":-108,"z":5,"laji":1,"h":9.1}]}},polut=[],solmut=new Map();
+    for(const p of paikat){
+      const valissa=['yhtyma','vaijerikentta','kaikukuru'].includes(p.id);
+      p.laji=valissa?'solmu':'keskus';p.r=valissa?80:200;
+      p.data=korttelit[p.id];
+      solmut.set(p.id,p);
+    }
+    // Portin suora lähestyminen jatkuu kylästä ulos. Keskustan keskipiste
+    // kuuluu kaikkiin saapuviin reitteihin, myös vastakkaiseen ajosuuntaan.
+    const etela=[0,-1],pohjoinen=[0,1],lansi=[-1,0],ita=[1,0];
+    function portti(id,toinen){
+      if(id==='tahkarivi'&&toinen==='viuluketo')return lansi;
+      if(id==='viuluketo'&&toinen==='tahkarivi')return etela;
+      if(id==='yhtyma'&&toinen==='riekkoaita')return lansi;
+      if(id==='riekkoaita'&&toinen==='yhtyma')return pohjoinen;
+      const poikki={kelloharju:'mutkaposti',ruuhinotko:'mittarinne',savikello:'turvelaituri'};
+      if(poikki[id]===toinen)return ita;
+      if(poikki[toinen]===id)return lansi;
+      const rivi=['tahkarivi','viuluketo','kelloharju','ruuhinotko','savikello','riekkoaita',
+        'mutkaposti','mittarinne','turvelaituri','yhtyma','vaijerikentta','kaikukuru','laboratorio'];
+      return rivi.indexOf(id)<rivi.indexOf(toinen)?pohjoinen:etela;
+    }
+    const kapea=id=>id==='mittarinne'||id==='riekkoaita';
+    function paaty(p,q){
+      const [dx,dz]=portti(p.id,q.id);
+      return [0,200,360].map(r=>[p.x+r*dx,p.z+r*dz]);
+    }
+    function lisaa(t){
+      const {pts}=t;
+      for(let i=1;i<pts.length;i++)if(hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1])<.1)
+        throw Error(t.id+': peräkkäiset tiepisteet ovat samat');
+      polut.push(t);
+    }
+    for(const t of tiet){
+      const a=solmut.get(t.alku),b=solmut.get(t.loppu);
+      const pts=[...paaty(a,b),...t.pisteet,...paaty(b,a).reverse()];
+      lisaa({id:t.id,nimi:t.nimi||b.nimi,alku:a.id,loppu:b.id,pts,w:/^t[1-7]$/.test(t.id)?3.4:2.85,kind:t.sora?2:0,
+        jaksot:maisemat.filter(q=>q.tie===t.id),pysakit:kohteet.filter(q=>q.tie===t.id),
+        kapeaAlku:kapea(a.id),kapeaLoppu:kapea(b.id)});
+    }
+    function katu(p,id,pts,w,sora){
+      lisaa({id:p.id+'/'+id,nimi:p.nimi,paikallinen:true,kylassa:p.id,w,kind:sora?2:0,
+        pts:pts.map(([x,z])=>[p.x+x,p.z+z])});
+    }
+    for(const p of paikat){
+      if(p.id==='tahkarivi')katu(p,'alkutie',[[0,-200],[0,0]],3.4,false);
+      if(p.id==='laboratorio')katu(p,'paatie',[[0,0],[0,200]],3.4,false);
+      for(const t of p.data?.tiet||[])katu(p,t.id,t.pisteet,(t.leveys??5)/2,t.sora||kapea(p.id));
+    }
+    for(const j of jarvet)paikat.push({...j,laji:'jarvi'});
+    return {siemen,paikat,polut,solmut,maisema:!!maisemat.length};
+  }
+
+  // Kapealle metsätielle vaihdetaan noin kuusi kilometriä ennen kylää.
+  // Leveys kapenee vähitellen. Sama poikkileikkaus ohjaa renkaita ja piirtoa.
+  function cPoikkileikkaus(tie,s,p){
+    const matka=min(tie.kapeaAlku?s:Infinity,tie.kapeaLoppu?tie.length-s:Infinity);
+    p.kind=matka<=6000?2:tie.kind;
+    p.w=lerp(2.15,tie.w,smooth((matka-5950)/100));
+    return p;
+  }
+
+  // Korkeuskäyrä leikataan molempiin ajosuuntiin ennen interpolointia.
+  // Palauta solmujen tasot myös jyrkässä vaaranrinteessä. Kaikki liittyvät
+  // ajoradat ja korttelin pinta pysyvät samassa tasossa.
+  function cTasaaTie(A,alku,loppu,tie){
+    const raja=.08,n=A.length-1,s=A[n].s;
+    // Yhteinen taso levikkeelle, pihalle ja liittymille. Suora
+    // pituusprofiili jatkuu liittymän yli myös käännyttäessä takaisin.
+    for(const k of tie.pysakit){
+      k.s=k.osuus*s;
+      const i=A.findIndex(p=>p.s>=k.s);
+      if(i<1||k.s<400||k.s>s-400)throw Error(k.id+' liian lähellä solmua');
+      const h=A[i].h;
+      for(let j=i-1;j>=0&&A[j].s>=k.s-390;j--)taso(A[j]);
+      for(let j=i;j<A.length&&A[j].s<=k.s+390;j++)taso(A[j]);
+      function taso(p){
+        const d=abs(p.s-k.s);
+        p.h=lerp(h,p.h,smooth((d-165)/225));
+        if(d<165)p.piha=k;
+      }
+    }
+    const nousu=(p,q)=>p.piha&&p.piha===q.piha?0:raja*abs(p.s-q.s);
+    for(let i=1;i<=n;i++){
+      const p=A[i],q=A[i-1];
+      p.h=min(p.h,q.h+nousu(p,q));
+    }
+    for(let i=n-1;i>=0;i--){
+      const p=A[i],q=A[i+1];
+      p.h=min(p.h,q.h+nousu(p,q));
+    }
+    for(const p of A)p.h=max(p.h,alku-raja*max(0,p.s-310),loppu-raja*max(0,s-p.s-310));
+    const korkeus=A.map(p=>p.h);
+    for(let i=1;i<n;i++){
+      const p=A[i];
+      if(min(p.s,s-p.s)>310)p.h=.5*p.h+.25*(korkeus[i-1]+korkeus[i+1]);
+    }
+  }
+
+  // Erikokoisten taitepistevälien tangentit. Lyhyt katu ei saa taipua
+  // kilometrejä edellisen pitkän välin pituuden takia.
+  function cKaari(a,p,q,b){
+    const suunta=(u,v)=>{
+      const x=v[0]-u[0],z=v[1]-u[1],d=hypot(x,z)||1;
+      return [x/d,z/d];
+    };
+    const A=suunta(a,p),B=suunta(p,q),D=suunta(q,b);
+    const alku=suunta([0,0],[A[0]+B[0],A[1]+B[1]]),loppu=suunta([0,0],[B[0]+D[0],B[1]+D[1]]);
+    const d=hypot(q[0]-p[0],q[1]-p[1]);
+    return [alku.map(x=>x*d),loppu.map(x=>x*d)];
+  }
+
+  // Paikat ja rantaviivat indeksoidaan kilometreittäin. Näytteestä ei tehdä
+  // hakua läpi kaikkien järvien jokaista ruohotupsua ja maaston kärkeä varten.
+  function cRuudukko(osat,sade){
+    const haku=new Map(),tyhja=[];
+    for(const o of osat){
+      const r=sade(o);
+      for(let i=floor((o.x-r)/1024);i<=floor((o.x+r)/1024);i++){
+        let rivi=haku.get(i);
+        if(!rivi)haku.set(i,rivi=new Map());
+        for(let j=floor((o.z-r)/1024);j<=floor((o.z+r)/1024);j++){
+          if(!rivi.has(j))rivi.set(j,[]);
+          rivi.get(j).push(o);
+        }
+      }
+    }
+    return (x,z)=>haku.get(floor(x/1024))?.get(floor(z/1024))||tyhja;
+  }
+
+  // Matkanvarren paikallinen z-akseli on reitin tangentti, x-akseli
+  // sen oikea normaali. Keskiviivan liitokset seuraavat tarkkaa kaarta.
+  function cSivut(C,tie){
+    for(const k of tie.pysakit){
+      const {s,id,nimi}=k,{x,z,y,dx,dz}=tie.piste(s);
+      const suunta=atan2(dx,dz);
+      let r=28;
+      function sijoita(q){
+        r=max(r,hypot(q.x,q.z)+12);
+        return {...q,x:q.x*dz+q.z*dx,z:q.z*dz-q.x*dx,a:suunta+(q.a||0)};
+      }
+      const data={talot:(k.talot||[]).map(sijoita),puut:(k.puut||[]).map(sijoita)};
+      for(const katu of k.tiet||[]){
+        const pts=katu.pisteet.map(([u,v])=>{
+          if(!u){const q=tie.piste(s+v);return [q.x,q.z]}
+          const a=sijoita({x:u,z:v});
+          return [x+a.x,z+a.z];
+        });
+        C.polut.push({id:id+'/'+katu.id,nimi,paikallinen:true,piha:y,liittyma:{tie:tie.id,s},
+          pts,w:(katu.leveys??4)/2,kind:katu.sora?2:0});
+      }
+      C.paikat.push({id,nimi,laji:'kohde',tie:tie.id,s,x,y,z,r,data,jarvi:k.jarvi});
+    }
+  }
+
+  // Koillis- ja itärantojen poukamat yhdistyvät K1:n lähimpään veteen.
+  // Jätä vähintään 190 metriä tasaista maata jokaisen korttelin puolelle.
+  function cRanta(p,jarvet){
+    let d=500;
+    for(const j of jarvet){
+      const x=j.x-p.x,z=j.z-p.z,l=hypot(x,z);
+      if(l-j.r>=d||l===0)continue;
+      d=l-j.r;
+      p.ranta={dx:x/l,dz:z/l,raja:190*l/max(abs(x),abs(z)),loppu:d+210};
+      p.y=2.1;
+    }
+  }
+  function cPoukamassa(p,x,z,h){
+    const {dx,dz,raja,loppu}=p.ranta;
+    const u=(x-p.x)*dx+(z-p.z)*dz,v=(z-p.z)*dx-(x-p.x)*dz;
+    if(u<=raja||u>=loppu||abs(v)>195)return h;
+    const syvyys=lerp(p.y,-4,smooth((u-raja)/44));
+    const paino=(1-smooth((abs(v)-65)/130))*smooth((loppu-u)/110);
+    return lerp(h,min(h,syvyys),paino);
+  }
+
+  function cTienvarsi(C,V){
+    // Kilpi menosuuntaan jokaisen portin jälkeen. Matka on tietä
+    // määränpään keskustaan, ei linnuntie eikä luettelon arvio.
+    for(const t of V.polut)if(!t.paikallinen){
+      for(const e of [1,-1]){
+        const s=e>0?215:t.length-215,q=t.piste(s),d=e*(q.w+3.2);
+        const x=q.x+q.dz*d,z=q.z-q.dx*d,kohde=C.solmut.get(e>0?t.loppu:t.alku);
+        const m=e>0?t.length-s:s,nimi=kohde.nimi+' '+Math.round(m/1000);
+        V.viitat.push({x,z,y:V.height(x,z),a:atan2(e*q.dx,e*q.dz),nimi,nuoli:0,r:.13,h:2.75,why:'Tienviitta'});
+      }
+    }
+  }
+  function teeVerkko(L,C=null){
+    const {paikat,polut,siemen}=C||koeluettelo(),koti=C?{x:0,z:0}:paikat.find(p=>p.laji==='laakso'),origo={x:koti.x,z:koti.z};
     koti.x=koti.z=0;
     const jarvet=paikat.filter(p=>p.laji==='jarvi'),kylat=paikat.filter(p=>p.laji==='kyla'),risteykset=paikat.filter(p=>p.laji==='risteys');
     // Jokainen näyte riippuu vain sijainnista ja luettelon siemenestä.
@@ -1203,37 +1399,84 @@ Laitos.kamera=({back,pitch,g})=>{
     // Käsintehdyt tiet, kylä ja sillat jäävät vanhalle pinnalle. Harjanteet
     // loivenevat jo laakson reunoilla, vanhaa vuorikaavaa ei jatketa maailmaan.
     function laakso(x,z){
-      if(abs(x)>620||z>1050||z< -1010)return 0;
+      if(C||abs(x)>620||z>1050||z< -1010)return 0;
       const n=smooth((z-335)/255),s=smooth((-z-355)/295);
       const vasen=-390+185*n+88*s,oikea=430-208*n-240*s;
       return 1-smooth(max((x-oikea)/170,(vasen-x)/170,(-830-z)/180,(z-930)/120));
     }
+    // Leveysasteiden välissä peite sekoittuu asteittain. Alavilla mailla
+    // viljely ja avosuot painottuvat eri vyöhykkeille kuin metsäselänteet.
+    const suovyohyke=z=>smooth((z-63000)/10500)*(1-smooth((z-99000)/14500));
+    const suoaste=(a,b,z)=>smooth((a+.28*b-.79+(C?.22*suovyohyke(z):0))*6);
     function alue(x,z){
       const X=x+origo.x,Z=z+origo.z,n=pohjoinen(Z),a=kohina(X/327+27,Z/392),b=kohina(X/129,Z/119+31);
-      const suo=smooth((a+.28*b-.79)*6),pelto=(1-n)*smooth((.52-a-.29*b)*7);
-      const metsa=(.52+.48*b)*(1-.82*suo)*(1-.95*pelto)*(1-.56*n);
+      let suo=suoaste(a,b,Z),tiheys=1;
+      let pelto=(1-n)*smooth((.52-a-.29*b)*7);
+      if(C){
+        const vilja=1-smooth((Z-15200)/13400),harju=smooth((Z-35000)/12500);
+        pelto=(1-.92*harju)*smooth((.52+.17*vilja-a-.29*b)*7);
+        const side=C.maisema&&lahin(x,z,80);
+        if(side?.jakso){
+          const {puoli,laji}=side.jakso;
+          const v=(x-side.x)*side.dz-(z-side.z)*side.dx;
+          const paino=(puoli?smooth((v*puoli+5)/25):1)*smooth((80-side.d)/30);
+          if(laji==='pelto'||laji==='niitty')pelto=lerp(pelto,laji==='pelto'?.87:.35,paino);
+          if(laji==='suo')suo=lerp(suo,.85,paino);
+          if(laji==='metsa'||laji==='metsatie'){pelto*=1-paino;tiheys+=.16*paino}
+          if(laji==='ranta'||laji==='niitty'||laji==='kuru')tiheys*=1-.74*paino;
+          if(laji==='tunturi'||laji==='rakka')tiheys*=1-.95*paino;
+          if(laji==='harju'||laji==='vaara')tiheys*=1-.28*paino;
+        }
+        const p=cSeutu(x,z);
+        if(p)pelto*=smooth((max(abs(x-p.x),abs(z-p.z))-p.r)/58);
+        if(p?.id==='tahkarivi'){
+          // Vilja ulottuu tarhatien ja kuivaamon väliseen avoimeen sarkaan.
+          const u=x-p.x,v=z-p.z;
+          pelto=max(pelto,smooth((u-28)/28)*smooth((177-u)/22)*smooth((68-abs(v+15))/22));
+        }
+      }
+      const metsa=tiheys*(.52+.48*b)*(1-.82*suo)*(1-.95*pelto)*(1-.56*n);
       return {suo,pelto,metsa,pohjoinen:n};
     }
+    // Paikallinen lampi venevajan luona ja itäisen järven metsälahti.
+    // Täydennä vain korkeusnäytteiden hakua. K1:n luettelo säilyy ennallaan.
+    if(C){
+      const a=C.solmut.get('tahkarivi'),b=C.solmut.get('mittarinne');
+      if(a)jarvet.push({x:a.x+690,z:a.z-316,r:480});
+      if(b)jarvet.push({x:b.x+1180,z:b.z-790,r:900});
+    }
+    const vesisto=C?cRuudukko(jarvet,p=>1.6*p.r):null;
     function maa(x,z,tausta=true){
       const X=x+origo.x,Z=z+origo.z,n=pohjoinen(Z),u=.8*X+.6*Z,v=.8*Z-.6*X;
       const a=kohina(X/760,Z/685),b=kohina(u/271,v/320),c=kohina(X/86,Z/103),d=kohina(u/38,v/29);
       let h=9+(a-.5)*34+(b-.5)*(19+8*a)+(c-.5)*6+(d-.5)*1.9;
       // Suoselänteet ovat loivia, matalalla vedet kerääntyvät järviksi.
-      const suo=smooth((kohina(X/327+27,Z/392)+.28*kohina(X/129,Z/119+31)-.79)*6);
+      const suo=suoaste(kohina(X/327+27,Z/392),kohina(X/129,Z/119+31),Z);
       h=lerp(h,1.1+b*3+c*.95+d*.36,.91*suo);
-      if(n)h+=n*(14*b+315*smooth((kohina(u/3890+11,v/2530)-.41)*2.1));
-      for(const j of jarvet){
+      if(C){
+        h=max(.8,h);
+        if(n)h+=n*(14*b+258*smooth((kohina(u/7900+11,v/6460)-.41)*1.8));
+      }else if(n)h+=n*(14*b+315*smooth((kohina(u/3890+11,v/2530)-.41)*2.1));
+      for(const j of C?vesisto(x,z):jarvet){
         const dx=(x-j.x)/j.r,dz=(z-j.z)/j.r,r2=dx*dx+dz*dz;
         if(r2<2.56){
-          const e=sqrt(r2)+.16*(b-.5)+.08*(c-.5)+.045*(d-.5);
+          const e=C?sqrt(r2)+min(1,380/j.r)*(.16*(b-.5)+.08*(c-.5)+.045*(d-.5))
+            :sqrt(r2)+.16*(b-.5)+.08*(c-.5)+.045*(d-.5);
           h=lerp(min(h,(e-.94)*29),h,smooth((e-.94)/.5));
         }
       }
-      if(tausta&&z>350&&z<2700&&abs(x)<1350){
+      if(!C&&tausta&&z>350&&z<2700&&abs(x)<1350){
         const s=max(0,z-930),k=smooth((z-350)/450)*(1-smooth((abs(x-120)-370)/820));
         h+=k*(103-.109*s*exp(-s/500))*(1-smooth(s/1770));
       }
       return h;
+    }
+
+    // Yhteinen lähtötaso myös eri teiden solmukohdissa. Pihan korkeus
+    // ratkaistaan maailmasta ennen yhdenkään tiekaaren tai talon lisäämistä.
+    if(C)for(const p of C.solmut.values()){
+      p.y=max(2.1,maa(p.x,p.z,false)+.4);
+      if(p.laji==='keskus')cRanta(p,jarvet);
     }
 
     // Karkeat kaaret luetteloa varten. Pinta, korkeuskäyrä ja suunta arvioidaan
@@ -1246,8 +1489,9 @@ Laitos.kamera=({back,pitch,g})=>{
       let s=0;
       for(let i=0;i<tie.pts.length;i++){
         const a=P(i-1),p=P(i),q=P(i+1),b=P(i+2),n=max(1,ceil(hypot(q[0]-p[0],q[1]-p[1])/48));
+        const tang=C?cKaari(a,p,q,b):null;
         for(let k=0;k<n;k++){
-          const t=k/n,osa=j=>kuutio(p[j],q[j],(q[j]-a[j])*.5,(b[j]-p[j])*.5,t);
+          const t=k/n,osa=j=>kuutio(p[j],q[j],C?tang[0][j]:(q[j]-a[j])*.5,C?tang[1][j]:(b[j]-p[j])*.5,t);
           const x=osa(0),z=osa(1),prev=solmut.at(-1);
           if(prev)s+=hypot(x-prev.x,z-prev.z);
           solmut.push({x,z,s,y:max(2.1,maa(x,z,false)+.4)});
@@ -1268,7 +1512,14 @@ Laitos.kamera=({back,pitch,g})=>{
         p.h=h/w;
       }
       const alku=solmut[0],liitos=lahin(alku.x,alku.z);
-      if(!liitos&&tie===polut[0]){
+      if(C){
+        const a=C.solmut.get(tie.alku||tie.kylassa),b=C.solmut.get(tie.loppu||tie.kylassa);
+        for(const p of solmut){
+          const v=p.s<s*.5?a:b,d=min(p.s,s-p.s);
+          p.h=tie.paikallinen?(tie.piha??v.y):lerp(v.y,p.h,smooth((d-310)/480));
+        }
+        if(!tie.paikallinen)cTasaaTie(solmut,a.y,b.y,tie);
+      }else if(!liitos&&tie===polut[0]){
         const a=L.main.at(-1);alku.dx=a.dx;alku.dz=a.dz;
         const y=L.height(a.x,a.z),dy=y-L.height(a.x-a.dx,a.z-a.dz);
         for(const p of solmut)if(p.s<1780)p.h=lerp(y+p.s*dy*exp(-p.s/500),p.h,smooth(p.s/1780));
@@ -1283,7 +1534,7 @@ Laitos.kamera=({back,pitch,g})=>{
       for(let i=0;i<solmut.length;i++){
         const p=A(i),a=A(i-1),b=A(i+1);
         p.dy=(b.h-a.h)/(b.s-a.s);
-        if(i===0&&!liitos&&tie===polut[0])p.dy=L.height(p.x,p.z)-L.height(p.x-p.dx,p.z-p.dz);
+        if(!C&&i===0&&!liitos&&tie===polut[0])p.dy=L.height(p.x,p.z)-L.height(p.x-p.dx,p.z-p.dz);
         if(i===0)continue;
         const osa={tie,a,b:p,l:p.s-a.s};
         for(let z=floor((min(a.z,p.z)-ulottuma)/sivu);z<=floor((max(a.z,p.z)+ulottuma)/sivu);z++){
@@ -1302,9 +1553,10 @@ Laitos.kamera=({back,pitch,g})=>{
         const a=A(i),b=A(j),l=b.s-a.s;
         const p=piste(a,b,l,(s-a.s)/l);
         p.y=jatko(p.x,p.z,p.y);
-        return p;
+        return C?cPoikkileikkaus(tie,s,p):p;
       };
       for(const o of paikat)if(o.tie===tie.id)Object.assign(o,tie.piste(o.s));
+      if(C&&!tie.paikallinen)cSivut(C,tie);
     }
     function piste(a,b,l,t){
       const x=kuutio(a.x,b.x,a.dx*l,b.dx*l,t),z=kuutio(a.z,b.z,a.dz*l,b.dz*l,t);
@@ -1336,11 +1588,27 @@ Laitos.kamera=({back,pitch,g})=>{
       if(!osa)return null;
       const {tie,a,b,l}=osa,p=piste(a,b,l,t0);
       p.id=tie.id;p.w=tie.w;p.kind=tie.kind;p.d=sqrt(paras);
-      return p;
+      if(C&&tie.jaksot?.length){
+        const f=p.s/tie.length;
+        p.jakso=tie.jaksot.find(j=>f>=j.alku&&(f<j.loppu||j.loppu===1));
+      }
+      return C?cPoikkileikkaus(tie,p.s,p):p;
     }
     // Päädyn poikittainen kallistus ja pituuskaltevuus jatkuvat saumatta.
     function jatko(x,z,y){
-      return z>=930&&z<950&&abs(x-58)<90?lerp(L.height(x,z),y,smooth((z-930)/20)):y;
+      return !C&&z>=930&&z<950&&abs(x-58)<90?lerp(L.height(x,z),y,smooth((z-930)/20)):y;
+    }
+    // Läheisen keskuksen ja järvien haku pysyy paikallisena.
+    const keskukset=C?cRuudukko(paikat.filter(p=>p.laji!=='jarvi'),p=>p.ranta?p.ranta.loppu+195:p.r+190):null;
+    function cSeutu(x,z){
+      const lista=keskukset(x,z);
+      if(lista.length<=1)return lista[0];
+      let lahin,d=Infinity;
+      for(const p of lista){
+        const q=max(abs(x-p.x),abs(z-p.z))-p.r;
+        if(q<d){lahin=p;d=q}
+      }
+      return lahin;
     }
     function height(x,z){
       const vanha=laakso(x,z);
@@ -1349,12 +1617,20 @@ Laitos.kamera=({back,pitch,g})=>{
       if(reuna<=0)return jatko(x,z,p.y);
       let h=maa(x,z);
       if(vanha)h=lerp(h,L.height(x,max(z,-830)),vanha);
+      if(C){
+        const q=cSeutu(x,z);
+        if(q){
+          const d=max(abs(q.x-x),abs(q.z-z));
+          h=lerp(q.y,h,smooth((d-q.r-8)/(q.laji==='kohde'?82:180)));
+          if(q.ranta)h=cPoukamassa(q,x,z,h);
+        }
+      }
       if(!p)return h;
       let piha=0;
       for(const o of kylat)if(o.tie===p.id)piha=max(piha,18*smooth((o.r-abs(o.s-p.s))/50));
       const leveys=max(p.kind?17:29,min(71-piha,abs(h-p.y)*4));
       let t=smooth((reuna-piha)/leveys);
-      if(z<950)t=lerp(smooth(reuna/8),t,smooth((z-930)/20));
+      if(!C&&z<950)t=lerp(smooth(reuna/8),t,smooth((z-930)/20));
       let y=lerp(jatko(x,z,p.y),h,t);
       for(const o of risteykset)if(abs(o.x-x)<o.r&&abs(o.z-z)<o.r){
         const d=hypot(x-o.x,z-o.z);
@@ -1414,13 +1690,99 @@ Laitos.kamera=({back,pitch,g})=>{
         viitat.push({x,z,y:height(x,z),a:atan2(e*p.dx,e*p.dz),nimi,nuoli:sivu?e:0,r:.13,h:2.75,why:'Tienviitta'});
       }
     }
-    return {height,ground,slope,surface,water,roadNear,laakso,polut,paikat,siemen,alue,origo,valit,viitat};
+    const verkko={height,ground,slope,surface,water,roadNear,laakso,polut,paikat,siemen,alue,origo,valit,viitat};
+    if(C){verkko.c=true;cTienvarsi(C,verkko)}
+    return verkko;
+  }
+  // Luettelon paikalliset metrit muuttuvat maailman metreiksi kerran.
+  // Hakemisto pitää vain sijoitustiedot. Seinät syntyvät aktiivisissa paloissa.
+  function teeCPihat(L,V,koko,avain){
+    const hakemisto=new Map();
+    function lisaa(x,z,r,laji,tieto){
+      for(let i=floor((x-r)/koko);i<=floor((x+r)/koko);i++)
+        for(let j=floor((z-r)/koko);j<=floor((z+r)/koko);j++){
+          const k=avain(i,j);
+          let piha=hakemisto.get(k);
+          if(!piha)hakemisto.set(k,piha={alueet:[],talot:[],puut:[]});
+          piha[laji].push(tieto);
+        }
+    }
+    function tunnus(p,q){
+      const id=p.id+'/'+q.id;
+      let n=V.siemen;
+      for(let i=0;i<id.length;i++)n=Math.imul(n^id.charCodeAt(i),16777619);
+      return {id,x:p.x+q.x,z:p.z+q.z,n:n>>>0};
+    }
+    // Kilpi voi olla kapean metsätien pientareella juuri metsän rajalla.
+    for(const {x,z} of V.viitat)lisaa(x,z,4,'alueet',{x,z,r:4});
+    for(const p of V.paikat){
+      const keskus=p.laji==='keskus';
+      if(!keskus&&p.laji!=='kohde')continue;
+      // Myös keskeneräisen paikan portit ja kääntötila jäävät vapaiksi.
+      const r=keskus?204:(p.r??50);
+      lisaa(p.x,p.z,r,'alueet',{x:p.x,z:p.z,r,keskus});
+      for(const q of p.data?.talot||[]){
+        const {x,z,id,n}=tunnus(p,q),type=q.malli,a=q.a??0;
+        if(!L.sizes[type])throw Error(id+' tuntematon malli '+type);
+        const pari=L.sarjat[type];
+        const [w,d,h]=pari?.nyky.mitat||L.sizes[type];
+        const [w2,d2,h2]=pari?.tuleva.mitat||[w,d,Mitat.tuleva?.korkeus?.[type]??h];
+        const leveys=max(w,w2),syvyys=max(d,d2),sade=hypot(leveys,syvyys);
+        // Molempien aikojen pohja, seinät ja viereiselle palalle ylettyvä varjo.
+        const i=q.i??n;
+        lisaa(x,z,sade+max(5,h,h2)+1,'talot',{id,x,z,a,c:cos(a),s:sin(a),type,i,n:i,
+          tint:(n>>>5)&3,leveys,syvyys,sade});
+      }
+      for(const q of p.data?.puut||[]){
+        const {x,z,id,n}=tunnus(p,q),k=q.laji,h=q.h;
+        lisaa(x,z,2*h+2,'puut',{id,x,z,k,h,i:n%3,a:n*TAU/4294967296});
+      }
+    }
+
+    function kokoa(i,j,trees,builds,este){
+      const piha=hakemisto.get(avain(i,j));
+      if(!piha)return;
+      const oma=o=>floor(o.x/koko)===i&&floor(o.z/koko)===j;
+      const reunat=[];
+      for(const b of piha.talot){
+        const {x,z,c,s,type,leveys,syvyys}=b;
+        // Sama kivijalka ja sijainti molemmissa ajoissa. Mitta ja seinät voivat vaihtua.
+        let y=V.height(x,z);
+        for(const u of [-leveys,leveys])for(const v of [-syvyys,syvyys])
+          y=max(y,V.height(x+u*c+v*s,z-u*s+v*c));
+        const [hw,hd,k]=L.sizes[type],h=L.korkeudet?.[type]??k;
+        const talo={...b,y:y-.05,hw,hd,h,r:hypot(hw,hd),koetalo:true,far:570,why:'Seinä'};
+        (oma(talo)?builds:reunat).push(talo);
+        if(L.sarjat[type]){
+          const seinat=[];
+          seinatKohteelle(seinat,talo,L.aika);
+          for(const o of seinat){o.id=b.id;o.koetalo=true;este(o,true)}
+        }else este(talo,true);
+      }
+      for(const p of piha.puut){
+        const t={...p,y:V.height(p.x,p.z)},kivi=t.k===3;
+        (oma(t)?trees:reunat).push(t);
+        este({id:t.id,x:t.x,z:t.z,y:t.y,r:kivi?t.h*.46:.16+t.h*.013,
+          h:kivi?t.h*.7:t.h,why:kivi?'Kivi':'Puu',tree:t},true);
+      }
+      function raivattu(x,z){
+        for(const p of piha.alueet){
+          const dx=abs(x-p.x),dz=abs(z-p.z);
+          if(p.keskus?max(dx,dz)<=p.r:dx*dx+dz*dz<=p.r*p.r)return true;
+        }
+        for(const t of piha.talot)if(abs(t.x-x)<t.sade+5&&abs(t.z-z)<t.sade+5)return true;
+        return false;
+      }
+      return {raivattu,reunat};
+    }
+    return {kokoa,taloja:k=>hakemisto.get(k)?.talot.length};
   }
   // Kasvillisuus, pihapiirit ja niiden törmäykset jakavat saman 256 metrin palan.
   function teePalat(L,V){
     const koko=256, palat=new Map(), haut=new Map(), tyhja=[];
     const avain=(i,j)=>i+','+j;
-    const puut=t=>V.laakso(t.x,t.z)===1;
+    const paikat=V.c?teeCPihat(L,V,koko,avain):null;
+    const puut=t=>!paikat&&V.laakso(t.x,t.z)===1;
     // Arvot syntyvät maailman ruudusta. Sama puu palaa, vaikka naapuri jäisi tekemättä.
     function sekoita(a){
       a=Math.imul(a^(a>>>16),0x7feb352d);
@@ -1468,18 +1830,22 @@ Laitos.kamera=({back,pitch,g})=>{
     function luo(i,j){
       const x0=koko*i,z0=koko*j,trees=[],builds=[],ruudut=[];
       // 16 metrin ruudut. Ulotetaan haku reunojen yli myös latvuksen ja pyörän verran.
-      function lisaa(o){
+      function lisaa(o,oma=false){
         const r=o.r+(o.tree?.k<3?2.5:1),x=o.x-x0,z=o.z-z0;
-        for(let a=floor((x-r)/16);a<=floor((x+r)/16);a++)
-          for(let b=floor((z-r)/16);b<=floor((z+r)/16);b++)
+        // C-piha voi olla monessa palassa. Kukin vastaa omista ruuduistaan,
+        // jotta suurikaan seinä ei katkea eikä sama törmäys tule kahdesti.
+        const alku=oma?0:-1,loppu=oma?15:16;
+        for(let a=max(alku,floor((x-r)/16));a<=min(loppu,floor((x+r)/16));a++)
+          for(let b=max(alku,floor((z-r)/16));b<=min(loppu,floor((z+r)/16));b++)
             (ruudut[(a+1)*18+b+1]??=[]).push(o);
       }
       for(const t of V.viitat)if(floor(t.x/koko)===i&&floor(t.z/koko)===j)lisaa(t);
-      const talot=pihat(x0,z0);
+      const piha=paikat?.kokoa(i,j,trees,builds,lisaa);
+      const talot=paikat?tyhja:pihat(x0,z0);
       for(const b of talot)if(floor(b.x/koko)===i&&floor(b.z/koko)===j){builds.push(b);lisaa(b)}
       for(let a=i*32;a<i*32+32;a++)for(let b=j*32;b<j*32+32;b++){
         const u=arpa(a,b),v=sekoita(u+1),x=8*a+.8+6.4*(u&65535)/65536,z=8*b+.8+6.4*(u>>>16)/65536;
-        if(V.laakso(x,z)===1)continue;
+        if(paikat?piha?.raivattu(x,z):V.laakso(x,z)===1)continue;
         const {metsa,suo,pohjoinen,pelto}=V.alue(x,z);
         const kivi=(v&31)===0,peitto=kivi?.57:.8*metsa*(1-.68*suo)*(1-pelto);
         if((v>>>16)/65536>=peitto)continue;
@@ -1496,7 +1862,9 @@ Laitos.kamera=({back,pitch,g})=>{
         trees.push(t);
         lisaa({x,z,y,r:kivi?h*.46:.16+h*.013,h:kivi?h*.7:h,why:kivi?'Kivi':'Puu',tree:t});
       }
-      return {x:x0+128,z:z0+128,trees,builds,ruudut};
+      const pala={x:x0+128,z:z0+128,trees,builds,ruudut};
+      if(piha)pala.reunat=piha.reunat;
+      return pala;
     }
 
     // Ennakointi ja irrallinen törmäyskysely eivät pidennä näkyvien palojen elinikää.
@@ -1509,7 +1877,7 @@ Laitos.kamera=({back,pitch,g})=>{
     function around(x,z){
       let vastaus=tyhja;
       // Vanhan laakson numeerinen avain pätee vain sen omassa ruudukossa.
-      if(x>L.maps.X0-32&&x<L.maps.X1+32&&z>L.maps.Z0-32&&z<L.maps.Z1+32)
+      if(!paikat&&x>L.maps.X0-32&&x<L.maps.X1+32&&z>L.maps.Z0-32&&z<L.maps.Z1+32)
         vastaus=L.around(x,z).filter(o=>!o.tree||puut(o.tree));
       const a=floor(x/16),b=floor(z/16);
       for(let i=floor((x-16)/koko);i<=floor((x+16)/koko);i++)
@@ -1556,17 +1924,34 @@ Laitos.kamera=({back,pitch,g})=>{
         for(const [id,p] of rivit)palat.set(id,p);
       }
     }
-    return {around,clear,paivita,palat,puut};
+    // Kutsu laakson aikavaihdon jälkeen. Uusi pala päivittää myös piirron varjot.
+    let aika=L.aika;
+    function vaihda(){
+      if(!paikat||aika===L.aika)return;
+      aika=L.aika;haut.clear();
+      for(const [k,p] of palat)if(paikat.taloja(k))
+        palat.set(k,luo(floor(p.x/koko),floor(p.z/koko)));
+    }
+    return {around,clear,paivita,palat,puut,vaihda};
   }
 
   // Sijainnit ovat aina metrejä. Ainoastaan piirto vähentää liikkuvan nollakohdan.
-  const verkko=teeVerkko(laakso),alueet=teePalat(laakso,verkko);
+  const verkko=teeVerkko(laakso,c?cLuettelo():null),alueet=teePalat(laakso,verkko);
   const iso={verkko,palat:alueet.palat,paivita:alueet.paivita};
   const metsikko=new WeakMap();
+  if(c){
+    iso.c=true;
+    const p=verkko.paikat.find(o=>o.laji==='keskus'&&o.id===valinta.get('kohde'))||
+      verkko.paikat.find(o=>o.id==='tahkarivi');
+    // Alku eteläportin puolelta kohti kylän keskustaa.
+    iso.alku={x:p.x,z:p.z-82,dx:0,dz:1,id:p.id};
+  }
   return Object.setPrototypeOf({
     iso,land:verkko.height,height:verkko.height,ground:verkko.ground,slope:verkko.slope,
     surface:verkko.surface,water:verkko.water,roadNear:verkko.roadNear,
     around:alueet.around,clear:alueet.clear,
+    ...(c?{builds:[],props:[],lamps:[],fires:[],rails:[],posts:[],poles:[],blocks:[],round:[],ramps:[],
+      onBridge:()=>false,vaihda(nimi){laakso.vaihda(nimi);alueet.vaihda()}}:{}),
     get trees(){
       const t=laakso.trees;
       if(!metsikko.has(t))metsikko.set(t,t.filter(alueet.puut));
@@ -1857,8 +2242,8 @@ const Karku=(()=>{
       return g;
     }
     if(Maa.iso){
-      // Rauhallinen koeajo alkaa vielä laakson puolella ennen solaa.
-      const q=Maa.lineY(Maa.main,Maa.goal.s-46),yaw=atan2(q.dx,q.dz);
+      // Koetie alkaa ennen solaa, C-kokeella on oma tulotie.
+      const q=Maa.iso.alku||Maa.lineY(Maa.main,Maa.goal.s-46),yaw=atan2(q.dx,q.dz);
       const alku={x:q.x,z:q.z,y:ground(q.x,q.z),yaw};
       Object.assign(g.boy,alku,{look:yaw});Object.assign(g.bike,alku);
       g.mode=g.phase='vapaa';g.saved=false;
@@ -3698,7 +4083,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     gl.bindVertexArray(null);
     return {v,vertices,indices,n:index.length,type:big?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT};
   }
-  const roadParts=Maa.koe?[]:(()=>{
+  const roadParts=Maa.koe||iso?.c?[]:(()=>{
     const out=[],joints=Maa.roads.slice(1).filter(r=>r.kind!==2).flatMap(r=>[r.line[0],r.line[r.line.length-1]]);
     for(const r of Maa.roads){
       if(r.kind===2)continue;
@@ -3719,7 +4104,7 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     }
     return out;
   })();
-  const lakePart=Maa.koe?null:(()=>{
+  const lakePart=Maa.koe||iso?.c?null:(()=>{
     const {wet,level,NX,NZ,cell}=maps,data=[],index=[],id=new Map();
     const at=(i,j)=>{const o=j*NX+i;let k=id.get(o);if(k===undefined){id.set(o,k=data.length/4);data.push(X0+i*cell,level[o]>-90?level[o]:0,Z0+j*cell,min(wet[o],4))}return k};
     const quad=(i,j,s)=>{const a=at(i,j),b=at(i+s,j),c=at(i+s,j+s),d=at(i,j+s);index.push(a,b,c,a,c,d)};
@@ -5431,7 +5816,9 @@ void main(){vec3 q=lampP+aim*(at*vec3(1.,1.,1.));K=(1.-at.z/15.)*mood.w;gl_Posit
     const flora=[plant(L.kuusi,0),plant(L.koivu,1),plant(L.kelo,2),plant(L.kivi,3)],tufts=three.map(v=>kerran(L.heina,v));
     const houses={},housesFar={};for(const k in Maa.sizes)if(T[k])houses[k]=kerran(T[k],sheet);for(const k in houses)housesFar[k]=kerran(T[k],plainSheet);
     const cars={auto:[0,1].map(i=>kerran(L.auto,i)),bussi:[kerran(L.bussi)],rekka:[kerran(L.rekka)]},lampPost=[0,1].map(on=>kerran(L.lamppu,on));
-    const things={};for(const k of ['pylvas','tynnyri','paali','reunapaalu','kaide','ramppi'])things[k]=kerran(L[k]);for(const k of ['asema','silta','tunneli','vartio','laituri'])things[k]=kerran(T[k]);
+    const things={};for(const k of ['pylvas','tynnyri','paali','reunapaalu','kaide','ramppi'])things[k]=kerran(L[k]);
+    // Laakson tunnelin sortuma ja muut kiinteät maamerkit eivät kuulu C-kokeeseen.
+    if(!iso?.c)for(const k of ['asema','silta','tunneli','vartio','laituri'])things[k]=kerran(T[k]);
     const programs=ohjelmat(V,L,T),hours=V.hetket,woods=kerran(woodsOf,Maa.trees,L.kaukopuu,L.kaukometsa);
     const a={nimi,...programs,hours,haze:V.usva,flora,tufts,houses,housesFar,cars,lampPost,things,groves:woods.groves,tracts:woods.tracts,wires:kerran(wiresOf,Maa.poles,L.johto),post:things.reunapaalu,meadow:new Map(),
       skies:kerran(skiesOf,programs.panorama,hours),roofs:kerran(roofsOf,programs.dome,hours),
@@ -10019,13 +10406,14 @@ rakennus('lahettamo',({s,kauko,vanha,a,b,h,sivut,maali,vaalea,tumma,lasi,runko,k
   const treeMatrix=t=>t.m||(t.m=matrix(turn(basis([t.x,t.y-t.h*(t.k===3?0:.012),t.z]),t.a,.05*sin(t.a*7),.05*sin(t.a*5)),t.h*(t.k===3?1.35:1),t.k<2?-.012*t.h/12:0,0,0));
   const whole=basis([0,0,0]),wholeMatrix=matrix(whole,1,0,0,0);
   // Laituri siihen kohtaan, missä rantatie on lähimpänä järveä.
-  const jettyAt=Maa.koe?null:(()=>{
+  const jettyAt=Maa.koe||iso?.c?null:(()=>{
     let best=null,m=1e9;
     for(const p of Maa.roads[1].line)for(let a=0;a<TAU;a+=.26)for(let d=6;d<46;d+=2){const x=p.x+sin(a)*d,z=p.z+cos(a)*d,w=water(x,z);if(w>-90&&w-height(x,z)>.05&&d<m&&water(x+sin(a)*10,z+cos(a)*10)-height(x+sin(a)*10,z+cos(a)*10)>.7){m=d;best=[x-sin(a)*2.5,w,z-cos(a)*2.5,a]}}
     return best;
   })();
   // Kaikki paikallaan pysyvä yhden ajan malleilla. Mallit tulevat ajan asusta (12b-ajat.js).
   function staticsOf({houses,housesFar,cars,lampPost,things}){
+  if(iso?.c)return [];
   const statics=Maa.koe?[...kerran(pinnat)]:[];
   for(const b of Maa.builds){
     const i=floor(abs(b.x*7+b.z*3));
@@ -10094,7 +10482,7 @@ rakennus('lahettamo',({s,kauko,vanha,a,b,h,sivut,maali,vaalea,tumma,lasi,runko,k
   // Varikset: parvi pelästyy pyörää, muutama kiertää kirkon tornia.
   let flock=[];
   function birds(){
-    flock=[];const l=Maa.roads;
+    flock=[];if(iso?.c)return;const l=Maa.roads;
     for(const [r,s] of [[0,150],[0,420],[0,640],[2,240],[2,500],[3,190],[3,500],[1,260],[0,1330],[0,1760]]){const n=l[r].line,p=n[min(n.length-1,Maa.nearest(n,Maa.lineY(n,s).x,Maa.lineY(n,s).z))];for(let i=0;i<6;i++){const x=p.x+rand(-4,4),z=p.z+rand(-4,4);flock.push({x,z,y:floorAt(x,z,p.y+2),q:random()*9,t:0,v:null,a:rand(0,TAU)})}}
   }
   function crows(g,dt){
@@ -10204,7 +10592,7 @@ rakennus('lahettamo',({s,kauko,vanha,a,b,h,sivut,maali,vaalea,tumma,lasi,runko,k
     }
     for(let i=0;i<later.length;i+=2){const m=later[i];if(m.near<0)m.near=m.count;stamp(m,later[i+1].k)}
     if(valmiit.size)vapautaSarjat();
-    if(Maa.koe)return;
+    if(Maa.koe||iso?.c)return;
     if(!iso||hypot(ox,oz)<2400)stamp(wires,wholeMatrix);
     for(const o of Maa.posts){
       const d=hypot(o.x-eye[0],o.z-eye[2]);if(d>170||!sees(cam,o.x,o.y+.5,o.z,1.2)&&o.t<0)continue;
@@ -10276,6 +10664,8 @@ rakennus('lahettamo',({s,kauko,vanha,a,b,h,sivut,maali,vaalea,tumma,lasi,runko,k
     }
     for(const t of a.trees)varjo(t,t.k===3?t.h*.6:t.k===2?.9:t.h*.22,t.h);
     for(const t of a.builds)varjo(t,max(t.hw,t.hd),t.h);
+    if(a.reunat)for(const t of a.reunat)
+      varjo(t,t.hw?max(t.hw,t.hd):t.k===3?t.h*.6:t.k===2?.9:t.h*.22,t.h);
     gl.bindTexture(gl.TEXTURE_2D,pohja);
     gl.texSubImage2D(gl.TEXTURE_2D,0,(x/2)&1023,(z/2)&1023,128,128,gl.RGBA,gl.UNSIGNED_BYTE,kuva);
   }
@@ -10301,12 +10691,13 @@ rakennus('lahettamo',({s,kauko,vanha,a,b,h,sivut,maali,vaalea,tumma,lasi,runko,k
     const n=reunat.length,m=Math.ceil((loppu-alku)/4);
     for(let i=0;i<=m;i++){
       const s=lerp(alku,loppu,i/m),p=tie.piste(s);
+      const leveys=p.w??w,hiekka=(p.kind??tie.kind)===2;
       for(let j=0;j<n;j++){
-        const e=reunat[j],X=p.x+p.dz*e,Z=p.z-p.dx*e;
-        data.push(X-x,height(X,Z)+(sora?.024:.043),Z-z,e,s,w,sora?2:3);
+        const e=reunat[j]+sign(reunat[j])*(leveys-w),X=p.x+p.dz*e,Z=p.z-p.dx*e;
+        data.push(X-x,height(X,Z)+(hiekka?.024:.043),Z-z,e,s,leveys,hiekka?2:3);
         if(i&&j){const k=i*n+j;index.push(k-1,k,k-n,k-1,k-n,k-n-1)}
       }
-      if(!sora&&i<m&&i%16===0)for(const puoli of [-1,1]){
+      if(!hiekka&&!tie.paikallinen&&i<m&&i%16===0&&(!iso.c||min(s,tie.length-s)>240))for(const puoli of [-1,1]){
         const d=puoli*(w+1.7),X=p.x+p.dz*d,Z=p.z-p.dx*d;
         const r=iso.verkko.roadNear(X,Z);
         if(r&&r.id===tie.id)tolpat.push(turn(basis([X,height(X,Z),Z]),atan2(p.dx,p.dz)));
@@ -10366,6 +10757,15 @@ rakennus('lahettamo',({s,kauko,vanha,a,b,h,sivut,maali,vaalea,tumma,lasi,runko,k
       if(!sees(cam,a.x,a.keskikorkeus,a.z,224))continue;
       for(const b of a.builds){
         const d=hypot(b.x-eye[0],b.z-eye[2]);
+        if(iso.c){
+          const r=hypot(b.r,b.h/2)+1,sarja=Maa.sarjat[b.type];
+          if(sarja)sailytaSarja(b,d);
+          if(d>570||!sees(cam,b.x,b.y+b.h/2,b.z,r))continue;
+          const kauas=d>125*detail,m=(kauas?housesFar:houses)[b.type];
+          const talo=sarja?sarjamalli(b,kauas):m[b.i%m.length];
+          put(talo,turn(basis([b.x,b.y,b.z]),b.a),1,1,1,0,13+b.tint,.30);
+          continue;
+        }
         if(d>700||!sees(cam,b.x,b.y+6,b.z,18))continue;
         const m=(d>140?housesFar:houses)[b.type],i=floor(abs(b.x*7+b.z*3))%m.length;
         put(m[i],turn(basis([b.x,b.y,b.z]),b.a),1,1,1,0,13+b.tint,.30);
@@ -10590,7 +10990,7 @@ rakennus('lahettamo',({s,kauko,vanha,a,b,h,sivut,maali,vaalea,tumma,lasi,runko,k
       // Lennossa varjo kulkee edellä, jotta se mahtuu kuvaan, ja liukuu pyörän alle, kun maa lähestyy.
       if(far>.7){const e=b.wing?far*1.6:0,X=p.x+sin(cam.yaw)*e,Z=p.z+cos(cam.yaw)*e;shade(X,max(floorAt(X,Z,p.y+1),water(X,Z)),Z,b.wing?2.7+.03*far:.8+.02*far,(.62-.14*sat(far/90))*smooth((far-.7)/2),b.wing?10+wrap(atan2(bikeAt.R.z[0],bikeAt.R.z[2])):0)}
     }
-    movePieces(dt,eye);if(!Maa.koe){crows(g,dt);flames(eye)}moveMotes(dt,eye);lampsNear(at);
+    movePieces(dt,eye);if(!Maa.koe&&!iso?.c){crows(g,dt);flames(eye)}moveMotes(dt,eye);lampsNear(at);
     pack();
     const F=p.fall?.o,center=F?[F[0],F[1]-.1,F[2]]:p.on?[p.x,p.y+.8,p.z]:[p.x,p.y+.75,p.z];
     gl.bindFramebuffer(gl.FRAMEBUFFER,depthFrame);gl.viewport(0,0,mapSize,mapSize);
@@ -10621,10 +11021,10 @@ rakennus('lahettamo',({s,kauko,vanha,a,b,h,sivut,maali,vaalea,tumma,lasi,runko,k
       u=use(landProgram);gl.uniform3fv(u.center,paikallinen(center));gl.uniform4fv(u.under,under);
       const speed=p.on?b.v:0;terrain(shot,[p.x+sin(b.yaw)*speed*1.2,eye[1],p.z+cos(b.yaw)*speed*1.2]);
       u=use(roadProgram);gl.uniform3fv(u.center,paikallinen(center));gl.uniform4fv(u.under,under);
-      if(!iso||hypot(ox,oz)<3000)for(const q of roadParts)if(sees(shot,q.x,q.y,q.z,q.r)){gl.bindVertexArray(q.v);gl.drawElements(gl.TRIANGLES,q.n,q.type,0);shown.calls++;shown.tris+=q.n/3}
+      if(!iso||!iso.c&&hypot(ox,oz)<3000)for(const q of roadParts)if(sees(shot,q.x,q.y,q.z,q.r)){gl.bindVertexArray(q.v);gl.drawElements(gl.TRIANGLES,q.n,q.type,0);shown.calls++;shown.tris+=q.n/3}
       if(iso)piirraTiet(u,shot);
       u=use(waterProgram);
-      if(!iso||hypot(ox,oz)<3000){gl.bindVertexArray(lakePart.v);gl.drawElements(gl.TRIANGLES,lakePart.n,lakePart.type,0);shown.calls++}
+      if(!iso||!iso.c&&hypot(ox,oz)<3000){gl.bindVertexArray(lakePart.v);gl.drawElements(gl.TRIANGLES,lakePart.n,lakePart.type,0);shown.calls++}
       if(iso)piirraJarvet(u);
     }
     // Maisema saa auringon valon, hahmot osin kameran suunnasta: ne erottuvat vastavalossa.
@@ -10902,12 +11302,32 @@ function laaksoaanet(){
       ['?kohtaus=tupa','Tupakoe','Kävele talolle ja avaa ovi'],
       ['?aika=tuleva&hahmo=toka','Naishahmo','Vapaa ajo → Pois kyydistä']
     ];
+    if(Maa.maailmakoe)kohteet.push(
+      ['?maailma=c','Maailmakoe C','Lähde nykyajassa'],
+      ['?maailma=c&aika=tuleva','Maailmakoe C · Tuhkatuuli','Lähde tulevaisuudessa']
+    );
     dialog('kokeilut','Koetilat','<nav id="trialList" aria-label="Valitse peli tai koetila"></nav>',[['Takaisin',close,1]],true);
     for(const [haku,nimi,ohje] of kohteet){
       const linkki=document.createElement('a'),vihje=document.createElement('small');
       linkki.href=location.pathname+haku;
       if(haku===location.search)linkki.setAttribute('aria-current','page');
       text(vihje,ohje);linkki.append(nimi,vihje);$('trialList').append(linkki);
+    }
+    // Lähtöpaikka kuuluu vain näihin kahteen koelinkkiin. Sitä ei
+    // tallenneta eikä valinta siirrä jo käynnissä olevaa peliä.
+    if(Maa.maailmakoe){
+      const laatikko=document.createElement('label'),valinta=document.createElement('select');
+      const linkit=[...$('trialList').querySelectorAll('a')].filter(a=>a.search.startsWith('?maailma=c'));
+      const haku=linkit.map(a=>a.search),lahdot=[["tahkarivi","Tähkärivi"],["mutkaposti","Mutkaposti"],["mittarinne","Mittarinne"],["turvelaituri","Turvelaituri"],["laboratorio","Laitos"],["viuluketo","Viuluketo"],["kelloharju","Kelloharju"],["ruuhinotko","Ruuhinotko"],["savikello","Savikello"],["riekkoaita","Riekkoaita"]];
+      laatikko.style.cssText='grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;color:var(--gold);font-weight:650;font-size:14px;margin-top:6px';
+      valinta.id='cLahto';
+      valinta.style.cssText='flex:1;min-height:44px;min-width:145px;border:1px solid #fbeede44;border-radius:6px;padding:6px;color:#fff9ef;background:#412b45;font-size:16px';
+      for(const [id,nimi] of lahdot)valinta.add(new Option(nimi,id));
+      valinta.onchange=()=>linkit.forEach((a,i)=>{
+        a.href=location.pathname+haku[i]+(valinta.selectedIndex?'&kohde='+encodeURIComponent(valinta.value):'');
+      });
+      laatikko.append('Maailmakoe C · lähtöpaikka',valinta);
+      linkit[0].before(laatikko);
     }
     $('trialList').firstChild.focus({preventScroll:true});
   }
@@ -11126,8 +11546,314 @@ function laaksoaanet(){
       c.setAttribute('aria-label',(koko?'Koetien kartta. ':'Lähikartta. ')+(oma?'Punainen nuoli näyttää sijaintisi. ':'Olet kartan ulkopuolella. ')+nimet.join(', '));
     }
   }
+  // C-kokeen kartta. Katuja ei pidetä paikkojen välisinä oikoteinä.
+  let cVerkko=null;
+  function cReitit(){
+    const V=Maa.iso.verkko;
+    if(cVerkko?.V===V)return cVerkko;
+    const solmut=new Map(),tiet=new Map(),varrella=new Map(),kadut=new Map();
+    for(const p of V.paikat)if(p.laji==='keskus'||p.laji==='solmu')
+      solmut.set(p.id,{...p,nro:solmut.size+1,haarat:[]});
+    for(const t of V.polut){
+      const a=solmut.get(t.alku),b=solmut.get(t.loppu);
+      if(t.paikallinen){
+        const asema=solmut.get(t.kylassa);
+        if(!asema)continue;
+        // Kyläkatu alkaa portin ja keskustan väliseltä suoralta.
+        // Eteläinen tulotie puolestaan päättyy keskelle.
+        const alku=t.piste(0),loppu=t.piste(t.length);
+        const loppuun=hypot(loppu.x-asema.x,loppu.z-asema.z)<.1;
+        if(loppuun||min(abs(alku.x-asema.x),abs(alku.z-asema.z))<.1)
+          kadut.set(t.id,{asema,t,loppuun,jatko:hypot(alku.x-asema.x,alku.z-asema.z)});
+        continue;
+      }
+      if(!a||!b)continue;
+      const alku=t.piste(0),loppu=t.piste(t.length);
+      const meno={t,kohde:b,kulma:atan2(alku.dx,alku.dz)},paluu={t,kohde:a,kulma:atan2(-loppu.dx,-loppu.dz)};
+      a.haarat.push(meno);b.haarat.push(paluu);tiet.set(t.id,{t,a,b,meno,paluu});
+    }
+    for(const p of V.paikat)if(p.laji==='kohde'&&Number.isFinite(p.s)){
+      if(!varrella.has(p.tie))varrella.set(p.tie,[]);
+      varrella.get(p.tie).push(p);
+    }
+    // Pienen verkon lyhimmät tienpituudet kerran. Myös poikittaiset yhteydet
+    // käyvät molempiin suuntiin. Solmujen järjestys on sama kartalla ja luettelossa.
+    const paikat=[...solmut.values()],n=paikat.length;
+    for(const p of paikat){
+      p.matkat=new Float64Array(n+1).fill(Infinity);p.matkat[p.nro]=0;
+      for(const h of p.haarat)p.matkat[h.kohde.nro]=min(p.matkat[h.kohde.nro],h.t.length);
+    }
+    for(const k of paikat)for(const a of paikat)for(const b of paikat)
+      a.matkat[b.nro]=min(a.matkat[b.nro],a.matkat[k.nro]+k.matkat[b.nro]);
+    return cVerkko={V,paikat,tiet,varrella,kadut};
+  }
+  const cMatka=m=>m>=1000?decimal(m/1000)+' km':round(m)+' m';
+  const cNuoli=a=>['↑','⬈','→','⬊','↓','⬋','←','⬉'][(round(4*wrap(a)/PI)+8)%8];
+  function cSijainti(){
+    const {V,paikat,tiet,varrella,kadut}=cReitit(),p=g.boy,suunta=p.on?g.bike.yaw:p.yaw;
+    const R=V.roadNear(p.x,p.z),tie=R&&tiet.get(R.id);
+    if(tie){
+      const {a,b,t,meno,paluu}=tie,s=clamp(R.s,0,t.length);
+      const kulma=atan2(R.dx,R.dz),eteen=abs(wrap(kulma-suunta))<=PI/2;
+      const edessa=eteen?b:a,takana=eteen?a:b,matka=eteen?t.length-s:s;
+      const vasta=eteen?paluu:meno;
+      // Aivan keskellä valitaan menosuunta keulan mukaan myös silloin, kun
+      // lähimmän tien haku antaa vielä edellisen kadun.
+      const keskella=min(s,t.length-s)<15;
+      const asema=keskella&&s<t.length-s?a:keskella?b:edessa;
+      const etaisyys=keskella?min(s,t.length-s):matka;
+      const tulo=keskella?suunta:vasta.kulma+PI;
+      const suora=kulma+(eteen?0:PI);
+      let kohde,etappi=Infinity;
+      for(const q of varrella.get(t.id)||[]){
+        const d=(q.s-s)*(eteen?1:-1);
+        if(d>=0&&d<etappi){kohde=q;etappi=d}
+      }
+      return {tie,s,edessa,takana,matka,asema,etaisyys,tulo,suora,keskella,kohde,etappi};
+    }
+    const katu=R&&kadut.get(R.id);
+    if(katu){
+      const {asema,t,loppuun,jatko}=katu;
+      const etaisyys=loppuun?t.length-R.s:R.s+jatko;
+      const suora=atan2(R.dx,R.dz)+(loppuun?0:PI);
+      return {asema,etaisyys,kadulla:true,keskella:etaisyys<15,tulo:suunta,suora};
+    }
+    // Maastosta lähin keskus ilmoitetaan linnuntietä.
+    let asema,etaisyys=Infinity;
+    for(const q of paikat){
+      const d=hypot(q.x-p.x,q.z-p.z);
+      if(d<etaisyys){asema=q;etaisyys=d}
+    }
+    return {asema,etaisyys,tulo:suunta,keskella:etaisyys<15,suora:asema?atan2(asema.x-p.x,asema.z-p.z):0};
+  }
+  function cHaarat(s){
+    return s.asema.haarat.map(h=>({...h,kulku:wrap(h.kulma-s.tulo)})).sort((a,b)=>a.kulku-b.kulku);
+  }
+  function cOpaste(){
+    cReitit();
+    if(!cVerkko.viitta){
+      // Käytetään kompassin alaosaa. Mikään opaste ei vastaanota kosketuksia.
+      const kotelo=$('goalBox'),viitta=document.createElement('div');
+      kotelo.style.minWidth=kotelo.lastElementChild.style.minWidth='0';
+      $('goal').style.cssText='display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      $('goalInfo').style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      viitta.id='cViitta';viitta.className='glass';
+      viitta.style.cssText='position:absolute;top:calc(100% + 5px);left:0;padding:5px 9px;font-size:12px;font-weight:650;line-height:1.45;white-space:pre-line;pointer-events:none';
+      $('strip').append(viitta);cVerkko.viitta=viitta;show('goalMark',false);
+    }
+    if(cVerkko.peli!==g||clock>=hudAt){
+      cVerkko.peli=g;
+      const s=cSijainti(),b=g.bike;
+      let nimi='Vapaa ajo',info=cMatka(g.travel),haarat='',suora=s.suora;
+      if(b.wing){
+        nimi='Korkeus '+round(max(0,b.y-Maa.ground(b.x,b.z,b.y+1)))+' m';suora=0;
+      }else if(s.asema){
+        nimi=s.asema.nimi;
+        info=cMatka(s.etaisyys)+(s.tie||s.kadulla?'':' suoraan');
+        if(s.etaisyys<350&&(s.tie||s.etaisyys<225)){
+          const lista=cHaarat(s).filter(h=>s.keskella||h.t!==s.tie?.t);
+          if(s.keskella&&lista.length){
+            const lahde=lista.reduce((a,b)=>abs(a.kulku)<=abs(b.kulku)?a:b);
+            suora=lahde.kulma;info=lista.length>1?'Risteys':'Tien pää';
+          }
+          haarat=lista.map(h=>cNuoli(h.kulku)+'  '+h.kohde.nimi+'  '+cMatka(h.t.length)).join('\n');
+        }else if(s.kohde&&s.etappi<800){
+          nimi=s.kohde.nimi;info=cMatka(s.etappi);
+        }
+      }
+      text('goal',nimi);text('goalInfo',info);text(cVerkko.viitta,haarat);show(cVerkko.viitta,!!haarat);
+      cVerkko.suunta=suora;
+    }
+    $('needle').style.transform='rotate('+(wrap(cVerkko.suunta-view.yaw)*180/PI).toFixed(1)+'deg)';
+  }
+
+  function cKartta(c){
+    const {paikat}=cReitit(),s=cSijainti(),p=g.boy;
+    const tee=(tag,isanta,teksti)=>{const el=document.createElement(tag);isanta.append(el);if(teksti)text(el,teksti);return el};
+    const kehys=c.parentElement;kehys.id='cTauko';
+    const tyyli=tee('style',kehys);
+    tyyli.textContent=`
+      #cTauko{display:block}
+      #cTauko .seg{margin-bottom:8px}
+      #cTauko .seg button{font-size:13px;transition:none}
+      #cTauko .cAukeama{display:grid;gap:12px;grid-template-columns:minmax(0,1fr) 38%;align-items:start}
+      #cTauko #map{display:block;width:100%;height:clamp(116px,100vh - 212px,398px);height:clamp(116px,100dvh - 212px,398px);aspect-ratio:auto;margin:0}
+      #cTauko .cTiet{font-size:13px;line-height:1.3;min-width:0}
+      #cTauko .cTiet h3{margin:0 0 5px;color:var(--gold);font-size:13px}
+      #cTauko .cTiet h3:not(:first-child){margin-top:12px}
+      #cTauko .cTiet div{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #fbeede26}
+      #cTauko .cTiet span{flex:none;display:grid;place-items:center;background:#fbeede;color:#291a31;font-size:11px;font-weight:760;width:19px;height:19px;border-radius:50%}
+      #cTauko .cTiet b{font-weight:570;overflow-wrap:anywhere}
+      #cTauko .cTiet small{margin-left:auto;white-space:nowrap;color:var(--gold);font-size:12px}
+      #cTauko #tune{margin-top:14px;border-top:1px solid #fbeede4d;padding-top:8px}
+      @media(max-width:539px){#cTauko .cAukeama{display:block}#cTauko .cTiet{margin-top:8px}}
+      @media(max-width:539px) and (orientation:portrait){
+        #cTauko #map{height:clamp(192px,40vh,340px);height:clamp(192px,40dvh,340px)}
+      }
+    `;
+    const valinta=tee('div',kehys),sivu=tee('div',kehys);
+    valinta.className='seg';valinta.setAttribute('role','group');valinta.setAttribute('aria-label','Kartan näkymä');
+    sivu.className='cAukeama';sivu.append(c);
+    const lista=tee('div',sivu),saadot=$('tune');lista.className='cTiet';kehys.append(saadot);
+    c.setAttribute('role','img');
+    const lahi=tee('button',valinta,'Lähialue'),yleis=tee('button',valinta,'Yleiskuva');
+    tee('button',valinta,'Säädöt').onclick=()=>{saadot.scrollIntoView({block:'start'});saadot.querySelector('input')?.focus({preventScroll:true})};
+    let koko=false;
+    lahi.onclick=()=>vaihda(false);yleis.onclick=()=>vaihda(true);
+    const otsikko=t=>tee('h3',lista,t);
+    function rivi(q,m,nuoli=''){
+      const r=tee('div',lista);
+      if(q.nro)tee('span',r,String(q.nro));
+      tee('b',r,nuoli+q.nimi);tee('small',r,cMatka(m));
+    }
+    function vaihda(kaikki){
+      koko=kaikki;lahi.setAttribute('aria-pressed',String(!koko));yleis.setAttribute('aria-pressed',String(koko));
+      lista.replaceChildren();
+      if(koko){
+        otsikko(s.tie||s.kadulla?'Lyhin matka tietä pitkin':'Linnuntietä');
+        for(const q of paikat){
+          const m=s.tie?min(s.s+s.tie.a.matkat[q.nro],s.tie.t.length-s.s+s.tie.b.matkat[q.nro]):
+            s.kadulla?s.etaisyys+s.asema.matkat[q.nro]:hypot(q.x-p.x,q.z-p.z);
+          if(Number.isFinite(m))rivi(q,m);
+        }
+      }else if(s.asema){
+        if(s.tie&&!s.keskella){
+          otsikko('Tietä pitkin');
+          if(s.kohde)rivi(s.kohde,s.etappi,'↑ ');
+          rivi(s.edessa,s.matka,'↑ ');rivi(s.takana,s.tie.t.length-s.matka,'↓ ');
+        }else{
+          otsikko(s.keskella?'Olet tässä':s.kadulla?'Keskustaan':'Lähin paikka linnuntietä');
+          rivi(s.asema,s.etaisyys);
+        }
+        otsikko('Tiet · '+s.asema.nimi);
+        for(const h of cHaarat(s))rivi(h.kohde,h.t.length,cNuoli(h.kulku)+' ');
+      }
+      piirra();
+    }
+    function piirra(){
+      const w=c.clientWidth,h=c.clientHeight;
+      if(!w||!h)return;
+      c.width=w*2;c.height=h*2;
+      const x=c.getContext('2d');x.scale(2,2);x.lineJoin=x.lineCap='round';
+      if(koko)cKaavio(x,w,h,s);else cLahikuva(x,w,h);
+      c.setAttribute('aria-label',(koko?'Reittikaavio. Numerot vastaavat luetteloa. ':'Lähikartta. Punainen nuoli osoittaa kulkusuunnan. ')+(s.asema?.nimi||''));
+    }
+    vaihda(false);
+    if(window.ResizeObserver){
+      const koonmuutos=new ResizeObserver(()=>{
+        if(!c.isConnected){koonmuutos.disconnect();return}
+        if(c.width!==c.clientWidth*2||c.height!==c.clientHeight*2)piirra();
+      });
+      koonmuutos.observe(c);
+    }
+  }
+
+  function cLahikuva(x,w,h){
+    const {V}=cReitit(),p=g.boy,k=min(w,h)/520;
+    const X=u=>w/2+(u-p.x)*k,Y=v=>h/2-(v-p.z)*k;
+    const askel=2**Math.ceil(Math.log2(2.5/k)),sivu=askel*16;
+    for(let i=Math.floor((p.x-w/(2*k))/sivu);i*sivu<p.x+w/(2*k);i++)
+      for(let j=Math.floor((p.z-h/(2*k))/sivu);j*sivu<p.z+h/(2*k);j++){
+        const u=round(X(i*sivu)),v=round(Y((j+1)*sivu));
+        x.drawImage(isoPala(V,i,j,askel),u,v,round(X((i+1)*sivu))-u,round(Y(j*sivu))-v);
+      }
+    // Sama haku kuin ajon aikana. Kartta ei rakenna kaukaisia tiepaloja.
+    const viivat=V.valit(p.x,p.z,max(w,h)/(2*k)+10);
+    for(const {tie,alku,loppu} of viivat){
+      const reitti=new Path2D(),a=tie.piste(alku);
+      reitti.moveTo(X(a.x),Y(a.z));
+      for(let m=alku;m<loppu;){
+        m=min(m+6,loppu);
+        const q=tie.piste(m);reitti.lineTo(X(q.x),Y(q.z));
+      }
+      const sora=(a.kind??tie.kind)===2;
+      x.lineWidth=max(2,(a.w||tie.w)*2*k);x.strokeStyle='#382434';x.stroke(reitti);
+      if(sora)x.setLineDash([4,3]);
+      x.lineWidth=max(1,x.lineWidth-1.8);x.strokeStyle=sora?'#f9c36d':'#fff0cb';x.stroke(reitti);
+      x.setLineDash([]);
+    }
+    x.fillStyle='#67384b';
+    for(const pala of Maa.iso.palat.values())for(const b of pala.builds){
+      const u=X(b.x),v=Y(b.z);
+      if(u< -25||u>w+25||v< -25||v>h+25)continue;
+      x.save();x.translate(u,v);x.rotate(b.a);
+      x.fillRect(-b.hw*k,-b.hd*k,b.hw*2*k,b.hd*2*k);x.restore();
+    }
+    function teksti(nimi,u,v){
+      x.lineWidth=3;x.strokeStyle='#291a31';x.fillStyle='#fff1db';
+      x.strokeText(nimi,u,v);x.fillText(nimi,u,v);
+    }
+    x.font='bold 12px system-ui,sans-serif';
+    for(const q of V.paikat){
+      const u=X(q.x),v=Y(q.z);
+      if(!q.nimi||u<3||u>w-3||v<3||v>h-3)continue;
+      const leveys=x.measureText(q.nimi).width;
+      const alku=clamp(u+7,5,max(5,w-leveys-5));
+      teksti(q.nimi,alku,clamp(v-13,16,h-6));
+    }
+    if(!p.on){
+      x.beginPath();x.arc(X(g.bike.x),Y(g.bike.z),5,0,2*PI);
+      x.fillStyle='#72ede0';x.fill();x.lineWidth=1.5;x.strokeStyle='#291a31';x.stroke();
+    }
+    x.save();x.translate(w/2,h/2);x.rotate(p.on?g.bike.yaw:p.yaw);
+    x.beginPath();x.moveTo(0,-12);x.lineTo(8,9);x.lineTo(0,5);x.lineTo(-8,9);x.closePath();
+    x.fillStyle='#df3926';x.strokeStyle='#fff6dd';x.lineWidth=2;x.fill();x.stroke();x.restore();
+    const metri=k*100<76?100:50;
+    x.fillStyle='#291a31';x.fillRect(7,h-11,metri*k+2,5);x.fillStyle='#fff1db';x.fillRect(8,h-10,metri*k,3);
+    teksti(metri+' m',8,h-15);teksti('↑ P',8,18);
+  }
+
+  // Yleiskuva on kaavio. Pitkä pohjoinen osuus lyhenee vain piirroksessa.
+  // Pisteiden ja luettelon numerot vastaavat toisiaan kummassakin ajassa.
+  function cKaavio(x,w,h,s){
+    const {paikat,tiet}=cReitit(),vaaka=w>h*1.18;
+    x.fillStyle='#30434a';x.fillRect(0,0,w,h);
+    const skaala=(avain,pituus)=>{
+      const luvut=[...new Set(paikat.map(q=>q[avain]))].sort((a,b)=>a-b);
+      const painot=[0];
+      for(let i=1;i<luvut.length;i++)painot.push(painot[i-1]+Math.sqrt(min(40000,luvut[i]-luvut[i-1])));
+      return q=>luvut.length<2?pituus/2:pituus*painot[luvut.indexOf(q[avain])]/painot.at(-1);
+    };
+    const lyhyt=skaala('x',(vaaka?h:w)-44),pitka=skaala('z',(vaaka?w:h)-44);
+    const pisteet=paikat.map(q=>({q,x:22+(vaaka?pitka(q):lyhyt(q)),y:vaaka?22+lyhyt(q):h-22-pitka(q)}));
+    // Lähekkäiset numerot erotellaan toisistaan myös puhelimen vaakaruudulla.
+    for(let k=0;k<16;k++)for(const a of pisteet)for(const b of pisteet){
+      if(a.q.nro>=b.q.nro)continue;
+      const dx=b.x-a.x,dy=b.y-a.y,d=hypot(dx,dy);
+      if(d>=26)continue;
+      const u=d?dx/d:1,v=d?dy/d:0;
+      for(const q of [a,b]){
+        const t=(q===a?-.5:.5)*(26-d);
+        q.x=clamp(q.x+u*t,14,w-14);q.y=clamp(q.y+v*t,14,h-14);
+      }
+    }
+    function viiva(r){
+      const a=pisteet[r.a.nro-1],b=pisteet[r.b.nro-1];
+      x.beginPath();x.moveTo(a.x,a.y);x.lineTo(b.x,b.y);
+      x.lineWidth=r===s.tie?5:2.5;x.strokeStyle=r===s.tie?'#ffad61':'#abbab2';x.stroke();
+    }
+    for(const t of tiet.values())if(t!==s.tie)viiva(t);
+    let oma=null;
+    if(s.tie){
+      viiva(s.tie);
+      const a=pisteet[s.tie.a.nro-1],b=pisteet[s.tie.b.nro-1],f=s.s/s.tie.t.length;
+      oma={x:lerp(a.x,b.x,f),y:lerp(a.y,b.y,f)};
+    }else if(s.asema&&s.etaisyys<300)oma=pisteet[s.asema.nro-1];
+    x.font='bold 11px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
+    for(const {x:u,y:v,q} of pisteet){
+      const lahella=oma&&hypot(oma.x-u,oma.y-v)<14;
+      x.beginPath();x.arc(u,v,10,0,2*PI);x.fillStyle=q.laji==='solmu'?'#ffc078':'#fff0d6';x.fill();
+      x.strokeStyle=lahella?'#ff5b43':'#292335';x.lineWidth=lahella?3:1.5;x.stroke();
+      x.fillStyle='#291a31';x.fillText(String(q.nro),u,v+.5);
+    }
+    if(oma&&pisteet.every(q=>hypot(q.x-oma.x,q.y-oma.y)>=14)){
+      x.beginPath();x.arc(oma.x,oma.y,5,0,2*PI);x.fillStyle='#df3926';x.fill();x.strokeStyle='#fff1db';x.lineWidth=2;x.stroke();
+    }
+    x.textAlign='left';x.fillStyle='#fff1db';x.fillText(vaaka?'P →':'↑ P',6,8);
+  }
 
   function drawMap(c){
+    if(Maa.iso?.c)return cKartta(c);
     if(Maa.iso)return isoKartta(c);
     sheetMap=sheetMap||paintMap();const w=sheetMap.width,h=sheetMap.height;c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(sheetMap,0,0);
     const P=(a,b)=>[(a-Maa.maps.X0)/2,h-1-(b-Maa.maps.Z0)/2],k=w/(c.clientWidth||w)/2.6;
@@ -11314,7 +12040,8 @@ function avaaTupa({juuri,palaa}){
   function hud(){
     const p=g.boy,b=g.bike,ride=p.on&&!p.fall,t=Karku.target(g);
     const yaw=view.yaw;
-    if(Maa.iso)isoOpaste();
+    if(Maa.iso?.c)cOpaste();
+    else if(Maa.iso)isoOpaste();
     else if(t){
       const d=hypot(t.x-p.x,t.z-p.z);$('needle').style.transform='rotate('+(wrap(atan2(t.x-p.x,t.z-p.z)-yaw)*180/PI).toFixed(1)+'deg)';
       place($('goalMark'),d>16&&d<900?view.project(t.x,(Maa.ground(t.x,t.z)+(t.name==='Sola'?9:11)),t.z):null,t.name);
