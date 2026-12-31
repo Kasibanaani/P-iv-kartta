@@ -61,14 +61,25 @@
   .table-page .grid-filter .tag-logic{margin:0}
 }
 @media(max-width:959px){
-  .shell.docked.table-page{padding-inline:7px;padding-bottom:calc(var(--dock-top) + 7px)}
-  .shell.table-page>.top{height:49px;padding-inline:6px}
-  .table-page .grid-top{height:46px;gap:6px;justify-content:space-between}
-  .table-page .grid-top h1{font-size:17px}
-  .table-page .grid-top .grid-spacer,.table-page .grid-top .secondary,.table-page .grid-top .mode-switch,.table-page .grid-top .grid-back svg{display:none}
-  .goal-workspace .grid-top .grid-back{font-size:13px;padding:0 6px;min-height:40px}
-  .table-page .grid-top .save-state{flex:1;font-size:11px;text-align:center;max-height:42px;overflow:auto}
-  .table-page .grid-top .grid-icon{height:40px;width:36px;flex-shrink:0}
+  /* The active pane, header and space behind the dock share a single surface. */
+  .shell.docked.table-page{
+    background:var(--scene-panel,var(--surface));padding-bottom:0;
+    padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px)
+  }
+  .shell.table-page>.top{height:49px;padding-inline:13px}
+  .table-page .goal-workspace{--row:var(--scene-panel,var(--surface))}
+  .table-page .mobile-filters{display:flex;align-items:center;gap:3px;padding:0 3px;flex:none}
+  .table-page .mobile-filters .grid-filter{flex:1;min-width:0;padding:3px 1px}
+  .table-page .mobile-filters .grid-icon,.table-page .detail-shortcuts .workspace-more{
+    width:44px;height:44px;color:var(--soft)
+  }
+  .table-page .workspace-more[data-issue=true]{position:relative}
+  .table-page .workspace-more[data-issue=true]::after{
+    content:"";position:absolute;top:7px;right:6px;border-radius:50%;width:7px;height:7px;background:var(--peach)
+  }
+  .workspace-menu .listrow:disabled{opacity:.5}
+  .workspace-menu .listrow,.workspace-menu .textbtn{min-height:44px}
+  .table-page .grid-table,.table-page .grid-details{padding-bottom:var(--dock-top)}
   .table-page .grid-split{display:flex;position:relative}
   /* Keep the scroll boxes measurable even when the other pane is active.
      Hidden controls are excluded from focus and accessibility navigation. */
@@ -76,12 +87,12 @@
     position:absolute;inset:0;visibility:hidden;pointer-events:none
   }
   .table-page [data-side=detail] .grid-table{bottom:44px}
-  .table-page .grid-split>:is(.grid-table,.grid-aside){flex:1;border-radius:16px}
+  .table-page .grid-split>:is(.grid-table,.grid-aside){flex:1;border-radius:0;box-shadow:none;border:0;background:transparent}
   .table-page .grid-split .resize-grip,.table-page .grid-toolbar .pane-button,
-  .table-page [data-side=detail] .grid-filter{display:none}
+  .table-page [data-side=detail] .mobile-filters{display:none}
   .table-page .grid-table .pick-context{display:none}
   .table-page .mobile-mode{max-width:92px;height:40px;border:1px solid var(--border);border-radius:11px;padding:0 3px;color:var(--mint);background:var(--bg);font-size:13px}
-  .table-page .grid-filter{padding:0 1px 6px;gap:5px}
+  .table-page .grid-filter{gap:5px}
   .table-page .grid-filter button{min-height:38px}
   .table-page .grid-toolbar{min-height:49px;padding:4px 6px;gap:5px}
   .table-page .grid-toolbar .grid-search{min-width:77px;max-width:none;height:40px}
@@ -101,10 +112,10 @@
   .table-page .grid-foot{padding:4px 9px;min-height:30px}
   .table-page .grid-foot:not(:has(button)){display:none}
   .table-page .grid-foot strong{display:none}
-  .table-page .grid-details .detail-title{padding:6px 9px;gap:5px}
+  .table-page .grid-details .detail-title{padding:6px 5px 6px 12px;gap:5px;background:transparent}
   .table-page .detail-name input{font-size:16px}
   .table-page .grid-details .detail-title>b{display:none}
-  .table-page .detail-scroll{padding:0 10px 24px}
+  .table-page .grid-aside .detail-scroll{padding:0 14px 24px}
   .table-page .grid-details>.grid-error{font-size:12px;line-height:1.3;max-height:50px;overflow:auto;padding:5px 10px}
   .docked>nav .workspace-tools{display:flex;align-items:center;justify-content:space-evenly;flex:1;min-width:0}
   .docked>nav .workspace-tools :is(.desktop-challenge,.dock-end),.table-page>nav .compact-date{display:none}
@@ -141,19 +152,12 @@
 @media(min-width:550px) and (max-width:959px) and (max-height:500px){
   .shell.docked.table-page{--tab-height:52px;--tool-height:0px}
   .shell.table-page>nav{
-    padding:0 6px;max-width:820px;width:calc(100vw - 16px);grid-template-rows:1fr;
+    --side-space:max(8px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+    padding:0 6px;max-width:820px;width:calc(100vw - 2 * var(--side-space));grid-template-rows:1fr;
     grid-template-columns:minmax(274px,1fr) repeat(4,clamp(42px,8vw,77px)) clamp(64px,10vw,92px)
   }
   .shell.table-page>nav>.dock-tools{grid-column:1;border:0;border-right:1px solid var(--edge);padding-right:4px}
   .shell.table-page>nav>button:not(.add){flex-direction:column;gap:2px;font-size:10px}
-  .table-page .goal-workspace[data-side=list]{
-    display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:9px
-  }
-  .table-page .goal-workspace[data-side=list] .grid-split{grid-column:1/-1}
-  .table-page .goal-workspace[data-side=list] .grid-filter{padding:1px 0 3px}
-  .table-page .goal-workspace[data-side=list] .save-state:not([data-issue=true]){display:none}
-  .table-page .goal-workspace[data-side=list] .grid-top{justify-content:start}
-  .table-page .goal-workspace[data-side=detail] .grid-table{bottom:0}
   .table-page .grid-table .table-window th{height:31px}
   .table-page .grid-table .table-window td{height:44px}
 }
@@ -161,8 +165,3 @@
 .pending-row{flex:none;padding:6px 10px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--peach);text-align:left}
 .pending-row svg{vertical-align:middle;margin-right:6px}
 button.save-state{text-decoration:underline;text-underline-offset:3px;min-height:36px}
-@media(min-width:550px) and (max-width:959px) and (max-height:500px){
-  .table-page .goal-workspace[data-side=list]:has(.pending-row){grid-template-rows:auto auto minmax(0,1fr)}
-  .table-page .pending-row{grid-row:2;grid-column:1/-1}
-  .table-page .grid-filter{grid-column:2;grid-row:1}
-}

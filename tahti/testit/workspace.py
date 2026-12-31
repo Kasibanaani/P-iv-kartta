@@ -31,6 +31,21 @@ def run(browser,w):
         assert p.evaluate("""() => [document.documentElement,...document.querySelectorAll(
             '.table-page,.grid-split,.grid-aside,.detail-scroll,nav,.grid-toolbar,.grid-top,.grid-details'
           )].every(e=>!e.clientWidth||e.scrollWidth<=e.clientWidth+1)&&Math.abs(scrollY)<1"""),w
+        if mobile:
+            assert p.evaluate("""() => {
+                const editor=document.querySelector('.goal-workspace')
+                const card=editor.dataset.side==='detail'
+                const pane=editor.querySelector(card?'.grid-aside':'.grid-table')
+                const field=pane.querySelector(card?'.detail-scroll':'.table-window')
+                const bounds=pane.getBoundingClientRect(),style=getComputedStyle(pane)
+                const dock=document.querySelector('.table-page>nav').getBoundingClientRect()
+                return !editor.querySelector('.grid-top') && bounds.x===0 &&
+                    Math.abs(bounds.right-innerWidth)<1 && Math.abs(bounds.bottom-innerHeight)<1 &&
+                    style.borderRadius==='0px' && style.boxShadow==='none' &&
+                    field.getBoundingClientRect().bottom<=dock.top+1
+            }"""),w
+        else:
+            expect(p.locator('.grid-top')).to_be_visible()
         assert not errors,errors
     try:
         p.goto(url)
@@ -40,6 +55,11 @@ def run(browser,w):
         if mobile:p.get_by_label('Taulukon sarakkeet').select_option('input')
         else:click('Kirjaus')
         layout();snap('log-grid')
+        if mobile:
+            click('Seurattavien lisätoiminnot')
+            expect(b('Kumoa')).to_be_disabled()
+            p.keyboard.press('Escape')
+            expect(p.locator('.workspace-menu')).not_to_be_visible()
         # Vary both axes, including diagonal motion. The header and card name stay pinned.
         test=window.evaluate("""e=>{
           const name=e.querySelector('tbody td:nth-child(2)'),head=e.querySelector('th:nth-child(3)')
@@ -57,8 +77,11 @@ def run(browser,w):
         if not mobile:
             window.hover()
             p.mouse.wheel(97,210)
-            p.wait_for_function("document.querySelector('.table-window').scrollTop>0")
-            assert scroll()[0]>0
+            # WebKit may deliver the two axes of the same wheel gesture in separate frames.
+            p.wait_for_function("""() => {
+                const grid=document.querySelector('.table-window')
+                return grid.scrollTop>0 && grid.scrollLeft>0
+            }""")
         # Select a visible, lower calculated row without changing the horizontal scroll.
         key=window.evaluate("""e=>{
           const rows=[...e.querySelectorAll('tr[data-calculated=true]')]
@@ -79,6 +102,7 @@ def run(browser,w):
         pick=p.locator('.pick-mode').first
         pick.click()
         expect(p.locator('.pick-table')).to_be_visible()
+        layout()
         window.evaluate('e=>e.scrollTo(30,257)')
         frame();source=scroll()
         if mobile:click('Korttiin →')
@@ -122,6 +146,16 @@ def run(browser,w):
         click('Tilastot');p.reload();click('Seurattavat')
         click('Avaa kortti · Keskeneräinen')
         snap('restored')
+        if mobile:
+            name=p.get_by_label('Kortin nimi',exact=True)
+            name.fill('Kokeilu')
+            for action,value in [('Kumoa','Keskeneräinen'),('Tee uudelleen','Kokeilu'),('Kumoa','Keskeneräinen')]:
+                click('Seurattavien lisätoiminnot')
+                click(action)
+                expect(name).to_have_value(value)
+            detail.evaluate('e=>e.scrollTo(0,e.scrollHeight)')
+            layout()
+            assert detail.evaluate('e=>Math.abs(e.scrollHeight-e.scrollTop-e.clientHeight)<2')
         another=ctx.new_page()
         another.goto(url)
         click('Seurattavat',another)

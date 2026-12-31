@@ -6,7 +6,7 @@ import {type Pick,allTags,orderedRows,gridBase,emptyMeter,pickOptions,rowPicks,a
 import {type PickControls,SourceTable,Tags,References,PickButton,dragType} from './source-table.tsx'
 import {useDeferredValue,useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react'
 import {planRemoval} from './remove-goals.ts'
-import {Trash2,ArrowLeft,Tags as TagIcon,GripVertical,MousePointer2,ChartSpline,Check,CircleAlert,Copy,PanelRightClose,PanelRightOpen,Plus,Redo2,Search,SlidersHorizontal,Table2,Undo2,X,Archive,Timer,MousePointerClick,ListChecks,List,Hash,Calculator} from 'lucide-react'
+import {Ellipsis,LayoutGrid,Trash2,ArrowLeft,Tags as TagIcon,GripVertical,MousePointer2,ChartSpline,Check,CircleAlert,Copy,PanelRightClose,PanelRightOpen,Plus,Redo2,Search,SlidersHorizontal,Table2,Undo2,X,Archive,Timer,MousePointerClick,ListChecks,List,Hash,Calculator} from 'lucide-react'
 import {reorder,isBlank,type Data,type Tree,type Node,treeNode,scoreEnabled,rootOf,evaluate,periodDays,round,place,amountText,goalValue} from './tree.ts'
 import {type DataColumn,changePeriod,changeMethod,changeTarget,quickGoal,updateNode,putValue,rowIssue,duplicateRow,insertNode,pasteCells,setQuickRing} from './goal-table.ts'
 import {type Meter,makeReader} from './meters.ts'
@@ -19,7 +19,7 @@ import {windows} from './windows.ts'
 import {ringIds} from './rings.ts'
 import {SymbolIcon,MiniCurve} from './history.tsx'
 import {SymbolPicker} from './symbols.tsx'
-import {colors,Gauge} from './ui.tsx'
+import {colors,Gauge,Sheet} from './ui.tsx'
 import {dateLabel,areas,titles,timeText,timeUnitFor} from './model.ts'
 import {TimeInput} from './time-unit.tsx'
 import {FormMembership} from './form-membership.tsx'
@@ -64,7 +64,7 @@ function addInstrument(s:Data,n:Node,commit:Edit,show:(id:string,t:Tree)=>void,s
   const tree={...next,board:boardOf(t),gridOrder:order}
   commit(tree);show(seed.id,tree)
 }
-function Side({s,n,old,date,commit,issue,show,controls:pick}:{controls:PickControls,s:Data,n:Node,old?:Node,date:string,commit:Edit,issue?:string,show:(id:string,next:Tree)=>void}){
+function Side({s,n,old,date,commit,issue,show,more,controls:pick}:{more?:React.ReactNode,controls:PickControls,s:Data,n:Node,old?:Node,date:string,commit:Edit,issue?:string,show:(id:string,next:Tree)=>void}){
   const t=s.tree,scored=scoreEnabled(t,n)
   const [confirm,ask]=useState(false)
   const scroll=useRef<HTMLDivElement>(null)
@@ -93,6 +93,7 @@ function Side({s,n,old,date,commit,issue,show,controls:pick}:{controls:PickContr
         {n.calc&&<button className="grid-icon" title="Laskenta" aria-label="Siirry laskentaan" onClick={()=>jumpTo('sources')}><Calculator size={16}/></button>}
         <button className="grid-icon" title="Näkyvyys ja tunnisteet" aria-label="Näkyvyys ja tunnisteet" onClick={()=>jumpTo('place')}><TagIcon size={16}/></button>
         <button className="grid-icon" title="Kuvake ja väri" aria-label="Kuvake ja väri" onClick={()=>jumpTo('symbol')}><SlidersHorizontal size={16}/></button>
+        {more}
       </div>
       {result?.score!=null&&<b>{round(result.score)} <small>p</small></b>}
     </div>
@@ -252,10 +253,12 @@ export function GoalTable({store,date,initial,studio,exit,storageKey,failed,publ
   function filter(){setTags({list:[]})}
   const [part,activate]=useState<string>()
   const [phone,mobile]=useState(()=>matchMedia('(max-width:959px)').matches)
+  const compact=phone&&!studio
+  const [showTools,tools]=useState(false)
   const [detail,showDetail]=useState(!!initial||!!save.initial)
   useEffect(()=>{
     const size=matchMedia('(max-width:959px)')
-    const update=()=>{mobile(size.matches);if(size.matches)inspect(true)}
+    const update=()=>{mobile(size.matches);if(size.matches)inspect(true);else tools(false)}
     size.addEventListener('change',update)
     return ()=>size.removeEventListener('change',update)
   },[])
@@ -425,7 +428,8 @@ export function GoalTable({store,date,initial,studio,exit,storageKey,failed,publ
     if(!area)return
     const panel=jump?.id===active?.id?jump?.panel:mode==='input'?'input':mode==='visibility'?'place':undefined
     const block=panel&&area.querySelector<HTMLElement>('[data-panel="'+panel+'"]')
-    if(block)area.scrollTop+=block.getBoundingClientRect().top-area.getBoundingClientRect().top
+    if(panel==='repeat'&&block?.matches('button.edit-entry'))block.click()
+    else if(block)area.scrollTop+=block.getBoundingClientRect().top-area.getBoundingClientRect().top
     else area.scrollTop=0
   },[active?.id,jump,side,mode])
   function commit(value:Tree,key?:string){
@@ -506,7 +510,7 @@ export function GoalTable({store,date,initial,studio,exit,storageKey,failed,publ
   }
   function keyboard(e:React.KeyboardEvent){
     const ctrl=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),el=e.target as HTMLInputElement
-    if(e.nativeEvent.isComposing)return
+    if(showTools||e.nativeEvent.isComposing)return
     if(fx&&ctrl&&['z','y'].includes(k))return
     if(k==='escape'&&picking){e.preventDefault();leavePick();return}
     if(!ctrl&&!e.altKey&&['p','f'].includes(k)&&!e.repeat&&!el.matches('input:not([inputmode=decimal]),textarea,select,[contenteditable=true]')){
@@ -608,6 +612,21 @@ export function GoalTable({store,date,initial,studio,exit,storageKey,failed,publ
     </tr>
   }
 
+  const filters=<div className="grid-filter">
+      <button aria-pressed={!tags.list.length&&!tags.none} onClick={()=>{filter();check([])}}>Kaikki <b>{all.length}</b></button>
+      {tags.list.length>1&&<button className="tag-logic" aria-label="Vaadi kaikki tunnisteet" aria-pressed={!!tags.every} onClick={()=>setTags({...tags,every:!tags.every})}>{tags.every?'Kaikki valitut':'Jokin valituista'}</button>}
+      {allTags(t).map(tag=>{
+        const item=all.find(n=>n.label===tag&&n.tags?.includes(tag))
+        const sample=item??all.find(n=>n.tags?.includes(tag))
+        return <button key={tag} style={sample?style(t,sample):undefined} aria-pressed={tags.list.includes(tag)} onClick={()=>{
+          setTags({list:tags.list.includes(tag)?tags.list.filter(k=>k!==tag):[...tags.list,tag],every:tags.every});check([])
+        }}>
+          {item?<SymbolIcon t={t} n={item} size={16}/>:<TagIcon size={15}/>}<span>{tag}</span></button>
+      })}
+      <button aria-pressed={!!tags.none} onClick={()=>{setTags({list:[],none:!tags.none});check([])}}>Ei tunnisteita</button>
+    </div>
+  const moreButton=compact?<button className="grid-icon workspace-more" aria-label="Seurattavien lisätoiminnot"
+    aria-haspopup="dialog" data-issue={!!(bad||save.error)} onClick={()=>tools(true)}><Ellipsis size={20}/></button>:null
   return <div className="goal-workspace" data-formula={fx} data-side={detail&&active?'detail':'list'} data-picking={picking} tabIndex={-1} ref={holder} onKeyDown={keyboard} onDragEnd={()=>drag(false)} onBlurCapture={()=>session.key=undefined}
     onPointerUp={()=>{if(session.key?.startsWith('detail-')||session.key?.startsWith('goal-'))session.key=undefined}}>
     <dialog ref={dialog} className="remove-goals" aria-labelledby="remove-title" onClose={()=>review(undefined)} onKeyDown={e=>e.stopPropagation()}>
@@ -628,11 +647,21 @@ export function GoalTable({store,date,initial,studio,exit,storageKey,failed,publ
           }}><Trash2 size={16}/>Vahvista poisto</button></div>
       </>}
     </dialog>
-    <div className="grid-top">
+    {compact&&showTools&&<Sheet title="Seurattavat" close={()=>tools(false)}>
+      <div className="workspace-menu">
+        {save.error?<p role="alert">{save.error}</p>:bad?
+          <button className="textbtn" onClick={()=>{tools(false);visitDraft()}}><CircleAlert size={16}/>Jatka luonnosta</button>:
+          <p className="sub">{save.saved?'Muutokset tallennettu':'Muutokset tallentuvat automaattisesti.'}</p>}
+        <button className="listrow" disabled={fx||!session.past.length} onClick={()=>{undo();tools(false)}}><Undo2 size={18}/>Kumoa</button>
+        <button className="listrow" disabled={fx||!session.future.length} onClick={()=>{undo(true);tools(false)}}><Redo2 size={18}/>Tee uudelleen</button>
+        {detail&&<button className="listrow" onClick={()=>exit()}><LayoutGrid size={18}/>Kortit</button>}
+      </div>
+    </Sheet>}
+    {!compact&&<div className="grid-top">
       <button className="grid-back" onClick={()=>studio&&changed?ask(!cancel):exit()}><ArrowLeft size={17}/>{studio?'Asetukset':'Kortit'}</button>
       <h1>Seurattavat</h1>
       {!studio&&(bad&&!save.error?<button className="save-state" data-issue="true" onClick={visitDraft} title="Keskeneräiset muutokset säilyvät tässä välilehdessä">Luonnos</button>:
-        <span className="save-state" data-issue={!!save.error} role="status">{save.error||(save.saved?'Tallennettu':phone?'Autotallennus':'Automaattinen tallennus')}</span>)}
+        <span className="save-state" data-issue={!!save.error} role="status">{save.error||(save.saved?'Tallennettu':'Automaattinen tallennus')}</span>)}
 
       <div className="grid-spacer"/>
       {!cancel&&<div className="grid-toggle mode-switch">{(Object.keys(modes) as Mode[]).map(v=><button key={v} aria-pressed={mode===v} onClick={()=>{
@@ -646,22 +675,15 @@ export function GoalTable({store,date,initial,studio,exit,storageKey,failed,publ
         <button className="secondary" disabled={picking} onClick={()=>add('calc')}><Calculator size={16}/> Uusi lasku</button>
         {studio&&<button className="primary" disabled={!changed||fx} onClick={saveStudio}><Check size={17}/>Siirrä asetuksiin</button>}
       </>}
-    </div>
+    </div>}
+    {compact&&save.error&&!failed&&<div className="mobile-notice" role="alert"><CircleAlert size={16}/>{save.error}</div>}
     {!studio&&bad&&bad!==active?.id&&!picking&&<button className="pending-row" onClick={visitDraft}><CircleAlert size={15}/>Muutokset odottavat tämän kortin viimeistelyä · {treeNode(t,bad)?.label||'Uusi rivi'}</button>}
     {phone&&detail&&notice&&<button className="mobile-notice" onClick={()=>warn('')}><span role="alert">{notice}</span><X size={15}/></button>}
-    <div className="grid-filter">
-      <button aria-pressed={!tags.list.length&&!tags.none} onClick={()=>{filter();check([])}}>Kaikki <b>{all.length}</b></button>
-      {tags.list.length>1&&<button className="tag-logic" aria-label="Vaadi kaikki tunnisteet" aria-pressed={!!tags.every} onClick={()=>setTags({...tags,every:!tags.every})}>{tags.every?'Kaikki valitut':'Jokin valituista'}</button>}
-      {allTags(t).map(tag=>{
-        const item=all.find(n=>n.label===tag&&n.tags?.includes(tag))
-        const sample=item??all.find(n=>n.tags?.includes(tag))
-        return <button key={tag} style={sample?style(t,sample):undefined} aria-pressed={tags.list.includes(tag)} onClick={()=>{
-          setTags({list:tags.list.includes(tag)?tags.list.filter(k=>k!==tag):[...tags.list,tag],every:tags.every});check([])
-        }}>
-          {item?<SymbolIcon t={t} n={item} size={16}/>:<TagIcon size={15}/>}<span>{tag}</span></button>
-      })}
-      <button aria-pressed={!!tags.none} onClick={()=>{setTags({list:[],none:!tags.none});check([])}}>Ei tunnisteita</button>
-    </div>
+    {compact?<div className="mobile-filters">
+      <button className="grid-icon" aria-label="Kortit" title="Kortit" onClick={()=>exit()}><LayoutGrid size={18}/></button>
+      {filters}
+      {moreButton}
+    </div>:filters}
     {tagIds&&<TagEditor t={t} ids={tagIds} close={()=>editTags(undefined)} commit={commit}/>}
     {!studio&&<Dock><div className="workspace-tools">
       {store.prefs.story&&<button className="desktop-challenge" onClick={challenge}>Viikkohaaste</button>}
@@ -733,7 +755,7 @@ export function GoalTable({store,date,initial,studio,exit,storageKey,failed,publ
             const opt=opts.find(v=>v.source===src)
             if(opt)take(opt)
           }}>
-          {active?<Side key={active.id} s={s} n={active} date={date} old={treeNode(base,active.id)} issue={errors.get(active.id)} controls={{locate,picking,toggle:id=>toggle(false,id??''),part:stage?.id,activate,showList:phone?()=>showDetail(false):undefined,opts,warn,fx:picking&&fx,fxRef,openFx:id=>toggle(true,id??'',true)}} commit={commit} show={(id,next)=>{reveal(id,undefined,next);showDetail(true)}}/>:<p className="grid-empty">{all.length?'Valitse rivi taulukosta.':'Lisää rivi omaa kirjausta varten tai luo lasku muista arvoista.'}</p>}
+          {active?<Side key={active.id} more={moreButton} s={s} n={active} date={date} old={treeNode(base,active.id)} issue={errors.get(active.id)} controls={{locate,picking,toggle:id=>toggle(false,id??''),part:stage?.id,activate,showList:phone?()=>showDetail(false):undefined,opts,warn,fx:picking&&fx,fxRef,openFx:id=>toggle(true,id??'',true)}} commit={commit} show={(id,next)=>{reveal(id,undefined,next);showDetail(true)}}/>:<p className="grid-empty">{all.length?'Valitse rivi taulukosta.':'Lisää rivi omaa kirjausta varten tai luo lasku muista arvoista.'}</p>}
         </aside>
       </>}
     </div>

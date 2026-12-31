@@ -1,6 +1,7 @@
 import {FormMembership} from './form-membership.tsx'
 import {TimeInput,TimeUnitChoice,TimeBounds} from './time-unit.tsx'
-import {type TimeUnit,minuteFactor,timeUnitFor} from './model.ts'
+import {type TimeUnit,minuteFactor,timeUnitFor,timeText} from './model.ts'
+import {EntryDialog} from './entry-dialog.tsx'
 import {RowSettings} from './row-settings.tsx'
 import {specIssue,defaultRows,rowTemplates} from './rows.ts'
 import {TimerForms} from './timer-forms.tsx'
@@ -232,23 +233,57 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
     patch(controlFields(n,kind,old,original))
   }
   const frozen=!!old?.field?.area&&!old.calc
-  return <>
-      {desktop&&<h3>Mistä arvo saadaan?</h3>}
+
+  const visual=!!desktop&&!m&&!isBlank(n)
+  const actions=type==='timer'||type==='button'
+  const methods=<>
+      {!visual&&desktop&&<h3>Mistä arvo saadaan?</h3>}
       <div className="chips" role="group" aria-label="Mistä arvo saadaan?"><button aria-pressed={!m&&!isBlank(n)} onClick={()=>(m||isBlank(n))&&select(old&&!old.calc&&!isBlank(old)?controlOf(old):'slider')}>Kirjaan itse</button>
         <button aria-pressed={!!m} disabled={frozen||!!n.source} onClick={()=>!m&&convert()}>Lasketaan</button></div>
       {frozen&&<small>Valmis mittari on käytössä myös tarkassa kirjauksessa. Voit vaihtaa sen säädintä. Tee laskua varten uusi kortti.</small>}
       {!m&&<>
-        <h3>Kirjaamistapa</h3>
+        {!visual&&<h3>Kirjaamistapa</h3>}
         <div className="chips">{(Object.keys(controls) as Control[]).map(k=><button key={k} aria-pressed={!isBlank(n)&&type===k} disabled={n.source?k!=='button':frozen&&!['slider','number','amount','spread'].includes(k)}
-          onClick={()=>(isBlank(n)||type!==k)&&select(k)}>{controls[k]}</button>)}</div>
-        <ValueFields isNew={!old} s={s} n={n} frozen={frozen} patch={patch} existingRows={!!old?.rowSpec} reset={()=>tryIt({})}/>
+          onClick={e=>{if(visual)e.currentTarget.closest('details')!.open=false;if(isBlank(n)||type!==k)select(k)}}>{controls[k]}</button>)}</div>
       </>}
-
+    </>
+  const preview=<div className="metric-preview"><small>Kokeile kirjausta · ei tallennu</small>
+        <div className="log-buttons" key={type+n.repeat}>
+          <LogRow preview s={{...s,days:{[date]:trial}}} n={{...n,label:title||'Uusi mittari'}} date={date} save={data=>tryIt(data.days[date]??{})}/>
+        </div></div>
+  const extras=<ExtraSettings t={t} n={n} patch={patch}/>
+  return <>
+      {visual?<details className="entry-fold entry-kind" open={(!old||isBlank(old))&&!n.control&&type==='slider'}>
+        <summary>Kirjaamistapa <small>{controls[type]}</small></summary>
+        {methods}
+      </details>:methods}
+      {visual&&type==='rows'&&n.rowSpec?<RowSettings visual {...{s,n,patch}} existing={!!old?.rowSpec} reset={()=>tryIt({})}/>:
+        visual?<EntryPreview {...{s,n,old,date,patch,frozen,actions}} reset={()=>tryIt({})}/>:
+        !m&&<ValueFields isNew={!old} s={s} n={n} frozen={frozen} patch={patch} existingRows={!!old?.rowSpec} reset={()=>tryIt({})}/>}
       {!!linked.length&&<label className="edit-line">Lisälukema kortilla<select aria-label="Lisälukema kortilla" value={n.secondary??''} onChange={e=>patch({secondary:e.target.value||undefined})}>
         <option value="">Pelkkä havainto</option>{linked.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}
       </select></label>}
       {m&&!desktop&&<Calculation s={s} date={date} n={n} update={calcChange} issue={resultIssue}/>}
-      {!isBlank(n)&&<><h3>Lisätoiminnot</h3>
+      {visual?<div className="entry-secondary">
+        {!actions&&<details className="entry-fold"><summary>Lisätoiminnot</summary>{extras}</details>}
+        <Trial>{preview}</Trial>
+      </div>:!isBlank(n)&&<>
+        <h3>Lisätoiminnot</h3>{extras}
+        {(!m||canMark(n)||hasTime||n.plan)&&preview}
+      </>}
+  </>
+}
+
+function Trial({children}:{children:React.ReactNode}){
+  const [opened,show]=useState(false)
+  return <details className="entry-fold" onToggle={e=>{if(e.currentTarget.open)show(true)}}>
+    <summary>Kokeile kirjausta</summary>{opened&&children}
+  </details>
+}
+
+function ExtraSettings({n,t,patch}:{n:Node,t:Data['tree'],patch:InputsProps['patch']}){
+  const type=controlOf(n),m=n.calc,hasTime=timed(t,n)
+  return <>
       <div className="chips">
         {!buttonLike(n)&&type!=='timer'&&<button aria-pressed={!!n.check} onClick={()=>patch({check:!n.check})}>Kuittaus</button>}
         {m&&<button aria-pressed={canMark(n)} onClick={()=>patch({check:!canMark(n)})}>Kuittaus</button>}
@@ -264,11 +299,37 @@ export function MetricInputs({s,date,n,old,original,patch,issue:resultIssue,desk
           <small>{required(n)?'Kuittaus vaatii keston.':'Voit kuitata myös ilman kestoa.'} Käynnistä Nyt-palkista tai lisää kesto kirjauksen kellosta.</small>
         </>}
       </>}
-      {(!m||canMark(n)||hasTime||n.plan)&&<div className="metric-preview"><small>Kokeile kirjausta · ei tallennu</small>
-        <div className="log-buttons" key={type+n.repeat}>
-          <LogRow preview s={{...s,days:{[date]:trial}}} n={{...n,label:title||'Uusi mittari'}} date={date} save={data=>tryIt(data.days[date]??{})}/>
-        </div></div>}
-      </>}
+  </>
+}
+
+function EntryPreview({s,n,old,date,patch,reset,frozen,actions}:Pick<InputsProps,'s'|'n'|'old'|'date'|'patch'>&{reset:()=>void,frozen:boolean,actions:boolean}){
+  const [draft,edit]=useState<Partial<Node>>()
+  useLayoutEffect(()=>edit(undefined),[n])
+  const current={...n,...draft}
+  const change=(fields:Partial<Node>)=>edit(v=>({...v,...fields}))
+  const error=current.kind==='choice'&&current.options?.some(o=>!o.label.trim())?'Nimeä vaihtoehdot.':
+    current.field&&current.field.max<=(current.field.min??0)?'Tarkista asteikon rajat.':undefined
+  const label=n.label.trim()||'Uusi kortti'
+  const today=localKey(),day=date>today?today:date
+  const field=n.field
+  const scale=field&&['slider','spread'].includes(controlOf(n))?sliderBounds(n):undefined
+  const amount=(x:number)=>field?.time?timeText(x,field):String(x).replace('.',',')
+  return <>
+    <div className="entry-preview">
+      <div className="log-buttons" inert aria-hidden="true">
+        <LogRow key={controlOf(n)} preview s={{...s,days:{}}} n={{...n,label}} date={day} save={()=>{}}/>
+      </div>
+      <button type="button" className="edit-entry" data-panel="repeat" aria-label={'Muokkaa kirjausta · '+label}
+        aria-haspopup="dialog" onClick={()=>edit({})}>
+        <span>{field&&!actions&&n.kind!=='choice'?amount(field.min??0)+'–'+amount(scale?.max??field.max)+(field.time?'':' '+field.unit):controls[controlOf(n)]}</span>
+        <b>Muokkaa</b>
+      </button>
+    </div>
+    {draft&&<EntryDialog title={controls[controlOf(n)]+' · '+label} close={()=>edit(undefined)}
+      error={error} apply={()=>{if(Object.keys(draft).length){patch(draft);reset()}}}>
+      {actions?<ExtraSettings t={s.tree} n={current} patch={change}/>:
+        <ValueFields isNew={!old} s={s} n={current} frozen={frozen} patch={change} existingRows={!!old?.rowSpec} reset={()=>{}}/>}
+    </EntryDialog>}
   </>
 }
 
