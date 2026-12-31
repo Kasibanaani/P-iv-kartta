@@ -114,6 +114,10 @@
       ['?kohtaus=tupa','Tupakoe','Kävele talolle ja avaa ovi'],
       ['?aika=tuleva&hahmo=toka','Naishahmo','Vapaa ajo → Pois kyydistä']
     ];
+    if(Maa.maailmakoe)kohteet.push(
+      ['?maailma=c','Maailmakoe C','Vaarojen välissä · nykyaika'],
+      ['?maailma=c&aika=tuleva','Maailmakoe C · Tuhkatuuli','Sama tieverkko tulevaisuudessa']
+    );
     dialog('kokeilut','Koetilat','<nav id="trialList" aria-label="Valitse peli tai koetila"></nav>',[['Takaisin',close,1]],true);
     for(const [haku,nimi,ohje] of kohteet){
       const linkki=document.createElement('a'),vihje=document.createElement('small');
@@ -164,6 +168,7 @@
   }
   /*ISOKARTTA*/
   function drawMap(c){
+    if(Maa.iso?.c)return cKartta(c);
     if(Maa.iso)return isoKartta(c);
     sheetMap=sheetMap||paintMap();const w=sheetMap.width,h=sheetMap.height;c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(sheetMap,0,0);
     const P=(a,b)=>[(a-Maa.maps.X0)/2,h-1-(b-Maa.maps.Z0)/2],k=w/(c.clientWidth||w)/2.6;
@@ -219,7 +224,8 @@
   function hud(){
     const p=g.boy,b=g.bike,ride=p.on&&!p.fall,t=Karku.target(g);
     const yaw=view.yaw;
-    if(Maa.iso)isoOpaste();
+    if(Maa.iso?.c)cOpaste();
+    else if(Maa.iso)isoOpaste();
     else if(t){
       const d=hypot(t.x-p.x,t.z-p.z);$('needle').style.transform='rotate('+(wrap(atan2(t.x-p.x,t.z-p.z)-yaw)*180/PI).toFixed(1)+'deg)';
       place($('goalMark'),d>16&&d<900?view.project(t.x,(Maa.ground(t.x,t.z)+(t.name==='Sola'?9:11)),t.z):null,t.name);

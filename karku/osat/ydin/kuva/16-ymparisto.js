@@ -6,13 +6,14 @@
   const treeMatrix=t=>t.m||(t.m=matrix(turn(basis([t.x,t.y-t.h*(t.k===3?0:.012),t.z]),t.a,.05*sin(t.a*7),.05*sin(t.a*5)),t.h*(t.k===3?1.35:1),t.k<2?-.012*t.h/12:0,0,0));
   const whole=basis([0,0,0]),wholeMatrix=matrix(whole,1,0,0,0);
   // Laituri siihen kohtaan, missä rantatie on lähimpänä järveä.
-  const jettyAt=Maa.koe?null:(()=>{
+  const jettyAt=Maa.koe||iso?.c?null:(()=>{
     let best=null,m=1e9;
     for(const p of Maa.roads[1].line)for(let a=0;a<TAU;a+=.26)for(let d=6;d<46;d+=2){const x=p.x+sin(a)*d,z=p.z+cos(a)*d,w=water(x,z);if(w>-90&&w-height(x,z)>.05&&d<m&&water(x+sin(a)*10,z+cos(a)*10)-height(x+sin(a)*10,z+cos(a)*10)>.7){m=d;best=[x-sin(a)*2.5,w,z-cos(a)*2.5,a]}}
     return best;
   })();
   // Kaikki paikallaan pysyvä yhden ajan malleilla. Mallit tulevat ajan asusta (12b-ajat.js).
   function staticsOf({houses,housesFar,cars,lampPost,things}){
+  if(iso?.c)return [];
   const statics=Maa.koe?[...kerran(pinnat)]:[];
   for(const b of Maa.builds){
     const i=floor(abs(b.x*7+b.z*3));
@@ -81,7 +82,7 @@
   // Varikset: parvi pelästyy pyörää, muutama kiertää kirkon tornia.
   let flock=[];
   function birds(){
-    flock=[];const l=Maa.roads;
+    flock=[];if(iso?.c)return;const l=Maa.roads;
     for(const [r,s] of [[0,150],[0,420],[0,640],[2,240],[2,500],[3,190],[3,500],[1,260],[0,1330],[0,1760]]){const n=l[r].line,p=n[min(n.length-1,Maa.nearest(n,Maa.lineY(n,s).x,Maa.lineY(n,s).z))];for(let i=0;i<6;i++){const x=p.x+rand(-4,4),z=p.z+rand(-4,4);flock.push({x,z,y:floorAt(x,z,p.y+2),q:random()*9,t:0,v:null,a:rand(0,TAU)})}}
   }
   function crows(g,dt){
@@ -191,7 +192,7 @@
     }
     for(let i=0;i<later.length;i+=2){const m=later[i];if(m.near<0)m.near=m.count;stamp(m,later[i+1].k)}
     if(valmiit.size)vapautaSarjat();
-    if(Maa.koe)return;
+    if(Maa.koe||iso?.c)return;
     if(!iso||hypot(ox,oz)<2400)stamp(wires,wholeMatrix);
     for(const o of Maa.posts){
       const d=hypot(o.x-eye[0],o.z-eye[2]);if(d>170||!sees(cam,o.x,o.y+.5,o.z,1.2)&&o.t<0)continue;

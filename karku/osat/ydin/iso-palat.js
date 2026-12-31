@@ -2,7 +2,8 @@
   function teePalat(L,V){
     const koko=256, palat=new Map(), haut=new Map(), tyhja=[];
     const avain=(i,j)=>i+','+j;
-    const puut=t=>V.laakso(t.x,t.z)===1;
+    const paikat=V.c?teeCPihat(L,V,koko,avain):null;
+    const puut=t=>!paikat&&V.laakso(t.x,t.z)===1;
     // Arvot syntyvät maailman ruudusta. Sama puu palaa, vaikka naapuri jäisi tekemättä.
     function sekoita(a){
       a=Math.imul(a^(a>>>16),0x7feb352d);
@@ -50,18 +51,22 @@
     function luo(i,j){
       const x0=koko*i,z0=koko*j,trees=[],builds=[],ruudut=[];
       // 16 metrin ruudut. Ulotetaan haku reunojen yli myös latvuksen ja pyörän verran.
-      function lisaa(o){
+      function lisaa(o,oma=false){
         const r=o.r+(o.tree?.k<3?2.5:1),x=o.x-x0,z=o.z-z0;
-        for(let a=floor((x-r)/16);a<=floor((x+r)/16);a++)
-          for(let b=floor((z-r)/16);b<=floor((z+r)/16);b++)
+        // C-piha voi olla monessa palassa. Kukin vastaa omista ruuduistaan,
+        // jotta suurikaan seinä ei katkea eikä sama törmäys tule kahdesti.
+        const alku=oma?0:-1,loppu=oma?15:16;
+        for(let a=max(alku,floor((x-r)/16));a<=min(loppu,floor((x+r)/16));a++)
+          for(let b=max(alku,floor((z-r)/16));b<=min(loppu,floor((z+r)/16));b++)
             (ruudut[(a+1)*18+b+1]??=[]).push(o);
       }
       for(const t of V.viitat)if(floor(t.x/koko)===i&&floor(t.z/koko)===j)lisaa(t);
-      const talot=pihat(x0,z0);
+      const piha=paikat?.kokoa(i,j,trees,builds,lisaa);
+      const talot=paikat?tyhja:pihat(x0,z0);
       for(const b of talot)if(floor(b.x/koko)===i&&floor(b.z/koko)===j){builds.push(b);lisaa(b)}
       for(let a=i*32;a<i*32+32;a++)for(let b=j*32;b<j*32+32;b++){
         const u=arpa(a,b),v=sekoita(u+1),x=8*a+.8+6.4*(u&65535)/65536,z=8*b+.8+6.4*(u>>>16)/65536;
-        if(V.laakso(x,z)===1)continue;
+        if(paikat?piha?.raivattu(x,z):V.laakso(x,z)===1)continue;
         const {metsa,suo,pohjoinen,pelto}=V.alue(x,z);
         const kivi=(v&31)===0,peitto=kivi?.57:.8*metsa*(1-.68*suo)*(1-pelto);
         if((v>>>16)/65536>=peitto)continue;
@@ -78,7 +83,9 @@
         trees.push(t);
         lisaa({x,z,y,r:kivi?h*.46:.16+h*.013,h:kivi?h*.7:h,why:kivi?'Kivi':'Puu',tree:t});
       }
-      return {x:x0+128,z:z0+128,trees,builds,ruudut};
+      const pala={x:x0+128,z:z0+128,trees,builds,ruudut};
+      if(piha)pala.reunat=piha.reunat;
+      return pala;
     }
 
     // Ennakointi ja irrallinen törmäyskysely eivät pidennä näkyvien palojen elinikää.
@@ -91,7 +98,7 @@
     function around(x,z){
       let vastaus=tyhja;
       // Vanhan laakson numeerinen avain pätee vain sen omassa ruudukossa.
-      if(x>L.maps.X0-32&&x<L.maps.X1+32&&z>L.maps.Z0-32&&z<L.maps.Z1+32)
+      if(!paikat&&x>L.maps.X0-32&&x<L.maps.X1+32&&z>L.maps.Z0-32&&z<L.maps.Z1+32)
         vastaus=L.around(x,z).filter(o=>!o.tree||puut(o.tree));
       const a=floor(x/16),b=floor(z/16);
       for(let i=floor((x-16)/koko);i<=floor((x+16)/koko);i++)
@@ -138,5 +145,13 @@
         for(const [id,p] of rivit)palat.set(id,p);
       }
     }
-    return {around,clear,paivita,palat,puut};
+    // Kutsu laakson aikavaihdon jälkeen. Uusi pala päivittää myös piirron varjot.
+    let aika=L.aika;
+    function vaihda(){
+      if(!paikat||aika===L.aika)return;
+      aika=L.aika;haut.clear();
+      for(const [k,p] of palat)if(paikat.taloja(k))
+        palat.set(k,luo(floor(p.x/koko),floor(p.z/koko)));
+    }
+    return {around,clear,paivita,palat,puut,vaihda};
   }

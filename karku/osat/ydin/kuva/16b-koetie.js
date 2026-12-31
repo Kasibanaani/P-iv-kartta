@@ -61,6 +61,8 @@
     }
     for(const t of a.trees)varjo(t,t.k===3?t.h*.6:t.k===2?.9:t.h*.22,t.h);
     for(const t of a.builds)varjo(t,max(t.hw,t.hd),t.h);
+    if(a.reunat)for(const t of a.reunat)
+      varjo(t,t.hw?max(t.hw,t.hd):t.k===3?t.h*.6:t.k===2?.9:t.h*.22,t.h);
     gl.bindTexture(gl.TEXTURE_2D,pohja);
     gl.texSubImage2D(gl.TEXTURE_2D,0,(x/2)&1023,(z/2)&1023,128,128,gl.RGBA,gl.UNSIGNED_BYTE,kuva);
   }
@@ -86,12 +88,13 @@
     const n=reunat.length,m=Math.ceil((loppu-alku)/4);
     for(let i=0;i<=m;i++){
       const s=lerp(alku,loppu,i/m),p=tie.piste(s);
+      const leveys=p.w??w,hiekka=(p.kind??tie.kind)===2;
       for(let j=0;j<n;j++){
-        const e=reunat[j],X=p.x+p.dz*e,Z=p.z-p.dx*e;
-        data.push(X-x,height(X,Z)+(sora?.024:.043),Z-z,e,s,w,sora?2:3);
+        const e=reunat[j]+sign(reunat[j])*(leveys-w),X=p.x+p.dz*e,Z=p.z-p.dx*e;
+        data.push(X-x,height(X,Z)+(hiekka?.024:.043),Z-z,e,s,leveys,hiekka?2:3);
         if(i&&j){const k=i*n+j;index.push(k-1,k,k-n,k-1,k-n,k-n-1)}
       }
-      if(!sora&&i<m&&i%16===0)for(const puoli of [-1,1]){
+      if(!hiekka&&!tie.paikallinen&&i<m&&i%16===0&&(!iso.c||min(s,tie.length-s)>240))for(const puoli of [-1,1]){
         const d=puoli*(w+1.7),X=p.x+p.dz*d,Z=p.z-p.dx*d;
         const r=iso.verkko.roadNear(X,Z);
         if(r&&r.id===tie.id)tolpat.push(turn(basis([X,height(X,Z),Z]),atan2(p.dx,p.dz)));
@@ -151,6 +154,15 @@
       if(!sees(cam,a.x,a.keskikorkeus,a.z,224))continue;
       for(const b of a.builds){
         const d=hypot(b.x-eye[0],b.z-eye[2]);
+        if(iso.c){
+          const r=hypot(b.r,b.h/2)+1,sarja=Maa.sarjat[b.type];
+          if(sarja)sailytaSarja(b,d);
+          if(d>570||!sees(cam,b.x,b.y+b.h/2,b.z,r))continue;
+          const kauas=d>125*detail,m=(kauas?housesFar:houses)[b.type];
+          const talo=sarja?sarjamalli(b,kauas):m[b.i%m.length];
+          put(talo,turn(basis([b.x,b.y,b.z]),b.a),1,1,1,0,13+b.tint,.30);
+          continue;
+        }
         if(d>700||!sees(cam,b.x,b.y+6,b.z,18))continue;
         const m=(d>140?housesFar:houses)[b.type],i=floor(abs(b.x*7+b.z*3))%m.length;
         put(m[i],turn(basis([b.x,b.y,b.z]),b.a),1,1,1,0,13+b.tint,.30);

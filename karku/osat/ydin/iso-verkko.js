@@ -1,5 +1,5 @@
-  function teeVerkko(L){
-    const {paikat,polut,siemen}=koeluettelo(),koti=paikat.find(p=>p.laji==='laakso'),origo={x:koti.x,z:koti.z};
+  function teeVerkko(L,C=null){
+    const {paikat,polut,siemen}=C||koeluettelo(),koti=C?{x:0,z:0}:paikat.find(p=>p.laji==='laakso'),origo={x:koti.x,z:koti.z};
     koti.x=koti.z=0;
     const jarvet=paikat.filter(p=>p.laji==='jarvi'),kylat=paikat.filter(p=>p.laji==='kyla'),risteykset=paikat.filter(p=>p.laji==='risteys');
     // Jokainen näyte riippuu vain sijainnista ja luettelon siemenestä.
@@ -16,38 +16,58 @@
     // Käsintehdyt tiet, kylä ja sillat jäävät vanhalle pinnalle. Harjanteet
     // loivenevat jo laakson reunoilla, vanhaa vuorikaavaa ei jatketa maailmaan.
     function laakso(x,z){
-      if(abs(x)>620||z>1050||z< -1010)return 0;
+      if(C||abs(x)>620||z>1050||z< -1010)return 0;
       const n=smooth((z-335)/255),s=smooth((-z-355)/295);
       const vasen=-390+185*n+88*s,oikea=430-208*n-240*s;
       return 1-smooth(max((x-oikea)/170,(vasen-x)/170,(-830-z)/180,(z-930)/120));
     }
+    // Leveysasteiden välissä peite sekoittuu asteittain. Alavilla mailla
+    // viljely ja avosuot painottuvat eri vyöhykkeille kuin metsäselänteet.
+    const suovyohyke=z=>smooth((z-63000)/10500)*(1-smooth((z-99000)/14500));
+    const suoaste=(a,b,z)=>smooth((a+.28*b-.79+(C?.22*suovyohyke(z):0))*6);
     function alue(x,z){
       const X=x+origo.x,Z=z+origo.z,n=pohjoinen(Z),a=kohina(X/327+27,Z/392),b=kohina(X/129,Z/119+31);
-      const suo=smooth((a+.28*b-.79)*6),pelto=(1-n)*smooth((.52-a-.29*b)*7);
+      const suo=suoaste(a,b,Z);
+      let pelto=(1-n)*smooth((.52-a-.29*b)*7);
+      if(C){
+        const vilja=1-smooth((Z-15200)/13400),harju=smooth((Z-35000)/12500);
+        pelto=(1-.92*harju)*smooth((.52+.17*vilja-a-.29*b)*7);
+        const p=cSeutu(x,z);
+        if(p)pelto*=smooth((max(abs(x-p.x),abs(z-p.z))-p.r)/58);
+      }
       const metsa=(.52+.48*b)*(1-.82*suo)*(1-.95*pelto)*(1-.56*n);
       return {suo,pelto,metsa,pohjoinen:n};
     }
+    const vesisto=C?cRuudukko(jarvet,p=>1.6*p.r):null;
     function maa(x,z,tausta=true){
       const X=x+origo.x,Z=z+origo.z,n=pohjoinen(Z),u=.8*X+.6*Z,v=.8*Z-.6*X;
       const a=kohina(X/760,Z/685),b=kohina(u/271,v/320),c=kohina(X/86,Z/103),d=kohina(u/38,v/29);
       let h=9+(a-.5)*34+(b-.5)*(19+8*a)+(c-.5)*6+(d-.5)*1.9;
       // Suoselänteet ovat loivia, matalalla vedet kerääntyvät järviksi.
-      const suo=smooth((kohina(X/327+27,Z/392)+.28*kohina(X/129,Z/119+31)-.79)*6);
+      const suo=suoaste(kohina(X/327+27,Z/392),kohina(X/129,Z/119+31),Z);
       h=lerp(h,1.1+b*3+c*.95+d*.36,.91*suo);
-      if(n)h+=n*(14*b+315*smooth((kohina(u/3890+11,v/2530)-.41)*2.1));
-      for(const j of jarvet){
+      if(C){
+        h=max(.8,h);
+        if(n)h+=n*(14*b+258*smooth((kohina(u/7900+11,v/6460)-.41)*1.8));
+      }else if(n)h+=n*(14*b+315*smooth((kohina(u/3890+11,v/2530)-.41)*2.1));
+      for(const j of C?vesisto(x,z):jarvet){
         const dx=(x-j.x)/j.r,dz=(z-j.z)/j.r,r2=dx*dx+dz*dz;
         if(r2<2.56){
-          const e=sqrt(r2)+.16*(b-.5)+.08*(c-.5)+.045*(d-.5);
+          const e=C?sqrt(r2)+min(1,380/j.r)*(.16*(b-.5)+.08*(c-.5)+.045*(d-.5))
+            :sqrt(r2)+.16*(b-.5)+.08*(c-.5)+.045*(d-.5);
           h=lerp(min(h,(e-.94)*29),h,smooth((e-.94)/.5));
         }
       }
-      if(tausta&&z>350&&z<2700&&abs(x)<1350){
+      if(!C&&tausta&&z>350&&z<2700&&abs(x)<1350){
         const s=max(0,z-930),k=smooth((z-350)/450)*(1-smooth((abs(x-120)-370)/820));
         h+=k*(103-.109*s*exp(-s/500))*(1-smooth(s/1770));
       }
       return h;
     }
+
+    // Yhteinen lähtötaso myös eri teiden solmukohdissa. Pihan korkeus
+    // ratkaistaan maailmasta ennen yhdenkään tiekaaren tai talon lisäämistä.
+    if(C)for(const p of C.solmut.values())p.y=max(2.1,maa(p.x,p.z,false)+.4);
 
     // Karkeat kaaret luetteloa varten. Pinta, korkeuskäyrä ja suunta arvioidaan
     // vasta haetussa pisteessä. Näin tie ei tarvitse 50 km:n tarkkaa nauhaa.
@@ -59,8 +79,9 @@
       let s=0;
       for(let i=0;i<tie.pts.length;i++){
         const a=P(i-1),p=P(i),q=P(i+1),b=P(i+2),n=max(1,ceil(hypot(q[0]-p[0],q[1]-p[1])/48));
+        const tang=C?cKaari(a,p,q,b):null;
         for(let k=0;k<n;k++){
-          const t=k/n,osa=j=>kuutio(p[j],q[j],(q[j]-a[j])*.5,(b[j]-p[j])*.5,t);
+          const t=k/n,osa=j=>kuutio(p[j],q[j],C?tang[0][j]:(q[j]-a[j])*.5,C?tang[1][j]:(b[j]-p[j])*.5,t);
           const x=osa(0),z=osa(1),prev=solmut.at(-1);
           if(prev)s+=hypot(x-prev.x,z-prev.z);
           solmut.push({x,z,s,y:max(2.1,maa(x,z,false)+.4)});
@@ -81,7 +102,14 @@
         p.h=h/w;
       }
       const alku=solmut[0],liitos=lahin(alku.x,alku.z);
-      if(!liitos&&tie===polut[0]){
+      if(C){
+        const a=C.solmut.get(tie.alku||tie.kylassa),b=C.solmut.get(tie.loppu||tie.kylassa);
+        for(const p of solmut){
+          const v=p.s<s*.5?a:b,d=min(p.s,s-p.s);
+          p.h=tie.paikallinen?v.y:lerp(v.y,p.h,smooth((d-310)/480));
+        }
+        if(!tie.paikallinen)cTasaaTie(solmut,a.y,b.y);
+      }else if(!liitos&&tie===polut[0]){
         const a=L.main.at(-1);alku.dx=a.dx;alku.dz=a.dz;
         const y=L.height(a.x,a.z),dy=y-L.height(a.x-a.dx,a.z-a.dz);
         for(const p of solmut)if(p.s<1780)p.h=lerp(y+p.s*dy*exp(-p.s/500),p.h,smooth(p.s/1780));
@@ -96,7 +124,7 @@
       for(let i=0;i<solmut.length;i++){
         const p=A(i),a=A(i-1),b=A(i+1);
         p.dy=(b.h-a.h)/(b.s-a.s);
-        if(i===0&&!liitos&&tie===polut[0])p.dy=L.height(p.x,p.z)-L.height(p.x-p.dx,p.z-p.dz);
+        if(!C&&i===0&&!liitos&&tie===polut[0])p.dy=L.height(p.x,p.z)-L.height(p.x-p.dx,p.z-p.dz);
         if(i===0)continue;
         const osa={tie,a,b:p,l:p.s-a.s};
         for(let z=floor((min(a.z,p.z)-ulottuma)/sivu);z<=floor((max(a.z,p.z)+ulottuma)/sivu);z++){
@@ -115,7 +143,7 @@
         const a=A(i),b=A(j),l=b.s-a.s;
         const p=piste(a,b,l,(s-a.s)/l);
         p.y=jatko(p.x,p.z,p.y);
-        return p;
+        return C?cPoikkileikkaus(tie,s,p):p;
       };
       for(const o of paikat)if(o.tie===tie.id)Object.assign(o,tie.piste(o.s));
     }
@@ -149,12 +177,15 @@
       if(!osa)return null;
       const {tie,a,b,l}=osa,p=piste(a,b,l,t0);
       p.id=tie.id;p.w=tie.w;p.kind=tie.kind;p.d=sqrt(paras);
-      return p;
+      return C?cPoikkileikkaus(tie,p.s,p):p;
     }
     // Päädyn poikittainen kallistus ja pituuskaltevuus jatkuvat saumatta.
     function jatko(x,z,y){
-      return z>=930&&z<950&&abs(x-58)<90?lerp(L.height(x,z),y,smooth((z-930)/20)):y;
+      return !C&&z>=930&&z<950&&abs(x-58)<90?lerp(L.height(x,z),y,smooth((z-930)/20)):y;
     }
+    // Läheisen keskuksen ja järvien haku pysyy paikallisena.
+    const keskukset=C?cRuudukko([...C.solmut.values()],p=>p.r+190):null;
+    function cSeutu(x,z){return keskukset(x,z)[0]}
     function height(x,z){
       const vanha=laakso(x,z);
       if(vanha===1)return L.height(x,z);
@@ -162,12 +193,19 @@
       if(reuna<=0)return jatko(x,z,p.y);
       let h=maa(x,z);
       if(vanha)h=lerp(h,L.height(x,max(z,-830)),vanha);
+      if(C){
+        const q=cSeutu(x,z);
+        if(q){
+          const d=max(abs(q.x-x),abs(q.z-z));
+          h=lerp(q.y,h,smooth((d-q.r-8)/180));
+        }
+      }
       if(!p)return h;
       let piha=0;
       for(const o of kylat)if(o.tie===p.id)piha=max(piha,18*smooth((o.r-abs(o.s-p.s))/50));
       const leveys=max(p.kind?17:29,min(71-piha,abs(h-p.y)*4));
       let t=smooth((reuna-piha)/leveys);
-      if(z<950)t=lerp(smooth(reuna/8),t,smooth((z-930)/20));
+      if(!C&&z<950)t=lerp(smooth(reuna/8),t,smooth((z-930)/20));
       let y=lerp(jatko(x,z,p.y),h,t);
       for(const o of risteykset)if(abs(o.x-x)<o.r&&abs(o.z-z)<o.r){
         const d=hypot(x-o.x,z-o.z);
@@ -227,5 +265,7 @@
         viitat.push({x,z,y:height(x,z),a:atan2(e*p.dx,e*p.dz),nimi,nuoli:sivu?e:0,r:.13,h:2.75,why:'Tienviitta'});
       }
     }
-    return {height,ground,slope,surface,water,roadNear,laakso,polut,paikat,siemen,alue,origo,valit,viitat};
+    const verkko={height,ground,slope,surface,water,roadNear,laakso,polut,paikat,siemen,alue,origo,valit,viitat};
+    if(C){verkko.c=true;cTienvarsi(C,verkko)}
+    return verkko;
   }

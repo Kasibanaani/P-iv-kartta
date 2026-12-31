@@ -121,8 +121,8 @@ const Karku=(()=>{
       return g;
     }
     if(Maa.iso){
-      // Rauhallinen koeajo alkaa vielä laakson puolella ennen solaa.
-      const q=Maa.lineY(Maa.main,Maa.goal.s-46),yaw=atan2(q.dx,q.dz);
+      // Koetie alkaa ennen solaa, C-kokeella on oma tulotie.
+      const q=Maa.iso.alku||Maa.lineY(Maa.main,Maa.goal.s-46),yaw=atan2(q.dx,q.dz);
       const alku={x:q.x,z:q.z,y:ground(q.x,q.z),yaw};
       Object.assign(g.boy,alku,{look:yaw});Object.assign(g.bike,alku);
       g.mode=g.phase='vapaa';g.saved=false;
