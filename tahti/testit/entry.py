@@ -34,10 +34,10 @@ def run(browser,w):
           const card=(id,label,control,opts={})=>({id,label,control,independent:true,kind:control==='rows'?'amount':'slider',
             field:{key:id,label,unit:'',max:100},...opts})
           const spec={name:'Sarja',countLabel:'Sarjat',fields:[field('a','Toistot','toistoa'),field('b','Paino','kg',{fill:true,required:true})]}
-          s.tree.nodes=[{id:'gym',kind:'button',label:'Sali - treeni',timer:true,durationRequired:true,plan:true,independent:true},
-            card('log','Jalkaprässi','rows',{rowSpec:spec,showTime:true}),
-            card('alert','Vireys','slider',{repeat:'mean',stepSize:1}),
-            card('sleep','Unimäärä','number',{fill:true,stepSize:.5,field:{key:'hours',label:'Unimäärä',max:12,unit:'h'}}),
+          s.tree.nodes=[{id:'gym',kind:'button',label:'Sali - treeni',tone:'sport',timer:true,durationRequired:true,plan:true,independent:true},
+            card('log','Jalkaprässi','rows',{tone:'sport',rowSpec:spec,showTime:true}),
+            card('alert','Vireys','slider',{tone:'mind',repeat:'mean',stepSize:1}),
+            card('sleep','Unimäärä','number',{tone:'sleep',fill:true,stepSize:.5,field:{key:'hours',label:'Unimäärä',max:12,unit:'h'}}),
             card('mood','Olo','slider',{stepSize:1}),
             card('pair','Mitat','rows',{rowSpec:{...spec,single:true,fields:[field('x','Leveys','cm'),field('y','Korkeus','cm')]}}),
             card('water','Vesi','number',{repeat:'sum',showTime:false})]
@@ -52,11 +52,25 @@ def run(browser,w):
         expect(p.get_by_label('Lukema · Unimäärä')).to_have_attribute('data-level','true')
         assert p.get_by_label('Lukema · Unimäärä').evaluate("e=>e.style.getPropertyValue('--level')")=='50%'
         check('entry-initial')
+        # A hidden symbol on a narrow phone must not remove the tint from the card.
+        cards=p.locator('.daily.log .log-buttons>.record-row')
+        def surface(card):
+            return card.evaluate("e=>[getComputedStyle(e).backgroundImage,getComputedStyle(e).borderTopColor]")
+        gym,lift,alert,sleep=[surface(cards.nth(i)) for i in range(4)]
+        assert gym[0]==lift[0] and gym[1]!=lift[1]
+        assert 'gradient' in lift[0] and len({lift[0],alert[0],sleep[0]})==3
+        assert cards.nth(1).evaluate("e=>e.getBoundingClientRect().top-e.previousElementSibling.getBoundingClientRect().bottom")>=10
+        expect(b('Tarkat kirjaukset')).to_have_css('border-top-width','1px')
+        def icon_color(i):
+            return cards.nth(i).locator('.time-name svg,.row-card-symbol svg').first.evaluate('e=>getComputedStyle(e).color')
+        assert icon_color(0)==icon_color(1)!=icon_color(2)
+        assert cards.nth(1).locator('.row-cell').first.evaluate('e=>getComputedStyle(e).backgroundColor')==p.get_by_label('Lukema · Unimäärä').evaluate('e=>getComputedStyle(e).backgroundColor')
         c('Kesto · Sali - treeni');c('Peruuta')
         assert day()['actions']['gym']=='plan'
         c('Kesto · Sali - treeni');c('30 min');c('OK')
         expect(b('Kesto · Sali - treeni')).to_have_text('30 min')
         assert day()['actions']['gym']=='done'
+        assert surface(cards.first)[0]==gym[0] and surface(cards.first)[1]!=gym[1]
         enter('Jalkaprässi · Toistot · Tyhjä',8)
         assert b('Lisää rivi · Jalkaprässi').is_disabled()
         enter('Jalkaprässi · Paino · Tyhjä',60)
@@ -92,6 +106,7 @@ def run(browser,w):
         assert day()['extra']['alert']==50
         expect(p.locator('.row-values .row-cell').first).to_have_text('100')
         check('entry-open')
+        assert surface(cards.nth(2))[0]==alert[0] and surface(cards.nth(2))[1]!=alert[1]
         c('Havainto 2 · Lisätiedot');c('Poista rivi');c('Vahvista poisto')
         assert day()['extra']['alert']==0
         c('Sulje rivit · Vireys')

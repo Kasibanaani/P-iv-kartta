@@ -79,6 +79,18 @@ def run(browser,w):
         assert not p.locator('.row-values').count()
         c('Avaa rivit · Ylätalja')
         expect(p.locator('.row-values')).to_have_count(2)
+        if w==320:
+            # Check during rotation too. At either endpoint the arrow fits even without clearance.
+            overflow=b('Sulje rivit · Ylätalja').evaluate("""async button=>{
+                const card=button.closest('.row-card'),arrow=button.querySelector(':scope > svg')
+                let extra=0
+                do {
+                    await new Promise(requestAnimationFrame)
+                    extra=Math.max(extra,card.scrollWidth-card.clientWidth)
+                } while (arrow.getAnimations().some(a=>a.playState==='running'))
+                return extra
+            }""")
+            assert overflow<=1,overflow
         c('Sulje rivit · Ylätalja')
         check('row-empty')
         for i,(kg,count) in enumerate([(80,12),(90,10),(100,8)],1):

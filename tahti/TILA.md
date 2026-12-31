@@ -8,6 +8,7 @@
 
 ### Kirjausnäkymä ja lomakkeet
 
+- Kirjausnäkymässä kortin pohja, kuvake ja reuna käyttävät kortin omaa sävyä. Sävy näkyy myös, kun kuvake ei mahdu riville. Suunnitellun kortin reuna on persikanvärinen ja tehdyn mintunvihreä. Numerokentät ja liukusäätimet ovat pohjaa tummempia. Korttien väli on 11 px. Jakoviiva erottaa **Tarkat kirjaukset** omaksi kohdakseen.
 - Vedä luvun kohdalta ylös tai oikealle suurentaaksesi arvoa, alas tai vasemmalle pienentääksesi sitä. Ensimmäinen liike valitsee suunnan. Lyhyt veto säätää yhden askeleen, pitkä nopea veto useampia. Sormi tai hiiri voi jatkaa ruudun ulkopuolelle. Nosta sormi ja jatka tarvittaessa uudella vedolla. Vieritä sivua otsikoista tai rivien väleistä.
 - Napauta lukua, jos haluat antaa tarkan arvon. Liukusäätimellä aloita veto sivulle tai tartu täyttörajasta. Mitä kauemmas viet sormen ylös tai alas, sitä hienommin sivuliike säätää arvoa. Pelkkä pystysiirtymä ei muuta arvoa. Näppäimistöllä Enter avaa tarkan syötön, nuolinäppäimet säätävät ja Esc keskeyttää vedon.
 - Numerokentän ja määrän asetuksissa **Näytä täyttöaste** värittää kentän alarajan ja ylärajan mukaan. Rivikirjauksessa sen voi valita kullekin tiedolle erikseen. Oletuksena täyttö on pois päältä. Rivin lukuja, säätimien lukemia ja tarkkojen kirjausten numeroita voi edelleen vetää.
@@ -116,7 +117,9 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 
 ## Tarkistukset ja jatko
 
-Node 24, `npm run julkaisu`, 116/116 testiä. Koko aiempi selaintestisarja ja uusi `testit/entry.py` läpi Chromiumissa leveyksillä 320, 390, 1280 ja 1440 px. Käytössä kuvitteellinen seuranta ja Holvi-jäljitelmä.
+31.12.2026 · `logging.css` ja `daily.tsx` käyttävät kirjauskortin omaa tai perittyä sävyä. `testit/entry.py` tarkistaa pohjan, kuvakkeen, rivivälin, jakoviivan sekä reunan muutokset listaa avattaessa ja kestoa kirjattaessa. Chromiumissa vertailtiin neljää teemaa ja kokeiltiin sävyn vaihtoa kortin kynästä 320 ja 390 px leveydessä. Muutos säilyi uudelleenavauksessa ja päivän tiedot pysyivät ennallaan. Selainohjeena Modern Web Guidance, color.
+
+Node 24, `npm run julkaisu`, 116/116 testiä. Chromiumin 320 px kokeessa otsikon nuoli ylitti kortin reunan kesken käännöksen. `rows.css` varaa nuolelle 4 px lisätilaa kapeissa otsikoissa ja `testit/rows.py` tarkistaa leveyden liikkeen aikana. Korjaus läpi Chromiumissa ja WebKitissä. Chromiumin keskeytynyt ajo jatkettiin rivikokeesta. Kaikki selaintestit läpi 320, 390, 1280 ja 1440 px leveydessä. Käytössä kuvitteellinen seuranta ja Holvi-jäljitelmä.
 
 `kehitys/tests/entry.test.mjs` tarkistaa syötön ehdot, kellonajat, varmuuskopion, tarkennuksen ja keston poiston. `testit/entry.py` läpi myös WebKitissä kaikilla neljällä leveydellä. Mukana olivat luonnoksen palautus, plussan jälkeinen tyhjennys, suljettu ja avoin lista, pakolliset kentät, yhden rivin päivitys, täyttöaste ja asetusten säilyminen. WebKitissä sama napautus sulki aluksi vasta avatun valitsimen. Korjauksen jälkeen `testit/scrub.py` meni läpi. Chromiumin puhelinkoossa testattiin myös pystysuunnasta alkava tarkennus kosketuksella.
 
@@ -147,5 +150,7 @@ Erillinen nopeusvertailu versioon `98664ed` tietokoneen Chromiumissa 390 × 844 
 ### Seuraavaksi
 
 Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista iPhonella liukusäätimen tarkennus, napautus heti vedon jälkeen, vieritys luvun vierestä ja peräkkäisten kirjausten tuntuma. Avoinna on, riittävätkö kaksi suoraan muokattavaa tietoa eri kirjaustilanteissa. Kokeile pisteen siirtoa sormella ja kaavatilan käyttöä iPhonen näppäimistön kanssa. Avoinna on, tuntuuko kaavojen ja pistekäyrien muokkaus riittävän helpolta omilla mittareilla. Tarkista myös päävalikon ja kirjauspäivän palkkien etäisyys näytön alakulmista ja kotieleestä sekä aiemmin lisätyn kotinäyttökuvakkeen päivittyminen. Kokeile myös rivien liikettä omilla ajastimilla, paluuta kotinäytön kautta yön jälkeen ja kulmakahvaa.
+
+Kokeile iPhonella, erottuvatko samanväriset peräkkäiset kirjauskortit ja niiden syöttökentät riittävästi myös pienellä näytön kirkkaudella.
 
 ## Emilin kommentit

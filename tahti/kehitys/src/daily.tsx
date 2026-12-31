@@ -3,8 +3,8 @@ import {hasLog,moveReason} from './move-log.ts'
 import {ChevronLeft,Flag,Timer,CalendarArrowDown,ArrowLeft,ChartSpline,Plus,Check,Info,ChevronRight,ClipboardList,Dumbbell,Pencil,CalendarDays,Tags as TagIcon,LayoutGrid} from 'lucide-react'
 import {useLayoutEffect,useRef,useState,Fragment} from 'react'
 import {type Area,type Day,dateLabel,offset,rest} from './model.ts'
-import {Sheet} from './ui.tsx'
-import {type Data,type Tree,type Node,treeNode,children,markKey,lineage,active,buttonLike,evaluate,amountText,round} from './tree.ts'
+import {Sheet,colors} from './ui.tsx'
+import {type Data,type Tree,type Node,treeNode,children,markKey,lineage,active,buttonLike,evaluate,amountText,round,rootOf} from './tree.ts'
 import {HistoryView} from './history.tsx'
 import {type ViewRow,rankedForms,recordable,planned,canMark,viewList,tagsFor,resolve} from './views.ts'
 import {ViewEditor,ViewIcon,ScheduleEdit} from './view-editor.tsx'
@@ -119,7 +119,7 @@ export function Daily({activity,save,date,today,setDate,transfer,store,update,ed
         const output=n.calc||!canMark(n)&&buttonLike(n)&&!timed(t,n)
         const input=canMark(n)||n.field&&!n.calc||n.plan||timed(t,n)||onlyCheck
         return <Fragment key={n.id}>
-          {output&&!future&&(!input||here)&&<div className="line output-row"><strong>{n.label}</strong><b>{n.calc?amountText(n,read.sample('value:'+n.id,date)):round(evaluate(store,n,date,read.sample).score)+' p'}</b>{!input&&extra}</div>}
+          {output&&!future&&(!input||here)&&<div className="line output-row" style={{'--tone':colors[rootOf(t,n)]} as React.CSSProperties}><strong>{n.label}</strong><b>{n.calc?amountText(n,read.sample('value:'+n.id,date)):round(evaluate(store,n,date,read.sample).score)+' p'}</b>{!input&&extra}</div>}
           {input&&(!future&&n.field?.area==='sport'&&day.sport?.type===rest&&['min','rpe'].includes(n.field.key)?<button className="listrow" onClick={()=>edit('sport')}>{n.label} · Lepopäivä<ChevronRight size={17}/></button>:
             <LogRow period={showPeriod?period:1} {...{n,date,session,save,onlyCheck,extra}} s={store} focus={()=>focusOn(n.id)}/>)}
         </Fragment>
@@ -132,7 +132,7 @@ export function Daily({activity,save,date,today,setDate,transfer,store,update,ed
     }}><Check size={17}/>Kuittaa {pending.length} suunnitelmaa tehdyiksi</button>}
     {!future&&(here?.id==='gym'||!here&&v?.session==='gym')&&!t.general&&<button className="listrow training-link" onClick={()=>edit('sport')}><Dumbbell size={18}/>Treenin kesto, teho ja liikkeet <ChevronRight className="push" size={18}/></button>}
     {power&&!future&&<div className="power"><div className="line"><b>{power.meter.label}</b><strong>{meterText(power.meter,power.value)}</strong></div><p>{headline(store,date,read)[1]}</p></div>}
-    {!future&&tab!=='am'&&!t.general&&<button className="listrow" onClick={pick}><ClipboardList size={18}/>Tarkat kirjaukset<ChevronRight className="push" size={18}/></button>}
+    {!future&&tab!=='am'&&!t.general&&<button className="listrow detailed-log-link" onClick={pick}><ClipboardList size={18}/>Tarkat kirjaukset<ChevronRight className="push" size={18}/></button>}
     </>}
     </div>
     {failed&&<span role="alert">Tallennus ei onnistunut</span>}
