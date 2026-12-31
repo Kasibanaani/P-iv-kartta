@@ -93,7 +93,15 @@ jaksoittain. `kohteet` käyttää samanlaisia taloja, teitä ja puita kuin
 paikkatiedostot. Origo sijaitsee kentän `tie` määrittämällä tiellä.
 `osuus` on matka lähtösolmusta jaettuna koko tien kaaripituudella.
 Paikallinen +z seuraa tien suuntaa kohti loppusolmua ja +x osoittaa oikealle.
-Liittymän piste x = 0 on tiellä myös mutkassa. Ajosuunnan vaihtaminen
+Liittymän piste x = 0 sijoitetaan tarkasti kaaripituudelle
+`osuus * tie.length + z`. Muut pisteet ovat tangenttitasossa.
+Jos suuntavektori on (dx, dz), paikallinen (x, z) lisää maailman
+koordinaatteihin (x·dz + z·dx, z·dz − x·dx). Kulmaan lisätään
+`atan2(dx,dz)`. Tunnus on aina `kohteen-id/osan-id`. Esimerkiksi
+`ruuhinotko/soutuvene` ja `venetela/soutuvene` ovat eri kohteita.
+Maisemajakson `alku` kuuluu jaksoon ja `loppu` seuraavaan, paitsi
+tien päässä. `puoli` −1 on vasen, 1 oikea, 0 molemmat.
+Ajosuunnan vaihtaminen
 ei käännä paikkaa eikä sen tunnisteita. Sisältöhaaran puuttuessa reitit
 voi silti ajaa ja karttaa käyttää.
 

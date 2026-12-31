@@ -46,9 +46,21 @@
         }
         const p=cSeutu(x,z);
         if(p)pelto*=smooth((max(abs(x-p.x),abs(z-p.z))-p.r)/58);
+        if(p?.id==='tahkarivi'){
+          // Vilja ulottuu tarhatien ja kuivaamon väliseen avoimeen sarkaan.
+          const u=x-p.x,v=z-p.z;
+          pelto=max(pelto,smooth((u-28)/28)*smooth((177-u)/22)*smooth((68-abs(v+15))/22));
+        }
       }
       const metsa=tiheys*(.52+.48*b)*(1-.82*suo)*(1-.95*pelto)*(1-.56*n);
       return {suo,pelto,metsa,pohjoinen:n};
+    }
+    // Paikallinen lampi venevajan luona ja itäisen järven metsälahti.
+    // Täydennä vain korkeusnäytteiden hakua. K1:n luettelo säilyy ennallaan.
+    if(C){
+      const a=C.solmut.get('tahkarivi'),b=C.solmut.get('mittarinne');
+      if(a)jarvet.push({x:a.x+690,z:a.z-316,r:480});
+      if(b)jarvet.push({x:b.x+1180,z:b.z-790,r:900});
     }
     const vesisto=C?cRuudukko(jarvet,p=>1.6*p.r):null;
     function maa(x,z,tausta=true){
