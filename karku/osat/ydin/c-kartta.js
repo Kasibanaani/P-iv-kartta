@@ -40,7 +40,7 @@
     return cVerkko={V,paikat,tiet,varrella,kadut};
   }
   const cMatka=m=>m>=1000?decimal(m/1000)+' km':round(m)+' m';
-  const cNuoli=a=>['↑','↗','→','↘','↓','↙','←','↖'][(round(4*wrap(a)/PI)+8)%8];
+  const cNuoli=a=>['↑','⬈','→','⬊','↓','⬋','←','⬉'][(round(4*wrap(a)/PI)+8)%8];
   function cSijainti(){
     const {V,paikat,tiet,varrella,kadut}=cReitit(),p=g.boy,suunta=p.on?g.bike.yaw:p.yaw;
     const R=V.roadNear(p.x,p.z),tie=R&&tiet.get(R.id);
