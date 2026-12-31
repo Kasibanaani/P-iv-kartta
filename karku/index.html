@@ -705,6 +705,29 @@ sarja.lato={
 
     rekisteroi('malli',sarja);
   }
+  {const sarja=Object.create(null);
+// Molemmissa ajoissa suljettu rakennus. Kellopääty säilyy harjaan asti.
+sarja.asema={
+  nyky:{mitat:[10.5,4.75,7.9]},
+  tuleva:{mitat:[10.5,4.75,7.9]}
+};
+
+// Puolileveys, puolisyvyys sekä ylin kohta nyt ja myöhemmin.
+// Kiinteä pohja säilyy silloinkin kun osa katosta luhistuu.
+for(const [nimi,w,d,h,jaljella=h] of [
+  ['makasiini',  9,   4.4, 6.4],
+  ['asetinlaite',4.2, 3.2, 8.6,7.1],
+  ['vahtitupa',  5.1, 4.1, 6.6,5.7],
+  ['vesitorni',  3.6, 3.6,14.6,12],
+  ['sahkokeskus',3.25,2.6, 5.2,4.3],
+  ['ratapaja',   8,   5.2, 7.2],
+  ['vaakakoppi', 2.3, 1.9, 3.8,3.4]
+]){
+  sarja[nimi]={nyky:{mitat:[w,d,h]},tuleva:{mitat:[w,d,jaljella]}};
+}
+
+    rekisteroi('rautatie',sarja);
+  }
   function sarjamitat(aika){
     for(const id in sarjat)sizes[id]=(sarjat[id][aika]||sarjat[id].nyky).mitat;
   }
@@ -6761,6 +6784,484 @@ mallit.lato={
 };
 
     rekisteroi('malli',mallit);
+  }
+  {const mallit=Object.create(null);
+// Matala odotussalisiipi kummallakin puolella korkeampaa kellopäätyä.
+function asema(aika){
+  return sheet=>{
+    const s=sheet(),kauko=sheet===plainSheet,raunio=aika==='tuleva';
+    const [w,d,h]=Maa.sarjat['rautatie/asema'][aika].mitat;
+    const runko=w-.4,paaty=2.55,syvyys=3.8,ovi=d-.45;
+    const hiili=0x373249,savu=0x66546a,ruoste=0xa94b35;
+    const maali=raunio?tint(0xfdd490,ruoste,.48):0xd8b36a;
+    const lista=raunio?tint(wall.white,savu,.43):wall.white;
+    const katto=raunio?hiili:wall.roof,vihrea=raunio?hiili:0x2f6a66;
+
+    // Lappeen alapinta, pinta, otsa ja vaaleat tuulilaudat.
+    function lape(f,x1,x2,z,y,korkeus){
+      const a=pt(f,x1,y,z),b=pt(f,x2,y,z),c=pt(f,x2,korkeus,0),e=pt(f,x1,korkeus,0);
+      const n=unit(vec(f,0,z,korkeus-y)),ylos=p=>add(p,[0,.22,0]);
+      s.quad(a,b,c,e,hiili,mul(n,-1));
+      s.quad(ylos(a),ylos(b),ylos(c),ylos(e),katto,n);
+      s.quad(a,b,ylos(b),ylos(a),wall.dark,f.z);
+      for(const [u,v,k] of [[a,e,-1],[b,c,1]])
+        s.quad(u,v,ylos(v),ylos(u),lista,mul(f.x,k));
+      if(!kauko)for(let x=x1+.85;x<x2-.2;x+=1.35){
+        const p=pt(f,x,y+.22,z),q=pt(f,x,korkeus+.22,0);
+        const l=hypot(...sub(p,q));
+        s.box(bone(p,q,n),0,l/2,0,.055,l-.10,.05,wall.dark);
+      }
+    }
+
+    // Kello erottuu myös kaukomallissa. Vain lähikuvassa tuntimerkit ja viisarit.
+    function kello(f){
+      const keski=shift(f,0,5.58,.04),n=kauko?10:20;
+      for(const [r,z,vari] of [[1.04,.04,hiili],[.88,.08,raunio?0xfdd490:lista]]){
+        const reuna=i=>pt(keski,r*cos(i*TAU/n),r*sin(i*TAU/n),z);
+        for(let i=0;i<n;i++)s.tri(pt(keski,0,0,z),reuna(i),reuna(i+1),vari,f.z);
+      }
+      if(kauko)return;
+      s.tube(keski.o,pt(keski,0,0,.04),1.04,hiili,1.04,n);
+      for(let i=0;i<12;i++)
+        s.box(turn(keski,0,0,i*TAU/12),0,.74,.1,.07,i%3?.1:.2,.03,hiili);
+      for(const [r,l] of [[-.95,.5],[1.04,.67]])
+        s.box(turn(keski,0,0,r),0,l/2,.13,.105,l+.12,.04,hiili);
+      if(raunio){
+        const p=(x,y)=>pt(keski,x,y,.15);
+        s.quad(p(-.8,-.4),p(-.38,-.8),p(-.45,-.58),p(-.28,-.32),hiili,f.z);
+        s.tri(p(-.43,-.39),p(-.28,-.32),p(-.1,-.07),hiili,f.z);
+      }
+    }
+
+    function ikkuna(f,x,rikki=false,valo=false){
+      if(rikki){
+        s.quad(pt(f,x-.64,1,.05),pt(f,x+.64,1,.05),pt(f,x+.64,3.2,.05),pt(f,x-.64,3.2,.05),hiili,f.z);
+        s.box(turn(shift(f,x,2.1,.09),0,0,.7),0,0,0,1.8,.22,.07,savu);
+      }else windowOn(s,f,x,2.1,1.16,1.94,valo?1:0,lista);
+      if(!kauko)s.box(f,x,3.29,.07,1.62,.14,.16,rikki?hiili:lista);
+    }
+    function sisaan(f,etu){
+      s.box(f,0,1.91,.04,2.88,3.1,.12,lista);
+      for(const e of [-1,1]){
+        const q=shift(f,e*.63,2.48,.16);
+        s.quad(pt(q,-.61,-2.06,0),pt(q,.61,-2.06,0),pt(q,.61,.84,0),pt(q,-.61,.84,0),vihrea,f.z);
+        s.quad(pt(q,-.49,-.65,.018),pt(q,.49,-.65,.018),pt(q,.49,.65,.018),pt(q,-.49,.65,.018),raunio?wall.dark:wall.glass,f.z);
+        s.box(q,0,.22,.041,1.18,.11,.04,vihrea);
+        s.box(q,-e*.47,-.96,.04,.06,.36,.06,lista);
+      }
+      s.box(f,0,3.58,.12,3.27,.22,.31,vihrea);
+      s.box(f,0,.21,.2,3.22,.42,.49,wall.stone2);
+      // Seinän aikataulukaappi, ei nimeä eikä tekstiä.
+      if(etu&&!kauko){
+        const taulu=turn(shift(f,-1.94,1.89,.08),0,0,raunio?-.18:.035);
+        s.box(taulu,0,0,0,.78,1.16,.14,vihrea);
+        s.box(taulu,0,0,.074,.62,.98,.025,raunio?savu:lista);
+        if(!raunio)for(const y of [.28,.08,-.12,-.32])
+          s.box(taulu,0,y,.10,.46,.057,.02,wall.glass);
+      }
+      if(raunio)for(const r of [-.21,.12])
+        s.box(turn(shift(f,0,1.98+r*2,.23),0,0,r),0,0,0,3.1,.27,.07,wall.wood);
+      kello(f);
+    }
+
+    // Kivijalka, yhtenäinen suljettu runko sekä poikittainen keskiosa.
+    s.box(at0,0,-1.34,0,2*runko+.12,3.6,2*syvyys+.12,wall.stone2);
+    s.box(at0,0,2.25,0,2*runko,3.6,2*syvyys,maali);
+    s.box(at0,0,-1.35,0,2*paaty+.12,3.6,2*ovi+.12,wall.stone2);
+    s.box(at0,0,3.15,0,2*paaty,5.42,2*ovi,maali);
+    for(const k of [0,2]){
+      const f=face(k,runko,syvyys),g=face(k,paaty,ovi),e=k?-1:1;
+      s.tri(pt(g,-paaty,5.86,0),pt(g,paaty,5.86,0),pt(g,0,h-.22,0),maali,g.z);
+      for(const puoli of [-1,1]){
+        const rikki=raunio&&puoli===e;
+        for(const x of [3.96,6.34,8.72])
+          ikkuna(f,puoli*x,rikki&&x>4,!raunio&&puoli===-1&&x===3.96);
+        s.box(f,puoli*runko,2.22,0,.26,3.6,.26,rikki?hiili:lista);
+        s.box(g,puoli*paaty,3.14,0,.27,5.42,.27,lista);
+      }
+      s.box(f,0,.64,.04,2*runko,.15,.13,lista);
+      s.box(g,0,4,.04,2*paaty,.17,.13,lista);
+      sisaan(g,k===0);
+    }
+
+    for(const k of [1,3]){
+      const f=face(k,runko,syvyys);
+      lape(face(k,0,0),-d,d,paaty+.32,5.63,h-.22);
+      if(!raunio||k===3){
+        s.tri(pt(f,-syvyys,4.05,0),pt(f,syvyys,4.05,0),pt(f,0,5.38,0),maali,f.z);
+        s.box(f,0,4.49,.045,1.08,.56,.11,vihrea);
+      }
+      for(const x of [-1.57,1.57])ikkuna(f,x,raunio&&k===1);
+      s.box(f,0,.64,.04,2*syvyys,.15,.13,lista);
+      const e=k===1?1:-1;
+      if(raunio&&e===1)continue;
+      for(const puoli of [0,2]){
+        const suunta=puoli?-e:e;
+        lape(face(puoli,0,0),suunta>0?paaty:-w,suunta>0?w:-paaty,4.22,3.90,5.38);
+      }
+      s.box(at0,e*6.28,5.63,-.58,.83,2.38,.83,ruoste);
+      s.box(at0,e*6.28,6.83,-.58,1.06,.22,1.06,katto);
+    }
+
+    // Sortuneen siiven kattotuolit lyhenevät päätyä kohti. Välipohja pysyy ummessa.
+    if(raunio){
+      s.box(at0,6.31,4.04,0,7.58,.23,7.8,hiili);
+      for(const [x,pituus] of [[3.46,1],[5.01,.66],[6.68,.34],[8.93,.21]]){
+        for(const e of [-1,1]){
+          const a=[x,4.07,e*4.12],b=[x,4.07+1.35*pituus,e*4.12*(1-pituus)];
+          const l=hypot(...sub(b,a)),f=bone(a,b,X);
+          if(kauko)s.quad(pt(f,-.13,0,0),pt(f,.13,0,0),pt(f,.13,l,0),pt(f,-.13,l,0),hiili,f.z);
+          else s.box(f,0,l/2,0,.24,l,.26,hiili);
+        }
+      }
+      for(const k of [0,2]){
+        const f=face(k,runko,syvyys),e=k?-1:1;
+        const p=(x,y)=>pt(f,e*x,y,.022);
+        s.quad(p(4.5,4.05),p(6.8,2.59),p(10,1.49),p(10,4.05),savu,f.z);
+        if(!kauko){
+          s.tri(p(6.8,2.59),p(7.33,1.47),p(8.32,2.07),savu,f.z);
+          s.tri(p(7.01,2.03),p(7.19,.97),p(7.56,1.67),savu,f.z);
+          s.tri(p(9.12,1.78),p(10,1.49),p(10,.47),savu,f.z);
+        }
+      }
+      s.box(turn(basis([7.24,4.43,-1.34]),.09,-.13,-.09),0,0,0,4.95,.18,4.17,tint(ruoste,savu,.57));
+    }
+    return [model(s,1)];
+  };
+}
+mallit.asema={nyky:asema('nyky'),tuleva:asema('tuleva')};
+
+
+// Tavaramakasiini. Korkea lastauskynnys ja kiskolla liikkuvat pariovet.
+ratapiha('makasiini',({s,w,d,h,kauko,vanha,hiili,lista,maali,runko,levy,ikkuna,lape,kasvu,taimi})=>{
+  const u=w-.42,v=d-.89,puna=maali(wall.red),ovi=maali(0x713846);
+  runko(u,v,4.8,puna,1.09);
+  taimi(-4.65,4.98,1.42,1.38);
+  for(const e of [-1,1]){
+    const f=face(e===1?0:2,u,v);
+    s.box(f,0,.84,.36,2*u+.2,.4,.99,wall.stone);
+    s.box(f,0,4.31,.09,2*u,.13,.22,hiili);
+    for(const x of [-4,4]){
+      const rikki=vanha&&x*e<0;
+      levy(f,x,2.62,4.18,3.24,rikki?hiili:lista);
+      for(const a of [-1,1]){
+        const q=shift(f,x+a,2.58,.04);
+        levy(q,0,0,1.88,3.02,rikki&&a<0?hiili:ovi);
+        if(!rikki||a>0){
+          levy(turn(q,0,0,a*.55),0,0,.15,3.38,lista,.07);
+          if(kauko)continue;
+          for(const y of [-1.35,1.35])levy(q,0,y,1.89,.16,lista,.09);
+          s.box(q,-a*.74,0,.11,.08,.35,.08,hiili);
+        }
+      }
+    }
+    for(const x of [-7.2,0,7.2])ikkuna(f,x,3.59,1.43,.68,vanha&&x<=0);
+    if(!vanha)for(const x of [-u+.1,-1.6,1.6,u-.1])levy(f,x,2.7,.19,3.36,lista,.12);
+    kasvu(f,6.52,.98,3.2,3.65);
+    if(!kauko)kasvu(f,-1,.98,1.45,2.22);
+
+    // Vasen pää on painunut kasaan harjaan asti.
+    const paaty=face(e===1?1:3,u,v),harja=vanha&&e<0?5.12:h;
+    s.tri(pt(paaty,-v,4.8,0),pt(paaty,v,4.8,0),pt(paaty,0,harja-.12,0),puna,paaty.z);
+    for(const x of [-1.35,1.35])ikkuna(paaty,x,3.47,1.72,.96,vanha);
+    kasvu(paaty,-2.02,0,2.4,4.32);
+    if(vanha)lape(-w,-2,e*d,0,4.67,5.12,hiili);
+    lape(vanha?-2:-w,w,e*d,0,4.67,h,vanha?wall.roof:wall.tar);
+    if(vanha)s.tri([-2,4.67,e*d],[-2,5.12,0],[-2,h,0],wall.dark,[-1,0,0]);
+  }
+});
+
+// Asetinlaitekoju. Lasitettu yläkerta ulottuu rapatun porrashuoneen yli.
+ratapiha('asetinlaite',({s,w,d,h,kauko,vanha,hiili,lista,maali,runko,levy,ovi,ikkuna,kasvu})=>{
+  const u=w-.45,v=d-.45,vihrea=maali(0x416f66);
+  runko(u-.46,v-.46,4.06,maali(0xe5dab9));
+  s.box(at0,0,5.49,0,2*u,3,2*v,vihrea);
+  s.box(at0,0,4.08,0,2*u+.24,.32,2*v+.24,lista);
+  for(let k=0;k<4;k++){
+    const f=face(k,u,v),ala=face(k,u-.46,v-.46),r=k%2?v:u,n=k%2?4:6;
+    for(let i=0;i<n;i++)ikkuna(f,(i-(n-1)/2)*1.16,5.99,1.01,1.45,vanha&&(i+k)%3!==0);
+    if(k===0)ovi(ala,1.5,vihrea);
+    else ikkuna(ala,1.05,2.54,.86,1.1,vanha);
+    ikkuna(ala,-1,2.54,.86,1.1,vanha);
+    levy(f,0,5.1,2*r,.14,lista);
+    kasvu(ala,-1.39,0,2.25,4.05);
+    kasvu(f,-r+.98,4.16,1.83,k%2?1.93:2.74);
+  }
+  if(vanha){
+    s.box(at0,0,h-.17,0,2*w,.34,2*d,hiili);
+    if(!kauko)for(const x of [-2.55,.14,2.32])kasvu(face(0,w,d-.32),x,h-.1,2.4,-1.24);
+  }else{
+    s.box(at0,0,6.91,0,2*w,.3,2*d,wall.dark);
+    for(const e of [-1,1]){
+      const a=[-w,6.94,e*d],b=[w,6.94,e*d],p=[1.54,h,0],q=[-1.54,h,0];
+      s.quad(a,b,p,q,wall.roof,unit([0,d,e*(h-6.94)]));
+      s.tri([e*w,6.94,-d],[e*w,6.94,d],[e*1.54,h,0],wall.roof,unit([e*(h-6.94),w-1.54,0]));
+    }
+  }
+});
+
+// Vahdin siniharmaa puutupa. Umpikuisti ja tiilipiippu eri puolilla harjaa.
+ratapiha('vahtitupa',({s,w,d,h,vanha,kauko,lista,maali,runko,levy,ovi,ikkuna,lape,kasvu})=>{
+  const u=w-.48,v=d-1.52,sini=maali(0x6392a5),tiili=maali(0xb45640);
+  runko(u,v,3.67,sini);
+  for(const e of [-1,1]){
+    const f=face(e>0?0:2,u,v),paaty=face(e>0?1:3,u,v);
+    for(const x of [-2.89,2.89])ikkuna(f,x,1.96,1.34,1.58,vanha&&x>0);
+    for(const x of [-1.13,1.13])ikkuna(paaty,x,1.96,1.15,1.58,vanha);
+    s.tri(pt(paaty,-v,3.67,0),pt(paaty,v,3.67,0),pt(paaty,0,5.6,0),sini,paaty.z);
+    ikkuna(paaty,0,4.35,.85,.87,vanha);
+    for(const x of [-u+.1,u-.1]){
+      s.box(f,x,2,.04,.3,3.27,.14,lista);
+    }
+    lape(-w,w,e*3.09,0,3.47,5.7,tiili);
+    kasvu(f,3.3,0,2.48,3.56);
+    kasvu(paaty,-1.25,0,2.33,4.47);
+    if(!kauko)for(const x of [-2.89,2.89])levy(f,x,2.92,1.94,.16,lista,.12);
+  }
+  if(!vanha){
+    s.box(at0,-1.86,5.55,-.57,1.02,1.83,1.04,wall.red);
+    s.box(at0,-1.86,h-.15,-.57,1.21,.3,1.23,wall.roof);
+  }
+  const f=face(0,1.4,d-.44);
+  s.box(at0,0,-.75,d-1.05,2.94,2.44,1.33,wall.stone2);
+  s.box(at0,0,1.84,d-1.1,2.8,2.76,1.32,sini);
+  ovi(f,0,maali(0x934038));
+  for(const x of [-1.08,1.08])ikkuna(f,x,1.88,.36,1.11,vanha);
+  lape(-1.69,1.69,d,2.46,3.08,3.68,vanha?wall.roof:tiili);
+  kasvu(f,-1,0,1.16,2.86);
+});
+
+// Ratapihan rakennukset. Sama väritys, rakenne ja vauriot molemmille etäisyyksille.
+function ratapiha(nimi,piirra){
+  function aika(a){
+    return sheet=>{
+      const s=sheet(),kauko=sheet===plainSheet,vanha=a==='tuleva';
+      const [w,d,h]=Maa.sarjat['rautatie/'+nimi][a].mitat;
+      const hiili=0x373249,lista=vanha?0xbaab99:wall.white;
+      const maali=c=>vanha?tint(c,0x675367,.45):c;
+
+      // Leveydet ja syvyydet rungolle puolimittana, korkeudet maanpinnasta.
+      function runko(u,v,y,c,sokkeli=.44){
+        s.box(at0,0,(sokkeli-2)/2,0,2*u+.08,sokkeli+2,2*v+.08,wall.stone2);
+        s.box(at0,0,(y+sokkeli)/2,0,2*u,y-sokkeli,2*v,c);
+      }
+      function levy(f,x,y,l,k,c,z=.04){
+        s.quad(pt(f,x-l/2,y-k/2,z),pt(f,x+l/2,y-k/2,z),
+          pt(f,x+l/2,y+k/2,z),pt(f,x-l/2,y+k/2,z),c,f.z);
+      }
+      function ikkuna(f,x,y,l,k,rikki=false){
+        if(!kauko&&!rikki)windowOn(s,f,x,y,l,k,0,lista);
+        else{
+          if(!vanha)levy(f,x,y,l+.24,k+.24,lista,.02);
+          levy(f,x,y,l,k,rikki?hiili:wall.glass,.06);
+          if(!kauko)levy(turn(shift(f,x,y,.08),0,0,.46),0,0,l+.4,.18,wall.board);
+        }
+      }
+      function ovi(f,x,c){
+        levy(f,x,1.34,1.5,2.48,lista);
+        levy(f,x,1.28,1.23,2.36,c,.07);
+        if(!kauko){
+          levy(f,x,1.89,.87,.8,vanha?hiili:wall.glass,.09);
+          s.box(f,x-.44,1.06,.13,.22,.07,.12,wall.metal);
+          s.box(f,x,.09,.2,1.64,.24,.45,wall.stone);
+        }
+      }
+
+      // Lape kahden vaakasuoran reunan välillä. Myös peltien alta näkyy tumma laudoitus.
+      function lape(x1,x2,z1,z2,y1,y2,c){
+        const a=[x1,y1,z1],b=[x2,y1,z1],p=[x2,y2,z2],q=[x1,y2,z2];
+        const n=unit([0,abs(z2-z1),sign(z1-z2)*(y2-y1)]),alas=v=>sub(v,[0,.18,0]);
+        s.quad(a,b,p,q,c,n);
+        s.quad(alas(a),alas(b),alas(p),alas(q),hiili,mul(n,-1));
+        s.quad(a,b,alas(b),alas(a),wall.dark,[0,0,sign(z1-z2)]);
+        for(const [u,v,e] of [[a,q,-1],[b,p,1]])
+          s.quad(u,v,alas(v),alas(u),lista,[e,0,0]);
+        if(!kauko)for(let x=x1+.65;x<x2-.25;x+=1.18){
+          const u=[x,y1,z1],v=[x,y2,z2];
+          const pituus=hypot(...sub(v,u));
+          s.box(bone(u,v,n),0,pituus/2,-.017,.05,pituus-.16,.05,wall.roof);
+        }
+      }
+
+      // Eri puolilla seinää köynnös haarautuu eri suuntaan. Negatiivinen
+      // korkeus valuttaa kasvun räystäältä alas. Sama siluetti näkyy kaukaa.
+      function kasvu(f,x,y,l,k){
+        if(!vanha)return;
+        const suunta=x<0?-1:1,leveys=abs(k)>3?.37:.26;
+        const p=(a,b,z=.16)=>pt(f,x+suunta*l*a,y+k*b,z);
+        s.quad(p(-leveys,0),p(.45,0),p(.13,.69),p(-.32,.48),0x457345,f.z);
+        s.tri(p(-.32,.48),p(.13,.69),p(-leveys,1),0x719442,f.z);
+        if(kauko)return;
+        const ryhmat=[[-.14,.24,.32],[.18,.44,.22],[-.17,.58,.24],[-.25,.88,.14],[.06,.1,.36]];
+        for(const [a,b,r] of ryhmat){
+          const u=p(a-r,b,.19),v=p(a+r,b+.04,.19),t=p(a-.06,b+.12,.21),m=p(a+.04,b+.03,.32);
+          s.tri(u,m,t,0x97b951,f.z);s.tri(t,m,v,0x719442,f.z);
+          s.quad(u,p(a-r*.42,b-.11,.23),v,m,0x457345,f.z);
+        }
+        s.tri(p(.07,.54,.21),p(.23,.41,.21),p(.39,.75,.21),0x719442,f.z);
+        s.tri(p(.14,.59,.23),p(.35,.76,.23),p(.43,.62,.23),0x97b951,f.z);
+      }
+
+      // Painuneen katon saumasta noussut taimi.
+      function taimi(x,y,z,k){
+        if(!vanha||kauko)return;
+        const p=(a,b,c)=>[x+a*k,y+b*k,z+c*k];
+        s.tube(p(0,-.16,0),p(.12,.78,0),.05,wall.board,.025,4);
+        for(const [a,b,c,r] of [[-.17,.48,0,.29],[.29,.63,.06,.32],[.09,.79,-.09,.21]]){
+          const reuna=i=>p(a+r*cos(i*TAU/4),b,c+r*sin(i*TAU/4));
+          for(let i=0;i<4;i++){
+            s.tri(reuna(i+1),reuna(i),p(a,b+r,c),i%2?0x719442:0x97b951);
+            s.tri(reuna(i),reuna(i+1),p(a,b-.64*r,c),0x457345);
+          }
+        }
+      }
+      piirra({s,w,d,h,kauko,vanha,hiili,lista,maali,runko,levy,ikkuna,ovi,lape,kasvu,taimi});
+      return [model(s,1)];
+    };
+  }
+  mallit[nimi]={nyky:aika('nyky'),tuleva:aika('tuleva')};
+}
+
+
+// Tiilinen vesitorni. Kahdeksankulmainen säiliö levenee jalan yläpuolella.
+ratapiha('vesitorni',({s,w,h,kauko,vanha,hiili,lista,maali,ikkuna,ovi,kasvu})=>{
+  const tiili=maali(0xad5040),kupari=maali(0x4c8077),t=Math.tan(TAU/16);
+  for(let i=0;i<8;i++){
+    const f=turn(at0,i*TAU/8),seina=shift(f,0,0,2.45);
+    const reuna=(e,y,r)=>pt(f,e*t*r,y,r);
+    function vyohyke(y1,y2,r1,r2,c){
+      s.quad(reuna(-1,y1,r1),reuna(1,y1,r1),reuna(1,y2,r2),reuna(-1,y2,r2),c,unit(vec(f,0,r1-r2,y2-y1)));
+    }
+    vyohyke(-2,.68,2.51,2.51,wall.stone2);
+    vyohyke(.68,7.6,2.45,2.45,tiili);
+    vyohyke(7.6,8.45,2.45,3.25,wall.roof);
+    vyohyke(8.45,8.77,3.33,3.33,lista);
+    vyohyke(8.77,11.68,3.25,3.25,kupari);
+    if(i===0)ovi(seina,0,wall.roof);
+    if(i%2===0)ikkuna(seina,0,5.2,.69,2.04,vanha);
+    if(!kauko){
+      s.box(seina,.91,4.14,0,.22,6.96,.21,maali(0x8f453a));
+      for(let j=-1;j<=1;j++)s.box(f,j*.84,10.2,3.28,.08,2.85,.08,wall.roof);
+    }
+    if(vanha){
+      const y=i===1||i===6?11.72:h;
+      vyohyke(11.68,y,w,w,hiili);
+      s.tri(reuna(-1,y,w),reuna(1,y,w),[0,10.86,0],hiili,Y);
+      if(i%3===1)kasvu(seina,0,0,1.72,i===1?7.58:3.26);
+      if(i%2===0)kasvu(shift(f,0,0,3.25),0,11.69,2.21,-2.41);
+    }else{
+      vyohyke(11.68,12,w,w,wall.roof);
+      s.tri(reuna(-1,12,w),reuna(1,12,w),[0,h,0],wall.tar,unit(vec(f,0,w,h-12)));
+      ikkuna(shift(f,0,0,3.25),0,10.8,1.34,.57);
+    }
+  }
+});
+
+// Sähkökeskus. Vaalea kalkkihiekkatiili, ritiläovet ja posliinieristimet.
+ratapiha('sahkokeskus',({s,w,d,h,vanha,kauko,hiili,lista,maali,runko,levy,kasvu})=>{
+  const u=w-.44,v=d-.42;
+  runko(u,v,4.12,maali(0xe7e3d1),.51);
+  s.box(at0,0,4.12,0,2*w,.36,2*d,wall.roof);
+  for(let k=0;k<4;k++){
+    const f=face(k,u,v);
+    if(k===0){
+      for(const x of [-.77,.77]){
+        levy(f,x,1.63,1.53,2.89,hiili);
+        levy(f,x,1.62,1.39,2.76,maali(0x47748b),.07);
+        if(!kauko)for(const y of [.65,2.24]){
+          levy(f,x,y,1.03,.54,hiili,.09);
+          for(const j of [-1,0,1])levy(f,x,y+j*.15,1.03,.068,wall.metal,.11);
+        }
+      }
+    }else{
+      for(const x of [-.83,.83]){
+        levy(f,x,3.19,1.29,.7,hiili);
+        if(!kauko)for(let j=-2;j<=2;j++)levy(f,x,3.19+j*.12,1.21,.06,wall.metal,.07);
+      }
+    }
+    if(!kauko)for(const [x,y] of [[1.64,2.33],[1.91,2.57],[-1.75,1.15],[-1.52,1.39]])
+      levy(f,x,y,.52,.21,vanha?wall.stone:0xc8bba4,.022);
+    kasvu(f,k%2?-.64:1.57,0,k%2?2.34:2.43,3.97);
+  }
+  if(!vanha){
+    s.box(at0,0,4.39,0,4.24,.22,1.03,wall.stone);
+    for(const x of [-1.5,0,1.5]){
+      s.tube([x,4.49,0],[x,h,0],.12,hiili,.12,6);
+      for(const y of [4.62,4.81,5])s.tube([x,y,0],[x,y+.12,0],.3,0x567669,.18,6);
+    }
+  }
+});
+
+// Ratapaja. Pohjoisvalon ikkunarivit kahdessa sahakaton portaassa.
+ratapiha('ratapaja',({s,w,d,h,kauko,vanha,hiili,lista,maali,runko,levy,kasvu,taimi})=>{
+  const u=w-.4,v=d-.41,pelti=maali(0x9199a1),portti=maali(0xd79642);
+  runko(u,v,4.85,pelti,.59);
+  taimi(-5.54,5.04,-.45,2);
+  for(const x of [-w,0]){
+    const y=vanha&&x<0?5.34:h,a=x+.31,b=x+w-.21;
+    for(const e of [-1,1]){
+      const f=face(e>0?0:2,u,v);
+      s.tri([a,4.85,e*v],[b,4.85,e*v],[b,y-.11,e*v],pelti,f.z);
+      const p=e*(x+w/2);
+      levy(f,p,2.14,4.58,4.28,hiili);
+      levy(f,p,2.08,4.16,4.12,vanha&&x<0?wall.roof:portti,.07);
+      for(const i of [-1,0,1])levy(f,p+1.26*i,3.33,1.15,.69,vanha?hiili:wall.glass,.09);
+      if(!kauko&&!vanha){
+        for(let j=1;j<8;j++)levy(f,p,j*.37,4.16,.05,wall.roof,.1);
+        for(const a of [-1,1])s.box(f,p+2.36*a,2.14,.12,.2,4.28,.25,lista);
+      }
+      if(x<0)kasvu(f,p+2.31,0,3.32,4.72);
+      const z=e*d;
+      s.quad([x,4.71,z],[x+w,y-.16,z],[x+w,y,z],[x,4.87,z],wall.dark,f.z);
+    }
+    s.quad([x,4.87,-d],[x,4.87,d],[x+w,y,d],[x+w,y,-d],wall.tar);
+    s.quad([b,4.85,-v],[b,y,-v],[b,y,v],[b,4.85,v],wall.glass,X);
+    if(!kauko)for(let z=-v;z<v;z+=1.24)s.box(at0,b,(4.85+y)/2-.06,z,.16,y-4.97,.1,lista);
+  }
+  for(const k of [1,3]){
+    const f=face(k,u,v);
+    for(const x of [-3,-1,1,3]){
+      levy(f,x,3.11,1.85,1.74,vanha?hiili:wall.glass);
+      if(!vanha)levy(f,x,3.11,.09,1.74,lista,.07);
+    }
+    kasvu(f,2.73,0,3.27,4.77);
+  }
+});
+
+// Vaakamiehen koppi. Ulkoneva tarkkailuikkuna, pulpettikatto ja vaa'an osoitintaulu.
+ratapiha('vaakakoppi',({s,w,d,h,vanha,kauko,hiili,lista,maali,runko,levy,ikkuna,lape,kasvu})=>{
+  const u=w-.41,v=d-.89,puu=maali(0xb8c587),f=face(0,u,v+.45);
+  runko(u,v,2.74,puu,.36);
+  s.box(at0,.48,1.27,v+.17,2.27,2.96,.56,puu);
+  ikkuna(f,.48,1.93,1.94,1.24,vanha);
+  s.box(f,.48,1.17,.04,2.36,.16,.23,lista);
+  const etu=face(0,u,v);
+  levy(etu,-1.23,1.26,1.04,2.36,wall.roof);
+  ikkuna(etu,-1.23,1.91,.66,.81,vanha);
+  const taka=face(2,u,v);
+  ikkuna(taka,0,1.79,1.96,1.25,vanha);
+  const katto=z=>2.82+(h-2.82)*(z+d)/(2*d);
+  for(const k of [1,3]){
+    const b=face(k,u,v);
+    ikkuna(b,0,1.86,1.36,1.21,vanha);
+    kasvu(b,-.32,0,1.19,2.67);
+    s.quad([b.o[0],2.74,-v],[b.o[0],2.74,v],[b.o[0],katto(v),v],[b.o[0],katto(-v),-v],puu,b.z);
+  }
+  levy(etu,0,(katto(v)+2.74)/2,2*u,katto(v)-2.74,puu,0);
+  levy(taka,0,(katto(-v)+2.74)/2,2*u,katto(-v)-2.74,puu,0);
+  lape(-w,w,d,-d,h,2.82,vanha?wall.roof:0x516b68);
+  if(!kauko){
+    const q=shift(f,.48,.62,.05);
+    for(let i=0;i<14;i++){
+      const p=j=>pt(q,.43*cos(j*TAU/14),.43*sin(j*TAU/14),.03);
+      s.tri(pt(q,0,0,.03),p(i),p(i+1),lista,f.z);
+    }
+    levy(turn(q,0,0,vanha?1.84:-.7),0,.15,.06,.44,hiili,.05);
+  }
+  kasvu(f,1.03,0,1.06,2.66);
+});
+
+    rekisteroi('rautatie',mallit);
   }
   for(const id in Maa.sarjat)if(!reseptit[id])throw Error(id+': malli puuttuu');
 
