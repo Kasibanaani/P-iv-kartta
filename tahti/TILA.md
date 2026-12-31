@@ -77,7 +77,8 @@ Lehtimerkki kuvaa kasvua ja ajatusten kiteytymistä. Keskilehti levenee, kun mah
 - OK siirtää valitut tiedot kortin luonnokseen. Tallenna kortti hyväksyy luonnoksen. Asetusten muokkaustilassa hyväksy myös Valmis. Yksi arvo ja Pisteytys vaihtavat yhden lähteen.
 - Tyhjä painotettu lasku jakaa painot tasan. Jos lähteitä on jo, vanhat painot säilyvät ja uusien paino on aluksi 0 %. Valitse Painot ja vedä osuudet tai paina Jaa tasan, jotta uudet lähteet vaikuttavat tulokseen. Lukitut osuudet säilyvät.
 - **Asetukset → Ulkoasu**. Alkuperäinen on oletus. Havu tuo metsän ja ketun, Iltarusko saariston ja majakan, Revontulet tunturit ja poron.
-- **Väritön** säilyttää alkuperäisen tummuuden sekä korttien ja kuvaajien omat värit. Valitse **Tänään-sivun taustakuva** pienoiskuvista. Kaste on ensimmäinen valinta. Vaihtoehtoina ovat myös Saniainen, Seitti, Lumme ja Aamusumu. Sama kuva häipyy taustaan korttien takana. Valinta säilyy myös muiden teemojen kokeilun ajan.
+- **Väritön** säilyttää tummat taustat sekä korttien ja kuvaajien omat värit. Otsikot ja aktiiviset valinnat ovat valkoisia. Ohjetekstit, keskiarvot, kynät ja alapalkki erottuvat aiempaa kirkkaampina.
+- Valitse **Tänään-sivun taustakuva** pienoiskuvista. Kaste on ensimmäinen valinta. Vaihtoehtoina ovat myös Saniainen, Seitti, Lumme ja Aamusumu. Sama kuva häipyy taustaan korttien takana. Valinta säilyy myös muiden teemojen kokeilun ajan.
 - Valinta tallentuu tähän selaimeen erilleen kirjauksista, varmuuskopioista ja Holvista. Jos tallennus epäonnistuu, valinta toimii sivun aukiolon ajan. Esimerkkitilasta palatessa luetaan uusimmat tallennetut tiedot, jotta toisessa välilehdessä tehty kirjaus säilyy. Jos selaimen tallennustila on täyttynyt ja tallennettu versio on muuttunut, ota muistissa oleva versio talteen painamalla Lataa tiedot ennen uudelleenavausta.
 
 - Nimetylle tyhjälle kortille voi valita kirjaustavan tai laskennan. Se ei tuota kuittauksia, pisteitä tai lähteitä ennen valintaa. Tyhjä kortti tulee valittavaksi päivän mittariksi, kun sille on määritetty kirjaus tai laskenta.
@@ -129,7 +130,9 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 
 ## Tarkistukset ja jatko
 
-31.12.2026 · Väritön ja viisi taustakuvaa. Tyhjän Tänään-sivun kuvarajausta ja Opas-painikkeen paikkaa kokeiltiin WebKitissä 320–1920 px leveydessä. Tuntematon kuvavalinta palautui Kasteeseen, nuolinäppäin vaihtoi kuvaa ja selaimen täysi tallennustila jätti valinnan käyttöön istunnon ajaksi. Selainohjeena Modern Web Guidance, dark-mode.
+31.12.2026 · Värittömän teeman pieni teksti kirkastui sävystä `#aaaaaa` sävyyn `#d0d0d0`. `testit/themes.py` tarkistaa Tavoitteiden otsikoiden, selitteiden, kynien ja alapalkin sävyt. Chromiumissa verrattiin seitsemää esimerkkikorttia edelliseen julkaisuun kaikissa viidessä teemassa. Pohjat sekä symbolien ja lukemien värit säilyivät. Selainohjeena Modern Web Guidance, color.
+
+Tyhjän Tänään-sivun kuvarajausta ja Opas-painikkeen paikkaa kokeiltiin WebKitissä 320–1920 px leveydessä. Tuntematon kuvavalinta palautui Kasteeseen, nuolinäppäin vaihtoi kuvaa ja selaimen täysi tallennustila jätti valinnan käyttöön istunnon ajaksi.
 
 `logging.css` ja `daily.tsx` käyttävät kirjauskortin omaa tai perittyä sävyä. `testit/entry.py` tarkistaa pohjan, kuvakkeen, rivivälin, jakoviivan sekä reunan muutokset listaa avattaessa ja kestoa kirjattaessa. Kortin kynästä vaihdettu sävy säilyi uudelleenavauksessa ja päivän tiedot pysyivät ennallaan.
 
@@ -165,6 +168,6 @@ Erillinen nopeusvertailu versioon `98664ed` tietokoneen Chromiumissa 390 × 844 
 
 Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista iPhonella liukusäätimen tarkennus, napautus heti vedon jälkeen, vieritys luvun vierestä ja peräkkäisten kirjausten tuntuma. Avoinna on, riittävätkö kaksi suoraan muokattavaa tietoa eri kirjaustilanteissa. Kokeile pisteen siirtoa sormella ja kaavatilan käyttöä iPhonen näppäimistön kanssa. Avoinna on, tuntuuko kaavojen ja pistekäyrien muokkaus riittävän helpolta omilla mittareilla. Tarkista myös päävalikon ja kirjauspäivän palkkien etäisyys näytön alakulmista ja kotieleestä sekä aiemmin lisätyn kotinäyttökuvakkeen päivittyminen. Kokeile myös rivien liikettä omilla ajastimilla, paluuta kotinäytön kautta yön jälkeen ja kulmakahvaa.
 
-Kokeile iPhonella Väritöntä myös pienellä näytön kirkkaudella. Erottuvatko taustakuvan tummat yksityiskohdat, peräkkäiset samanväriset kirjauskortit ja syöttökentät riittävästi?
+Kokeile iPhonella Väritöntä myös pienellä näytön kirkkaudella. Erottuvatko keskiarvot, aktiivinen alapalkin valinta ja samanväriset peräkkäiset kirjauskortit riittävästi?
 
 ## Emilin kommentit

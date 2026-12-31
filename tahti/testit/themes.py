@@ -1,6 +1,6 @@
 """Only synthetic sample data in fresh browser contexts, no live synchronization."""
 import os,sys
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect,sync_playwright
 
 key='tahti:v1:theme'
 def click(name):
@@ -58,6 +58,21 @@ def card_colors():
     click('Sulje')
     return result,[color for color,_ in surfaces]
 
+def verify_contrast():
+    click('Tavoitteet')
+    p.mouse.move(0,0)
+    for selector,level in [
+        ('.page-title h1',255),('.goal-read>strong',255),('.goal-read>small',208),
+        ('.goal-pencil',245),('nav>button[aria-current]',255),
+        ('nav>button:not(.add,[aria-current])',209),('.dock-tools .secondary',255)
+    ]:
+        expect(p.locator(selector).first).to_have_css('color',f'rgb({level}, {level}, {level})')
+    plus=p.locator('nav .add').evaluate('e=>getComputedStyle(e).backgroundImage')
+    assert 'rgb(249, 249, 249)' in plus and 'rgb(218, 218, 218)' in plus,plus
+    shot('contrast')
+    click('Tänään')
+    p.locator('.hero-art').wait_for()
+
 def monochrome():
     original=card_colors()
     click('Asetukset')
@@ -95,6 +110,7 @@ def monochrome():
             [...value.matchAll(/rgba?\\((\\d+), (\\d+), (\\d+)/g)].every(([,r,g,b])=>r===g&&g===b))
     })""")
     assert card_colors()==original
+    verify_contrast()
     click('Asetukset')
     choose('Iltarusko')
     assert not p.locator('.scene-picker').count()
