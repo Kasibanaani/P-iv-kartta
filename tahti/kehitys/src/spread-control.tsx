@@ -1,7 +1,7 @@
 import {useId,useRef,useState,type PointerEvent,type KeyboardEvent} from 'react'
 import {Check,X} from 'lucide-react'
 import {type Node,amountText} from './tree.ts'
-import {num} from './model.ts'
+import {num,timeText} from './model.ts'
 import {stepFrom} from './slider.ts'
 import {useScrub} from './use-scrub.tsx'
 import {type Scale,type Spread,adjust,initialSpread,meanOf} from './spread.ts'
@@ -10,11 +10,11 @@ import './spread.css'
 type Props={n:Node,value?:number,current?:Spread,prior?:Spread,scale:Scale,save:(s?:Spread)=>void,extra?:React.ReactNode}
 type Drag={id:number,i:number,x:number,y:number,base:Spread,box:DOMRect,handle:boolean,moved:boolean}
 const names=['Alin','Välipiste','Ylin']
-function Reading({scale,value,save,children,...props}:React.ButtonHTMLAttributes<HTMLButtonElement>&{
-  scale:Scale,value:number,save:(v:number)=>void
+function Reading({scale,value,save,label,children,...props}:React.ButtonHTMLAttributes<HTMLButtonElement>&{
+  label:(v:number)=>string,scale:Scale,value:number,save:(v:number)=>void
 }){
   const {preview,grip}=useScrub({...scale,value,save})
-  return <button type="button" {...props} {...grip}>{children} <b>{num(preview??value)}</b></button>
+  return <button type="button" {...props} {...grip}>{children} <b>{label(preview??value)}</b></button>
 }
 export function SpreadControl({n,value,current,prior,scale,save,extra}:Props){
   const [selected,select]=useState(1),[preview,draw]=useState<Spread>()
@@ -23,6 +23,7 @@ export function SpreadControl({n,value,current,prior,scale,save,extra}:Props){
   const {step}=scale,span=max-min
   const base=current??initialSpread(scale,prior),points=preview??base
   const xs=points.map(p=>(p.x-min)*100/span),ys=points.map(p=>100-p.w)
+  const label=(v:number)=>n.field?.time?timeText(v,n.field):num(v)
   const mean=amountText(n,meanOf(points))
   const legacy=value!=null&&!current
   const curve=[1,2].reduce((path,i)=>{
@@ -86,12 +87,12 @@ export function SpreadControl({n,value,current,prior,scale,save,extra}:Props){
         aria-pressed={i===selected} style={{left:xs[i]+'%',bottom:p.w+'%'}} onPointerDown={e=>start(e,i)}
         onClick={()=>select(i)} onKeyDown={e=>key(e,i)}/>)}
     </div>
-    <div className="spread-legend"><small>{num(min)}</small>
-      {points.map((p,i)=><Reading key={i} aria-label={'Valitse '+caption(i)} aria-pressed={selected===i}
+    <div className="spread-legend" data-time={!!n.field?.time}>{!n.field?.time&&<small>{num(min)}</small>}
+      {points.map((p,i)=><Reading key={i} label={label} aria-label={'Valitse '+caption(i)} aria-pressed={selected===i}
         value={p.x} scale={{min:i===0?min:points[0].x,max:i===2?max:points[2].x,step}}
         save={v=>{select(i);save(adjust(points,i,v,p.w,{min,max,step}))}}
         onClick={()=>select(i)} onKeyDown={e=>key(e,i)}>{names[i]}</Reading>)}
-      <small>{num(max)}</small>
+      {!n.field?.time&&<small>{num(max)}</small>}
     </div>
     <span id={id+'-hint'} hidden>Siirrä pisteitä vetämällä tai valitse piste ja napauta käyrän aluetta. Sivunuolet säätävät arvoa, ylä- ja alanuoli painoa.</span>
   </div>

@@ -137,7 +137,7 @@ export function withTree(store:Store,t=store.tree??buildTree(store)):Data{
   const c=store.comparison
   return {...store,tree:t,prefs,form:formFrom(t),snooze,comparison:c&&(used(c.x)||used(c.y))?undefined:c}
 }
-export const amountText=(n:Node,v?:number)=>v==null?'–':n.control==='rows'&&v===1&&n.rowSpec?'1 '+n.rowSpec.name.toLocaleLowerCase('fi'):n.calc?.format==='minutes'?format(Math.round(v),{key:'sleep',label:n.label,max:1440,unit:'min'}):n.kind==='button'&&(n.method==='mean'||n.method==='blend')?num(v)+' %':n.field?format(n.field.key==='sleep'?Math.round(v):v,n.field):num(v)+' pv'
+export const amountText=(n:Node,v?:number)=>v==null?'–':n.control==='rows'&&v===1&&n.rowSpec?'1 '+n.rowSpec.name.toLocaleLowerCase('fi'):n.calc?.format==='minutes'||n.calc?.format==='hours'?format(v,{key:'time',label:n.label,max:1440,unit:n.calc.format==='hours'?'h':'min',time:true}):n.repeat==='count'&&n.field?.time?num(v)+' kpl':n.kind==='button'&&(n.method==='mean'||n.method==='blend')?num(v)+' %':n.field?format(n.field.key==='sleep'?Math.round(v):v,n.field):num(v)+' pv'
 export function rawValue(n:Node,d?:Day){
   if(n.control==='rows')return d?.rows?.[n.id]?.length||undefined
   if(buttonLike(n))return d?.actions?.[markKey(n)]==='done'?1:d?.skipped?.[markKey(n)]?0:undefined

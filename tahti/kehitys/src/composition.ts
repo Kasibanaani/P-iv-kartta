@@ -1,7 +1,7 @@
 import {defaultScale} from './scoring.ts'
 import {spreadNames} from './spread.ts'
 import {isBlank,type Tree,type Node,type Data,treeNode,lineage,buttonLike,active,rootOf} from './tree.ts'
-import {type SourceOption,type Meter,type Input,type Slot,newInput,letter,descriptor,sources,independent,meterKeys} from './meters.ts'
+import {meterUnit,type SourceOption,type Meter,type Input,type Slot,newInput,letter,descriptor,sources,independent,meterKeys} from './meters.ts'
 import {distribute,redistribute,level} from './distribution.ts'
 import {ringIds} from './rings.ts'
 import {tableRows} from './goal-table.ts'
@@ -22,7 +22,7 @@ export function calculation(m:Meter,method:Mode,inputs:Input[]){
 export const emptyMeter=(label:string):Meter=>({label,method:'weighted',inputs:[],formula:'A',format:'points',min:0,max:100,unit:''})
 export function calculated(n:Node,m:Meter):Node{
   return {...n,...(m.scale?{goal:undefined,curve:undefined,curveX:undefined,upper:undefined,ceiling:undefined,precise:undefined}:{}),kind:'group',calc:m,control:undefined,repeat:undefined,
-    field:{key:'virtual-'+n.id,unit:m.format==='minutes'?'min':m.format==='points'?'p':m.unit,max:m.max,min:m.min,label:n.label}}
+    field:{key:'virtual-'+n.id,unit:meterUnit(m),max:m.max,min:m.min,label:n.label}}
 }
 
 // The list has its own order and many-to-many tags. Old parent links are kept for existing journals.
@@ -88,8 +88,11 @@ export function combined(m:Meter,inputs:Input[],opts:SourceOption[],mode:Mode=mo
   const unit=item?.method==='count'?'kpl':source?.unit
   const same=inputs.every(i=>(i.method==='count'?'kpl':opts.find(o=>o.source===i.source)?.unit)===unit)
   if(source&&(mode==='raw'||same&&['KA','MIN','MAX'].includes(mode))){
-    next.format=unit==='min'?'minutes':unit==='p'&&item.method!=='sum'?'points':'number'
+    next.format=unit==='h'&&source.time?'hours':unit==='min'?'minutes':unit==='p'&&item.method!=='sum'?'points':'number'
     next.unit=unit??'';next.min=source.low;next.max=source.high
+  }else if(same&&source?.time&&item.method!=='count'&&['SUMMA','difference'].includes(mode)){
+    next.format=unit==='h'?'hours':'minutes'
+    next.unit=unit??''
   }else if(!same&&['KA','MAX','MIN','SUMMA','difference'].includes(mode)){
     next.format='number';next.unit=''
   }else if(mode!==modeOf(m)&&['SUMMA','difference','ratio'].includes(mode)){

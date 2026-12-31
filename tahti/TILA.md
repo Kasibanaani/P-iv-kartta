@@ -13,11 +13,14 @@ Tahti auttaa kokoamaan arjen havaintoja ja suunnitelmia yhteen. Käyttäjä vali
 
 Lehtimerkki kuvaa kasvua ja ajatusten kiteytymistä. Keskilehti levenee, kun mahdollisuuksia avautuu, ja kapenee kohti kärkeä, kun ideoita karsitaan ja yhdistetään. Kulmikas lehtisuoni piirtää kehityskäyrän.
 
-## Tilanne 31.12.2026
+## Tilanne 1.1.2027
 
 [Avaa tietokoneen tavoitetaulukko](https://kasibanaani.github.io/P-iv-kartta/tahti/?nakyma=taulukko). Uudessa selaimessa avautuu Oma seuranta ilman tavoitekortteja tai kirjauksia. Erillinen esimerkkitila sisältää 90 kuvitteellista päivää. Aiempi tilavalinta ja tallennukset säilyvät.
 
 ### Kirjausnäkymä ja lomakkeet
+
+- **Tavoitteet → kortin kynä → Aika (h/min)** sopii Numero-, Liukusäädin-, −/+- ja Painotettu vaihteluväli -kortteihin sekä rivin tietoihin. Valinta löytyy myös Oppaasta ja taulukon korttiasetuksista. Veto käyttää minuuttiaskelta. Esimerkiksi 390 minuuttia näkyy muodossa **6 h 30 min**. Napauta Numero-kenttää syöttääksesi minuutit. Ajanotto ja Nyt-lista valitaan erikseen.
+- Varmuuskopioi ennen päivitystä ja päivitä kaikki laitteet ennen synkronointia. Uuden aikakentän yksikkö on minuutti. Vanhan h-kentän arvot ja kaavojen luvut pysyvät tunteina. Kortin asetuksista näkyy, kummassa yksikössä luku tulee laskuihin. Muunna eri yksiköt samaan yksikköön ennen yhteenlaskua.
 
 - Kirjausnäkymässä kortin pohja, kuvake ja reuna käyttävät kortin omaa sävyä. Sävy näkyy myös, kun kuvake ei mahdu riville. Suunnitellun kortin reuna on persikanvärinen ja tehdyn mintunvihreä. Numerokentät ja liukusäätimet ovat pohjaa tummempia. Korttien väli on 11 px. Jakoviiva erottaa **Tarkat kirjaukset** omaksi kohdakseen.
 - Vedä luvun kohdalta ylös tai oikealle suurentaaksesi arvoa, alas tai vasemmalle pienentääksesi sitä. Ensimmäinen liike valitsee suunnan. Lyhyt veto säätää yhden askeleen, pitkä nopea veto useampia. Sormi tai hiiri voi jatkaa ruudun ulkopuolelle. Nosta sormi ja jatka tarvittaessa uudella vedolla. Vieritä sivua otsikoista tai rivien väleistä.
@@ -50,7 +53,7 @@ Lehtimerkki kuvaa kasvua ja ajatusten kiteytymistä. Keskilehti levenee, kun mah
 - Painike avaa lomakkeen tai kortin. Pieni kortti näyttää tilanteen. Keskikoossa voit kirjata suoraan valitulle päivälle, käynnistää ajanoton tänään tai täyttää lomakkeen kaksi ensimmäistä kysymystä. Suuri näyttää myös kehityksen tai koko lomakkeen. Puhelimessa kokoa, ryhmittelyä ja järjestystä voi muuttaa erikseen. Sisältö ja otsikot ovat yhteisiä.
 - **Tavoitteet → kortin kynä → Näytä Tänään-sivulla** tai taulukon **Näkyvyys → Tänään**. Näkyvyys ei vaikuta viikkohaasteen pisteisiin. Päivän tavoitteet on erillinen valinta. Vanhat kortit ja niiden laskut säilyvät. Aiempi ryhmäotsikko on poistettu.
 - Alapalkista valittu osio avautuu ilman aiempaa 240 millisekunnin häivytystä ja liukua. Pitkistä korttilistoista näytetään ensin ylimmät rivit. Muut rivit ja Tilastojen alemmat vertailut täydentyvät automaattisesti. Suora siirtyminen korttiin ja asettelun muokkaus avaavat koko listan kerralla.
-- Pääsivut käyttävät tietokoneella samaa leveyttä kuin tavoitetaulukko. Alapalkin ylärivillä vaihtuvat päivämäärä ja sivun omat valinnat. Tavoitteissa sieltä löytyvät haku, viikkohaaste, uuden kortin luonti ja tietokoneella taulukko. Aloita, valintapainikkeet ja valintaruudut on yhtenäistetty.
+- Pääsivut käyttävät tietokoneella samaa leveyttä kuin tavoitetaulukko. Vähintään 960 px leveässä ikkunassa alapalkki on yksirivinen. Nyt, Tänään, plus, Tilastot ja Tavoitteet pysyvät keskellä paikoillaan. Työkalut vaihtuvat niiden sivuilla. Myös kirjauspäivä ja jaksot mahtuvat samalle riville. Puhelimessa lisävalinnat pysyvät ylemmällä rivillä. Tavoitteissa sieltä löytyvät haku, viikkohaaste, uuden kortin luonti ja tietokoneella taulukko. Aloita, valintapainikkeet ja valintaruudut on yhtenäistetty.
 - Yläpalkissa on viimeisen luonnossarjan lehtilogo 2. Keskilehden kulmikas viiva erottuu vahvistettuna myös pienessä koossa. **Asetukset → Ulkoasu** vaihtaa logon sävyn teeman mukana. Selaimen välilehdellä ja iPhonen kotinäytön kuvakkeessa on mintunvihreä versio.
 
 ### Opas ja kirjaukset
@@ -108,6 +111,7 @@ Lehtimerkki kuvaa kasvua ja ajatusten kiteytymistä. Keskilehti levenee, kun mah
 
 Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin ja tyylit. Etusivu hakee vain valitun taustakuvan. Värittömän kuvanvalitsin hakee lisäksi viisi pienoiskuvaa. Lisenssit ovat tiedostossa `LISENSSIT.txt`. Muokkaa lähteitä kansiossa `kehitys/src`. Käytä Node 24:ää ja lukittuja riippuvuuksia. Aja kansiossa `tahti/kehitys` ensin `npm ci`, sitten `npm run julkaisu`. Komento rakentaa ja kopioi HTML:n ja kuvat. Repon juuresta `sh tahti/testit/aja.sh` testaa julkaisun. Selaintestit käyttävät Pythonin Playwrightia ja Chromiumia, jonka polun voi antaa muuttujassa `CHROMIUM`.
 
+- `time-unit.tsx` ja `model.ts` määrittävät valinnaisen `time`-asetuksen, minuutit ja näyttömuodon. `controls.tsx` säilyttää täyttöasteen ja tavallisen vetosäädön. Lasketun kortin aikamuodot ovat `minutes` ja `hours`. `desktop-dock.css` ladataan rivikirjauksen tyylien jälkeen. Selainohjeena Modern Web Guidance, Responsive Site Navigation.
 - `main.tsx` jakaa mittarilaskennan tuloksia sivujen välillä, kunnes tiedot tai valittu päivä vaihtuvat. `PageCards` (`ui.tsx`) ja `MoreStats` keventävät ensimmäistä päivitystä Reactin `useDeferredValue`-toiminnolla. Tallennus ja synkronointi eivät muuttuneet. Selainohjeena Modern Web Guidance, identify-inp-causes.
 - `today.tsx`, `board-content.tsx` ja `board.css` näyttävät sivun ja erillisen muokkaimen. `board.ts` sovittaa koot, lukee vanhan asettelun ja tallentaa valinnaisen `tree.board`-tiedon osana tavoitepuuta. `items` sisältää ruudut, `phone` puhelimen vaihtoehtoiset paikat ja koot. `board-drag.ts` käsittelee vedon, esikatselun, vierityksen ja animaation. `dock.tsx` ja `finish.css` tukevat yhteistä alapalkkia ja ulkoasua. Selainohjeena Modern Web Guidance, vetäminen.
 - `guide-hub.tsx`, `guide-card.tsx`, `guide-setup.tsx`, `guide-ui.tsx`, `guide-tools.tsx` ja `guide.css` sisältävät opastuksen. `guide.ts` käsittelee luonnokset, suositukset ja tarkistukset. Selaimen avain on `tahti:v1:opas:<tila>`. Aiemmin tallennettua korttia verrataan nykyiseen ennen muutosta. Tallennusmuoto ja Holvi-yhteys säilyvät ennallaan. Selainohjeena Modern Web Guidance, lomakkeet.
@@ -130,13 +134,17 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 
 ## Tarkistukset ja jatko
 
+1.1.2027 · Node 24, `npm ci`, `npm run julkaisu`, 119/119 yksikkötestiä. Koko `sh tahti/testit/aja.sh` läpi Chromiumissa 320, 390, 1280 ja 1440 px leveydessä. Synkronoinnissa käytettiin kuvitteellisia tietoja ja Holvi-jäljitelmää. `time-unit.test.mjs` tarkistaa minuuttiaskelen, tuntien säilymisen kaavoissa ja varmuuskopiossa sekä eron ajanottoon. `testit/time-unit.py` tarkistaa kortin luonnin ja kynän, kirjauksen plussasta, täyttöasteen, vedon, Esc-peruutuksen, näppäimistön, uudelleenlatauksen ja molemmat alapalkit.
+
+Chromium ja WebKit 320, 390, 568, 844, 1280 ja 1440 px. Chromiumissa päävalikko oli 1280 ja 1440 px leveydessä ennen 119 px ja nyt 68 px. Tänään → Tavoitteet siirsi Nyt-painiketta ennen 99 px, nyt 0 px. Jaksovalinnoilla kirjauspäivän palkki madaltui 109 → 60 px. Erilliskokeissa myös rivin aika, −/+, vaihteluväli, lomakkeet ja Päiväkirja. Chromiumin puhelinkoossa varmistettiin kosketusveto, rajan ylitys ja tallenteen avaaminen kahdessa välilehdessä.
+
 31.12.2026 · Värittömän teeman pieni teksti kirkastui sävystä `#aaaaaa` sävyyn `#d0d0d0`. `testit/themes.py` tarkistaa Tavoitteiden otsikoiden, selitteiden, kynien ja alapalkin sävyt. Chromiumissa verrattiin seitsemää esimerkkikorttia edelliseen julkaisuun kaikissa viidessä teemassa. Pohjat sekä symbolien ja lukemien värit säilyivät. Selainohjeena Modern Web Guidance, color.
 
 Tyhjän Tänään-sivun kuvarajausta ja Opas-painikkeen paikkaa kokeiltiin WebKitissä 320–1920 px leveydessä. Tuntematon kuvavalinta palautui Kasteeseen, nuolinäppäin vaihtoi kuvaa ja selaimen täysi tallennustila jätti valinnan käyttöön istunnon ajaksi.
 
 `logging.css` ja `daily.tsx` käyttävät kirjauskortin omaa tai perittyä sävyä. `testit/entry.py` tarkistaa pohjan, kuvakkeen, rivivälin, jakoviivan sekä reunan muutokset listaa avattaessa ja kestoa kirjattaessa. Kortin kynästä vaihdettu sävy säilyi uudelleenavauksessa ja päivän tiedot pysyivät ennallaan.
 
-Node 24, `npm run julkaisu`, 116/116 testiä. Koko selaintestisarja läpi Chromiumissa 320, 390, 1280 ja 1440 px leveydessä. Kuvan rajauksen viimeistelyn jälkeen teematesti läpi myös 1920 px leveydessä. Käytössä kuvitteellinen seuranta ja Holvi-jäljitelmä. `rows.css` varaa nuolelle 4 px lisätilaa kapeissa otsikoissa ja `testit/rows.py` tarkistaa leveyden liikkeen aikana.
+Kuvan rajauksen viimeistelyn jälkeen teematesti läpi myös 1920 px leveydessä. Käytössä kuvitteellinen seuranta ja Holvi-jäljitelmä. `rows.css` varaa nuolelle 4 px lisätilaa kapeissa otsikoissa ja `testit/rows.py` tarkistaa leveyden liikkeen aikana.
 
 `kehitys/tests/entry.test.mjs` tarkistaa syötön ehdot, kellonajat, varmuuskopion, tarkennuksen ja keston poiston. `testit/entry.py` läpi myös WebKitissä kaikilla neljällä leveydellä. Mukana olivat luonnoksen palautus, plussan jälkeinen tyhjennys, suljettu ja avoin lista, pakolliset kentät, yhden rivin päivitys, täyttöaste ja asetusten säilyminen. WebKitissä sama napautus sulki aluksi vasta avatun valitsimen. Korjauksen jälkeen `testit/scrub.py` meni läpi. Chromiumin puhelinkoossa testattiin myös pystysuunnasta alkava tarkennus kosketuksella.
 
@@ -164,7 +172,14 @@ Erillinen nopeusvertailu versioon `98664ed` tietokoneen Chromiumissa 390 × 844 
 
 `testit/now.py` kattaa myös alapalkkien mitat ja pyöristykset. `finish.css` muuttaa alakulmia ja leveyttä enintään 480 px leveässä näkymässä. Erillisessä Chromium- ja WebKit-kokeessa tarkistettiin neljä pääsivua ja kirjausnäkymä leveyksillä 320, 375, 390, 393, 440 ja 844 px. Kun näyttö oli 393 × 852 px ja alareunan turva-alueeksi simuloitiin 34 px, sivuille jäi 9 px ja alle noin 11 px. Kaksirivisen palkin ylä- ja alakulmien säteet olivat 22 ja 45 px, yksirivisen 18 ja 42 px. Selainohjeena Modern Web Guidance, element-shape.
 
+### Käyttöliittymän löydökset, ei toteutettu
+
+- Lomakkeen nimen vaihtaminen ei vaihda Aamu- tai Päivä-painikkeen nimeä kortilla. Ehdotus on näyttää kaikki lomakkeet oikeilla nimillään kortin asetuksissa ja antaa valita, mihin osioon kortti kuuluu. Säilytä Aamun trendi, Päivän aikomukset, järjestys ja ehdot. Päivän tavoitteet ja Tavoitelista tarkoittavat samaa pisteitä kerryttävää listaa. Oma kortti ja rengas Tänään-sivulla ovat eri valintoja.
+- Lomakelistalta tullessa Takaisin ja Lomakkeet palaavat samaan paikkaan. Päiväkirjan pieni plus avaa suoraan Päivän, keskimmäinen plus yleisvalikon. Kolmas pakollinen tieto piiloutuu rivin kolmen pisteen taakse jokaisen lisäyksen jälkeen.
+
 ### Seuraavaksi
+
+Kokeile iPhonella 15 minuutin askelta, lukeman napautusta, numeronäppäimistöä ja liukua täyttöasteen päällä. Avoinna on, millä kortin asetuksilla lomakevalinnat kannattaa näyttää.
 
 Fyysistä iPhonea tai iPadia, kotinäytön asennusta ja oikeaa Holvi-synkkaa ei kokeiltu. Tarkista iPhonella liukusäätimen tarkennus, napautus heti vedon jälkeen, vieritys luvun vierestä ja peräkkäisten kirjausten tuntuma. Avoinna on, riittävätkö kaksi suoraan muokattavaa tietoa eri kirjaustilanteissa. Kokeile pisteen siirtoa sormella ja kaavatilan käyttöä iPhonen näppäimistön kanssa. Avoinna on, tuntuuko kaavojen ja pistekäyrien muokkaus riittävän helpolta omilla mittareilla. Tarkista myös päävalikon ja kirjauspäivän palkkien etäisyys näytön alakulmista ja kotieleestä sekä aiemmin lisätyn kotinäyttökuvakkeen päivittyminen. Kokeile myös rivien liikettä omilla ajastimilla, paluuta kotinäytön kautta yön jälkeen ja kulmakahvaa.
 

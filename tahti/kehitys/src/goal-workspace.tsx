@@ -49,7 +49,7 @@ type Focus={id:string,col:DataColumn}
 type PageInfo={t:Tree,selected:string}
 
 export function TableButton({open}:{open?:()=>void}){
-  return open?<button className="secondary open-grid" onClick={open}><Table2 size={17}/>Muokkaa taulukkona</button>:null
+  return open?<button className="secondary open-grid" aria-label="Muokkaa taulukkona" title="Muokkaa taulukkona" onClick={open}><Table2 size={17}/><span>Muokkaa taulukkona</span></button>:null
 }
 
 function addInstrument(s:Data,n:Node,commit:Edit,show:(id:string,t:Tree)=>void,split=false){

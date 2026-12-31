@@ -1,7 +1,7 @@
 import {useState} from 'react'
 import {ChevronDown,Ellipsis,Plus,Trash2} from 'lucide-react'
 import {type Data,type Node,amountText,rawValue} from './tree.ts'
-import {type Day,dateLabel,range,num} from './model.ts'
+import {type Day,dateLabel,range,num,timeText} from './model.ts'
 import {type RowField,atStep,steps,fits,specIssue,readyToAdd} from './rows.ts'
 import {type EntryLine,readLines,saveLines,makeLine} from './series.ts'
 import {type Draft,useDraft} from './entry-drafts.ts'
@@ -14,7 +14,7 @@ import {fillStyle,useScrub} from './use-scrub.tsx'
 
 const display=(n:number)=>String(n).replace('.',',')
 const unit=(f:RowField,v:number)=>v===1&&f.unit==='toistoa'?'toisto':f.unit||(f.label==='Arvo'?'':f.label)
-const valueText=(f:RowField,v:number)=>(display(v)+' '+unit(f,v)).trim()
+const valueText=(f:RowField,v:number)=>f.time?timeText(v,f):(display(v)+' '+unit(f,v)).trim()
 const clockText=(time:string)=>'klo '+time.replace(':','.')
 const pickedText=(n:Node,picks?:string[])=>n.options?.filter(o=>picks?.includes(o.id)).map(o=>o.label).join(', ')||'Valitse'
 
@@ -28,8 +28,8 @@ function RowCell({f,name,value,prior,open,save,free}:{
   }})
   const shown=preview??value,fill=fillStyle(f.fill,shown,f)
   return <button type="button" className="row-cell" {...grip} onClick={open} data-level={!!fill} style={fill}
-    aria-label={name+' · '+f.label+' · '+(shown==null?'Tyhjä':display(shown)+' '+f.unit)}>
-    {shown==null?<span>{f.label}{f.required?' *':''}</span>:<><b>{display(shown)}</b> {unit(f,shown)}</>}
+    aria-label={name+' · '+f.label+' · '+(shown==null?'Tyhjä':f.time?timeText(shown,f):display(shown)+' '+f.unit)}>
+    {shown==null?<span>{f.label}{f.required?' *':''}</span>:f.time?<b className="row-time">{timeText(shown,f)}</b>:<><b>{display(shown)}</b> {unit(f,shown)}</>}
   </button>
 }
 
@@ -49,7 +49,7 @@ export function RowCard({s,n,date,period,focus,update,extra,session,preview}:Pro
   const choice=n.kind==='choice',spec=multiField?n.rowSpec:undefined
   const stamp=n.showTime??!multiField,mode=n.control??n.kind
   const scale=sliderBounds(n)
-  const fields:RowField[]=spec?.fields??[{id:'value',label:'Arvo',unit:n.field!.unit,method:'number',
+  const fields:RowField[]=spec?.fields??[{id:'value',label:'Arvo',unit:n.field!.unit,time:n.field!.time,method:'number',
     min:scale.min,max:n.field!.max,step:mode==='amount'?n.amount||1:scale.step,summary:'last',fill:n.fill}]
   // A mode change must never conceal or replace old rows on a day with several entries.
   const single=!!spec?.single&&lines.length<=1

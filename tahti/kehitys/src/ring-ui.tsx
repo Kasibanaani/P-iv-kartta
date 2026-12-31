@@ -20,7 +20,7 @@ export function ringMetric(store:Data,id:string,read:ReturnType<typeof makeReade
     const m=descriptor(store,id)
     const Icon=symbolByName(m.icon??slotIcons[id])??Activity
     return {label:m.label,icon:<Icon size={22}/>,symbol:m.icon,points:m.format==='points',
-      minutes:m.format==='minutes',unit:m.format==='points'?'/ 100':m.unit,color:slotColor[id],
+      minutes:m.format==='minutes'||m.format==='hours',unit:m.format==='points'?'/ 100':m.format==='hours'?'h':m.format==='minutes'?'min':m.unit,color:slotColor[id],
       low:m.min,high:m.max,format:(v?:number)=>meterText(m,v),get:(day:string)=>read(id,day).value}
   }
   const card=store.tree.tracking!.find(c=>c.id===id)!
@@ -44,11 +44,10 @@ export function RingStrip({store,date,ids,read,open}:StripProps){
   return <div className="metrics ring-strip">
     {ids.map(id=>{
       const r=ring(store,date,id,read,order.indexOf(id))
-      const mins=Math.round(r.value??0)
       const tone=r.color
       return <button key={id} aria-label={r.label+' · '+r.text} onClick={()=>open(id)}>
         <Gauge value={r.gauge} color={tone}>{r.icon}</Gauge>
-        <span><b>{r.value==null?'–':r.minutes?mins<0?r.text:<>{Math.floor(mins/60)}<em> h </em>{mins%60}<em> min</em></>:num(r.number!)}
+        <span><b>{r.value==null?'–':r.minutes?r.text:num(r.number!)}
           {!r.minutes&&r.unit&&<> <small>{r.unit}</small></>}</b>
         <span>{r.label}</span></span>
       </button>

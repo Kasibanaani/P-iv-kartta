@@ -1,3 +1,4 @@
+import {minuteFactor,timeText} from './model.ts'
 import {useEffect,useRef,useState} from 'react'
 import {Minus,Plus} from 'lucide-react'
 import {type RowField,atStep,steps,fits} from './rows.ts'
@@ -9,11 +10,20 @@ const display=(n:number)=>String(n).replace('.',',')
 export function FieldPicker({f,name,current,previous,save,close,free=false,canClear=true}:{
   f:RowField,name:string,free?:boolean,canClear?:boolean,current?:number,previous?:number,save:(v?:number)=>void,close:()=>void
 }){
+  // Work with integer minutes here, even when the linked formulas use hours.
+  if(f.time&&minuteFactor(f)===60){
+    const toMin=(v:number)=>Math.round(v*60)
+    return <FieldPicker {...{name,close,free,canClear}} f={{...f,unit:'min',min:toMin(f.min),max:toMin(f.max),step:toMin(f.step)}}
+      current={current==null?undefined:toMin(current)} previous={previous==null?undefined:toMin(previous)} save={v=>save(v==null?undefined:v/60)}/>
+  }
+  return <Picker {...{f,name,current,previous,save,close,free,canClear}}/>
+}
+function Picker({f,name,current,previous,save,close,free,canClear}:Parameters<typeof FieldPicker>[0]){
   const suggested=current==null&&previous!=null&&fits(f,previous)?previous:undefined
   const initial=current??suggested??(f.method!=='number'?f.min:undefined)
   const [text,set]=useState(initial==null?'':display(initial))
   const value=Number(text.replace(',','.'))
-  const valid=/^-?(?:\d+[.,]?\d*|[.,]\d+)$/.test(text.trim())&&(free?value>=f.min&&value<=f.max:fits(f,value))
+  const valid=/^-?(?:\d+[.,]?\d*|[.,]\d+)$/.test(text.trim())&&(!f.time||Number.isInteger(value))&&(free?value>=f.min&&value<=f.max:fits(f,value))
   const last=steps(f),index=valid?Math.max(0,Math.min(last,Math.round((value-f.min)/f.step))):0
   const pick=(k:number)=>set(display(atStep(f,k)))
   const input=useRef<HTMLInputElement>(null)
@@ -22,6 +32,7 @@ export function FieldPicker({f,name,current,previous,save,close,free=false,canCl
   },[f.method])
   return <Sheet className="duration-sheet" title={name===f.label?name:name+' · '+f.label} close={close}>
     <form className="row-picker" aria-label={f.label} onSubmit={e=>{e.preventDefault();e.stopPropagation();if(valid)save(value)}}>
+      {f.time&&<strong className="time-preview" aria-live="polite">{valid?timeText(value,f):'Anna minuutit'}</strong>}
       {f.method==='wheel'?<div className="wheels">
         <Wheel value={index} max={last} label={f.label} valueAt={i=>atStep(f,i)} onChange={pick}/>
         <b>{f.unit}</b>
@@ -38,7 +49,7 @@ export function FieldPicker({f,name,current,previous,save,close,free=false,canCl
           style={{'--ratio':100*index/last+'%'} as React.CSSProperties} aria-label={f.label+' · liukusäädin'} onChange={e=>set(display(e.target.valueAsNumber))}/>}
       </>}
       <small role="status">{suggested!=null&&value===suggested?'Edellinen arvo · ':''}
-        {display(f.min)}–{display(free?f.max:atStep(f,last))} {f.unit} · askel {display(f.step)}</small>
+        {f.time?timeText(f.min,f)+' – '+timeText(free?f.max:atStep(f,last),f):display(f.min)+'–'+display(free?f.max:atStep(f,last))+' '+f.unit} · askel {display(f.step)}{f.time?' min':''}</small>
       {text&&!valid&&<small role="alert">Tarkista luku, rajat ja askel.</small>}
       <div className="line">
         {canClear&&current!=null&&<button type="button" className="textbtn" onClick={()=>save()}>Tyhjennä</button>}

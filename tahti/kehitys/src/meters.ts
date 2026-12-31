@@ -20,10 +20,10 @@ export type Input={
 export type Meter={
   scale?:Scale
   shortcut?:string,missingZero?:boolean,label:string,icon?:string,method:'default'|'raw'|'weighted'|'formula',inputs:Input[],formula:string,
-  format:'points'|'number'|'minutes',unit:string,min:number,max:number
+  format:'points'|'number'|'minutes'|'hours',unit:string,min:number,max:number
 }
 export type Meters=Partial<Record<Slot,Meter>>
-export type SourceOption={source:string,label:string,unit:string,low:number,high:number,group:string}
+export type SourceOption={time?:boolean,source:string,label:string,unit:string,low:number,high:number,group:string}
 export const slotNames:Record<Slot,string>={power:'Voimavarat',load:'Kuormitus',third:'Yöuni'}
 export const slotIcons:Record<Slot,string>={power:'Voimavarat',load:'Kuormitus',third:'Uni'}
 export const slotColor:Record<Slot,string>={power:'#63dcc0',load:'#ff986a',third:'#9abfff'}
@@ -42,29 +42,30 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
     const archived=!active(s.tree,n)
     const field=n.field
 
-    const unit=field?.unit??'pv'
+    const unit=n.repeat==='count'&&field?.time?'kpl':field?.unit??'pv'
+    const time=n.repeat!=='count'&&field?.time
     const high=n.control==='rows'?10:field?.key==='sleep'?480:n.kind==='amount'?Math.max(n.amount??1,1):
       n.kind==='choice'?Math.max(1,n.multi?n.options!.reduce((sum,o)=>sum+o.value,0):Math.max(...n.options!.map(o=>o.value))):field?.max??1
     const label=path(s.tree,n)
     const srcGroup=archived?'Arkisto':buttonLike(n)?'Tehty-merkinnät':group
-    if(!n.source&&(!n.calc||n.plan||n.check))options.push({source:n.id,label:n.calc?label+' · tehty':n.control==='spread'?label+' · Painotettu keskiarvo':label,unit:n.calc?'pv':unit,low:n.calc?0:field?.min??0,high:n.calc?1:high,group:srcGroup})
+    if(!n.source&&(!n.calc||n.plan||n.check))options.push({source:n.id,label:n.calc?label+' · tehty':n.control==='spread'?label+' · Painotettu keskiarvo':label,time,unit:n.calc?'pv':unit,low:n.calc?0:field?.min??0,high:n.calc?1:high,group:srcGroup})
     if(n.control==='rows'&&n.rowSpec){
-      for(const f of n.rowSpec.fields)options.push({source:fieldSource(n.id,f),label:label+' · '+f.label,unit:f.unit,
+      for(const f of n.rowSpec.fields)options.push({source:fieldSource(n.id,f),label:label+' · '+f.label,unit:f.unit,time:f.time,
         low:f.min,high:f.max,group:archived?'Arkisto':'Rivikirjaukset'})
     }
     if(n.control==='spread'&&field&&!n.calc){
       for(const [key,name] of Object.entries(spreadNames)){
         const weight=key.startsWith('weight'),width=key==='rangeWidth',low=field.min??0
-        options.push({source:key+':'+n.id,label:label+' · '+name,unit:weight?'%':unit,
+        options.push({source:key+':'+n.id,label:label+' · '+name,unit:weight?'%':unit,time:!weight&&time,
           low:weight||width?0:low,high:weight?100:width?field.max-low:field.max,group:archived?'Arkisto':'Painotettu vaihteluväli'})
       }
     }
-    if(n.calc)options.push({source:'value:'+n.id,label:label+(n.calc.scale?' · pisteet':' · arvo'),unit:meterUnit(n.calc),low:n.calc.min,high:n.calc.max,group:'Lasketut arvot'})
+    if(n.calc)options.push({source:'value:'+n.id,label:label+(n.calc.scale?' · pisteet':' · arvo'),unit:meterUnit(n.calc),time:isTime(n.calc),low:n.calc.min,high:n.calc.max,group:'Lasketut arvot'})
     if(n.goal){
       const scoredUnit=n.kind==='button'&&(n.method==='mean'||n.method==='blend')?'%':unit
-      options.push({source:'total:'+n.id,label:label+' · toteuma',unit:scoredUnit,low:0,high:n.goal,group:'Tavoitejakson toteumat'},
+      options.push({source:'total:'+n.id,label:label+' · toteuma',unit:scoredUnit,time,low:0,high:n.goal,group:'Tavoitejakson toteumat'},
         {source:'rate:'+n.id,label:label+' · täyttymisaste',unit:'%',low:0,high:100,group:'Täyttymisasteet'},
-        {source:'target:'+n.id,label:label+' · tavoite',unit:scoredUnit,low:0,high:n.goal,group:'Tavoitemäärät'})
+        {source:'target:'+n.id,label:label+' · tavoite',unit:scoredUnit,time,low:0,high:n.goal,group:'Tavoitemäärät'})
     }
     if(!n.source&&timed(s.tree,n)){
       options.push({source:'time:'+n.id,label:label+' · kesto',unit:'min',low:0,high:60,group:'Ajanotto'},
@@ -79,7 +80,7 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
   }
   for(const key of meterKeys(s))if(key!==current){
     const metric=descriptor(s,key)
-    options.push({source:'meter:'+key,label:metric.label,unit:meterUnit(metric),low:metric.min,high:metric.max,group:isExtra(key)?'Omat mittarit':'Muut renkaat'})
+    options.push({source:'meter:'+key,label:metric.label,unit:meterUnit(metric),time:isTime(metric),low:metric.min,high:metric.max,group:isExtra(key)?'Omat mittarit':'Muut renkaat'})
   }
   if(current)for(const card of s.tree.tracking??[]){
     if(card.id.startsWith('quick-')&&!s.tree.nodes.some(n=>n.calc?.inputs.some(i=>i.source==='card:'+card.id))&&!meterKeys(s).some(k=>s.tree.meters?.[k]?.inputs.some(i=>i.source==='card:'+card.id)))continue
@@ -87,7 +88,7 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
     if(!o)continue
     const rate=o.group==='Tehty-merkinnät'
     const label=(card.label||o.label)+' · '+(card.method==='blend'?'painotettu':card.period+' pv')
-    options.push({source:'card:'+card.id,label,unit:rate?'%':o.unit,low:o.low,high:rate?100:o.high,group:'Keskiarvokortit'})
+    options.push({source:'card:'+card.id,label,time:o.time,unit:rate?'%':o.unit,low:o.low,high:rate?100:o.high,group:'Keskiarvokortit'})
   }
   for(const [id,label,high] of [['physical','Treenikuorma (min × RPE)',600],['recovery','Palautuminen',100],['load','Kuormitus',100],['power','Voimavarat',100]] as const){
     options.push({source:'base:'+id,label:label+' · oletus',unit:id==='physical'?'':'p',low:0,high,group:'Valmiit laskut'})
@@ -97,10 +98,12 @@ export function sources(s:Data,current?:Slot):SourceOption[]{
 export function newInput(name:string,option:SourceOption):Input{
   return {name,source:option.source,period:1,lag:0,method:'mean',weight:1,low:option.low,high:option.high,invert:false}
 }
-export const meterUnit=(m:Meter)=>m.format==='minutes'?'min':m.format==='points'?'p':m.unit
+export const isTime=(m:Meter)=>m.format==='hours'||m.format==='minutes'
+export const timeFormat=(opt?:SourceOption):Meter['format']=>opt?.time&&opt.unit==='h'?'hours':opt?.time||opt?.source==='field-sleep'?'minutes':'number'
+export const meterUnit=(m:Meter)=>m.format==='hours'?'h':m.format==='minutes'?'min':m.format==='points'?'p':m.unit
 export function meterText(m:Meter,value?:number){
   if(value==null)return '–'
-  if(m.format==='minutes')return (value<0?'−':'')+duration(Math.round(Math.abs(value)))
+  if(isTime(m))return (value<0?'−':'')+duration(Math.round(Math.abs(value)*(m.format==='hours'?60:1)))
   return m.format==='points'?num(Math.round(value*10)/10)+' / 100':(num(value)+' '+m.unit).trim()
 }
 export function prepare(s:Data,key:Slot,method:Meter['method'],old:Meter):Meter{
@@ -111,7 +114,7 @@ export function prepare(s:Data,key:Slot,method:Meter['method'],old:Meter):Meter{
   if(!old.inputs.length&&!fields.every(src=>available.some(o=>o.source===src))){
     const first=available.find(o=>o.group==='Kirjaukset')??available.find(o=>o.source==='base:'+key)??available[0]
     return {...old,method,formula:'A',inputs:[{...newInput('A',first),weight:100}],
-      ...(method==='weighted'?{min:0,max:100,format:'points' as const,unit:''}:{min:first.low,max:first.high,format:'number' as const,unit:first.unit})}
+      ...(method==='weighted'?{min:0,max:100,format:'points' as const,unit:''}:{min:first.low,max:first.high,format:timeFormat(first),unit:first.unit})}
   }
   const input=(name:string,src:string,weight:number,period=1,lag=0)=>({...newInput(name,available.find(o=>o.source===src)!),period,weight,lag})
   const inputs=old.inputs.length?old.inputs:key==='power'?[input('A','field-sleep',50,3),input('B','field-quality',25),input('C','field-energy',25)]:
@@ -119,7 +122,7 @@ export function prepare(s:Data,key:Slot,method:Meter['method'],old:Meter):Meter{
   if(method==='raw'){
     const first=inputs[0]
     const opt=available.find(o=>o.source===first.source)
-    return {...old,method,inputs:[first],formula:first.name,min:first.low,max:first.high,unit:opt?.unit??'',format:first.source==='field-sleep'?'minutes':'number'}
+    return {...old,method,inputs:[first],formula:first.name,min:first.low,max:first.high,unit:opt?.unit??'',format:timeFormat(opt)}
   }
   const formula=old.method!=='default'?old.formula:key==='power'?'MIN(100; A / 480 * 100) * 0,5 + (B - 1) * 6,25 + (C - 1) * 6,25':
     key==='load'?'MIN(50; A / 12) + B * 2 + C * 3':'A'

@@ -137,9 +137,9 @@ export function Library({store:s,date,reader,initial,log,challenge,snooze,save,s
     </div>
   }
   const tools=<div className="line library-tools"><input type="search" aria-label="Hae korttia" placeholder="Hae korttia" value={query} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur()}} onChange={e=>{search(e.target.value);show([])}}/>
-      {!studio&&s.prefs.story&&<button className="page-link" aria-label="Viikkohaaste" title="Viikkohaaste" onClick={challenge}><Flag size={16}/><span>Viikkohaaste</span></button>}
+      <div className="dock-end">{!studio&&s.prefs.story&&<button className="page-link" aria-label="Viikkohaaste" title="Viikkohaaste" onClick={challenge}><Flag size={16}/><span>Viikkohaaste</span></button>}
       <TableButton open={table?()=>table(visible.at(-1)):undefined}/>
-      <button className="secondary" aria-label="Uusi kortti" onClick={()=>start(fresh())}><Plus size={17}/><span>Uusi kortti</span></button></div>
+      <button className="secondary" aria-label="Uusi kortti" onClick={()=>start(fresh())}><Plus size={17}/><span>Uusi kortti</span></button></div></div>
   return <>
     {studio?tools:<><div className="page-title"><h1>Tavoitteet</h1></div><Dock>{tools}</Dock></>}
     {!studio&&!query&&!!suggestions.length&&<button className="thought" onClick={()=>setThought(true)}><Lightbulb size={20}/><span><b>Pohdittavaa</b><small>{suggestions[0].n.label} jäi alle tavoitteen kolmena jaksona.</small></span><ChevronRight size={17}/></button>}

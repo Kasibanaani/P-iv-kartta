@@ -110,7 +110,7 @@ export function SourceTable({s,n,date,update,opts,toggle,picking,warn,issue,fx,f
   function change(inputs:Input[],group?:string){
     update(combined(m,inputs,opts),group)
   }
-  const formatChoices=['number','minutes','points'] as const
+  const formatChoices=['number','minutes','hours','points'] as const
   if(fx)return <section className="source-board" data-panel="sources"><FormulaEditor n={n} date={date} s={s} opts={opts} handle={fxRef} locate={locate} apply={v=>update(v)} close={toggle}/></section>
   return <section className="source-board" data-panel="sources" data-pick={picking}>
     <div className="line fx-top"><h3>Laskutapa</h3>
@@ -201,7 +201,7 @@ export function SourceTable({s,n,date,update,opts,toggle,picking,warn,issue,fx,f
       <button aria-pressed={!!m.missingZero} onClick={()=>update({...m,missingZero:true})}>Puuttuvasta 0 p</button>
       <small>Asteikko ja siirto rivin nimestä</small></div>:
       !m.scale&&<><button className="textbtn" onClick={()=>format(!formatting)}>Tulos · {meterUnit(m)||'Luku'} <ChevronDown size={14}/></button>
-        {formatting&&<div className="chips">{formatChoices.map((v,i)=><button key={v} aria-pressed={m.format===v} onClick={()=>update({...m,format:v,min:0,max:v==='minutes'?1440:100})}>{['Luku','Minuutit','Pisteet'][i]}</button>)}
+        {formatting&&<div className="chips">{formatChoices.map((v,i)=><button key={v} aria-pressed={m.format===v} onClick={()=>update({...m,format:v,min:0,max:v==='hours'?24:v==='minutes'?1440:100})}>{['Luku','Aika · min','Aika · h','Pisteet'][i]}</button>)}
           {m.format==='number'&&<><label className="edit-line">Yksikkö<input type="text" value={m.unit} onChange={e=>update({...m,unit:e.target.value},'unit')}/></label>
             <label className="edit-line">Asteikon yläraja<Numeric name="Asteikon yläraja" value={m.max} change={max=>update({...m,max},'max')}/></label></>}</div>}</>}
     {reading?.error&&<p role="alert" className="grid-error">{reading.error}</p>}

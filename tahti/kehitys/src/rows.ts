@@ -4,7 +4,7 @@ import type {Day} from './model.ts'
 export const entryMethods={slider:'Liukusäädin',wheel:'Numerorulla',number:'Numero'}
 export const fieldSummaries={sum:'Summa',mean:'Keskiarvo',min:'Pienin',max:'Suurin',last:'Viimeisin'}
 export type RowField={
-  id:string,label:string,unit:string,method:keyof typeof entryMethods,
+  id:string,label:string,unit:string,time?:boolean,method:keyof typeof entryMethods,
   min:number,max:number,step:number,summary:keyof typeof fieldSummaries,suggest?:boolean,fill?:boolean,required?:boolean
 }
 export type RowSpec={name:string,countLabel:string,fields:RowField[],single?:boolean}
@@ -45,7 +45,7 @@ export function specIssue(n:Node){
     const name=f.label.trim().toLocaleUpperCase('fi')
     if(names.has(name))return 'Anna tiedoille ja lukumäärälle eri nimet.'
     names.add(name)
-    if(!Object.hasOwn(entryMethods,f.method)||!Object.hasOwn(fieldSummaries,f.summary)||[f.suggest,f.fill,f.required].some(v=>v!=null&&typeof v!=='boolean'))return 'Valitse kirjaamistapa ja päivän arvo.'
+    if(!Object.hasOwn(entryMethods,f.method)||!Object.hasOwn(fieldSummaries,f.summary)||[f.suggest,f.fill,f.required,f.time].some(v=>v!=null&&typeof v!=='boolean'))return 'Valitse kirjaamistapa ja päivän arvo.'
     if(![f.min,f.max,f.step].every(Number.isFinite)||f.step<1e-8||steps(f)<1||!Number.isSafeInteger(steps(f)))return f.label+' – tarkista rajat ja askel.'
     if(f.method==='wheel'&&steps(f)>499)return f.label+' – rullaan mahtuu 500 arvoa. Suurenna askelta tai valitse Numero.'
   }

@@ -6,7 +6,7 @@ import {offset} from './model.ts'
 import {useRef,useState} from 'react'
 import {ChevronDown,Plus,X,Activity} from 'lucide-react'
 import {type Data,type Tree,round} from './tree.ts'
-import {type Slot,type Input,type Meter,type SourceOption,descriptor,createMeter,meterKeys,isExtra,slots,slotIcons,slotNames,slotColor,sources,checkMeter,prepare,newInput,makeReader,meterText} from './meters.ts'
+import {timeFormat,type Slot,type Input,type Meter,type SourceOption,descriptor,createMeter,meterKeys,isExtra,slots,slotIcons,slotNames,slotColor,sources,checkMeter,prepare,newInput,makeReader,meterText} from './meters.ts'
 import {SymbolPicker,symbolByName} from './symbols.tsx'
 import {EditPanel,Gauge} from './ui.tsx'
 import {dateLabel} from './model.ts'
@@ -76,7 +76,7 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot,ca
       if(opt.group!=='Tavoitepisteet'){
         m.formula='A'
         m.inputs.length=1
-        m.format=source==='field-sleep'?'minutes':'number'
+        m.format=timeFormat(opt)
         m.unit=opt.unit
         m.min=opt.low
         m.max=opt.high
@@ -197,14 +197,14 @@ export function MeterEditor({store,date,save,formula=false,source,initialSlot,ca
           measured={row?.components.find(c=>c.input===i)?.value}
           edit={v=>{
             const opt=options.find(o=>o.source===v.source)
-            const raw=mode==='raw'&&i.source!==v.source&&opt?{format:v.source==='field-sleep'?'minutes' as const:'number' as const,unit:opt.unit,min:opt.low,max:opt.high}:{}
+            const raw=mode==='raw'&&i.source!==v.source&&opt?{format:timeFormat(opt),unit:opt.unit,min:opt.low,max:opt.high}:{}
             setMeter({...raw,inputs:m.inputs.map(old=>old.name===v.name?v:old)})
           }}
           remove={mode==='raw'||m.inputs.length<2?undefined:()=>setMeter({inputs:m.inputs.filter(v=>v!==i)})}/>)}
         {mode!=='raw'&&letter&&<button className="textbtn add-variable" onClick={()=>setMeter({inputs:[...m.inputs,newInput(letter,options.find(o=>o.group==='Kirjaukset'&&!m.inputs.some(i=>i.source===o.source))??options[0])]})}><Plus size={16}/> Lisää muuttuja</button>}
         {mode!=='weighted'&&<>
           <h4>Tuloksen esitys</h4>
-          <div className="chips">{(['points','number','minutes'] as const).map((format,i)=><button key={format} aria-pressed={m.format===format} onClick={()=>setMeter({format,min:0,max:format==='minutes'?480:100})}>{['Pisteet','Luku','Kesto (min)'][i]}</button>)}</div>
+          <div className="chips">{(['points','number','minutes','hours'] as const).map((format,i)=><button key={format} aria-pressed={m.format===format} onClick={()=>setMeter({format,min:0,max:format==='hours'?8:format==='minutes'?480:100})}>{['Pisteet','Luku','Aika · min','Aika · h'][i]}</button>)}</div>
           {m.format!=='points'&&<div className="line inputs">
             {m.format==='number'&&<label className="edit-line">Yksikkö<input type="text" maxLength={10} value={m.unit} onChange={e=>setMeter({unit:e.target.value})}/></label>}
             <label className="edit-line">Tyhjä rengas<input type="number" step="any" value={numberValue(m.min)} onChange={e=>setMeter({min:e.target.valueAsNumber})}/></label>

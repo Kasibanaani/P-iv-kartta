@@ -1,3 +1,4 @@
+import {minuteFactor,timeText,readMinutes} from './model.ts'
 import {SpreadControl} from './spread-control.tsx'
 import {type Spread,meanOf,spreadItem} from './spread.ts'
 import {useEffect,useState} from 'react'
@@ -48,7 +49,7 @@ export function Glow({t,n,value,save,focus,exact,compact=false}:{compact?:boolea
   const {visible,ratio,sliding,handlers}=useSlide({min,max,step,value,save,focus})
   const {preview,grip}=useScrub({min,max,step,value,save,tap:exact})
   const reading=preview??visible
-  const text=reading==null?(compact?'–':'Ei kirjattu'):amountText(n,reading)
+  const text=reading==null?(compact?'–':'Ei kirjattu'):n.field?.time?timeText(reading,n.field):amountText(n,reading)
   return <div className={'glow'+(compact?' compact-glow':'')+(visible==null?' blank':'')+(sliding?' sliding':'')} tabIndex={0} role="slider" aria-label={n.label}
     aria-valuemin={min} aria-valuemax={max} aria-valuenow={reading??min} aria-valuetext={text}
     style={{'--filled':100*(preview==null?ratio:clamp((preview-min)/(max-min||1)))+'%','--tone':colors[rootOf(t,n)]} as React.CSSProperties} {...handlers}
@@ -62,6 +63,46 @@ export function Glow({t,n,value,save,focus,exact,compact=false}:{compact?:boolea
   </div>
 }
 function ReadingInput({n,value,bounds,save}:{n:Node,value?:number,bounds:Bounds,save:(value?:number)=>void}){
+  if(n.field?.time)return <TimeReading {...{n,value,bounds,save}}/>
+  return <NumberReading {...{n,value,bounds,save}}/>
+}
+type ReadingProps={n:Node,value?:number,bounds:Bounds,save:(value?:number)=>void}
+function TimeReading({n,value,bounds,save}:ReadingProps){
+  const f=n.field!,factor=minuteFactor(f)
+  const [draft,set]=useState<string>()
+  const [error,warn]=useState(false)
+  const {preview,grip}=useScrub({...bounds,value,save})
+  const shown=preview??value,editing=draft!=null&&preview==null
+  const digits=value==null?'':String(Math.round(value*factor))
+  return <span className="time-reading">
+    <input {...grip} aria-label={'Lukema · '+n.label} aria-invalid={error} type="text" inputMode="numeric"
+      autoComplete="off" placeholder="–" title="Vedä lukemaa tai kirjoita minuutit"
+      data-level={!!n.fill&&shown!=null} style={fillStyle(n.fill,shown,bounds)}
+      value={editing?draft:shown==null?'':timeText(shown,f)}
+      onFocus={e=>{
+        warn(false);set(digits)
+        const el=e.currentTarget
+        requestAnimationFrame(()=>{if(document.activeElement===el)el.select()})
+      }}
+      onChange={e=>set(e.target.value)}
+      onKeyDown={e=>{
+        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();e.currentTarget.value=digits;e.currentTarget.blur()}
+        if(e.key==='Enter')e.currentTarget.blur()
+      }}
+      onBlur={e=>{
+        const text=e.currentTarget.value.trim()
+        set(undefined)
+        if(text===digits||draft==null)return
+        if(!text)return save()
+        const v=readMinutes(text)/factor
+        if(!Number.isFinite(v)||v<bounds.min||v>bounds.max)warn(true)
+        else save(v)
+      }}/>
+    {editing&&<small>min</small>}
+    {error&&<em role="alert">Anna {Math.round(bounds.min*factor)}–{Math.round(bounds.max*factor)} min</em>}
+  </span>
+}
+function NumberReading({n,value,bounds,save}:ReadingProps){
   const [text,set]=useState(String(value??''))
   return <ScrubInput aria-label={'Lukema · '+n.label} type="number" step="any" min={bounds.min} max={bounds.max}
     inputMode="decimal" bounds={bounds} value={text} onChange={e=>set(e.target.value)}
@@ -79,12 +120,12 @@ function Amount({n,t,value,bounds,save,toggle,nudge,children}:{
 }){
   const {preview,grip}=useScrub({...bounds,value,save})
   const shown=preview??value
-  return <div className="log-amount" data-on={value!=null}>
+  return <div className="log-amount" data-time={!!n.field?.time} data-on={value!=null}>
     <button className="amount-face" onClick={toggle}>
       <strong><SymbolIcon t={t} n={n} size={17}/>{n.label}</strong>
       <small {...grip}>{shown==null?'Vakio · '+amountText(n,n.amount):amountText(n,shown)}</small></button>
     <div className="steps"><button disabled={value==null||value<=(n.field!.min??0)} aria-label={'Vähennä '+n.label} onClick={()=>nudge(-1)}><Minus size={16}/></button>
-      <b {...grip} data-level={!!n.fill&&shown!=null} style={fillStyle(n.fill,shown,bounds)}>{shown==null?'–':num(shown)}</b><button aria-label={'Lisää '+n.label} disabled={value===n.field!.max} onClick={()=>nudge(1)}><Plus size={16}/></button></div>
+      <b {...grip} data-level={!!n.fill&&shown!=null} style={fillStyle(n.fill,shown,bounds)}>{shown==null?'–':n.field?.time?timeText(shown,n.field):num(shown)}</b><button aria-label={'Lisää '+n.label} disabled={value===n.field!.max} onClick={()=>nudge(1)}><Plus size={16}/></button></div>
     {children}
   </div>
 }
@@ -117,16 +158,16 @@ export function RecordControl(p:InputProps){
     {mode==='slider'&&<div className="single-slider">
       <Glow n={n} t={t} value={value} focus={focus} save={write} exact={()=>open(true)}/>
       {extra}
-      {exact&&<FieldPicker free f={{...bounds,id:f.key,label:n.label,unit:f.unit,method:'number',summary:'last'}}
+      {exact&&<FieldPicker free f={{...bounds,id:f.key,label:n.label,unit:f.unit,time:f.time,method:'number',summary:'last'}}
         name={n.label} current={value} close={()=>open(false)} save={v=>{open(false);write(v)}}/>}
     </div>}
     {mode==='amount'&&<Amount n={n} t={t} value={value} bounds={bounds} save={write}
-      nudge={delta=>write(+clamp((value??min)+delta,min,f.max).toFixed(4))}
+      nudge={delta=>write(+clamp((value??min)+delta*(f.time?bounds.step:1),min,f.max).toFixed(f.time?10:4))}
       toggle={()=>write(value==null?n.amount??1:undefined)}>
       <button className="skip" onClick={()=>value==null&&p.skip?p.skip():write(value==null?0:undefined)}>{value==null?'Väliin':'Tyhjennä'}</button>{extra}
     </Amount>}
     {mode==='number'&&<div className="line numeric">
-      <label>{n.label} <small>{f.unit}</small>
+      <label>{n.label} {!f.time&&<small>{f.unit}</small>}
         <ReadingInput key={value??'empty'} n={n} value={value} bounds={bounds} save={write}/></label>{extra}
     </div>}
     {mode==='choice'&&<div className="pick-answer">

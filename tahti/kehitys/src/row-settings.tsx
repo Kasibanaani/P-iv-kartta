@@ -1,3 +1,5 @@
+import {TimeUnitChoice,TimeBounds} from './time-unit.tsx'
+import {minuteFactor} from './model.ts'
 import {useRef,useState} from 'react'
 import {ArrowDown,ArrowUp,ChevronRight,Plus,Trash2} from 'lucide-react'
 import {type Data,type Node,reorder} from './tree.ts'
@@ -36,13 +38,13 @@ export function RowSettings({s,n,patch,reset,existing}:{s:Data,n:Node,patch:(p:P
     {fields.length>2&&<small>Rivillä näkyy kaksi ensimmäistä tietoa. Muut löydät rivin kolmesta pisteestä.</small>}
     {fields.map((f,i)=>{
       const change=(p:Partial<RowField>)=>set({fields:fields.map(o=>o===f?{...f,...p}:o)})
-      const used=fieldInUse(s,n,f)
+      const used=fieldInUse(s,n,f),factor=minuteFactor(f)
       return <details key={f.id} className="row-field" ref={el=>{if(el&&!f.label)el.open=true}}>
         <summary><ChevronRight size={16} aria-hidden="true"/>{i+1}. {f.label||'Uusi tieto'} <small>{entryMethods[f.method]}{f.unit?' · '+f.unit:''}</small></summary>
         <div className="row-settings">
           <div className="row-pair">
             <label className="edit-line">Tiedon nimi<input type="text" maxLength={36} value={f.label} onChange={e=>change({label:e.target.value})}/></label>
-            <label className="edit-line">Yksikkö<input type="text" maxLength={16} value={f.unit} onChange={e=>change({unit:e.target.value})}/></label>
+            {!f.time&&<label className="edit-line">Yksikkö<input type="text" maxLength={16} value={f.unit} onChange={e=>change({unit:e.target.value})}/></label>}
           </div>
           <div className="row-pair">
             <label className="edit-line">Kirjaamistapa<select value={f.method} onChange={e=>change({method:e.target.value as RowField['method']})}>
@@ -52,11 +54,14 @@ export function RowSettings({s,n,patch,reset,existing}:{s:Data,n:Node,patch:(p:P
               {Object.entries(fieldSummaries).map(([v,label])=><option key={v} value={v}>{label}</option>)}
             </select></label>
           </div>
+          <TimeUnitChoice field={f} change={unit=>change({...unit,...(unit.time&&!existing&&!f.unit&&f.max===100&&f.step===1&&!f.min?{max:720,step:15}:
+            unit.time?{step:Math.max(1,Math.round(f.step*minuteFactor(unit)))/minuteFactor(unit)}:{})})}/>
           <div className="row-bounds">
-            {(['min','max','step'] as const).map((k,j)=><label key={k} className="edit-line">{['Alaraja','Yläraja','Askel'][j]}
-              <input type="number" inputMode="decimal" step="any" value={Number.isFinite(f[k])?f[k]:''}
-                onChange={e=>change({[k]:e.target.valueAsNumber})}/></label>)}
+            {(['min','max','step'] as const).map((k,j)=><label key={k} className="edit-line">{['Alaraja','Yläraja','Askel'][j]}{f.time?' (min)':''}
+              <input type="number" inputMode="decimal" step="any" value={Number.isFinite(f[k])?(f.time?Math.round(f[k]*factor):f[k]):''}
+                onChange={e=>change({[k]:f.time?Math.round(e.target.valueAsNumber)/factor:e.target.valueAsNumber})}/></label>)}
           </div>
+          {f.time&&<TimeBounds field={f} min={f.min} max={f.max} step={f.step}/>}
           <label className="row-suggest"><input type="checkbox" checked={!!f.suggest} onChange={e=>change({suggest:e.target.checked})}/>Ehdota edellistä arvoa</label>
           <label className="row-suggest"><input type="checkbox" checked={!!f.fill} onChange={e=>change({fill:e.target.checked})}/>Näytä täyttöaste</label>
           {!spec.single&&<label className="row-suggest"><input type="checkbox" checked={!!f.required} onChange={e=>change({required:e.target.checked})}/>Pakollinen tieto</label>}

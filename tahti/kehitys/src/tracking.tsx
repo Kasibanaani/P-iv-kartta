@@ -18,14 +18,14 @@ export function details(store:Data,card:TrackingCard,reader=makeReader(store)){
   const option=reader.option(s)
   const n=treeNode(store.tree,s.replace(/^(score|value):/,''))
   const rate=n&&buttonLike(n)&&!/^(value|score):/.test(s)
-  const minutes=s==='field-sleep'||s.startsWith('value:')&&n?.calc?.format==='minutes'||slot&&descriptor(store,slot).format==='minutes'
+  const minutes=option?.time||s==='field-sleep'||s.startsWith('value:')&&n?.calc?.format==='minutes'||slot&&descriptor(store,slot).format==='minutes'
   const color=slot?slotColor[slot]??'#68dcc2':n?colors[rootOf(store.tree,n)]:'var(--mint)'
   const label=card.label||n?.label||option?.label.split(' › ').at(-1)||'Keskiarvo'
   const unit=rate?'%':option?.unit??''
   const read=(k:string)=>rate?store.days[k]?reader.sample(s,k)===1?100:0:undefined:reader.sample(s,k)
   const Icon=symbolByName(card.icon??(slot?descriptor(store,slot).icon??slotIcons[slot]:undefined))
   const icon=Icon?<Icon size={20}/>:n?<SymbolIcon t={store.tree} n={n} size={20}/>:<ChartSpline size={20}/>
-  const format=(v?:number)=>v==null?'–':minutes?duration(Math.round(v)):(num(v)+' '+unit).trim()
+  const format=(v?:number)=>v==null?'–':minutes?(v<0?'−':'')+duration(Math.round(Math.abs(v)*(unit==='h'?60:1))):(num(v)+' '+unit).trim()
   const at=(k:string)=>rolling(k,read,card)
   const subtitle=s.startsWith('score:')&&card.period===1&&card.method==='mean'?'Päivän pisteet':card.method==='blend'?'Painotettu keskiarvo':card.period===1?'Päivän arvo':card.period+' pv keskiarvo'
   const points=s.startsWith('score:')||s.startsWith('value:')&&n?.calc?.format==='points'||!!slot&&descriptor(store,slot).format==='points'

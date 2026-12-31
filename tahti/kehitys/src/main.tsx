@@ -47,6 +47,7 @@ import './finish.css'
 import './board.css'
 import './instruments.css'
 import './rows.css'
+import './desktop-dock.css'
 import {Today,BoardEditor} from './today.tsx'
 import type {TodayProps} from './board-content.tsx'
 import {Dock} from './dock.tsx'
@@ -94,9 +95,9 @@ function Journal({date,store,edit,add,quick}:{quick:(key:string,n?:Node)=>void,d
   }
   return <>
     <div className="page-title"><h1>Päiväkirja</h1></div>
-    <Dock><select aria-label="Päiväkirjan kortit" value={filter??''} onChange={e=>setFilter(e.target.value||undefined)}>
+    <Dock><div className="dock-end"><select aria-label="Päiväkirjan kortit" value={filter??''} onChange={e=>setFilter(e.target.value||undefined)}>
       <option value="">Kaikki</option>{roots.map(n=><option key={n.id} value={n.id}>{n.label}</option>)}
-    </select><button className="plain" aria-label="Kirjaa" onClick={add}><Plus size={18}/></button></Dock>
+    </select><button className="plain" aria-label="Kirjaa" onClick={add}><Plus size={18}/></button></div></Dock>
     <DayTimeline s={store} date={date} open={n=>quick(date,n)}/>
     {days.slice(0,more).map(({key,entries})=><section className="card journal" key={key}>
       <h2 className="capital">{dateLabel(key,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</h2>
@@ -302,14 +303,16 @@ function App(){
         <button className="plain" aria-label="Edellinen päivä" onClick={()=>select(offset(date,-1))}><ChevronLeft size={18}/></button>
         <button className="date" aria-label={"Valitse päivä · "+dateLabel(date)} onClick={()=>show('calendar')}><CalendarDays size={17}/>
           <span className="long">{dateLabel(date,{weekday:'long',day:'numeric',month:'long'})}</span>
+          {(page==='home'||page==='challenge')&&<span className="relative-date">{date===today?'Tänään':date===offset(today,-1)?'Eilen':dateLabel(date)}</span>}
           <span className="short">{date===today?'Tänään':dateLabel(date,{weekday:'short'})} {dateLabel(date)}</span>
         </button>
         <button className="plain" aria-label="Seuraava päivä" disabled={date>=today} onClick={()=>select(offset(date,1))}><ChevronRight size={18}/></button>
       </div>
         </>}
-        {page==='stats'&&<>
+        {(page==='home'||page==='challenge')&&<div className="dock-end dock-day capital">{dateLabel(date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>}
+        {page==='stats'&&<div className="dock-end">
           <button className="page-link" title="Pisteytys" aria-label="Pisteytys" onClick={explain}><Info size={18}/><span>Pisteytys</span></button>
-          <button className="page-link" aria-label="Päiväkirja" title="Päiväkirja" onClick={()=>go('journal')}><BookOpen size={18}/><span>Päiväkirja</span></button></>}
+          <button className="page-link" aria-label="Päiväkirja" title="Päiväkirja" onClick={()=>go('journal')}><BookOpen size={18}/><span>Päiväkirja</span></button></div>}
         {(page==='tree'||page==='journal')&&<div id="page-actions"/>}
       </div>}
       {tabs.slice(0,2).map(tab)}<button className="add" onClick={()=>show('quick')} aria-label="Uusi kirjaus"><Plus size={26} strokeWidth={2.2}/></button>{tabs.slice(2).map(tab)}

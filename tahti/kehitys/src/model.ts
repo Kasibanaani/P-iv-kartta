@@ -14,7 +14,7 @@ export type Day = Records & Partial<Record<Area,Entry>> & {actions?:Record<strin
 export type Diary = Record<string,Day>
 export type Field = {
   key:string, label:string, unit:string, max:number, step?:number, min?:number,
-  slider?:boolean, ends?:[string,string]
+  time?:boolean, slider?:boolean, ends?:[string,string]
 }
 export const fields:Record<Area,Field[]> = {
   sport:[
@@ -117,9 +117,23 @@ export function duration(minutes:number) {
   const h=Math.floor(minutes/60), m=minutes%60
   return h ? h+' h'+(m?' '+m+' min':'') : m+' min'
 }
+// Existing hours stay in hours, including all formula operands and historical values.
+export type TimeUnit={unit:string,time?:boolean}
+export const hourUnit=(unit:string)=>/^(h|t|hr|hrs|tunti|tuntia|hours?)$/i.test(unit.trim())
+export const minuteFactor=(f:TimeUnit)=>f.time&&hourUnit(f.unit)?60:1
+export const timeText=(v:number,f:TimeUnit)=>{
+  const minutes=Math.round(v*minuteFactor(f))
+  return (minutes<0?'−':'')+duration(Math.abs(minutes))
+}
+export function readMinutes(input:string){
+  const text=input.trim()
+  const clock=/^(\d+)\s*(?::|h)\s*([0-5]?\d)(?:\s*min)?$/i.exec(text)
+  return clock?Number(clock[1])*60+Number(clock[2]):/^-?\d+$/.test(text)?Number(text):NaN
+}
 export const num=(n:number)=>numbers.format(n)
 export function format(value:number|undefined,f:Field){
   if(value==null) return '–'
+  if(f.time)return timeText(value,f)
   if(f.key==='sleep')return duration(value)
   return num(value)+' '+f.unit
 }
