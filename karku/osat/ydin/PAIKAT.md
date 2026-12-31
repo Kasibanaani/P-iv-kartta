@@ -76,3 +76,29 @@ Nimet ja etäisyydet ovat kokeilua. Alla on muotoesimerkki.
   "jarvet":[{"id":"vesi","x":3500,"z":4200,"r":500}]
 }
 ```
+
+## Kokeen käyttäminen
+
+Valitse pääsivulta Koetilat, Maailmakoe C:n lähtöpaikka ja jompikumpi
+aika. Valinta koskee vain uutta koeajoa. Valikko vie takaisin pääsivulle.
+Kartassa Lähialue näyttää tienhaarat ja lähestyvän pysähdyksen.
+Yleiskuvan numerot yhdistävät reittikaavion matkalistaan. Matka lasketaan
+lyhintä tietä, joten se voi olla lyhyempi kuin pääreittiä pitkin ajettu matka.
+
+## Matkanvarret
+
+Kokoaja lukee tiedoston `karku/maailmakoe/matkanvarret.json` (versio 1),
+jos se on mukana koosteessa. `maisemat` vaihtaa tienvierustan kasvillisuutta
+jaksoittain. `kohteet` käyttää samanlaisia taloja, teitä ja puita kuin
+paikkatiedostot. Origo sijaitsee kentän `tie` määrittämällä tiellä.
+`osuus` on matka lähtösolmusta jaettuna koko tien kaaripituudella.
+Paikallinen +z seuraa tien suuntaa kohti loppusolmua ja +x osoittaa oikealle.
+Liittymän piste x = 0 on tiellä myös mutkassa. Ajosuunnan vaihtaminen
+ei käännä paikkaa eikä sen tunnisteita. Sisältöhaaran puuttuessa reitit
+voi silti ajaa ja karttaa käyttää.
+
+Pitkän pohjoisen osuuden voi ajaa kokonaan kumpaankin suuntaan.
+Mahdollinen myöhempi ajan kulumisen valinta voi käyttää osuuksien t5,
+t6 ja t7 solmuja. Tällöin alun ja lopun voisi ajaa itse ja valita
+keskiosan ajamisen tai ajan kulumisen erikseen. Kokeessa ei ole aikahyppyä,
+tehtäväehtoja tai pysyvää tallennusta.

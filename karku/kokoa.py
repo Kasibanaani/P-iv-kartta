@@ -50,7 +50,22 @@ def maailmakoe():
                     sys.exit(f'{nimi}: virheellinen tai toistuva id {avain}')
                 avaimet.add(avain)
         paikat[tunnus]=p
-    return {'CLUETTELO':koodaa(verkko),'CPAIKAT':koodaa(paikat),'CKAYTOSSA':koodaa(bool(verkko))}
+    # Matkanvarret ovat oma sisältöhaaransa. Ohjeet ja sanalliset
+    # kuvaukset jäävät lähteeseen. Koonti tarvitsee vain sijoitustiedot.
+    varsi='../maailmakoe/matkanvarret.json'
+    if verkko and (OSAT/varsi).exists():
+        data=lataa(varsi)
+        if data.get('versio')!=1:sys.exit('Tuntematon matkanvarsien tiedostoversio')
+        tiet={t['id'] for t in verkko['tiet']}
+        for laji in ['kohteet','maisemat']:
+            verkko[laji]=[]
+            for o in data[laji]:
+                if o['tie'] not in tiet:sys.exit(f"{varsi}: tuntematon tie {o['tie']}")
+                verkko[laji].append({k:v for k,v in o.items() if k not in ('nyky','tuleva','kuvaus')})
+    # Luettelon ensimmäiset kymmenen paikkaa ovat aloituspisteitä.
+    lahdot=[[o['id'],o['nimi']] for o in verkko['paikat'][:10]] if verkko else []
+    return {'CLUETTELO':koodaa(verkko),'CPAIKAT':koodaa(paikat),
+            'CKAYTOSSA':koodaa(bool(verkko)),'CLAHDOT':koodaa(lahdot)}
 
 def lohkot():
     # Viisi ensimmäistä ovat sivun lohkot. Loput menevät merkkeihin näiden sisällä, joten järjestys on tärkeä.

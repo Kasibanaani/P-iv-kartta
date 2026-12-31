@@ -115,8 +115,8 @@
       ['?aika=tuleva&hahmo=toka','Naishahmo','Vapaa ajo → Pois kyydistä']
     ];
     if(Maa.maailmakoe)kohteet.push(
-      ['?maailma=c','Maailmakoe C','Vaarojen välissä · nykyaika'],
-      ['?maailma=c&aika=tuleva','Maailmakoe C · Tuhkatuuli','Sama tieverkko tulevaisuudessa']
+      ['?maailma=c','Maailmakoe C','Lähde nykyajassa'],
+      ['?maailma=c&aika=tuleva','Maailmakoe C · Tuhkatuuli','Lähde tulevaisuudessa']
     );
     dialog('kokeilut','Koetilat','<nav id="trialList" aria-label="Valitse peli tai koetila"></nav>',[['Takaisin',close,1]],true);
     for(const [haku,nimi,ohje] of kohteet){
@@ -124,6 +124,22 @@
       linkki.href=location.pathname+haku;
       if(haku===location.search)linkki.setAttribute('aria-current','page');
       text(vihje,ohje);linkki.append(nimi,vihje);$('trialList').append(linkki);
+    }
+    // Lähtöpaikka kuuluu vain näihin kahteen koelinkkiin. Sitä ei
+    // tallenneta eikä valinta siirrä jo käynnissä olevaa peliä.
+    if(Maa.maailmakoe){
+      const laatikko=document.createElement('label'),valinta=document.createElement('select');
+      const linkit=[...$('trialList').querySelectorAll('a')].filter(a=>a.search.startsWith('?maailma=c'));
+      const haku=linkit.map(a=>a.search),lahdot=/*CLAHDOT*/;
+      laatikko.style.cssText='grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;color:var(--gold);font-weight:650;font-size:14px;margin-top:6px';
+      valinta.id='cLahto';
+      valinta.style.cssText='flex:1;min-height:44px;min-width:145px;border:1px solid #fbeede44;border-radius:6px;padding:6px;color:#fff9ef;background:#412b45;font-size:16px';
+      for(const [id,nimi] of lahdot)valinta.add(new Option(nimi,id));
+      valinta.onchange=()=>linkit.forEach((a,i)=>{
+        a.href=location.pathname+haku[i]+(valinta.selectedIndex?'&kohde='+encodeURIComponent(valinta.value):'');
+      });
+      laatikko.append('Maailmakoe C · lähtöpaikka',valinta);
+      linkit[0].before(laatikko);
     }
     $('trialList').firstChild.focus({preventScroll:true});
   }

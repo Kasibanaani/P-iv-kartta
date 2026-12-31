@@ -27,15 +27,27 @@
     const suoaste=(a,b,z)=>smooth((a+.28*b-.79+(C?.22*suovyohyke(z):0))*6);
     function alue(x,z){
       const X=x+origo.x,Z=z+origo.z,n=pohjoinen(Z),a=kohina(X/327+27,Z/392),b=kohina(X/129,Z/119+31);
-      const suo=suoaste(a,b,Z);
+      let suo=suoaste(a,b,Z),tiheys=1;
       let pelto=(1-n)*smooth((.52-a-.29*b)*7);
       if(C){
         const vilja=1-smooth((Z-15200)/13400),harju=smooth((Z-35000)/12500);
         pelto=(1-.92*harju)*smooth((.52+.17*vilja-a-.29*b)*7);
+        const side=C.maisema&&lahin(x,z,80);
+        if(side?.jakso){
+          const {puoli,laji}=side.jakso;
+          const v=(x-side.x)*side.dz-(z-side.z)*side.dx;
+          const paino=(puoli?smooth((v*puoli+5)/25):1)*smooth((80-side.d)/30);
+          if(laji==='pelto'||laji==='niitty')pelto=lerp(pelto,laji==='pelto'?.87:.35,paino);
+          if(laji==='suo')suo=lerp(suo,.85,paino);
+          if(laji==='metsa'||laji==='metsatie'){pelto*=1-paino;tiheys+=.16*paino}
+          if(laji==='ranta'||laji==='niitty'||laji==='kuru')tiheys*=1-.74*paino;
+          if(laji==='tunturi'||laji==='rakka')tiheys*=1-.95*paino;
+          if(laji==='harju'||laji==='vaara')tiheys*=1-.28*paino;
+        }
         const p=cSeutu(x,z);
         if(p)pelto*=smooth((max(abs(x-p.x),abs(z-p.z))-p.r)/58);
       }
-      const metsa=(.52+.48*b)*(1-.82*suo)*(1-.95*pelto)*(1-.56*n);
+      const metsa=tiheys*(.52+.48*b)*(1-.82*suo)*(1-.95*pelto)*(1-.56*n);
       return {suo,pelto,metsa,pohjoinen:n};
     }
     const vesisto=C?cRuudukko(jarvet,p=>1.6*p.r):null;
@@ -67,7 +79,10 @@
 
     // Yhteinen lähtötaso myös eri teiden solmukohdissa. Pihan korkeus
     // ratkaistaan maailmasta ennen yhdenkään tiekaaren tai talon lisäämistä.
-    if(C)for(const p of C.solmut.values())p.y=max(2.1,maa(p.x,p.z,false)+.4);
+    if(C)for(const p of C.solmut.values()){
+      p.y=max(2.1,maa(p.x,p.z,false)+.4);
+      if(p.laji==='keskus')cRanta(p,jarvet);
+    }
 
     // Karkeat kaaret luetteloa varten. Pinta, korkeuskäyrä ja suunta arvioidaan
     // vasta haetussa pisteessä. Näin tie ei tarvitse 50 km:n tarkkaa nauhaa.
@@ -106,9 +121,9 @@
         const a=C.solmut.get(tie.alku||tie.kylassa),b=C.solmut.get(tie.loppu||tie.kylassa);
         for(const p of solmut){
           const v=p.s<s*.5?a:b,d=min(p.s,s-p.s);
-          p.h=tie.paikallinen?v.y:lerp(v.y,p.h,smooth((d-310)/480));
+          p.h=tie.paikallinen?(tie.piha??v.y):lerp(v.y,p.h,smooth((d-310)/480));
         }
-        if(!tie.paikallinen)cTasaaTie(solmut,a.y,b.y);
+        if(!tie.paikallinen)cTasaaTie(solmut,a.y,b.y,tie);
       }else if(!liitos&&tie===polut[0]){
         const a=L.main.at(-1);alku.dx=a.dx;alku.dz=a.dz;
         const y=L.height(a.x,a.z),dy=y-L.height(a.x-a.dx,a.z-a.dz);
@@ -146,6 +161,7 @@
         return C?cPoikkileikkaus(tie,s,p):p;
       };
       for(const o of paikat)if(o.tie===tie.id)Object.assign(o,tie.piste(o.s));
+      if(C&&!tie.paikallinen)cSivut(C,tie);
     }
     function piste(a,b,l,t){
       const x=kuutio(a.x,b.x,a.dx*l,b.dx*l,t),z=kuutio(a.z,b.z,a.dz*l,b.dz*l,t);
@@ -177,6 +193,10 @@
       if(!osa)return null;
       const {tie,a,b,l}=osa,p=piste(a,b,l,t0);
       p.id=tie.id;p.w=tie.w;p.kind=tie.kind;p.d=sqrt(paras);
+      if(C&&tie.jaksot?.length){
+        const f=p.s/tie.length;
+        p.jakso=tie.jaksot.find(j=>f>=j.alku&&(f<j.loppu||j.loppu===1));
+      }
       return C?cPoikkileikkaus(tie,p.s,p):p;
     }
     // Päädyn poikittainen kallistus ja pituuskaltevuus jatkuvat saumatta.
@@ -184,8 +204,17 @@
       return !C&&z>=930&&z<950&&abs(x-58)<90?lerp(L.height(x,z),y,smooth((z-930)/20)):y;
     }
     // Läheisen keskuksen ja järvien haku pysyy paikallisena.
-    const keskukset=C?cRuudukko([...C.solmut.values()],p=>p.r+190):null;
-    function cSeutu(x,z){return keskukset(x,z)[0]}
+    const keskukset=C?cRuudukko(paikat.filter(p=>p.laji!=='jarvi'),p=>p.ranta?p.ranta.loppu+195:p.r+190):null;
+    function cSeutu(x,z){
+      const lista=keskukset(x,z);
+      if(lista.length<=1)return lista[0];
+      let lahin,d=Infinity;
+      for(const p of lista){
+        const q=max(abs(x-p.x),abs(z-p.z))-p.r;
+        if(q<d){lahin=p;d=q}
+      }
+      return lahin;
+    }
     function height(x,z){
       const vanha=laakso(x,z);
       if(vanha===1)return L.height(x,z);
@@ -197,7 +226,8 @@
         const q=cSeutu(x,z);
         if(q){
           const d=max(abs(q.x-x),abs(q.z-z));
-          h=lerp(q.y,h,smooth((d-q.r-8)/180));
+          h=lerp(q.y,h,smooth((d-q.r-8)/(q.laji==='kohde'?82:180)));
+          if(q.ranta)h=cPoukamassa(q,x,z,h);
         }
       }
       if(!p)return h;

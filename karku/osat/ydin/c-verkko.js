@@ -1,7 +1,7 @@
   // Luettelo ja paikkakohtaiset korttelit pakataan HTML:ään. Ne luetaan
   // vasta maailmakokeessa. Reitin muokkaus ei muuta muiden paikkojen avaimia.
   function cLuettelo(){
-    const {siemen,paikat,tiet,jarvet=[],kohteet=[]}=/*CLUETTELO*/;
+    const {siemen,paikat,tiet,jarvet=[],kohteet=[],maisemat=[]}=/*CLUETTELO*/;
     const korttelit=/*CPAIKAT*/,polut=[],solmut=new Map();
     for(const p of paikat){
       const valissa=['yhtyma','vaijerikentta','kaikukuru'].includes(p.id);
@@ -39,6 +39,7 @@
       const a=solmut.get(t.alku),b=solmut.get(t.loppu);
       const pts=[...paaty(a,b),...t.pisteet,...paaty(b,a).reverse()];
       lisaa({id:t.id,nimi:t.nimi||b.nimi,alku:a.id,loppu:b.id,pts,w:/^t[1-7]$/.test(t.id)?3.4:2.85,kind:t.sora?2:0,
+        jaksot:maisemat.filter(q=>q.tie===t.id),pysakit:kohteet.filter(q=>q.tie===t.id),
         kapeaAlku:kapea(a.id),kapeaLoppu:kapea(b.id)});
     }
     function katu(p,id,pts,w,sora){
@@ -51,7 +52,7 @@
       for(const t of p.data?.tiet||[])katu(p,t.id,t.pisteet,(t.leveys??5)/2,t.sora||kapea(p.id));
     }
     for(const j of jarvet)paikat.push({...j,laji:'jarvi'});
-    return {siemen,paikat,polut,solmut,kohteet};
+    return {siemen,paikat,polut,solmut,maisema:!!maisemat.length};
   }
 
   // Kapealle metsätielle vaihdetaan noin kuusi kilometriä ennen kylää.
@@ -66,15 +67,31 @@
   // Korkeuskäyrä leikataan molempiin ajosuuntiin ennen interpolointia.
   // Palauta solmujen tasot myös jyrkässä vaaranrinteessä. Kaikki liittyvät
   // ajoradat ja korttelin pinta pysyvät samassa tasossa.
-  function cTasaaTie(A,alku,loppu){
+  function cTasaaTie(A,alku,loppu,tie){
     const raja=.08,n=A.length-1,s=A[n].s;
+    // Yhteinen taso levikkeelle, pihalle ja liittymille. Suora
+    // pituusprofiili jatkuu liittymän yli myös käännyttäessä takaisin.
+    for(const k of tie.pysakit){
+      k.s=k.osuus*s;
+      const i=A.findIndex(p=>p.s>=k.s);
+      if(i<1||k.s<400||k.s>s-400)throw Error(k.id+' liian lähellä solmua');
+      const h=A[i].h;
+      for(let j=i-1;j>=0&&A[j].s>=k.s-390;j--)taso(A[j]);
+      for(let j=i;j<A.length&&A[j].s<=k.s+390;j++)taso(A[j]);
+      function taso(p){
+        const d=abs(p.s-k.s);
+        p.h=lerp(h,p.h,smooth((d-165)/225));
+        if(d<165)p.piha=k;
+      }
+    }
+    const nousu=(p,q)=>p.piha&&p.piha===q.piha?0:raja*abs(p.s-q.s);
     for(let i=1;i<=n;i++){
       const p=A[i],q=A[i-1];
-      p.h=min(p.h,q.h+raja*(p.s-q.s));
+      p.h=min(p.h,q.h+nousu(p,q));
     }
     for(let i=n-1;i>=0;i--){
       const p=A[i],q=A[i+1];
-      p.h=min(p.h,q.h+raja*(q.s-p.s));
+      p.h=min(p.h,q.h+nousu(p,q));
     }
     for(const p of A)p.h=max(p.h,alku-raja*max(0,p.s-310),loppu-raja*max(0,s-p.s-310));
     const korkeus=A.map(p=>p.h);
@@ -113,6 +130,52 @@
       }
     }
     return (x,z)=>haku.get(floor(x/1024))?.get(floor(z/1024))||tyhja;
+  }
+
+  // Matkanvarren paikallinen z-akseli on reitin tangentti, x-akseli
+  // sen oikea normaali. Keskiviivan liitokset seuraavat tarkkaa kaarta.
+  function cSivut(C,tie){
+    for(const k of tie.pysakit){
+      const {s,id,nimi}=k,{x,z,y,dx,dz}=tie.piste(s);
+      const suunta=atan2(dx,dz);
+      let r=28;
+      function sijoita(q){
+        r=max(r,hypot(q.x,q.z)+12);
+        return {...q,x:q.x*dz+q.z*dx,z:q.z*dz-q.x*dx,a:suunta+(q.a||0)};
+      }
+      const data={talot:(k.talot||[]).map(sijoita),puut:(k.puut||[]).map(sijoita)};
+      for(const katu of k.tiet||[]){
+        const pts=katu.pisteet.map(([u,v])=>{
+          if(!u){const q=tie.piste(s+v);return [q.x,q.z]}
+          const a=sijoita({x:u,z:v});
+          return [x+a.x,z+a.z];
+        });
+        C.polut.push({id:id+'/'+katu.id,nimi,paikallinen:true,piha:y,liittyma:{tie:tie.id,s},
+          pts,w:(katu.leveys??4)/2,kind:katu.sora?2:0});
+      }
+      C.paikat.push({id,nimi,laji:'kohde',tie:tie.id,s,x,y,z,r,data,jarvi:k.jarvi});
+    }
+  }
+
+  // Koillis- ja itärantojen poukamat yhdistyvät K1:n lähimpään veteen.
+  // Jätä vähintään 190 metriä tasaista maata jokaisen korttelin puolelle.
+  function cRanta(p,jarvet){
+    let d=500;
+    for(const j of jarvet){
+      const x=j.x-p.x,z=j.z-p.z,l=hypot(x,z);
+      if(l-j.r>=d||l===0)continue;
+      d=l-j.r;
+      p.ranta={dx:x/l,dz:z/l,raja:190*l/max(abs(x),abs(z)),loppu:d+210};
+      p.y=2.1;
+    }
+  }
+  function cPoukamassa(p,x,z,h){
+    const {dx,dz,raja,loppu}=p.ranta;
+    const u=(x-p.x)*dx+(z-p.z)*dz,v=(z-p.z)*dx-(x-p.x)*dz;
+    if(u<=raja||u>=loppu||abs(v)>195)return h;
+    const syvyys=lerp(p.y,-4,smooth((u-raja)/44));
+    const paino=(1-smooth((abs(v)-65)/130))*smooth((loppu-u)/110);
+    return lerp(h,min(h,syvyys),paino);
   }
 
   function cTienvarsi(C,V){
