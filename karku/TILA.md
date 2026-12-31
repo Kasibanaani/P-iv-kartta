@@ -1,12 +1,30 @@
 # Karku
 
-Vaihe: kokeilu · Versio: 8 (tasainen lento-ohjaus ja lentokamera, omat säädöt). Pohja kahdelle ajalle ja kahdelle hahmolle valmis, Tuhkatuuli-koekenttä julkaistu; oletusnäkymä ja nykyajan tuntuma ennallaan · Päivitetty: 30.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
+Vaihe: kokeilu · Versio: 8 (tasainen lento-ohjaus ja lentokamera, omat säädöt). Pohja kahdelle ajalle ja kahdelle hahmolle valmis, Tuhkatuuli-koekenttä julkaistu; oletusnäkymä ja nykyajan tuntuma ennallaan · Päivitetty: 31.12.2026 · Käyttölinkki: https://kasibanaani.github.io/P-iv-kartta/karku/
 
 Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä laaksossa, ennen kuin yö tulee. Oma pelinsä: Lautturi on ennallaan. Paikat ovat keksittyjä.
 
 **Jatkaja lukee ensin:** [PERUSOHJE.md](PERUSOHJE.md) (missä mikäkin on, ilme, liike, tuntuma, mitä ei tehdä) ja [TYONJAKO.md](TYONJAKO.md).
 
 **Maailman jatkaminen:** [MAAILMA.md](MAAILMA.md) (kylät, tiet, värit, mitat, kuorma) ja mallikuvat kansiossa [mallit](mallit). Kuvat omasta työstä: `node tyokalut/kuvaa.cjs karku maisema`.
+
+## Sarjakatselut
+
+Valitse aikakausi haluamasi sarjan riviltä. Katselu alkaa ensimmäisen mallin edestä. Rakennusrivin lopussa on tuttu vertailutalo. Katselu ei muuta pelitallennusta. Päävalikon Koetilat näyttää edelleen kahdeksan aiempaa valintaa.
+
+| Sarja | Mallipareja | Nykyaika | Tuhkatuuli | Julkaisu |
+|---|---:|---|---|---|
+| Erämaa | 8 | [Avaa nykyajassa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=eramaa) | [Avaa Tuhkatuulessa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=eramaa&aika=tuleva) | [0e432aa8](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52942730928) |
+| Järvenrannat | 8 | [Avaa nykyajassa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=jarvenrannat) | [Avaa Tuhkatuulessa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=jarvenrannat&aika=tuleva) | [1e8803de](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52948037033) |
+| Maatilat | 7 | [Avaa nykyajassa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=maatilat) | [Avaa Tuhkatuulessa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=maatilat&aika=tuleva) | [67a3c5a1](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52954429559) |
+
+Emil hyväksyi kahdeksan ensimmäistä malliparia 31.12.2026 ja toivoi erivärisiä taloja. Näissä sarjoissa on yhteensä 23 malliparia. Ne näkyvät vain katselussa. Laakson paikat pysyivät ennallaan.
+
+Kaikki 12 vakiotestiosiota menivät läpi jokaisessa liitoksessa alkuperäisillä rajoilla. Erämaan ikkunatesti ja kahden muun sarjan kuormatesti vaativat erillisajoja. Jaetun koneen käynnistysajat vaihtelivat myös lähtöversioissa. Nykyajan kahdeksan maiseman kooste säilyi tavulleen samana. WebKitin kuudessa kuvaparissa liitosta kohti oli 0 pikselieroa.
+
+Chromiumissa ja WebKitissä mallit syntyivät vasta katselussa ja vapautuivat etäännyttäessä sekä pysty- että vaakaruudulla. Mallien koodi ja mitat tulevat sivun mukana. Pääpelin alussa käytössä oli 0 sarjamallia. WebKitin koekenttätestin suurimmat lukemat olivat tiellä 293 piirtokutsua ja 533 747 kolmiota, metsäpolulla 280 ja 554 880. Kaikki kolme pelijulkaisua läpäisivät Pagesin kolme vaihetta.
+
+Fyysinen iPhone on vielä kokeilematta. Tarkista sillä avautuminen, liikkuminen, värit ja vaihtuminen kaukomalliin. Sarjojen lisääminen Koetilat-valikkoon edellyttää erillistä muutosta tiedostoon `osat/ydin/ohjaus.js`.
 
 ## Tuhkatuuli · julkaistu koekenttä 29.12.2026
 
