@@ -8,9 +8,38 @@ Itse rakennetulla moottoripyörällä karkuun zombeja vuorten ympäröimässä l
 
 **Maailman jatkaminen:** [MAAILMA.md](MAAILMA.md) (kylät, tiet, värit, mitat, kuorma) ja mallikuvat kansiossa [mallit](mallit). Kuvat omasta työstä: `node tyokalut/kuvaa.cjs karku maisema`.
 
+## Maailmakoe C
+
+[Aja nykyajassa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c) · [Aja Tuhkatuulessa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&aika=tuleva)
+
+Valitse päävalikosta **Koetilat → Maailmakoe C · lähtöpaikka** ja napauta haluamaasi aikakautta. Suorat aloituslinkit vievät Tähkäriviin. Avaa tauolla **Lähialue** nähdäksesi lähikadut ja liittymät tai **Yleiskuva** nähdäksesi koko tieverkon. Matkalista näyttää lyhimmän matkan tietä pitkin. **Valikko** palauttaa pääpeliin. Koe ei muuta tallennusta.
+
+| Lähtöpaikka | Nykyaika | Tuhkatuuli |
+|---|---|---|
+| C01 Tähkärivi | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=tahkarivi) | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=tahkarivi&aika=tuleva) |
+| C02 Mutkaposti | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=mutkaposti) | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=mutkaposti&aika=tuleva) |
+| C03 Mittarinne | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=mittarinne) | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=mittarinne&aika=tuleva) |
+| C04 Turvelaituri | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=turvelaituri) | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=turvelaituri&aika=tuleva) |
+| C05 Laitos | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=laboratorio) | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=laboratorio&aika=tuleva) |
+| C06 Viuluketo | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=viuluketo) | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=viuluketo&aika=tuleva) |
+| C07 Kelloharju | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=kelloharju) | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=kelloharju&aika=tuleva) |
+| C08 Ruuhinotko | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=ruuhinotko) | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=ruuhinotko&aika=tuleva) |
+| C09 Savikello | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=savikello) | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=savikello&aika=tuleva) |
+| C10 Riekkoaita | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=riekkoaita) | [Avaa](https://kasibanaani.github.io/P-iv-kartta/karku/?maailma=c&kohde=riekkoaita&aika=tuleva) |
+
+Kymmenen lähtöpaikkaa, 16 yhdystietä, 95 paikallistietä, 83 maisemajaksoa ja 62 tienvarsikohdetta. Kokeen pääreitti on 884,953 km ja yhdystiet yhteensä 1 122,608 km. Paikat, nimet ja matkat ovat alustavia. Laakso ja Koetie säilyivät ennallaan.
+
+WebKit ja Chromium avasivat kaikki 20 paikkalinkkiä. Tallennus pysyi ennallaan, ja kahdeksan aiemman valinnan kuvat vastasivat lähtöversiota pikselilleen molemmissa selaimissa. Molemmissa ajoissa tarkistettiin 12 283 paikallistien kohtaa ja ajettiin 56,011 km:n otos. Kaikki 36 paluuvertailua 10–1 000 km:n etäisyyksillä täsmäsivät. Eri mittauksissa suurimmat lukemat olivat 217 piirtokutsua ja 349 566 kolmiota.
+
+Alkuperäiset 12 testiosiota läpäisivät sovitut rajat. Ensimmäisessä kuormakokeessa laskenta-askel vei 0,509 ms ja ylitti 0,500 ms:n rajan. Erillisajossa lähtöversio käytti 0,456 ms ja uusi koonti 0,455 ms.
+
+Fyysisellä iPhonella on vielä tarkistettava käynnistys, kartan käyttö, opasteiden luettavuus, liittymien sujuvuus ja pitkän ajon muistinkäyttö. Koko tieverkkoa ei ajettu läpi.
+
+Peliversio `136fa238da8b7384d485d46ae009beefe901fdc6` · [Pages 53034598633](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/53034598633) · [Paikkatiedostojen ohje](osat/ydin/PAIKAT.md)
+
 ## Sarjakatselut
 
-Valitse aikakausi haluamasi sarjan riviltä. Katselu alkaa ensimmäisen mallin edestä. Rakennusrivin lopussa on tuttu vertailutalo. Katselu ei muuta pelitallennusta. Päävalikon Koetilat näyttää edelleen kahdeksan aiempaa valintaa.
+Valitse aikakausi haluamasi sarjan riviltä. Katselu alkaa ensimmäisen mallin edestä. Rakennusrivin lopussa on tuttu vertailutalo. Katselu ei muuta pelitallennusta. Sarjakatselut avautuvat tämän taulukon linkeistä.
 
 | Sarja | Mallipareja | Nykyaika | Tuhkatuuli | Julkaisu |
 |---|---:|---|---|---|
@@ -23,7 +52,7 @@ Valitse aikakausi haluamasi sarjan riviltä. Katselu alkaa ensimmäisen mallin e
 | Keskusta | 8 | [Avaa nykyajassa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=keskusta) | [Avaa Tuhkatuulessa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=keskusta&aika=tuleva) | [677be1df](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52984034661) |
 | Teollisuus | 8 | [Avaa nykyajassa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=teollisuus) | [Avaa Tuhkatuulessa](https://kasibanaani.github.io/P-iv-kartta/karku/?sarja=teollisuus&aika=tuleva) | [310a4b97](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/52988015294) |
 
-Emil hyväksyi kahdeksan ensimmäistä malliparia 31.12.2026 ja toivoi erivärisiä taloja. Kahdeksassa sarjassa on yhteensä 63 malliparia. Ne näkyvät vain katselussa. Laakson paikat pysyivät ennallaan.
+Emil hyväksyi kahdeksan ensimmäistä malliparia 31.12.2026 ja toivoi erivärisiä taloja. Kahdeksassa sarjassa on yhteensä 63 malliparia. Maailmakoe C käyttää myös sarjojen malleja. Laakson paikat pysyivät ennallaan.
 
 Kaikki 12 vakiotestiosiota läpäisivät alkuperäiset rajat. Ensimmäisissä viidessä sarjassa osa kokeista tarvitsi erillisajon. Mökit, Keskusta ja Teollisuus läpäisivät kaikki osiot heti. Näissä kolmessa rinnakkainen maisemakuvaus ylitti 30 sekuntia. Peräkkäin kuvattu kahdeksan maiseman kooste säilyi tavulleen samana, ja WebKitin kuudessa kuvaparissa sarjaa kohti oli 0 pikselieroa.
 
@@ -31,7 +60,7 @@ Mökit, Keskusta ja Teollisuus toimivat nykyajassa ja Tuhkatuulessa sekä WebKit
 
 Käynnistysajat vaihtelivat jaetulla testikoneella. Keskustan lisäyksessä ensimmäisen ruudun mediaani nousi WebKitissä 8,34 sekunnista 9,46 sekuntiin ja laski Chromiumissa 6,41 sekunnista 5,62 sekuntiin. Kummassakin selaimessa mitattiin kahdeksan paria vuorotellen. Teollisuuden lisäyksen jälkeen neljän parin mediaanit olivat WebKitissä 8,29 s ja Chromiumissa 4,23 s.
 
-Chromiumissa ja WebKitissä mallit syntyivät vasta katselussa ja vapautuivat etäännyttäessä sekä pysty- että vaakaruudulla. Mallien koodi ja mitat tulevat sivun mukana. Pääpelin alussa käytössä oli 0 sarjamallia. WebKitin koekenttätestin suurimmat lukemat olivat tiellä 293 piirtokutsua ja 533 747 kolmiota, metsäpolulla 280 ja 554 880. Kaikki kahdeksan pelijulkaisua läpäisivät Pagesin kolme vaihetta.
+Chromiumissa ja WebKitissä mallit syntyivät vasta tarvittaessa ja vapautuivat etäännyttäessä sekä pysty- että vaakaruudulla. Mallien koodi ja mitat tulevat sivun mukana. Pääpelin alussa käytössä oli 0 sarjamallia. WebKitin koekenttätestin suurimmat lukemat olivat tiellä 293 piirtokutsua ja 533 747 kolmiota, metsäpolulla 280 ja 554 880. Kaikki kahdeksan pelijulkaisua läpäisivät Pagesin kolme vaihetta.
 
 Fyysinen iPhone on vielä kokeilematta. Tarkista sillä erityisesti käynnistymisnopeus, liikkuminen, värit ja vaihtuminen kaukomalliin. Sarjojen lisääminen Koetilat-valikkoon edellyttää erillistä muutosta tiedostoon `osat/ydin/ohjaus.js`.
 
@@ -71,7 +100,7 @@ T/V/R/L liitetty yksi kerrallaan, julkaistu pelin commit `f756e3309373f9a7574169
 - **Tarkkuus elää etäisyyden ja korkeuden mukaan:** puut muuttavat muotoaan ja ääriviivaansa liukuen (täysin tarkka noin 10 metrissä), ruoho häviää alta noustessa ja palaa laskeutuessa, puut ja zombit kevenevät ylhäältä katsottuna, ja usva ohenee korkealla. Vuorten taakse piiloon jääviä maastolaattoja ei piirretä.
 - **Säädöt** kuten Kuurassa: ohjausherkkyys, kameran herkkyys, suunnan seuranta, kameran etäisyys. Lentämiselle omat kolme. Tauolla kartta.
 - **Ei tankkausta** (Emilin päätös 28.12.2026).
-- **Koetilat.** Peli avautuu edelleen nykyiseen laaksoon tutulla hahmolla. Päävalikon Koetilat-painike avaa kahdeksan valintaa. Ensimmäinen on pääpeli ja muut seitsemän ovat kokeiluja. Myös suorat osoitteet toimivat. Kokeilut eivät muuta pääpelin tallennusta. Naishahmolla on haalistunut takki ja kuluneet kengät. Kasvot ovat vielä tilapäiset.
+- **Koetilat.** Peli avautuu edelleen nykyiseen laaksoon tutulla hahmolla. Koetiloissa ovat kahdeksan aiempaa valintaa sekä Maailmakoe C:n lähtöpaikka ja kaksi aikakautta. Myös suorat osoitteet toimivat. Kokeilut eivät muuta pääpelin tallennusta. Naishahmolla on haalistunut takki ja kuluneet kengät. Kasvot ovat vielä tilapäiset.
 
 Tallennus: `karku:v1` = `{v, prefs, level, sound, best, saved}`.
 

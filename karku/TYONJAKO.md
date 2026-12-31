@@ -139,7 +139,7 @@ S4:n ja T:n haaroissa on vain löydöksiä tai testejä. Niihin riittävät kohd
 
 ## 7b. Uusi ympäristö- ja moottoriaalto (29.12.2026 klo 22.30)
 
-Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, ydintiedostojen omistajuutta ja rinnakkaisten istuntojen määrää koskevan rajauksen **vain näissä tehtävissä**. Muut säännöt, erityisesti nykyisen pelin säilyttäminen, yhden tiedoston omistajuus, erilliset haarat ja testit, jäävät voimaan. Ei uusia lopullisia paikkoja ennen Emilin valintaa. Nykyinen kartta siirrettävissä; ei ennalta päätettyä maailmankokorajaa. Kokeiluilla on omat osoitteensa. M1c:n Koetilat-valikko näyttää pääpelin ja seitsemän julkaistua kokeilua. Keskeneräiset työt pysyvät piilossa.
+Emil hyväksyi tämän kierroksen. Tämä kohta syrjäyttää aiemman aaltoja, ydintiedostojen omistajuutta ja rinnakkaisten istuntojen määrää koskevan rajauksen **vain näissä tehtävissä**. Muut säännöt, erityisesti nykyisen pelin säilyttäminen, yhden tiedoston omistajuus, erilliset haarat ja testit, jäävät voimaan. Ei uusia lopullisia paikkoja ennen Emilin valintaa. Nykyinen kartta siirrettävissä; ei ennalta päätettyä maailmankokorajaa. Kokeiluilla on omat osoitteensa. M1c:n kahdeksan valintaa säilyvät Maailmakoe C:n rinnalla. Keskeneräiset työt pysyvät piilossa.
 
 | Tunnus | Tehtävä | Haara | Omat tiedostot | Tila / odottaa |
 |---|---|---|---|---|
@@ -170,6 +170,27 @@ M1 on ainoa ydintiedostojen omistaja tässä aallossa, myös Clauden aiemmin omi
 | eramaa | `karku/sarja-eramaa` | `osat/sarjat/eramaa/` | 8 paria julkaistu, lähde `8f3cb325`, main `0e432aa8`, Pages 52942730928 |
 
 Kuormarajat ja nykyisen pelin kuvavertailu samat kuin ennen. Uutta kuvaa saa ladata vain P1:n avautuvassa erillisessä näkymässä (WebP, tavoite alle 300 kt); ei uusia kirjastoja. Laitoksen sisäkameran poikkeus on mahdollinen vain siellä, ei ulkona. Tässä aallossa ei käsitellä juonta julkisessa repossa.
+
+## 7c. Maailmakoe C · 31.12.2026
+
+**Julkaistu** päähaarassa `136fa238da8b7384d485d46ae009beefe901fdc6` · [Pages 53034598633](https://github.com/Kasibanaani/P-iv-kartta/actions/runs/53034598633) · [Lähtöpaikat ja testitulokset](TILA.md#maailmakoe-c)
+
+Emil hyväksyi alustavan ajettavan kokeen 31.12.2026. Kymmenen lähtöpaikkaa ja matkanvarret ovat käytössä molempina aikoina. Paikkojen lopulliset nimet, sijainnit ja mitat ovat avoinna. Pääpelin laakso ja erillinen Koetie säilyvät. Fyysinen iPhone-koe on vielä tekemättä.
+
+| Osuus | Lähdehaara | Tarkistettu commit |
+|---|---|---|
+| M1d ja K1:n karttatiedot | `karku/m1d` | `0dff5d4b` |
+| Matkanvarret | `karku/maailmakoe-matkanvarret` | `81313211` |
+| C01 | `karku/maailmakoe-u01` | `0aafb29b` |
+| C02 | `karku/maailmakoe-u02` | `252f82b6` |
+| C03 | `karku/maailmakoe-u03` | `4c05cac6` |
+| C04 | `karku/maailmakoe-u04` | `3c8ef3ad` |
+| C05 | `karku/maailmakoe-u05` | `f25c1f1c` |
+| C06 | `karku/maailmakoe-u06` | `36bfb929` |
+| C07 | `karku/maailmakoe-u07` | `7fceab53` |
+| C08 | `karku/maailmakoe-u08` | `1fa74eea` |
+| C09 | `karku/maailmakoe-u09` | `76a1461e` |
+| C10 | `karku/maailmakoe-u10` | `7f1fa616` |
 
 ## 8. Aloitusviestit
 
