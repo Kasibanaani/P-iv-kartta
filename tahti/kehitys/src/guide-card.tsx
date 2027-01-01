@@ -144,7 +144,7 @@ export function CardFlow({s,date,d,recent,edit,save,leave,failed}:Base&{d:CardDr
           }
           set(next)
         }}/>)}</div>}
-    {page==='values'&&<div className="metric-section"><ValueFields isNew={!d.before} s={s} n={n} frozen={frozen} patch={patch} existingRows={!!d.before?.rowSpec} reset={()=>{}}/></div>}
+    {page==='values'&&<div className="metric-section"><ValueFields old={d.before} s={s} n={n} frozen={frozen} patch={patch} reset={()=>{}}/></div>}
     {page==='time'&&<TimeChoice t={t} n={n} patch={patch}/>}
     {page==='intent'&&<div className="guide-list">
       <LinkRow icon={<Flag size={19}/>} selected={!!n.plan} label="Aion" note="Näytä aikomus omana painikkeenaan kirjauksissa." click={()=>patch({plan:!n.plan})}/>

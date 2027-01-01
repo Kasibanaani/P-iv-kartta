@@ -7,7 +7,8 @@ import {isBlank,type Tree,type Node,type Kind,type Data,amountText,goalValue,per
 import {areas,duration,localKey,timeUnitFor,minuteFactor} from './model.ts'
 import {formSections,saveView,setMembership} from './views.ts'
 import {FormMembership} from './form-membership.tsx'
-import {TimeInput} from './time-unit.tsx'
+import {savedTimeScale} from './instruments.ts'
+import {UnitInput,TimeInput} from './time-unit.tsx'
 import {Drawing} from './draw.tsx'
 import {SymbolIcon} from './history.tsx'
 import {colors} from './ui.tsx'
@@ -96,7 +97,7 @@ export function TreeEditor({store,date,t,n,parent,save}:Props){
       </div>)}
       <button className="textbtn" onClick={()=>patch({options:[...opt,{label:'',id:String(Date.now()),value:1}]})}><Plus size={16}/> Lisää vaihtoehto</button>
     </section>}
-    {ownMetric&&<div className="line">{!unit&&<label className="edit-line">Yksikkö<input type="text" maxLength={12} value={d.field!.unit} placeholder="esim. sarjaa" onChange={e=>patch({field:{...d.field!,unit:e.target.value}})}/></label>}
+    {ownMetric&&<div className="line"><UnitInput field={d.field!} locked={savedTimeScale(store,n)} maxLength={12} placeholder="esim. sarjaa" change={unit=>patch({field:{...d.field!,unit}})}/>
       {unit?<label className="edit-line">{d.kind==='amount'?'Vakio kerralla':'Asteikon yläraja'}
         <TimeInput field={unit} min={1/factor} value={d.kind==='amount'?+preset:+maximum} change={v=>(d.kind==='amount'?quantity:max)(String(v))}/></label>:
       d.kind==='amount'?<label className="edit-line">Vakio kerralla<input type="number" min={1} value={preset} onChange={e=>quantity(e.target.value)}/></label>:

@@ -120,6 +120,12 @@ export function duration(minutes:number) {
 // Existing hours stay in hours, including all formula operands and historical values.
 export type TimeUnit={unit:string,time?:boolean}
 export const hourUnit=(unit:string)=>/^(h|t|hr|hrs|tunti|tuntia|hours?)$/i.test(unit.trim())
+// A display preference must not change the scale of historical numbers or formula inputs.
+export function timeScale(f?:TimeUnit){
+  if(!f||typeof f.unit!=='string')return
+  if(hourUnit(f.unit))return 'h'
+  if(f.time||/^(min|minuutti|minuuttia|mins|minutes?)$/i.test(f.unit.trim()))return 'min'
+}
 export const minuteFactor=(f:TimeUnit)=>f.time&&hourUnit(f.unit)?60:1
 export const timeText=(v:number,f:TimeUnit)=>{
   const minutes=Math.round(v*minuteFactor(f))

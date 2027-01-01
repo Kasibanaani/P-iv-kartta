@@ -1,6 +1,6 @@
 import type {LogLine} from './rows.ts'
 import type {Spread} from './spread.ts'
-import {type Day,localKey} from './model.ts'
+import {type Day,localKey,minuteFactor} from './model.ts'
 import {type Node,type Data,markKey} from './tree.ts'
 import {setValue,readValue} from './insights.ts'
 
@@ -85,7 +85,8 @@ export function setSpans(d:Day,n:Node,items:Span[]){
   if(!next.spans)delete next.spans
   if(n.control==='timer'&&n.field){
     const ended=items.filter(s=>s.end!=null)
-    return setValue(next,n.field,ended.length?+(ended.reduce((v,s)=>v+(s.end!-s.start),0)/60000).toFixed(2):undefined)
+    const minutes=+(ended.reduce((v,s)=>v+(s.end!-s.start),0)/60000).toFixed(2)
+    return setValue(next,n.field,ended.length?minutes/minuteFactor(n.field):undefined)
   }
   return next
 }

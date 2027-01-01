@@ -162,6 +162,51 @@ with sync_playwright() as p:
                 reader=make();start(reader)
                 assert local(reader)['days']==before and local(reader)['tree']['nodes']==[]
                 reader.close()
+            if width in (390,1280):
+                # A correction from another device must retain unrelated offline edits.
+                vault['private']=True
+                day='2026-03-29'
+                def scenario(unit,edit):
+                    page=make()
+                    original=page.evaluate("""([unit,day,edit])=>{
+                        const data=JSON.parse(localStorage['seuranta-v1-mode-sample'])
+                        const label='Projekti',field={key:'work',label,unit,time:true,max:unit==='h'?10:600}
+                        const node={id:'proj',label,kind:'slider',control:'number',independent:true,field}
+                        const before={start:day,prefs:data.prefs,scoreVersion:1,tree:{nodes:[node],am:[],day:[],home:[]},
+                            days:{[day]:{extra:{work:2}}}}
+                        localStorage['tahti:v1:base']=JSON.stringify(before)
+                        localStorage['tahti:v1:auto']='off'
+                        localStorage['tahti:v1:token']='e2e-test-key'
+                        localStorage['seuranta-v1-mode']='personal'
+                        before.days[day].extra.other=11
+                        if(edit)before.days[day].extra.work=edit
+                        localStorage['seuranta-v1-mode-personal']=JSON.stringify(before)
+                        return before
+                    }""",[unit,day,edit])
+                    remote=json.loads(json.dumps(original))
+                    remote['tree']['nodes'][0]['field'].update(unit='min',max=600)
+                    remote['days']={day:{'extra':{'work':120}},'2026-03-30':{'extra':{'work':90}}}
+                    vault['body']=base64.b64encode(json.dumps({'app':'tahti','version':2,'data':remote}).encode()).decode()
+                    vault['sha']='corrected'
+                    page.reload()
+                    sync(page)
+                    return page,original
+                gen=vault['generation']
+                client,original=scenario('h',1.5)
+                client.get_by_text('Aikayksiköt eroavat',exact=False).last.wait_for()
+                assert local(client)['days']==original['days'] and vault['generation']==gen
+                client.close()
+                client,original=scenario('min',105)
+                client.get_by_text('Tarkista erot',exact=True).wait_for()
+                assert local(client)['days']==original['days'] and vault['generation']==gen
+                client.close()
+                client,original=scenario('min',None)
+                ok(client)
+                assert local(client)['days'][day]['extra']=={'work':120,'other':11}
+                assert local(client)['days']['2026-03-30']['extra']['work']==90
+                assert client.evaluate("JSON.parse(localStorage['tahti:v1:previous']).days")==original['days']
+                assert vault['generation']==gen+1
+                client.close()
             assert not errors,errors
             print('Holvi OK',width,flush=True)
             a.close();b.close()

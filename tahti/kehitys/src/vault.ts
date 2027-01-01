@@ -4,7 +4,7 @@ import {validBoard} from './board.ts'
 import {readValue,setValue} from './insights.ts'
 import {validSpread,meanOf} from './spread.ts'
 import {type Data,type Node,withTree,treeNode,kinds} from './tree.ts'
-import {areas,defaults,goalKeys} from './model.ts'
+import {areas,defaults,goalKeys,timeScale,type TimeUnit} from './model.ts'
 import {newStore} from './demo.ts'
 import {validMix} from './windows.ts'
 import {recursiveView,conditionLabels} from './views.ts'
@@ -113,6 +113,33 @@ export function isEmpty(d:Data){
 }
 export type Remote={data:Data,sha:string}
 export type Merge={data:Data,conflicts:string[]}
+// An older offline client can have new readings in a different unit. A normal
+// three-way merge would attach them to the other client's scale without a conflict.
+function differentScales(a:TimeUnit,b:TimeUnit){
+  const from=timeScale(a),to=timeScale(b)
+  return !!from&&!!to&&from!==to
+}
+function checkTimeScales(base:Data,side:Data,tree:Data['tree']){
+  if(side.tree===tree)return
+  const byId=new Map(tree.nodes.map(n=>[n.id,n]))
+  for(const n of side.tree.nodes){
+    const other=byId.get(n.id),f=n.field
+    if(n.calc||!f||!other?.field||other.calc||f.key!==other.field.key)continue
+    const scalar=differentScales(f,other.field)
+    const columns=n.rowSpec?.fields.filter(a=>other.rowSpec?.fields.some(b=>a.id===b.id&&differentScales(a,b)))
+    if(!scalar&&!columns?.length)continue
+    for(const [date,d] of Object.entries(side.days)){
+      const before=base.days[date]
+      const rows=(day:typeof before,id:string)=>day?.rows?.[n.id]?.filter(r=>r.values[id]!=null).map(r=>[r.id,r.values[id]])??[]
+      if(scalar&&(readValue(d,f)!=null&&readValue(d,f)!==readValue(before,f)||
+        d.samples?.[f.key]?.length&&!same(d.samples[f.key],before?.samples?.[f.key]))||
+        columns?.some(c=>rows(d,c.id).length&&!same(rows(d,c.id),rows(before,c.id)))){
+        throw new SyncError('Aikayksiköt eroavat ja kirjauksia on muutettu. Synkronointi keskeytettiin. Ota varmuuskopio ja tarkista kortti '+n.label+' ('+date+').')
+      }
+    }
+  }
+}
+
 // Keep configuration atomic. Daily fields can change independently. Conflicting writes
 // (including a deletion vs an edit) require a choice before any PUT.
 export function reconcile(base:Data|undefined,local:Data,remote:Data,prefer:'local'|'remote'='local'):Merge{
@@ -142,6 +169,8 @@ export function reconcile(base:Data|undefined,local:Data,remote:Data,prefer:'loc
   }
   const settings=(d:Data)=>({tree:d.tree,prefs:d.prefs,scoreRules:d.scoreRules})
   const config=merge(settings(base),settings(local),settings(remote),'Tavoitteet ja asetukset',0) as ReturnType<typeof settings>
+  checkTimeScales(base,local,config.tree)
+  checkTimeScales(base,remote,config.tree)
   const days=(merge(base.days,local.days,remote.days,'',4)??{}) as Data['days']
   // A change of shape may keep the old mean. Resolve concurrent edits of
   // the shape and its scalar as a single field, even when only one mean changed.

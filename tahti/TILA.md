@@ -33,7 +33,7 @@ Lehtimerkki kuvaa kasvua ja ajatusten kiteytymistä. Keskilehti levenee, kun mah
 ### Kirjausnäkymä ja lomakkeet
 
 - **Seurattavat → kortti → Muokkaa → Aika (h/min)** sopii Numero-, Liukusäädin-, −/+- ja Painotettu vaihteluväli -kortteihin sekä rivin tietoihin. Valinta löytyy myös Oppaasta ja taulukon korttiasetuksista. Veto käyttää minuuttiaskelta. Esimerkiksi 390 minuuttia näkyy muodossa **6 h 30 min**. Aikakenttä ymmärtää myös esimerkiksi `12h`, `8h30`, `8 h 30 min`, `8:30`, `8,5h` ja `510`. Pelkkä luku tarkoittaa minuutteja. Ajanotto ja Nyt-lista valitaan erikseen.
-- Varmuuskopioi ennen päivitystä ja päivitä kaikki laitteet ennen synkronointia. Uuden aikakentän yksikkö on minuutti. Vanhan h-kentän arvot ja kaavojen luvut pysyvät tunteina. Kortin asetuksista näkyy, kummassa yksikössä luku tulee laskuihin. Muunna eri yksiköt samaan yksikköön ennen yhteenlaskua.
+- Varmuuskopioi ennen päivitystä ja päivitä kaikki laitteet ennen synkronointia. Uuden aikakentän yksikkö on minuutti. Kun tunnit tai minuutit ovat jo käytössä kirjauksissa tai laskuissa, vaihda näyttötapaa rastilla **Aika (h/min)**. Yksikkökenttä on silloin vain luettavissa. Vanhan tuntikentän arvot, tavoite ja kaavat pysyvät tunteina myös ajanotossa. Kortin asetuksista näkyy, kummassa yksikössä luku tulee laskuihin. Muunna eri yksiköt samaan yksikköön ennen yhteenlaskua.
 
 - Kirjausnäkymässä kortin pohja, kuvake ja reuna käyttävät kortin omaa sävyä. Sävy näkyy myös, kun kuvake ei mahdu riville. Suunnitellun kortin reuna on persikanvärinen ja tehdyn mintunvihreä. Numerokentät ja liukusäätimet ovat pohjaa tummempia. Korttien väli on 11 px. Jakoviiva erottaa **Tarkat kirjaukset** omaksi kohdakseen.
 - Vedä luvun kohdalta ylös tai oikealle suurentaaksesi arvoa, alas tai vasemmalle pienentääksesi sitä. Ensimmäinen liike valitsee suunnan. Lyhyt veto säätää yhden askeleen, pitkä nopea veto useampia. Sormi tai hiiri voi jatkaa ruudun ulkopuolelle. Nosta sormi ja jatka tarvittaessa uudella vedolla. Vieritä sivua otsikoista tai rivien väleistä.
@@ -145,6 +145,10 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 
 ## Tarkistukset ja jatko
 
+1.1.2027 · Aikayksikön korjaus valmistui. Tallennusmuoto säilyi. Sovellus ei päättele yksikköä luvun koosta eikä muunna vanhaa aineistoa. Jos toisen laitteen muuttuneet kirjaukset yhdistyisivät väärään aikayksikköön, synkronointi keskeytyy ennen tallennusta. Selainohjeena Modern Web Guidance, validate-input-after-interaction.
+
+`testit/time-history.py` tarkistaa Seurattavat-taulukosta luodun tuntikortin, uuden minuuttisyötteen, askeleen, asteikon, tavoitteen, kaavaviitteen, JSON-viennin ja palautuksen. Chromium ja WebKit 320, 390, 844, 1280 ja 1440 px. `testit/vault.py` tarkistaa myös eri laitteiden päällekkäiset muutokset ja ennen synkronointia otetun kopion.
+
 1.1.2027 · Seurattavien puhelintaulukon suuntalukitus valmistui. Alle 960 px leveässä näkymässä yhden sormen veto lukitsee taulukon 6 px liikkeen jälkeen vaaka- tai pystysuuntaan. Lähes tasaisessa vinovedossa pystysuunta voittaa. Taulukon ja tunnisterivin vaakajousto on poistettu sitä tukevissa selaimissa. Selain hoitaa vierityksen ja hidastumisen. Kosketuslukitus ei koske hiirtä, näppäimistöä eikä nipistyszoomausta. Tallennus ja laskenta säilyivät. Toteutus on tiedostoissa `table-pan.ts`, `goal-workspace.tsx` ja `workspace.css`. Selainohjeena Modern Web Guidance, swipe-to-reveal.
 
 `testit/workspace.py` tarkistaa lukituksen, pienen liikkeen, toisen sormen, keskeytyksen ja paluun listaan. Chromiumin 320 ja 390 px kosketuskokeissa ensin pystyyn lähtenyt ja sitten sivulle kaartunut veto siirsi sarakkeita ennen muutosta 70 px, nyt 0 px. Otsikosta alkaneessa sivuvedossa pystysiirtymä pieneni 54 pikselistä nollaan. WebKitissä kokeiltiin suunnan valinta ja lukon purku synteettisillä kosketustapahtumilla. Aidon iPhonen vieritystuntuma ja jousto pitää vielä tarkistaa laitteella.
@@ -153,7 +157,7 @@ Julkaise `index.html` ja viereinen `teemat/` yhdessä. HTML sisältää koodin j
 
 1.1.2027 · Puhelimen Seurattavat-näkymä valmistui. Alle 960 px leveässä ikkunassa lista ja muokkaus jatkuvat yhtenäisellä taustalla alapalkin alle. Vierityksen lopussa viimeinen rivi jää palkin yläpuolelle. Erillinen otsikkorivi ja ulkokehys poistuivat. Verrattuna julkaisuun `bb2be51` kummankin vieritysalue sai 320 ja 390 px leveässä pystyikkunassa 55 px lisää korkeutta ja 16 px lisää leveyttä. Vaakanäytöllä 568 ja 844 px kortin vieritysalue kasvoi 38 px ja lista 7 px korkeussuunnassa. Chromiumissa ja WebKitissä kokeiltiin myös näytön kääntöä ja 47 ja 59 px:n simuloituja turvareunuksia. Tietokoneella listan ja Salitreeni-laskentakortin kuvakaappaukset vastasivat aiempia kuvia pikselilleen 1280 ja 1440 px leveydessä. Tallennusmuoto ja laskenta säilyivät. Selainohjeena Modern Web Guidance, form-factor-adaptation.
 
-1.1.2027 · Node 24, `npm ci`, `npm run julkaisu` ja 134/134 yksikkötestiä. Uudet sarjat kattavat välilaskut, laskujen riippuvuudet, painot, asteikot, aikatulkinnan, lomakkeet ja pistehistorian. Päivän arvon vaihtaminen summasta keskiarvoksi säilyttää aiemman päivän pisteet myös välilaskun kautta. Kirjauksen jälkikorjaus käyttää sen päivän sääntöjä.
+1.1.2027 · Node 24, `npm ci`, `npm run julkaisu` ja 140/140 yksikkötestiä. Uudet sarjat kattavat välilaskut, laskujen riippuvuudet, painot, asteikot, aikatulkinnan, lomakkeet ja pistehistorian. Päivän arvon vaihtaminen summasta keskiarvoksi säilyttää aiemman päivän pisteet myös välilaskun kautta. Kirjauksen jälkikorjaus käyttää sen päivän sääntöjä.
 
 Verrattu versioon `b814077` kuvitteellisella 90 päivän aineistolla. Kaikkien 44 kortin arvot ja pisteet, 136 laskentalähdettä ja kolmen renkaan lukemat säilyivät myös vanhan kopion avaamisen, nimenmuutoksen ja uudelleenlatauksen jälkeen. Päiväkirjan sisältö pysyi tavulleen samana.
 
@@ -161,6 +165,6 @@ Selaintestit käyttävät eristettyjä selainprofiileja ja kuvitteellista aineis
 
 ### Seuraavaksi
 
-Fyysistä iPhonea tai iPadia, kotinäyttöasennusta, oikeaa Holvia tai käyttäjän kirjauksia ei kokeiltu. Kokeile puhelimessa etenkin vaakanäkymää näyttöloven kanssa, kaavakenttää näppäimistön kanssa, poimimista pitkältä listalta ja aikakentän liukua. Avoin kysymys on, tarvitaanko vanhan korttilistan omaa pikamuokkainta vielä kaikille yksinkertaisille korteille.
+Fyysistä iPhonea tai iPadia, kotinäyttöasennusta ja laitteiden välistä aitoa synkronointia ei testattu. Kokeile puhelimessa etenkin vaakanäkymää näyttöloven kanssa, kaavakenttää näppäimistön kanssa, poimimista pitkältä listalta ja aikakentän liukua. Avoin kysymys on, tarvitaanko vanhan korttilistan omaa pikamuokkainta vielä kaikille yksinkertaisille korteille.
 
 ## Emilin kommentit

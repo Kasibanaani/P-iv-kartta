@@ -1,6 +1,6 @@
-import {TimeUnitChoice,TimeBounds,TimeInput} from './time-unit.tsx'
+import {UnitInput,TimeUnitChoice,TimeBounds,TimeInput} from './time-unit.tsx'
 import {EntryDialog} from './entry-dialog.tsx'
-import {minuteFactor,timeText} from './model.ts'
+import {minuteFactor,timeText,timeScale} from './model.ts'
 import {useLayoutEffect,useRef,useState} from 'react'
 import {ArrowLeft,ArrowRight,ArrowDown,ArrowUp,ChevronRight,Plus,Trash2} from 'lucide-react'
 import {type Data,type Node,reorder} from './tree.ts'
@@ -47,7 +47,7 @@ export function RowSettings({s,n,patch,reset,existing,visual=false}:{visual?:boo
       return <details key={f.id} className="row-field" ref={el=>{if(el&&!f.label)el.open=true}}>
         <summary><ChevronRight size={16} aria-hidden="true"/>{i+1}. {f.label||'Uusi tieto'} <small>{entryMethods[f.method]}{f.unit?' · '+f.unit:''}</small></summary>
         <div className="row-settings">
-          <FieldOptions {...{f,change,spec,existing}}/>
+          <FieldOptions {...{f,change,spec,existing,used}}/>
           <div className="line">
             <button type="button" className="plain" aria-label="Siirrä ylemmäs" disabled={!i} onClick={()=>set({fields:reorder(fields,i,-1)})}><ArrowUp size={17}/></button>
             <button type="button" className="plain" aria-label="Siirrä alemmas" disabled={i===fields.length-1} onClick={()=>set({fields:reorder(fields,i,1)})}><ArrowDown size={17}/></button>
@@ -61,7 +61,9 @@ export function RowSettings({s,n,patch,reset,existing,visual=false}:{visual?:boo
   </div>
 }
 
-function FieldOptions({f,spec,existing,change,compact}:{f:RowField,spec:RowSpec,existing:boolean,change:(p:Partial<RowField>)=>void,compact?:boolean}){
+function FieldOptions({f,spec,existing,change,compact,used}:{f:RowField,used:boolean,spec:RowSpec,existing:boolean,change:(p:Partial<RowField>)=>void,compact?:boolean}){
+  const [original]=useState(f)
+  const locked=used?timeScale(original):undefined
   const factor=minuteFactor(f)
   const method=<>
     <div className="row-pair">
@@ -79,10 +81,10 @@ function FieldOptions({f,spec,existing,change,compact}:{f:RowField,spec:RowSpec,
   return <>
     <div className="row-pair">
       <label className="edit-line">Tiedon nimi<input type="text" maxLength={36} value={f.label} onChange={e=>change({label:e.target.value})}/></label>
-      {!f.time&&<label className="edit-line">Yksikkö<input type="text" maxLength={16} value={f.unit} onChange={e=>change({unit:e.target.value})}/></label>}
+      <UnitInput field={f} locked={locked} change={unit=>change({unit})}/>
     </div>
-    <TimeUnitChoice field={f} change={unit=>change({...unit,...(unit.time&&!existing&&!f.unit&&f.max===100&&f.step===1&&!f.min?{max:720,step:15}:
-      unit.time?{step:Math.max(1,Math.round(f.step*minuteFactor(unit)))/minuteFactor(unit)}:{})})}/>
+    <TimeUnitChoice field={f} locked={locked} change={unit=>change({...unit,...(unit.time&&!existing&&!f.unit&&f.max===100&&f.step===1&&!f.min?{max:720,step:15}:
+      unit.time&&!locked?{step:Math.max(1,Math.round(f.step*minuteFactor(unit)))/minuteFactor(unit)}:{})})}/>
     <div className="row-bounds">
       {(['min','max','step'] as const).map((k,j)=><label key={k} className="edit-line">{['Alaraja','Yläraja','Askel'][j]}{f.time?' (min)':''}
         {f.time?<TimeInput field={f} value={f[k]} min={k==='step'?1/factor:undefined} change={v=>change({[k]:v})}/>:
@@ -146,7 +148,7 @@ function FieldDialog({s,n,existing,patch,initial,close}:{
       disabled={used} onClick={()=>{if(!removing){ask(true);return}save(other);close()}}>
       {removing?'Poista?':<Trash2 size={18}/>}</button>}>
     <div className="row-settings">
-      <FieldOptions {...{f,change,spec}} existing={existing&&!adding} compact/>
+      <FieldOptions {...{f,change,spec,used}} existing={existing&&!adding} compact/>
       {other.length>0&&<div className="field-place">
         <span>Paikka rivillä</span>
         <button type="button" className="plain" aria-label="Siirrä vasemmalle" disabled={!place} onClick={()=>{ask(false);move(place-1)}}><ArrowLeft size={17}/></button>

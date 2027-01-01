@@ -38,13 +38,21 @@ export function TimeInput({field,value,change,clear,min=-Infinity,max=Infinity,.
     }}/>
 }
 
-export function TimeUnitChoice({field,change}:{field:TimeUnit,change:(f:TimeUnit)=>void}){
+export function UnitInput({field,locked,change,placeholder,maxLength=16}:{field:TimeUnit,locked?:string,change:(unit:string)=>void,placeholder?:string,maxLength?:number}){
+  if(field.time)return null
+  const reason=locked?'Kirjaukset ja laskut säilyvät '+(locked==='h'?'tunteina.':'minuutteina.'):undefined
+  return <label className="edit-line">Yksikkö<input type="text" maxLength={maxLength} placeholder={placeholder}
+    readOnly={!!locked} title={reason} aria-description={reason} value={field.unit} onChange={e=>change(e.target.value)}/>
+  </label>
+}
+
+export function TimeUnitChoice({field,change,locked}:{field:TimeUnit,change:(f:TimeUnit)=>void,locked?:string}){
   return <label className="time-unit">
     <input type="checkbox" aria-label="Aika (h/min)" checked={!!field.time} onChange={e=>change({
-      time:e.target.checked||undefined,unit:e.target.checked?(hourUnit(field.unit)?'h':'min'):field.unit
+      time:e.target.checked||undefined,unit:e.target.checked?locked??(hourUnit(field.unit)?'h':'min'):field.unit
     })}/>
     Aika (h/min)
-    {field.time&&<small>Laskuissa {minuteFactor(field)===60?'tunnit':'minuutit'}</small>}
+    {(field.time||locked)&&<small>Laskuissa {locked==='h'||minuteFactor(field)===60?'tunnit':'minuutit'}</small>}
   </label>
 }
 export function TimeBounds({field,min,max,step}:{field:TimeUnit,min:number,max:number,step:number}){

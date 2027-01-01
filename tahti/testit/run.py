@@ -9,6 +9,6 @@ class Handler(SimpleHTTPRequestHandler):
 with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
     threading.Thread(target=server.serve_forever,daemon=True).start()
     os.environ['TAHTI_URL']='http://127.0.0.1:'+str(server.server_port)+'/'
-    for name in ('branches','vault','next','grid','clear','dashboard','modes','themes','picker','now','periods','curves','guide','spread','today','navigation','instruments','rows','scrub','entry','time-unit','workspace','calculations','entry-editor'):
+    for name in ('branches','vault','next','grid','clear','dashboard','modes','themes','picker','now','periods','curves','guide','spread','today','navigation','instruments','rows','scrub','entry','time-unit','time-history','workspace','calculations','entry-editor'):
         subprocess.run([sys.executable,str(root/'testit'/(name+'.py')),*(sys.argv[1:] or ['320','390','1280','1440'])],check=True)
     server.shutdown()

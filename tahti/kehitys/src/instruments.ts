@@ -1,6 +1,8 @@
 import {type Data,type Node,type Tree,treeNode,rootOf,active,scoreEnabled,round,amountText,replace,append} from './tree.ts'
 import {allInputs,type Meter,type Reader,newInput} from './meters.ts'
 import {combined,calculated,pickOptions,emptyMeter} from './composition.ts'
+import {timeScale} from './model.ts'
+import {readValue} from './insights.ts'
 import {boardOf} from './board.ts'
 
 export function instrument(s:Data,n:Node,seed:Node,legacy=false){
@@ -15,6 +17,15 @@ export function instrument(s:Data,n:Node,seed:Node,legacy=false){
   if(legacy&&n.kind==='button'&&(n.method==='mean'||n.method==='blend')){calc.max=100;calc.unit='%'}
   if(legacy&&n.field)calc.max=Math.max(calc.max,n.field.max)
   return calculated({...seed,label,parent:n.parent,tags:n.tags,icon:n.icon,tone:rootOf(s.tree,n),independent:true},calc)
+}
+
+export function savedTimeScale(s:Data,n?:Node){
+  const f=n?.field,unit=timeScale(f)
+  if(!unit||!n||!f||n.calc||n.control==='rows'||n.kind==='choice')return
+  const uses=(source:string)=>source===n.id||source.split(':')[1]===n.id
+  if(f.time||n.goal!=null||Object.values(s.days).some(d=>readValue(d,f)!=null||d.samples?.[f.key]?.length)||
+    s.tree.nodes.some(o=>o.calc&&allInputs(o.calc).some(i=>uses(i.source)))||
+    s.tree.tracking?.some(c=>uses(c.source))||Object.values(s.tree.meters??{}).some(m=>m&&allInputs(m).some(i=>uses(i.source))))return unit
 }
 
 export function linkedMeters(t:Tree,n:Node){
