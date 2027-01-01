@@ -2,6 +2,76 @@
 import os,sys
 from playwright.sync_api import sync_playwright,expect
 
+def touch_axes(ctx,p,grid,browser,w):
+    # WebKit's Playwright driver supports taps but not native swipe injection.
+    # Check its gesture handling and CSS, then use Chromium for physical paths.
+    assert grid.evaluate("e=>getComputedStyle(e).overscrollBehaviorX")=='none'
+    assert grid.evaluate("""e=>{
+        function fire(name,points) {
+            const event=new Event('touch'+name,{bubbles:true,cancelable:true})
+            Object.defineProperty(event,'touches',{value:points.map(([clientX,clientY])=>({clientX,clientY}))})
+            e.querySelector('th').dispatchEvent(event)
+            if(event.defaultPrevented)throw Error('Selaimen vieritys estettiin')
+        }
+        const locked=axis=>getComputedStyle(e)[axis]==='hidden'
+        fire('start',[[125,105]])
+        fire('move',[[123,103]])
+        if(locked('overflowX')||locked('overflowY'))return false
+        fire('move',[[115,85]])
+        if(!locked('overflowX')||locked('overflowY'))return false
+        fire('start',[[115,85],[160,130]])
+        if(locked('overflowX'))return false
+        fire('cancel',[])
+        fire('start',[[125,105]])
+        fire('move',[[95,104]])
+        if(!locked('overflowY')||locked('overflowX'))return false
+        fire('cancel',[])
+        return !locked('overflowY')
+    }""")
+    if browser.browser_type.name!='chromium':return
+    client=ctx.new_cdp_session(p)
+    rect=grid.bounding_box()
+    def send(kind,x=0,y=0):
+        points=[] if kind=='End' else [{'x':x,'y':y,'id':0}]
+        client.send('Input.dispatchTouchEvent',{'type':'touch'+kind,'touchPoints':points})
+    def swipe(axis,offsets):
+        grid.evaluate('e=>e.scrollTo(120,400)')
+        p.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(true))))')
+        x=w*.83
+        y=rect['y']+(16 if axis=='x' else min(225,rect['height']-12))
+        def measure():
+            return grid.evaluate("""e=>{
+                const head=e.querySelector('thead th:nth-child(3)').getBoundingClientRect()
+                const cell=e.querySelector('tbody td:nth-child(3)').getBoundingClientRect()
+                const name=e.querySelector('tbody td:nth-child(2)').getBoundingClientRect()
+                return [e.scrollLeft,e.scrollTop,head.x,head.y,cell.x,name.x]
+            }""")
+        start=measure()
+        send('Start',x,y)
+        for dx,dy in offsets:
+            send('Move',x-dx,y-dy)
+            p.wait_for_timeout(24)
+        during=measure()
+        send('End')
+        p.wait_for_function("!document.querySelector('.table-window').dataset.pan")
+        end=measure()
+        for pos in (during,end):
+            dx,dy=[a-b for a,b in zip(pos,start)][:2]
+            assert abs(pos[3]-start[3])<=1 and abs(pos[5]-start[5])<=1,(start,pos)
+            assert abs(pos[2]-pos[4])<=1,(start,pos)
+            if axis=='y':
+                assert abs(dx)<=1 and dy>32 and abs(pos[2]-start[2])<=1,(start,pos)
+            else:
+                assert dx>32 and abs(dy)<=1,(start,pos)
+        print('Suuntalukitus',w,axis,start[:2],during[:2],end[:2],flush=True)
+    try:
+        # Start vertically, then curve right across the grid. Reverse on the header.
+        swipe('y',[(0,10),(0,23),(0,35)]+[(i*10,35+i*6) for i in range(1,12)])
+        swipe('x',[(10,0),(24,0),(36,0)]+[(36+i*5,i*9) for i in range(1,12)])
+    finally:
+        client.detach()
+        grid.evaluate('e=>e.scrollTo(0,0)')
+
 def run(browser,w):
     mobile=w<960
     h={320:568,390:844,844:390,568:320}.get(w,850)
@@ -74,6 +144,7 @@ def run(browser,w):
           return [dx,dy]
         }""")
         assert test[1]>0 and (test[0]>0 or w==844),test
+        if mobile and test[0]>100:touch_axes(ctx,p,window,browser,w)
         if not mobile:
             window.hover()
             p.mouse.wheel(97,210)

@@ -25,6 +25,7 @@ import {TimeInput} from './time-unit.tsx'
 import {FormMembership} from './form-membership.tsx'
 import {Dock} from './dock.tsx'
 import {TagEditor,tagMatch,type TagFilter} from './grid-tags.tsx'
+import {lockTableAxis} from './table-pan.ts'
 import {useGridSave,type Publish} from './grid-save.ts'
 
 const ruleNames=['Vähintään','Enintään','Tasan','Välillä']
@@ -283,6 +284,9 @@ export function GoalTable({store,date,initial,studio,exit,storageKey,failed,publ
   const [selected,select]=useState(()=>initial??save.initial??orderedRows(base)[0]?.id??'')
   const history=useRef<{past:PageInfo[],future:PageInfo[],key?:string}>({past:[],future:[]})
   const grid=useRef<HTMLDivElement>(null),pane=useRef<HTMLDivElement>(null)
+  useLayoutEffect(()=>{
+    if(compact&&grid.current)return lockTableAxis(grid.current)
+  },[compact,pin,detail,mode])
   const restoreScroll=useRef<{left:number,top:number}|null>(null)
   useLayoutEffect(()=>{
     const saved=restoreScroll.current
